@@ -44,6 +44,7 @@ class SetNumbers:
     described: dict
     work: Path
     values: dict | None = None
+    curves: dict | None = None
 
 
 def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "stats", redraw: bool = False):
@@ -82,7 +83,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                                      best_n=int((errand.stats or {}).get("best_n", 5)), write=not same,
                                      weights=one.weights, described=one.described, values=one.values,
                                      analyses=(one.described.get("set") or {}).get("analyses"),
-                                     seed=statstable.seed_of(one.stamp))
+                                     seed=statstable.seed_of(one.stamp), curves=one.curves)
         if made is None:                                        # a set with no rows: nothing measured for it
             say(f"stats: {one.name}: no point of it has a number")
             say.count("stats", done)
@@ -243,8 +244,19 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
         stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys)
         shown = weights if one.objects or one.groups else {}  # the set's objects, else [ranking] weights' globs (A7)
         out.append(SetNumbers(name, statistics / name, rows, shown, names, over, stamp, described,
-                              run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points}))
+                              run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points},
+                              curves_of(entries)))
     return out, failed
+
+
+def curves_of(entries) -> dict:
+    """{observable: {point: [(lo, hi, y) a bin]}}: each entry's measured bins, or a set-level entry's own curve."""
+    out: dict = {}
+    for point, observable, entry in entries:
+        bins = entry.get("measured") or (entry.get("curve") if entry.get("set_level") else None)
+        if bins:
+            out.setdefault(observable, {})[point] = [(r[0], r[1], r[2]) for r in bins]
+    return out
 
 
 def spec_ranking(errand, over: dict) -> dict:

@@ -377,14 +377,15 @@ SET_JSON = "set.json"
 
 def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
                set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
-               described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0) -> Tables | None:
+               described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0, curves: dict | None = None) -> Tables | None:
     """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
     observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
     says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
     each observable's leaderboard; set.json, `described`. `drawn`, what the drawing lists: each observable and its rows.
     `values` {point: {quantity: tag}}: the stage's own (it runs before plot writes the Run's plot document), else that
     document's. The analyses (stats/analyses, V552) each its tables, `analyses` (the set's) narrowing them, each named
-    in the record. `seed`, the resampling's (robustness: its stamp's first 16 hex digits). None when no row has numbers.
+    in the record. `seed`, the resampling's (robustness: its stamp's first 16 hex digits); `curves`, the points' bins
+    ({observable: {point: [(lo, hi, y)]}}: ensemble). None when no row has numbers.
     `write` false: computed alone (its numbers unchanged on disk)."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
@@ -404,7 +405,8 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     from stats.spec import matches
     groups = {g: [o for o in drawn if any(matches(o, x) for x in globs)]
               for g, globs in ((described or {}).get("set") or {}).get("groups", {}).items()}
-    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups),
+    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups,
+                                                 curves or {}),
                                  analyses)
     ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left))
     if not write:

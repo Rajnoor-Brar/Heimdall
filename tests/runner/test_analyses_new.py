@@ -341,3 +341,54 @@ def test_pareto_runs_on_a_set_and_over_its_groups():
     p = ranked.points[0]
     assert math.isclose(by_group[0]["first"], (sum(p.pages[o] ** 2 for o in OBSERVABLES[:2]) / 2) ** 0.5, rel_tol=1e-12)
     assert "groups" in dict(result.choices)
+
+
+def test_ensemble_depth_by_ranks_is_the_pairwise_formula_on_a_set_of_eight():
+    import itertools
+    import random
+    from stats.analyses import ensemble
+    draw = random.Random(11)
+    curves = {f"p{k}": {(b, b + 1): float(draw.choice(range(5))) for b in range(6) if draw.random() < 0.9}
+              for k in range(8)}                                         # ties and a missing bin or two
+
+    def brute(p):
+        held = []
+        for b, y in curves[p].items():
+            others = [q for q in curves if b in curves[q]]
+            if len(others) < 3:
+                continue
+            pairs = list(itertools.combinations(others, 2))
+            held.append(sum(min(curves[j][b], curves[k][b]) <= y <= max(curves[j][b], curves[k][b]) for j, k in pairs)
+                        / len(pairs))
+        return sum(held) / len(held)
+    got = ensemble.depths(curves)
+    assert all(math.isclose(got[p], brute(p), rel_tol=1e-12) for p in curves)
+
+
+def test_ensemble_a_planted_outlier_is_the_least_deep_and_flagged():
+    import random
+    from types import SimpleNamespace
+    from stats.analyses import ensemble
+    draw = random.Random(4)
+    bins = [(b, b + 1.0) for b in range(10)]
+    curves = {o: {f"p{k}": [(lo, hi, 1.0 + 0.1 * draw.gauss(0, 1)) for lo, hi in bins] for k in range(12)}
+              for o in ("a/d01", "a/d02")}
+    for o in curves:
+        curves[o]["odd"] = [(lo, hi, 3.0) for lo, hi in bins]
+    points = [SimpleNamespace(point=p, cell="") for p in curves["a/d01"]]
+    i = SimpleNamespace(curves=curves, ranked=SimpleNamespace(points=points))
+    result = ensemble.run(i)
+    rows = {r["point"]: r for r in result.tables[""].rows}
+    assert min(rows, key=lambda p: rows[p]["depth"]) == "odd"
+    assert {p for p, r in rows.items() if r["flagged"]} == {"odd"} and rows["odd"]["observables"] == 2
+    assert [r["curves"] for r in result.tables["a/d01"].rows] == [13] * 10
+    assert "odd" in dict(result.choices)["flagged"]
+
+
+def test_ensemble_reads_the_stores_bins():
+    from runner import measure
+    entries = [(p, "ana/d01", {"measured": [[0, 1, y + k, 0.1, 1, 0.1], [1, 2, y, 0.1, 1, 0.1]]})
+               for k, (p, y) in enumerate((("a", 1.0), ("b", 1.5), ("c", 2.0), ("d", 9.0)))]
+    entries.append(("e", "ana/d02", {"set_level": True, "curve": [[0, 1, 2.0, 0.1]]}))
+    assert measure.curves_of(entries) == {"ana/d01": {p: [(0, 1, e["measured"][0][2]), (1, 2, e["measured"][1][2])]
+                                                      for p, _, e in entries[:4]}, "ana/d02": {"e": [(0, 1, 2.0)]}}

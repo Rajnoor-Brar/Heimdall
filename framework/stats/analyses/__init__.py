@@ -29,7 +29,8 @@ class Result:
 class Inputs:
     """What an analysis reads: the set's rows, its ranking (its points, marginals, baseline, settings), the points'
     values ({point: {quantity: tag}}), `best_n`, the observables' weights as ranked, the set's seed (I5: its
-    numbers stamp's first 16 hex digits) and its groups ({group: its observables})."""
+    numbers stamp's first 16 hex digits), its groups ({group: its observables}) and its curves ({observable: {point:
+    [(lo, hi, y) a bin]}}, the store's measured bins)."""
     rows: list
     ranked: object
     values: dict = field(default_factory=dict)
@@ -37,6 +38,7 @@ class Inputs:
     page_weights: dict | None = None
     seed: int = 0
     groups: dict = field(default_factory=dict)
+    curves: dict = field(default_factory=dict)
 
     @property
     def settings(self):
@@ -171,6 +173,8 @@ REGISTRY = {a.id: a for a in (
              "each point's rank over resampled observables, and the order under each other chain, by Kendall's τ-b"),
     Analysis("pareto", (), lambda i: _new("pareto", i),
              "each point's non-dominated front over the categories' costs, and over the groups' losses when the set has groups"),
+    Analysis("ensemble", (), lambda i: _new("ensemble", i),
+             "each point's modified band depth among the set's curves, each observable's and their median; the band"),
     Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
     Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
 )}

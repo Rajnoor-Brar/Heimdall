@@ -8,7 +8,7 @@ Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's design, 
 - records hold the shards' configs;
 - the identity follows the combined quantities' values.
 
-Status: **gate 1 open.**
+Status: **approved 2026-12-05.** Gate 1 answered the same day: every item as recommended (the developer: "alright finalise the design for this"). Item 12 stands as recommended: no `name_event` key, `suffix` says it.
 
 ## What it makes
 
@@ -95,7 +95,7 @@ The point's name is the name without the combined quantities' tags, as a combine
 - Plots and stats draw the point. Under `stack` they say "N events per component".
 - A shard's curve stays drawable (`<point>/<shard>`), to see one seed's scatter.
 
-## Gate 1: decisions, each with a recommendation
+## Gate 1 (2026-12-05): answered, every item as recommended
 
 1. **The point's identity is built from its shards' identities, and each shard is a library entry.**
    - This changes what an identity hashes for a combined point, an ask-first change under the invariants.
@@ -136,21 +136,22 @@ Assumptions until corrected:
 - `stack`'s sub-processes are set by quantities (cards, processes), never by a seed;
 - every analysis merged is re-entrant, which the merge already needs today.
 
-## Phases (each a round; their files are written once gate 1 is answered)
+## Phases, each a round, in this order
 
 | Phase | Builds | Verified when |
 |---|---|---|
-| P0 · audit | `combine`, `_shard`, `post.py`, the library, identity, plots and stats of combined groups, read for every place a group or `shards` is meant | an audit file names each touch point with `file:line` |
-| P1 · copies | `shards` → `copies` on consumer tables, the old name read until 2027-01-01 | the fast suite; a config with `shards` says it is retired |
-| P2 · mergers | the `merger` category; `[shard] handler`, `append`, `stack` in tool folders; `{shards}`; Rivet's and `merge`'s folders | tests: a handler's argv in each mode; a refused mode; a product without a handler refused |
-| P3 · planning | a point expanded into shards and merges; the tree; events divided; seeds; shard identities equal today's replica points'; the point's identity | tests: a replica fixture's shards keep their identities; adding a value plans only it; `--plan`'s tree |
-| P4 · running | shards scheduled, merged once complete, per-shard resume; records and results layout; the K1 check per shard | tests: a failed shard reruns alone; a stop resumes; merged counts are Σ shards |
-| P5 · views and migration | plots, stats and status read merged points; `<point>/<shard>` curves; old combined folders still drawn; docs | the seed-sweep fixture drawn from merged points; an old Run's group still drawn |
-| P6 · Delphes | `hadd`, `append` only | a Delphes fixture with 2 shards merged |
+| [P0 · audit](P0_audit.md) | `combine`, `_shard`, `post.py`, the library, identity, plots and stats of combined groups, read for every place a group or `shards` is meant | an audit file names each touch point with `file:line` |
+| [P1 · copies](P1_copies.md) | `shards` → `copies` on consumer tables, the old name read until 2027-01-01 | the fast suite; a config with `shards` says it is retired |
+| [P2 · mergers](P2_mergers.md) | the `merger` category; `[shard] handler`, `append`, `stack` in tool folders; `{shards}`; Rivet's and `merge`'s folders | tests: a handler's argv in each mode; a refused mode; a product without a handler refused |
+| [P3 · planning](P3_planning.md) | a point expanded into shards and merges; the tree; events divided; seeds; shard identities equal today's replica points'; the point's identity | tests: a replica fixture's shards keep their identities; adding a value plans only it; `--plan`'s tree |
+| [P4 · running](P4_running.md) | shards scheduled, merged once complete, per-shard resume; records and results layout; the K1 check per shard | tests: a failed shard reruns alone; a stop resumes; merged counts are Σ shards |
+| [P5 · views and migration](P5_views.md) | plots, stats and status read merged points; `<point>/<shard>` curves; old combined folders still drawn; docs | the seed-sweep fixture drawn from merged points; an old Run's group still drawn |
+| [P6 · Delphes](P6_delphes.md) | `hadd`, `append` only | a Delphes fixture with 2 shards merged |
 
 ## Always / Never
 
 - **Always:**
+  - the order of the concurrency round first where both touch `run_points` (K1, K3, `core_weight`), or K1 built in P4;
   - a shard is exactly a point of today, with its identity, seed, records and library entry;
   - a merge says its mode.
 - **Never:**
@@ -163,9 +164,11 @@ Assumptions until corrected:
 
 - 2026-12-05: the developer's design taken as the source; `split` renamed `append`; the mode set per combined quantity (both kinds in one point). Gate 1 asked.
 - 2026-12-05: a plain split by `shards` and `shard_events` (the developer's precedence rule), events combined, and `name_event` brought to the gate (items 9–12).
+- 2026-12-05: gate 1 answered, every item as recommended; plan approved; phase files written. Two choices made in writing them, open to correction: an index shard's folder tag is `shard<k>`; a mode's table may carry `args` (extra arguments, appended) beside the handler's options.
 
 ## Progress
 
 - [x] Plan written (2026-12-05).
-- [ ] Gate 1 answered.
+- [x] Gate 1 answered; plan approved (2026-12-05).
+- [x] Phase files written.
 - [ ] P0 audit.

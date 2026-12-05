@@ -280,17 +280,28 @@ def refusals(planned, args) -> None:
         return
     errand, configuration = planned.errand, planned.configuration
     _need("sbatch")
-    if getattr(args, "force", False):
+    live_submission(planned, getattr(args, "force", False), "a second would run the same points in the same folders",
+                    hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
+
+
+def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: str = FORCE_HINT) -> None:
+    """The latest submission's jobs still pending or running, or not checkable (no squeue, squeue failing), refuse
+    what would run its points again (`why`), unless `force`: a second submission (refusals), or a --here run on the
+    login node beside it (session_plan.refusals, K7)."""
+    if force or (last := latest(planned)) is None:
         return
-    if (last := latest(planned)) is not None:
-        ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
-        if ids and not shutil.which("squeue"):
-            raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no squeue here to check the "
-                                f"submission {last.name}'s jobs", where=str(last), hint=FORCE_HINT)
-        if ids and active(ids):
-            raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: the submission {last.name} still has jobs pending or "
-                           "running, and a second would run the same points in the same folders",
-                           where=str(last), hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
+    errand, configuration = planned.errand, planned.configuration
+    ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
+    if ids and not shutil.which("squeue"):
+        raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no squeue here to check the "
+                            f"submission {last.name}'s jobs", where=str(last), hint=force_hint)
+    try:
+        live = bool(ids) and active(ids)
+    except HeimdallError as error:
+        raise HeimdallError(error.message, where=error.where, hint=force_hint) from None
+    if live:
+        raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: the submission {last.name} still has "
+                            f"jobs pending or running, and {why}", where=str(last), hint=hint)
 
 
 def submit(planned, args, out=print, entry: str | None = None) -> int:

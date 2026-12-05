@@ -32,6 +32,8 @@ class RunRequest:
     overwrite: bool = False                         # the answers to a Run's question (serials.ANSWERS)
     new_serial: bool = False
     plain: bool = False
+    here: bool = False                              # --here: on a login node, run on it (site.on_login)
+    force: bool = False                             # --force, with --here: beside a live submission (K7)
     command: str = "run"
     argv: tuple[str, ...] = ()                      # the command line as typed, for a worker's own
     from_file: frozenset[str] = frozenset()         # the options a [heimdall.run] preference gave

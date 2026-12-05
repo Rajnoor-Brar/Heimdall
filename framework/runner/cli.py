@@ -88,6 +88,9 @@ def cmd_run(args) -> int:
     start; a stop or a pause starts no more. On a terminal, and with --detach, the run is a worker of its own, which
     this process follows (or leaves) (V183)."""
     _ask_keep(args)
+    if getattr(args, "force", False) and not (getattr(args, "here", False) and site.role() == "login"):
+        raise HeimdallError("--force goes with --here on a login node: it runs there beside a live submission",
+                            hint="leave --force out")
     if _to_slurm(args):
         return cmd_cluster(args)
     request = RunRequest.of(args)
@@ -113,7 +116,7 @@ def _to_slurm(args) -> bool:
         return False
     if args.plan or args.why or args.show_config:
         return False
-    if args.stages and "run" not in args.stages.replace(",", " ").split():
+    if args.stages and "points" not in args.stages.replace(",", " ").split():
         return False
     given = [name for name in RUN_ONLY if getattr(args, name, None)]
     if given or args.stages:

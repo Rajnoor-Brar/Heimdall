@@ -280,6 +280,24 @@ def test_a_second_submission_waits_for_the_first(work):
     assert len(work.submissions()) == 1
 
 
+def test_a_here_run_beside_a_live_submission_is_refused_unless_forced(work):
+    """K7: on a login node, run --here makes the second submission's check before it writes anything; --force goes
+    past it, and goes only with --here on a login node."""
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    work.stub("squeue", "101_2|RUNNING|0:10|node3\n")
+    done = work.heimdall("run", "P/c", "--here", HEIMDALL_ROLE="login")
+    assert done.returncode == 2 and "still has jobs pending or running" in done.stderr, done.stderr
+    assert "--here would run the same points beside them" in done.stderr and "--force" in done.stderr
+    assert not (work.root / "records" / "P" / "c" / RUN / "points").exists()
+    assert work.heimdall("run", "P/c", "--here", "--plan", HEIMDALL_ROLE="login").returncode == 0   # a look: unchecked
+    forced = work.heimdall("run", "P/c", "--here", "--force", HEIMDALL_ROLE="login")
+    assert forced.returncode == 0, forced.stderr
+    refused = work.heimdall("run", "P/c", "--force", HEIMDALL_ROLE="workstation")
+    assert refused.returncode == 2 and "--force goes with --here on a login node" in refused.stderr
+    work.stub("squeue", "")                                            # its jobs ended
+    assert work.heimdall("run", "P/c", "--here", "--rerun", HEIMDALL_ROLE="login").returncode == 0
+
+
 def _failing_squeue(work, said: str) -> None:
     (work.root.parent / "bin" / "squeue").write_text(f'#!/bin/bash\necho "{said}" >&2; exit 1\n', encoding="utf-8")
 

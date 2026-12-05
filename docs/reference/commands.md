@@ -30,6 +30,7 @@ plan and run a configuration
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--here` | on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs |
+| `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, stats, plot, report (comma-separated; skip-unchanged, --rerun to run one again) |

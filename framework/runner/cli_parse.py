@@ -140,6 +140,8 @@ def parser() -> argparse.ArgumentParser:
     add_overrides(run)
     run.add_argument("--here", action="store_true",
                      help="on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs")
+    run.add_argument("--force", action="store_true",
+                     help="with --here on a login node: run beside the latest submission's jobs still pending or running")
     run.add_argument("--mark", metavar="NAME",
                      help="mark each Run this job makes or resumes (over the one it has and its "
                           "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")

@@ -11,7 +11,7 @@ from pathlib import Path
 from . import (
     config_chain, config_imports, config_model, execute, identity, library, paths, plot_checks, plot_figures, plotdoc, post,
     record, runs, schema, serials, sweep, tools, tools_argv, tools_check, tools_packages, tools_point)
-from . import record_snapshot, sweep_sets
+from . import cluster, record_snapshot, site, sweep_sets
 from . import config as configmod
 from . import stages as stagesmod
 from .errors import HeimdallError, did_you_mean
@@ -129,7 +129,8 @@ def overwrites(planned: Planned, stages=None) -> list:
 
 def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     """What refuses a run of `planned` before it executes: the one stage --stages names (pre or post) when it has not that stage (`alone`:
-    in a sweep of runs it is skipped instead), a pre stage its points need, a set serial's promise (refuse_overwrites).
+    in a sweep of runs it is skipped instead), a pre stage its points need, a --here run of points on a login node beside
+    its latest submission's live jobs (K7, unless --force), a set serial's promise (refuse_overwrites).
     Configuration says them, before anything detaches or queues."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
     stages = stages_of(request, configuration)
@@ -150,6 +151,11 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
                        hint="run --stages pre first (heimdall cluster's pre job does), or leave --stages out")
+    if request.here and "points" in stages and site.role() == "login":
+        cluster.live_submission(planned, request.force, "--here would run the same points beside them, with locks that "
+                                "do not meet across nodes (V516)",
+                                hint=f"heimdall cluster {request.config} {configuration.key} --status; or --force",
+                                force_hint="--force runs it here anyway")
     refuse_overwrites(planned, request, stages)
 
 

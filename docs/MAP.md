@@ -58,7 +58,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-stats-chain, live-stats-sets
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
-- [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-site-role
+- [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-seeds-library, live-site-role
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB) ⟵ live: live-watch-eta
@@ -105,7 +105,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB) ⟵ live: live-drawing, live-runs-controls, live-watch-eta
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
-- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB)
+- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB) ⟵ live: live-seeds-library
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB)
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (10 KB) ⟵ live: live-runs-controls
 - [plot-backends](stable/internals/plot-backends.md): how matplotlib, the one drawer, draws every page from the engine's numbers and one style; its pool, same bytes for the same page, its failures (3 KB) ⟵ live: live-axes, live-canonical, live-drawing, live-fits, live-legend, live-mpl-native, live-pads, live-stats-speed, live-sweep-colours, live-working
@@ -161,6 +161,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-recipes-2026-12](live/recipes-2026-12.md): the recipes moved to the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt; iminuit a framework package (5 KB)
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
+- [live-seeds-library](live/seeds-library.md): a point from the library keeps the seed it was made with, a seed = "random" point too: the library key holds the seed rule, not a drawn value (1 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)

@@ -216,14 +216,15 @@ def draw(errand, configuration, plans, say) -> int:
 class Stage:
     """A drawing's stage listed (round 41 P4.2): its passes, run with another stage's in one pool.run (run_stages);
     `then`, what follows them once they have run (plot's sheets, stats' metric figures), not on a stop; `failed`, what
-    failed before any job was listed."""
+    failed before any job was listed; `logs`, where its failures' logs go, when not the caller's (plot_data._LOGS)."""
     passes: list = field(default_factory=list)
     then: Callable[[], int] = lambda: 0
     failed: int = 0
+    logs: Path | None = None
 
 
-def listed(errand, configuration, plans, say) -> Stage:
-    """The plot stage listed: its pages' pass (_listed), then its sheets."""
+def listed(errand, configuration, plans, say, group: str = "plot") -> Stage:
+    """The plot stage listed: its pages' pass (_listed; its jobs in `group`:<set>), then its sheets."""
     if not errand.plot:
         return Stage()
     _, other = drawable(plans)
@@ -238,7 +239,7 @@ def listed(errand, configuration, plans, say) -> Stage:
     if not todo:
         say("plot: no complete point has a YODA product to draw")
         return Stage()
-    return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say)],
+    return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say, group)],
                  lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"]))
 
 
@@ -498,20 +499,39 @@ def run_passes(passes: list, errand, say, should_stop=None) -> int:
 
 def run_stages(stages: list[Stage], errand, say, should_stop=None, each=None) -> list[int]:
     """Stages' passes as one graph (run_passes' pool, its `draw` row said by `say`), then each stage in its order: its
-    passes finished, then its `then`, then `each(i, failed)`. What failed, a stage each."""
+    passes finished, then its `then`, then `each(i, failed)`; a stage's `logs`, where its failures' logs go, set the while
+    (a report's drawings: each its own). On a stop, every stage's passes finished with the stop's outcome, and raised.
+    What failed, a stage each."""
     from draw.pool import Outcome
     passes = [p for s in stages for p in s.passes]
-    outcome = _pooled(passes, errand, say, should_stop) if any(p.jobs for p in passes) else Outcome()   # no draw row
+    try:
+        outcome = _pooled(passes, errand, say, should_stop, finish=False) if any(p.jobs for p in passes) else Outcome()
+    except KeyboardInterrupt as stop:
+        cut = stop.outcome
+        for s in stages:
+            _logged(s, lambda s=s: [p.finish(cut) for p in s.passes])
+        raise
     failed = []
     for i, s in enumerate(stages):
-        failed.append(s.failed + sum(p.finish(outcome) for p in s.passes) + s.then())
+        failed.append(s.failed + _logged(s, lambda s=s: sum(p.finish(outcome) for p in s.passes) + s.then()))
         if each is not None:
             each(i, failed[-1])
     return failed
 
 
-def _pooled(passes: list, errand, say, should_stop=None):
-    """One pool.run of these passes' jobs: its outcome; on a stop, every pass finished with the stop's, and raised."""
+def _logged(stage: Stage, run):
+    if stage.logs is None:
+        return run()
+    token = _LOGS.set(stage.logs)
+    try:
+        return run()
+    finally:
+        _LOGS.reset(token)
+
+
+def _pooled(passes: list, errand, say, should_stop=None, finish: bool = True):
+    """One pool.run of these passes' jobs (no draw row without any): its outcome; on a stop, every pass finished with
+    the stop's (`finish`), and raised."""
     from draw import pool
     from draw.graph import Graph
     settings = plot_figures.drawing_settings(errand.plot)
@@ -522,7 +542,7 @@ def _pooled(passes: list, errand, say, should_stop=None):
                            should_stop=should_stop or (lambda: False), grace=float(settings.get("stop_grace", 10)),
                            tasks_per_child=int(settings.get("max_tasks_per_child", 100)))
     except KeyboardInterrupt as stop:
-        for p in passes:
+        for p in passes if finish else ():
             p.finish(stop.outcome)
         raise
     say.end("draw")                                          # its last line, its own

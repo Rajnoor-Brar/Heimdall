@@ -109,6 +109,26 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert tree(here.results, here.record) == before
 
 
+def test_the_reports_drawings_are_the_same_bytes_at_one_worker_and_at_six(folder, monkeypatch):
+    """Round 41 P4.4: a report's drawings, its pages and its numbers' drawings in one pass, the same files and bytes
+    drawn at one worker and at six (dates pinned by SOURCE_DATE_EPOCH: matplotlib's PDFs, pdfTeX's)."""
+    from runner import plot_figures
+    _, _, _, address = folder
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
+    real = plot_figures.drawing_settings
+    out = {}
+    for workers in (1, 6):
+        monkeypatch.setattr(plot_figures, "drawing_settings", lambda plot, w=workers: {**real(plot), "workers": w})
+        plan = report_plan.planned(address, [])
+        root = report_plan.drawings_root(plan)
+        shutil.rmtree(root, ignore_errors=True)
+        report.build(plan, lambda line: None)
+        drawn = root / report_plan.slug(address) / "results"
+        out[workers] = {Path(k).relative_to(drawn).as_posix(): v for k, v in tree(drawn).items()}
+    assert out[1] == out[6] and any(k.endswith("summary.pdf") for k in out[1]) and any(k.endswith(".pdf") for k in out[1])
+
+
 def test_a_sections_plot_keys_and_a_set_of_its_own_are_drawn_for_the_report(folder, scratch):
     """Drawn as PNG alone, the folder's pages are drawn again for the report (as PDFs); a section's plot = {…}
     draws its pages and measures its numbers so (curves.normalise = "area": every area one), its bar graphs from those
@@ -188,8 +208,9 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
 
 
 def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
-    """A run's plot stage on its bus: `plotting`, its pages counted as matplotlib draws them, and `reporting`, its figures
-    counted as they are placed, then pass 1 of 2 and pass 2 of 2 around pdflatex; one block a stage."""
+    """A run's plot stage on its bus: `plotting`, its jobs counted on the draw row as they settle (round 41 W2: plot's
+    pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then pass 1 of 2
+    and pass 2 of 2 around pdflatex; one block a stage."""
     from runner import events, progress
     from runner.watch_reducer import State
     errand, configuration, plans, address = folder
@@ -197,10 +218,10 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     bus.subscribe(heard.append)
     assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
     steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
-    assert ("plotting", "plot (mpl)", "started", None) in steps and ("plotting", "", "ended", None) in steps
-    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "plot (mpl)"
+    assert ("plotting", "draw", "started", None) in steps and ("plotting", "", "ended", None) in steps
+    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "draw"
             and e["state"] == "counted"]
-    assert root and root == sorted(set(root)) and len(root) > 1             # page by page, once each
+    assert root and root == sorted(root) and len(root) > 1                  # job by job
     reporting = [s for s in steps if s[0] == "reporting"]
     figures = [e for e in heard if e["k"] == "step" and e["name"] == "report" and e["state"] == "counted"
                and not e.get("extra")]

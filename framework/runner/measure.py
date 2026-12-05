@@ -25,10 +25,10 @@ def measures_nothing(errand) -> bool:
 NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
 
 
-def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False):
+def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, prefix: str = "stats"):
     """Each set's statistics (V160, V164), computed here a set after another, then drawn as one pass (round 41 P4.2):
     statistics/<set>/statistics.csv, cleared first, then its bar graphs, landscapes and summary as jobs, a group a set
-    (`stats:<set>`). A set whose stamp is what its inputs give now (statstable.stamp_of) is kept as it is, and says so,
+    (`<prefix>:<set>`). A set whose stamp is what its inputs give now (statstable.stamp_of) is kept as it is, and says so,
     unless `force` (--restat). The pass's finish stamps each set whose group is whole (V444: out first, in last); a set
     whose summary pdflatex fails is said, unstamped, and failed, what it wrote kept; a set a stop cut stays in
     `say.cleared`, unstamped. (the pass, `rows()`: (the rows written or kept, the sets failed) once it is finished.)"""
@@ -65,7 +65,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False):
         if made is None:                                        # a set with no rows: its pages read, none drawn
             say.count("stats", done)
             continue
-        group = f"stats:{set_ or numbers.name}"
+        group = f"{prefix}:{set_ or numbers.name}"
         while any(group == g for *_, g, _ in sets):             # two roots' sets of one name
             group += "+"
         jobs, finished = statstable.jobs(made, formats, bars, look=look, work=_summary_work(pages_), say=say,
@@ -167,11 +167,11 @@ def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
         plot_data._LOGS.reset(token)
 
 
-def listed(errand, configuration, plans, say, picked=None, force=False) -> plot.Stage:
+def listed(errand, configuration, plans, say, picked=None, force=False, group: str = "stats") -> plot.Stage:
     """The statistics alone (V168), listed (round 41 P4.2): the pages [plot] defines (as `measured` reads them), their
     documents in the working folder's stats/, read by the engine (numbers, no images: their stats.json); each set's
-    statistics/<set>/ (_tables), its drawing one pass; then the metric figures' pages. Its `failed`: the pages the
-    engine could not read."""
+    statistics/<set>/ (_tables), its drawing one pass, its jobs in `group`:<set>; then the metric figures' pages. Its
+    `failed`: the pages the engine could not read."""
     if not errand.plot:
         return plot.Stage()
     if measures_nothing(errand):
@@ -199,7 +199,7 @@ def listed(errand, configuration, plans, say, picked=None, force=False) -> plot.
     groups: dict[tuple, list[plot_figures.Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    sets, rows = _tables(numbers, groups, outcomes, say, force)
+    sets, rows = _tables(numbers, groups, outcomes, say, force, group)
     read = [p for p in todo if outcomes[str(p.config)][0]]
     title = f"{plot._run_name(errand, configuration)} · {configuration.folder}"
 

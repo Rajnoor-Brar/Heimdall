@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +26,7 @@ from .sweep_sets import TOTALITY, named_sets, totality
 from .tools_point import RunFolders
 from .report_sources import looked
 from .report_plan import Plan, _drawing_name, _key, _section, drawings_root
-from .report_place import BUILT, LEFTOVERS, _Build, _layout, _place, _sha, _stat
+from .report_place import BUILT, LEFTOVERS, _Build, _place, _sha, _stat
 from .report_tex import _tex
 from .report_html import _index
 
@@ -41,12 +42,19 @@ def _drawing_code() -> list[str]:
 def _draw_for(plan: Plan, say) -> None:
     """Each drawing the report asks for (P6): the source's plot document loaded with its outputs sent to the
     drawing's folders, its [plot] with the look over it, drawing only the sets wanted, in pdf and png, its compare,
-    sheet and statistic figures left out (the report shows a run's compare pages as drawn); its pages drawn
-    (plot.draw, no numbers), then the sets' numbers measured (measure.measure). Drawn again only when its document,
-    its points' YODAs, the look, the sets or the drawing's code changed (its stamp, drawn.key); a drawing no section
-    asks for any more is removed. The source's results/ and records/ are only read."""
+    sheet and statistic figures left out (the report shows a run's compare pages as drawn); its pages listed
+    (plot.listed, no numbers), then the sets' numbers computed and their drawing listed (measure.listed), a drawing
+    after another; then every drawing's jobs drawn in one pass (plot.run_stages, round 41 P4.4), their groups
+    `report:<drawing>:plot:<set>` and `…:stats:<set>`. Drawn again only when its document, its points' YODAs, the look,
+    the sets or the drawing's code changed (its stamp, drawn.key, written once every group of it is whole); a drawing
+    no section asks for any more is removed. The source's results/ and records/ are only read."""
+    from draw.graph import Pass
+
+    from . import plot_data
+    say = progress.of(say)
     root = drawings_root(plan)
     code = _drawing_code() if plan.drawings else []
+    stages, owners, keys, errand = [], [], {}, None
     for drawing in plan.drawings:
         source = drawing.source
         drawing.folder = folder = root / _drawing_name(drawing)
@@ -72,21 +80,38 @@ def _draw_for(plan: Plan, say) -> None:
         shutil.rmtree(drawing.results, ignore_errors=True)
         say(f"report: drawing {drawing.describe()}")
         plot_checks.validate(doc)
-        failed = 0
-        if drawing.sets:
-            doc.plot = {**settings, "draw": list(drawing.sets)}
-            plot_checks.check_figures(doc, configuration)
-            plot_checks.check_texts(doc, members)
-            failed += plotting.draw(doc, configuration, members, say)
-        if drawing.measured:
-            doc.plot = settings
-            plot_checks.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
-            failed += measure.measure(doc, configuration, members, say, picked=list(drawing.measured))
-        drawing.failed = failed
-        if failed:
-            say(f"report: {failed} page(s) of {source.address} could not be drawn for the report: {drawing.logs}")
+        group, logs = f"report:{folder.name}", plot_data.logs_of(members)
+        token = plot_data._LOGS.set(logs)
+        try:
+            if drawing.sets:
+                drawn = replace(doc, plot={**settings, "draw": list(drawing.sets)})
+                plot_checks.check_figures(drawn, configuration)
+                plot_checks.check_texts(drawn, members)
+                plot_data.say_left(drawn, say)
+                stages.append(replace(plotting.listed(drawn, configuration, members, say, group=f"{group}:plot"), logs=logs))
+                owners.append(drawing)
+            if drawing.measured:
+                plot_checks.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
+                plot_data.say_left(doc, say)
+                stages.append(replace(measure.listed(doc, configuration, members, say, picked=list(drawing.measured),
+                                                     group=f"{group}:stats"), logs=logs))
+                owners.append(drawing)
+        finally:
+            plot_data._LOGS.reset(token)
+        drawing.failed, keys[folder.name], errand = 0, key, errand or doc
+    seen = []                                         # the pass's outcome, for the groups left incomplete
+    ran = plotting.run_stages([*stages, plotting.Stage([Pass([], lambda outcome: seen.append(outcome) or 0)])], errand,
+                              say) if stages else []
+    for drawing, failed in zip(owners, ran):
+        drawing.failed += failed
+    for drawing in {id(d): d for d in owners}.values():
+        cut = any(g.startswith(f"report:{drawing.folder.name}:") for g in seen[0].incomplete)
+        if drawing.failed:
+            say(f"report: {drawing.failed} page(s) of {drawing.source.address} could not be drawn for the report: {drawing.logs}")
+        elif cut:                                     # a drawing said failed above (a bar graph, a landscape)
+            say(f"report: {drawing.source.address}: not all of its drawing was made; drawn again by the next build")
         else:
-            stamp.write_text(key, encoding="utf-8")
+            (drawing.folder / "drawn.key").write_text(keys[drawing.folder.name], encoding="utf-8")
     names = {_drawing_name(d) for d in plan.drawings}
     for old in (p for p in root.iterdir() if p.is_dir() and p.name not in names) if root.is_dir() else ():
         shutil.rmtree(old)
@@ -114,6 +139,27 @@ def _pages_of(pdf: Path) -> int:
         return 0
     found = re.search(r"^Pages:\s+(\d+)", done.stdout, re.M)
     return int(found[1]) if found else 0
+
+
+def _typeset(source: Path, phase) -> None:
+    """report.tex made into its PDF as drawing jobs (round 41 P4.4, W1): pdflatex twice in its folder (the contents'
+    pages), a `cmd` job a pass, the second needing the first, in a pass of their own through the command's pool;
+    `phase(n)` as pass n begins. A failure is a ValueError with the log's first error, as layout.pdflatex says it."""
+    from draw import pool
+    from draw.graph import Graph, Job
+    latex = ((["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name], str(source.parent)),)
+    jobs = [Job("report:typeset:1", "cmd", latex, group="report", label="report"),
+            Job("report:typeset:2", "cmd", latex, needs=("report:typeset:1",), writes=(source.with_suffix(".pdf"),),
+                group="report", label="report")]
+    phase(1)
+    outcome = pool.run(Graph(jobs), workers=1,
+                       say_done=lambda job, state: job.id == "report:typeset:1" and state == "done" and phase(2))
+    why = next((outcome.failed[job.id] for job in jobs if job.id in outcome.failed), None)
+    if why is not None:
+        log = source.with_suffix(".log")
+        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else why[1]
+        errors = [line for line in text.splitlines() if line.startswith("!")]
+        raise ValueError(f"pdflatex could not lay out the report: {errors[0] if errors else why[0]}")
 
 
 def build(plan: Plan, say=print) -> list[Path]:
@@ -158,9 +204,7 @@ def build(plan: Plan, say=print) -> list[Path]:
         source.write_text(text.replace(BUILT, when), encoding="utf-8")
         if shutil.which("pdflatex"):
             try:
-                for number in (1, 2):                       # twice: the contents' pages
-                    say.count("report", figures, phase=f"pass {number} of 2")
-                    _layout().pdflatex(source, "the report", runs=1)
+                _typeset(source, lambda number: say.count("report", figures, phase=f"pass {number} of 2"))
             except ValueError as error:
                 raise HeimdallError(str(error), where=str(source), hint=f"pdflatex's log: {source.with_suffix('.log')}") from None
             for suffix in LEFTOVERS:

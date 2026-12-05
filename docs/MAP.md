@@ -164,7 +164,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)
-- [live-stats-sets](live/stats-sets.md): stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens) (5 KB)
+- [live-stats-sets](live/stats-sets.md): stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens) (6 KB)
 - [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard (5 KB)
 - [live-sweep-colours](live/sweep-colours.md): a sweep's curves coloured by its value from a colour map, with a colour bar in place of their legend entries (3 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)

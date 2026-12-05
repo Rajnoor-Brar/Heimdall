@@ -273,3 +273,16 @@ def read(run: Run, lens, point: str) -> dict:
     if not path.is_file():
         return {}
     return json.loads(path.read_text(encoding="utf-8")).get("observables", {})
+
+
+def entries(run: Run, lens) -> list[tuple[str, str, dict]]:
+    """Every (point, observable, entry) the store holds under `lens`, the points in the Run's order."""
+    return [(point, name, entry) for point in run.points for name, entry in read(run, lens, point).items()]
+
+
+def table(run: Run, lens, names, target: Path) -> bool:
+    """The Run table of `lens` (stats.table.write_run): statistics/table/<lens>.csv, rewritten only when a row's
+    measurement or the metric list moved. Whether it was written."""
+    from stats.table import write_run
+    return write_run(entries(run, lens), Path(target), names, lens=lens.described(), logx=bool(lens.logx),
+                     normalised=bool(lens.normalise), centres=lens.centres)

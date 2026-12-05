@@ -99,7 +99,7 @@
      "default": 1
     },
     "parallelism": {
-     "description": "points run at once; \"auto\": as many as the cores hold, cores ÷ a point's cores\n\ndefault for configurations: how many points run at once; `\"auto\"`: as many as the cores hold, `os.cpu_count() // the costliest point's cores`. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing",
+     "description": "points run at once; \"auto\": the most whose weighted cores fit the usable cores\n\ndefault for configurations: how many points run at once; `\"auto\"`: the largest number whose need, by the costliest point, fits the cores this process may use (`taskset` narrows them): Σ over its busiest group's tables of ⌈points × instances × cores × core_weight⌉. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing",
      "type": [
       "integer",
       "string"
@@ -346,7 +346,7 @@
       ]
      },
      "parallelism": {
-      "description": "points run at once (else [errand]'s); \"auto\": cores ÷ a point's cores\n\npoints at once (`\"auto\"`: cores ÷ a point's cores); `--plan` and the job's title say about how many cores that is, and warn past the machine's",
+      "description": "points run at once (else [errand]'s); \"auto\": the most whose weighted cores fit the usable cores\n\npoints at once (`\"auto\"`: the most whose weighted cores fit the usable cores); `--plan` and the job's title say about how many usable cores that is, each table's terms, and warn past them",
       "anyOf": [
        {
         "type": [

@@ -1,7 +1,7 @@
 ---
 id: live-concurrency
 summary: concurrent sessions and cores: a point re-checked under its lock, --here beside a live submission, the prepare wait, usable cores, core_weight, the bus's writers
-affects: scale, run-queue, cluster
+affects: scale, run-queue, cluster, run-flow, live-runs
 code: framework/runner/execute.py, framework/runner/site.py, framework/runner/events.py
 issue: none
 ---
@@ -21,3 +21,19 @@ issue: none
 ## No longer holds
 
 - `parallelism = "auto"` as `os.cpu_count() //` the costliest point's cores; the cores a table keeps busy as its whole per-instance count.
+
+## Decisions
+
+- **V562** Round 45's scope (G1, the developer's, 2026-12-05): the concurrency audit's K1, K7, K2, K3, K4 and `core_weight`. K5, a host in temporary names, is not built: it matters only when two hosts write one Run, and K7's guard closes the main way that happens.
+- **V563** `threads = 0` stays the machine's `os.cpu_count()` (G2), so no identity depends on `taskset`; whatever counts cores to use counts `paths.usable_cores()`, and `--plan` says when the two differ. The count is in `paths` (rank 0), which every counter may import; `draw/pool.py` keeps its own, as the draw package imports no `paths`.
+- **V564** `core_weight` and the ceiling rule (G3 and the developer's "ceiling instead of floor"): a tool folder's `[tool] core_weight`, a table's over it, default 1; shipped Rivet 0.5, `yd2rt` 0.25, `merge` 0.25. A table's cores are ⌈P × instances × per-instance cores × weight⌉, summed; `"auto"` is the largest P whose need fits, not the usable cores ÷ a point's. Scheduling only: in no identity, seed or serial baseline. Gave up: a floor, which counts a lone Rivet as no core.
+- **V565** `run --force` goes only with `--here` on a login node, and is refused elsewhere naming that. The live-submission check is made in configuration, beside the other refusals, and a look is not checked. `run --stages <list>` on a login node goes to Slurm when its list holds `points`.
+- **V566** A stop ends a point's wait for a prepare entry; a pause does not, since the point is running and a pause lets running points end.
+- **V567** The Journal, the run log and the Recorder write through `events.Writer`, a queue and a thread each: what they hold may lag the events by the queue, and each is drained before what reads it at the job's end.
+
+## Stable pages need
+
+- `scale`: "Keep `threads + shards` within the machine's cores" becomes the weighted rule, with the Pythia + Rivet example; `"auto"` as V564.
+- `run-flow`: `execute.run_points`' `"auto"` (V564); `run_point` reads completeness again under its lock (K1); the prepare wait (V566).
+- `run-queue` and `live-runs`: the writers (V567); `runs --jobs`' note counts the usable cores.
+- `cluster`: `run --here --force` (V565); a cluster job's CPUs line names each table's terms.

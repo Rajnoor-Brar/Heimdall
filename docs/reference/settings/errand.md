@@ -133,7 +133,7 @@ Default for configurations. `0` means every core, **resolved to a number at plan
 |---|---|---|
 | integer or string | `1` | `"auto"`, at least 1 |
 
-Default for configurations: how many points run at once; `"auto"`: as many as the cores hold, `os.cpu_count() // the costliest point's cores`. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing. A configuration inherits it from `[errand]`.
+Default for configurations: how many points run at once; `"auto"`: the largest number whose need, by the costliest point, fits the cores this process may use (`taskset` narrows them): Σ over its busiest group's tables of ⌈points × instances × cores × core_weight⌉. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing. A configuration inherits it from `[errand]`.
 
 ## `library`
 
@@ -373,7 +373,7 @@ Required here if `[errand]` has none. A list is one configuration per count, `<n
 
 - `"default"`: the layer below's value, as if left out
 
-Points at once (`"auto"`: cores ÷ a point's cores); `--plan` and the job's title say about how many cores that is, and warn past the machine's.
+Points at once (`"auto"`: the most whose weighted cores fit the usable cores); `--plan` and the job's title say about how many usable cores that is, each table's terms, and warn past them.
 
 ## `library`
 

@@ -35,7 +35,7 @@ NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "t
          "table": "a table"}
 #: The tables of run.toml that describe keys (the rest, [sections] and [tree], describe the file).
 TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "output", "axes", "axes_x", "axes_y", "curves",
-          "data", "ratio", "legend", "figure", "across_from", "stats", "ranking", "cluster")
+          "data", "ratio", "legend", "figure", "across_from", "stats", "ranking", "slurm")
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
@@ -133,7 +133,7 @@ HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a 
          "plot": "[plot]", "output": "[plot.output]", "axes": "[plot.axes]", "axes_x": "[plot.axes.x]",
          "axes_y": "[plot.axes.y]", "curves": "[plot.curves]", "data": "[plot.data]", "ratio": "[plot.ratio]",
          "legend": "[plot.legend]", "figure": "a figure ([plot.figures.<f>])", "across_from": "[plot.across_from]",
-         "cluster": "[cluster]"}
+         "slurm": "[slurm]"}
 #: The tables of [plot]'s tree: a key there is a figure's (and a set's) at the same path.
 PLOT_TABLES = ("plot", "output", "axes", "axes_x", "axes_y", "curves", "data", "ratio", "legend", "figure")
 
@@ -274,7 +274,7 @@ def _under(paths: dict, path: tuple[str, ...]) -> bool:
 
 def _place(where: str) -> tuple[str, tuple[str, ...]]:
     """A message's place split into its file and the table it names: "f.toml: [plot.data]" → ("f.toml", ("plot",
-    "data")); "[cluster]" → ("", ("cluster",)); "f.toml" → ("f.toml", ())."""
+    "data")); "[slurm]" → ("", ("cluster",)); "f.toml" → ("f.toml", ())."""
     found = re.fullmatch(r"(?:(.*?):\s*)?\[([^\[\]]+)\]", where)
     if not found:
         return where, ()
@@ -289,7 +289,7 @@ def _at(file: str, path: tuple[str, ...]) -> str:
 def walk(data: dict, name: str, where: str) -> dict[str, dict]:
     """Every table of `data` checked by the schema table its path in [tree.<name>] names: an unknown key, a type, a
     bound, at any depth; a table at no path is refused, naming its place. `where` is the file, or a table in it
-    ("f.toml: [cluster]") when `data` is that table alone. Returns each `extra` table's keys the schema does not
+    ("f.toml: [slurm]") when `data` is that table alone. Returns each `extra` table's keys the schema does not
     know, by its dotted path (a tool's folder options). The rules across keys stay their readers'."""
     file, base = _place(where)
     extras: dict[str, dict] = {}
@@ -567,7 +567,7 @@ def json_schema() -> dict:
             "stats": _object("stats"),
             "ranking": _object("ranking"),
             "report": report,
-            "cluster": _object("cluster"),
+            "slurm": _object("slurm"),
             "heimdall": {"type": "object", "description": "the commands' own flags, by their option names"},
         },
         "required": ["errand"],

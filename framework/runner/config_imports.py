@@ -11,7 +11,7 @@ from pathlib import Path
 from . import schema
 from .config_chain import CFGS, _as_list, _deep
 from .config_model import DEFAULT, DEFAULT_PRESETS, PRESET, TABLES, count_name, is_errand_file, name_of, unknown_table
-from .errors import HeimdallError, did_you_mean
+from .errors import HeimdallError, did_you_mean, say_retired
 from .paths import configs_root, heimdall_root, in_record, resolve
 
 
@@ -25,7 +25,13 @@ def _read(path: Path) -> dict:
 def _form(raw: dict, path: Path) -> dict:
     """An errand file's tables, as written: a file with an [errand] that is not an errand file of this Heimdall is
     refused; one with no [errand] (a file another imports, a preset) is read as it is. A table no errand file has is
-    refused where it is written, in this file or the one it imports."""
+    refused where it is written, in this file or the one it imports. `[cluster]` is read as `[slurm]` until 2027-01-01
+    (design 19 D11), and said once."""
+    if "cluster" in raw:
+        if "slurm" in raw:
+            raise HeimdallError("both [cluster] and [slurm]: [cluster] is [slurm]'s old name", where=str(path), hint="keep [slurm]")
+        raw["slurm"] = raw.pop("cluster")
+        say_retired("[cluster]", "[slurm]", str(path))
     if "errand" in raw and not is_errand_file(raw):
         raise HeimdallError("not an errand file of this Heimdall: it has no [file], [cfgs] or [errand] chain",
                             where=str(path), hint="docs: errand-file")

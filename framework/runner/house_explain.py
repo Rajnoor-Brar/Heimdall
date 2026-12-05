@@ -16,7 +16,8 @@ from .paths import find_work
 
 #: A table as `heimdall utils explain` takes it (the file's name) → its schema table.
 TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quantity", "tools": "tool", "plot": "plot",
-          "data": "data", "across_from": "across_from", "figures": "figure", "stats": "stats", "cluster": "cluster"}
+          "data": "data", "across_from": "across_from", "figures": "figure", "stats": "stats", "slurm": "slurm",
+          "cluster": "slurm"}                                   # [slurm]'s old name, until 2027-01-01
 
 
 #: A schema table as the file writes it, in a key's title.
@@ -89,7 +90,7 @@ TABLE_TEXT = {
     "tool": "[tools.<name>]: a tool table; its folder's own keys are `heimdall utils tools <folder>`",
     "plot": "[plot]: the pages, every one drawn by matplotlib", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
     "across_from": "[plot.across_from]: the runs drawn together and how (the drawing's [from])",
-    "cluster": "[cluster]: heimdall cluster's Slurm keys (machine.toml, heimdall.toml, the errand file, a configuration)",
+    "slurm": "[slurm] (once [cluster]): heimdall run --with slurm's keys (machine.toml, heimdall.toml, the errand file, a configuration)",
     "stats": "[stats]: what the statistics compute",
 }
 
@@ -145,7 +146,8 @@ def _special(key: str) -> list[str] | None:
     if word in ("machine.toml", "machine"):
         return ["machine.toml (Himinbjorg's; recipes/machine.template.toml): this machine's layer",
                 "  [settings] [env] [packages.<name>]  the stack's build: over the recipes and toolkits",
-                "  [cluster]                            heimdall cluster's defaults for every work dir here"]
+                "  [slurm]                              heimdall run --with slurm's defaults for every work dir here; a login node",
+                "  [run] with                           \"slurm\" or \"direct\": how heimdall run runs its points here"]
     if word.startswith("report.section."):                  # V209: [[report.section]]'s keys are the schema's section
         word = word.removeprefix("report.")
     if word in ("report", "section", "report.section", "report.toml"):

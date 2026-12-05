@@ -2,9 +2,9 @@
 workstation; and the build job a login node submits instead of compiling on itself.
 
 The role: `$HEIMDALL_ROLE` when set; else `compute` inside a Slurm job (`SLURM_JOB_ID`, an `srun` shell too, or
-Heimdall's own `HEIMDALL_CLUSTER_JOB`); else `login` when Himinbjorg's machine.toml has `[cluster]`; else
-`workstation`. On a login node the heavy commands go to Slurm by themselves (`heimdall run`, `u-env stack build`,
-`bifrost -b`/`-c`), `--here` keeps one on the node, and `utils build` takes `[cluster] login_cores`.
+Heimdall's own `HEIMDALL_CLUSTER_JOB`); else `login` when Himinbjorg's machine.toml has `[slurm]` (once `[slurm]`);
+else `workstation`. On a login node the heavy commands go to Slurm by themselves (`heimdall run`, `u-env stack build`,
+`bifrost -b`/`-c`), `--here` keeps one on the node, and `utils build` takes `[slurm] login_cores`.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ from .paths import MACHINE_VAR, heimdall_root, himinbjorg, machine_file, machine
 
 ROLE_VAR = "HEIMDALL_ROLE"
 ROLES = ("workstation", "login", "compute")
-#: The cores a command takes on a login node when it would take them all ([cluster] login_cores).
+#: The cores a command takes on a login node when it would take them all ([slurm] login_cores).
 LOGIN_CORES = 4
-#: A build job's CPUs when [cluster.build] and [cluster] give none: bootstrap.sh --slurm's.
+#: A build job's CPUs when [slurm.build] and [slurm] give none: bootstrap.sh --slurm's.
 BUILD_CPUS = 8
 #: build_stack.py's options that only read or print: on a login node they stay there.
 READS = ("--list", "--toolkits", "--dry-run", "--check-urls", "--sha256", "--packages-sh", "--help", "-h")
@@ -40,7 +40,7 @@ def role() -> str:
         return given
     if os.environ.get("SLURM_JOB_ID") or os.environ.get("HEIMDALL_CLUSTER_JOB"):
         return "compute"
-    return "login" if "cluster" in machine_settings() else "workstation"
+    return "login" if "slurm" in machine_settings() else "workstation"
 
 
 def on_login(here: bool = False) -> bool:
@@ -49,9 +49,9 @@ def on_login(here: bool = False) -> bool:
 
 
 def machine_cluster() -> dict:
-    """machine.toml's [cluster], checked."""
-    keys = machine_settings().get("cluster", {})
-    check_cluster(keys, f"{machine_file()}: [cluster]")
+    """machine.toml's [slurm], checked."""
+    keys = machine_settings().get("slurm", {})
+    check_cluster(keys, f"{machine_file()}: [slurm]")
     return keys
 
 
@@ -61,14 +61,14 @@ def login_cores() -> int:
 
 
 def build_keys() -> dict:
-    """A build job's keys: machine.toml's [cluster], its [cluster.build] over them; `cpus` 8 unless given; a `time`."""
+    """A build job's keys: machine.toml's [slurm], its [slurm.build] over them; `cpus` 8 unless given; a `time`."""
     machine = machine_cluster()
     keys = {k: v for k, v in machine.items() if k not in ("pre", "finish", "build")}
     keys.update(machine.get("build", {}))
     keys["cpus"] = int(keys.get("cpus") or BUILD_CPUS)
     if not keys.get("time"):
-        raise HeimdallError("a build job needs a time limit", where=f"{machine_file()}: [cluster.build] time",
-                            hint='[cluster.build] time = "23:00:00" in machine.toml (a stack takes hours)')
+        raise HeimdallError("a build job needs a time limit", where=f"{machine_file()}: [slurm.build] time",
+                            hint='[slurm.build] time = "23:00:00" in machine.toml (a stack takes hours)')
     return keys
 
 
@@ -97,7 +97,7 @@ def builder_python() -> str:
 
 
 def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
-    """The build job: its directives; the [cluster] setup lines; build_stack.py with these arguments."""
+    """The build job: its directives; the [slurm] setup lines; build_stack.py with these arguments."""
     q = shlex.quote
     lines = ["#!/bin/bash", "# written by heimdall on a login node: a stack build as one Slurm job (doc:live-site-role)",
              "#SBATCH --job-name=heimdall-build", f"#SBATCH --output={log}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
@@ -121,7 +121,7 @@ def submit_build(argv: list[str], python: str | None = None, out=print) -> str:
     try:
         done = subprocess.run(["sbatch", "--parsable", str(script)], capture_output=True, text=True, encoding="utf-8")
     except FileNotFoundError:
-        raise HeimdallError("this is a Slurm login node ([cluster] in machine.toml) and sbatch is not on PATH",
+        raise HeimdallError("this is a Slurm login node ([slurm] in machine.toml) and sbatch is not on PATH",
                             where=str(script), hint="--here builds on this node") from None
     if done.returncode:
         raise HeimdallError(f"sbatch failed: {(done.stderr or done.stdout).strip()}", where=str(script),

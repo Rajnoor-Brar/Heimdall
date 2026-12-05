@@ -73,7 +73,7 @@ def run_command(request: RunRequest) -> int:
                            "nothing", hint="leave --detach out")
         if os.environ.get("SLURM_JOB_ID") or runs.cluster_job():
             raise HeimdallError("--detach in a Slurm job: its processes end with the job's allocation",
-                           hint="heimdall cluster submits it as Slurm jobs; or run it here without --detach")
+                           hint="heimdall run --with slurm submits it as Slurm jobs; or run it here without --detach")
     configured = None                                       # configuration (doc:run-flow): every refusal before a worker
     if not worker and not nothing_runs:                     # a p (SIGUSR1) while it configures: a pause, nothing begun
         catch_pause(stopper)

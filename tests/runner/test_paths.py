@@ -119,7 +119,7 @@ def test_heimdall_toml_refuses_what_it_does_not_know(scratch):
 def test_a_work_dirs_name_is_its_folders_unless_given(scratch):
     work = make_work(scratch / "Top-Quark")
     (work / "heimdall.toml").write_text("[work]\n", encoding="utf-8")
-    assert paths.work_meta(work) == {"name": "Top-Quark", "expects": "", "cluster": {}, "keep": [], "log": {}}
+    assert paths.work_meta(work) == {"name": "Top-Quark", "expects": "", "slurm": {}, "with": "", "keep": [], "log": {}}
 
 
 # ── resolution ──────────────────────────────────────────────────────────────────────────────────
@@ -187,8 +187,8 @@ def test_heimdall_and_work_are_the_placeholders():
 def test_machine_settings_are_read_from_the_himinbjorg(tmp_path, monkeypatch):
     monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
     assert paths.machine_file() == tmp_path / "machine.toml" and paths.machine_settings() == {}
-    (tmp_path / "machine.toml").write_text('[cluster]\naccount = "lab"\n', encoding="utf-8")
-    assert paths.machine_settings() == {"cluster": {"account": "lab"}}
+    (tmp_path / "machine.toml").write_text('[slurm]\naccount = "lab"\n', encoding="utf-8")
+    assert paths.machine_settings() == {"slurm": {"account": "lab"}}
     (tmp_path / "machine.toml").write_text('[cluster\n', encoding="utf-8")
     with pytest.raises(HeimdallError, match="this machine's settings"):
         paths.machine_settings()

@@ -30,7 +30,7 @@ import shutil
 import tomllib
 from pathlib import Path
 
-from .errors import HeimdallError, did_you_mean
+from .errors import HeimdallError, did_you_mean, say_retired
 
 #: A folder is Heimdall when it holds all of these.
 MARKERS = ("framework/runner", "framework/tools", "framework/schema/run.toml")
@@ -73,9 +73,11 @@ def heimdall_root() -> Path:
     return root
 
 
-#: heimdall.toml's tables and keys (doc:layout): any other is refused. [cluster] is the
-#: machine's defaults for heimdall cluster (V114): its keys are the errand file's, checked by cluster.py.
-WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log")}
+#: heimdall.toml's tables and keys (doc:layout): any other is refused. [slurm] (once [cluster]) is the
+#: machine's defaults for heimdall run --with slurm (V114): its keys are the errand file's, checked by cluster.py.
+WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log", "with")}
+#: `[run] with`: how `heimdall run` runs its points when no --with or --here says (design 19 D10).
+WITH = ("direct", "slurm")
 #: What a point's logs keep (V201), `[run] log` in heimdall.toml or machine.toml (the work dir's over the machine's):
 #: a digest's first and last lines, the earlier attempts kept with their digests and cards and with their whole
 #: logs, and a detached worker's progress line every so many seconds.
@@ -91,17 +93,37 @@ KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<poin
                          "million events at one thread, for Pythia",
               "work": "a finished point's whole working folder (scratch files, copies, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
-WORK_TABLES = ("cluster",)
+WORK_TABLES = ("slurm",)
+
+
+def _slurm_table(data: dict, where: str) -> dict:
+    """A settings file's tables, `[cluster]` read as `[slurm]` until 2027-01-01 and said once (round 46 P1.2, D11)."""
+    if "cluster" not in data:
+        return data
+    if "slurm" in data:
+        raise HeimdallError("both [cluster] and [slurm]: [cluster] is [slurm]'s old name", where=where, hint="keep [slurm]")
+    data = dict(data)
+    data["slurm"] = data.pop("cluster")
+    say_retired("[cluster]", "[slurm]", where)
+    return data
+
+
+def with_value(given, where: str) -> str:
+    """`[run] with`, checked: one of WITH."""
+    if given not in WITH:
+        raise HeimdallError(f"[run] with is {given!r}", where=where, hint=f"one of {', '.join(WITH)}")
+    return given
 
 
 def work_meta(root: Path) -> dict:
     """A work dir's heimdall.toml, checked: its name ([work] name, else the folder's), [framework] expects, and
-    [cluster] as written."""
+    [slurm] as written (`[cluster]` its old name), [run] keep, log and with."""
     marker = root / MARKER_FILE
     try:
         data = tomllib.loads(marker.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise HeimdallError(f"cannot read {marker}: {error}") from None
+    data = _slurm_table(data, str(marker))
     known = ", ".join([*(f"[{table}] {' '.join(keys)}" for table, keys in WORK_KEYS.items()),
                        *(f"[{table}]" for table in WORK_TABLES)])
     for table, value in data.items():
@@ -116,11 +138,14 @@ def work_meta(root: Path) -> dict:
                 keep_words(item, f"{marker}: [run] keep")
             elif (table, key) == ("run", "log"):
                 log_values(item, f"{marker}: [run] log")
+            elif (table, key) == ("run", "with"):
+                with_value(item, f"{marker}: [run] with")
             elif not isinstance(item, str):
                 raise HeimdallError(f"'{table}.{key}' must be a string, got {item!r}", where=str(marker))
     return {"name": data.get("work", {}).get("name") or root.name,
             "expects": data.get("framework", {}).get("expects", ""),
-            "cluster": dict(data.get("cluster", {})),
+            "slurm": dict(data.get("slurm", {})),
+            "with": data.get("run", {}).get("with", ""),
             "keep": sorted(keep_words(data.get("run", {}).get("keep", []), f"{marker}: [run] keep")),
             "log": log_values(data.get("run", {}).get("log", {}), f"{marker}: [run] log")}
 
@@ -153,6 +178,19 @@ def log_settings() -> dict:
     if work is not None:
         out.update(work_meta(work)["log"])
     return out
+
+
+def run_with() -> str:
+    """`[run] with` (design 19 D10): how `heimdall run` runs its points when no --with or --here says, the work dir's
+    heimdall.toml over machine.toml's; "" when neither says."""
+    given = machine_settings().get("run", {}).get("with", "")
+    if given:
+        with_value(given, f"{machine_file()}: [run] with")
+    try:
+        work = find_work()
+    except HeimdallError:
+        work = None
+    return (work_meta(work)["with"] if work is not None else "") or given
 
 
 def watch_settings() -> dict:
@@ -437,10 +475,11 @@ def machine_file() -> Path:
 
 def machine_settings() -> dict:
     """machine.toml's tables ({} when there is none): [settings], [env] and [packages.<name>] are the
-    stack build's (recipes/build_stack.py), [cluster] is heimdall cluster's defaults for every work dir."""
+    stack build's (recipes/build_stack.py), [slurm] (once [cluster]) is heimdall run --with slurm's defaults for every
+    work dir, and makes this machine a login node."""
     file = machine_file()
     try:
-        return tomllib.loads(file.read_text(encoding="utf-8"))
+        return _slurm_table(tomllib.loads(file.read_text(encoding="utf-8")), str(file))
     except FileNotFoundError:
         return {}
     except (OSError, tomllib.TOMLDecodeError) as error:

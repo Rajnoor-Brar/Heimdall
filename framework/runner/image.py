@@ -4,7 +4,7 @@ The runtime is the system's: `apptainer`, else SingularityCE's `singularity` (se
 admin's, never Himinbjorg's). An image holds /opt/heimdall (a clean copy of this checkout) and
 /opt/himinbjorg (a Himinbjorg built inside it, by recipes/platforms/container/heimdall.def), and lives in
 Himinbjorg's images/. Work dirs stay outside, bound at their own paths. `heimdall u-env image build` makes one,
-`heimdall u-env image` lists them; `gjallarhorn --image` (launch.sh) and `[cluster] image` run in one.
+`heimdall u-env image` lists them; `gjallarhorn --image` (launch.sh) and `[slurm] image` run in one.
 """
 
 from __future__ import annotations

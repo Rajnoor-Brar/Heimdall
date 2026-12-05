@@ -369,7 +369,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         tail = []
         if e.cluster:
             tail.append(f"    cluster jobs {', '.join(map(str, e.jobs or []))}: "
-                        + paint(f"heimdall cluster {what} {e.configuration or ''} --status", "cyan", color))
+                        + paint(f"heimdall run {what} {e.configuration or ''} --with slurm --status", "cyan", color))
         elif word in ("queued", "held"):
             ref = number or e.id
             tail.append(f"    pid {e.pid} : " + paint(f"heimdall runs --dispatch {ref} · heimdall runs --cancel {ref}", "cyan", color))

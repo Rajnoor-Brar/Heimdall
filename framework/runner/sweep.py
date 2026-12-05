@@ -123,7 +123,7 @@ def pages(configuration, point_list: list[Point]) -> dict[tuple, list[Point]]:
 def select_points(errand, configuration, point_list: list[Point], selector: str | None) -> list[Point]:
     """--points: comma-separated tags, 1-based indices, point names or quantity=<value spec> filters (a tag, a glob, a
     bundle, `#N`: doc:sweeps). A whole
-    point name picks that point alone (heimdall cluster's jobs name theirs, V114), before any tag match."""
+    point name picks that point alone (heimdall run --with slurm's jobs name theirs, V114), before any tag match."""
     if not selector:
         return point_list
     chosen = []

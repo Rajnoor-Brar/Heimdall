@@ -284,7 +284,7 @@ class Configuration:
     seed: str | int = "identity"                        # [cfgs.<cfg>].seed (V39): "identity", "random", "manual" (a
                                                         # swept quantity's seeds), or every point's seed
     origins: dict = field(default_factory=dict)         # key → where its value came from (--show-config, V56)
-    cluster: dict = field(default_factory=dict)         # [cluster], this configuration's over the run's (V114); never in an identity
+    cluster: dict = field(default_factory=dict)         # [slurm], this configuration's over the run's (V114); never in an identity
     serial_auto: bool = False                           # numbered, with no serial set: the runner numbers its folder (doc:errand-file)
     stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
     draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set

@@ -1,4 +1,4 @@
-"""heimdall cluster's jobs, run (V114; slow): an emulated sbatch runs each script at once, here, an array's
+"""heimdall run --with slurm's jobs, run (V114; slow): an emulated sbatch runs each script at once, here, an array's
 tasks one after another, so the chain of jobs runs as Slurm would run it on one node. A point run as
 a job must equal the same point run by `heimdall run`, byte for byte: nothing about the cluster enters an
 identity or a seed."""
@@ -47,12 +47,12 @@ def test_a_point_run_as_a_job_equals_the_same_point_run_here(scratch):
     made = subprocess.run([str(HEIMDALL), "setup", str(work), "--assignment", "Starter"], capture_output=True, text=True, encoding="utf-8")
     assert made.returncode == 0, made.stderr
     with (work / "configs" / "Starter" / "starter.toml").open("a", encoding="utf-8") as toml:
-        toml.write('\n[cluster]\ntime = "00:20:00"\n')
+        toml.write('\n[slurm]\ntime = "00:20:00"\n')
     env = {**{k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, "HEIMDALL_WORK": str(work),
            "HEIMDALL_RECORDS": str(work / "records"), "HEIMDALL_CACHE": str(work / "cache"), "HEIMDALL_RESULTS": str(work / "results"),
            "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}", "STUBLOG": str(scratch / "stub.log")}
 
-    done = subprocess.run([str(HEIMDALL), "cluster", "Starter/starter"], cwd=work, env=env, capture_output=True, text=True,
+    done = subprocess.run([str(HEIMDALL), "run", "--with", "slurm", "Starter/starter"], cwd=work, env=env, capture_output=True, text=True,
                           timeout=1800, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
     assert "points: job 201 (an array of 2)" in done.stdout and "finish: job 202" in done.stdout

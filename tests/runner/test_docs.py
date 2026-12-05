@@ -197,7 +197,7 @@ def test_explain_answers_every_setting():
     """What a reader who read a key off a settings page asks: each one answers."""
     prefix = {"[file]": "file", "[errand]": "errand", "[cfgs.<name>]": "cfgs.x", "[quantities.<q>]": "quantities.x", "[tools.<name>]": "tools.x",
               "[plot]": "plot", "[plot.figures.<name>]": "plot.figures.x", "[plot.data]": "plot.data", "[plot.across_from]": "plot.across_from",
-              "[stats]": "stats", "[report]": "report", "[[report.section]]": "report.section", "[cluster]": "cluster",
+              "[stats]": "stats", "[report]": "report", "[[report.section]]": "report.section", "[slurm]": "slurm",
               "style": "style", "stack": "stack"}
     silent = []
     for row in knowledge.settings():

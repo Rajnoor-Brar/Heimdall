@@ -181,9 +181,11 @@ def coerce(text: str, like):
 
 
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
-#: [cluster] is heimdall cluster's (framework/runner/cluster.py).
+#: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py), [cluster] its old name until 2027-01-01.
 LAYER_TABLES = ("settings", "env", "packages")
-MACHINE_TABLES = (*LAYER_TABLES, "cluster", "run", "watch", "disk")    # [cluster], [run], [watch], [disk]: heimdall's, not the build's
+MACHINE_TABLES = (*LAYER_TABLES, "slurm", "run", "watch", "disk")    # [slurm], [run], [watch], [disk]: heimdall's, not the build's
+#: machine.toml's tables under an old name, still read until 2027-01-01: [cluster] is [slurm].
+RETIRED_TABLES = ("cluster",)
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].
 ORIGINS: dict[str, list[str]] = {}
 #: Each toolkit file read, once per run (options() empties it).
@@ -414,7 +416,7 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
     root = root_of(next((text for key, text, _ in reversed(given) if key == "machine"), settings["machine"]))
     machine_file = root / "machine.toml"
     machine = read(machine_file) if machine_file.is_file() else {}
-    if unknown := sorted(set(machine) - set(MACHINE_TABLES)):
+    if unknown := sorted(set(machine) - set(MACHINE_TABLES) - set(RETIRED_TABLES)):
         die(f"{machine_file}: no table [{'], ['.join(unknown)}] (it has {', '.join(MACHINE_TABLES)})")
     extras = [(file, read(file)) for file in configs]
     for file, data in extras:

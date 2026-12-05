@@ -1,23 +1,15 @@
 ---
 id: settings-cluster
-summary: every key of [cluster], for running a job on Slurm
+summary: every key of [slurm] (once [cluster]), for running a job on Slurm
 code: framework/schema/run.toml
 generated: true
 ---
 
 Generated from the code; change it there. `heimdall utils explain <key>` says the same.
 
-# `[cluster]`
+# `[slurm]`
 
-[`scheduler`](#scheduler) · [`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
-
-## `scheduler`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"slurm"` | `"slurm"` |
-
-The batch system `heimdall cluster` submits to: `"slurm"` (`sbatch`, `squeue`, `sacct`, `scancel`), the only one so far.
+[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
 
 ## `time`
 
@@ -145,7 +137,7 @@ The resource keys for the finish job only (the combined groups, the post tools a
 |---|---|---|
 | table | — | — |
 
-The resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a login node, over machine.toml's `[cluster]`; its `cpus` default to 8, and its `time` (or `[cluster]`'s) is required.
+The resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a login node, over machine.toml's `[slurm]`; its `cpus` default to 8, and its `time` (or `[slurm]`'s) is required.
 
 ## `login_cores`
 
@@ -153,4 +145,4 @@ The resource keys for a stack build that `heimdall u-env stack build` or `bifros
 |---|---|---|
 | integer | `4` | at least 1 |
 
-On a login node (machine.toml has `[cluster]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.
+On a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.

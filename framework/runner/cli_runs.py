@@ -35,7 +35,7 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
     if not found:
         cluster = next((e for e in runs.entries() if e.cluster and runs.state_of(e).word == "submitted"), None)
         raise HeimdallError("no running job to stop in this work dir",
-                            hint=(f"its cluster jobs: heimdall cluster {cluster.config} {cluster.configuration or ''} --cancel"
+                            hint=(f"its cluster jobs: heimdall run {cluster.config} {cluster.configuration or ''} --with slurm --cancel"
                                   if cluster else "heimdall runs lists what runs"))
     if len(found) > 1:
         raise HeimdallError(f"{len(found)} jobs run in this work dir: " + "; ".join(
@@ -326,8 +326,8 @@ def again_run(ref: str | int, after: str | None = None, priority: bool = False) 
     session_jobs.refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
     if entry.cluster:
-        raise HeimdallError(f"{shown} is a cluster submission: heimdall cluster submits it again",
-                            hint="heimdall runs names its heimdall cluster … --status")
+        raise HeimdallError(f"{shown} is a cluster submission: heimdall run --with slurm submits it again",
+                            hint="heimdall runs names its heimdall run … --with slurm --status")
     if runs.paused(entry):
         raise HeimdallError(f"{shown} is paused, not finished: heimdall runs --resume {number or ''}".rstrip(),
                             hint="a pause continues from its records; --again is for a run that ended")
@@ -380,8 +380,8 @@ def resume_queue(ref: str | int) -> int:
     for e in lost:
         session_jobs.refuse_newer(e)
         if e.cluster:
-            raise HeimdallError(f"{e.id} is a cluster submission: heimdall cluster submits it again",
-                                hint="heimdall runs names its heimdall cluster … --status")
+            raise HeimdallError(f"{e.id} is a cluster submission: heimdall run --with slurm submits it again",
+                                hint="heimdall runs names its heimdall run … --with slurm --status")
     left = [f"…{e.id[-4:]} {state}" for e, state in states if e not in lost and state.word not in ("live", "queued", "held")]
     if left:
         print("left alone: " + ", ".join(left))

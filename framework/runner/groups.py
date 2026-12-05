@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .errors import HeimdallError, did_you_mean
+from .errors import HeimdallError, did_you_mean, say_retired
 
 #: Each group and its commands, in the order its section lists them. Every command's own name is unique across them
 #: and the top level, so `heimdall help NAME` and `args.command` need no group.
@@ -43,6 +43,16 @@ MOVED = tuple(name for name in GROUP_OF if name not in NEW)
 #: Old commands folded into another's option: what each is now.
 FOLDED = {"watch": ("runs", "-w"), "stop": ("runs", "-s")}
 
+#: Old commands that are another's argv now (design 19 D10): `heimdall cluster …` is `heimdall run … --with slurm`,
+#: read until 2027-01-01, said once.
+SPELLED = {"cluster": ("run", "--with", "slurm")}
+
+
+def respelled(argv: list[str], at: int) -> list[str]:
+    """`cluster X …` (at argv[at]) as `run X … --with slurm`."""
+    first, *added = SPELLED[argv[at]]
+    return [*argv[:at], first, *argv[at + 1:], *added]
+
 
 def spelled(name: str) -> str:
     """A command's full spelling: `heimdall u-res stats`, `heimdall run`."""
@@ -66,6 +76,8 @@ def canonical(argv: list[str]) -> list[str]:
         return [*argv[:at], "u-lib", *rest]
     if word in MOVED:
         return [*argv[:at], GROUP_OF[word], word, *rest]
+    if word in SPELLED:
+        return respelled(argv, at)
     return list(argv)
 
 
@@ -131,6 +143,10 @@ def ungrouped(argv: list[str], worker: bool, helps: dict) -> tuple[list[str], st
         return argv[1:], "u-lib"
     if word in NEW:
         raise HeimdallError(f"no command '{word}'", hint=f"did you mean '{spelled(word)}'?")
+    if word in SPELLED:
+        if not worker:
+            say_retired(f"heimdall {word}", "heimdall " + " ".join(SPELLED[word]))
+        return respelled(argv, 0), None
     if word in MOVED:
         now(spelled(word), worker)
     elif word in FOLDED:

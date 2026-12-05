@@ -92,7 +92,7 @@ def test_record_ids_in_messages_follow_their_explanation():
 def test_d_is_the_one_override_on_every_command_that_reads_an_errand_file():
     """-D/--define KEY=VALUE, declared once (cli_parse.add_overrides); --set is unknown."""
     import pytest
-    for argv in (["run", "X"], ["status", "X"], ["clean", "X"], ["check", "X"], ["cluster", "X"]):
+    for argv in (["run", "X"], ["status", "X"], ["clean", "X"], ["check", "X"], ["run", "X", "--with", "slurm"]):
         assert cli_parse.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
         with pytest.raises(SystemExit):
             cli_parse.parse([*argv, "--set", "a=b"])
@@ -107,7 +107,7 @@ def test_keep_is_one_flag_whose_words_are_each_commands_own_and_plain_is_global(
     assert cli_parse.parse(["run", "X", "--plain"]).plain and cli_parse.parse(["runs", "--plain"]).plain
     with pytest.raises(HeimdallError, match="--keep style is plot's"):
         cli._ask_keep(cli_parse.parse(["run", "X", "--keep", "style"]))
-    with pytest.raises(HeimdallError, match="--keep work is run and cluster's"):
+    with pytest.raises(HeimdallError, match="--keep work is run's"):
         cli._ask_keep(cli_parse.parse(["plot", "A/E/R", "--keep", "work"]))
     cli._ask_keep(cli_parse.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep
     assert "style" not in cli.paths.keep()
@@ -117,7 +117,7 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     """--plan says what a command would do, --yes does what it would ask; --list only lists (recognise); no
     --dry-run, --apply or --confirm anywhere."""
     import pytest
-    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["u-lib", "prune"], ["cluster", "X"],
+    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["u-lib", "prune"], ["run", "X", "--with", "slurm"],
                  ["build"], ["plot", "A/E/R"], ["stats", "A/E/R"]):
         assert cli_parse.parse([*argv, "--plan"]).plan is True
         with pytest.raises(SystemExit):
@@ -163,8 +163,8 @@ def test_a_run_request_is_read_once_and_frozen():
     with pytest.raises(dataclasses.FrozenInstanceError):
         request.rerun = False
     assert RunRequest.of(cli_parse.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
-    clustered = RunRequest.of(cli_parse.parse(["cluster", "X", "--points", "1"]))       # cluster's parser: no --why
-    assert clustered.points == "1" and clustered.why is False and clustered.command == "cluster"
+    clustered = cli_parse.parse(["cluster", "X", "--points", "1"])            # the old command: run --with slurm
+    assert (clustered.command, clustered.via, clustered.points, clustered.config) == ("run", "slurm", "1", "X")
 
 
 def test_the_command_set():
@@ -173,7 +173,7 @@ def test_the_command_set():
     calls it: no branch a command, and the parser binds none. A group's word has none: parse reads past it."""
     commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
-        "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "mark",
+        "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "status", "show", "log", "mark",
         "list", "verify", "prune", "adopt", "archive", "reinstate", "clean", "check", "ls", "explain", "help", "context",
         "docs", "where", "setup", "tools", "build", "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop",
         *groups.GROUPS}

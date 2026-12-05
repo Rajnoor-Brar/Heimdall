@@ -1,4 +1,4 @@
-"""The checks of an errand file's tables beyond their shape (rank 1): `[heimdall]`, `[cluster]`, `[stats]`,
+"""The checks of an errand file's tables beyond their shape (rank 1): `[heimdall]`, `[slurm]`, `[stats]`,
 `[ranking]`, `[report]`, `[plot]` and its figures. Every error names the file and the key (`where`) and says what to
 do (`hint`).
 """
@@ -63,14 +63,17 @@ def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
     return {key: (table, f"[plot.figures.{key}]") for key, table in plot.get("figures", {}).items()}
 
 
-#: The keys a [cluster.pre] or [cluster.finish] table may set: a job's resources (doc:scale; run.toml's [tree.cluster]).
-CLUSTER_JOB_KEYS = tuple(schema.tree("cluster")[("pre",)]["only"])
+#: The keys a [slurm.pre] or [slurm.finish] table may set: a job's resources (doc:scale; run.toml's [tree.slurm]).
+CLUSTER_JOB_KEYS = tuple(schema.tree("slurm")[("pre",)]["only"])
 
 
 def check_cluster(values, where: str) -> None:
-    """[cluster] (V114) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an errand file's
-    (its pre and finish tables the resource keys only), then its rules."""
-    schema.walk(values, "cluster", where)
+    """[slurm] (V114; once [cluster]) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an
+    errand file's (its pre and finish tables the resource keys only), then its rules. `scheduler` is gone (D11)."""
+    if isinstance(values, dict) and "scheduler" in values:
+        raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "
+                            "table of its own", where=f"{where} scheduler", hint="leave scheduler out")
+    schema.walk(values, "slurm", where)
     _cluster_rules(values, where)
 
 
@@ -79,7 +82,7 @@ def _cluster_rules(values: dict, where: str) -> None:
 
 
 def _one_line(value, where: str) -> None:
-    """Every [cluster] string is one line of a job script (an #SBATCH option, a setup line): a newline or another
+    """Every [slurm] string is one line of a job script (an #SBATCH option, a setup line): a newline or another
     control character (a tab aside) would add a line of its own (V194)."""
     if isinstance(value, str) and any((ord(ch) < 32 and ch != "\t") or ord(ch) == 127 for ch in value):
         raise HeimdallError(f"{where} holds a control character (a newline?): each value is one line of the job script",

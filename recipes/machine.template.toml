@@ -24,13 +24,14 @@
 # extra   = ["-Dcuda=ON"]
 # replace = []
 
-# [cluster]                       # heimdall cluster's defaults for every work dir here (a work dir's heimdall.toml wins)
+# [slurm]                         # heimdall run --with slurm's defaults for every work dir here, and a login node (once [cluster])
 # account   = "my-account"
 # partition = "standard"
 # setup     = ["module load gcc/13"]
 
 # [run]                           # what every heimdall run here keeps beyond records/ and results/ (with a
 # keep = ["logs"]                 # work dir's heimdall.toml [run] keep, and --keep): logs, journal, work, cache
+# with = "slurm"                  # how heimdall run runs its points here: slurm or direct (--with, --here win)
 
 # [watch]                         # how heimdall watch reads on this machine's terminal
 # columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)

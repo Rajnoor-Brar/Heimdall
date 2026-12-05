@@ -1,4 +1,4 @@
-"""`heimdall cluster --probe` (rank 4; audit A1, C6): what a job on a node sees, against the login node.
+"""`heimdall run --with slurm --probe` (rank 4; audit A1, C6): what a job on a node sees, against the login node.
 
 It runs on a site before any stack exists, as `python -m runner.cluster_probe probe` (PYTHONPATH at Heimdall's
 framework/), so it imports the standard library, runner.paths and runner.errors alone (a test imports it in a fresh
@@ -11,7 +11,7 @@ interpreter with only framework/ on its path). One side a function:
                    flock on the lock the login side holds (acquired: locks are this node's only)
 
 `probe(work)` writes <work>/.cache/probe/<stamp>/, runs `here`, holds the lock, submits one job of its own (the
-[cluster] setup lines, then this module's `node`: no gjallarhorn.sh), waits for its node.json, and prints a row a
+[slurm] setup lines, then this module's `node`: no gjallarhorn.sh), waits for its node.json, and prints a row a
 check, login | node | verdict.
 """
 
@@ -35,10 +35,10 @@ from pathlib import Path
 from .errors import HeimdallError
 from .paths import MACHINE_VAR, apps_dir, heimdall_root, himinbjorg, machine_settings, work_meta
 
-#: A job's resources, as sbatch takes them: [cluster] key → option (heimdall cluster's too).
+#: A job's resources, as sbatch takes them: [slurm] key → option (heimdall run --with slurm's too).
 OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",
            "constraint": "--constraint", "gres": "--gres", "memory": "--mem"}
-#: The probe's own defaults, under what [cluster] says: a short job, two CPUs.
+#: The probe's own defaults, under what [slurm] says: a short job, two CPUs.
 DEFAULTS = {"time": "00:05:00", "cpus": 2}
 #: What each side reaches, in 5 s each ($HEIMDALL_PROBE_HOSTS, `name=url,…`, in its place: the tests').
 HOSTS = {"conda-forge": "https://conda.anaconda.org/conda-forge/noarch/repodata.json",
@@ -203,18 +203,18 @@ def table(login: dict, there: dict) -> list[str]:
 
 
 def settings(work: Path) -> dict:
-    """[cluster] for the probe: machine.toml's under the work dir's heimdall.toml, over the probe's own defaults; no
+    """[slurm] for the probe: machine.toml's under the work dir's heimdall.toml, over the probe's own defaults; no
     errand (the probe runs before any)."""
-    machine = machine_settings().get("cluster", {})
+    machine = machine_settings().get("slurm", {})
     keys = {**DEFAULTS, **{k: v for k, v in machine.items() if not isinstance(v, dict)}}
-    keys.update({k: v for k, v in work_meta(work)["cluster"].items() if not isinstance(v, dict)})
+    keys.update({k: v for k, v in work_meta(work)["slurm"].items() if not isinstance(v, dict)})
     return keys
 
 
 def job_script(folder: Path, work: Path, keys: dict) -> str:
-    """The probe's job: its directives; the [cluster] setup lines; this module's node side, by this Python."""
+    """The probe's job: its directives; the [slurm] setup lines; this module's node side, by this Python."""
     q = shlex.quote
-    lines = ["#!/bin/bash", "# written by heimdall cluster --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
+    lines = ["#!/bin/bash", "# written by heimdall run --with slurm --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
              f"#SBATCH --output={folder / 'probe-%j.log'}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
              f"#SBATCH --cpus-per-task={keys['cpus']}",
              *(f"#SBATCH {option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)),

@@ -43,7 +43,7 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
     ("plot.curves.band", "(<q> envelope)"),                                          # V90: a key's notes
     ("errand.events", "every configuration's event count"), ("tools.pythia.card", "type "), ("cfgs", "[cfgs.<name>]"),
     ("tools.rivet.analyses", "kind     list, required"), ("plot.output.dpi", "default  300"),
-    ("machine.toml", "[cluster]"), ("report", "report.section.pages"), ("fixed", "[quantities.<q>].fixed")])  # every table and name
+    ("machine.toml", "[slurm]"), ("report", "report.section.pages"), ("fixed", "[quantities.<q>].fixed")])  # every table and name
 def test_explain_reads_the_schema(key, shown):
     assert any(shown in line for line in house_explain.explain(key))
 

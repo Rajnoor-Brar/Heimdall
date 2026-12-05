@@ -1,4 +1,4 @@
-"""heimdall cluster --probe (round 38 P5): what a node sees against the login node. Both sides run on this machine,
+"""heimdall run --with slurm --probe (round 38 P5): what a node sees against the login node. Both sides run on this machine,
 in the test's scratch; the stub sbatch runs the job's script at once, as a real process in the background, so the
 lock and the token cross a process boundary. No network: $HEIMDALL_PROBE_HOSTS names a local file."""
 
@@ -22,12 +22,12 @@ LOCAL = "local=file:///etc/hostname"
 
 @pytest.fixture
 def site(scratch, monkeypatch):
-    """A work dir with [cluster] in its heimdall.toml, a Himinbjorg of the test's, stub Slurm first on PATH."""
+    """A work dir with [slurm] in its heimdall.toml, a Himinbjorg of the test's, stub Slurm first on PATH."""
     work, bin_ = scratch / "W", scratch / "bin"
     work.mkdir()
     bin_.mkdir()
     (scratch / "machine").mkdir()
-    (work / "heimdall.toml").write_text('[work]\nname = "w"\n[cluster]\naccount = "gen"\npartition = "day"\n'
+    (work / "heimdall.toml").write_text('[work]\nname = "w"\n[slurm]\naccount = "gen"\npartition = "day"\n'
                                         'setup = ["echo on the node"]\n', encoding="utf-8")
     for var, value in (("HEIMDALL_MACHINE", scratch / "machine"), ("HEIMDALL_WORK", work),
                        ("HEIMDALL_PROBE_HOSTS", LOCAL), ("STUBLOG", scratch / "stub.log")):
@@ -157,7 +157,7 @@ def test_command_through_heimdall_cluster(site):
     stub(bin_, "sbatch", 'echo 79\n')
     stub(bin_, "squeue", 'echo "PENDING|QOSMaxJobsPerUserLimit"\n')
     stub(bin_, "scancel", 'echo "scancel $*" >> "$STUBLOG"\n')
-    run = lambda *a: subprocess.run([str(HEIMDALL), "cluster", *a], cwd=work, env=os.environ.copy(), capture_output=True,
+    run = lambda *a: subprocess.run([str(HEIMDALL), "run", "--with", "slurm", *a], cwd=work, env=os.environ.copy(), capture_output=True,
                                     text=True, encoding="utf-8", timeout=120)
     done = run("--probe", "--probe-wait", "0")
     assert done.returncode == 2 and "still pending after 0 min (QOSMaxJobsPerUserLimit)" in done.stderr, done.stderr

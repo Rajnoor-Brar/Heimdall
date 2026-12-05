@@ -1,16 +1,16 @@
 # heimdall.toml — this folder is a Heimdall work dir (made by `heimdall utils setup`, {{date}}).
 # [work] marks it; [framework] expects is the Heimdall it was made by: a Heimdall without that
-# revision warns. [run] and [cluster] are optional; any other table is refused.
+# revision warns. [run] and [slurm] are optional; any other table is refused.
 [work]
 name = "{{name}}"
 
 [framework]
 expects = "{{revision}}"
 
-# On a Slurm cluster, this work dir's defaults for `heimdall cluster`, over
-# Himinbjorg's machine.toml [cluster]; an errand file's [cluster] is over them. Uncomment what the
+# On a Slurm cluster, this work dir's defaults for `heimdall run --with slurm`, over
+# Himinbjorg's machine.toml [slurm]; an errand file's [slurm] is over them. Uncomment what the
 # site needs:
-# [cluster]
+# [slurm]
 # account   = "my-group"
 # partition = "standard"
 # setup     = ["module load gcc/13"]
@@ -22,6 +22,7 @@ expects = "{{revision}}"
 # `log` sets the digest's first and last lines, how many earlier attempts keep their digests and cards
 # (history/<n>/) and their whole logs, a detached run's progress line every so many seconds, how many runs a
 # Run's log keeps (run.jsonl and log/), and whether a clean run's log is compacted to a line a point.
+# `with` is how heimdall run runs its points here, slurm or direct (over machine.toml's; --with and --here win).
 # [run]
 # keep = ["logs"]
 # log  = { head = 100, tail = 200, digests = 9, full = 3, worker_every = 60, runs = 5, compact = true }

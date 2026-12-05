@@ -1,4 +1,4 @@
-"""heimdall cluster (V114): [cluster] in its layers, the Slurm scripts, the chain of submissions, --status and
+"""heimdall run --with slurm (V114): [slurm] in its layers, the Slurm scripts, the chain of submissions, --status and
 --cancel, with stub sbatch, squeue, sacct and scancel on PATH; and heimdall run's --stages, which the jobs
 are. Every test has a work dir of its own, with a custom tool that writes its config: no generator."""
 
@@ -64,7 +64,7 @@ output      = "y.txt"
 [quantities.q]
 points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}, {{ tag = "c", value = 3 }}]
 
-[cluster]
+[slurm]
 {cluster_lines}
 """
 
@@ -128,7 +128,7 @@ def plans(name: str = "P/c", sets=()):
     return session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), None)
 
 
-# ── [cluster] ───────────────────────────────────────────────────────────────────────────────────
+# ── [slurm] ───────────────────────────────────────────────────────────────────────────────────
 
 def test_an_unknown_cluster_key_is_refused_with_its_nearest(work):
     work.config(cluster_lines='tme = "00:10:00"')
@@ -141,36 +141,36 @@ def test_a_cluster_value_is_one_line_of_the_script():
     """V194: a newline in an #SBATCH value or a setup line would add a line of its own to the job script."""
     from runner.config_check import check_cluster
     from runner.errors import HeimdallError
-    check_cluster({"account": "lab", "setup": ["module load gcc/13", "export X=1\t# a tab is fine"]}, "[cluster]")
+    check_cluster({"account": "lab", "setup": ["module load gcc/13", "export X=1\t# a tab is fine"]}, "[slurm]")
     for values in ({"account": "lab\nrm -rf ~"}, {"setup": ["ok", "x\r"]}, {"sbatch": ["--x=\x00"]}):
         with pytest.raises(HeimdallError, match="a control character"):
-            check_cluster(values, "[cluster]")
+            check_cluster(values, "[slurm]")
 
 
 def test_pre_and_finish_take_only_a_jobs_resources(work):
-    work.config(cluster_lines='time = "00:10:00"\n[cluster.finish]\nsetup = []')
+    work.config(cluster_lines='time = "00:10:00"\n[slurm.finish]\nsetup = []')
     done = work.heimdall("check", "P/c")
     assert done.returncode == 2 and "unknown key 'setup'" in done.stdout + done.stderr
 
 
 def test_the_layers_lowest_first(inside):
-    inside.heimdall_toml('[work]\nname = "t"\n[cluster]\naccount = "lab"\npartition = "short"\ntime = "00:05:00"\n')
-    inside.config(cluster_lines='time = "00:10:00"\ncpus = 4', own='cluster = { partition = "long" }')
-    merged = cluster.settings(plans(sets=['cluster.memory="2G"']).configuration)
+    inside.heimdall_toml('[work]\nname = "t"\n[slurm]\naccount = "lab"\npartition = "short"\ntime = "00:05:00"\n')
+    inside.config(cluster_lines='time = "00:10:00"\ncpus = 4', own='slurm = { partition = "long" }')
+    merged = cluster.settings(plans(sets=['slurm.memory="2G"']).configuration)
     assert merged == {"account": "lab", "partition": "long", "time": "00:10:00", "cpus": 4, "memory": "2G"}
 
 
 def test_the_machines_defaults_lie_under_the_work_dirs(inside):
-    """Audit 3, phase 3.1: machine.toml's [cluster] is every work dir's on this machine; heimdall.toml's wins."""
+    """Audit 3, phase 3.1: machine.toml's [slurm] is every work dir's on this machine; heimdall.toml's wins."""
     machine = Path(os.environ["HEIMDALL_MACHINE"])
     machine.mkdir()
-    (machine / "machine.toml").write_text('[cluster]\naccount = "site"\npartition = "all"\nsetup = ["module load x"]\n',
+    (machine / "machine.toml").write_text('[slurm]\naccount = "site"\npartition = "all"\nsetup = ["module load x"]\n',
                                           encoding="utf-8")
-    inside.heimdall_toml('[work]\nname = "t"\n[cluster]\npartition = "short"\ntime = "00:05:00"\n')
+    inside.heimdall_toml('[work]\nname = "t"\n[slurm]\npartition = "short"\ntime = "00:05:00"\n')
     inside.config(cluster_lines="cpus = 2")
     merged = cluster.settings(plans().configuration)
     assert merged == {"account": "site", "partition": "short", "setup": ["module load x"], "time": "00:05:00", "cpus": 2}
-    (machine / "machine.toml").write_text('[cluster]\nacount = "site"\n', encoding="utf-8")
+    (machine / "machine.toml").write_text('[slurm]\nacount = "site"\n', encoding="utf-8")
     with pytest.raises(HeimdallError) as caught:
         cluster.settings(plans().configuration)
     assert "machine.toml" in str(caught.value.where)
@@ -198,9 +198,9 @@ def test_cluster_settings_are_in_no_identity(inside):
 # ── the scripts and the submission ──────────────────────────────────────────────────────────────
 
 def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
-    work.heimdall_toml('[work]\nname = "t"\n[cluster]\naccount = "lab"\nsetup = ["echo node"]\n')
+    work.heimdall_toml('[work]\nname = "t"\n[slurm]\naccount = "lab"\nsetup = ["echo node"]\n')
     work.config(cluster_lines='time = "00:10:00"\nmax_running = 2')
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert "dry run: nothing submitted" in done.stdout and work.calls() == []
     [folder] = work.submissions()
@@ -218,29 +218,29 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
 
 
 def test_the_cpus_a_job_asks_for_say_how_they_were_reached(work):
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert "  points: 3 CPUs: the busiest point's busiest group, make ⌈1 × 1 × 3 (cores = 3) × 1⌉ = 3\n" in done.stdout
     assert "  finish: 1 CPU (the finish job's default)\n" in done.stdout
     work.config(cluster_lines='time = "00:10:00"\ncpus = 4\nfinish = { cpus = 2 }')
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stderr
-    assert "  points: 4 CPUs ([cluster] cpus)\n" in done.stdout and "  finish: 2 CPUs ([cluster.finish] cpus)\n" in done.stdout
+    assert "  points: 4 CPUs ([slurm] cpus)\n" in done.stdout and "  finish: 2 CPUs ([slurm.finish] cpus)\n" in done.stdout
 
 
 def test_a_pooling_configuration_says_the_librarys_lock_once_and_one_that_does_not_never(work):
     from runner import cli
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert done.stdout.count(cli.CLUSTER_LIBRARY) == 1                 # the default pools
     work.config(own="library = false")
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert "flock" not in done.stdout
 
 
 def test_the_points_then_the_finish_after_any(work):
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stderr
     calls = [c for c in work.calls() if c.startswith("sbatch")]
     assert len(calls) == 2 and calls[0].startswith("sbatch --parsable ") and calls[0].endswith("points.sbatch")
@@ -251,7 +251,7 @@ def test_the_points_then_the_finish_after_any(work):
 
 def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
     work.config(pre=True)
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     calls = [c for c in work.calls() if c.startswith("sbatch")]
     assert calls[0].endswith("pre.sbatch")
     assert "--dependency=afterok:101" in calls[1] and calls[1].endswith("points.sbatch")
@@ -260,22 +260,22 @@ def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
 
 def test_complete_points_are_not_submitted(work):
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
-    assert work.heimdall("cluster", "P/c", "--plan").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0
     assert (work.submissions()[-1] / "points.txt").read_text(encoding="utf-8") == "c\n"
 
 
 def test_nothing_to_run_submits_the_finish_job_alone(work):
     assert work.heimdall("run", "P/c", "--stages", "points", "--plain").returncode == 0
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0 and "only the finish job" in done.stdout
     [call] = [c for c in work.calls() if c.startswith("sbatch")]
     assert call.endswith("finish.sbatch") and "--dependency" not in call
 
 
 def test_a_second_submission_waits_for_the_first(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     work.stub("squeue", "101_2|PENDING|0:00|(JobArrayTaskLimit)\n")
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 2 and "still has jobs pending or running" in done.stderr and "--cancel" in done.stderr
     assert len(work.submissions()) == 1
 
@@ -283,7 +283,7 @@ def test_a_second_submission_waits_for_the_first(work):
 def test_a_here_run_beside_a_live_submission_is_refused_unless_forced(work):
     """K7: on a login node, run --here makes the second submission's check before it writes anything; --force goes
     past it, and goes only with --here on a login node."""
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     work.stub("squeue", "101_2|RUNNING|0:10|node3\n")
     done = work.heimdall("run", "P/c", "--here", HEIMDALL_ROLE="login")
     assert done.returncode == 2 and "still has jobs pending or running" in done.stderr, done.stderr
@@ -303,32 +303,32 @@ def _failing_squeue(work, said: str) -> None:
 
 
 def test_the_guard_refuses_when_squeue_fails(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _failing_squeue(work, "slurm_load_jobs error: Socket timed out on send/recv operation")
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 2 and "squeue failed: slurm_load_jobs error: Socket timed out" in done.stderr
     assert "--force" in done.stderr and len(work.submissions()) == 1
 
 
 def test_the_guard_reads_an_unknown_id_as_ended(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _failing_squeue(work, "slurm_load_jobs error: Invalid job id specified")
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stderr
     assert len(work.submissions()) == 2
 
 
 def test_the_guard_refuses_with_no_squeue_and_a_previous_submission(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     (work.root.parent / "bin" / "squeue").unlink()
-    done = work.heimdall("cluster", "P/c", PATH=f"{work.root.parent / 'bin'}{os.pathsep}/usr/bin:/bin")
+    done = work.heimdall("run", "--with", "slurm", "P/c", PATH=f"{work.root.parent / 'bin'}{os.pathsep}/usr/bin:/bin")
     assert done.returncode == 2 and "no squeue here" in done.stderr and "--force" in done.stderr, done.stderr
 
 
 def test_force_submits_unchecked_and_says_so(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _failing_squeue(work, "slurm_load_jobs error: Socket timed out")
-    done = work.heimdall("cluster", "P/c", "--force")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--force")
     assert done.returncode == 0 and "--force: the previous submission's jobs were not checked" in done.stdout
     saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
     assert saved["forced"] is True and saved["state"] == "submitted"
@@ -341,7 +341,7 @@ def test_a_failed_sbatch_leaves_the_ids_so_far_and_state_failed(work):
         '#!/bin/bash\nn=$(( $(cat "$STUBLOG.n" 2>/dev/null || echo 100) + 1 )); echo $n > "$STUBLOG.n"\n'
         'if [ $n -gt 101 ]; then echo "sbatch: error: Batch job submission failed" >&2; exit 1; fi\necho "$n"\n',
         encoding="utf-8")
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 2 and "sbatch failed" in done.stderr
     saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
     assert saved["state"] == "failed" and saved["jobs"] == {"points": "101"}
@@ -349,16 +349,16 @@ def test_a_failed_sbatch_leaves_the_ids_so_far_and_state_failed(work):
 
 
 def test_no_sbatch_is_refused_unless_a_dry_run(work):
-    done = work.heimdall("cluster", "P/c", PATH=os.environ["PATH"])
+    done = work.heimdall("run", "--with", "slurm", "P/c", PATH=os.environ["PATH"])
     assert done.returncode == 2 and "no sbatch here" in done.stderr
 
 
 def test_status_reads_the_markers_then_sacct_and_squeue(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     assert work.heimdall("run", "P/c", "--points", "a", "--stages", "points", "--plain").returncode == 0
     work.stub("sacct", "101_2|FAILED|1:0|00:00:40\n")
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n102|PENDING|0:00|(Dependency)\n")
-    done = work.heimdall("cluster", "P/c", "--status")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     lines = done.stdout.splitlines()
     assert done.returncode == 0 and lines[0].endswith("(points 101, finish 102)")
     assert lines[1].split() == ["a", "complete"]
@@ -369,8 +369,8 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
 
 
 def test_cancel_cancels_the_latest_submission(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
-    done = work.heimdall("cluster", "P/c", "--cancel")
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--cancel")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102"
     (entry,) = [json.loads(p.read_text(encoding="utf-8")) for p in Path(os.environ["HEIMDALL_RUNS"]).glob("*.json")]
     assert entry["verdict"] == "cancelled" and entry.get("finished")              # V184
@@ -389,43 +389,43 @@ def _edit(config: Path) -> None:
 
 def test_finding_a_submission_after_its_errand_changed(work):
     config = _auto_serial(work)
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     [folder] = [p.parent for p in (work.root / "records" / "P" / "c").glob(f"*/cluster/*/{cluster.RECORD}")]
     _edit(config)
-    done = work.heimdall("cluster", "P/c", "--status")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     assert done.returncode == 0, done.stderr
     assert f"submission {folder.name} (points 101, finish 102)" in done.stdout and "0 of 3 point(s) complete" in done.stdout
 
 
 def test_finding_a_submission_by_its_run(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
-    done = work.heimdall("cluster", f"P/c/{RUN}", "--status")
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
+    done = work.heimdall("run", "--with", "slurm", f"P/c/{RUN}", "--status")
     assert done.returncode == 0 and f"P/c/{RUN} · three: submission" in done.stdout, done.stdout + done.stderr
-    done = work.heimdall("cluster", str(work.root / "records" / "P" / "c" / RUN / "points"), "--status")
+    done = work.heimdall("run", "--with", "slurm", str(work.root / "records" / "P" / "c" / RUN / "points"), "--status")
     assert done.returncode == 0 and "(points 101, finish 102)" in done.stdout, done.stdout + done.stderr
 
 
 def test_finding_none_says_no_submission(work):
-    done = work.heimdall("cluster", "P/c", "--status")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     assert done.returncode == 0 and done.stdout.strip() == "c · three: no submission", done.stdout + done.stderr
-    assert work.heimdall("cluster", "P/c", "--plan").returncode == 0                # a --plan is no submission
-    assert work.heimdall("cluster", "P/c", "--status").stdout.strip() == "c · three: no submission"
+    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0                # a --plan is no submission
+    assert work.heimdall("run", "--with", "slurm", "P/c", "--status").stdout.strip() == "c · three: no submission"
 
 
 def test_finding_an_errand_that_no_longer_loads_names_the_run(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     config = work.root / "configs" / "P" / "c.toml"
     config.write_text(config.read_text(encoding="utf-8") + "\nnonsense = 1\n", encoding="utf-8")
-    done = work.heimdall("cluster", "P/c", "--status")
-    assert done.returncode == 2 and "name the Run instead: heimdall cluster <A>/<E>/<R> --status" in done.stderr
-    assert work.heimdall("cluster", f"P/c/{RUN}", "--status").returncode == 0
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
+    assert done.returncode == 2 and "name the Run instead: heimdall run <A>/<E>/<R> --with slurm --status" in done.stderr
+    assert work.heimdall("run", "--with", "slurm", f"P/c/{RUN}", "--status").returncode == 0
 
 
 def test_status_counts_a_marker_of_another_identity_as_not_complete(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
     (work.root / "records" / "P" / "c" / RUN / "points" / "b" / ".complete").write_text("another\n", encoding="utf-8")
-    done = work.heimdall("cluster", "P/c", "--status")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     lines = done.stdout.splitlines()
     assert lines[1].split() == ["a", "complete"] and lines[2].split()[0] == "b" and "complete" not in lines[2]
     assert "1 of 3 point(s) complete" in lines[-1]
@@ -433,16 +433,16 @@ def test_status_counts_a_marker_of_another_identity_as_not_complete(work):
 
 def test_cancel_finds_the_submission_after_its_errand_changed(work):
     config = _auto_serial(work)
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _edit(config)
-    done = work.heimdall("cluster", "P/c", "--cancel")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--cancel")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102", done.stdout + done.stderr
 
 
 def test_a_submission_is_one_registry_entry_and_its_jobs_none(work):
-    """V184: heimdall cluster records its submission (its jobs, folder, config); each job's own heimdall run, under
+    """V184: heimdall run --with slurm records its submission (its jobs, folder, config); each job's own heimdall run, under
     HEIMDALL_CLUSTER_JOB (exported by its script), records nothing; heimdall runs shows the submission."""
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     entries = [json.loads(p.read_text(encoding="utf-8")) for p in Path(os.environ["HEIMDALL_RUNS"]).glob("*.json")]
     assert [(e["kind"], e["jobs"], e["configuration"]) for e in entries] == [("cluster", ["101", "102"], "three")]
     assert Path(entries[0]["submission"], "jobs.toml").is_file()
@@ -451,7 +451,7 @@ def test_a_submission_is_one_registry_entry_and_its_jobs_none(work):
                for s in ("points.sbatch", "finish.sbatch"))
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n")
     listed = work.heimdall("runs")
-    assert listed.stdout.startswith("current") and "on Slurm" in listed.stdout and "heimdall cluster" in listed.stdout
+    assert listed.stdout.startswith("current") and "on Slurm" in listed.stdout and "--with slurm --status" in listed.stdout
 
 
 @pytest.mark.parametrize("given,expected", [("102_3", ("102", [3])), ("102_[3-5,7%2]", ("102", [3, 4, 5, 7])),
@@ -514,9 +514,9 @@ def test_writers_on_one_file_never_rename_each_others(scratch):
 def test_an_image_is_refused_until_planning_runs_inside_it(work):
     sif = work.root / "stack.sif"
     sif.write_text("an image", encoding="utf-8")
-    work.heimdall_toml(f'[work]\nname = "t"\n[cluster]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
-    done = work.heimdall("cluster", "P/c", "--plan")
-    assert done.returncode == 2 and "[cluster] image" in done.stderr and "gjallarhorn --image" in done.stderr, done.stderr
+    work.heimdall_toml(f'[work]\nname = "t"\n[slurm]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 2 and "[slurm] image" in done.stderr and "gjallarhorn --image" in done.stderr, done.stderr
     assert work.submissions() == [] and work.calls() == []
 
 
@@ -542,21 +542,21 @@ def _threads(work, value: str, quantity: tuple = ()) -> None:
 @pytest.mark.parametrize("plan", [True, False])
 def test_threads_zero_is_refused_at_plan_and_at_a_submission(work, plan):
     _threads(work, "0")
-    done = work.heimdall("cluster", "P/c", *(["--plan"] if plan else []))
-    assert done.returncode == 2 and "threads = 0 means every core" in done.stderr and "[cluster] cpus" in done.stderr
+    done = work.heimdall("run", "--with", "slurm", "P/c", *(["--plan"] if plan else []))
+    assert done.returncode == 2 and "threads = 0 means every core" in done.stderr and "[slurm] cpus" in done.stderr
     assert work.submissions() == [] and work.calls() == []
     assert work.heimdall("run", "P/c", "--plan").returncode == 0                  # heimdall run is unchanged
 
 
 def test_threads_quantity_holding_zero_is_refused(work):
     _threads(work, "1", quantity=(0, 2))
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 2 and "threads = 0" in done.stderr, done.stdout + done.stderr
 
 
 def test_threads_two_is_submitted(work):
     _threads(work, "2", quantity=(1, 2))
-    done = work.heimdall("cluster", "P/c")
+    done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stdout + done.stderr
 
 
@@ -569,20 +569,20 @@ def registry() -> list[dict]:
 
 def test_a_dry_run_configures_and_writes_no_config_and_no_entry(work):
     known = len(registry())
-    done = work.heimdall("cluster", "P/c", "--plan")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0 and "configuring P/c · three: 3 point(s)" in done.stdout, done.stdout + done.stderr
     assert not (work.root / "records" / "P" / "c" / RUN / "config").exists() and len(registry()) == known
 
 
 def test_a_refused_submission_writes_no_config_and_no_entry(work):
     known = len(registry())
-    done = work.heimdall("cluster", "P/c", PATH=os.environ["PATH"])                   # no sbatch: refused first
+    done = work.heimdall("run", "--with", "slurm", "P/c", PATH=os.environ["PATH"])                   # no sbatch: refused first
     assert done.returncode == 2 and "no sbatch here" in done.stderr
     assert not (work.root / "records" / "P" / "c" / RUN / "config").exists() and len(registry()) == known
 
 
 def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
-    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     run = work.root / "records" / "P" / "c" / RUN
     (entry,) = [e for e in registry() if e.get("submission", "").startswith(str(run))]
     assert entry["kind"] == "cluster" and entry["records"] == [str(run)] and entry["jobs"] == ["101", "102"]
@@ -599,3 +599,55 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     assert "222" not in made and "2" in made, made                                    # the value submitted
     with pytest.raises(HeimdallError, match="name the Run"):
         cli.opened(cli_parse.parse(["run", "P/c"]), as_configured=True)
+
+
+# ── run --with slurm, [run] with, and the old names (round 46 P1.2, design 19 D10, D11) ───────────────────────────
+
+def test_heimdall_cluster_is_run_with_slurm_said_as_retired(work):
+    done = work.heimdall("cluster", "P/c", "--plan")
+    assert done.returncode == 0, done.stderr
+    assert "heimdall cluster is now heimdall run --with slurm" in done.stderr and "dry run: nothing submitted" in done.stdout
+    assert work.calls() == []
+
+
+def test_the_old_cluster_table_is_read_as_slurm_and_said(work):
+    work.heimdall_toml('[work]\nname = "t"\n[cluster]\naccount = "lab"\n')
+    (work.root / "configs" / "P" / "c.toml").write_text(run_toml(work.tool).replace("[slurm]", "[cluster]"), encoding="utf-8")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 0, done.stderr
+    assert done.stderr.count("[cluster] is now [slurm]") == 1                      # once a process, both files read
+    assert "#SBATCH --account=lab" in (work.submissions()[0] / "points.sbatch").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("where", ["errand", "heimdall.toml"])
+def test_scheduler_is_refused_naming_the_slurm_table(work, where):
+    if where == "errand":
+        work.config(cluster_lines='time = "00:10:00"\nscheduler = "slurm"')
+    else:
+        work.heimdall_toml('[work]\nname = "t"\n[slurm]\nscheduler = "slurm"\n')
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 2 and "[slurm] scheduler is gone" in done.stderr
+
+
+def test_run_with_in_heimdall_toml_sends_a_run_to_slurm_and_here_keeps_it(work):
+    work.heimdall_toml('[work]\nname = "t"\n[run]\nwith = "slurm"\n')
+    done = work.heimdall("run", "P/c")
+    assert done.returncode == 0, done.stderr
+    assert "[run] with is slurm" in done.stderr and any(c.startswith("sbatch") for c in work.calls())
+    assert work.heimdall("run", "P/c", "--plan").returncode == 0                   # a look stays here
+    assert len(work.submissions()) == 1
+    work.heimdall_toml('[work]\nname = "t"\n[run]\nwith = "sometimes"\n')
+    assert "one of direct, slurm" in work.heimdall("run", "P/c").stderr
+
+
+@pytest.mark.parametrize("argv, message", [
+    (["P/c", "--status"], "--status goes with slurm"),
+    (["P/c", "--force"], "--force goes with --here on a login node, or with slurm"),
+    (["P/c", "--with", "slurm", "--here"], "say opposite things"),
+    (["P/c", "--with", "slurm", "--detach"], "takes no --detach"),
+    (["--with", "slurm"], "needs an errand file"),
+    ([], "heimdall run needs an errand file"),
+])
+def test_what_run_with_slurm_refuses(work, argv, message):
+    done = work.heimdall("run", *argv)
+    assert done.returncode == 2 and message in done.stderr, done.stderr

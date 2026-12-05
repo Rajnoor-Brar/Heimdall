@@ -66,7 +66,7 @@ cfgs.<name>.post | list | -
 cfgs.<name>.fixed | table | -
 cfgs.<name>.vars | table | -
 cfgs.<name>.data | table | -
-cfgs.<name>.cluster | table | -
+cfgs.<name>.slurm | table | -
 cfgs.<name>.seed | string or integer | "identity"
 quantities.<q>.shape | string or list | -
 quantities.<q>.to | string or table | -
@@ -246,24 +246,23 @@ report.section.files | list of strings | -
 report.section.tools | list of strings | -
 report.section.hide | list of strings | -
 report.section.plot | table | -
-cluster.scheduler | string | "slurm"
-cluster.time | string | -
-cluster.partition | string | -
-cluster.account | string | -
-cluster.qos | string | -
-cluster.constraint | string | -
-cluster.gres | string | -
-cluster.memory | string | -
-cluster.cpus | integer | 0
-cluster.max_running | integer | 0
-cluster.mail | string | -
-cluster.setup | list of strings | []
-cluster.image | string | -
-cluster.sbatch | list of strings | []
-cluster.pre | table | -
-cluster.finish | table | -
-cluster.build | table | -
-cluster.login_cores | integer | 4
+slurm.time | string | -
+slurm.partition | string | -
+slurm.account | string | -
+slurm.qos | string | -
+slurm.constraint | string | -
+slurm.gres | string | -
+slurm.memory | string | -
+slurm.cpus | integer | 0
+slurm.max_running | integer | 0
+slurm.mail | string | -
+slurm.setup | list of strings | []
+slurm.image | string | -
+slurm.sbatch | list of strings | []
+slurm.pre | table | -
+slurm.finish | table | -
+slurm.build | table | -
+slurm.login_cores | integer | 4
 tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -

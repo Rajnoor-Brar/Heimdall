@@ -1,4 +1,4 @@
-"""`heimdall cluster`: a run as Slurm jobs (rank 4, V114).
+"""`heimdall run --with slurm`: a run as Slurm jobs (rank 4, V114).
 
 doc:scale, doc:scale. A job is an ordinary `heimdall run`, so each one
 does exactly what the same command does when typed:
@@ -8,13 +8,13 @@ does exactly what the same command does when typed:
     finish job     heimdall run C cfg --stages combine,post,plot,stats   after the array, whatever its outcome: the
                                                                          configuration's stages after its points
 
-`heimdall cluster` plans everything first (every check of `heimdall run --plan`), writes the scripts into
+`heimdall run --with slurm` plans everything first (every check of `heimdall run --plan`), writes the scripts into
 records/<A>/<E>/<R>/cluster/<stamp>/ and submits them with sbatch, chained by dependencies: the
 points after the pre job succeeded (afterok), the finish job after every point ended (afterany). A
 point is skipped in its job when its identity is complete, as anywhere. Nothing here enters an
 identity or a seed, so a point run as a job equals the same point run by hand.
 
-[cluster] comes in layers, lowest first: Himinbjorg's machine.toml (this machine's defaults for
+[slurm] comes in layers, lowest first: Himinbjorg's machine.toml (this machine's defaults for
 every work dir: account, partition, setup lines), the work dir's heimdall.toml, the errand file's (imports merge
 it key by key), the configuration's ([cfgs.<name>].cluster), and -D cluster.<key>=…; `time`
 must be in one of them.
@@ -72,23 +72,23 @@ def _deep(base: dict, over: dict) -> dict:
 
 
 def settings(configuration) -> dict:
-    """[cluster] for this configuration: machine.toml's under the work dir's heimdall.toml, under the run
+    """[slurm] for this configuration: machine.toml's under the work dir's heimdall.toml, under the run
     TOML's and the configuration's (merged by config.py), checked whole; `time` is required."""
     work = work_root()
-    machine = machine_settings().get("cluster", {})
-    check_cluster(machine, f"{machine_file()}: [cluster]")
-    here = work_meta(work)["cluster"]
-    check_cluster(here, f"{work / MARKER_FILE}: [cluster]")
+    machine = machine_settings().get("slurm", {})
+    check_cluster(machine, f"{machine_file()}: [slurm]")
+    here = work_meta(work)["slurm"]
+    check_cluster(here, f"{work / MARKER_FILE}: [slurm]")
     merged = _deep(_deep(machine, here), configuration.cluster)
     if not merged.get("time"):
-        raise HeimdallError("heimdall cluster needs each job's time limit", where="[cluster] time",
-                       hint='[cluster] time = "02:00:00" in the errand file (or the work dir\'s heimdall.toml): a site\'s default '
+        raise HeimdallError("heimdall run --with slurm needs each job's time limit", where="[slurm] time",
+                       hint='[slurm] time = "02:00:00" in the errand file (or the work dir\'s heimdall.toml): a site\'s default '
                             'limit is a surprise TIMEOUT')
     return merged
 
 
 def job_settings(merged: dict, job: str) -> dict:
-    """One job's keys: the run's, then its own [cluster.pre] or [cluster.finish]."""
+    """One job's keys: the run's, then its own [slurm.pre] or [slurm.finish]."""
     out = {k: v for k, v in merged.items() if k not in ("pre", "finish")}
     return {**out, **merged.get(job, {})} if job in ("pre", "finish") else out
 
@@ -114,7 +114,7 @@ def loader() -> Path:
 def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, points: Path | None = None) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run."""
     q = shlex.quote
-    lines = ["#!/bin/bash", f"# {title}: written by heimdall cluster (V114). A job is an ordinary heimdall run.",
+    lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (V114). A job is an ordinary heimdall run.",
              *(f"#SBATCH {d}" for d in directive_list), ""]
     lines += list(keys.get("setup", []))
     if keys.get("image"):                                         # an Apptainer image (V150): its Heimdall, its stack
@@ -123,7 +123,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
         binds = [str(work_root()), *(str(Path(v)) for v in roots.values())]
         lines += ["set -eo pipefail",
                   'runtime=$(command -v apptainer || command -v singularity) || '
-                  '{ echo "heimdall cluster: no apptainer on $(hostname)" >&2; exit 127; }',
+                  '{ echo "heimdall slurm: no apptainer on $(hostname)" >&2; exit 127; }',
                   f"cd {q(str(work_root()))}"]
         command = ['"$runtime" exec --cleanenv', *(f"--bind {q(b)}" for b in dict.fromkeys(binds)),
                    f"--env HEIMDALL_WORK={q(str(work_root()))}", *(f"--env {var}={q(v)}" for var, v in roots.items()),
@@ -137,9 +137,9 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                   f"cd {q(str(work_root()))}"]
     if points is not None:
         lines += [f'point=$(sed -n "${{SLURM_ARRAY_TASK_ID}}p" {q(str(points))})',
-                  'echo "heimdall cluster: point $point (task ${SLURM_ARRAY_TASK_ID} of job ${SLURM_ARRAY_JOB_ID:-?}) on $(hostname)"']
+                  'echo "heimdall slurm: point $point (task ${SLURM_ARRAY_TASK_ID} of job ${SLURM_ARRAY_JOB_ID:-?}) on $(hostname)"']
     else:
-        lines.append(f'echo "heimdall cluster: {title} (job ${{SLURM_JOB_ID:-?}}) on $(hostname)"')
+        lines.append(f'echo "heimdall slurm: {title} (job ${{SLURM_JOB_ID:-?}}) on $(hostname)"')
     lines.append("exec " + " ".join(command))
     return "\n".join(lines) + "\n"
 
@@ -199,7 +199,7 @@ def latest(planned) -> Path | None:
 
 def _need(command: str) -> None:
     if not shutil.which(command):
-        raise HeimdallError(f"no {command} here: heimdall cluster submits to Slurm", hint="run it on the cluster's login node, "
+        raise HeimdallError(f"no {command} here: heimdall run --with slurm submits to Slurm", hint="run it on the cluster's login node, "
                        "with Heimdall loaded (source <Heimdall>/gjallarhorn.sh)")
 
 
@@ -215,7 +215,7 @@ def _sbatch(argv: list[str]) -> str:
 
 #: What squeue says, exiting nonzero, of ids it no longer knows: they ended long ago.
 UNKNOWN = "Invalid job id"
-FORCE_HINT = "heimdall cluster … --force submits anyway"
+FORCE_HINT = "heimdall run … --with slurm --force submits anyway"
 
 
 def active(ids: list[str]) -> list[str]:
@@ -232,16 +232,16 @@ def active(ids: list[str]) -> list[str]:
 
 
 def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
-    """A job's --cpus-per-task and how it was reached, as its line's tail: [cluster] cpus (or the job's own table's)
+    """A job's --cpus-per-task and how it was reached, as its line's tail: [slurm] cpus (or the job's own table's)
     when set; else the finish job's one, or the busiest plan's busiest group, each table's terms, weighted
     (execute.cores_parts: ⌈instances × cores × weight⌉ a table)."""
     own = merged.get(job, {}) if job in ("pre", "finish") else {}
     if own.get("cpus"):
-        return int(own["cpus"]), f" ([cluster.{job}] cpus)"
+        return int(own["cpus"]), f" ([slurm.{job}] cpus)"
     if job == "finish":
         return 1, " (the finish job's default)"
     if merged.get("cpus"):
-        return int(merged["cpus"]), " ([cluster] cpus)"
+        return int(merged["cpus"]), " ([slurm] cpus)"
     busiest = max(plans, key=cores)
     parts = " + ".join(term.said() for term in cores_parts(busiest))
     return cores(busiest), (": the busiest point's busiest group, " if job == "points" else ": its busiest group, ") + parts
@@ -251,7 +251,7 @@ def notes(planned) -> list[str]:
     out = []
     if planned.configuration.parallelism > 1:
         out.append(f"parallelism {planned.configuration.parallelism} is not used: each job runs one point; "
-                   "[cluster] max_running limits how many run at once")
+                   "[slurm] max_running limits how many run at once")
     if planned.configuration.seed == "random":
         out.append('seed = "random": each point draws its seed in its job (its provenance records it)')
     return out
@@ -265,11 +265,11 @@ def identity_refusals(planned) -> None:
     if configuration.threads_auto:
         raise HeimdallError("threads = 0 means every core of the machine that plans; on a cluster that is the login "
                             "node's count, not a job's, and threads is in each point's identity", where=f"{where}: threads",
-                            hint="set threads to a number, and [cluster] cpus to match it")
+                            hint="set threads to a number, and [slurm] cpus to match it")
     if settings(configuration).get("image"):
-        raise HeimdallError("[cluster] image: a job in an image runs the image's binaries, but this plan hashed this "
-                            "machine's, so every point would be refused as changed", where=f"{where}: [cluster] image",
-                            hint="run on the image's own login shell (gjallarhorn --image NAME), or leave [cluster] image out")
+        raise HeimdallError("[slurm] image: a job in an image runs the image's binaries, but this plan hashed this "
+                            "machine's, so every point would be refused as changed", where=f"{where}: [slurm] image",
+                            hint="run on the image's own login shell (gjallarhorn --image NAME), or leave [slurm] image out")
 
 
 def refusals(planned, args) -> None:
@@ -281,7 +281,7 @@ def refusals(planned, args) -> None:
     errand, configuration = planned.errand, planned.configuration
     _need("sbatch")
     live_submission(planned, getattr(args, "force", False), "a second would run the same points in the same folders",
-                    hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
+                    hint=f"heimdall run {args.config} {configuration.key} --with slurm --status, or --cancel")
 
 
 def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: str = FORCE_HINT) -> None:
@@ -356,7 +356,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     forced = bool(getattr(args, "force", False))
     if forced and not dry:
         out("--force: the previous submission's jobs were not checked")
-    record = {"stamp": folder.name, "scheduler": merged.get("scheduler", "slurm"), "config": str(errand.path),
+    record = {"stamp": folder.name, "scheduler": "slurm", "config": str(errand.path),
               "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
               "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}}
@@ -395,7 +395,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     given = {"jobs": list(ids.values()), "submission": str(folder), "points": len(todo)}
     if entry is None or not runs.update(entry, **given):                 # V184
         runs.begin(runs.new_id(), {**entry_fields(planned), **given})
-    out(f"heimdall cluster {args.config} {configuration.key} --status: where they are")
+    out(f"heimdall run {args.config} {configuration.key} --with slurm --status: where they are")
     return 0
 
 

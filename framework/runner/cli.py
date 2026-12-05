@@ -1,5 +1,5 @@
 """`heimdall` (rank 5): `HANDLERS` and `_main`, the order of events before a command's handler; `heimdall run` and
-`cluster`, handed to `session`; and the small commands (`help`, `setup`, `stack`, `tools`, `where`, …).
+`run --with slurm`, handed to `session` or `cluster`; and the small commands (`help`, `setup`, `stack`, `tools`, `where`, …).
 
 doc:everyday. The parser is `cli_parse`'s; the drawing commands are `cli_plot`'s, a job's `cli_runs`', and the house
 commands' `cli_house`'s. `heimdall utils build` is handled by the shell dispatcher
@@ -88,11 +88,16 @@ def cmd_run(args) -> int:
     start; a stop or a pause starts no more. On a terminal, and with --detach, the run is a worker of its own, which
     this process follows (or leaves) (V183)."""
     _ask_keep(args)
-    if getattr(args, "force", False) and not (getattr(args, "here", False) and site.role() == "login"):
-        raise HeimdallError("--force goes with --here on a login node: it runs there beside a live submission",
-                            hint="leave --force out")
     if _to_slurm(args):
         return cmd_cluster(args)
+    for name in ("status", "cancel", "probe"):
+        if getattr(args, name, False):
+            raise HeimdallError(f"--{name} goes with slurm: it reads the Run's submissions", hint=f"heimdall run … --with slurm --{name}")
+    if getattr(args, "force", False) and not (getattr(args, "here", False) and site.role() == "login"):
+        raise HeimdallError("--force goes with --here on a login node, or with slurm: it runs or submits beside a live "
+                            "submission", hint="leave --force out")
+    if not args.config:
+        raise HeimdallError("heimdall run needs an errand file", hint="heimdall run CONFIG [CONFIGURATION]")
     request = RunRequest.of(args)
     resumes = os.environ.pop(runs.RESUMES_VAR, "") if request.worker else ""
     try:
@@ -103,32 +108,47 @@ def cmd_run(args) -> int:
         raise
 
 
-#: heimdall run's options that heimdall cluster has no counterpart for: on a login node they need --here.
+#: heimdall run's options a submission has no counterpart for: with slurm they are refused, or need --here.
 RUN_ONLY = ("detach", "queued_to", "grand", "priority", "overwrite", "new_serial", "mark", "rerun_since", "restat", "redraw", "wait",
             "journal", "logs", "card")
 
 
+def _via(args) -> tuple[str, str]:
+    """How `heimdall run`'s points run, and what said so (design 19 D10): `--with`; else `--here` (direct); a job's own
+    run (a worker, a cluster job, a sweep's member) direct; else `[run] with` (heimdall.toml over machine.toml); else
+    slurm on a login node (doc:live-site-role); else direct."""
+    if args.via:
+        if args.here and args.via == "slurm":
+            raise HeimdallError("--here and --with slurm say opposite things", hint="one of them")
+        return args.via, "--with"
+    if args.here or args.worker or args.as_configured or args.sweep_member:
+        return "direct", ""
+    if setting := paths.run_with():
+        return setting, "[run] with"
+    return ("slurm", "login") if site.role() == "login" else ("direct", "")
+
+
 def _to_slurm(args) -> bool:
-    """Whether `heimdall run` goes to Slurm, as `heimdall cluster` (doc:live-site-role): on a login node, a run of
-    points, unless --here; what only reads (--plan, --why, --show-config) and a later stage alone stay here. A
-    run-only option is refused there, with --here as its hint. When it goes, args is made a cluster's."""
-    if not site.on_login(getattr(args, "here", False)) or args.worker or args.as_configured or args.sweep_member:
+    """Whether `heimdall run` submits its points to Slurm (`_via`). Unless `--with slurm` was typed, what only reads
+    (--plan, --why, --show-config) and a later stage alone stay here; --why and --show-config always do. A run-only
+    option is refused, with --here as its hint on a login node."""
+    via, said = _via(args)
+    if via != "slurm" or args.why or args.show_config:
         return False
-    if args.plan or args.why or args.show_config:
-        return False
-    if args.stages and "points" not in args.stages.replace(",", " ").split():
+    if said != "--with" and (args.plan or (args.stages and "points" not in args.stages.replace(",", " ").split())):
         return False
     given = [name for name in RUN_ONLY if getattr(args, name, None)]
     if given or args.stages:
         option = f"--{(given or ['stages'])[0].replace('_', '-')}"
-        raise HeimdallError(f"this is a Slurm login node ([cluster] in machine.toml): heimdall run submits its points as "
-                            f"heimdall cluster does, which takes no {option}",
-                            hint=f"--here runs it on this login node; or leave {option} out")
-    print("this is a Slurm login node ([cluster] in machine.toml): the points go to Slurm, as heimdall cluster submits "
-          "them; --here runs them on this node", file=sys.stderr)
-    for name in ("status", "cancel", "probe", "force"):
-        setattr(args, name, False)
-    args.probe_wait = 15
+        where = {"login": "this is a Slurm login node ([slurm] in machine.toml): ", "[run] with": "[run] with is slurm: "}.get(said, "")
+        raise HeimdallError(f"{where}heimdall run --with slurm submits its points, and takes no {option}",
+                            hint=f"--here runs it on this {'login node' if said == 'login' else 'machine'}; or leave {option} out" if said != "--with"
+                            else f"leave out --with slurm or {option}")
+    if said == "login" and not (args.status or args.cancel or args.probe):
+        print("this is a Slurm login node ([slurm] in machine.toml): the points go to Slurm (heimdall run --with slurm); "
+              "--here runs them on this node", file=sys.stderr)
+    elif said == "[run] with" and not (args.status or args.cancel or args.probe):
+        print("[run] with is slurm: the points go to Slurm; --here runs them on this machine", file=sys.stderr)
     return True
 
 
@@ -137,17 +157,18 @@ CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a c
 
 
 def cmd_cluster(args) -> int:
-    """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
+    """`heimdall run --with slurm` (V114; once `heimdall cluster`): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
     run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
     its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py),
     found from the record without a plan."""
     if args.probe:
         if args.config:
-            raise HeimdallError("--probe takes no errand: it reads [cluster] from machine.toml and this work dir's "
-                                "heimdall.toml", hint="heimdall cluster --probe")
+            raise HeimdallError("--probe takes no errand: it reads [slurm] from machine.toml and this work dir's "
+                                "heimdall.toml", hint="heimdall run --with slurm --probe")
         return cluster_probe.probe(paths.work_root(), wait=args.probe_wait)
     if not args.config:
-        raise HeimdallError("heimdall cluster needs an errand file", hint="heimdall cluster CONFIG [CONFIGURATION], or --probe")
+        raise HeimdallError("heimdall run --with slurm needs an errand file",
+                            hint="heimdall run CONFIG [CONFIGURATION] --with slurm, or --probe")
     if args.status or args.cancel:
         return _cluster_record(args)
     errand = configmod.load(args.config, sets=args.overrides)
@@ -190,10 +211,12 @@ def cmd_cluster(args) -> int:
 
 
 def _cluster_record(args) -> int:
-    """`heimdall cluster … --status` or `--cancel`: the latest submission, found from the record (no plan, V510): a
-    Run named `<A>/<E>/<R>` (or a path into it), its own; else each configuration's of the errand file, by its key."""
+    """`heimdall run … --with slurm --status` or `--cancel`: the latest submission, found from the record (no plan,
+    V510): a Run named `<A>/<E>/<R>` (or a path into it; `opened` has read its snapshot), its own; else each
+    configuration's of the errand file, by its key."""
     act = clustermod.status if args.status else clustermod.cancel
-    if (run := record_snapshot.record_of(args.config, need_snapshot=False)) is not None:
+    run = getattr(args, "record", None) or record_snapshot.record_of(args.config, need_snapshot=False)
+    if run is not None:
         found = {str(run.relative_to(records_root())): clustermod.submissions_of(run)}
     else:
         try:
@@ -204,8 +227,8 @@ def _cluster_record(args) -> int:
                 found[f"{run_name(each, configuration)} · {key}"] = clustermod.submissions(each, configuration)
         except HeimdallError as error:
             raise HeimdallError(error.message, where=error.where,
-                                hint=f"{error.hint + '; or ' if error.hint else ''}name the Run instead: heimdall cluster "
-                                     f"<A>/<E>/<R> --{'status' if args.status else 'cancel'}") from error
+                                hint=f"{error.hint + '; or ' if error.hint else ''}name the Run instead: heimdall run "
+                                     f"<A>/<E>/<R> --with slurm --{'status' if args.status else 'cancel'}") from error
     code = 0
     for number, (shown, folders) in enumerate(found.items(), 1):
         if number > 1:
@@ -469,7 +492,7 @@ def cmd_context(args) -> int:
 #: Each command's handler, by its name: _main calls `HANDLERS[args.command]`.
 HANDLERS = {
     "run": cmd_run, "plot": cmd_plot, "stats": cmd_stats, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
-    "diff": cmd_diff, "runs": cmd_runs, "cluster": cmd_cluster, "status": cmd_status, "show": cmd_show, "log": cmd_log,
+    "diff": cmd_diff, "runs": cmd_runs, "status": cmd_status, "show": cmd_show, "log": cmd_log,
     "mark": cmd_mark, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,

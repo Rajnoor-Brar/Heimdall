@@ -15,7 +15,7 @@ plan and run a configuration
 
 | Argument | Meaning |
 |---|---|
-| `config` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |
+| `[config]` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot); none with --probe |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, runs only it |
 | `--plan` | say what it would do: the plan; run nothing |
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
@@ -29,8 +29,13 @@ plan and run a configuration
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--here` | on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs |
-| `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running |
+| `--with direct\|slurm` | how its points run: direct (here) or slurm (as Slurm jobs, sbatch: a pre job, a point per array task, a finish job); default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |
+| `--here` | on a Slurm login node (machine.toml has [slurm]): run it on this node, not as Slurm jobs |
+| `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running; with slurm: submit without checking the previous submission's jobs (a site whose squeue fails), said and recorded in jobs.toml |
+| `--status` | with slurm: the latest submission, each point's state (sacct, squeue); the config may be a Run, <A>/<E>/<R> |
+| `--cancel` | with slurm: scancel the latest submission's jobs |
+| `--probe` | with slurm: submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
+| `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, stats, plot, report (comma-separated; skip-unchanged, --rerun to run one again) |
@@ -39,7 +44,7 @@ plan and run a configuration
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and replay): about 2 MB a point per million events at one thread, for Pythia |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall plot`
 
@@ -58,7 +63,7 @@ draw Runs' pages from their plot documents
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall docs`
@@ -147,25 +152,6 @@ what a Run, a point or a tool did, read from its record: identity, seed, tools, 
 | `--log` | the logs, as heimdall log prints them (--full and --attempt imply it) |
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
-
-## `heimdall cluster`
-
-run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job
-
-| Argument | Meaning |
-|---|---|
-| `[config]` | the errand file, as heimdall run names it (or, with --status and --cancel, a Run: <A>/<E>/<R>); none with --probe |
-| `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, submits only it |
-| `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
-| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
-| `--rerun` | submit complete points too, and rerun them |
-| `--force` | submit without checking the previous submission's jobs (a site whose squeue fails); said, and recorded in jobs.toml |
-| `--plan` | say what it would do: write the job scripts and print the sbatch lines; submit nothing |
-| `--status` | the latest submission: each point's state (sacct, squeue) |
-| `--cancel` | scancel the latest submission's jobs |
-| `--probe` | submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
-| `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 
 ## `heimdall help`
 
@@ -300,7 +286,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall u-res rank`
 

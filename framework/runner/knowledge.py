@@ -204,7 +204,7 @@ def _tables() -> list[tuple[str, dict[str, dict]]]:
             ("[tools.<name>]", schema.keys("tool")), ("[plot]", schema.keys("plot")),
             *((schema.HOMES[t], schema.keys(t)) for t in PLOT_TREE), ("[plot.figures.<name>]", schema.spec().get("figure", {})),
                  ("[plot.across_from]", schema.keys("across_from")), ("[stats]", schema.keys("stats")), ("[ranking]", schema.keys("ranking")),
-                 ("[report]", schema.keys("report")), ("[[report.section]]", schema.keys("section")), ("[cluster]", schema.keys("cluster"))]
+                 ("[report]", schema.keys("report")), ("[[report.section]]", schema.keys("section")), ("[slurm]", schema.keys("slurm"))]
 
 
 def _folders() -> list[tuple[str, dict]]:

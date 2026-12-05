@@ -14,7 +14,7 @@ from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
 TEMPLATE = (REPO / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
-CLUSTER = '\n[cluster]\naccount = "gen"\npartition = "day"\nsbatch = ["--exclude=n76"]\nsetup = ["module load x"]\n'
+CLUSTER = '\n[slurm]\naccount = "gen"\npartition = "day"\nsbatch = ["--exclude=n76"]\nsetup = ["module load x"]\n'
 
 
 @pytest.fixture
@@ -43,8 +43,17 @@ def a_login_node(root: Path, extra: str = "") -> None:
 
 # ── the role ──────────────────────────────────────────────────────────────────────────────────────
 
-def test_the_role_is_a_workstation_until_machine_toml_has_cluster(machine, monkeypatch):
-    assert site.role() == "workstation"                     # the template's [cluster] is a comment
+def test_machine_tomls_old_cluster_table_still_makes_a_login_node_and_is_said(machine, capsys, monkeypatch):
+    from runner import errors
+    monkeypatch.setattr(errors, "_SAID", set())
+    (machine / "machine.toml").write_text(TEMPLATE + CLUSTER.replace("[slurm]", "[cluster]"), encoding="utf-8")
+    paths.reset()
+    assert site.role() == "login" and site.machine_cluster()["partition"] == "day"
+    assert capsys.readouterr().err.count("[cluster] is now [slurm]") == 1
+
+
+def test_the_role_is_a_workstation_until_machine_toml_has_slurm(machine, monkeypatch):
+    assert site.role() == "workstation"                     # the template's [slurm] is a comment
     a_login_node(machine)
     assert site.role() == "login" and site.on_login() and not site.on_login(here=True)
     monkeypatch.setenv("SLURM_JOB_ID", "77")                 # an sbatch job, or an srun shell
@@ -68,16 +77,16 @@ def test_a_build_job_needs_a_time_and_takes_eight_cpus_unless_told(machine):
     a_login_node(machine)
     with pytest.raises(HeimdallError, match="a build job needs a time limit") as raised:
         site.build_keys()
-    assert "[cluster.build] time" in raised.value.hint
-    a_login_node(machine, '[cluster.build]\ntime = "23:00:00"\n')
+    assert "[slurm.build] time" in raised.value.hint
+    a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
     keys = site.build_keys()
     assert (keys["cpus"], keys["time"], keys["account"], keys["sbatch"]) == (8, "23:00:00", "gen", ["--exclude=n76"])
-    a_login_node(machine, '[cluster.build]\ntime = "12:00:00"\ncpus = 16\npartition = "week"\n')
+    a_login_node(machine, '[slurm.build]\ntime = "12:00:00"\ncpus = 16\npartition = "week"\n')
     assert (site.build_keys()["cpus"], site.build_keys()["partition"]) == (16, "week")
 
 
 def test_a_login_node_submits_the_build_and_says_where_its_log_is(machine):
-    a_login_node(machine, '[cluster.build]\ntime = "23:00:00"\n')
+    a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
     said: list[str] = []
     assert site.submit_build(["packages=sherpa@primary"], python="/usr/bin/python3.11", out=said.append) == "4321"
     [script] = (machine / "forge").glob("build-*.sbatch")
@@ -92,7 +101,7 @@ def test_a_login_node_submits_the_build_and_says_where_its_log_is(machine):
 
 
 def test_a_failing_sbatch_says_so_and_offers_here(machine):
-    a_login_node(machine, '[cluster.build]\ntime = "1:00:00"\n')
+    a_login_node(machine, '[slurm.build]\ntime = "1:00:00"\n')
     stub = Path(os.environ["PATH"].split(os.pathsep)[0]) / "sbatch"
     stub.write_text('#!/bin/bash\necho "invalid account" >&2\nexit 1\n', encoding="utf-8")
     with pytest.raises(HeimdallError, match="sbatch failed: invalid account") as raised:
@@ -114,7 +123,7 @@ def test_the_builder_python_is_three_nine_or_newer(machine, monkeypatch, tmp_pat
 # ── the commands ──────────────────────────────────────────────────────────────────────────────────
 
 def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeypatch):
-    a_login_node(machine, '[cluster.build]\ntime = "23:00:00"\n')
+    a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
     submitted: list[list[str]] = []
     ran: list[list[str]] = []
     monkeypatch.setattr(site, "submit_build", lambda argv, **_: submitted.append(argv))
@@ -127,7 +136,7 @@ def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeyp
 
 
 def test_bifrost_build_on_a_login_node_is_a_job(machine, monkeypatch):
-    a_login_node(machine, '[cluster.build]\ntime = "23:00:00"\n')
+    a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
     submitted: list[list[str]] = []
     monkeypatch.setattr(site, "submit_build", lambda argv, **_: submitted.append(argv))
     monkeypatch.setattr(bifrost, "build", lambda argv: pytest.fail("built on the login node"))
@@ -156,7 +165,7 @@ def test_utils_build_on_a_login_node_takes_its_login_cores(machine, monkeypatch,
     cli.cmd_build(cli_parse.parse(["utils", "build"]))
     a_login_node(machine)
     cli.cmd_build(cli_parse.parse(["utils", "build"]))
-    a_login_node(machine, "login_cores = 6\n")             # still in [cluster]: CLUSTER ends inside it
+    a_login_node(machine, "login_cores = 6\n")             # still in [slurm]: CLUSTER ends inside it
     cli.cmd_build(cli_parse.parse(["utils", "build"]))
     cli.cmd_build(cli_parse.parse(["utils", "build", "-j", "12"]))
     jobs = [argv[argv.index("-j") + 1] for argv in ran]

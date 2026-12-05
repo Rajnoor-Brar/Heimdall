@@ -31,9 +31,9 @@ REST = {"stack": ("build", "list", "status", "doctor")}
 
 #: (command, dest) → the kind of what that positional or option takes.
 KINDS = {
-    **{(c, "config"): "errand" for c in ("run", "status", "cluster")},
+    **{(c, "config"): "errand" for c in ("run", "status")},
     ("plot", "targets"): "drawing", ("clean", "config"): "errand_file",
-    **{(c, "configuration"): "configuration" for c in ("run", "status", "cluster")},
+    **{(c, "configuration"): "configuration" for c in ("run", "status")},
     ("check", "configs"): "errand_file",
     ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
     ("show", "target"): "deep", ("log", "target"): "deep",
@@ -64,8 +64,7 @@ FREE = {
     ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"), ("rank", "by_page"),
     ("plot", "head_to_head"), ("stats", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"), ("overlay", "ref"),
-    ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("cluster", "points"), ("cluster", "overrides"),
-    ("cluster", "keep"), ("cluster", "probe_wait"), ("diff", "points"),
+    ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("run", "probe_wait"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "name"), ("setup", "example"),
     ("mark", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),

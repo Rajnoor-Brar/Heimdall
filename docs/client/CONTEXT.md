@@ -162,7 +162,6 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts
-- `heimdall cluster`: run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job
 - `heimdall help`: a command's help: heimdall help <command>, or <group> [command]
 - `heimdall refresh`: reload this shell's environment (gjallarhorn.sh's shell function)
 - `heimdall quit`: leave this shell's environment (gjallarhorn.sh's shell function)

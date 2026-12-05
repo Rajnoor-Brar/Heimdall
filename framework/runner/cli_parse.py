@@ -67,17 +67,16 @@ DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in p
 
 
 #: The words each command's --keep takes (paths.KEEP_WORDS are a run's; style is plot's own).
-KEEPS = {"run": ("logs", "journal", "work", "cache"), "cluster": ("logs", "journal", "work", "cache"),
-         "plot": ("cache", "style"), "stats": ("cache",)}
+KEEPS = {"run": ("logs", "journal", "work", "cache"), "plot": ("cache", "style"), "stats": ("cache",)}
 
 
-KEEP_HELP = ("also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and "
-             "cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style "
+KEEP_HELP = ("also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; "
+             "cache (card checks, the plot stage's working files) on run, plot and stats; style "
              "(--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep")
 
 
 def add_keep(parser) -> None:
-    """--keep WHAT, the one keep, on run, plot, stats and cluster (KEEPS says the words each takes)."""
+    """--keep WHAT, the one keep, on run, plot and stats (KEEPS says the words each takes)."""
     parser.add_argument("--keep", action="append", default=[], metavar="WHAT", help=KEEP_HELP)
 
 
@@ -103,8 +102,8 @@ def parser() -> argparse.ArgumentParser:
                                           "before ends. With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, "
                                           "it runs in this process: a sweep is one job and one entry in heimdall runs, "
                                           "its configurations in turn.")
-    run.add_argument("config", help="configs/<folder>/<E>[.toml], ./path from the work dir, or a record "
-                                    "<A>/<E>/<R> (what it ran with: its snapshot)")
+    run.add_argument("config", nargs="?", help="configs/<folder>/<E>[.toml], ./path from the work dir, or a record "
+                                               "<A>/<E>/<R> (what it ran with: its snapshot); none with --probe")
     run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")
     run.add_argument("--plan", action="store_true", help="say what it would do: the plan; run nothing")
     run.add_argument("--why", action="store_true",
@@ -138,10 +137,24 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     add_overrides(run)
+    run.add_argument("--with", choices=paths.WITH, dest="via",
+                     help="how its points run: direct (here) or slurm (as Slurm jobs, sbatch: a pre job, a point per "
+                          "array task, a finish job); default [run] with in heimdall.toml or machine.toml, else slurm on "
+                          "a login node (machine.toml has [slurm]), else direct")
     run.add_argument("--here", action="store_true",
-                     help="on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs")
+                     help="on a Slurm login node (machine.toml has [slurm]): run it on this node, not as Slurm jobs")
     run.add_argument("--force", action="store_true",
-                     help="with --here on a login node: run beside the latest submission's jobs still pending or running")
+                     help="with --here on a login node: run beside the latest submission's jobs still pending or running; "
+                          "with slurm: submit without checking the previous submission's jobs (a site whose squeue "
+                          "fails), said and recorded in jobs.toml")
+    run.add_argument("--status", action="store_true", help="with slurm: the latest submission, each point's state "
+                                                           "(sacct, squeue); the config may be a Run, <A>/<E>/<R>")
+    run.add_argument("--cancel", action="store_true", help="with slurm: scancel the latest submission's jobs")
+    run.add_argument("--probe", action="store_true", help="with slurm: submit one short job that compares what a node "
+                                                          "sees with this login node (paths, file systems, locks, the "
+                                                          "tools' hashes, the network): a row a check; no errand")
+    run.add_argument("--probe-wait", type=float, default=15, metavar="MIN",
+                     help="with --probe: minutes its job may stay pending before it is cancelled (default 15)")
     run.add_argument("--mark", metavar="NAME",
                      help="mark each Run this job makes or resumes (over the one it has and its "
                           "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")
@@ -454,26 +467,6 @@ def parser() -> argparse.ArgumentParser:
     stop.add_argument("--no-wait", action="store_true", help=STOP_NO_WAIT_HELP)
     stop.add_argument("--hold", action="store_true", help=STOP_HOLD_HELP)
 
-    batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
-    batch.add_argument("config", nargs="?", help="the errand file, as heimdall run names it (or, with --status and "
-                                                 "--cancel, a Run: <A>/<E>/<R>); none with --probe")
-    batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
-    batch.add_argument("--points", metavar="SEL", help=POINTS_HELP)
-    add_overrides(batch)
-    add_keep(batch)
-    batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
-    batch.add_argument("--force", action="store_true", help="submit without checking the previous submission's jobs "
-                                                            "(a site whose squeue fails); said, and recorded in jobs.toml")
-    what = batch.add_mutually_exclusive_group()
-    what.add_argument("--plan", action="store_true", help="say what it would do: write the job scripts and print the sbatch lines; submit nothing")
-    what.add_argument("--status", action="store_true", help="the latest submission: each point's state (sacct, squeue)")
-    what.add_argument("--cancel", action="store_true", help="scancel the latest submission's jobs")
-    what.add_argument("--probe", action="store_true", help="submit one short job that compares what a node sees with "
-                                                         "this login node (paths, file systems, locks, the tools' "
-                                                         "hashes, the network): a row a check; no errand")
-    batch.add_argument("--probe-wait", type=float, default=15, metavar="MIN",
-                       help="with --probe: minutes its job may stay pending before it is cancelled (default 15)")
-
     make = commands.add_parser("setup", help="make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)")
     make.add_argument("dir", help="the work dir's folder: new, empty, or a work dir to complete")
     make.add_argument("--assignment", metavar="A", help="also configs/<A>/ with a starter errand file and card, and modules/<A>/")
@@ -558,7 +551,7 @@ def parser() -> argparse.ArgumentParser:
                                  description="An image holds a clean copy of this Heimdall and a Himinbjorg built "
                                              "inside it; it lives in Himinbjorg's images/. The runtime is the "
                                              "system's (apptainer, or singularity). gjallarhorn --image <name> [title] "
-                                             "runs a shell in one; [cluster] image runs heimdall cluster's jobs in one.")
+                                             "runs a shell in one; [slurm] image runs heimdall run --with slurm's jobs in one.")
     images.add_argument("action", nargs="?", choices=("list", "build"), default="list")
     images.add_argument("settings", nargs="*", metavar="KEY=VALUE",
                         help="build: packages=@kit (default @primary), cores=N, root_cores=N")
@@ -620,7 +613,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
 
 #: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
-FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
+FLAGGED = ("run", "plot", "status", "watch", "stop")
 
 
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
@@ -644,6 +637,7 @@ NOT_PREFERENCES = {
     "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "no_stat_bars": ("the study's own setting", "[stats] bars = false"),
+    "via": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",

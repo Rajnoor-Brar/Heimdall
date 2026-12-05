@@ -182,7 +182,23 @@ def _check_used(errand: Errand) -> None:
 
 def _retired(raw: dict, where: str) -> None:
     """The old names, read as the new until 2027-01-01 and said once (round 46 P1): a tool table's `shards` is
-    `copies` (design 22: a shard is now one run of a point's chain)."""
+    `copies` (design 22: a shard is now one run of a point's chain); a configuration's `cluster` is `slurm`, and a
+    `-D cluster.<key>=…` is `slurm.<key>` (design 19 D11; each file's `[cluster]` is renamed as it is read,
+    config_imports._form)."""
+    if isinstance(raw.get("cluster"), dict):                     # -D's, after the files were read
+        raw["slurm"] = {**raw.get("slurm", {}), **raw.pop("cluster")}
+        say_retired("cluster.<key>", "slurm.<key>", where)
+    tables = [(raw, where)] + [(table, f"{where}: [cfgs.{key}]") for key, table in raw.get("cfgs", {}).items()
+                               if isinstance(table, dict)]
+    for table, at in tables:
+        if "cluster" in table:
+            if "slurm" in table:
+                raise HeimdallError("both cluster and slurm: [cluster] is [slurm]'s old name", where=at, hint="keep slurm")
+            table["slurm"] = table.pop("cluster")
+            say_retired("[cluster]", "[slurm]", at)
+        if isinstance(table.get("slurm"), dict) and "scheduler" in table["slurm"]:
+            raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "
+                                "table of its own", where=f"{at}: [slurm] scheduler", hint="leave scheduler out")
     for tag, table in raw.get("tools", {}).items():
         if isinstance(table, dict) and "shards" in table:
             if "copies" in table:
@@ -203,8 +219,8 @@ def parse(raw: dict, path: Path) -> Errand:
     prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
     quantities, static, compound = _quantities(raw, errand, cfgs, where)
     tools, keep = _tools(raw, extras, where)
-    cluster = raw.get("cluster", {})
-    _cluster_rules(cluster, f"{where}: [cluster]")
+    cluster = raw.get("slurm", {})
+    _cluster_rules(cluster, f"{where}: [slurm]")
     shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound, families)
     configurations = {key: _configuration(key, chain, shared, where) for key, chain in _layers(cfgs, where).items()}
     _check_runs(errand, configurations, sweep_on, where)
@@ -343,7 +359,7 @@ def _tools(raw: dict, extras: dict, where: str) -> tuple[dict[str, Tool], dict]:
 @dataclass
 class _Shared:
     """What every configuration of one errand file is read against: the file, [errand], its quantities and tools,
-    the tools' `keep`, the points' [prelim], each quantity's own fixed point, and [cluster]."""
+    the tools' `keep`, the points' [prelim], each quantity's own fixed point, and [slurm]."""
     raw: dict
     errand: dict
     quantities: dict
@@ -405,8 +421,8 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     static_values = {k: v for k, v in _deep(shared.static, local_static).items() if v != DEFAULT}   # top-level "default": unset
     vary, chosen, plot_points, combine = _axes(inherited, at, shared.quantities, shared.compound, static_values)
     for _, layer in chain:
-        if "cluster" in layer:
-            _cluster_rules(layer["cluster"], f"{at}.cluster")
+        if "slurm" in layer:
+            _cluster_rules(layer["slurm"], f"{at}.slurm")
     events = inherited("events")
     if events is None:
         raise HeimdallError("no events: set it here or in [errand]", where=at)
@@ -438,7 +454,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
         fixed=static_values,
         prelim=_inferred(groups, tools, keep, prelim, shared.quantities),     # from the chain
-        origins=origins, cluster=layered.merged("cluster", shared.cluster), stages=frozenset(inherited("stages")),
+        origins=origins, cluster=layered.merged("slurm", shared.cluster), stages=frozenset(inherited("stages")),
         draw=inherited("draw"), library=inherited("library", False),
         inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
         prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes)

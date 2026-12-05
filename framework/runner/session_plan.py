@@ -150,11 +150,11 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
         raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'pre')}")
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
-                       hint="run --stages pre first (heimdall cluster's pre job does), or leave --stages out")
+                       hint="run --stages pre first (heimdall run --with slurm's pre job does), or leave --stages out")
     if request.here and "points" in stages and site.role() == "login":
         cluster.live_submission(planned, request.force, "--here would run the same points beside them, with locks that "
                                 "do not meet across nodes (V516)",
-                                hint=f"heimdall cluster {request.config} {configuration.key} --status; or --force",
+                                hint=f"heimdall run {request.config} {configuration.key} --with slurm --status; or --force",
                                 force_hint="--force runs it here anyway")
     refuse_overwrites(planned, request, stages)
 

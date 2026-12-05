@@ -28,8 +28,10 @@ from .paths import heimdall_root, results_root
 
 #: The code a set's numbers are made by (doc:plot-stage): a file that computes what goes into a table under
 #: statistics/<set>/ (csv, json); a change to any of these measures every set again. Patterns under the checkout; each
-#: names at least one file (a test holds it), so deleting one changes this.
-NUMBERS_CODE = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/runner/statstable.py")
+#: names at least one file (a test holds it), so deleting one changes this. `**` reaches stats/analyses/ (round 44
+#: P0.1); measure.py and measures.py choose a set's rows and weights.
+NUMBERS_CODE = ("framework/stats/**/*.py", "framework/plot/engine/*.py", "framework/runner/statstable.py",
+                "framework/runner/measure.py", "framework/runner/measures.py")
 #: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page);
 #: a change to it draws again and measures nothing (a drawing's stamp, P5.2).
 DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py", "framework/plot/figures/landscape.py",
@@ -49,7 +51,8 @@ DRAWING_KEYS = ("summary", "landscape_map", "bars", "landscape", "formats")
 def code_files(patterns: tuple[str, ...] | None = None) -> list[Path]:
     """The files `patterns` name (the numbers' code, NUMBERS_CODE, by default), in path order."""
     root = heimdall_root()
-    return sorted({Path(found) for pattern in patterns or NUMBERS_CODE for found in glob.glob(str(root / pattern))})
+    return sorted({Path(found) for pattern in patterns or NUMBERS_CODE
+                   for found in glob.glob(str(root / pattern), recursive=True)})
 
 
 @functools.cache

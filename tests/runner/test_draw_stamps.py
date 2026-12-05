@@ -70,6 +70,32 @@ def test_numbers_code_and_drawing_code_split_every_file_once():
     assert root / "framework" / "stats" / "table.py" in numbers
 
 
+def test_every_stats_module_is_in_one_stamps_code():
+    """Round 44 P0.1: every .py under framework/stats/, stats/analyses/ too, is in exactly one of the two codes."""
+    root = heimdall_root()
+    numbers = set(statstable.code_files(statstable.NUMBERS_CODE))
+    drawing = set(statstable.code_files(statstable.DRAWING_CODE))
+    every = {p for p in (root / "framework" / "stats").rglob("*.py") if "__pycache__" not in p.parts}
+    assert root / "framework" / "stats" / "analyses" / "profiles.py" in every
+    assert [p for p in sorted(every) if (p in numbers) == (p in drawing)] == []
+    assert {root / "framework" / "runner" / name for name in ("measure.py", "measures.py")} <= numbers
+
+
+def test_a_change_to_an_analysis_moves_the_stamp(tmp_path, monkeypatch, pages):
+    """Round 44 P0.1: a copy of an analysis file changed under a scratch root moves the numbers' stamp."""
+    analysis = tmp_path / "framework" / "stats" / "analyses" / "profiles.py"
+    analysis.parent.mkdir(parents=True)
+    analysis.write_text("a = 1\n", encoding="utf-8")
+    monkeypatch.setattr(statstable, "heimdall_root", lambda: tmp_path)
+    statstable.code_hash.cache_clear()
+    before = statstable.stamp_of(pages, stamp_errand(), "mine")
+    analysis.write_text("a = 2\n", encoding="utf-8")
+    statstable.code_hash.cache_clear()
+    after = statstable.stamp_of(pages, stamp_errand(), "mine")
+    statstable.code_hash.cache_clear()
+    assert before != after
+
+
 def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, monkeypatch):
     """W6: a stored stamp without the form (a bare sha256) is measured again once, saying so."""
     bars = statstable.bars()

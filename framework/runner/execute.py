@@ -220,20 +220,40 @@ _PREPARE_LOCKS: dict[Path, threading.Lock] = {}
 _PREPARE_GUARD = threading.Lock()
 
 
+#: How often a point waiting for a prepare entry another point fills looks again, and at its stopper (K2).
+PREPARE_POLL = 1.0
+
+
 @contextmanager
-def _prepare_lock(directory: Path):
+def _prepare_lock(directory: Path, stopper: Stopper):
     """One point at a time in a prepare cache entry: a lock per entry in this process, and flock on
-    <entry>.lock beside it across processes (two heimdall runs), so the entry's own folder stays the tool's."""
+    <entry>.lock beside it across processes (two heimdall runs), so the entry's own folder stays the tool's. Both are
+    polled (K2): a stop (Ctrl-C, or the point shed) ends the wait, and it yields False, the entry untouched. A pause
+    waits on: the point is running, and a pause lets it end."""
     with _PREPARE_GUARD:
         lock = _PREPARE_LOCKS.setdefault(directory, threading.Lock())
-    with lock:
+    while not lock.acquire(timeout=PREPARE_POLL):
+        if stopper.requested:
+            yield False
+            return
+    try:
         directory.parent.mkdir(parents=True, exist_ok=True)
         with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
+            while True:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if stopper.requested:
+                        yield False
+                        return
+                    time.sleep(PREPARE_POLL)
             try:
-                yield
+                yield True
             finally:
                 fcntl.flock(handle, fcntl.LOCK_UN)
+    finally:
+        lock.release()
 
 
 # ── one group ──────────────────────────────────────────────────────────────────────────────────
@@ -600,8 +620,8 @@ def run_prepares(plan: PointPlan, *, bus=None, stopper: Stopper, results: dict[s
             _hit_log(results[tag], step.prepare_dir)
             _bus(bus).emit(plan.point.name, "", {"k": "note", "msg": f"   {tag}: cached ({step.prepare_dir})"})
             continue
-        with _prepare_lock(step.prepare_dir):            # another point may be filling it (V36)
-            if stopper.requested:
+        with _prepare_lock(step.prepare_dir, stopper) as had:   # another point may be filling it (V36)
+            if not had or stopper.requested:
                 return False, step.tag, "stopped before its prepare step"
             if stamp.exists():
                 results[tag] = ToolResult(tag, exit=0, message=f"cache hit {step.prepare_dir.name}",

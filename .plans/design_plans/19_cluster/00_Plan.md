@@ -1,6 +1,6 @@
 # 19 Clusters and sites
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **approved 2026-12-02.** Gate 1 answered 2026-12-02 (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"); gate 2 answered the same day, every item as recommended.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **approved 2026-12-02.** Gate 1 answered 2026-12-02 (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"); gate 2 answered the same day, every item as recommended. **P5 appended 2026-12-05; gate 3 open.**
 
 ## What it makes
 
@@ -12,6 +12,7 @@ Heimdall on a cluster as on the lab PC: `heimdall run X` on a login node with `-
 | [P2](P2_run_with_slurm.md) · `run --with slurm`, workers | `cluster` folded into `run`; `[slurm]`; workers in a mix; the submission in the usual views | the Demo on `hpc` as 4×8 + 16×2 workers, watched by `heimdall runs` |
 | [P3](P3_image_param.md) · the image, `param` | the 2.17 floor tried first; `HIMINBJORG`; planning inside the image; the shim | the Demo on `param` |
 | [P4](P4_sites.md) · sites from the client | `[sites]`, ssh profiles, the twin, `run --on`, remote views, `retrieve`, `unify` | 07's closed-when, from the lab PC |
+| [P5](P5_sync.md) · results pushed, sites updated | `[clients]`, `[cluster] sync`, a sync job after the finish job, the locked key; `git pull` as the update | the Demo synced to the lab PC by itself; `hpc` updated by `git pull` |
 
 Later, on evidence (not designed here, each an issue at the close): node-local scratch (A6), notifying (A8, I-144), cost estimates to stop before a point cannot finish (I-145), sizes chosen by the queue (Q8b's (b)), `sbatch --test-only` sizing, quota estimates in `--plan`, Docker (QI5), HTCondor and PBS (I-105).
 
@@ -55,6 +56,20 @@ The developer: "site it is"; "yes rsync, always intended that"; "sure do all tha
 
 Assumptions standing until corrected: the clusters are `hpc` and `param`; both Slurm with sacct; one user per checkout; studies are chains of tens to hundreds of points, minutes each; the developer's work dirs are git repositories not pushed anywhere.
 
+## Gate 3 (2026-12-05): P5, open
+
+The developer's asks: an always-on client that a site sends results to by itself at a Run's end, when configured; updating Heimdall on a site by `git pull`. Each with a recommendation.
+
+1. **The site pushes** to an always-on client, by a key locked on the client to `rrsync -wo` in one folder (no read, no shell, `from=` the site's addresses). The other way: the client pulls on a timer with the key it has: safer, but a daemon on the client and no trigger at the Run's end. Recommended: push. **Amends D17** ("the client drives") for this one transfer; everything else stays driven by the client.
+2. **A sync job after the finish job** (`afterany`, 1 CPU, `[cluster.sync]` keys, 30 min unless given), not a last step of the finish job: a failing finish still sends what exists, and a failing sync never fails the Run. Recommended: the job.
+3. **Where it lands: `<Himinbjorg>/inbox/<site>/<work name>/` on the client,** outside every work dir, laid out as `retrieve`'s; P4's `retrieve` takes it from there. The other way: straight into the work dir's `sites/<site>/`: the key could then write into every work dir, against this plan's Never. Recommended: the inbox.
+4. **What is sent:** the Run's `records/<A>/<E>/<R>/` without `logs/`, and its `results/` and `reports/`; never the library (a native site's points are another machine's, D2); never `--delete`. Recommended as said.
+5. **The client's address** is a Host in the site's `~/.ssh/config`, never in a Heimdall file: today 172.19.7.227, the lab PC's institute wifi address. Is it a fixed lease? If not, a change is that one line. Recommended: as said; ask IT for a fixed lease or a name if it changes.
+6. **Updating a site is `git pull --ff-only`, with no command: replaces D21's `site update`.** The live doc lists what a pull may ask for next (`utils build`, `stack build`, the venv), each the developer's to run. `hpc`'s `origin` set to GitHub's. `sync.toml` records the site's revision, and the client says when it differs. Recommended.
+7. **At the phase, on `hpc` and the lab PC** (outward-facing; asked here so the round need not ask): make `~/.ssh/heimdall_sync` on `hpc` (no passphrase); add its line, locked as in 1, to the lab PC's `~/.ssh/authorized_keys` (backed up first); a `Host lab` in `hpc`'s `~/.ssh/config`; `[clients.lab]` in `hpc`'s machine.toml; `hpc`'s `origin` to GitHub; for the test of a client that is off, stop the lab PC's sshd for a minute (or point the Host at a closed port instead, recommended: nothing on the lab PC stops). Recommended: yes to all, the closed port in place of stopping sshd.
+
+Assumptions: the lab PC stays on and on the institute network; one always-on client for now (the design takes a list); pushing needs P4 for nothing but reading in place.
+
 ## Always / Never
 
 - Always: a job is an ordinary `heimdall run`; every refusal a local run has, a job has.
@@ -71,6 +86,7 @@ Assumptions standing until corrected: the clusters are `hpc` and `param`; both S
 - 2026-12-02: audit written; gate 1 answered (D1–D21). D2 and D3 are the developer's answers to the questions numbered 5 and 6 in the summary of ambiguities (where a Run is numbered; one configuration on two sites), not the audit's Q5 and Q6.
 - 2026-12-02: departures put to gate 2: the folder's name (`sites/`), inputs by rsync.
 - 2026-12-02: gate 2 answered as recommended: `sites/<site>/`; inputs by rsync; `site init` sends by rsync; the three downloads, each at its phase; the stack built on `hpc` in a job. Plan approved.
+- 2026-12-05: P5 appended at the developer's ask ("append 22 as part of 19"): results pushed by a site to an always-on client, and `git pull` as a site's update; it would amend D17 for one transfer and replace D21. Gate 3 asked.
 
 ## Progress
 
@@ -78,3 +94,5 @@ Assumptions standing until corrected: the clusters are `hpc` and `param`; both S
 - [x] Gate 1 answered.
 - [x] Gate 2 answered; plan approved (2026-12-02).
 - [ ] Rounds written: P1, then each phase after the previous phase's milestone.
+- [x] P5 appended (2026-12-05): results pushed to an always-on client, `git pull` as a site's update.
+- [ ] Gate 3 answered.

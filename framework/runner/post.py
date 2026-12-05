@@ -131,7 +131,7 @@ def plan(errand, configuration, master: dict, plans: list) -> tools_point.PointP
     products: dict[str, list] = {}                  # name → [(point, path)], in point order
     for p in plans:
         for interface in p.interfaces.values():
-            if interface.kind == "product" and not interface.shard:
+            if interface.kind == "product" and not interface.copy:
                 products.setdefault(interface.name, []).append((p.point.name, interface.path))
     return _plan_stage(errand, configuration, master, Point(index=0, name=NAME, stage=NAME), configuration.post, products,
                        record.manifest_file(plans), upstream=[p.identity for p in plans])
@@ -152,7 +152,7 @@ def run(post: tools_point.PointPlan | None, every: list, errand, configuration, 
 def _yoda_product(plan) -> tuple[str, object] | None:
     suffixes = tools_cards.combiner()[1]
     for interface in plan.interfaces.values():
-        if interface.kind == "product" and not interface.shard and interface.path.suffix in suffixes:
+        if interface.kind == "product" and not interface.copy and interface.path.suffix in suffixes:
             return interface.name, interface.path
     return None
 

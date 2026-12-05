@@ -350,7 +350,7 @@ def cmd_reproduce(args) -> int:
 def same_contents(a: Path, b: Path) -> str:
     """Two products compared by what they hold (V77): a YODA file object by object (values and errors),
     a ROOT file histogram by histogram (uproot), anything else byte for byte. Bytes alone differ for
-    the same physics: a sharded Rivet's merge order and ROOT's write times are in the files."""
+    the same physics: a copied Rivet's merge order and ROOT's write times are in the files."""
     import hashlib
     if hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(b.read_bytes()).digest():
         return "identical"

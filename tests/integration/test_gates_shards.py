@@ -54,7 +54,7 @@ tool        = "rivet"
 input       = "events.hepmc"
 analyses    = ["photo_eic"]
 output_file = "jets.yoda"
-shards      = 4
+copies      = 4
 """
 
 

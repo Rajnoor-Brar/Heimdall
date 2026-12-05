@@ -10,7 +10,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .errors import HeimdallError, did_you_mean
+from .errors import HeimdallError, did_you_mean, say_retired
 from .paths import heimdall_root, tool_chains
 from .tools_packages import Folder, package_states
 
@@ -28,7 +28,7 @@ FOLDER_SECTIONS = {
     "identity": {"files", "version"},
     "prepare": {"argv", "marker", "ignore", "key"},
     "checks": {"info_dirs", "info_dirs_command", "files", "card", "filled"},
-    "shard": {"merge"},
+    "copies": {"merge"},
     "render": None,                                       # free: data for the folder's render.py (V61)
     "beams": {"slots"},                                   # the card's fixed beam slots (V62)
     "diagnose": {"exits", "card", "ext", "quote", "timeout", "program"},   # run again after these exits, to say why (V203)
@@ -48,6 +48,9 @@ def _spec(path: Path) -> dict:
         spec = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"not valid TOML: {error}", where=where)
+    if "shard" in spec and "copies" not in spec:                  # [shard]'s old name, read until 2027-01-01 (round 46 P1)
+        spec["copies"] = spec.pop("shard")
+        say_retired("a tool folder's [shard]", "[copies]", where)
     for section, table in spec.items():
         if section == "extends":
             continue

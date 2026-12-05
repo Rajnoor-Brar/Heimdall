@@ -589,8 +589,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -695,8 +695,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -801,8 +801,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -907,8 +907,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1013,8 +1013,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1123,8 +1123,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1229,8 +1229,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1335,8 +1335,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1441,8 +1441,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1559,8 +1559,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1665,8 +1665,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1771,8 +1771,8 @@
        "type": "number",
        "minimum": 0
       },
-      "shards": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1882,8 +1882,8 @@
       "type": "number",
       "minimum": 0
      },
-     "shards": {
-      "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+     "copies": {
+      "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
       "type": "integer",
       "minimum": 1,
       "default": 1
@@ -7374,7 +7374,7 @@
      "type": "string"
     },
     "cpus": {
-     "description": "cores per job (--cpus-per-task); 0: the costliest point's\n\n`sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its generator's `threads`, a sharded tool's shards, an integrated program's threads and one more)",
+     "description": "cores per job (--cpus-per-task); 0: the costliest point's\n\n`sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its generator's `threads`, a tool's copies, an integrated program's threads and one more)",
      "type": "integer",
      "minimum": 0,
      "default": 0

@@ -234,6 +234,6 @@ def yoda_of(plan) -> Path | None:
     if isinstance(plan, Member):
         return plan.yoda
     for interface in plan.interfaces.values():
-        if interface.kind == "product" and not interface.shard and interface.path.suffix == ".yoda":
+        if interface.kind == "product" and not interface.copy and interface.path.suffix == ".yoda":
             return interface.path
     return None

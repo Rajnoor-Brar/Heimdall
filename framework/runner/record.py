@@ -556,7 +556,7 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
                        for name, i in plan.values.items()},
             "page": [tag_of(quantity[name], plan.point.choice[name]) for name in page_names],
             "products": {i.name: _under(i.path, folders.results) for i in plan.interfaces.values()
-                         if i.kind == "product" and not i.shard},
+                         if i.kind == "product" and not i.copy},
             "results": _under(plan.res, folders.results), "output": _under(plan.out, folders.record),
             "identity": marker_text(plan), "seed": plan.seed, "complete": is_complete(plan),     # a library point's: its key
             **({"library": plan.library[:16]} if plan.library else {}),

@@ -27,3 +27,4 @@ Every old name is read until 2027-01-01 and said once a process as retired, nami
 - Blocked by: P1.2 (one rename at a time).
 
 Log:
+- 2026-12-06 P1.1 done: `copies` (V568), `shards` read and said once, a folder's `[shard]` too; the copies' folder stays `shards/` (Notes: the golden file would change). Check: test_copies, test_identity_golden, test_house, test_keep, test_imports, test_docs, test_parallel, test_schema: 964 passed; the fast suite at 2967d8d with P1.1: 4405 passed, 11 failed: 2 test_cluster (the scratch wiped by another session's pytest; pass alone), 8 that fail at bare HEAD 6d8e477 too (test_palettes ×4, test_mpl_drawing, test_plot's palette wrap, test_sizes, test_plot_stage's run toml; another session's palette work), test_plot_stage's marks (passes alone).

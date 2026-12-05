@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import schema
-from .errors import HeimdallError, did_you_mean
+from .errors import HeimdallError, say_retired, did_you_mean
 from .paths import config_file, configs_root
 from .quantities import check_shapes
 from .values import one, read_bundles
@@ -180,10 +180,23 @@ def _check_used(errand: Errand) -> None:
                        hint="give it fixed = \"<tag>\", name it in a configuration's points (points = \"<q>\"), or remove it")
 
 
+def _retired(raw: dict, where: str) -> None:
+    """The old names, read as the new until 2027-01-01 and said once (round 46 P1): a tool table's `shards` is
+    `copies` (design 22: a shard is now one run of a point's chain)."""
+    for tag, table in raw.get("tools", {}).items():
+        if isinstance(table, dict) and "shards" in table:
+            if "copies" in table:
+                raise HeimdallError("both shards and copies: shards is copies' old name", where=f"{where}: [tools.{tag}]",
+                                    hint="keep copies")
+            table["copies"] = table.pop("shards")
+            say_retired("[tools.<name>] shards", "copies", f"{where}: [tools.{tag}]")
+
+
 def parse(raw: dict, path: Path) -> Errand:
     """An errand file's tables (its imports, vars and -D applied) read into the model: each table by its reader,
     checked by the schema's view of it as written, and nothing kept of the file's form but `raw` itself."""
     where = str(path)
+    _retired(raw, where)
     extras = _walked(raw, where)
     file_config = raw.get("file", {})
     errand, cfgs, families, sweep_on = _errand_table(raw, path, where)
@@ -305,7 +318,7 @@ def _tools(raw: dict, extras: dict, where: str) -> tuple[dict[str, Tool], dict]:
                           status=table.get("status", ""), executable=table.get("executable", ""),
                           arguments=list(table.get("arguments", [])), consumes=list(table.get("consumes", [])),
                           config=table.get("config"), streamable=table.get("streamable"),
-                          consumes_events=table.get("consumes_events"), shards=int(table.get("shards", 1)),
+                          consumes_events=table.get("consumes_events"), copies=int(table.get("copies", 1)),
                           settings=dict(table.get("settings", {})), cores=None if table.get("cores") is None else int(table["cores"]),
                           core_weight=None if table.get("core_weight") is None else float(table["core_weight"]),
                           filters=table.get("filters", ""),

@@ -685,11 +685,11 @@ notes = """\
   yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are \
   ⌈points at once × instances × per-instance cores × weight⌉"""
 
-[tool.shards]
+[tool.copies]
 type    = "int"
 min     = 1
 default = 1
-doc     = "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged."
+doc     = "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01"
 
 [tool.keep]
 type    = "bool"
@@ -1833,7 +1833,7 @@ default = 0
 doc     = "cores per job (--cpus-per-task); 0: the costliest point's"
 notes = """\
   `sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its \
-  generator's `threads`, a sharded tool's shards, an integrated program's threads and one more)"""
+  generator's `threads`, a tool's copies, an integrated program's threads and one more)"""
 
 [cluster.max_running]
 type    = "int"

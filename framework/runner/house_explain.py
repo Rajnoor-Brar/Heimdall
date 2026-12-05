@@ -256,7 +256,7 @@ def _key_lines(title: str, entry: dict) -> list[str]:
 def explain(key: str) -> list[str]:
     """A key's type, default, choices, bounds, inheritance and doc, from framework/schema/run.toml.
     `plot.axes.y.gutter`, `[plot.axes.y].gutter`, `plot.curves.errors` (a look key), `errand.events`,
-    `quantities.<q>.to`, `tools.<tag>.shards`, `plot.figures.<figure>.axes.y.label`, `cfgs.<name>.threads` or
+    `quantities.<q>.to`, `tools.<tag>.copies`, `plot.figures.<figure>.axes.y.label`, `cfgs.<name>.threads` or
     `cfgs.threads` (a configuration's); a bare key is looked up in every table."""
     if re.search(r"\.exe\b", key):                                      # a module program's own settings
         return module_settings(key)

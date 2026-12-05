@@ -22,7 +22,7 @@ name          = "jets"
 assignment    = "Demo"
 configuration = "pdf"
 events        = 1_000_000
-threads       = 12            # Pythia's; with rivet's 10 shards that fills the 24 hardware threads
+threads       = 12            # Pythia's; with rivet's 10 copies that fills the 24 hardware threads
 chain         = [["pythia", "rivet"], "yd2rt"]   # every configuration's, unless it says its own
 
 [cfgs.single]
@@ -106,8 +106,8 @@ output      = "events.hepmc"
 input       = "pythia"
 analyses    = ["photo_eic"]
 output      = "jets.yoda"
-shards      = 10              # 10 Rivet processes, merged into jets.yoda (doc:tools-merge): one Rivet
-                              # reads ~1,500 ev/s; 12 threads + 10 shards run ~9,200 ev/s (L27)
+copies      = 10              # 10 Rivet processes, merged into jets.yoda (doc:tools-merge): one Rivet
+                              # reads ~1,500 ev/s; 12 threads + 10 copies run ~9,200 ev/s (L27)
 
 [tools.yd2rt]
 input       = "jets.yoda"

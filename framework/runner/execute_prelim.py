@@ -139,7 +139,7 @@ def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
         (plan.out / COMMANDS_FILE).chmod(0o755)
     for step in plan.rendered.values():  # a product left by an earlier attempt must not pass for this one's
         for final, partial in step.products:
-            final.parent.mkdir(parents=True, exist_ok=True)          # a shard's is under records/…/logs/<point>/shards/
+            final.parent.mkdir(parents=True, exist_ok=True)          # a copy's is under records/…/logs/<point>/shards/
             for path in (final, partial, report_of(final), report_of(partial)):
                 path.unlink(missing_ok=True)
     for interface in plan.interfaces.values():

@@ -11,6 +11,20 @@ import difflib
 from collections.abc import Iterable
 
 
+_SAID: set[str] = set()
+
+
+def say_retired(old: str, new: str, where: str = "") -> None:
+    """An old name still read, said once a process on stderr: `<old>` is now `<new>`, the old name going on
+    2027-01-01, as every alias with that date (groups.now for a command's)."""
+    import sys
+    if old in _SAID:
+        return
+    _SAID.add(old)
+    print(f"heimdall: {old} is now {new} (the old name is read until 2027-01-01){f'; at {where}' if where else ''}",
+          file=sys.stderr)
+
+
 class HeimdallError(Exception):
     def __init__(self, message: str, *, where: str | None = None, hint: str | None = None):
         super().__init__(message)

@@ -265,7 +265,7 @@ def crowded(configuration, plans) -> str:
     need = execute.demand(execute.costliest(plans, at), at)
     if need <= usable:
         return ""
-    return (f"parallelism {at} needs ~{need} cores, more than the {usable} usable here: lower threads, shards or "
+    return (f"parallelism {at} needs ~{need} cores, more than the {usable} usable here: lower threads, copies or "
             f"parallelism, or accept the oversubscription")
 
 

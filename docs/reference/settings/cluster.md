@@ -81,7 +81,7 @@ Each job's wall-time limit, as `sbatch --time` takes it (`"02:00:00"`, `"1-00:00
 |---|---|---|
 | integer | `0` | at least 0 |
 
-`sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its generator's `threads`, a sharded tool's shards, an integrated program's threads and one more)
+`sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its generator's `threads`, a tool's copies, an integrated program's threads and one more)
 
 ## `max_running`
 

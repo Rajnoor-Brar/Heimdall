@@ -39,7 +39,7 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
 @pytest.mark.parametrize("key, shown", [
     ("plot.axes.y.gutter", "default  0.5"), ("[plot.curves].normalise", "choices  area, data, reference, first, false"),
     ("quantities.pdf.points.style", "colour"), ("cfgs.one.events", "[cfgs.<name>].events"),
-    ("events", "[errand].events"), ("tools.rivet.shards", "min      1"),
+    ("events", "[errand].events"), ("tools.rivet.copies", "min      1"),
     ("plot.curves.band", "(<q> envelope)"),                                          # V90: a key's notes
     ("errand.events", "every configuration's event count"), ("tools.pythia.card", "type "), ("cfgs", "[cfgs.<name>]"),
     ("tools.rivet.analyses", "kind     list, required"), ("plot.output.dpi", "default  300"),

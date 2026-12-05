@@ -183,7 +183,7 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
 
 @dataclass(frozen=True)
 class CoreTerm:
-    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a sharded
+    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a copied
     table's copies), each one's cores and why, and its `core_weight`, the share of them it keeps busy."""
     table: str
     instances: int
@@ -211,7 +211,7 @@ def cores_parts(plan: PointPlan) -> list[CoreTerm]:
     for group in plan.groups:
         tables: dict[str, list] = {}
         for step in group:
-            tables.setdefault(step.tool.shard_of or step.tag, []).append(step)
+            tables.setdefault(step.tool.copy_of or step.tag, []).append(step)
         terms = []
         for table, steps in tables.items():
             step = steps[0]
@@ -323,7 +323,7 @@ def _signal(entry: _Running, sig: int) -> None:
 
 def events_of(plan: PointPlan, step: Step) -> int | None:
     """The events a tool makes or reads, for its progress bar when its own lines do not say: a producer
-    of events makes the point's; a consumer reads them all, unless a producer deals them among shards."""
+    of events makes the point's; a consumer reads them all, unless a producer deals them among copies."""
     folder, tool = step.folder, step.tool
     consumes = tool.consumes_events if tool.consumes_events is not None else folder.get("tool", "consumes_events", False)
     if folder.get("tool", "produces_events") or (consumes and not plan.deal):
@@ -730,7 +730,7 @@ def _settle(group: list[Step], results: dict[str, ToolResult]) -> PointResult | 
         counted = read_count(product, reader)
         try:
             data = json.loads(sidecar.read_text(encoding="utf-8"))
-            written = data["written_per_output"][key] if key else data["written"]   # a shard: its own share
+            written = data["written_per_output"][key] if key else data["written"]   # a copy: its own share
         except (OSError, ValueError, KeyError, TypeError):
             written = None
         if counted is None or written is None or round(counted) != written:
@@ -808,7 +808,7 @@ def blame(result: PointResult) -> tuple[str, str]:
 
 def _tidy(plan: PointPlan) -> None:
     """A finished point's working folder keeps its cards/ and config/ and the logs written there
-    (<tag>.log, V157); its scratch files, shards and what its tools left go, unless the run keeps `work`
+    (<tag>.log, V157); its scratch files, copies and what its tools left go, unless the run keeps `work`
     (V149). The lock stays: another session may hold it. Never outside its configuration's logs/."""
     if keeping("work") or plan.folders is None or plan.out.parent != plan.folders.logs or not plan.out.is_dir():
         return

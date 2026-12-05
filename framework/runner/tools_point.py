@@ -29,7 +29,7 @@ class Interface:
     group: int = -1
     paths: list[Path] = field(default_factory=list)   # kind points: one per point, in point order
     names: list[str] = field(default_factory=list)    # … and the points' names
-    shard: bool = False                # one shard's product: technical, merged into the table's own output
+    copy: bool = False                 # one copy's product: technical, merged into the table's own output
 
 
 @dataclass

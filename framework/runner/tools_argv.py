@@ -350,7 +350,7 @@ def _argv(plan: PointPlan, step: Step, errand) -> None:
     if consumes and reader and step.products and step.inputs:
         producer = plan.rendered.get(step.inputs[0].producer)
         if producer is not None and producer.sidecar is not None:
-            key = str(step.inputs[0].path) if step.inputs[0].name in plan.deal else None   # a shard: its share
+            key = str(step.inputs[0].path) if step.inputs[0].name in plan.deal else None   # a copy: its share
             step.count_check = (step.products[0][1], producer.sidecar, reader, key)
 
 

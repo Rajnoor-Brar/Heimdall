@@ -24,7 +24,7 @@ name          = "seed_sweep"
 assignment    = "Demo"
 configuration = "default"
 events        = 1_000_000                 # per seed, as the paper's per PDF
-threads       = 12                        # Pythia's; with rivet's 10 shards it fills the 24 hardware threads
+threads       = 12                        # Pythia's; with rivet's 10 copies it fills the 24 hardware threads
 chain         = [["pythia", "rivet"]]   # every configuration's, unless it says its own
 
 [cfgs.default]
@@ -45,7 +45,7 @@ output      = "events.hepmc"
 input       = "pythia"
 analyses    = ["ZEUS_2012_I1116258"]
 output      = "validation.yoda"
-shards      = 10                          # one Rivet reads ~1,500 ev/s; 12 threads + 10 shards ~9,200 (L27)
+copies      = 10                          # one Rivet reads ~1,500 ev/s; 12 threads + 10 copies ~9,200 (L27)
 
 # ── quantities ─────────────────────────────────────────────────────────────────────────────────────
 

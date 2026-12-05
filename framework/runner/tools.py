@@ -2,7 +2,7 @@
 
 `plan_point` turns (errand, configuration, point) into groups of Steps: argv, environment, files to
 write, inputs and outputs, and what to check afterwards; the context a tool's render reads, a chain resolved, the
-shards and the connections checked. Nothing is spawned or written here; that is `execute`. Everything the runner
+copies and the connections checked. Nothing is spawned or written here; that is `execute`. Everything the runner
 knows about a tool comes from its folder (`tools_folders`); this module never names one.
 """
 
@@ -134,49 +134,49 @@ def _builtin_value(errand, name: str, index: int) -> int:
     return value
 
 
-def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
-    """`shards = K` on a table (V31): the table becomes K copies in its group, each reading a share of
-    the events (`events.s1.hepmc` … `events.sK.hepmc`) and writing its product under the point's
-    records/…/logs/<point>/shards/; the folder's merge tool ([shard] merge) runs as its own group right after,
+def _copies(errand, configuration, groups_tags: list[list[str]], out: Path):
+    """`copies = K` on a table (V31; `shards` until round 46): the table becomes K copies in its group, each reading a
+    share of the events (`events.s1.hepmc` … `events.sK.hepmc`) and writing its product under the point's
+    records/…/logs/<point>/shards/ (a folder name in every such point's identity: kept); the folder's merge tool ([copies] merge) runs as its own group right after,
     reading the K products and writing the table's own output. The producer deals its events
     among the K interfaces instead of copying them to each (its folder says [outputs] deal = true).
 
-    Seeds follow the generator's cards, not its argv, so a sharded point has the same events as the
-    same point unsharded, and its merged product is the same up to rounding.
-    Returns (errand, configuration, groups, deal, shard products), rewritten for this point only."""
-    sharded = [tag for group in groups_tags for tag in group if errand.tools[tag].shards > 1]
-    if not sharded:
+    Seeds follow the generator's cards, not its argv, so a point with copies has the same events as the
+    same point without, and its merged product is the same up to rounding.
+    Returns (errand, configuration, groups, deal, copies' products), rewritten for this point only."""
+    copied = [tag for group in groups_tags for tag in group if errand.tools[tag].copies > 1]
+    if not copied:
         return errand, configuration, groups_tags, {}, set()
     tables = dict(errand.tools)
     quantities = dict(errand.quantities)
     prelim = {key: list(value) for key, value in configuration.prelim.items()}
     groups = [list(group) for group in groups_tags]
     deal: dict[str, str] = {}
-    shard_products: set[str] = set()
-    for tag in sharded:
+    copy_products: set[str] = set()
+    for tag in copied:
         tool = errand.tools[tag]
-        where = f"{errand.path}: [tools.{tag}].shards"
+        where = f"{errand.path}: [tools.{tag}].copies"
         folder = folder_of(tool)
-        merge = folder.get("shard", "merge")
+        merge = folder.get("copies", "merge")
         if not merge:
-            raise HeimdallError(f"a {folder.name} tool cannot be sharded", where=where,
-                           hint="its tool folder has no [shard] merge: nothing would put the shares back together")
+            raise HeimdallError(f"a {folder.name} tool cannot run as copies", where=where,
+                           hint="its tool folder has no [copies] merge: nothing would put the shares back together")
         if len(tool.input) != 1 or len(tool.output) != 1:
-            raise HeimdallError("a sharded tool reads one input and writes one output", where=where)
+            raise HeimdallError("a tool run as copies reads one input and writes one output", where=where)
         name = tool.input[0]
         kind = "fifo" if name in prelim.get("fifo", []) else "files" if name in prelim.get("files", []) else ""
         if not kind:
             raise HeimdallError(f"'{name}' is neither a FIFO nor a file of the point: no tool of the chain writes it", where=where,
-                           hint="a sharded tool reads its events through an agreed interface, which the producer deals")
+                           hint="a tool run as copies reads its events through an agreed interface, which the producer deals")
         producers = [t for group in groups for t in group if name in tables[t].output]
         if len(producers) != 1:
             raise HeimdallError(f"'{name}' needs exactly one producer in the chain to be dealt", where=where)
         producer = producers[0]
         if not folder_of(tables[producer]).get("outputs", "deal"):
-            raise HeimdallError(f"'{producer}' ({tables[producer].uses}) cannot deal its events among shards", where=where,
-                           hint="only a producer whose tool folder says [outputs] deal = true (pythia) can feed a sharded tool")
+            raise HeimdallError(f"'{producer}' ({tables[producer].uses}) cannot deal its events among copies", where=where,
+                           hint="only a producer whose tool folder says [outputs] deal = true (pythia) can feed a tool run as copies")
         head, dot, tail = name.rpartition(".")
-        members = [f"{head}.s{i}.{tail}" if dot else f"{name}.s{i}" for i in range(1, tool.shards + 1)]
+        members = [f"{head}.s{i}.{tail}" if dot else f"{name}.s{i}" for i in range(1, tool.copies + 1)]
         prelim[kind] = [m for n in prelim[kind] for m in (members if n == name else [n])]
         deal.update({member: name for member in members})
         tables[producer] = replace(tables[producer], output=[m for o in tables[producer].output
@@ -186,12 +186,12 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
         for i, member in enumerate(members, start=1):
             copy = f"{tag}.{i}"
             if copy in tables:
-                raise HeimdallError(f"[tools.{copy}] exists, and it is the name of {tag}'s shard {i}", where=where)
+                raise HeimdallError(f"[tools.{copy}] exists, and it is the name of {tag}'s copy {i}", where=where)
             part = str(out / "shards" / f"{product.stem}.s{i}{product.suffix}")
-            tables[copy] = replace(tool, tag=copy, input=[member], output=[part], shards=1, shard_of=tag)
+            tables[copy] = replace(tool, tag=copy, input=[member], output=[part], copies=1, copy_of=tag)
             copies.append(copy)
             parts.append(part)
-        shard_products.update(parts)
+        copy_products.update(parts)
         quantities = _retarget(quantities, tag, copies)
         joined = f"{tag}.merge"
         tables[joined] = Tool(tag=joined, uses=merge, input=parts, output=list(tool.output))
@@ -202,12 +202,12 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
                 groups.insert(g + 1, [joined])
                 break
     return (replace(errand, tools=tables, quantities=quantities), replace(configuration, prelim=prelim), groups, deal,
-            shard_products)
+            copy_products)
 
 
 def _retarget(quantities: dict, tag: str, copies: list[str]) -> dict:
-    """A quantity aimed at a sharded table (`target = "rivet/photo_eic"`, `key = {rivet = …}`) is
-    aimed at every shard: each one runs the same analysis, with the same options, on its share."""
+    """A quantity aimed at a table run as copies (`target = "rivet/photo_eic"`, `key = {rivet = …}`) is
+    aimed at every copy: each one runs the same analysis, with the same options, on its share."""
     out = dict(quantities)
     for name, quantity in quantities.items():
         target = []
@@ -233,7 +233,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     groups_tags = _resolve_chain(errand, configuration, point)
     if groups_tags != configuration.chain:                           # chosen by a quantity: its own interfaces (V153)
         configuration = replace(configuration, prelim=chain_prelim(configuration, groups_tags, errand.tools, errand.quantities))
-    errand, configuration, groups_tags, deal, shard_products = _shard(errand, configuration, groups_tags, out)
+    errand, configuration, groups_tags, deal, copy_products = _copies(errand, configuration, groups_tags, out)
     chain = [tag for group in groups_tags for tag in group]
     for tag in chain:                                  # every table names a standard tool (or refuses)
         folder_of(errand.tools[tag])
@@ -276,7 +276,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     if pre is not None:                               # what the pre stage made, for every point
         plan.upstream = [pre.identity]
         for interface in pre.interfaces.values():
-            if interface.kind == "product" and not interface.shard:
+            if interface.kind == "product" and not interface.copy:
                 plan.interfaces[interface.name] = Interface(interface.name, interface.path, "pre", producer="")
     if post:
         plan.context["points"] = str(post["manifest"])
@@ -311,8 +311,8 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
         plan.rendered[tag] = step
         if step.group >= 0:
             _outputs(plan, step, errand)
-    for name in shard_products:
-        plan.interfaces[name].shard = True
+    for name in copy_products:
+        plan.interfaces[name].copy = True
     for tag in chain:
         _inputs(plan, plan.rendered[tag], errand)
     _check_connections(plan, errand)

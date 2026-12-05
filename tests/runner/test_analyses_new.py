@@ -190,3 +190,29 @@ def test_sensitivity_runs_on_a_set_and_says_its_method():
     assert {r["method"] for r in rows} == {"matched"} and abs(sum(r["share"] for r in rows) - 1) < 1e-9
     assert {r["observable"] for r in results["sensitivity"].tables["observables"].rows} == set(OBSERVABLES)
     assert "full grid" in dict(results["sensitivity"].choices)["sensitivity"]
+
+
+def test_correlations_duplicated_observables_have_rho_one_and_merge_first():
+    rows, values = cube_rows(missing=0.0)
+    twin = [{**r, "page": "ana/twin", "object": "/ana/twin"} for r in rows if r["page"] == OBSERVABLES[2]]
+    ranked = chain.rank(rows + twin, ranking.settings_of({}), None, values)
+    result = analyses.REGISTRY["correlations"].run(analyses.Inputs(rows + twin, ranked, values))
+    rho = {(r["a"], r["b"]): r for r in result.tables["observables"].rows}
+    assert rho[(OBSERVABLES[2], "ana/twin")]["rho"] == 1.0 and rho[(OBSERVABLES[2], "ana/twin")]["n"] == 12
+    first = sorted(r["leaf"] for r in result.tables["observables.tree"].rows if r["parent"] == len(OBSERVABLES) + 1)
+    assert first == sorted([OBSERVABLES[2], "ana/twin"])
+
+
+def test_correlations_a_constant_metric_is_nan_with_its_n_and_said_and_words_are_left_out():
+    rows, values = cube_rows(missing=0.0)
+    rows = [{**r, "tilt": 0.5} for r in rows]
+    ranked = chain.rank(rows, ranking.settings_of({}), None, values)
+    result = analyses.REGISTRY["correlations"].run(analyses.Inputs(rows, ranked, values))
+    tilt = next(r for r in result.tables["metrics"].rows if r["a"] == "tilt" and r["b"] == "chi2_ndf")
+    assert math.isnan(tilt["rho"]) and tilt["n"] == 60
+    said = dict(result.choices)
+    assert "tilt" in said["metrics"] and said["quantities"] == "left out, its values words: generator, pdf, tune"
+    numbered = {p: {**v, "seed": str(k % 3)} for k, (p, v) in enumerate(values.items())}
+    ranked = chain.rank(rows, ranking.settings_of({}), None, numbered)
+    got = analyses.REGISTRY["correlations"].run(analyses.Inputs(rows, ranked, numbered)).tables["quantities"].rows
+    assert {r["a"] for r in got} == {"seed"} and {r["b"] for r in got} >= {"loss", "chi2_ndf"}

@@ -161,6 +161,8 @@ REGISTRY = {a.id: a for a in (
              "each observable: each value's mean metrics, costs and loss; the leader's worst observables"),
     Analysis("sensitivity", ("values",), lambda i: _new("sensitivity", i),
              "each varied quantity's and pair's share of the ln-loss variance; the same per observable"),
+    Analysis("correlations", (), lambda i: _new("correlations", i),
+             "Spearman's ρ of metric × metric, observable × observable and quantity × metric, each clustered"),
     Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
     Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
 )}

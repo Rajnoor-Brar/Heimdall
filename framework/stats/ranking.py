@@ -28,7 +28,7 @@ import numpy as np
 
 from runner.errors import HeimdallError, did_you_mean
 
-from . import means, metrics, presets
+from . import chain, means, metrics, presets
 
 COSTS = ("thresholds", "median", "mad", "minmax", "surprisal")
 AGGREGATE = ("rms", "fisher", "topsis", "promethee")
@@ -43,7 +43,14 @@ class Settings:
     thresholds: dict = field(default_factory=dict)     # id → (good, bad) over the registry's
     weights: dict = field(default_factory=dict)        # object glob → page weight
     weights_by: str = "equal"
-    over_pages: str = "rms"                            # the mean of a point's page losses
+    over_metrics: str = "rms"                          # the chain (round 42, stats/chain.py): within a category
+    over_categories: str = "rms"                       # over an observable's categories
+    over_objects: str = "rms"                          # over a point's observables (`over_pages`, read as it)
+    category_weights: dict = field(default_factory=dict)   # category → weight in over_categories
+    priors: dict = field(default_factory=dict)         # quantity → {tag: weight}: where points are averaged (marginals)
+    stratum_weights: str = "peer"                      # a marginal's peer groups: each once ("peer") or by its points
+    objects_by: str = "equal"                          # "decorrelated": an observable ÷ its summed |ρ| with the others
+    debias: bool = False                               # each metric value less its null beside it: shown, never a cost
     veto_loss: float | None = None                     # a page whose loss is above it fails, as a gate's does
     gates: object = False                              # False (none: a bad page costs), True (every gate metric), or ids
     aggregate: str = "rms"
@@ -55,6 +62,12 @@ class Settings:
     head_to_head: str | None = None                    # "<cell>/<object>" or "all": the pages the summary plays as matches
     detail: bool = False                               # the summary's per-metric sections, after their category's
     sources: dict = field(default_factory=dict)        # key → "default", "[ranking]", "set <name>" or "--<flag>"
+    read_as: dict = field(default_factory=dict)        # old name → the key it was read as (X6), said once in the record
+
+    @property
+    def over_pages(self) -> str:
+        """`over_objects` by its name before round 42 (X6)."""
+        return self.over_objects
 
     def thresholds_of(self, name: str):
         return self.thresholds.get(name) or metrics.REGISTRY[name].thresholds
@@ -71,7 +84,7 @@ class Settings:
 
 #: The keys of [ranking], in Settings' order: what a source is kept for.
 KEYS = ("metrics", "cost", "thresholds", "weights", "weights_by", "over_pages", "veto_loss", "gates", "aggregate", "dominated",
-        "trim", "trim_min", "by", "baseline", "head_to_head", "detail")
+        "trim", "trim_min", "by", "baseline", "head_to_head", "detail", *chain.KEYS)
 
 
 def overlaid(table: dict | None = None, over: dict | None = None) -> dict:
@@ -102,9 +115,33 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     for key, choices in (("cost", COSTS), ("aggregate", AGGREGATE), ("weights_by", ("equal", "critic"))):
         if merged.get(key, choices[0]) not in choices:
             raise HeimdallError(f"[ranking].{key} is one of {', '.join(choices)}", hint=f"got {merged[key]!r}")
-    mean = merged.get("over_pages", "rms")
-    if mean not in means.MEANS_BY_NAME:
-        raise HeimdallError(f"no mean '{mean}'", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall utils explain ranking")
+    aliased = "over_pages" in merged and "over_objects" not in merged
+    if aliased:                                                       # X6: today's name, the chain's last step
+        merged["over_objects"] = merged["over_pages"]
+        where["over_objects"] = where["over_pages"]
+    for key in ("over_metrics", "over_categories", "over_objects"):
+        mean = merged.get(key, "rms")
+        if mean not in means.MEANS_BY_NAME:
+            raise HeimdallError(f"no mean '{mean}'", where=f"[ranking].{key}",
+                                hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall utils explain ranking")
+    category_weights = merged.get("category_weights") or {}
+    if not isinstance(category_weights, dict) or not all(k in metrics.CATEGORIES for k in category_weights) or not all(
+            isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 for w in category_weights.values()):
+        bad = next((k for k in category_weights if k not in metrics.CATEGORIES), None) if isinstance(category_weights, dict) else None
+        raise HeimdallError("[ranking].category_weights is a table category → weight (≥ 0)", where="[ranking].category_weights",
+                            hint=(did_you_mean(bad, list(metrics.CATEGORIES)) if bad else None)
+                            or f"categories: {', '.join(metrics.CATEGORIES)}")
+    priors = merged.get("priors") or {}
+    if not isinstance(priors, dict) or not all(isinstance(v, dict) and all(
+            isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 for w in v.values()) for v in priors.values()):
+        raise HeimdallError("[ranking].priors is a table quantity → { tag = weight (≥ 0) }", where="[ranking].priors",
+                            hint='priors = { pdf = { NNPDF23lo = 2 } }')
+    for key, choices in (("stratum_weights", chain.STRATUM_WEIGHTS), ("objects_by", chain.OBJECTS_BY)):
+        if merged.get(key, choices[0]) not in choices:
+            raise HeimdallError(f"[ranking].{key} is one of {', '.join(choices)}", where=f"[ranking].{key}",
+                                hint=f"got {merged[key]!r}")
+    if not isinstance(merged.get("debias", False), bool):
+        raise HeimdallError("[ranking].debias is true or false", where="[ranking].debias")
     thresholds = {}
     for name, pair in (merged.get("thresholds") or {}).items():
         if name not in metrics.REGISTRY:
@@ -122,11 +159,18 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         raise HeimdallError("[ranking].trim_min is a whole number, 0 or more",
                             hint=f"got {trim_min!r}; 5 trims nothing below five values, 0 trims from three")
     return Settings(trim=float(trim), trim_min=trim_min, metrics=weights, cost=merged.get("cost", "thresholds"), thresholds=thresholds,
-                    weights=dict(merged.get("weights") or {}), weights_by=merged.get("weights_by", "equal"), over_pages=mean,
+                    weights=dict(merged.get("weights") or {}), weights_by=merged.get("weights_by", "equal"),
+                    over_metrics=merged.get("over_metrics", "rms"), over_categories=merged.get("over_categories", "rms"),
+                    over_objects=merged.get("over_objects", "rms"),
+                    category_weights={k: float(w) for k, w in category_weights.items()},
+                    priors={q: {str(t): float(w) for t, w in v.items()} for q, v in priors.items()},
+                    stratum_weights=merged.get("stratum_weights", "peer"), objects_by=merged.get("objects_by", "equal"),
+                    debias=bool(merged.get("debias", False)),
                     veto_loss=merged.get("veto_loss"), gates=gates_of(merged.get("gates", False)),
                     aggregate=merged.get("aggregate", "rms"), dominated=bool(merged.get("dominated", False)),
                     by=(by,) if isinstance(by, str) else tuple(by), baseline=merged.get("baseline"),
-                    head_to_head=merged.get("head_to_head"), detail=bool(merged.get("detail", False)), sources=where)
+                    head_to_head=merged.get("head_to_head"), detail=bool(merged.get("detail", False)), sources=where,
+                    read_as={"over_pages": "over_objects"} if aliased else {})
 
 
 def gates_of(given) -> object:
@@ -254,11 +298,16 @@ def observations(rows: list[dict], st: Settings, page_weights: dict | None = Non
 def _pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: dict | None) -> tuple:
     """The record's Pages stage: the mean over pages, each page whose weight is not 1 by default with its source, and the
     pages left out and why."""
-    rms = st.over_pages == "rms"
-    stage = [Choice("over_pages", st.over_pages, st.source("over_pages"),
-                    ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by over_pages = {st.over_pages}")
+    rms = st.over_objects == "rms"
+    key = "over_pages" if st.read_as.get("over_pages") else "over_objects"      # the name given (X6: said by the stage)
+    stage = [Choice("over_pages", st.over_objects, st.source("over_objects"),
+                    ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by {key} = {st.over_objects}")
                     + ", each page weighted (1 by default). This is the number the leaderboard ranks.",
-                    *(POINT_FORMULA if rms else ("", "")), lead="Loss of a point" + ("" if rms else f": {st.over_pages}"))]
+                    *(POINT_FORMULA if rms else ("", "")), lead="Loss of a point" + ("" if rms else f": {st.over_objects}"))]
+    if st.objects_by != "equal":
+        stage.append(Choice("objects_by", st.objects_by, st.source("objects_by"),
+                            "Each page's weight is divided by its summed |ρ| (Spearman, over points) with the other pages' "
+                            "losses: a page that says what the others say counts less. Times the weights below."))
     seen, plain = set(), 0
     for o in obs:
         if o.page in seen:
@@ -330,28 +379,9 @@ def critic_weights(obs: list[Obs], names: list[str]) -> dict[str, float]:
 
 
 def costs(obs: list[Obs], st: Settings) -> dict[str, float]:
-    """Fill every observation's metric costs, category values and page loss; the metric weights used."""
-    names = list(st.metrics)
-    pages: dict = {}
-    for o in obs:
-        pages.setdefault((o.cell, o.page), []).append(o)
-    for group in pages.values():
-        for name in names:
-            for o, c in zip(group, _cost_column(name, group, st)):
-                o.cost[name] = c
-    weights = dict(st.metrics)
-    if st.weights_by == "critic":
-        learned = critic_weights(obs, names)
-        weights = {n: weights[n] * learned[n] for n in names}
-    for o in obs:
-        by_category: dict = {}
-        for name in names:
-            c = o.cost[name]
-            if not math.isnan(c) and weights[name] > 0:
-                by_category.setdefault(metrics.REGISTRY[name].category, []).append((weights[name], c))
-        o.categories = {p: math.sqrt(sum(w * c * c for w, c in v) / sum(w for w, _ in v)) for p, v in by_category.items()}
-        o.loss = math.sqrt(sum(v * v for v in o.categories.values()) / len(o.categories)) if o.categories else math.nan
-    return weights
+    """Fill every observation's metric costs, category values and observable loss by the chain's first three steps
+    (stats/chain.py); the metric weights used."""
+    return chain.fill(obs, st, _cost_column, critic_weights)
 
 
 # ── losses ────────────────────────────────────────────────────────────────────────────────────
@@ -373,6 +403,7 @@ class PointLoss:
     values: dict = field(default_factory=dict)        # metric → median over its pages of its value, for default and shown metrics
     dominated: bool | None = None
     n_pages: int = 0
+    debiased: dict = field(default_factory=dict)      # metric → its value less its null (`debias = true`): shown, never a cost
 
 
 @dataclass(frozen=True)
@@ -507,16 +538,16 @@ def _median(values) -> float:
     return float(np.median(have)) if have else math.nan
 
 
-def _weighted(name: str, values, weights) -> float:
-    return means.evaluate(name, values, weights)
-
-
 def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict | None = None, values: dict | None = None) -> Ranking:
     """Rank the points of a table's rows: see the module note. `page_weights` is {page: weight} from the figures; `values`
     {point: {quantity: value}}, for the marginals and the baseline."""
     st = settings or settings_of()
     obs = observations(rows, st, page_weights)
     used = costs(obs, st)
+    if st.objects_by == "decorrelated":                 # automatic × manual, an observable's weight (A7)
+        factor = chain.decorrelated(obs)
+        for o in obs:
+            o.weight *= factor.get(o.page, 1.0)
     groups: dict = {}
     for o in obs:
         groups.setdefault((o.cell, o.point), []).append(o)
@@ -526,9 +557,10 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
         ps = PointLoss(cell=cell, point=point, n_pages=len(good), pages={o.page: o.loss for o in good},
                        values={name: _median([o.row.get(name, math.nan) for o in group])
                                for name in dict.fromkeys((*TOLD, *st.metrics))})
+        if st.debias:
+            ps.debiased = chain.debiased(ps.values)
         if good:
-            weights = [o.weight for o in good]
-            ps.loss = _weighted(st.over_pages, [o.loss for o in good], weights)
+            ps.loss = chain.point_loss(good, st)
             worst = max(good, key=lambda o: o.loss)
             ps.worst_page, ps.worst_loss = worst.page, worst.loss
             for p in metrics.CATEGORIES:
@@ -632,21 +664,33 @@ def _stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
     gates = set(st.gate_ids())
     for name in sorted(columns - set(st.metrics) - gates, key=list(metrics.REGISTRY).index):
         stage.append(Choice(name, "computed, not scored", "registry", _why_not(name)))
+    if st.debias:
+        stage.append(Choice("debias", True, st.source("debias"),
+                            "Beside each value shown, the value less its null (χ²/ndf 1, a pull 0); never in a cost: the "
+                            "thresholds already absorb the null."))
     cost = (Choice("cost", st.cost, st.source("cost"), COST_NOTES[st.cost] + ".", *(COST_FORMULAS.get(st.cost) or ("", "")),
                    lead="Cost of a metric" + ("" if st.cost == "thresholds" else f": {st.cost}")),)
     used: dict = {}
     for name in st.metrics:
         if name in columns:
             used.setdefault(metrics.REGISTRY[name].category, []).append(name)
-    category = (Choice("mean in a category", "rms", "default",
-                       "The root mean square (rms) of its metrics' costs, each metric weighted as [ranking].metrics gives it (1 by "
-                       "default). The rms lets one bad metric show rather than be averaged away.", *CATEGORY_FORMULA,
+    category = (Choice("mean in a category", st.over_metrics, st.source("over_metrics"),
+                       ("The root mean square (rms) of its metrics' costs, each metric weighted as [ranking].metrics gives it (1 by "
+                        "default). The rms lets one bad metric show rather than be averaged away.") if st.over_metrics == "rms" else
+                       f"Its metrics' costs averaged by over_metrics = {st.over_metrics}, each metric weighted as "
+                       "[ranking].metrics gives it (1 by default).", *(CATEGORY_FORMULA if st.over_metrics == "rms" else ("", "")),
                        lead="Cost of a category"),
                 *(Choice(f"category {key}", names, "registry") for key, names in used.items()))
     had = list(dict.fromkeys(k for o in obs for k in o.categories))
-    page_loss = (Choice("mean over categories", "rms", "default",
-                        "The rms of its categories' costs, each category counting once: a category of four metrics weighs as much "
-                        "as a category of one.", *PAGE_FORMULA, lead="Loss of a page"),
+    plain = st.over_categories == "rms" and not st.category_weights
+    page_loss = (Choice("mean over categories", st.over_categories, st.source("over_categories"),
+                        ("The rms of its categories' costs, each category counting once: a category of four metrics weighs as much "
+                         "as a category of one.") if plain else
+                        f"Its categories' costs averaged by over_categories = {st.over_categories}, each category weighted "
+                        "(1 by default), whatever its number of metrics.", *(PAGE_FORMULA if plain else ("", "")),
+                        lead="Loss of a page"),
+                 *(Choice(f"weight of category {k}", w, st.source("category_weights")) for k, w in st.category_weights.items()
+                   if w != 1.0),
                  Choice("categories with a cost", had, "table"))
     optin = []
     for key in ("aggregate", "dominated", "weights_by", "baseline", "head_to_head", "detail"):
@@ -1028,6 +1072,11 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
             raise HeimdallError(f"[ranking].by: '{quantity}' is not a quantity these points vary",
                                 hint=("quantities varied: " + ", ".join(every)) if every else "no quantity is varied among the ranked points")
     out, floored = [], {}                                 # (quantity, value) → what the floor left untrimmed
+    prior = {p.point: chain.point_weight(values[p.point], settings.priors) for p in known} if settings.priors else None
+
+    def average(ps_or_ells, ws=None):                    # a mean over points: np.mean, or by their priors (A7)
+        return float(np.mean(ps_or_ells)) if ws is None else float(np.average(ps_or_ells, weights=ws)) if sum(ws) > 0 \
+            else math.nan
     for quantity in names:
         others = tuple(q for q in every if q != quantity)
         stratum = {p.point: tuple(str(values[p.point].get(q)) for q in others) for p in known}
@@ -1035,19 +1084,25 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
         members: dict = {}
         for p in alive:
             members.setdefault(stratum[p.point], []).append(p)
-        mean_of = {r: float(np.mean([_ell(p.loss) for p in ps])) for r, ps in members.items()}
+        mean_of = {r: average([_ell(p.loss) for p in ps], [prior[p.point] for p in ps] if prior else None)
+                   for r, ps in members.items()}
         per_value = {}                                    # value → {stratum: the mean ℓ of its points there}
         rows = []
         for value in every[quantity]:
             mine = [p for p in known if str(values[p.point].get(quantity)) == value]
             slice_ = [p for p in mine if not p.vetoed and id(p) not in broken]
             cells: dict = {}
+            weighed: dict = {}
             for p in slice_:
                 cells.setdefault(stratum[p.point], []).append(_ell(p.loss))
-            per_value[value] = {r: float(np.mean(v)) for r, v in cells.items()}
-            matched = {r: float(np.mean([v - mean_of[r] for v in vs])) for r, vs in cells.items() if len(members[r]) >= 2}
-            effect = means.trimmed_se(list(matched.values()), alpha, least)
-            level = means.trimmed_se([_ell(p.loss) for p in slice_], alpha, least)
+                weighed.setdefault(stratum[p.point], []).append(prior[p.point] if prior else 1.0)
+            per_value[value] = {r: average(v, weighed[r] if prior else None) for r, v in cells.items()}
+            matched = {r: average([v - mean_of[r] for v in vs], weighed[r] if prior else None)
+                       for r, vs in cells.items() if len(members[r]) >= 2}
+            by_points = [float(len(cells[r])) for r in matched] if settings.stratum_weights == "points" else None
+            effect = means.trimmed_se(list(matched.values()), alpha, least, weights=by_points)
+            level = means.trimmed_se([_ell(p.loss) for p in slice_], alpha, least,
+                                     weights=[prior[p.point] for p in slice_] if prior else None)
             for counted, what in ((effect.n, "peer groups"), (level.n, "points")):
                 if alpha and 3 <= counted < least:
                     floored.setdefault((quantity, value), []).append(
@@ -1126,6 +1181,12 @@ def _marginals_stage(settings: Settings, found: list, floored: dict | None = Non
                     "α = 0: nothing is set aside, the plain mean; its standard error.", *TRIM_FORMULA, lead="Trimming"),
              Choice("trim_min", settings.trim_min, settings.source("trim_min"),
                     "fewer values than this and nothing is trimmed: the plain mean"),
+             *([Choice("priors", settings.priors, settings.source("priors"),
+                       "Where points are averaged, each weighs the product of its values' priors (1 where unnamed); never "
+                       "a point's own loss.")] if settings.priors else []),
+             *([Choice("stratum_weights", settings.stratum_weights, settings.source("stratum_weights"),
+                       "Each peer group weighs its number of points in a value's mean, rather than once.")]
+               if settings.stratum_weights != "peer" else []),
              Choice("δ", DELTA, "default", f"Losses are compared as ratios, so the log of the loss is averaged: ln(δ + L). "
                     f"δ = {DELTA:g} keeps the log finite for a loss of 0.", lead="Why a log"),
              Choice("order", "the matched effect E", "default",

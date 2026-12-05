@@ -194,6 +194,14 @@ ranking.thresholds | table | -
 ranking.weights | table | -
 ranking.weights_by | string | "equal"
 ranking.over_pages | string | "rms"
+ranking.over_metrics | string | "rms"
+ranking.over_categories | string | "rms"
+ranking.over_objects | string | "rms"
+ranking.category_weights | table | -
+ranking.priors | table | -
+ranking.stratum_weights | string | "peer"
+ranking.objects_by | string | "equal"
+ranking.debias | true or false | false
 ranking.by | string or list of strings | -
 ranking.baseline | string or table | -
 ranking.veto_loss | number | -

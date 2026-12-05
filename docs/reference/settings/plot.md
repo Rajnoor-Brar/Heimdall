@@ -815,7 +815,7 @@ A region's name holds an `@`; its `object` is one object of the Run (its name, o
 
 # `[ranking]`
 
-[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
+[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`over_metrics`](#over_metrics) · [`over_categories`](#over_categories) · [`over_objects`](#over_objects) · [`category_weights`](#category_weights) · [`priors`](#priors) · [`stratum_weights`](#stratum_weights) · [`objects_by`](#objects_by) · [`debias`](#debias) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
 
 ## `metrics`
 
@@ -863,7 +863,71 @@ Equal metric weights, or CRITIC's (by contrast and independence; needs many curv
 |---|---|---|
 | string | `"rms"` | — |
 
-How a point's page losses become its loss: a mean from `heimdall utils explain ranking` (default rms)
+Over_objects by its name before round 42: read as it, the record saying so.
+
+## `over_metrics`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"rms"` | — |
+
+The chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall utils explain ranking`)
+
+## `over_categories`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"rms"` | — |
+
+The chain's second mean: an observable's category costs, each weighted by category_weights.
+
+## `over_objects`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"rms"` | — |
+
+The chain's last mean: a point's observable losses, each weighted by the set's objects and groups, else [ranking] weights.
+
+## `category_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+{ compatibility = 2 }: a category's weight in over_categories (default 1)
+
+## `priors`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+{ pdf = { NNPDF23lo = 2 } }: a point's weight where points are averaged (the marginals), never in its own loss.
+
+## `stratum_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"peer"` | `"peer"`, `"points"` |
+
+A marginal's peer groups: each once (peer), or each by its points.
+
+## `objects_by`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"equal"` | `"equal"`, `"decorrelated"` |
+
+Decorrelated: an observable's weight over its summed |ρ| (Spearman, over points) with the others.
+
+## `debias`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+Each metric with a fixed null (χ²/ndf, the pulls) shown less it beside its value; never in a cost.
 
 ## `by`
 

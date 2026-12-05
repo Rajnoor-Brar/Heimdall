@@ -312,6 +312,7 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
     stats = dict(getattr(errand, "stats", None) or {})
     plots = plot_sets(errand)
     sets, lines = spec.sets_of(stats, list(plots))
+    lines += ranking_bridges(errand, list(plots))
     present: dict = {}
     for m in members:
         for q, i in values_of(m).items():
@@ -321,6 +322,15 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
         spec.check(one, resolve=lambda q, what, where: resolve(errand, q, what, where), present=present,
                    observables=[o.name for o in chosen], lenses=lenses, plot_sets=list(plots))
     return sets, lines
+
+
+def ranking_bridges(errand, plot_sets: list) -> list[str]:
+    """X6's line for `[ranking] over_pages`, read as `over_objects`: once for the errand's [ranking], once a plot set's own."""
+    from .statstable import own_ranking
+    tables = [("[ranking]", dict(getattr(errand, "ranking", None) or {})),
+              *((f"[plot.sets.{name}].ranking", own_ranking(errand, name)) for name in plot_sets)]
+    return [f"stats: {where} over_pages: read as over_objects, the chain's last step (round 44 refuses it; its script "
+            f"rewrites it)" for where, table in tables if "over_pages" in table and "over_objects" not in table]
 
 
 def set_members(errand, one, members: list) -> list:

@@ -1424,7 +1424,47 @@ doc     = "equal metric weights, or CRITIC's (by contrast and independence; need
 [ranking.over_pages]
 type    = "str"
 default = "rms"
-doc     = "how a point's page losses become its loss: a mean from `heimdall utils explain ranking` (default rms)"
+doc     = "over_objects by its name before round 42: read as it, the record saying so"
+
+[ranking.over_metrics]
+type    = "str"
+default = "rms"
+doc     = "the chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall utils explain ranking`)"
+
+[ranking.over_categories]
+type    = "str"
+default = "rms"
+doc     = "the chain's second mean: an observable's category costs, each weighted by category_weights"
+
+[ranking.over_objects]
+type    = "str"
+default = "rms"
+doc     = "the chain's last mean: a point's observable losses, each weighted by the set's objects and groups, else [ranking] weights"
+
+[ranking.category_weights]
+type = "table"
+doc  = "{ compatibility = 2 }: a category's weight in over_categories (default 1)"
+
+[ranking.priors]
+type = "table"
+doc  = "{ pdf = { NNPDF23lo = 2 } }: a point's weight where points are averaged (the marginals), never in its own loss"
+
+[ranking.stratum_weights]
+type    = "str"
+choices = ["peer", "points"]
+default = "peer"
+doc     = "a marginal's peer groups: each once (peer), or each by its points"
+
+[ranking.objects_by]
+type    = "str"
+choices = ["equal", "decorrelated"]
+default = "equal"
+doc     = "decorrelated: an observable's weight over its summed |ρ| (Spearman, over points) with the others"
+
+[ranking.debias]
+type    = "bool"
+default = false
+doc     = "each metric with a fixed null (χ²/ndf, the pulls) shown less it beside its value; never in a cost"
 
 [ranking.by]
 type  = "str|list"

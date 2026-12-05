@@ -236,7 +236,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
                                   for j, o in enumerate(cube.observables) if cube.references.get(o) == "ensemble"},
                      "ensemble_out": cube.ensemble_out}
         stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys)
-        out.append(SetNumbers(name, statistics / name, rows, weights, names, over, stamp, described,
+        shown = weights if one.objects or one.groups else {}  # the set's objects, else [ranking] weights' globs (A7)
+        out.append(SetNumbers(name, statistics / name, rows, shown, names, over, stamp, described,
                               run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points}))
     return out, failed
 

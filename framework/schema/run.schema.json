@@ -4539,9 +4539,55 @@
      "default": "equal"
     },
     "over_pages": {
-     "description": "how a point's page losses become its loss: a mean from `heimdall utils explain ranking` (default rms)",
+     "description": "over_objects by its name before round 42: read as it, the record saying so",
      "type": "string",
      "default": "rms"
+    },
+    "over_metrics": {
+     "description": "the chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall utils explain ranking`)",
+     "type": "string",
+     "default": "rms"
+    },
+    "over_categories": {
+     "description": "the chain's second mean: an observable's category costs, each weighted by category_weights",
+     "type": "string",
+     "default": "rms"
+    },
+    "over_objects": {
+     "description": "the chain's last mean: a point's observable losses, each weighted by the set's objects and groups, else [ranking] weights",
+     "type": "string",
+     "default": "rms"
+    },
+    "category_weights": {
+     "description": "{ compatibility = 2 }: a category's weight in over_categories (default 1)",
+     "type": "object"
+    },
+    "priors": {
+     "description": "{ pdf = { NNPDF23lo = 2 } }: a point's weight where points are averaged (the marginals), never in its own loss",
+     "type": "object"
+    },
+    "stratum_weights": {
+     "description": "a marginal's peer groups: each once (peer), or each by its points",
+     "type": "string",
+     "enum": [
+      "peer",
+      "points"
+     ],
+     "default": "peer"
+    },
+    "objects_by": {
+     "description": "decorrelated: an observable's weight over its summed |ρ| (Spearman, over points) with the others",
+     "type": "string",
+     "enum": [
+      "equal",
+      "decorrelated"
+     ],
+     "default": "equal"
+    },
+    "debias": {
+     "description": "each metric with a fixed null (χ²/ndf, the pulls) shown less it beside its value; never in a cost",
+     "type": "boolean",
+     "default": false
     },
     "by": {
      "description": "the quantities a marginal is made for (a quantity of the sweep, or generator, pdf, …); default: every varied one",

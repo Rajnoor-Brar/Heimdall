@@ -807,7 +807,9 @@ RECORD = record_table()
 EXAMPLES = {"metrics": ["chi2_sigma", "tilt", "peak_pull2"], "cost": "median", "thresholds": {"tilt": [0.05, 0.3]},
             "weights": {"*d02*": 3.0}, "weights_by": "critic", "over_pages": "median", "veto_loss": 1.0, "gates": False,
             "aggregate": "fisher", "dominated": True, "trim": 0.0, "trim_min": 0, "by": ["a"], "baseline": {"b": "b1"},
-            "head_to_head": "all", "detail": True}
+            "head_to_head": "all", "detail": True, "over_metrics": "max", "over_categories": "linear", "over_objects": "median",
+            "category_weights": {"compatibility": 3.0}, "priors": {"a": {"a1": 3.0}}, "stratum_weights": "points",
+            "objects_by": "decorrelated", "debias": True}
 FLAGS = ("by", "baseline", "trim", "head_to_head", "detail")       # the flags of `heimdall u-res rank` that reach the engine
 
 

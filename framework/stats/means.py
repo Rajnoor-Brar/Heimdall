@@ -212,12 +212,16 @@ def trim_count(n: int, alpha: float, minimum: int = 0) -> int:
     return 0 if n <= 2 or n < minimum or alpha == 0 else max(1, math.floor(alpha * n))
 
 
-def trimmed_se(values, alpha: float = 0.2, minimum: int = 0) -> Trimmed:
+def trimmed_se(values, alpha: float = 0.2, minimum: int = 0, weights=None) -> Trimmed:
     """The α-trimmed mean of `values` and its standard error, for a marginal: g values off each end (none when there are
     fewer than `minimum`), the mean of the rest,
-    and the SE s_w / ((1 − 2g/n) √n) from the SD of the winsorised sample (the values clamped to the kept range)."""
+    and the SE s_w / ((1 − 2g/n) √n) from the SD of the winsorised sample (the values clamped to the kept range).
+    `weights` (round 42: priors, stratum weights): the same g values off each end, the weighted mean of the rest, √n
+    Kish's effective n."""
     if not 0 <= alpha < 0.5:
         raise HeimdallError(f"a trim is 0 or more and under 0.5, not {alpha!r}", hint="[ranking].trim = 0.2 trims a fifth off each end")
+    if weights is not None:
+        return _weighted_trimmed_se(values, weights, alpha, minimum)
     x = np.sort(np.array([v for v in values if v == v], dtype=float))
     n = len(x)
     g = trim_count(n, alpha, minimum)
@@ -229,6 +233,24 @@ def trimmed_se(values, alpha: float = 0.2, minimum: int = 0) -> Trimmed:
     winsorised = np.clip(x, x[g], x[n - g - 1])
     se = float(np.std(winsorised, ddof=1)) / ((1 - 2 * g / n) * math.sqrt(n))
     return Trimmed(mean, se, n, g)
+
+
+def _weighted_trimmed_se(values, weights, alpha: float, minimum: int) -> Trimmed:
+    pairs = sorted((float(v), float(w)) for v, w in zip(values, weights) if v == v and w == w and w > 0)
+    n = len(pairs)
+    g = trim_count(n, alpha, minimum)
+    if n == 0:
+        return Trimmed(math.nan, math.nan, 0, 0)
+    x, w = np.array([v for v, _ in pairs]), np.array([w for _, w in pairs])
+    kept = slice(g, n - g)
+    mean = float(np.sum(w[kept] * x[kept]) / np.sum(w[kept]))
+    if n - 2 * g < 2:
+        return Trimmed(mean, math.nan, n, g)
+    winsorised = np.clip(x, x[g], x[n - g - 1])
+    centre = float(np.sum(w * winsorised) / np.sum(w))
+    sd = math.sqrt(float(np.sum(w * (winsorised - centre) ** 2) / np.sum(w)) * n / (n - 1))
+    effective = float(np.sum(w)) ** 2 / float(np.sum(w * w))
+    return Trimmed(mean, sd / ((1 - 2 * g / n) * math.sqrt(effective)), n, g)
 
 
 def trimmed_geometric(x, w=None, alpha: float = 0.25, floor: float | None = None) -> float:

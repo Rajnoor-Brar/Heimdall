@@ -139,9 +139,11 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
     for glob, weight in (ranking.get("weights") or {}).items():
         if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
             raise HeimdallError(f"the weight of '{glob}' is a number of zero or more", where=f"{where}.weights.{glob}", hint=f"got {weight!r}")
-    mean = ranking.get("over_pages")
-    if mean is not None and mean not in means.MEANS_BY_NAME:
-        raise HeimdallError(f"no mean '{mean}'", where=f"{where}.over_pages", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "means: heimdall utils explain ranking")
+    for key in ("over_pages", "over_metrics", "over_categories", "over_objects"):      # the chain's means (round 42)
+        mean = ranking.get(key)
+        if mean is not None and mean not in means.MEANS_BY_NAME:
+            raise HeimdallError(f"no mean '{mean}'", where=f"{where}.{key}",
+                                hint=did_you_mean(mean, means.MEANS_BY_NAME) or "means: heimdall utils explain ranking")
     trim = ranking.get("trim")
     if isinstance(trim, (int, float)) and not isinstance(trim, bool) and trim >= 0.5:
         raise HeimdallError("[ranking].trim is under 0.5", where=f"{where}.trim", hint=f"got {trim!r}; 0.2 trims a fifth off each end")

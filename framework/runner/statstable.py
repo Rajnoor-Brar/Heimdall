@@ -392,7 +392,8 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     flags = FLAGS.get()
     sources = {**sources_of(ranking, over, set_name, preset), **{k: "--" + k.replace("_", "-") for k in flags}}
     page_weights = {o: float(w) for o, w in (weights or {}).items() if o in drawn}
-    ranked = engine.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
+    from stats import chain
+    ranked = chain.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
     if not write:
         return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),
                       written=False)

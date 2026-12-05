@@ -2100,7 +2100,7 @@
      "default": 100
     },
     "stop_grace": {
-     "description": "seconds a stop (Ctrl-C, heimdall stop, a pause) lets running drawings finish before they are ended",
+     "description": "seconds a stop (Ctrl-C, heimdall runs -s, a pause) lets running drawings finish before they are ended",
      "type": "number",
      "minimum": 0,
      "default": 10
@@ -4846,7 +4846,7 @@
           "default": 100
          },
          "stop_grace": {
-          "description": "seconds a stop (Ctrl-C, heimdall stop, a pause) lets running drawings finish before they are ended",
+          "description": "seconds a stop (Ctrl-C, heimdall runs -s, a pause) lets running drawings finish before they are ended",
           "type": "number",
           "minimum": 0,
           "default": 10

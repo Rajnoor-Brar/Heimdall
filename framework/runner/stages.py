@@ -18,6 +18,7 @@ from pathlib import Path
 from . import (
     execute, fileio, library, plot, plot_data, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder,
     stopping, tools_point)
+from . import groups
 from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
@@ -205,7 +206,7 @@ def _cut(ctx: Context, stage: str, voice) -> Outcome:
     half = sorted(f"{voice.of}{'/' + s if s else ''}" for s in voice.cleared)
     if half:
         line = (f"half drawn, their folders cleared: {', '.join(half)}; "
-                f"heimdall {'stats' if stage == 'stats' else 'plot'} {voice.of} draws them again")
+                f"{groups.spelled('stats' if stage == 'stats' else 'plot')} {voice.of} draws them again")
         if ctx.stopper.paused:
             ctx.bus.say(f"{stage}: {line}")
         else:

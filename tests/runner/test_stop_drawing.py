@@ -97,7 +97,7 @@ def test_a_stop_during_the_stats_stage_stamps_only_the_whole_sets(scratch, run_o
     whole = {s for s, stamped in stamps(scratch).items() if stamped}
     assert whole and whole != set(SETS)
     named = sorted(f"A/E/R/{s}" for s in set(SETS) - whole)
-    assert ctx.verdict == f"stopped: half drawn, their folders cleared: {', '.join(named)}; heimdall stats A/E/R draws them again"
+    assert ctx.verdict == f"stopped: half drawn, their folders cleared: {', '.join(named)}; heimdall u-res stats A/E/R draws them again"
 
 
 def test_a_pause_during_the_plot_stage_leaves_it_to_run_again(scratch, run_of, monkeypatch):

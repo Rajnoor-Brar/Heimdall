@@ -42,10 +42,12 @@ def fake(script: str, *, stall_after: float = 300.0, standard: bool = False, con
 
 
 def run(p, plan, stopper=None):
+    """The point run again whatever ran before (`rerun`): a fake keeps the real point's identity, so a second fake of
+    it would be complete, and skipped under its lock (round 45 K1)."""
     events: list[dict] = []
     bus = Bus()
     bus.subscribe(events.append)
-    result = execute.run_point(plan, p.errand, p.configuration, bus=bus, stopper=stopper or stopping.Stopper())
+    result = execute.run_point(plan, p.errand, p.configuration, bus=bus, stopper=stopper or stopping.Stopper(), rerun=True)
     return result, events
 
 

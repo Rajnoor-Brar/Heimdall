@@ -222,24 +222,24 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     bus.subscribe(heard.append)
     assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
     steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
-    # stats runs first (round 42, A3): the one pass, plot's pages and stats' drawings, is counted on its draw row
+    # stats runs first (round 42, A3): the store's pass is measuring's draw row; the one drawing pass, plot's pages
+    # and stats' drawings, is counted on the draw row of its own section, `drawing` (round 44 P0.4)
     assert ("measuring", "draw", "started", None) in steps and ("measuring", "", "ended", None) in steps
-    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "measuring" and e["name"] == "draw"
-            and e["state"] == "counted"]
-    runs = [[]]                                                             # the store's pass, then the drawing's
-    for done in root:
-        runs[-1:] = [runs[-1], [done]] if runs[-1] and done < runs[-1][-1] else [runs[-1] + [done]]
-    assert len(runs) == 2 and all(len(r) > 1 for r in runs)                  # each counted job by job
+    assert ("drawing", "draw", "started", None) in steps and ("drawing", "", "ended", None) in steps
+    for stage in ("measuring", "drawing"):                                  # each counted job by job
+        assert len([e for e in heard if e["k"] == "step" and e["stage"] == stage and e["name"] == "draw"
+                    and e["state"] == "counted"]) > 1
     reporting = [s for s in steps if s[0] == "reporting"]
     figures = [e for e in heard if e["k"] == "step" and e["name"] == "report" and e["state"] == "counted"
                and not e.get("extra")]
     assert ("report", "started") in [r[1:3] for r in reporting] and reporting[-1][1:3] == ("", "ended")   # its own
     # drawing first, if it draws for itself (its steps under `reporting` too)
     assert [s[3] for s in reporting if s[3]] == ["pass 1 of 2", "pass 2 of 2"] and len(figures) >= 1
-    assert steps.index(("measuring", "", "ended", None)) < steps.index(reporting[0])  # the drawing, then reporting
+    assert steps.index(("drawing", "", "ended", None)) < steps.index(reporting[0])  # the drawing, then reporting
     state, blocks = State(), []
     for event in heard:
         blocks += [item for item in state.apply(event) if item[0] == "block"]
-    # stats first: the drawing pass is measuring's block; plot's listing has no row, so no block of its own (Issues)
-    assert [(b[1].prefix, b[2]) for b in blocks] == [("── measuring · ", "ok"), ("── reporting · ", "ok")]
-    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[1][4])
+    # stats first, then the drawing pass's own block; plot's listing has no row, so no block of its own
+    assert [(b[1].prefix, b[2]) for b in blocks] == [("── measuring · ", "ok"), ("── drawing · ", "ok"),
+                                                      ("── reporting · ", "ok")]
+    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[2][4])

@@ -453,6 +453,9 @@ def shown_target(target: Path) -> str:
 #: The stages a plot document has of its own, in order, and the section each is in a drawing's progress.
 DOCUMENT_STAGES = ("stats", "plot", "report")
 SECTIONS = {"plot": "plotting", "stats": "measuring", "report": "reporting"}
+#: The section of the one drawing pass, stats' drawings and plot's pages (round 44 P0.4, Y4): after `measuring`,
+#: before `reporting`.
+DRAWING = "drawing"
 
 
 def run_document(errand, configuration, members: list, say) -> tuple | None:
@@ -512,13 +515,14 @@ def on_document(doc, target: Path, configuration, members: list, say, names, *, 
 def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool, redraw: bool = False,
            should_stop=None) -> int:
     """stats' and plot's stages of `names` listed, each in its section (measure.listed: the store measured first; then
-    plot.listed), then drawn as one pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the
-    first's section; each finished in its order, stats' lines then plot's (A3), and its section closed. What failed."""
+    plot.listed), then drawn as one pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in
+    its own section, `drawing` (round 44 P0.4), closed after the stages' finishes; each finished in its order, stats' lines then plot's (A3), and its section closed. What failed."""
     from . import measure
     order = [stage for stage in ("stats", "plot") if stage in names]   # A3: stats, then plot (round 42 P3.3)
     if not order:
         return 0
     voices = [say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage]) for stage in order]
+    drawn = say if say.stage == DRAWING else say.stage_of(DRAWING)   # the one pass's row, its own section (Y4)
     token, closed = plot_data._LOGS.set(plot_data.logs_of(members) or plot_data._LOGS.get()), []
     try:
         stages = []
@@ -527,11 +531,12 @@ def _drawn(doc, configuration, members: list, say, names, picked: list | None, f
             stages.append(plot.listed(doc, configuration, members, voice) if stage == "plot" else
                           measure.listed(doc, configuration, members, voice, picked=picked, force=force, redraw=redraw,
                                          should_stop=should_stop))
-        failed = plot.run_stages(stages, doc, voices[0], should_stop,
+        failed = plot.run_stages(stages, doc, drawn, should_stop,
                                  each=lambda i, bad: closed.append(voices[i].close(
                                      "stopped" if should_stop and should_stop() else "FAILED" if bad else "ok")))
+        drawn.close("stopped" if should_stop and should_stop() else "FAILED" if any(failed) else "ok")
     except BaseException as raised:
-        for voice in voices[len(closed):]:                      # each section closed once
+        for voice in [*voices[len(closed):], drawn]:           # each section closed once
             voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")
         raise
     finally:

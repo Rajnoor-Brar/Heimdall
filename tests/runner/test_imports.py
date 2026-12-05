@@ -171,7 +171,7 @@ STATS = REPO / "framework" / "stats"
 def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_errors():
     """framework/stats computes and never draws: no plotting library, no other runner module (the analyses' writer
     `runner.fileio`'s atomic write aside); scipy and statsmodels only inside a function (round 44 P1), never at a
-    module's top."""
+    module's top; pandas only beside statsmodels, as the frame its formulas read."""
     allowed_runner = {"errors", "fileio"}
     violations = []
     for path in sorted(STATS.rglob("*.py")):
@@ -180,7 +180,9 @@ def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_er
             if isinstance(node, (ast.Import, ast.ImportFrom)) and not getattr(node, "level", 0):
                 tops = [a.name.split(".")[0] for a in node.names] if isinstance(node, ast.Import) else \
                     [(node.module or "").split(".")[0]]
-                violations += [f"{path.name} imports {t} at its top" for t in tops if t in ("scipy", "statsmodels")]
+                violations += [f"{path.name} imports {t} at its top" for t in tops if t in ("scipy", "statsmodels", "pandas")]
+        imported = {a.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for a in node.names}
+        refused = ("matplotlib", "ROOT", "yoda", "rivet", *(() if "statsmodels" in imported else ("pandas",)))
         for node in ast.walk(tree):
             names = []
             if isinstance(node, ast.Import):
@@ -192,7 +194,7 @@ def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_er
                     if not set(target) <= allowed_runner:
                         violations.append(f"{path.name} imports runner.{target}")
             for name in names:
-                if name in ("matplotlib", "ROOT", "yoda", "rivet", "pandas"):
+                if name in refused:
                     violations.append(f"{path.name} imports {name}")
     assert not violations, "\n".join(violations)
 

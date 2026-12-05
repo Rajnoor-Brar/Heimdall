@@ -79,6 +79,15 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 
 ## Rounds
 
+### Round 41, drawing and looks, 2026-12-04 to 05 (stages 3 to 5)
+- **Source:** design plan 20's R41 (approved 2026-12-04; the design stays open for rounds 42–44 and 43), on the developer's order "do implementation planning for next round" and "implement round 41 now". The round's files were never committed: kept as `forge/scratch/round42/closed/41_drawing.tar.gz` on the build machine.
+- **Commits:** `791b0e7` … `3044fe5` (21, `git log 6866e04..3044fe5`). Review fixes, round 42's P0: `b49164b`, `48881ab`, `a520d04`; the close after them.
+- **Built:** drawing as jobs: one graph a pass, one forkserver pool a command, `[plot] workers` its budget, a job's failure its own, a stop that keeps what was whole (V542, V543, `docs/live/drawing.md`); one vocabulary of looks, `framework/schema/look.toml`, stats' own `framework/stats/style.toml` (V544, `looks.md`); plot, stats and the report's drawings on the graph, sets in parallel; two stamps, the numbers' without the look and a drawing's own in `stamps.json`, `--redraw` (V545, V546, `stamps.md`). Three sets' stats: 16.9 s at one worker, 4.2 s at six.
+- **Suites at the review** (`3044fe5`, each alone, the developer's uncommitted hunks in the tree): fast 4137 passed, 6 failed (I-207's six), 3 skipped in 539 s; slow 163 passed in 973 s.
+- **Review** (stage 4, another session): **three defects**, each proven and fixed by round 42's P0: a report's drawing kept through a stats look change (`drawn.key` held neither stats' look nor its code: `a520d04`, P0.3); a run's stop never reached drawing (`heimdall stop` waited for the whole pass: `48881ab`, P0.2); a stop left `.part` files (`b49164b`, P0.1). Read and found sound: `draw/graph.py`, `draw/stamps.py`, the pool's environment restore, mend and slots, `measure._tables`' stamping.
+- **Implementer's choices, for your yes** (each in its live doc): a landscape draws again on any colour (I-217); the summary is not typeset again for a key its TeX does not hold (`stamps.md`); a report drawing's key holds the resolved looks, so any stats look change draws the whole report drawing again, plot pages included (`stamps.md`).
+- **Filed:** I-214 to I-219; a line in I-207.
+
 ### Rounds 36–37, runs control and command groups, 2026-12-01 to 02 (stages 3 to 5)
 - **Source:** design plans 17 (runs control; its small items 1–3, 6, 8, 9 built before it without a round) and 18 (command groups, the archive), approved 2026-12-01 ("okay to all, implement"). In git at the close commit's parent: `.plans/implementation/36_runs_control/`, `37_command_groups/`, `.plans/design_plans/17_runs_control/`, `18_command_groups/`.
 - **Commits:** 36: `e2e6d18`; 37: `4093dd7`; after them on your word: `3d8cd01` (recent runs first, V489); plans `45b5429`, `3f93e71`. Review fixes: `102eb7b`.

@@ -168,9 +168,28 @@ A scan's x must be numeric; sheets have no shared title or legend. (Heat maps ar
 
 ### I-207 The palette floors and the developer's palettes · P2 · decision
 Since `b90097c` (the developer's palettes) six tests fail: `test_palettes`' scores (`distinct`'s least contrast 1.29 under its floor 2.25 and least ΔE 22.4 under 30.7 at 8 colours; `rainbow`'s 1.47 under 1.95), `test_every_palette_is_colours_and_distinct_is_the_default` (`mkhtml` has nine colours, the test five), `test_twelve_curves_take_distincts_twelve_colours…` and `test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps`, both assuming a 12-colour `distinct`. The floors are the palettes' rules (V389); rounds 25–35 left them. **Done when:** the developer picks which give way, the floors or the colours, and the six pass.
+Rounds 40 and 41 found the same six failing at their bases (`6866e04`, `3044fe5`) and at their ends, the developer's `palettes.toml` hunk held out or not.
 
 ### I-208 The matplotlib catalogue's other ideas · P3 · idea
 Design plan 16's catalogue (in git at rounds 25–35's close commit's parent, `.plans/design_plans/16_mpl_only/P7_catalogue.md`) had 60 ideas; Q18 picked C1–C9, R1, F1, F5 and H6, all built. The rest wait: R2–R7, R9 (R8 is I-185); H1–H5, H7–H9; P1–P8; F2–F4, F6; U2–U5; C10. **Done when:** each is picked into a plan or dropped.
+
+### I-214 The landscape's colour map has two defaults · P2 · decision
+Found by round 41 (P3.3). The schema's `[stats.landscape_map]` default (`viridis` at HEAD; `viridis_r` in the developer's uncommitted `run.toml`) and `framework/stats/style.toml`'s `[landscape] map` (`viridis` at HEAD; `viridis_r` uncommitted too since 2026-12-05). Since round 41 an errand without `landscape_map` draws the style file's, so the schema's default reaches no landscape. One fact, one owner: the schema's default would become `default` (the look's), as `[stats] formats`' is. **Done when:** the developer says where the default lives, and the other names `default`.
+
+### I-215 The documents' colours written in code, and their engine · P2 · held (round 43)
+From round 41 (P3.3, Postponed): `typeset.PREAMBLE`'s `\definecolor{hdink}…{hdband}` and `webpage.CSS`'s `--ink … --link` equal stats' and `[report]`'s defaults but read neither, so `[stats] colours.ink` recolours cells and bars, not a summary's body text (and its stamp, its TeX, does not move: round 41 P5.4's `NOT_IN_TEX`). Also round 43's: latexmk and lualatex for the summary (pdflatex three times today, one job), the documents' own look (`framework/documents/style.toml`), and `palettes.toml`'s `[report]` retired (W8). **Done when:** round 43 builds them (design 20's R43).
+
+### I-216 `plot/figures/landscape.py` is numbers code · P3 · open
+Found by round 41 (P5.1): its `write_csv` lays out a table under `statistics/<set>/`, so the file is in `statstable.NUMBERS_CODE` and a change to how a landscape is drawn measures every set again. Round 42's P3.4 moves the landscape's numbers to the set's ranking, `write_csv` and `BLOCKS` into `framework/stats/`. **Done when:** `landscape.py` is drawing code only (`test_draw_stamps.py`'s code-split test).
+
+### I-217 A landscape draws again on any colour change · P3 · decision
+Round 41's P5.2 named "`[stats] colours.ink` … never a landscape" and gave the landscape the uses `("colours", "page", "landscape")`; built by the uses, so an ink change draws every landscape again (`landscape.py` draws in ink). If a landscape should keep its look through a colour it does not read, its uses name the colour keys it reads, not the section. **Done when:** the developer decides, and `statstable`'s `USES` says it.
+
+### I-218 Plot pages on per-job stamps; one drawing budget for the machine · P3 · idea
+Round 41's Postponed (R41 G7, G2). Plot pages are cleared and drawn whole each time, where stats' drawings keep what did not move (`stamps.json`); and `[plot] workers` bounds one command, not the machine (a budget across commands needs a daemon or a lock file). **Done when:** each is planned after round 42's close, or dropped.
+
+### I-219 `extending.md`'s step 5 names functions that are gone · P3 · open
+`docs/stable/internals/extending.md` step 5 names `plot.pages` and `_pages`, in `runner/plot.py` neither at `6866e04` nor since (`pages` is `plot_pages.pages`). Found by round 41 (P6.1); a stable page, not edited without an order to crystallise. **Done when:** the next crystallise rewrites the step from the code.
 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.

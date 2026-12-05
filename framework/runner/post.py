@@ -64,11 +64,12 @@ def _run_stage(stage: tools_point.PointPlan, waits_on: list, errand, configurati
         return None
     tags = {step.tag for group in stage.groups for step in group}
     if bus is None or not tags:
-        return execute.run_point(stage, errand, configuration, bus=bus, stopper=stopper, logs=logs)
+        return execute.run_point(stage, errand, configuration, bus=bus, stopper=stopper, logs=logs, rerun=rerun)
     report = progress.Reporter(bus=bus, stage=stage.point.stage or stage.point.name,
                                of=str(tools_point.run_dir(errand, configuration)))
     report.step("tools", len(tags), "tool")
-    result = execute.run_point(stage, errand, configuration, bus=_Counting(bus, tags, report), stopper=stopper, logs=logs)
+    result = execute.run_point(stage, errand, configuration, bus=_Counting(bus, tags, report), stopper=stopper, logs=logs,
+                               rerun=rerun)
     report.end("tools")
     report.close("ok" if result.ok else "FAILED")
     return result

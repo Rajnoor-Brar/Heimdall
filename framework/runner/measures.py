@@ -202,9 +202,9 @@ def entries(run: Run, lens) -> list[tuple[str, str, dict]]:
 
 
 def table(run: Run, lens, names, target: Path) -> bool:
-    """The Run table of `lens` (stats.table.write_run): statistics/table/<lens>.csv, rewritten only when a row's
+    """The Run table of `lens` (stats.run_table.write_run): statistics/table/<lens>.csv, rewritten only when a row's
     measurement or the metric list moved. Whether it was written."""
-    from stats.table import write_run
+    from stats.run_table import write_run
     return write_run(entries(run, lens), Path(target), names, lens=lens.described(), logx=bool(lens.logx),
                      normalised=bool(lens.normalise), centres=lens.centres)
 

@@ -189,7 +189,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
     anything is listed: the sets read what it wrote), each lens's Run table written, then each set's numbers computed
     (SetNumbers). (the sets' numbers, the store's failed jobs); ([], 0) when there is nothing to measure."""
     from stats import cube as cubes, spec
-    from stats.table import intrinsic, set_rows
+    from stats.run_table import intrinsic
+    from stats.table import set_rows
     errand = _wanted(errand, picked)
     complete = plot_data.drawable(plans)[0]
     if not complete:

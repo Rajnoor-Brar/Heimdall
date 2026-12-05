@@ -84,7 +84,7 @@ def sarle(values) -> float:
 def cube_of(entries, metrics_, *, points: list, observables: list, point_values: dict | None = None,
             weights: dict | None = None, logx: bool = False, normalised: bool = False, centres: str = "mid") -> Cube:
     """The cube of a set from the store's `entries` [(point, observable, entry)] for its `points` and `observables`:
-    each metric of `metrics_` (intrinsic ones: stats.table.intrinsic) from an entry's measured bins into `values`; a
+    each metric of `metrics_` (intrinsic ones: stats.run_table.intrinsic) from an entry's measured bins into `values`; a
     set-level entry's curve against the set's ensemble into `ensemble_values`. With fewer than ENSEMBLE_MIN + 1 points
     no ensemble is made, and that is said."""
     from . import metrics

@@ -9,7 +9,7 @@ import time
 from draw import pool
 from draw.graph import Graph
 from runner import measures
-from stats import metrics, table
+from stats import metrics, run_table as table
 from stats.lens import Lens
 from test_measures_store import a_yoda, run  # noqa: F401  (the fixture)
 

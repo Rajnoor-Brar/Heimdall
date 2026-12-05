@@ -151,7 +151,6 @@ def plot_configured(args) -> list[Path]:
     checks it (its [plot], its figures, its texts) and its lock tried and let go, so a refusal comes before any worker
     starts. The documents."""
     targets = plot_targets(args)
-    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if args.draw_sets else None
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
         if document_stages(args) == {"stats"}:

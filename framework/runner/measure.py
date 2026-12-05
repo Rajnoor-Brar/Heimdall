@@ -45,17 +45,18 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
-        stamp = statstable.stamp_of(pages_, errand, set_, formats, measured=lambda page: outcomes[str(page.config)][0],
-                                    bars=drawing, landscape=landscaped)
+        stamp = statstable.stamp_of(pages_, errand, set_, measured=lambda page: outcomes[str(page.config)][0])
         stamped = numbers / statstable.STAMP
+        stored = stamped.read_text(encoding="utf-8").strip() if stamped.is_file() else None
         done += 1
-        if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
-                and stamped.read_text(encoding="utf-8").strip() == stamp):
+        if not force and stored == stamp and (numbers / "statistics.csv").is_file():
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
             say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept")
             kept.append(len(statstable.read(numbers / "statistics.csv")))
             say.count("stats", done)
             continue
+        if not force and stored is not None and not statstable.stamp_form(stored):    # W6: once, after round 41
+            say(f"stats: {set_ or numbers.name}: numbers' stamp changed form (round 41): measured again")
         stamped.unlink(missing_ok=True)                         # out first, in last: a torn pair is measured again (V444)
         plot._clear(numbers)
         made = statstable.tables(read, numbers, statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),

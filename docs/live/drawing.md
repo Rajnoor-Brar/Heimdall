@@ -26,6 +26,7 @@ issue: none
 - **A stage listed** (P4.2): `plot.listed` and `measure.listed` compute in this process and give a `plot.Stage`: its passes, its `then` (plot's sheets; stats' metric figures and sets index), what failed before any job. `plot.run_stages` runs every stage's passes in one `pool.run`, then each stage in order: its passes finished, then its `then` (a stop skips it). `stages.on_document` lists plot's and stats' under one drawing lock and runs them so (`_drawn`), the draw row in the first's section; `plot.draw` and `measure.measure` run their own alone.
 - **Sets in parallel** (P4.2): `measure._tables` computes each set in turn (the stamp check, the stamp out, the folder cleared, `statstable.tables`), then lists every set's drawing in one pass, a group `stats:<set>` each. Its finish stamps a set only when its group is whole; a set a stop cut stays in `say.cleared`, unstamped, named by the stop's line with plot's. The `stats` step counts sets; the drawing is the draw row's, which counts the jobs an `after` adds too.
 - **The report** (P4.4): `report._draw_for` computes each drawing in turn (its `drawn.key` checked, then `plot.listed` and `measure.listed` with groups `report:<drawing>:plot` and `…:stats`, a stage's failures logged in its own records, `Stage.logs`) and draws every drawing in one pass; a drawing's `drawn.key` is written only when nothing of it failed and none of its groups is incomplete. `report.build` typesets report.tex as two `cmd` jobs (pdflatex, then again for the contents' pages) in a pass of their own.
+- **The numbers' stamp** (P5.1, V545): a set's `inputs.sha256` is `2:<sha256>` of its pages' `stats.json`, `[stats]` without its drawing keys (`summary`, `landscape_map`, `bars`, `landscape`, `formats`), `best_n`, `[ranking]`, the set's own ranking, fits and the numbers' code (`statstable.NUMBERS_CODE`: a file that computes a table under `statistics/<set>/`); the drawing code (`DRAWING_CODE`) is in none. A stored stamp of round 40's form is measured again once: `stats: <set>: numbers' stamp changed form (round 41): measured again`.
 - **No other pool:** only `draw/pool.py` names a process pool (`test_imports.py`); bars.py's went at P4.1.
 - `framework/draw/` imports the standard library and the runner's rank-0 `errors`, `plugins` and `fileio`, nothing else.
 
@@ -33,6 +34,8 @@ issue: none
 
 - **V542** Compute, then draw: what a pass draws is a graph of jobs, run through one pool a command. The order is the groups' as listed (a set finishes before the next starts), the costliest job first within one, so the long pages do not finish last.
 - **V543** A job's failure is its own: what needs it is skipped and its group incomplete, the rest drawn. A dead worker remakes the pool and runs the jobs it held again alone, so only the job that kills a worker fails. A stop starts nothing, lets running drawings finish for `stop_grace`, ends commands at once, and leaves whole groups whole, so what was finished is kept and stamped and the rest is named.
+
+- **V545** Two stamps. The numbers' stamp holds no look, so a look, a format or a drawing choice measures nothing again; a drawing's stamp is its inputs' stamps, its sliced resolved look, its formats and its code, and a job is given only the look it hashes.
 
 ## Stable pages need
 

@@ -277,20 +277,19 @@ def stamp_errand(**over):
 
 def test_a_sets_stamp_is_the_same_for_the_same_inputs_and_changes_with_each_of_them(tmp_path, monkeypatch):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
-    base = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
-    assert statstable.stamp_of(list(reversed(pages)), stamp_errand(), "mine", ["png"]) == base      # pages in any order
-    assert len(base) == 64
+    base = statstable.stamp_of(pages, stamp_errand(), "mine")
+    assert statstable.stamp_of(list(reversed(pages)), stamp_errand(), "mine") == base      # pages in any order
+    assert base.startswith(f"{statstable.FORM}:") and len(base) == 66
     changed = {
-        "[stats]": statstable.stamp_of(pages, stamp_errand(stats={"metrics": ["chi2_ndf"]}), "mine", ["png"]),
-        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_pages": "mean"}), "mine", ["png"]),
-        "own ranking": statstable.stamp_of(pages, stamp_errand(), "totality", ["png"]),
-        "formats": statstable.stamp_of(pages, stamp_errand(), "mine", ["png", "pdf"]),
-        "a page Paint failed on": statstable.stamp_of(pages, stamp_errand(), "mine", ["png"],
+        "[stats]": statstable.stamp_of(pages, stamp_errand(stats={"metrics": ["chi2_ndf"]}), "mine"),
+        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_pages": "mean"}), "mine"),
+        "own ranking": statstable.stamp_of(pages, stamp_errand(), "totality"),
+        "a page Paint failed on": statstable.stamp_of(pages, stamp_errand(), "mine",
                                                       measured=lambda page: page is not pages[0]),
     }
     stats = pages[0].config.with_name(pages[0].config.name + ".stats.json")
     stats.write_text(json.dumps({"reference": "curves", "curves": NUMBERS[:1]}), encoding="utf-8")
-    changed["a page's stats.json"] = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    changed["a page's stats.json"] = statstable.stamp_of(pages, stamp_errand(), "mine")
     assert all(stamp != base for stamp in changed.values()), [k for k, v in changed.items() if v == base]
     assert len(set(changed.values())) == len(changed)
 
@@ -301,12 +300,12 @@ def test_a_sets_stamp_changes_with_the_statistics_code(tmp_path, monkeypatch):
     code.parent.mkdir()
     code.write_text("a = 1\n", encoding="utf-8")
     monkeypatch.setattr(statstable, "heimdall_root", lambda: tmp_path)
-    monkeypatch.setattr(statstable, "CODE_FILES", ("code/*.py",))
+    monkeypatch.setattr(statstable, "NUMBERS_CODE", ("code/*.py",))
     statstable.code_hash.cache_clear()
-    before = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    before = statstable.stamp_of(pages, stamp_errand(), "mine")
     code.write_text("a = 2\n", encoding="utf-8")
     statstable.code_hash.cache_clear()
-    after = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    after = statstable.stamp_of(pages, stamp_errand(), "mine")
     statstable.code_hash.cache_clear()
     assert before != after
 
@@ -440,13 +439,6 @@ def test_a_set_measured_without_bars_has_its_tables_and_summary_and_no_bars(tmp_
     assert not (numbers / "bars").exists()
 
 
-def test_a_sets_stamp_says_whether_its_bars_were_drawn(tmp_path):
-    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
-    on = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
-    assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=True) == on
-    assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=False) != on
-
-
 def test_the_bar_graphs_drawn_on_the_commands_pool_are_the_same_bytes_at_one_worker_and_at_two(tmp_path, monkeypatch):
     """Round 26 A.1, round 41 (V542): `workers` above 1 draws the pages on the command's pool (draw.pool), each page a
     job of its own, so its bytes are those of the one-process drawing, and the count still moves page by page."""
@@ -560,8 +552,6 @@ def test_a_sets_landscape_is_drawn_linked_and_stamped_and_off_with_the_bars(tmp_
     statstable.write_set(pages, plain, ["png"], ranking={"metrics": ["chi2_ndf"]})
     assert not (plain / "landscape").exists() and "landscape/" not in (plain / "summary.html").read_text(encoding="utf-8")
 
-    on = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], landscape=True)
-    assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], landscape=False) != on
     assert statstable.landscape_wanted(SimpleNamespace(stats={})) is True
     assert statstable.landscape_wanted(SimpleNamespace(stats={"landscape": False})) is False
     assert statstable.landscape_wanted(SimpleNamespace(stats={"bars": False})) is False

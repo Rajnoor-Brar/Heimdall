@@ -25,53 +25,69 @@ from . import plugins
 from .paths import heimdall_root, results_root
 
 
-#: The code a set's numbers are made by (doc:plot-stage): a change to any of these files measures every set again.
-#: Patterns under the checkout; each names at least one file (a test holds it), so deleting one changes this.
-CODE_FILES = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/bars*.py",
-              "framework/plot/figures/summary_*.py", "framework/plot/figures/document.py",
-              "framework/plot/figures/layout.py", "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py",
-              "framework/plot/figures/landscape.py",
-              "framework/runner/statstable.py")
+#: The code a set's numbers are made by (doc:plot-stage): a file that computes what goes into a table under
+#: statistics/<set>/ (csv, json); a change to any of these measures every set again. Patterns under the checkout; each
+#: names at least one file (a test holds it), so deleting one changes this.
+NUMBERS_CODE = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/landscape.py",
+                "framework/runner/statstable.py")
+#: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page);
+#: a change to it draws again and measures nothing (a drawing's stamp, P5.2).
+DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py",
+                "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
+                "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
+#: Every file of either: each in exactly one (a test holds it).
+CODE_FILES = NUMBERS_CODE + DRAWING_CODE
 #: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
 STAMP = "inputs.sha256"
+#: The stamp's form, its first part (`<form>:<sha256>`): a stored stamp of another form (round 40's, a bare sha256, which
+#: held the looks) is measured again once, and says so (W6).
+FORM = 2
+#: [stats]'s keys that choose how a set is drawn, not what its numbers are: in no numbers' stamp.
+DRAWING_KEYS = ("summary", "landscape_map", "bars", "landscape", "formats")
 
 
-def code_files() -> list[Path]:
-    """The files CODE_FILES names, in path order."""
+def code_files(patterns: tuple[str, ...] | None = None) -> list[Path]:
+    """The files `patterns` name (the numbers' code, NUMBERS_CODE, by default), in path order."""
     root = heimdall_root()
-    return sorted({Path(found) for pattern in CODE_FILES for found in glob.glob(str(root / pattern))})
+    return sorted({Path(found) for pattern in patterns or NUMBERS_CODE for found in glob.glob(str(root / pattern))})
 
 
 @functools.cache
-def code_hash() -> str:
-    """One sha256 over the bytes of code_files(), in path order: once a process."""
+def code_hash(patterns: tuple[str, ...] | None = None) -> str:
+    """One sha256 over the bytes of code_files(patterns), in path order: once a process."""
     digest = hashlib.sha256()
-    for path in code_files():
+    for path in code_files(patterns):
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
 
-def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, bars: bool = True,
-             landscape: bool = False) -> str:
-    """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
-    sha256 of the `stats.json` the engine wrote for it (None when it wrote none, or `measured(page)` is false: a page
-    the engine refused this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
-    formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash); each page's
-    [[plot.fits]], where any page has them (fits.csv's); whether its landscapes are drawn (round 34). Style alone (a colour, a title) is in none
-    of these: the engine's numbers are what it measured, not how a page looks."""
+def stamp_form(stored: str) -> bool:
+    """Whether a stored stamp is of this round's form (FORM)."""
+    return stored.partition(":")[0] == str(FORM) and ":" in stored
+
+
+def stamp_of(pages: list, errand, set_: str, measured=None) -> str:
+    """A set's numbers' stamp (round 41 P5.1, V545): `<FORM>:` and the sha256 of a canonical JSON of what its numbers
+    are made from: each page's name and the sha256 of the `stats.json` the engine wrote for it (None when it wrote none,
+    or `measured(page)` is false: a page the engine refused this time), in name order; the errand's [stats] without the
+    keys that choose a drawing (DRAWING_KEYS), and its best_n (W6: it moves best_by_value.csv); [ranking]; the set's own
+    ranking; the numbers' code (code_hash); each page's [[plot.fits]], where any page has them (fits.csv's). No look,
+    format or drawing choice: those are a drawing's stamp's."""
     listed = []
     for page in sorted(pages, key=lambda p: p.name):
         path = page.config.with_name(page.config.name + ".stats.json")
         ok = path.is_file() and (measured is None or measured(page))
         listed.append([page.name, hashlib.sha256(path.read_bytes()).hexdigest() if ok else None])
-    body = {"pages": listed, "stats": dict(getattr(errand, "stats", None) or {}),
-            "ranking": dict(getattr(errand, "ranking", None) or {}), "own": own_ranking(errand, set_),
-            "formats": list(formats), "bars": bool(bars), "landscape": bool(landscape), "code": code_hash()}
+    stats = dict(getattr(errand, "stats", None) or {})
+    body = {"form": FORM, "pages": listed, "stats": {k: v for k, v in stats.items() if k not in (*DRAWING_KEYS, "best_n")},
+            "best_n": int(stats.get("best_n", 5)), "ranking": dict(getattr(errand, "ranking", None) or {}),
+            "own": own_ranking(errand, set_), "code": code_hash()}
     fits = [[p.name, p.document["page"].get("fits")] for p in sorted(pages, key=lambda p: p.name)
             if p.document.get("page", {}).get("fits")]
     if fits:                                       # round 31: fits.csv's inputs; a set without fits keeps its stamp
         body["fits"] = fits
-    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8"))
+    return f"{FORM}:{digest.hexdigest()}"
 
 
 def bars():

@@ -115,6 +115,22 @@ The point's name is the name without the combined quantities' tags, as a combine
 7. **Delphes's handler (`hadd`, `append` only) is in this plan.** It is the case where copies or shards pay most. *Recommended: yes, as the last phase.*
 8. **The generic dealer** (copies fed by a producer other than Pythia) is not in this plan: it is an issue, built when a measured chain needs it. *Recommended: as said.*
 
+9. **A plain split: `shards = N` and `shard_events = S` on a configuration,** an implicit `append` over a shard index.
+   - With `events`, the shard size wins: ⌈events ÷ S⌉ shards, the last one taking the remainder.
+   - With `events` and `shards` alone, events ÷ N each, the first `events mod N` shards one more.
+   - Without `events`, `events = N × S`.
+   - All three disagreeing: S wins, and `--plan` says `shards` was set aside.
+
+   *The developer's rule (2026-12-05).*
+10. **Shard 1 carries no index:** its identity is an unsharded point of S events. A swept `events` then shares shards: at S = 10k, the 1M point is the 100k point's 10 shards and 90 more. *Recommended: yes.*
+11. **`combine = { events = "append" }`:** each shard takes its value, not `events / N`, and the point counts the sum. *Recommended: yes.*
+12. **No `name_event` key.** The count in a Run's folder name is `suffix` already:
+    - unset: `["events"]` when `events` is a list;
+    - `suffix = ["events"]`: always;
+    - `suffix = []`: never.
+
+    The errand-file docs say the three forms. *Recommended: as said; the developer asked for `name_event = true | false | "auto"`.*
+
 Assumptions until corrected:
 - merging is by product (YODA, ROOT trees); a quantity the shards do not share is the only thing combined;
 - `stack`'s sub-processes are set by quantities (cards, processes), never by a seed;
@@ -146,6 +162,7 @@ Assumptions until corrected:
 ## Decision log
 
 - 2026-12-05: the developer's design taken as the source; `split` renamed `append`; the mode set per combined quantity (both kinds in one point). Gate 1 asked.
+- 2026-12-05: a plain split by `shards` and `shard_events` (the developer's precedence rule), events combined, and `name_event` brought to the gate (items 9–12).
 
 ## Progress
 

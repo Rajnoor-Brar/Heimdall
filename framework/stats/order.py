@@ -127,12 +127,3 @@ def _short(result: Ranking) -> tuple:
                    "Coverage any: each is ranked over the observables it has, its loss their mean; a loss over fewer "
                    "observables is not the others' over all, so it is marked in the leaderboard (observables n of N).",
                    lead="Points short of observables"),)
-
-
-def mark_dominated(result: Ranking) -> None:
-    """A point is dominated when another in its cell is no worse on every category and better on one (Pareto)."""
-    for p in result.points:
-        mine = p.categories
-        p.dominated = any(q is not p and q.cell == p.cell and q.categories and all(
-            q.categories.get(k, math.inf) <= v for k, v in mine.items()) and any(q.categories.get(k, math.inf) < v for k, v in mine.items())
-            for q in result.points) if mine else None

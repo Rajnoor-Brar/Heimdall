@@ -150,7 +150,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-cluster-hpc](live/cluster-hpc.md): heimdall cluster safe on a real Slurm site: refusals, a guard that fails closed, status from the record, cores = 0, the CPU line, the bootstrap, the probe (11 KB)
 - [live-colormaps](live/colormaps.md): colour maps, one registry: matplotlib's, Crameri's and a style's own, by name (with _r) or stops, for heat.map, curves.colormap, [stats] landscape_map and the report (5 KB)
 - [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (7 KB)
-- [live-concurrency](live/concurrency.md): concurrent sessions and cores: a point re-checked under its lock, --here beside a live submission, the prepare wait, usable cores, core_weight, the bus's writers (4 KB)
+- [live-concurrency](live/concurrency.md): concurrent sessions and cores: a point re-checked under its lock, --here beside a live submission, the prepare wait, usable cores, core_weight, the bus's writers (5 KB)
 - [live-drawing](live/drawing.md): drawing as jobs: one graph a pass, one forkserver pool a command, the budget, failures and stops (11 KB)
 - [live-fills](live/fills.md): a fill, a shading between curves and a band drawn alike: solid, outline, hatch or solid under hatch; a hatch's own colour, alpha and width (3 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)

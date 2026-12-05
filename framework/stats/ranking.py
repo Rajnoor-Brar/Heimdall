@@ -23,7 +23,7 @@ from .chain import Obs, costs, critic_weights, observations, page_weight, weight
 from .aggregate import chi2_p, null_p  # noqa: F401  the nulls
 from .method import (BOARD_HEADERS, MARGINAL_HEADERS, SAME_AS_BEST, SOURCES, Choice, Method, pages_stage,  # noqa: F401
                      separated, stages)
-from .order import gated, mark_dominated, ordered  # noqa: F401  the order
+from .order import gated, ordered  # noqa: F401  the order
 from .aggregate import aggregated  # noqa: F401
 from .analyses.marginals import BROKEN, DELTA, Marginal, MarginalRow, is_broken, key_metrics, marginals, varied  # noqa: F401
 from .analyses.best_by_value import BEST_COLUMNS, best_by_value  # noqa: F401  the analyses (P5.1 their registry)
@@ -121,8 +121,9 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
                      weights=used, values=dict(values or {}))
     if st.aggregate != "rms":
         aggregated(result, obs, groups)
-    if st.dominated:
-        mark_dominated(result)
+    if st.dominated:                                    # not in the categories' first front (analyses.pareto)
+        from .analyses import pareto
+        pareto.mark(result)
     gates = gated(result, obs, groups)
     order = ordered(result, obs)
     marginal_stage = ()

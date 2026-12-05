@@ -297,3 +297,47 @@ def test_robustness_bootstrap_is_twenty_or_more():
     with pytest.raises(HeimdallError):
         ranking.settings_of({"bootstrap": 19})
     assert ranking.settings_of({}).bootstrap == 200
+
+
+def test_pareto_a_built_set_of_three_fronts_gives_them():
+    from stats.analyses import pareto
+    costs = [{"a": 0, "b": 3}, {"a": 3, "b": 0}, {"a": 1, "b": 1},          # front 1: a trade-off of three
+             {"a": 1, "b": 4}, {"a": 2, "b": 2},                            # front 2: each beaten by front 1 alone
+             {"a": 3, "b": 3}, {}]                                          # front 3; no cost, no front
+    assert pareto.fronts(costs) == [1, 1, 1, 2, 2, 3, None]
+
+
+def test_pareto_dominated_is_the_old_pairwise_rule_on_random_boards():
+    """The leaderboard's `dominated` reads front 1: the same points as round 42's pairwise rule (`order.mark_dominated`),
+    over ties, missing categories, NaN and two boards."""
+    import random
+    from types import SimpleNamespace
+    from stats.analyses import pareto
+    draw = random.Random(3)
+    for _ in range(200):
+        points = [SimpleNamespace(point=f"p{k}", cell=draw.choice("xy"), dominated=None,
+                                  categories={c: draw.choice([0.0, 1.0, 2.0, math.nan]) for c in "abc" if draw.random() < 0.8})
+                  for k in range(draw.randint(1, 9))]
+
+        def old(p):
+            mine = p.categories
+            return any(q is not p and q.cell == p.cell and q.categories and all(
+                q.categories.get(k, math.inf) <= v for k, v in mine.items()) and any(
+                q.categories.get(k, math.inf) < v for k, v in mine.items()) for q in points) if mine else None
+        want = [old(p) for p in points]
+        pareto.mark(SimpleNamespace(points=points))
+        assert [p.dominated for p in points] == want
+
+
+def test_pareto_runs_on_a_set_and_over_its_groups():
+    rows, values = cube_rows(missing=0.0)
+    ranked = chain.rank(rows, ranking.settings_of({"dominated": True}), None, values)
+    groups = {"first": OBSERVABLES[:2], "rest": OBSERVABLES[2:]}
+    result = analyses.REGISTRY["pareto"].run(analyses.Inputs(rows, ranked, values, groups=groups))
+    fronts = {r["point"]: r["front"] for r in result.tables[""].rows}
+    assert {p.point for p in ranked.points if p.dominated is False} == {p for p, f in fronts.items() if f == 1}
+    by_group = result.tables["groups"].rows
+    assert {r["front"] for r in by_group} >= {1} and set(by_group[0]) == {"point", "cell", "front", "first", "rest"}
+    p = ranked.points[0]
+    assert math.isclose(by_group[0]["first"], (sum(p.pages[o] ** 2 for o in OBSERVABLES[:2]) / 2) ** 0.5, rel_tol=1e-12)
+    assert "groups" in dict(result.choices)

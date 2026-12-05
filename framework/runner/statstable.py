@@ -401,7 +401,11 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     from stats import chain
     ranked = chain.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
     from stats import analyses as registry
-    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed), analyses)
+    from stats.spec import matches
+    groups = {g: [o for o in drawn if any(matches(o, x) for x in globs)]
+              for g, globs in ((described or {}).get("set") or {}).get("groups", {}).items()}
+    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups),
+                                 analyses)
     ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left))
     if not write:
         return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),

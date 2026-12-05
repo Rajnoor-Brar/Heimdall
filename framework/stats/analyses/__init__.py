@@ -28,14 +28,15 @@ class Result:
 @dataclass(frozen=True)
 class Inputs:
     """What an analysis reads: the set's rows, its ranking (its points, marginals, baseline, settings), the points'
-    values ({point: {quantity: tag}}), `best_n`, the observables' weights as ranked, and the set's seed (I5: its
-    numbers stamp's first 16 hex digits)."""
+    values ({point: {quantity: tag}}), `best_n`, the observables' weights as ranked, the set's seed (I5: its
+    numbers stamp's first 16 hex digits) and its groups ({group: its observables})."""
     rows: list
     ranked: object
     values: dict = field(default_factory=dict)
     best_n: int = 5
     page_weights: dict | None = None
     seed: int = 0
+    groups: dict = field(default_factory=dict)
 
     @property
     def settings(self):
@@ -168,6 +169,8 @@ REGISTRY = {a.id: a for a in (
              "Spearman's ρ of metric × metric, observable × observable and quantity × metric, each clustered"),
     Analysis("robustness", (), lambda i: _new("robustness", i),
              "each point's rank over resampled observables, and the order under each other chain, by Kendall's τ-b"),
+    Analysis("pareto", (), lambda i: _new("pareto", i),
+             "each point's non-dominated front over the categories' costs, and over the groups' losses when the set has groups"),
     Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
     Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
 )}

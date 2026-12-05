@@ -649,15 +649,23 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres) · [`lens`](#lens) · [`lenses`](#lenses) · [`observables`](#observables)
+[`sets`](#sets-1) · [`compute`](#compute) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres) · [`lens`](#lens) · [`lenses`](#lenses) · [`observables`](#observables)
 
 ## `sets`
 
 | Type | Default | Acceptable |
 |---|---|---|
+| list of strings or tables or table | — | — |
+
+A stat set is apart from every plot set: `where` (a filter, as a plot set's: { pdf = "NNPDF*" }), `objects` (globs, or a table glob → weight), `groups` (name → globs: a group's weight split over its members), `lens` (a name of [stats.lenses]), `coverage` ("any"), `within` (the quantities it ranks inside), `ranking` (laid over [ranking]), `analyses`, `views`, `look`, and `like = "plot:<set>"` (that plot set's points and reference). `all` is always there: every point, every observable, the default lens. Written as a list (today's form), it names the sets computed: a plot set's name there that is no stat set is read as `like = "plot:<name>"`, said once. Every name is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming no observable, a lens not declared, a `within` or `like` naming nothing, each refused naming its key.
+
+## `compute`
+
+| Type | Default | Acceptable |
+|---|---|---|
 | list of strings | — | — |
 
-The sets measured (default: [plot].draw, else every set)
+The stat sets computed, when [stats.sets] declares them (default: every one, `all` too)
 
 ## `objects`
 

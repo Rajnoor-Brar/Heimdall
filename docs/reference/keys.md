@@ -168,7 +168,8 @@ plot.figures.<name>.labels | list of strings | -
 plot.across_from.runs | list of strings | ["*"]
 plot.across_from.prefer | string | "last"
 plot.across_from.ignore | list of strings | -
-stats.sets | list of strings | -
+stats.sets | list of strings or tables or table | -
+stats.compute | list of strings | -
 stats.objects | list of strings | -
 stats.reference | string or table | -
 stats.normalise | string or true or false | -

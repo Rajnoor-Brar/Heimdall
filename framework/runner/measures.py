@@ -215,8 +215,15 @@ def measure_point(yoda: str, point: str, chosen: list, lenses: list, refs: dict,
             curve = series[obj]
             own = replace(lens, window=window) if window else lens
             key = _key(bins_sha(curve) + _raw_sha(curve), ref.identity, ref.sha256, own.key, code)
-            if ref.set_level:
-                entries[name] = {"key": key, "reference": ref.identity, "set_level": True}
+            if ref.set_level:                               # the set's ensemble is its reference (P3.2): its bins
+                try:
+                    own_bins = measure(curve, curve, own)       # the curve as the lens shapes it: its own reference
+                except HeimdallError as error:
+                    entries[name] = {"key": key, "reference": ref.identity, "set_level": True, "refused": error.message}
+                    continue
+                entries[name] = {"key": key, "reference": ref.identity, "set_level": True,
+                                 **{k: v for k, v in _numbers(measure(curve, None, own)).items() if k != "measured"},
+                                 "curve": [list(row[:4]) for row in own_bins.measured]}
                 continue
             try:
                 numbers = measure(curve, ref.series, own)
@@ -286,3 +293,61 @@ def table(run: Run, lens, names, target: Path) -> bool:
     from stats.table import write_run
     return write_run(entries(run, lens), Path(target), names, lens=lens.described(), logx=bool(lens.logx),
                      normalised=bool(lens.normalise), centres=lens.centres)
+
+
+# ── stat sets (P3.1, V549): their points, their lens, checked as the stage is listed ────────────────────────────
+
+def plot_sets(errand) -> dict:
+    """[plot].sets by name ({} with none)."""
+    from .sweep_sets import named_sets
+    return named_sets((errand.plot or {}).get("sets"))
+
+
+def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, list[str]]:
+    """The stat sets computed (stats.spec.sets_of), each checked against the Run (stats.spec.check: its quantities,
+    tags, groups, lens, `within` and `like`), and the lines to say. `members`: the Run's points as plans or recorded
+    members."""
+    from stats import spec
+    from .sweep_sets import resolve, values_of
+    stats = dict(getattr(errand, "stats", None) or {})
+    plots = plot_sets(errand)
+    sets, lines = spec.sets_of(stats, list(plots))
+    present: dict = {}
+    for m in members:
+        for q, i in values_of(m).items():
+            present.setdefault(q, set()).add(i)
+    lenses = ["drawn", *(stats.get("lenses") or {})]
+    for one in sets.values():
+        spec.check(one, resolve=lambda q, what, where: resolve(errand, q, what, where), present=present,
+                   observables=[o.name for o in chosen], lenses=lenses, plot_sets=list(plots))
+    return sets, lines
+
+
+def set_members(errand, one, members: list) -> list:
+    """A stat set's points, in the Run's order: those its `where` keeps; with `like`, the plot set's own (its cells'
+    members, read by sweep_sets' resolver, never copied: F8)."""
+    from .sweep_sets import resolve, set_cells, set_entries, values_of
+    picked = list(members)
+    if one.plot_set:
+        table = plot_sets(errand)[one.plot_set]
+        entry = set_entries({one.plot_set: table}, "[plot].sets")[0]
+        cells, _ = set_cells(errand, members, entry)
+        held = {id(m) for cell in cells for m in cell.members}
+        picked = [m for m in picked if id(m) in held]
+    for q, what in one.where.items():
+        wanted = set(resolve(errand, q, what, f"[stats.sets.{one.name}].where.{q}"))
+        picked = [m for m in picked if values_of(m).get(q) in wanted]
+    return picked
+
+
+def set_lens(errand, one):
+    """A stat set's lens: its own name's, else [stats] lens; with `like`, where the plot set names a reference
+    curve (`reference = { … }`), that filter is the lens's fallback where an observable has no data, as its page
+    moves that curve first."""
+    from dataclasses import replace as replaced
+    from stats.lens import Lens
+    lens = Lens.of(getattr(errand, "stats", None), errand.plot, name=one.lens or None)
+    reference = plot_sets(errand).get(one.plot_set, {}).get("reference") if one.plot_set else None
+    if isinstance(reference, dict) and lens.fallback is None:
+        lens = replaced(lens, fallback=tuple(sorted(reference.items())))
+    return lens

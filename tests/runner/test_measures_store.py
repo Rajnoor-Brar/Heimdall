@@ -65,7 +65,8 @@ def test_a_point_is_measured_against_data_and_without_where_there_is_none(run):
     d01, d02 = entries["ana/d01-x01-y01"], entries["ana/d02-x01-y01"]
     assert d01["reference"] == f"data:{run.data('d01-x01-y01')[0]}#/REF/ana/d01-x01-y01" and d01["compared"] == 4
     assert d01["chi2"] > 0 and len(d01["measured"]) == 4 and len(d01["key"]) == 64
-    assert d02["reference"] == "ensemble:all" and d02["set_level"]
+    assert d02["reference"] == "ensemble:all" and d02["set_level"] and "measured" not in d02
+    assert [row[:2] for row in d02["curve"]] == [[0.0, 1.0], [1.0, 2.0], [2.0, 3.0], [3.0, 4.0]] and d02["bins"] == 4
 
 
 def test_a_rerun_measures_nothing_and_a_new_point_only_itself(run):

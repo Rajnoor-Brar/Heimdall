@@ -4349,7 +4349,20 @@
    "type": "object",
    "properties": {
     "sets": {
-     "description": "the sets measured (default: [plot].draw, else every set)",
+     "description": "stat sets: `[stats.sets.<name>]` tables, or a list naming the sets computed (default: every one)\n\na stat set is apart from every plot set: `where` (a filter, as a plot set's: { pdf = \"NNPDF*\" }), `objects` (globs, or a table glob → weight), `groups` (name → globs: a group's weight split over its members), `lens` (a name of [stats.lenses]), `coverage` (\"any\"), `within` (the quantities it ranks inside), `ranking` (laid over [ranking]), `analyses`, `views`, `look`, and `like = \"plot:<set>\"` (that plot set's points and reference). `all` is always there: every point, every observable, the default lens. Written as a list (today's form), it names the sets computed: a plot set's name there that is no stat set is read as `like = \"plot:<name>\"`, said once. Every name is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming no observable, a lens not declared, a `within` or `like` naming nothing, each refused naming its key",
+     "type": [
+      "array",
+      "object"
+     ],
+     "items": {
+      "type": [
+       "string",
+       "object"
+      ]
+     }
+    },
+    "compute": {
+     "description": "the stat sets computed, when [stats.sets] declares them (default: every one, `all` too)",
      "type": "array",
      "items": {
       "type": "string"

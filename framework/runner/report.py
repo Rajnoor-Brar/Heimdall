@@ -32,11 +32,25 @@ from .report_html import _index
 
 
 def _drawing_code() -> list[str]:
-    """What a drawing is drawn by: the plot stage's code, the engine's and mpl's (round 24: no program)."""
+    """What a drawing is drawn by: the plot stage's code, the engine's and mpl's (round 24: no program), stats' code and
+    style, the pool's, and the look's schema (round 42 P0.3)."""
     framework = heimdall_root() / "framework"
     files = [framework / "runner" / "plot.py", framework / "runner" / "labels.py",
-             *sorted((framework / "plot").rglob("*.py")), *sorted((framework / "plot").rglob("*.toml"))]
+             *sorted((framework / "plot").rglob("*.py")), *sorted((framework / "plot").rglob("*.toml")),
+             *sorted((framework / "stats").rglob("*.py")), *sorted((framework / "stats").rglob("*.toml")),
+             *sorted((framework / "draw").glob("*.py")), framework / "schema" / "look.toml"]
     return [_sha(f) for f in files if f.is_file()]
+
+
+def _drawing_key(drawing, doc, settings: dict, members: list, code: list[str]) -> str:
+    """A drawing's stamp (drawn.key): its document, its [plot] and [stats] as drawn, the sets wanted, its points' YODAs,
+    the resolved looks, stats' and the house's plot style (round 42 P0.3: a house style.toml, its [stats] branch, or
+    stats/style.toml moves it), and the drawing's code."""
+    from . import plot_style
+    looks = json.dumps([plot_style.stats_look(doc.stats), plot_style.house_style()], sort_keys=True, default=str)
+    return _key(_sha(drawing.source.folder / plotdoc.FILE), json.dumps([settings, doc.stats], sort_keys=True, default=str),
+                looks, *drawing.sets, "|", *drawing.measured,
+                *(f"{m.point.name}:{m.recorded}:{_stat(m.yoda)}" for m in members), *code)
 
 
 def _draw_for(plan: Plan, say, should_stop=None) -> bool:
@@ -46,9 +60,10 @@ def _draw_for(plan: Plan, say, should_stop=None) -> bool:
     (plot.listed, no numbers), then the sets' numbers computed and their drawing listed (measure.listed), a drawing
     after another; then every drawing's jobs drawn in one pass (plot.run_stages, round 41 P4.4), their groups
     `report:<drawing>:plot:<set>` and `…:stats:<set>`. Drawn again only when its document, its points' YODAs, the look,
-    the sets or the drawing's code changed (its stamp, drawn.key, written once every group of it is whole); a drawing
-    no section asks for any more is removed. The source's results/ and records/ are only read. `should_stop`: a run's
-    stop, which ends the pass (its drawings unstamped, drawn again by the next build). Whether it was stopped."""
+    the sets or the drawing's code changed (its stamp, drawn.key, `_drawing_key`, written once every group of it is
+    whole); a drawing no section asks for any more is removed. The source's results/ and records/ are only read.
+    `should_stop`: a run's stop, which ends the pass (its drawings unstamped, drawn again by the next build). Whether
+    it was stopped."""
     from draw.graph import Pass
 
     from . import plot_data
@@ -71,9 +86,7 @@ def _draw_for(plan: Plan, say, should_stop=None) -> bool:
         settings["output"] = {**(settings.get("output") or {}), "formats": ["pdf", "png"]}
         doc.plot = settings
         doc.stats = {k: v for k, v in (doc.stats or {}).items() if k not in drawing.look}
-        key = _key(_sha(source.folder / plotdoc.FILE), json.dumps([settings, doc.stats], sort_keys=True, default=str),
-                   *drawing.sets, "|", *drawing.measured,
-                   *(f"{m.point.name}:{m.recorded}:{_stat(m.yoda)}" for m in members), *code)
+        key = _drawing_key(drawing, doc, settings, members, code)
         stamp = folder / "drawn.key"
         if stamp.is_file() and stamp.read_text(encoding="utf-8") == key and drawing.results.is_dir():
             continue

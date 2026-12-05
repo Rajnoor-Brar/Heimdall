@@ -415,3 +415,52 @@ def test_a_figure_has_its_curves_bins_beside_it(trees):
     assert not (out / "002_01_pdf_18x275_d02-x01-y01.csv").exists()               # no page document: no data
     _, said = built("P/validation/01_pdf", [])
     assert said[0].endswith("0 drawn")
+
+
+# ── a report drawing's key (round 42 P0.3) ──────────────────────────────────────────────────────────
+
+@pytest.fixture
+def keyed(tmp_path, monkeypatch):
+    """`report._drawing_key` of one drawing, under a house (HEIMDALL_MACHINE) of its own and a copy of stats' style the
+    test may change: a function of (house style.toml's text or None, a change to the stats style's text)."""
+    from types import SimpleNamespace
+
+    from runner import look
+    from runner.paths import heimdall_root
+    folder = tmp_path / "source"
+    folder.mkdir()
+    (folder / "plot.toml").write_text("[plot]\n", encoding="utf-8")
+    drawing = SimpleNamespace(source=SimpleNamespace(folder=folder), sets=("all",), measured=())
+    doc = SimpleNamespace(stats={})
+    original = (heimdall_root() / look.OWNERS["stats"][0]).read_text(encoding="utf-8")
+
+    def key(house: str | None = None, stats_style=lambda text: text, case: str = "") -> str:
+        machine = tmp_path / f"machine{case}"
+        machine.mkdir()
+        if house is not None:
+            (machine / "style.toml").write_text(house, encoding="utf-8")
+        monkeypatch.setenv("HEIMDALL_MACHINE", str(machine))
+        copy = tmp_path / f"stats_style{case}.toml"
+        copy.write_text(stats_style(original), encoding="utf-8")
+        monkeypatch.setitem(look.OWNERS, "stats", (str(copy), look.OWNERS["stats"][1]))
+        return report._drawing_key(drawing, doc, {"sets": {}}, [], report._drawing_code())
+    return key
+
+
+def test_a_drawings_key_moves_with_stats_look_and_the_house_style(keyed):
+    """A changed `[page] dpis` in stats' style, a house [stats] colours.ink and a house plot key each move a drawing's
+    key; nothing changed keeps it."""
+    base = keyed(case="0")
+    assert keyed(case="1") == base
+    assert keyed(stats_style=lambda text: text.replace("dpis  = [100, 150]", "dpis  = [100, 300]"), case="2") != base
+    assert keyed(house='[stats.colours]\nink = "#ff0000"\n', case="3") != base
+    assert keyed(house='[legend]\nposition = "top-left"\n', case="4") != base
+
+
+def test_a_drawings_code_holds_stats_the_pool_and_the_looks_schema():
+    from runner.paths import heimdall_root
+    framework = heimdall_root() / "framework"
+    shas = set(report._drawing_code())
+    for path in (framework / "stats" / "ranking.py", framework / "stats" / "style.toml", framework / "draw" / "pool.py",
+                 framework / "schema" / "look.toml"):
+        assert report_place._sha(path) in shas, path

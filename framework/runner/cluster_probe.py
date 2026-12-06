@@ -146,7 +146,7 @@ def _reach(url: str) -> str:
 def _reach_client(alias: str) -> str:
     """A client's ssh port (design 19 P5's "reach client"), its HostName and Port as `ssh -G` resolves its Host."""
     try:
-        said = subprocess.run(["ssh", "-G", alias], capture_output=True, text=True, timeout=10).stdout
+        said = subprocess.run(["ssh", "-G", alias], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
     except (OSError, subprocess.TimeoutExpired) as error:
         return f"fails: ssh -G: {error}"
     given = dict(line.split(" ", 1) for line in said.splitlines() if " " in line)

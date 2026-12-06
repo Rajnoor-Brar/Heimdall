@@ -1476,7 +1476,8 @@ def environment(s: dict, c: dict, packages: dict) -> tuple[dict[str, list[str]],
 KEEP_ENV = ("HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "TZ", "DISPLAY", "SSH_AUTH_SOCK",
             "http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
             "SSL_CERT_FILE", "SSL_CERT_DIR", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE",
-            "CC", "CXX", "FC", "F77", "SUDO_ASKPASS")
+            "CC", "CXX", "FC", "F77", "SUDO_ASKPASS",
+            "OMPI_ALLOW_RUN_AS_ROOT", "OMPI_ALLOW_RUN_AS_ROOT_CONFIRM")      # an image's build is root (heimdall.def)
 KEEP_PREFIXES = ("LC_", "HOMEBREW_", "XDG_")
 #: Programs that mark another HEP stack's bin/ on PATH: such an entry is left out of the build's PATH.
 FOREIGN = ("root-config", "thisroot.sh", "rivet-config", "yoda-config", "pythia8-config", "lhapdf-config",

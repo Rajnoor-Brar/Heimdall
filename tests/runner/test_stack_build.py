@@ -603,6 +603,16 @@ def test_the_build_leaves_another_stack_out(bs, tmp_path, monkeypatch):
     assert "ROOTSYS" in dropped and f"PATH:{other}" in dropped
 
 
+def test_the_build_keeps_openmpis_root_permission(bs, tmp_path, monkeypatch):
+    """An image builds as root (--fakeroot): heimdall.def allows OpenMPI's mpirun as root, and its check must see it."""
+    monkeypatch.setenv("OMPI_ALLOW_RUN_AS_ROOT", "1")
+    monkeypatch.setenv("OMPI_ALLOW_RUN_AS_ROOT_CONFIRM", "1")
+    monkeypatch.setenv("OMPI_MCA_btl", "self")                       # any other of OpenMPI's settings is not the build's
+    (_, _), _, c = planned(bs, tmp_path)
+    env, _ = bs.clean_environment(c)
+    assert env["OMPI_ALLOW_RUN_AS_ROOT"] == env["OMPI_ALLOW_RUN_AS_ROOT_CONFIRM"] == "1" and "OMPI_MCA_btl" not in env
+
+
 def test_a_mac_build_goes_through_build_sh(bs, tmp_path, monkeypatch):
     """On macOS the platform's fixes are laid by themselves; Homebrew and the GNU tools are build.sh's."""
     monkeypatch.setattr(bs, "MAC", True)

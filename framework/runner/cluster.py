@@ -42,18 +42,20 @@ from .cluster_probe import OPTIONS
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
-from .tools_point import cores, cores_parts
+from .tools_point import cores, cores_parts, demand
 from .image import image_path
 from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
                     records_root, work_meta, work_root)
 from . import runs
+from .tools import shards_of
 from .record import git_state, is_complete
 from .fileio import write_atomic
 
 #: Where a submission's files go, under the configuration's output folder.
 FOLDER = "cluster"
 RECORD = "jobs.toml"
-POINTS = "points.txt"
+#: Set in a worker's job (design 19 P2): its parallelism is "auto", from the CPUs it asked for.
+WORKER_VAR = "HEIMDALL_SLURM_WORKER"
 #: The roots a job keeps from the shell that submitted it, when set there (the tests set them).
 ROOTS = ("HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_RESULTS", "HEIMDALL_REPORTS", "HEIMDALL_CONFIGS")
 #: What squeue and sacct are asked for: a job's (or array task's) id, state, time and reason or node; and
@@ -111,7 +113,7 @@ def loader() -> Path:
     return himinbjorg() / "stacks" / stack / "gjallarhorn.sh" if stack else heimdall_root() / "gjallarhorn.sh"
 
 
-def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, points: Path | None = None) -> str:
+def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: bool = False) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run."""
     q = shlex.quote
     lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (V114). A job is an ordinary heimdall run.",
@@ -128,18 +130,16 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
         command = ['"$runtime" exec --cleanenv', *(f"--bind {q(b)}" for b in dict.fromkeys(binds)),
                    f"--env HEIMDALL_WORK={q(str(work_root()))}", *(f"--env {var}={q(v)}" for var, v in roots.items()),
                    f"--env {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
+                   *([f"--env {WORKER_VAR}=1"] if worker else []),
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
     else:
         lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"source {q(str(loader()))}", "set -eo pipefail",
                   f"export HEIMDALL_WORK={q(str(work_root()))}",
                   *(f"export {var}={q(os.environ[var])}" for var in ROOTS if os.environ.get(var)),
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
+                  *([f"export {WORKER_VAR}=1"] if worker else []),          # its shards as many at once as fit its CPUs
                   f"cd {q(str(work_root()))}"]
-    if points is not None:
-        lines += [f'point=$(sed -n "${{SLURM_ARRAY_TASK_ID}}p" {q(str(points))})',
-                  'echo "heimdall slurm: point $point (task ${SLURM_ARRAY_TASK_ID} of job ${SLURM_ARRAY_JOB_ID:-?}) on $(hostname)"']
-    else:
-        lines.append(f'echo "heimdall slurm: {title} (job ${{SLURM_JOB_ID:-?}}) on $(hostname)"')
+    lines.append(f'echo "heimdall slurm: {title} (job ${{SLURM_JOB_ID:-?}}, ${{SLURM_CPUS_PER_TASK:-?}} CPUs) on $(hostname)"')
     lines.append("exec " + " ".join(command))
     return "\n".join(lines) + "\n"
 
@@ -163,18 +163,19 @@ def finish_stages(configuration) -> str:
     return ",".join(s for s in FINISH if s in configuration.stages) or "combine"
 
 
-def heimdall_run(planned, args, stages: str, point: bool = False) -> list[str]:
+def heimdall_run(planned, args, stages: str, since: float | None = None) -> list[str]:
     """The heimdall run a job makes: the submission's Run, as configured (`heimdall run <A>/<E>/<R> --as-configured`:
-    its config/, its configuration and --set's, its serial and its points' identities as configuration recorded)."""
+    its config/, its configuration and --set's, its serial and its points' identities as configuration recorded). A
+    worker's --rerun is `--rerun-since` its submission (`since`): a shard another worker reran meanwhile is not run again."""
     q = shlex.quote
     run = records_root() / tools_point.run_dir(planned.errand, planned.configuration)
-    argv = [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--as-configured"]
-    if point:
-        argv += ["--points", '"$point"']
-    argv += ["--stages", stages, "--plain"]
+    argv = [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--as-configured",
+            "--stages", stages, "--plain"]
     for item in getattr(args, "keep", None) or []:              # what the submission keeps, each job keeps (V149)
         argv += ["--keep", q(item)]
-    return argv + (["--rerun"] if getattr(args, "rerun", False) else [])
+    if not getattr(args, "rerun", False):
+        return argv
+    return argv + (["--rerun-since", repr(since)] if since is not None else ["--rerun"])
 
 
 def base(planned) -> Path:
@@ -247,11 +248,120 @@ def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
     return cores(busiest), (": the busiest point's busiest group, " if job == "points" else ": its busiest group, ") + parts
 
 
+# ── the workers (design 19 P2): the mix by the cap, or one a node ──────────────────────────────────────────────
+
+def slots(plans: list, size: int) -> int:
+    """The shards a worker of `size` CPUs runs at once: the largest P whose demand, by the costliest, fits it; at least
+    one (as parallelism = "auto" counts them in the worker, from $SLURM_CPUS_PER_TASK)."""
+    best = 1
+    for at in range(2, size + 1):
+        if max((demand(p, at) for p in plans), default=at) > size:
+            break
+        best = at
+    return best
+
+
+def max_jobs(merged: dict) -> tuple[int, dict[int, int]]:
+    """[slurm] max_jobs: (the most workers, 0 for none; a cap a size). max_running, the array's throttle before, is read
+    as the most workers when max_jobs is unset."""
+    given = merged.get("max_jobs") or merged.get("max_running") or 0
+    if isinstance(given, dict):
+        return 0, {int(size): int(cap) for size, cap in given.items()}
+    return int(given), {}
+
+
+def mix(merged: dict, plans: list, left: int, default: int) -> tuple[list[int], list[str]]:
+    """The workers' sizes by the cap (D4): `sizes` largest first, workers of a size until its cap in max_jobs, max_jobs
+    or `cores` is reached, then the next; never more slots than `left` shards to run. ([size a worker], the lines that
+    say how: a size each, and a warning for a size below a shard's cores.)"""
+    sizes = sorted({int(s) for s in merged.get("sizes") or [default]}, reverse=True)
+    most, capped = max_jobs(merged)
+    budget = int(merged.get("cores") or 0)
+    workers: list[int] = []
+    used = held = 0
+    lines = []
+    for size in sizes:
+        each, count, why = slots(plans, size), 0, ""
+        while True:
+            if held >= left:
+                why = f"the {left} shard(s) to run have their slots"
+            elif size in capped and count >= capped[size]:
+                why = f"max_jobs {{ {size} = {capped[size]} }}"
+            elif most and len(workers) >= most:
+                why = f"max_jobs = {most}"
+            elif budget and used + size > budget:
+                why = f"cores = {budget}"
+            if why:
+                break
+            workers.append(size)
+            count, used, held = count + 1, used + size, held + each
+        lines.append(f"{count} × {size} CPUs ({each} shard(s) at once each): stopped by {why}")
+    need = max((cores(p) for p in plans), default=1)
+    lines += [f"warning: a worker of {size} CPUs is below a shard's {need} cores: its shards run on fewer CPUs than "
+              "their threads (slower; the same identities)" for size in sizes if size < need]
+    return workers, lines
+
+
+def _hostnames(listed: str) -> list[str]:
+    """Slurm's node list (`n[3-5],n9`) as names, by scontrol; a plain name as itself."""
+    if "[" not in listed:
+        return [n for n in listed.split(",") if n]
+    done = subprocess.run(["scontrol", "show", "hostnames", listed], capture_output=True, text=True, encoding="utf-8")
+    return done.stdout.split() if done.returncode == 0 else []
+
+
+def spread(merged: dict, left: int, plans: list) -> tuple[list[tuple[str, int]], list[str]]:
+    """One worker a node ([slurm] spread): each node's idle CPUs on the partition (sinfo), the nodes holding a job of
+    ours left out (squeue), a worker a node with its gap capped at `sizes`' first, largest gaps first, until `cores` or
+    the shards to run; a gap below `sizes`' last is left. ([(node, CPUs)], the lines that say how.)"""
+    sizes = sorted(int(s) for s in merged.get("sizes") or [cores(max(plans, key=cores))])
+    largest, smallest = sizes[-1], sizes[0]
+    argv = ["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", merged["partition"]] if merged.get("partition") else [])
+    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode != 0:
+        raise HeimdallError(f"sinfo failed: {(done.stderr or done.stdout).strip()[-300:]}", where="[slurm] spread")
+    ours = subprocess.run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    taken = {name for line in ours.stdout.split() for name in _hostnames(line)}
+    gaps: dict[str, int] = {}
+    for line in done.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or parts[0] in taken or not parts[2].rstrip("*~#").startswith(("idle", "mix")):
+            continue
+        counts = parts[1].split("/")                    # allocated/idle/other/total
+        if len(counts) == 4 and counts[1].isdigit():
+            gaps[parts[0]] = max(gaps.get(parts[0], 0), int(counts[1]))
+    budget = int(merged.get("cores") or 0)
+    chosen: list[tuple[str, int]] = []
+    used = held = 0
+    for node, free in sorted(gaps.items(), key=lambda item: (-item[1], item[0])):
+        size = min(free, largest)
+        if size < smallest or held >= left or (budget and used + size > budget):
+            continue
+        chosen.append((node, size))
+        used, held = used + size, held + slots(plans, size)
+    lines = [f"{len(chosen)} worker(s), one a node, {used} CPUs: " + ", ".join(f"{n} {c}" for n, c in chosen),
+             f"of the idle gaps sinfo showed ({len(gaps)} node(s), ours left out: {len(taken)}): a snapshot; a gap taken "
+             "meanwhile leaves its worker pending on its node"]
+    return chosen, lines
+
+
+def seconds(text: str) -> int:
+    """`stop_before`'s "30m", "1h", "90s" or "600" in seconds."""
+    text = str(text).strip()
+    unit = {"s": 1, "m": 60, "h": 3600}.get(text[-1:].lower(), 0)
+    number = text[:-1] if unit else text
+    if not number.isdigit():
+        raise HeimdallError(f"[slurm] stop_before = {text!r} is no duration", where="[slurm] stop_before",
+                            hint='"30m", "1h", "90s", or seconds')
+    return int(number) * (unit or 1)
+
+
 def notes(planned) -> list[str]:
     out = []
-    if planned.configuration.parallelism > 1:
-        out.append(f"parallelism {planned.configuration.parallelism} is not used: each job runs one point; "
-                   "[slurm] max_running limits how many run at once")
+    if planned.configuration.parallelism > 1 and not planned.configuration.parallelism_auto:
+        out.append(f"parallelism {planned.configuration.parallelism} is not used: a worker runs as many shards at once "
+                   "as its CPUs fit ([slurm] sizes)")
     if planned.configuration.seed == "random":
         out.append('seed = "random": each point draws its seed in its job (its provenance records it)')
     return out
@@ -325,18 +435,31 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                       keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre")
         jobs["pre"] = (folder / "pre.sbatch", [])
         write_atomic(folder / "pre.sbatch", text)
-    if todo:
+    every = shards_of(planned.plans)
+    units = [u for u in every if rerun or not is_complete(u)]
+    said: list[str] = []
+    if units:
         keys = job_settings(merged, "points")
-        write_atomic(folder / POINTS, "".join(p.point.name + "\n" for p in todo))
-        throttle = f"%{merged['max_running']}" if merged.get("max_running") else ""
-        asked["points"] = cpus(merged, "points", todo)
-        text = script(directives(keys, name=f"{name}-points", log=folder / "logs" / "points-%A_%a.log",
-                                 cpus=asked["points"][0],
-                                 array=f"1-{len(todo)}{throttle}"),
-                      keys, heimdall_run(planned, args, "points", point=True),
-                      title=f"{run_name(errand, configuration)} · {configuration.key}: points", points=folder / POINTS)
-        jobs["points"] = (folder / "points.sbatch", [])
-        write_atomic(folder / "points.sbatch", text)
+        asked["points"] = cpus(merged, "points", every)           # a worker's size when [slurm] sizes is unset
+        if merged.get("spread"):
+            placed, said = spread(merged, len(units), every)
+            groups = [(f"worker-{node}", size, 1, [f"--nodelist={node}"]) for node, size in placed]
+        else:
+            sizes, said = mix(merged, every, len(units), asked["points"][0])
+            groups = [(f"workers-{size}", size, sizes.count(size), []) for size in dict.fromkeys(sizes)]
+        if not groups:
+            raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no worker fits", where="[slurm]",
+                                hint="; ".join(said) or "[slurm] sizes, cores and max_jobs")
+        signal = [f"--signal=B:USR1@{seconds(merged['stop_before'])}"] if merged.get("stop_before") else []
+        since = time.time()                                       # a worker's --rerun: what completed before it
+        for label, size, count, extra in groups:
+            log = folder / "logs" / (f"{label}-%A_%a.log" if count > 1 else f"{label}-%j.log")
+            text = script(directives(keys, name=f"{name}-{label}", log=log, cpus=size,
+                                     array=f"1-{count}" if count > 1 else "") + extra + signal,
+                          keys, heimdall_run(planned, args, "points", since=since),
+                          title=f"{run_name(errand, configuration)} · {configuration.key}: {label}", worker=True)
+            jobs[label] = (folder / f"{label}.sbatch", [])
+            write_atomic(folder / f"{label}.sbatch", text)
     keys = job_settings(merged, "finish")
     asked["finish"] = cpus(merged, "finish", [])
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log", cpus=asked["finish"][0]),
@@ -347,7 +470,10 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     for note in notes(planned):
         out(f"note: {note}")
     out(f"{run_name(errand, configuration)} · {configuration.key}: {len(todo)} point(s) to run of {len(planned.plans)}"
+        + (f", {len(units)} shard(s)" if len(units) != len(todo) else "")
         + (", and the pre tools" if pre is not None else "") + f" → {folder}")
+    for line in said:
+        out(f"  workers: {line}")
     if not todo:
         out("every point is complete: only the finish job (combined groups, post tools, plots)")
     for job, (count, how) in asked.items():
@@ -367,13 +493,13 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
 
     if not dry:
         keep("submitting")
-    previous = {"points": "pre", "finish": "points"}   # the points after the pre job, the finish after the points
-    for job, (path, _) in jobs.items():
+    workers = [job for job in jobs if job not in ("pre", "finish")]
+    for job, (path, _) in jobs.items():                # the workers after the pre job, the finish after every worker
         argv = ["sbatch", "--parsable"]
-        after = previous.get(job, "")
-        if after in jobs:
-            kind = "afterok" if job == "points" else "afterany"
-            argv += [f"--dependency={kind}:{ids.get(after, f'<{after}>')}", "--kill-on-invalid-dep=yes"]
+        after = (["pre"] if "pre" in jobs else []) if job in workers else workers if job == "finish" else []
+        if after:
+            kind = "afterany" if job == "finish" else "afterok"
+            argv += [f"--dependency={kind}:" + ":".join(ids.get(a, f"<{a}>") for a in after), "--kill-on-invalid-dep=yes"]
         argv.append(str(path))
         jobs[job] = (path, argv)
         if dry:
@@ -387,7 +513,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
             keep("failed")
             raise
         keep("submitting")
-        out(f"  {job}: job {ids[job]}" + (f" (an array of {len(todo)})" if job == "points" else ""))
+        out(f"  {job}: job {ids[job]}")
     if dry:
         out("dry run: nothing submitted; the scripts are in the folder above")
         return 0
@@ -500,8 +626,8 @@ def recorded_complete(run: Path, name: str, given: dict) -> bool:
 
 
 def status(folder: Path, out=print) -> int:
-    """Each point of a submission (its folder): complete (its marker against its point.toml), else what Slurm says
-    of its task."""
+    """Each point of a submission (its folder): complete (its marker against its point.toml) or to run; then what Slurm
+    says of each job, a worker array's each task (a submission before workers: its points array's)."""
     record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
     run = folder.parent.parent
     given = _given_points(run)
@@ -511,7 +637,9 @@ def status(folder: Path, out=print) -> int:
     shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run} · {record['configuration']}"
     out(f"{shown}: submission {record['stamp']} ("
         + (", ".join(f"{job} {job_id}" for job, job_id in ids.items()) or record.get("state", "no jobs")) + ")")
-    width = max([len(n) for n in record["points"]] + [6])
+    workers = {job: sorted({t for (j, t) in states if j == job_id and t is not None}) or [None]
+               for job, job_id in ids.items() if job not in ("pre", "finish")}
+    width = max([len(n) for n in record["points"]] + [len(f"{j}_{t}") for j, ts in workers.items() for t in ts] + [6])
     counts: dict[str, int] = {}
 
     def line(label: str, state: str, log: Path | None = None) -> None:
@@ -520,18 +648,21 @@ def status(folder: Path, out=print) -> int:
         failed = word in ("failed", "timeout", "out_of_memory", "cancelled", "node_fail")
         out(f"  {label:<{width}}  {state or 'unknown'}" + (f"   log: {log}" if failed and log else ""))
 
+    for point in record["points"]:
+        if point not in given:
+            out(f"  {point:<{width}}  not in the Run any more")
+        else:
+            out(f"  {point:<{width}}  " + ("complete" if recorded_complete(run, point, given[point]) else "to run"))
     if "pre" in ids:
         line("pre", states.get((ids["pre"], None), ""), next(folder.glob(f"logs/pre-{ids['pre']}.log"), None))
-    for task, point in enumerate(record["points"], 1):
-        if point in given and recorded_complete(run, point, given[point]):
-            line(point, "complete")
-            continue
-        job = ids.get("points", "")
-        line(point, states.get((job, task), states.get((job, None), "")) if point in given else "not in the Run any more",
-             folder / "logs" / f"points-{job}_{task}.log")
+    for job, tasks in workers.items():
+        job_id = ids[job]
+        for task in tasks:
+            line(job if task is None else f"{job}_{task}", states.get((job_id, task), states.get((job_id, None), "")),
+                 folder / "logs" / (f"{job}-{job_id}.log" if task is None else f"{job}-{job_id}_{task}.log"))
     line("finish", states.get((ids.get("finish", ""), None), ""),
          next(folder.glob(f"logs/finish-{ids.get('finish', '')}.log"), None))
-    out(", ".join(f"{n} {w}" for w, n in counts.items()) + f"; {complete} of {len(given)} point(s) complete")
+    out(", ".join(f"{n} job(s) {w}" for w, n in counts.items()) + f"; {complete} of {len(given)} point(s) complete")
     return 0
 
 

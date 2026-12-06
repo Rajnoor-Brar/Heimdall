@@ -259,6 +259,11 @@ slurm.gres | string | -
 slurm.memory | string | -
 slurm.cpus | integer | 0
 slurm.max_running | integer | 0
+slurm.cores | integer | 0
+slurm.sizes | list of integers | -
+slurm.max_jobs | integer or table | 0
+slurm.stop_before | string | ""
+slurm.spread | true or false | false
 slurm.mail | string | -
 slurm.setup | list of strings | []
 slurm.image | string | -

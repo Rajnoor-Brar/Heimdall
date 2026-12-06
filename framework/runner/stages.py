@@ -87,7 +87,7 @@ def halted(ctx: Context, stage: str) -> Outcome | None:
         discarded = ctx.tally.stopped(ctx.run)
         left = max(0, sum(not record.is_complete(p) for p in planned.plans) - ctx.lost - discarded)
         later = [s for s in STAGES[STAGES.index(stage):] if s in ctx.names and s in ADAPTERS
-                 and (s != "combine" or planned.combined) and (s != "post" or planned.post is not None)]
+                 and (s != "combine" or _combines(planned)) and (s != "post" or planned.post is not None)]
         ctx.verdict = "paused: " + ", ".join([f"{ctx.done} done", *([f"{ctx.lost} failed"] if ctx.lost else []),
                                               *([f"{discarded} discarded"] if discarded else []), f"{left} left"]) \
             + (f"; not run: {', '.join(later)}" if later else "")
@@ -124,9 +124,21 @@ def run_points(ctx: Context) -> Outcome:
     return Outcome("points", 1 if failed else 0, said, failed=failed)
 
 
+def _combines(planned) -> bool:
+    """Whether the combine stage has work: a merged point to merge if its workers left it (design 22 X4), or an old
+    Run's combined groups."""
+    return bool(planned.combined) or any(plan.shards for plan in planned.plans)
+
+
 def run_combine(ctx: Context) -> Outcome:
+    """What a worker left unmerged, merged (execute.merge_left: a point whose shards are complete and it is not), then
+    an old Run's combined groups (post.run_combined)."""
     p = ctx.planned
-    bad = post.run_combined(p.combined, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper,
+    merged, unmerged = execute.merge_left(p.plans, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper,
+                                          logs=ctx.logs)
+    if merged:
+        ctx.done += merged
+    bad = unmerged + post.run_combined(p.combined, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper,
                             logs=ctx.logs, rerun=ctx.rerun, say=ctx.bus.say)
     if ctx.stopper.halted:                       # a pause cuts combine short too: it stays to run
         return halted(ctx, "combine") or Outcome("combine", 6, ctx.verdict)
@@ -220,7 +232,7 @@ ADAPTERS = {stage: f"run_{stage}" for stage in STAGES}
 
 
 def _applies(ctx: Context, stage: str) -> bool:
-    return stage in ctx.names and stage in ADAPTERS and (stage != "combine" or bool(ctx.planned.combined))
+    return stage in ctx.names and stage in ADAPTERS and (stage != "combine" or _combines(ctx.planned))
 
 
 def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:

@@ -205,14 +205,15 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     assert "dry run: nothing submitted" in done.stdout and work.calls() == []
     [folder] = work.submissions()
     assert not (folder / cluster.RECORD).exists()                       # a dry run is never a submission
-    assert (folder / "points.txt").read_text(encoding="utf-8") == "a\nb\nc\n"
-    text = (folder / "points.sbatch").read_text(encoding="utf-8")
-    for line in ("#SBATCH --array=1-3%2", "#SBATCH --cpus-per-task=3", "#SBATCH --time=00:10:00",
+    assert not (folder / "points.txt").exists()                         # workers, no points array (design 19 P2)
+    text = (folder / "workers-3.sbatch").read_text(encoding="utf-8")   # max_running, read as max_jobs: two workers
+    for line in ("#SBATCH --array=1-2", "#SBATCH --cpus-per-task=3", "#SBATCH --time=00:10:00",
                  "#SBATCH --account=lab", "echo node", f"source {paths.heimdall_root() / 'gjallarhorn.sh'}",
                  f"export HIMINBJORG={paths.himinbjorg()}",
-                 f"export HEIMDALL_WORK={work.root}", '--points "$point" --stages points --plain'):
+                 f"export HEIMDALL_WORK={work.root}", f"export {cluster.WORKER_VAR}=1", "--stages points --plain"):
         assert line in text, line
-    assert text.index("echo node") < text.index("source ")              # the setup lines first
+    assert "--points" not in text and text.index("echo node") < text.index("source ")   # the setup lines first
+    assert f"export {cluster.WORKER_VAR}" not in (folder / "finish.sbatch").read_text(encoding="utf-8")
     assert "--stages combine,post,stats,plot" in (folder / "finish.sbatch").read_text(encoding="utf-8")
     assert "#SBATCH --cpus-per-task=1" in (folder / "finish.sbatch").read_text(encoding="utf-8")
 
@@ -243,10 +244,10 @@ def test_the_points_then_the_finish_after_any(work):
     done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stderr
     calls = [c for c in work.calls() if c.startswith("sbatch")]
-    assert len(calls) == 2 and calls[0].startswith("sbatch --parsable ") and calls[0].endswith("points.sbatch")
+    assert len(calls) == 2 and calls[0].startswith("sbatch --parsable ") and calls[0].endswith("workers-3.sbatch")
     assert "--dependency=afterany:101 --kill-on-invalid-dep=yes" in calls[1] and calls[1].endswith("finish.sbatch")
     saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
-    assert saved["jobs"] == {"points": "101", "finish": "102"} and saved["points"] == ["a", "b", "c"]
+    assert saved["jobs"] == {"workers-3": "101", "finish": "102"} and saved["points"] == ["a", "b", "c"]
 
 
 def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
@@ -254,14 +255,16 @@ def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     calls = [c for c in work.calls() if c.startswith("sbatch")]
     assert calls[0].endswith("pre.sbatch")
-    assert "--dependency=afterok:101" in calls[1] and calls[1].endswith("points.sbatch")
+    assert "--dependency=afterok:101" in calls[1] and calls[1].endswith("workers-3.sbatch")
     assert "--dependency=afterany:102" in calls[2] and calls[2].endswith("finish.sbatch")
 
 
 def test_complete_points_are_not_submitted(work):
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
-    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0
-    assert (work.submissions()[-1] / "points.txt").read_text(encoding="utf-8") == "c\n"
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 0 and "1 point(s) to run of 3" in done.stdout
+    text = (work.submissions()[-1] / "workers-3.sbatch").read_text(encoding="utf-8")
+    assert "--array" not in text and "1 × 3 CPUs (1 shard(s) at once each): stopped by the 1 shard(s)" in done.stdout
 
 
 def test_nothing_to_run_submits_the_finish_job_alone(work):
@@ -344,7 +347,7 @@ def test_a_failed_sbatch_leaves_the_ids_so_far_and_state_failed(work):
     done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 2 and "sbatch failed" in done.stderr
     saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
-    assert saved["state"] == "failed" and saved["jobs"] == {"points": "101"}
+    assert saved["state"] == "failed" and saved["jobs"] == {"workers-3": "101"}
     assert "scancel 101" in work.calls()
 
 
@@ -360,12 +363,13 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n102|PENDING|0:00|(Dependency)\n")
     done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     lines = done.stdout.splitlines()
-    assert done.returncode == 0 and lines[0].endswith("(points 101, finish 102)")
-    assert lines[1].split() == ["a", "complete"]
-    assert lines[2].split()[:4] == ["b", "FAILED", "exit", "1:0"] and lines[2].endswith("logs/points-101_2.log")
-    assert lines[3].split() == ["c", "RUNNING", "1:02", "node12"]
-    assert lines[4].split() == ["finish", "PENDING", "(Dependency)"]
-    assert "1 of 3 point(s) complete" in lines[5]
+    assert done.returncode == 0 and lines[0].endswith("(workers-3 101, finish 102)")
+    assert [line.split() for line in lines[1:4]] == [["a", "complete"], ["b", "to", "run"], ["c", "to", "run"]]
+    assert lines[4].split()[:4] == ["workers-3_2", "FAILED", "exit", "1:0"]
+    assert lines[4].endswith("logs/workers-3-101_2.log")                   # a worker's task, not a point's
+    assert lines[5].split() == ["workers-3_3", "RUNNING", "1:02", "node12"]
+    assert lines[6].split() == ["finish", "PENDING", "(Dependency)"]
+    assert "1 of 3 point(s) complete" in lines[7]
 
 
 def test_cancel_cancels_the_latest_submission(work):
@@ -394,7 +398,7 @@ def test_finding_a_submission_after_its_errand_changed(work):
     _edit(config)
     done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
     assert done.returncode == 0, done.stderr
-    assert f"submission {folder.name} (points 101, finish 102)" in done.stdout and "0 of 3 point(s) complete" in done.stdout
+    assert f"submission {folder.name} (workers-3 101, finish 102)" in done.stdout and "0 of 3 point(s) complete" in done.stdout
 
 
 def test_finding_a_submission_by_its_run(work):
@@ -402,7 +406,7 @@ def test_finding_a_submission_by_its_run(work):
     done = work.heimdall("run", "--with", "slurm", f"P/c/{RUN}", "--status")
     assert done.returncode == 0 and f"P/c/{RUN} · three: submission" in done.stdout, done.stdout + done.stderr
     done = work.heimdall("run", "--with", "slurm", str(work.root / "records" / "P" / "c" / RUN / "points"), "--status")
-    assert done.returncode == 0 and "(points 101, finish 102)" in done.stdout, done.stdout + done.stderr
+    assert done.returncode == 0 and "(workers-3 101, finish 102)" in done.stdout, done.stdout + done.stderr
 
 
 def test_finding_none_says_no_submission(work):
@@ -448,7 +452,7 @@ def test_a_submission_is_one_registry_entry_and_its_jobs_none(work):
     assert Path(entries[0]["submission"], "jobs.toml").is_file()
     folder = Path(entries[0]["submission"])
     assert all(f"export HEIMDALL_CLUSTER_JOB=" in (folder / s).read_text(encoding="utf-8")
-               for s in ("points.sbatch", "finish.sbatch"))
+               for s in ("workers-3.sbatch", "finish.sbatch"))
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n")
     listed = work.heimdall("runs")
     assert listed.stdout.startswith("current") and "on Slurm" in listed.stdout and "--with slurm --status" in listed.stdout
@@ -588,8 +592,7 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     assert entry["kind"] == "cluster" and entry["records"] == [str(run)] and entry["jobs"] == ["101", "102"]
     assert (run / "config" / record_snapshot.SNAPSHOT).is_file()                                 # written at acceptance
     [folder] = work.submissions()
-    assert f"run {run} --as-configured --points \"$point\" --stages points --plain" in \
-        (folder / "points.sbatch").read_text(encoding="utf-8")
+    assert f"run {run} --as-configured --stages points --plain" in (folder / "workers-3.sbatch").read_text(encoding="utf-8")
     config = work.root / "configs" / "P" / "c.toml"
     config.write_text(config.read_text(encoding="utf-8").replace("values = [1, 2, 3]", "values = [1, 222, 3]"),
                       encoding="utf-8")                                               # edited after the submission
@@ -616,7 +619,7 @@ def test_the_old_cluster_table_is_read_as_slurm_and_said(work):
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert done.stderr.count("[cluster] is now [slurm]") == 1                      # once a process, both files read
-    assert "#SBATCH --account=lab" in (work.submissions()[0] / "points.sbatch").read_text(encoding="utf-8")
+    assert "#SBATCH --account=lab" in (work.submissions()[0] / "workers-3.sbatch").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("where", ["errand", "heimdall.toml"])

@@ -49,7 +49,11 @@ REPORTS_VAR = "HEIMDALL_REPORTS"
 def usable_cores() -> int:
     """The cores this process may run on (`taskset` narrows them, K3), else the machine's (macOS has no affinity); at
     least one. What counts cores to use (parallelism = "auto", --plan's note, utils build's -j, a draw pool) reads this;
-    `threads = 0` stays the machine's os.cpu_count(), since it is in an identity."""
+    `threads = 0` stays the machine's os.cpu_count(), since it is in an identity. In a Slurm job, what it asked for,
+    `$SLURM_CPUS_PER_TASK` (design 19 P2, A2): a site that binds no affinity (`param`) shows every CPU of the node."""
+    allocated = os.environ.get("SLURM_CPUS_PER_TASK", "")
+    if allocated.isdigit() and int(allocated) > 0:
+        return int(allocated)
     try:
         return max(len(os.sched_getaffinity(0)), 1)
     except AttributeError:

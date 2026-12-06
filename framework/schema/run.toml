@@ -1849,7 +1849,7 @@ notes = """\
 type    = "int"
 min     = 0
 default = 0
-doc     = "cores per job (--cpus-per-task); 0: the costliest point's"
+doc     = "cores per job (--cpus-per-task), a worker's when sizes is unset; 0: the costliest point's"
 notes = """\
   `sbatch --cpus-per-task`; `0`: the costliest point's cores, as `--plan` counts them (its \
   generator's `threads`, a tool's copies, an integrated program's threads and one more)"""
@@ -1858,10 +1858,58 @@ notes = """\
 type    = "int"
 min     = 0
 default = 0
-doc     = "at most this many points at once (the array's %K); 0: no limit"
+doc     = "max_jobs' old name: the most workers when max_jobs is unset; 0: no limit"
 notes = """\
-  the points array's throttle, `--array=1-N%K`; `0`: as many as the scheduler gives. `parallelism` \
-  is not used: each job is one point"""
+  once the points array's throttle (`--array=1-N%K`), when a job was a point; now read as `max_jobs` \
+  when that is unset (design 19 P2). `parallelism` is not used: a worker runs as many shards at once \
+  as its CPUs fit"""
+
+[slurm.cores]
+type    = "int"
+min     = 0
+default = 0
+doc     = "the most CPUs a submission's workers ask for together; 0: no cap but max_jobs and the shards"
+notes = """\
+  the workers' mix by the cap (design 19 D4): workers of `sizes`' first size until its `max_jobs`, \
+  `max_jobs` or `cores` is reached, then the next size; never more slots than shards to run. `0`: \
+  `max_jobs` and the shards alone cap it"""
+
+[slurm.sizes]
+type  = "list"
+items = "int"
+doc   = "CPUs a worker asks for, largest first; unset: one size, cpus (or the costliest shard's cores)"
+notes = """\
+  each worker is `heimdall run <A>/<E>/<R> --as-configured` on its CPUs, its shards as many at once as \
+  fit them (`$SLURM_CPUS_PER_TASK`); `[c]` is one size, the array of before (D13). A size below a \
+  shard's cores is said at `--plan`: it runs on fewer CPUs than its threads, with the same identity"""
+
+[slurm.max_jobs]
+type    = "int|table"
+default = 0
+doc     = "the most workers (an int), or a cap a size ({ 8 = 4 }); 0: none (max_running, its old name, read)"
+notes = """\
+  a site's limit of running jobs a user (`hpc`: 50), or a table of a cap a size: `{ 8 = 4, 2 = 16 }`. \
+  `0`: none; `max_running`, the array's throttle before, is read as it when this is unset"""
+
+[slurm.stop_before]
+type    = "str"
+default = ""
+doc     = "SIGUSR1 this long before a worker's time limit (\"30m\", \"1h\", \"90s\"): it starts no more shards"
+notes = """\
+  `--signal=B:USR1@<seconds>` (design 19 D18): a worker paused this long before its limit starts no \
+  shard more and ends once its running ones end; the finish job merges and runs what is left \
+  unmerged, and `run --with slurm` again runs what is incomplete. Empty: no signal"""
+
+[slurm.spread]
+type    = "bool"
+default = false
+doc     = "one worker a node: each node's free CPUs (sinfo), our nodes left out (squeue), largest first"
+notes = """\
+  at submission, `sinfo -N` on the partition gives each node's free CPUs; the nodes holding a job of \
+  ours are left out, and one worker a node is sent with `--nodelist` and `--cpus-per-task` its gap, \
+  capped at `sizes`' first, largest first, until `cores`; a gap below `sizes`' last is left. A snapshot: \
+  a gap taken meanwhile leaves its worker pending. For a site that cleans a user's jobs on a node \
+  together (`param`)"""
 
 [slurm.mail]
 type = "str"

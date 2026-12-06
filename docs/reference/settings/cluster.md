@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
+[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
 
 ## `time`
 
@@ -81,7 +81,47 @@ Each job's wall-time limit, as `sbatch --time` takes it (`"02:00:00"`, `"1-00:00
 |---|---|---|
 | integer | `0` | at least 0 |
 
-The points array's throttle, `--array=1-N%K`; `0`: as many as the scheduler gives. `parallelism` is not used: each job is one point.
+Once the points array's throttle (`--array=1-N%K`), when a job was a point; now read as `max_jobs` when that is unset (design 19 P2). `parallelism` is not used: a worker runs as many shards at once as its CPUs fit.
+
+## `cores`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `0` | at least 0 |
+
+The workers' mix by the cap (design 19 D4): workers of `sizes`' first size until its `max_jobs`, `max_jobs` or `cores` is reached, then the next size; never more slots than shards to run. `0`: `max_jobs` and the shards alone cap it.
+
+## `sizes`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of integers | — | — |
+
+Each worker is `heimdall run <A>/<E>/<R> --as-configured` on its CPUs, its shards as many at once as fit them (`$SLURM_CPUS_PER_TASK`); `[c]` is one size, the array of before (D13). A size below a shard's cores is said at `--plan`: it runs on fewer CPUs than its threads, with the same identity.
+
+## `max_jobs`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer or table | `0` | — |
+
+A site's limit of running jobs a user (`hpc`: 50), or a table of a cap a size: `{ 8 = 4, 2 = 16 }`. `0`: none; `max_running`, the array's throttle before, is read as it when this is unset.
+
+## `stop_before`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `""` | — |
+
+`--signal=B:USR1@<seconds>` (design 19 D18): a worker paused this long before its limit starts no shard more and ends once its running ones end; the finish job merges and runs what is left unmerged, and `run --with slurm` again runs what is incomplete. Empty: no signal.
+
+## `spread`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+At submission, `sinfo -N` on the partition gives each node's free CPUs; the nodes holding a job of ours are left out, and one worker a node is sent with `--nodelist` and `--cpus-per-task` its gap, capped at `sizes`' first, largest first, until `cores`; a gap below `sizes`' last is left. A snapshot: a gap taken meanwhile leaves its worker pending. For a site that cleans a user's jobs on a node together (`param`)
 
 ## `mail`
 

@@ -78,7 +78,8 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
             tools_check.check_cards(plan)              # the tools read their cards (V59), cached by text
         else:                                    # every value's lines are read in the covering points: the rest at its start
             plan.card_checked = False
-    if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores, a shard's (design 22 item 6)
+    if configuration.parallelism_auto or os.environ.get(cluster.WORKER_VAR):   # "auto" (V75), or a Slurm worker's
+        # allocation (design 19 P2): from the plans' cores, a shard's (design 22 item 6)
         configuration.parallelism = execute.auto_parallelism(seeded)
     plot_checks.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
     plot_checks.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)

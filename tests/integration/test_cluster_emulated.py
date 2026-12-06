@@ -55,10 +55,10 @@ def test_a_point_run_as_a_job_equals_the_same_point_run_here(scratch):
     done = subprocess.run([str(HEIMDALL), "run", "--with", "slurm", "Starter/starter"], cwd=work, env=env, capture_output=True, text=True,
                           timeout=1800, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "points: job 201 (an array of 2)" in done.stdout and "finish: job 202" in done.stdout
+    assert "workers-3: job 201" in done.stdout and "finish: job 202" in done.stdout     # two workers (design 19 P2)
     [folder] = sorted((work / "records" / "Starter" / "starter" / "01_pdf" / "cluster").glob("*/jobs.toml"))
     logs = folder.parent / "logs"
-    assert sorted(p.name for p in logs.iterdir()) == ["finish-202.log", "points-201_1.log", "points-201_2.log"]
+    assert sorted(p.name for p in logs.iterdir()) == ["finish-202.log", "workers-3-201_1.log", "workers-3-201_2.log"]
     assert "combine, post, stats, plot done" in (logs / "finish-202.log").read_text(encoding="utf-8")
 
     status = subprocess.run([str(HEIMDALL), "status", "Starter/starter", "pdf"], cwd=work, env=env, capture_output=True,

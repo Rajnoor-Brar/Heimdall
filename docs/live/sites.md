@@ -1,8 +1,8 @@
 ---
 id: live-sites
-summary: design 19 as built: run --with slurm and [run] with, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said
+summary: design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said
 affects: cluster, scale
-code: framework/runner/cli.py, framework/runner/groups.py, framework/runner/paths.py, framework/runner/config_imports.py, gjallarhorn.sh
+code: framework/runner/cli.py, framework/runner/cluster.py, framework/runner/groups.py, framework/runner/paths.py, framework/runner/config_imports.py, gjallarhorn.sh
 issue: none
 ---
 
@@ -16,10 +16,16 @@ issue: none
 - **`[slurm]` is the table** (D11): an errand file's `[slurm]` and a configuration's `slurm`, a work dir's `heimdall.toml [slurm]`, Himinbjorg's `machine.toml [slurm]` (which makes a login node), with the sub-tables `[slurm.pre]`, `[slurm.finish]`, `[slurm.build]` and `login_cores`, keys unchanged. `[cluster]` is read as `[slurm]` until 2027-01-01 wherever it is written (each errand file as it is read, `config_imports._form`; a configuration's `cluster` and `-D cluster.<key>=…` in `config._retired`; `heimdall.toml` and `machine.toml` in `paths._slurm_table`), said once a process (`errors.say_retired`); a file with both is refused. `recipes/build_stack.py` takes `[slurm]` and `[cluster]` in machine.toml.
 - **`scheduler` is gone** (D11): `[slurm] scheduler`, wherever written, is refused naming `[slurm]` as Slurm's table. A submission's `jobs.toml` still says `scheduler = "slurm"`.
 - **`$HIMINBJORG` is Himinbjorg** (round 46 P1.3, design 19 D6): `paths.himinbjorg()` reads it, else its old name `$HEIMDALL_MACHINE`, said once a process (`$HEIMDALL_MACHINE is now $HIMINBJORG`), until 2027-01-01, else `~/Himinbjorg`. `gjallarhorn.sh` and `env/heimdall_env.sh` take `HIMINBJORG`, else the old name (said on an interactive shell), and export both for the release, so a child of an older script agrees; `launch.sh`, `framework/bin/heimdall`, `recipes/bootstrap.sh`, `build_stack.py`, `machine.py` and the Mac build read the new name, else the old. What is written names only the new: a job script's `export HIMINBJORG=…`, an isolated stack's loader, a new rc block (`bifrost --shell install`), bootstrap's job, the image's environment. An rc block already written is not edited: it says the old name, which is read. The tests' `conftest.py` points both names at the shadow root, so no test reaches the live root by either.
+- **Workers, not a points array** (round 46 P5, design 19 P2). A submission is pre → workers → finish: the workers `afterok` on the pre job, the finish job `afterany` on every worker (`--kill-on-invalid-dep=yes`). A worker is `heimdall run <A>/<E>/<R> --as-configured --stages points` with no point named and `HEIMDALL_SLURM_WORKER=1` exported: its parallelism is the most shards whose demand fits `$SLURM_CPUS_PER_TASK` (`paths.usable_cores` reads it before affinity, in any Slurm job), and it walks the shards to run, skipping one another worker holds (its lock, D19); whoever ends a point's last shard merges it (P4), and the finish job merges what a worker left (`merge_left`). A worker's `--rerun` is `--rerun-since` its submission, so a shard another worker reran is not run again.
+- **The mix** (`cluster.mix`, D4): `[slurm] sizes` largest first, workers of a size until its cap in `max_jobs` (`{ 8 = 4 }`), `max_jobs` (an int), or `cores` (the CPUs asked together) is reached, then the next size; never more slots than shards to run. Unset `sizes` is one size, `cpus` or the costliest shard's cores: the array of before (D13), with `max_running` read as `max_jobs`. A size is one job, `workers-<size>.sbatch`, an array when more than one. `--plan` and a submission print a line a size (`N × S CPUs (k shard(s) at once each): stopped by …`) and warn of a size below a shard's cores.
+- **`spread = true`** (`cluster.spread`): one worker a node, `worker-<node>.sbatch` with `--nodelist` and its gap as `--cpus-per-task`: `sinfo -N` on the partition (idle or mixed nodes), the nodes holding a job of ours left out (`squeue -u $USER`), each gap capped at `sizes`' largest, largest gaps first, until `cores` or the shards; a gap below `sizes`' smallest is left. Said as a snapshot.
+- **`stop_before`** (D18): `--signal=B:USR1@<seconds>`; the script `exec`s heimdall, so the signal is the run's pause: no shard more, exit 6 once its running ones end.
+- **`--status`** lists each point (complete or to run), then each job and each worker task Slurm reports, with its log when it failed; a submission before workers shows its `points` array's tasks the same way. `--cancel` scancels every id in `jobs.toml`.
 - Kept under their names, as data on disk or code: the submissions' folder `<Run>/cluster/`, the registry's kind `cluster`, `HEIMDALL_CLUSTER_JOB`, the module `cluster.py`, `Configuration.cluster`. The reference page stays `docs/reference/settings/cluster.md` (`settings-cluster`), as a stable page links it; it lists `[slurm]`. A job script's own lines say `heimdall slurm: …`.
 
 ## No longer holds
 
+- A job a point: the points array (`points.sbatch`, `points.txt`, `--array=1-N%max_running`, `--points "$point"`); `max_running` as an array's throttle.
 - `heimdall cluster` as a command (an alias until 2027-01-01); `[cluster]` as the table's name (read until then); `[cluster] scheduler`; `$HEIMDALL_MACHINE` as Himinbjorg's variable (read until 2027-01-01; V247's "keeps its name" is replaced by V571). Where `live-site-role`, `live-cluster-hpc` and `live-cluster-hpc-proven` say `heimdall cluster` or `[cluster]`, read `heimdall run --with slurm` and `[slurm]`.
 
 ## Decisions
@@ -28,8 +34,10 @@ issue: none
 - **V570** `[slurm]` is the table, `[cluster]` read as it until 2027-01-01 wherever written and said once a process, a file with both refused; `scheduler` refused (D11). What is data on disk keeps its name (`cluster/` folders, the registry's kind), and so does the reference page's path, linked from a stable page. Gave up: renaming those, which old Runs and the stable pages would not follow.
 
 - **V571** `$HIMINBJORG` names Himinbjorg (design 19 D6), replacing V247; `$HEIMDALL_MACHINE` is read when it is unset until 2027-01-01 and said once, and the shell loaders export both for the release. Rc blocks on disk keep the old name until their owner rewrites them (`bifrost --shell install`).
+- **V575** A submission's points run in workers, not an array: a worker is a run of no point named on the CPUs it asked for, sharing the shards by their locks; the mix by the cap (`sizes`, `max_jobs`, `cores`) or one a node (`spread`); the finish job after every worker; `stop_before` the pause (design 19 P2, D4, D13, D18, D19; round 46 P5). Gave up: a task a point, whose CPUs idle while its point waits on one tool.
 
 ## Stable pages need
 
 - `scale` (its § cluster: `heimdall run --with slurm`, `[slurm]`, `[run] with`), `everyday`, `setup/cluster`, `layout` (heimdall.toml's `[slurm]` and `[run] with`), `site-role`'s and `cluster-hpc`'s crystallised text: the new names. The reference page `settings/cluster.md` may move to `settings/slurm.md` once `scale` links it there.
 - `glossary`, `layout`, `testing`, `environment`, `fresh-machine`, `model` (and so `docs/client/CONTEXT.md`, generated from it): `$HEIMDALL_MACHINE` → `$HIMINBJORG`; `decisions/architecture`'s V247: replaced by V571.
+- `scale` § cluster: a pre job, workers and a finish job, not a points array; `max_running` → `max_jobs`, with `sizes`, `cores`, `stop_before`, `spread`.

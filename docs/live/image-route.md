@@ -2,7 +2,7 @@
 id: live-image-route
 summary: design 19 P3 as built: the program root apart from the state root, the shim (`--install-shim`), Slurm on the host by its relay
 affects: cluster, environment, scale
-code: framework/runner/paths.py, framework/runner/record.py, framework/runner/cluster.py, framework/runner/cluster_probe.py, gjallarhorn.sh, env/heimdall_env.sh, launch.sh, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh
+code: framework/runner/paths.py, framework/runner/record.py, framework/runner/image.py, framework/runner/cluster.py, framework/runner/cluster_probe.py, gjallarhorn.sh, env/heimdall_env.sh, launch.sh, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh
 issue: none
 ---
 
@@ -19,6 +19,7 @@ issue: none
 - **The work dir's code is the image's own** (P12.5, step 7). The shim binds `<work>/build-images/<revision>/` as `<work>/build` (both made if missing), so module programs and Rivet plugins built in the image land apart from the native `build/`. A tool's `{work}/build/Rivet` (rivet's and merge's `tool.toml`) reads as natively. The revision is the image's `heimdall.revision` label, written into the shim at install (`unknown` when the image has none), or read by `inspect --labels` for another `$HEIMDALL_IMAGE`.
 - **PDF sets** (step 8). An image's sets are its own, read-only (its recipe's `pdf_sets`). `env/heimdall_env.sh` adds `<Himinbjorg>/pdfsets`, the host's, after them in `LHAPDF_DATA_PATH` when it exists. Sets are added there with `lhapdf --pdfdir <Himinbjorg>/pdfsets install <set>`.
 - **A record names the image's revision** (step 9, audit F3). `record.git_state(heimdall_root())` in an image, whose `/opt/heimdall` is a copy with no git, is `{revision: <heimdall.revision label>, dirty: false, image: <sif>}`, not `{}`. Any other folder with no git is still `{}`.
+- **The build reads the host's downloads** (P12.6). `heimdall u-env image build` binds `<Himinbjorg>/forge/downloads` at `/mnt` when it exists. `heimdall.def` links it as the image's `forge/downloads`, so cached tarballs and conda packages are not fetched again and new ones are added to the host's cache. The link is removed before `forge/` is, so the cache is never emptied. The image's apt adds `curl`, which `build_stack.py` fetches a missing tarball with.
 
 ## Decisions
 

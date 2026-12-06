@@ -159,7 +159,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-drawing](live/drawing.md): drawing as jobs: one graph a pass, one forkserver pool a command, the budget, failures and stops (11 KB)
 - [live-fills](live/fills.md): a fill, a shading between curves and a band drawn alike: solid, outline, hatch or solid under hatch; a hatch's own colour, alpha and width (3 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)
-- [live-image-route](live/image-route.md): design 19 P3 as built: the program root apart from the state root, the shim (`--install-shim`), Slurm on the host by its relay (7 KB)
+- [live-image-route](live/image-route.md): design 19 P3 as built: the program root apart from the state root, the shim (`--install-shim`), Slurm on the host by its relay (8 KB)
 - [live-landscape](live/landscape.md): the tuning landscape, retired into the duet view (round 44): its pair grid, sides and csv as they were, and where each went (6 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key (7 KB)
 - [live-looks](live/looks.md): the looks' vocabulary: look.toml's kinds and keys for every owner, the grammars in code, one checker of a style layer (5 KB)

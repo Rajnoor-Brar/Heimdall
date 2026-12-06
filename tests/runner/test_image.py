@@ -62,6 +62,18 @@ def test_a_build_takes_a_clean_copy_with_fakeroot(fake, tmp_path, monkeypatch):
     assert 'packages="@core-conda"' in seen and "cores=4" in seen and "{{" not in seen.split("\nBootstrap", 1)[1]
 
 
+def test_a_build_binds_the_hosts_download_cache(fake, tmp_path, monkeypatch):
+    monkeypatch.setattr(image, "dirty", lambda: False)
+    stash = tmp_path / "Himinbjorg" / "forge" / "downloads"
+    stash.mkdir(parents=True)
+    assert image.build("@core-conda", out=lambda _: None) == 0
+    words = (fake / "calls.txt").read_text(encoding="utf-8").split()
+    assert words[:4] == ["build", "--fakeroot", "--bind", f"{stash}:/mnt"]
+    seen = (fake / "seen.def").read_text(encoding="utf-8")
+    assert "ln -sfn /mnt /opt/himinbjorg/forge/downloads" in seen
+    assert seen.index("rm /opt/himinbjorg/forge/downloads") < seen.index("rm -rf /opt/himinbjorg/forge")   # never emptied
+
+
 def test_a_point_in_an_image_records_it(tmp_path, monkeypatch):
     assert image.inside() is None or os.environ.get("APPTAINER_CONTAINER")
     labels = tmp_path / "labels.json"

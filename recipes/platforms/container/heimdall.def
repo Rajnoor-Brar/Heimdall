@@ -18,11 +18,15 @@ From: ubuntu:24.04
 %post
     export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
     apt-get update
-    apt-get install -y --no-install-recommends python3 ca-certificates bzip2 xz-utils
+    apt-get install -y --no-install-recommends python3 ca-certificates bzip2 xz-utils curl
     rm -rf /var/lib/apt/lists/*
+    # The host's download cache, when the build binds it at /mnt (heimdall u-env image build does): read and added to,
+    # never emptied (the link goes before forge/ does)
+    if [ -n "$(ls -A /mnt 2>/dev/null)" ]; then mkdir -p /opt/himinbjorg/forge && ln -sfn /mnt /opt/himinbjorg/forge/downloads; fi
     python3 /opt/heimdall/recipes/build_stack.py machine=/opt/himinbjorg packages="{{ PACKAGES }}" \
         cores={{ CORES }} root_cores={{ ROOT_CORES }} shell_rc=false
     HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall build --framework
+    [ -L /opt/himinbjorg/forge/downloads ] && rm /opt/himinbjorg/forge/downloads
     rm -rf /opt/himinbjorg/forge
     chmod -R a+rX /opt/heimdall /opt/himinbjorg
 

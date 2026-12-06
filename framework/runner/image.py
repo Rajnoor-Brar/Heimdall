@@ -108,7 +108,9 @@ def build(packages: str = "@primary", cores: str = "0", root_cores: str = "0", n
         recipe.write_text(render({"HEIMDALL": str(source), "PACKAGES": packages, "CORES": cores, "ROOT_CORES": root_cores,
                                   "REVISION": revision() + ("-dirty" if allow_dirty and dirty() else ""),
                                   "BUILT": datetime.date.today().isoformat()}), encoding="utf-8")
-        argv = [command, "build", "--fakeroot", str(target), str(recipe)]
+        stash = himinbjorg() / "forge" / "downloads"           # the host's downloads, not fetched again (heimdall.def)
+        argv = [command, "build", "--fakeroot", *(["--bind", f"{stash}:/mnt"] if stash.is_dir() else []), str(target),
+                str(recipe)]
         out(" ".join(argv))
         if subprocess.run(argv).returncode != 0:
             raise HeimdallError(f"{Path(command).name} build failed", where=str(target),

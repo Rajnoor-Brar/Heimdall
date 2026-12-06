@@ -1336,7 +1336,10 @@ def manifest_text(order: list[str], packages: dict, c: dict) -> str:
              "# the next build writes it again (docs/stable/setup/base.md).",
              "[workspace]", 'name = "heimdall-base"',
              "channels = [" + ", ".join(json.dumps(ch) for ch in channels) + "]",
-             f"platforms = [{json.dumps(c['conda_platform'])}]", "", "[dependencies]"]
+             f"platforms = [{json.dumps(c['conda_platform'])}]", ""]
+    if c.get("base_glibc") and c["conda_platform"].startswith("linux"):     # the floor the solve keeps to (19 P3)
+        lines += ["[system-requirements]", f"libc = {{ family = \"glibc\", version = {json.dumps(str(c['base_glibc']))} }}", ""]
+    lines.append("[dependencies]")
     for name, spec in base_entries(order, packages, c).items():
         version, _, build = spec.partition(" ")                    # "* cxx20*": a version, then a build
         value = (f"{{ version = {json.dumps(version)}, build = {json.dumps(build.strip())} }}" if build.strip()

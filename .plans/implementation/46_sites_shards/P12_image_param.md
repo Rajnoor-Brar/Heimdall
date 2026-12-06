@@ -54,3 +54,4 @@ Run it before or beside P12.6, so both sites get their stacks in one stretch. Th
 - Check: the probe's table and the Demo's outcome in Progress; `squeue -u $USER` on `param` empty at the end.
 
 Blocked by: P11. Log:
+- 2026-12-06: P12.1 done. `base_glibc` (recipes/settings.toml) writes `[system-requirements] libc = { family = "glibc", version = … }` into base/pixi.toml on Linux; unset, nothing (pixi's 2.28, as before). On `param` (login04, glibc 2.17): pixi 0.85.0 copied from the lab PC's `forge/downloads/`, the lab PC's base manifest (`build_stack.py --dry-run base_glibc=2.17`, the core and `packages=all`) locked in `~/heimdall-p12/` with `pixi lock`, nothing installed: both solve (rc 0), sysroot_linux-64 2.17-h0157908_18, every `__glibc` bound `>=2.17` (153 of them). So `param` can be a native site through round 38's bootstrap; P12.6's image is built still (19 P3). Check: `tests/runner/test_stack_build.py -k glibc`.

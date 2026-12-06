@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[settings]`
 
-[`machine`](#machine) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`python`](#python) · [`system`](#system) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets) · [`apt_packages`](#apt_packages)
+[`machine`](#machine) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`python`](#python) · [`system`](#system) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets) · [`apt_packages`](#apt_packages)
 
 ## `machine`
 
@@ -42,6 +42,14 @@ The base's Python, which the stack's bindings are built against.
 | string | `"15"` | — |
 
 The base's GCC on Linux (a major version)
+
+## `base_glibc`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `""` | — |
+
+The oldest glibc the base may need on Linux ("2.17" for a CentOS 7 site): its manifest's system-requirements; "": pixi's own floor (2.28), as every base built before had.
 
 ## `base_packages`
 

@@ -819,6 +819,16 @@ def test_the_manifest_is_the_base_list_the_python_packages_and_the_runs_recipes(
     assert text.isascii() and text.startswith("# base/pixi.toml")
 
 
+def test_glibc_the_base_floor_is_written_only_when_given(bs, tmp_path):
+    """Design 19 P3 step 1: base_glibc as the manifest's system-requirements; unset, none (pixi's 2.28, as before)."""
+    import tomllib
+    (order, _), packages, c = planned(bs, tmp_path, "base_glibc=2.17")
+    manifest = tomllib.loads(bs.manifest_text(order, packages, c))
+    assert manifest["system-requirements"]["libc"] == {"family": "glibc", "version": "2.17"} and manifest["dependencies"]
+    (order, _), packages, c = planned(bs, tmp_path)
+    assert "system-requirements" not in tomllib.loads(bs.manifest_text(order, packages, c))
+
+
 def test_a_conda_toolkit_takes_what_conda_forge_carries_ready_made(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
     bs.main(["--dry-run", f"machine={prefix}", "packages=@lab-conda"])

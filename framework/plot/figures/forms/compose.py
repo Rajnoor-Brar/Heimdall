@@ -151,14 +151,29 @@ def strata(rows: list, by: list[str]) -> tuple[list, list]:
             [tuple(v) for v in itertools.product(*(values[q] for q in across))])
 
 
+def panels_of(spec: dict, tables: dict) -> tuple[list, list, list]:
+    """A facets composition's panels, (down, across) keys each, with its strata (down, across)."""
+    down, across = strata(_rows(spec["form"], tables), list(spec["by"]))
+    return ([((), a) for a in across] if down == [()] else [(d, a) for d in down for a in across]), down, across
+
+
+def names(spec: dict, tables: dict) -> list[str]:
+    """The figures' names `compose` makes, without drawing them: a facets' pages past PAGE panels, a split's items,
+    else one figure ("")."""
+    kind = spec.get("composition", "layer")
+    if kind == "facets":
+        n = len(panels_of(spec, tables)[0])
+        per = spec.get("page", PAGE)
+        return [f"page-{k + 1}" for k in range(math.ceil(n / per))] if n > per else [""]
+    if kind == "split":
+        return [str(v) for v in ordered([r.get(spec["by"]) for r in _rows(spec["form"], tables)])]
+    return [""]
+
+
 def _facets(spec, tables, look):
     form, by = spec["form"], list(spec["by"])
     rows = _rows(form, tables)
-    down, across = strata(rows, by)
-    if down == [()]:
-        cells = [((), a) for a in across]
-    else:
-        cells = [(d, a) for d in down for a in across]
+    cells, down, across = panels_of(spec, tables)
     per = spec.get("page", PAGE)
     scale = shared([(form["encoding"], rows)], look)
     outs = []

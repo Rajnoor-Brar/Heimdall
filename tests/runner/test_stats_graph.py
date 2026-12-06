@@ -179,8 +179,8 @@ def test_three_sets_are_one_pass_the_same_at_one_worker_and_at_six(tmp_path, pin
 
 
 def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch):
-    """P4.2: a stop after the 4th job settles: a set every job of which was done is stamped and let go of; the others
-    unstamped, left in `say.cleared` for the stop to name."""
+    """P4.2: a stop once one set's jobs have all settled (its views among them, round 44 P5.1): a set every job of
+    which was done is stamped and let go of; the others unstamped, left in `say.cleared` for the stop to name."""
     from draw.graph import Graph
     bars = statstable.bars()
     real = shutil.which
@@ -190,11 +190,12 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
     drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), say)
     assert say.cleared == set(SETS)
     settled = []
+    groups_of = {job.group for job in drawn.jobs}
     outcome = pool.run(Graph(drawn.jobs), workers=1, say_done=lambda job, state: state == "stopped" or settled.append(job.id),
-                       should_stop=lambda: len(settled) >= 4)
+                       should_stop=lambda: any(all(j.id in settled for j in drawn.jobs if j.group == g) for g in groups_of))
     drawn.finish(outcome)
     whole = {group.partition(":")[2] for group in outcome.whole}
-    assert len(settled) == 4 and whole and whole != set(SETS)
+    assert len(settled) >= 4 and whole and whole != set(SETS)
     assert stamps(tmp_path) == {set_: set_ in whole for set_ in SETS}
     assert say.cleared == set(SETS) - whole
 

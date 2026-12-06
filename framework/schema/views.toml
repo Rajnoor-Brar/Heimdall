@@ -6,7 +6,7 @@
 # page docs/reference/views.md is generated from this file.
 #
 # [views.<id>]: `title` (the question), `reads` (analyses), `on` (true; false: drawn only when a set names it; or a
-# condition: "varied >= 3", "flagged", "declared"), `where` (S the summary, H the web page only, R the default report,
+# condition: "varied >= 3", "categories >= 2", "flagged", "declared"), `where` (S the summary, H the web page only, R the default report,
 # E the explorer, P reachable from plot sets), `split` (a file per: none, pair, quantity, observable, matrix, metric),
 # `kind` (its colour scale's: loss, cost, correlation, share, value; "" none), `composition` and its forms (`forms`,
 # or `main` and its sides, or `form`), `doc` (a line for the reference page).
@@ -174,8 +174,8 @@ doc         = "each observable's flagged curves as ratios to the ensemble median
 
 [views.pareto]
 title       = "Trade-offs: two categories' costs and the first front"
-reads       = ["pareto", "leaderboard"]
-on          = true
+reads       = ["pareto", "leaderboard", "categories"]
+on          = "categories >= 2"
 where       = ["S"]
 split       = "none"
 kind        = ""

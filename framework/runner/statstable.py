@@ -29,12 +29,14 @@ from .paths import heimdall_root, results_root
 #: The code a set's numbers are made by (doc:plot-stage): a file that computes what goes into a table under
 #: statistics/<set>/ (csv, json); a change to any of these measures every set again. Patterns under the checkout; each
 #: names at least one file (a test holds it), so deleting one changes this. `**` reaches stats/analyses/ (round 44
-#: P0.1); measure.py and measures.py choose a set's rows and weights.
+#: P0.1); measure.py and measures.py choose a set's rows and weights; views.toml which views its record names (round 44
+#: P5.1).
 NUMBERS_CODE = ("framework/stats/**/*.py", "framework/plot/engine/*.py", "framework/runner/statstable.py",
-                "framework/runner/measure.py", "framework/runner/measures.py")
-#: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page);
-#: a change to it draws again and measures nothing (a drawing's stamp, P5.2).
+                "framework/runner/measure.py", "framework/runner/measures.py", "framework/schema/views.toml")
+#: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page,
+#: the views and their forms: round 44 P5.1); a change to it draws again and measures nothing (a drawing's stamp, P5.2).
 DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py", "framework/plot/figures/landscape.py",
+                "framework/plot/figures/views.py", "framework/plot/figures/forms/*.py",
                 "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
                 "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
 #: Every file of either: each in exactly one (a test holds it).
@@ -331,6 +333,7 @@ class Tables:
     values: dict
     best_n: int
     written: bool = True                      # false: computed alone, its numbers unchanged on disk (round 41 P5.2)
+    views: tuple = ()                         # a stat set's views chosen: (View, why), "" for one drawn (stats/views)
 
 
 def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
@@ -377,7 +380,8 @@ SET_JSON = "set.json"
 
 def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
                set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
-               described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0, curves: dict | None = None) -> Tables | None:
+               described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0, curves: dict | None = None,
+               views=None) -> Tables | None:
     """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
     observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
     says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
@@ -385,7 +389,8 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     `values` {point: {quantity: tag}}: the stage's own (it runs before plot writes the Run's plot document), else that
     document's. The analyses (stats/analyses, V552) each its tables, `analyses` (the set's) narrowing them, each named
     in the record. `seed`, the resampling's (robustness: its stamp's first 16 hex digits); `curves`, the points' bins
-    ({observable: {point: [(lo, hi, y)]}}: ensemble). None when no row has numbers.
+    ({observable: {point: [(lo, hi, y)]}}: ensemble); `views`, the set's (stats/views: None the defaults), chosen
+    among what was computed and named in the record's Views stage. None when no row has numbers.
     `write` false: computed alone (its numbers unchanged on disk)."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
@@ -408,17 +413,40 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups,
                                                  curves or {}),
                                  analyses)
-    ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left))
+    chosen = views_chosen(results, left, values, views)
+    ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left),
+                                        views=view_choices(chosen))
     if not write:
         return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),
-                      written=False)
+                      written=False, views=tuple(chosen))
     count = write_statistics([], numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, rows=rows,
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
                                     "best_n": int(best_n)})
     registry.write(numbers, results)
     if described is not None:
         _whole_text(numbers / SET_JSON, json.dumps(described, indent=1, sort_keys=True, default=str) + "\n")
-    return Tables(numbers, list(drawn.items()), count, ranked, values, int(best_n))
+    return Tables(numbers, list(drawn.items()), count, ranked, values, int(best_n), views=tuple(chosen))
+
+
+def views_chosen(results: dict, left: dict, values: dict, given=None) -> list:
+    """A set's views (stats/views.chosen): `given` (its `views`, None the defaults) among the analyses computed
+    (`results`, one that wrote no row as left out) and left out (`left`), on its facts: the quantities varied, whether the ensemble flagged a point."""
+    from stats import views
+    from stats.analyses.marginals import varied
+    ensemble = results.get("ensemble")
+    categories = results.get("categories")
+    facts = {"varied": len(varied(values)) if values else 0,
+             "categories": len([c for c in (categories.tables[""].columns if categories else ()) if c.endswith(" share")
+                                and any(r.get(c) is not None for r in categories.tables[""].rows)]),
+             "flagged": bool(ensemble) and any(r.get("flagged") for r in ensemble.tables[""].rows)}
+    wrote = {a: "" if any(t.rows for t in r.tables.values()) else "it wrote no row" for a, r in results.items()}
+    return views.chosen(given, {**wrote, **left}, facts)
+
+
+def view_choices(chosen: list) -> tuple:
+    """The record's Views stage: each view drawn, its question; each left out with why."""
+    from stats.method import Choice
+    return tuple(Choice(v.id, "left out" if why else "drawn", "table", why or v.title) for v, why in chosen)
 
 
 def analysis_choices(results: dict, left: dict) -> tuple:
@@ -441,16 +469,18 @@ def seed_of(stamp: str) -> int:
     return int(digits, 16) if digits else 0
 
 
-def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict) -> str:
+def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict, views=None) -> str:
     """A stat set's numbers' stamp (V545's form, round 42 P3.3): its spec, its lens's key and each row's measurement
     key in place of the pages' stats.json (its own ranking is in its spec); the errand's [stats] but the drawing's keys,
-    best_n, [ranking], and the numbers' code."""
+    best_n, [ranking], and the numbers' code; its `views` when it names them (they are its record's Views stage)."""
     stats = dict(getattr(errand, "stats", None) or {})
     from stats.analyses import REGISTRY
     body = {"form": FORM, "set": described, "lens": lens_key, "keys": keys, "analyses": list(REGISTRY),
             "stats": {k: v for k, v in stats.items() if k not in (*DRAWING_KEYS, "best_n")},
             "best_n": int(stats.get("best_n", 5)), "ranking": dict(getattr(errand, "ranking", None) or {}),
             "code": code_hash()}
+    if views is not None:                          # a set naming none keeps the stamp it had
+        body["views"] = list(views)
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8"))
     return f"{FORM}:{digest.hexdigest()}"
 
@@ -468,7 +498,8 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's working folder under
     .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars` false: no page's bar
     graph (bars_wanted). `stamp`: the set's numbers' stamp, every job's stamp holding it and the drawing code
-    (draw.stamps, V545); none without. A landscape is given its slice of `look` alone (landscape.USES). (the jobs,
+    (draw.stamps, V545); none without. A landscape is given its slice of `look` alone (landscape.USES). Each view the
+    set chose (`made.views`) is a job an item (view_jobs). (the jobs,
     `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as bars.Typesetting.)"""
     from draw.graph import Call, Job
     from draw.stamps import sliced, stamp_of
@@ -495,6 +526,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
         shown = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
         shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
                             for m in drawn] if shown else []
+    listed += view_jobs(made, formats, look, group, bool(stamp))
     module = module or _bars_module()
     drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
@@ -507,6 +539,42 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
                 say(f"stats: {numbers.name}: {job.label} {job.id.rpartition(':')[2]} failed: {outcome.failed[job.id][0]}")
         return made.count, finished(outcome)
     return listed + drawing, finish
+
+
+def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> list:
+    """A set's views as drawing jobs (round 44 P5.1), a job an item (a file a `split`'s), drawn by
+    plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
+    slice of `look` (views.look_of) and stamped (`stamped`) by it, its colour maps' stops, the drawing code, its view's
+    entry, the quantities' labels and its item's tables: a look key draws again only the views that read it, and a new
+    point only the views whose tables moved. Its numbers' stamp is not in it."""
+    from draw.graph import Call, Job
+    from draw.stamps import stamp_of
+
+    from plot.figures import views as drawer
+
+    from . import colormaps
+    numbers, out = made.numbers, []
+    labels = quantity_labels(numbers)
+    for view, why in made.views:
+        if why:
+            continue
+        given = drawer.look_of(view, look)
+        c = drawer.Context(numbers, made.best_n, labels, given)
+        stops = {k: colormaps.stops(v.get("map", "viridis"), where=f"[stats.scale.kind.{k}] map")
+                 for k, v in given["scale"]["kind"].items()}
+        for item, figures in drawer.listing(view, c):
+            rows = sum(len(t) for t in item.tables.values())
+            what = {"view": view.id, "entry": view.composition, "title": view.title, "item": item.name,
+                    "adding": item.adding, "composing": item.composing, "labels": labels,
+                    "tables": stamp_of(tables=item.tables)}
+            out.append(Job(f"{group}:view:{view.id}:{item.name or view.id}", "py",
+                           Call("plot.figures.views", "draw_item",
+                                (view.id, numbers, item.name, list(formats), given, labels, made.best_n)),
+                           writes=tuple(drawer.files_of(view, item.name, figures, numbers, formats)), group=group,
+                           label="view", cost=float(max(rows, 1)), look=given,
+                           stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
+                                          what=what) if stamped else ""))
+    return out
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,

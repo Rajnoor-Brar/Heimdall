@@ -1,0 +1,111 @@
+"""Stats' views as the stage's drawing jobs (round 44 P5.1, R42 § Idempotence; round 41's stamps, V545, V546): a job
+an item, stamped by its slice of the look and its own tables; the record's Views stage and --plan's line."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from runner import measure
+from test_draw_stamps import TEX, measured, tables_of
+from test_stats_graph import numbered, three_sets
+
+
+def drew(outcome) -> set[str]:
+    """The views a pass drew (not kept), by their ids."""
+    return {i.split(":")[3] for i in set(outcome.done) - outcome.kept if ":view:" in i}
+
+
+def hashes(folder) -> dict:
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted((folder / "views").rglob("*")) if p.is_file()}
+
+
+@pytest.fixture
+def one(tmp_path, monkeypatch):
+    """One set measured and drawn once, its views among its jobs: (errand, groups, outcomes, its folder, the pass)."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
+    errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
+    said, outcome = measured(errand, groups, outcomes)
+    assert not outcome.failed and drew(outcome)
+    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1", outcome
+
+
+pytestmark = pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+
+
+def test_each_view_chosen_is_a_job_an_item_writing_its_images_and_csv(one):
+    errand, groups, outcomes, folder, outcome = one
+    record = json.loads((folder / "statistics.json").read_text(encoding="utf-8"))["method"]["views"]
+    chosen = {c["name"] for c in record if c["value"] == "drawn"}
+    assert drew(outcome) == chosen and {"leaderboard", "strata"} <= chosen
+    left = {c["name"]: c["note"] for c in record if c["value"] == "left out"}
+    assert "forest" not in left and "forest" not in chosen                     # off: never considered unless named
+    assert left["sensitivity"].endswith("it wrote no row") and left["pareto"] == "1 categories with costs: it needs 2"
+    for job in (j for j in outcome.done if ":view:" in j):
+        view = job.split(":")[3]
+        assert (folder / "views" / view).is_dir(), job
+    assert all(any(p.suffix == ".csv" for p in (folder / "views" / v).rglob("*")) for v in chosen)
+
+
+def test_an_unchanged_rerun_draws_no_view(one):
+    errand, groups, outcomes, folder, _ = one
+    said, outcome = measured(errand, groups, outcomes)
+    assert not drew(outcome) and said[0].endswith(": kept")
+
+
+def test_a_look_key_draws_again_only_the_views_reading_it_and_measures_nothing(one, monkeypatch):
+    """A correlation map draws again the correlations alone; [duet] cell the duets that read it."""
+    from runner import plot_style
+    from stats import views
+    errand, groups, outcomes, folder, _ = one
+    before = tables_of(folder)
+    layer: dict = {"scale": {"kind": {"correlation": {"map": "roma"}}}}
+    monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: layer}])
+    said, outcome = measured(errand, groups, outcomes)
+    kinds = {v.id for v in views.catalogue().values() if v.kind == "correlation"}
+    assert drew(outcome) == kinds & drew(outcome) and drew(outcome) == {"correlations"} and tables_of(folder) == before
+    assert "look changed: scale.kind.correlation.map" in said[0]
+    layer["duet"] = {"cell": "best"}
+    _, outcome = measured(errand, groups, outcomes)
+    assert drew(outcome) <= {"duet", "duet_overview"}
+
+
+def test_a_view_whose_tables_moved_is_drawn_again_alone(one):
+    """Its numbers kept, a set's views are listed from its tables on disk: one edited, the views reading it alone
+    drawn again. (A set measured again is cleared, V444, and draws all.)"""
+    errand, groups, outcomes, folder, _ = one
+    path = folder / "robustness.csv"
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+    path.write_text("\n".join(",".join(r) for r in rows[:-1]) + "\n", encoding="utf-8")
+    _, outcome = measured(errand, groups, outcomes)
+    assert drew(outcome) == {"ranks"}
+
+
+def test_the_views_are_the_same_bytes_at_one_worker_and_at_six(one):
+    from draw import pool
+    from draw.graph import Graph
+    errand, groups, outcomes, folder, _ = one
+    first = hashes(folder)
+    drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), lambda line: None, redraw=True)
+    outcome = pool.run(Graph(drawn.jobs), workers=6, stamps=drawn.stamps)
+    drawn.finish(outcome)
+    assert drew(outcome) and hashes(folder) == first
+
+
+def test_plan_names_each_sets_views_and_those_left_out():
+    from stats import spec
+    errand = SimpleNamespace(ranking={}, stats={})
+    values = {f"p{k}": {"pdf": "ab"[k % 2], "tune": "x"} for k in range(4)}
+    line = measure.views_line(errand, spec.StatSet("S"), values)
+    assert line.startswith("  views: leaderboard, ranks, marginals,") and "consensus (when the ensemble flags a point)" in line
+    assert "; duet left out: duets was not computed: fewer than two quantities are varied" in line
+    assert "; parallel left out: 1 quantities varied: it needs 3" in line
+    named = measure.views_line(errand, spec.StatSet("S", views=("strata",)), values)
+    assert named == "  views: strata"

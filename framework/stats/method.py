@@ -77,18 +77,19 @@ class Method:
     marginals: tuple = ()
     optin: tuple = ()
     analyses: tuple = ()                              # each analysis computed, or left out and why (stats/analyses)
+    views: tuple = ()                                 # each view drawn, or left out and why (stats/views)
     STAGES: ClassVar[tuple] = ("gates", "metrics", "cost", "category", "page_loss", "pages", "order", "marginals", "optin",
-                               "analyses")
+                               "analyses", "views")
     TITLES: ClassVar[dict] = {"gates": "Gates", "metrics": "Metrics", "cost": "Cost", "category": "Category",
                               "page_loss": "Page loss", "pages": "Pages", "order": "Order", "marginals": "Marginals",
-                              "optin": "Opt-in aggregators and views", "analyses": "Analyses"}
+                              "optin": "Opt-in aggregators and views", "analyses": "Analyses", "views": "Views"}
 
     def as_dict(self) -> dict:
         return {stage: [{"name": c.name, "value": c.value, "source": c.source, "note": c.note}
                         | ({"formula": c.formula, "formula_text": c.formula_text} if c.formula else {})
                         | ({"lead": c.lead} if c.lead else {})
                         for c in getattr(self, stage)]
-                for stage in self.STAGES}
+                for stage in self.STAGES if stage != "views" or self.views}     # a plot page's record has none
 
     @staticmethod
     def line(c: Choice) -> str:

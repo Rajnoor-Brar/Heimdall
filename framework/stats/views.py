@@ -3,7 +3,7 @@
 `catalogue()` is every view, each a `View`. A set's `views = [...]` chooses among them (`chosen`): a plain list
 replaces the defaults (each view whose `on` is not false), `"+id"` and `"-id"` add to them and take from them, and
 `"+metric:<metric>:<quantity>"` declares a `metric` view. An unknown id is refused as the set is read (`check`). A view
-chosen whose analyses were not computed, or whose condition fails (`"varied >= 3"`, `"flagged"`), is left out with why,
+chosen whose analyses were not computed, or whose condition fails (`"varied >= 3"`, `"categories >= 2"`, `"flagged"`), is left out with why,
 never an error. Reads tomllib alone: no runner module but its errors."""
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ PLACES = ("S", "H", "R", "E", "P")                    # the summary, the web pag
 SPLITS = ("none", "pair", "quantity", "observable", "matrix", "metric")
 KEYS = ("title", "reads", "on", "where", "split", "kind", "composition", "doc")
 DECLARED = "metric"
+WORDS = {"varied": "quantities varied", "categories": "categories with costs"}      # a condition's fact, said
 
 
 @dataclass(frozen=True)
@@ -102,15 +103,18 @@ def check(given, where: str) -> None:
 
 
 def condition(on, facts: dict) -> str:
-    """Why a view's `on` fails on `facts` ({"varied": n, "flagged": bool}), "" when it holds."""
+    """Why a view's `on` fails on `facts` ({"varied": n, "categories": n, "flagged": bool; a fact None or absent when
+    not yet known}), "" when it holds."""
     if on is True or on == "declared":
         return ""
     if on == "flagged":
-        return "" if facts.get("flagged") else "no point is flagged by the ensemble"
-    if isinstance(on, str) and on.startswith("varied >= "):
-        need = int(on.rsplit(" ", 1)[1])
-        varied = facts.get("varied", 0)
-        return "" if varied >= need else f"{varied} quantities varied: it needs {need}"
+        return "" if facts.get("flagged") or facts.get("flagged") is None else "no point is flagged by the ensemble"
+    if isinstance(on, str) and " >= " in on:                      # "varied >= 3", "categories >= 2"
+        fact, need = on.split(" >= ")
+        have = facts.get(fact)
+        if have is None:                                         # not known before measuring
+            return ""
+        return "" if have >= int(need) else f"{have} {WORDS.get(fact, fact)}: it needs {need}"
     return "off by default"
 
 

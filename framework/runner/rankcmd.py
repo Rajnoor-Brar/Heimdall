@@ -238,7 +238,7 @@ def method_lines(report: dict) -> list[str]:
     head = f"{report['run']}" + (f" (run {report['serial']})" if report["serial"] else "") + f" · {report['set']}"
     out = [head]
     for stage in ranking.Method.STAGES:
-        choices = report["method"][stage]
+        choices = report["method"].get(stage) or []         # a record before round 44 has no views
         if choices:
             out.append(f"{ranking.Method.TITLES[stage]}:")
             out += [f"  {ranking.Method.line(ranking.Choice(**c))}" for c in choices]

@@ -73,7 +73,7 @@ def _kept(rows: list, marks: dict) -> list:
 
 
 def _leaderboard(c: Context):
-    board, cats = read(c.folder, "leaderboard"), read(c.folder, "categories")
+    board, cats = (read(c.folder, "leaderboard") or []), (read(c.folder, "categories") or [])
     marks = point_marks(c)
     names = [k for k in (cats[0] if cats else {}) if f"{k} share" in cats[0]]
     share = {(r["point"], r["cell"]): r for r in cats or ()}
@@ -90,13 +90,13 @@ def _leaderboard(c: Context):
 def _ranks(c: Context):
     marks = point_marks(c)
     rows = [{**r, "shown": f"{r['point']}  P(1) {_f(r['p_best']) or 0:.2f}", "marks": marks.get(r["point"], "")}
-            for r in _kept(read(c.folder, "robustness"), marks)]
+            for r in _kept((read(c.folder, "robustness") or []), marks)]
     yield Item("", {"": rows}, {"*": {"labels": {"rank_median": "rank over resamples: median, 16–84 %"}}})
 
 
 def _marginal_rows(c: Context) -> list:
     out = []
-    for r in read(c.folder, "marginals"):
+    for r in (read(c.folder, "marginals") or []):
         e, se = _f(r.get("effect")), _f(r.get("effect_se"))
         out.append({**r, "effect_lo": e - se if None not in (e, se) else None,
                     "effect_hi": e + se if None not in (e, se) else None,
@@ -110,7 +110,7 @@ def _marginals(c: Context):
 
 
 def _parallel(c: Context):
-    board, values = read(c.folder, "leaderboard"), read(c.folder, "values/quantities") or []
+    board, values = (read(c.folder, "leaderboard") or []), read(c.folder, "values/quantities") or []
     quantities = [k for k in (values[0] if values else {}) if k not in ("point", "cell")]
     of = {(r["point"], r["cell"]): r for r in values}
     marks = point_marks(c)
@@ -134,7 +134,7 @@ def _duet_cells(c: Context, q: str, r: str) -> tuple[list, list, list]:
     colour = (c.look.get("duet") or {}).get("cell", "mean")
     marks = point_marks(c)
     cells, top, right = [], [], []
-    for row in read(c.folder, f"duets/{q}-{r}"):
+    for row in (read(c.folder, f"duets/{q}-{r}") or []):
         if row["axis"] == "":
             cells.append({q: row["q"], r: row["r"], "loss": row[colour], "marks": marks.get(row["best_point"], "")
                           .replace("vetoed", "").replace("flagged", "").strip()})
@@ -158,7 +158,7 @@ def _panel(row: dict, c: Context) -> str:
 
 def _duet_matrix(c: Context):
     for q, r in pairs(c):
-        rows = [{**row, "panel": _panel(row, c)} for row in read(c.folder, f"duets/{q}-{r}.matrix")]
+        rows = [{**row, "panel": _panel(row, c)} for row in (read(c.folder, f"duets/{q}-{r}.matrix") or [])]
         yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels}})
 
 
@@ -174,7 +174,7 @@ def _duet_overview(c: Context):
 def _profile(c: Context):
     for path in sorted((c.folder / "profiles").glob("*.csv")):
         q = path.stem
-        rows = [{"value": r["value"], "of": of, "loss": r[of]} for r in read(c.folder, f"profiles/{q}") if r["of"] == "loss"
+        rows = [{"value": r["value"], "of": of, "loss": r[of]} for r in (read(c.folder, f"profiles/{q}") or []) if r["of"] == "loss"
                 for of in OF]
         yield Item(q, {"": rows}, {"*": {"labels": {"value": c.labels.get(q, q)}}})
 
@@ -182,7 +182,7 @@ def _profile(c: Context):
 def _sensitivity(c: Context):
     per = read(c.folder, "sensitivity/observables") or []
     terms = list(dict.fromkeys(r["term"] for r in per))
-    whole = {r["term"]: r for r in read(c.folder, "sensitivity")}
+    whole = {r["term"]: r for r in (read(c.folder, "sensitivity") or [])}
     named = {t: " × ".join(c.labels.get(q, q) for q in t.split(" × ")) for t in terms}     # a pair's term its words
     yield Item("", {"": per, "set": [whole[t] for t in terms if t in whole]},
                {"*": {"labels": {**named, "share": "share of the ln-loss variance"}},
@@ -196,7 +196,7 @@ def _strata(c: Context):
         o = path.relative_to(c.folder / "slices").with_suffix("").as_posix()
         if o == "worst":
             continue
-        table = read(c.folder, f"slices/{o}")
+        table = (read(c.folder, f"slices/{o}") or [])
         metrics = [k[:-len(" cost")] for k in (table[0] if table else {}) if k.endswith(" cost")]
         order = sorted(metrics, key=lambda m: list(CATEGORIES).index(REGISTRY[m].category) if m in REGISTRY else 99)
         groups: dict = {}
@@ -215,7 +215,7 @@ def _strata(c: Context):
 
 def _correlations(c: Context):
     for name in ("metrics", "observables"):
-        matrix, tree = read(c.folder, f"correlations/{name}"), read(c.folder, f"correlations/{name}.tree")
+        matrix, tree = (read(c.folder, f"correlations/{name}") or []), (read(c.folder, f"correlations/{name}.tree") or [])
         if not matrix:
             continue
         leaves = sorted((r for r in tree or () if r.get("leaf")), key=lambda r: int(r["order"]))
@@ -229,8 +229,8 @@ def _correlations(c: Context):
 def _consensus(c: Context):
     for path in sorted((c.folder / "ensemble").rglob("*.curves.csv")):
         o = path.relative_to(c.folder / "ensemble").as_posix()[:-len(".curves.csv")]
-        band = [{**r, "one": 1.0} for r in read(c.folder, f"ensemble/{o}")]
-        flagged = [r for r in read(c.folder, f"ensemble/{o}.curves") if r["flagged"] == "True"]
+        band = [{**r, "one": 1.0} for r in (read(c.folder, f"ensemble/{o}") or [])]
+        flagged = [r for r in (read(c.folder, f"ensemble/{o}.curves") or []) if r["flagged"] == "True"]
         if flagged:
             yield Item(o, {"band": band, "": flagged}, {"*": {"labels": {"ratio": "ratio to the ensemble median"},
                                                               "log_y": "symlog"}})
@@ -263,7 +263,7 @@ def _observable_bars(c: Context):
     marks = point_marks(c)
     for path in sorted((c.folder / "observables").rglob("*.csv")):
         o = path.relative_to(c.folder / "observables").with_suffix("").as_posix()
-        rows = [{**r, "marks": marks.get(r["point"], "")} for r in read(c.folder, f"observables/{o}")[:c.best_n]]
+        rows = [{**r, "marks": marks.get(r["point"], "")} for r in (read(c.folder, f"observables/{o}") or [])[:c.best_n]]
         yield Item(o, {"": rows}, {"*": {"labels": {"loss": f"loss on {o}"}}})
 
 
@@ -294,9 +294,8 @@ PREPARE = {"leaderboard": _leaderboard, "ranks": _ranks, "forest": _marginals, "
 
 def items(view, c: Context) -> list[Item]:
     """A view's items, one a file."""
-    if view.declared:
-        return list(_metric(c, *view.declared))
-    return list(PREPARE[view.id](c))
+    made = _metric(c, *view.declared) if view.declared else PREPARE[view.id](c)
+    return [i for i in made if any(i.tables.values())]                # a table the analysis did not write: no file
 
 
 def _laid(spec: dict, adding: dict) -> dict:
@@ -312,15 +311,16 @@ def _laid(spec: dict, adding: dict) -> dict:
     return out
 
 
+def spec_of(view, item: Item) -> dict:
+    """An item's composition: its view's, the view's kind and the item's keys laid in."""
+    spec = _laid(view.composition, {"*": {"kind": view.kind}} if view.kind else {})
+    return {**_laid(spec, item.adding), **item.composing}
+
+
 def draw_view(view, c: Context) -> list[tuple[Item, object]]:
     """Each of a view's items composed: (item, Out) a figure, its colour scale by the view's kind."""
     from plot.figures.forms.compose import compose
-    out = []
-    for item in items(view, c):
-        spec = _laid(view.composition, {"*": {"kind": view.kind or "value"}} if view.kind else {})
-        spec = {**_laid(spec, item.adding), **item.composing}
-        out += [(item, o) for o in compose(spec, item.tables, c.look)]
-    return out
+    return [(item, o) for item in items(view, c) for o in compose(spec_of(view, item), item.tables, c.look)]
 
 
 def csv_of(o) -> str:
@@ -332,18 +332,87 @@ def csv_of(o) -> str:
     return csv_text(columns, rows, header)
 
 
+def formats_of(formats: list[str]) -> list[str]:
+    """The formats a view is drawn in: png, pdf and svg of `formats`, png when none is."""
+    return [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
+
+
+def stem_of(view, item_name: str, figure_name: str, out: Path) -> Path:
+    """A figure's path without its suffix: views/<view>/<item>[-<page>] (a declared view's colons as dashes:
+    views/metric-<metric>-<quantity>/)."""
+    return out / "views" / view.id.replace(":", "-") / ("-".join(n for n in (item_name, figure_name) if n) or view.id)
+
+
+def files_of(view, item_name: str, figures: list[str], out: Path, formats: list[str]) -> list[Path]:
+    """An item's files: each figure's image a format, then its CSV."""
+    return [stem.with_name(f"{stem.name}.{suffix}") for stem in (stem_of(view, item_name, f, out) for f in figures)
+            for suffix in (*formats_of(formats), "csv")]
+
+
+def listing(view, c: Context) -> list[tuple[Item, list[str]]]:
+    """A view's items and the figures each makes (compose.names), nothing drawn: what its jobs write."""
+    from plot.figures.forms.compose import names
+    return [(item, names(spec_of(view, item), item.tables)) for item in items(view, c)]
+
+
+#: Views whose preparer reads [duet]: the rest's stamps leave it out.
+DUET = ("duet", "duet_overview")
+
+
+#: The look's leaves the forms read (plot/figures/forms): a view's stamp holds these and no other of [colours], [page].
+READS = {"colours": ("ink", "muted", "surface", "series", "bar_below"), "page": ("small", "body", "dpis")}
+
+
+def look_of(view, look: dict) -> dict:
+    """The look a view is given and its stamp holds (round 41 P5.2, V545): the colours and page keys the forms read
+    (READS), [scale]'s own least spread and its kinds' (the value kind's colours for series, the view's own kind's
+    scale), and [duet] where its preparer reads it."""
+    scale = look.get("scale", {})
+    kinds = {k: scale.get("kind", {}).get(k, {}) for k in dict.fromkeys(("value", view.kind or "value"))}
+    out = {section: {k: look[section][k] for k in keys if k in look.get(section, {})} for section, keys in READS.items()}
+    out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
+    if view.id in DUET and "duet" in look:
+        out["duet"] = look["duet"]
+    return out
+
+
 def write(view, drawn: list, out: Path, formats: list[str], look: dict) -> list[Path]:
-    """Each figure saved as views/<view>/<item>[-<page>].<fmt> (a declared view's colons as dashes: views/metric-<metric>-
-    <quantity>/), its CSV beside it; the paths written."""
-    from plot.figures.forms import save
+    """Each figure saved as views/<view>/<item>[-<page>].<fmt>, its CSV beside it; the paths written."""
     written = []
     for item, o in drawn:
-        name = "-".join(n for n in (item.name, o.name) if n) or view.id
-        stem = out / "views" / view.id.replace(":", "-") / name
-        stem.parent.mkdir(parents=True, exist_ok=True)
-        for fmt in formats:
-            save(o.figure, stem.with_name(f"{stem.name}.{fmt}"), look)
-            written.append(stem.with_name(f"{stem.name}.{fmt}"))
-        stem.with_name(f"{stem.name}.csv").write_text(csv_of(o), encoding="utf-8")
-        written.append(stem.with_name(f"{stem.name}.csv"))
+        written += _save(o, files_of(view, item.name, [o.name], out, formats), look)
     return written
+
+
+def _save(o, paths: list[Path], look: dict, partials: list[Path] | None = None) -> list[Path]:
+    """A figure at `paths` (its images, then its CSV), each written as its partial when given."""
+    from plot.figures.forms import save
+    for path, written in zip(paths, partials or paths):
+        Path(written).parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix == ".csv":
+            Path(written).write_text(csv_of(o), encoding="utf-8")
+        else:
+            save(o.figure, written, look)
+    return paths
+
+
+def view_named(name: str):
+    """A view by its id, or a declared one by its "metric:<metric>:<quantity>"."""
+    from stats import views
+    return views._metric(name, "views") if name.startswith(f"{views.DECLARED}:") else views.catalogue()[name]
+
+
+def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look: dict, labels: dict, best_n: int, *,
+              writes) -> list[Path]:
+    """One item of a view as a drawing job (draw.pool): its figures composed from the set's tables in `folder`, each
+    of their files written as the job's partial one, `writes`, in the order `files_of` lists them."""
+    from plot.figures.forms.compose import compose
+    view = view_named(name)
+    c = Context(Path(folder), best_n, labels, look)
+    item = next(i for i in items(view, c) if i.name == item_name)
+    outs = compose(spec_of(view, item), item.tables, look)
+    paths, done = files_of(view, item_name, [o.name for o in outs], Path(folder), formats), []
+    per = len(formats_of(formats)) + 1
+    for k, o in enumerate(outs):
+        done += _save(o, paths[k * per:(k + 1) * per], look, list(writes)[k * per:(k + 1) * per])
+    return done

@@ -661,7 +661,8 @@ def test_the_record_holds_every_stage_and_the_sources_follow_the_flags():
     assert ranking.settings_of({"cost": "mad"}, sources={"cost": "set lo"}).sources["cost"] == "set lo"
     assert ranking.settings_of(flags={"head_to_head": "all"}).sources["head_to_head"] == "--head-to-head"
     record = ranking.rank([row("a")], ranking.settings_of(CHI2)).method.as_dict()
-    assert list(record) == list(ranking.Method.STAGES) and record["marginals"] == []                             # 4.2
+    assert list(record) == [s for s in ranking.Method.STAGES if s != "views"] and record["marginals"] == []     # 4.2
+    #   a record without views (a plot page's) leaves the stage out (round 44 P5.1)
     assert all(record[stage] for stage in ("gates", "metrics", "cost", "category", "page_loss", "pages", "order", "optin"))
 
 

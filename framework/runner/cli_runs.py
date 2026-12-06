@@ -26,7 +26,14 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
     points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting). Without
     a JOB: your only running job in this work dir."""
     if job:
-        return stop_job(*job_at(job, "stopped"), hold, wait)
+        live = house_status.live_runs()
+        entry = session_jobs.run_ref(job, live)[0]
+        if entry.cluster:                                   # a submission: its jobs scancelled (design 19 P2)
+            from .cluster import cancel
+            if not entry.submission:
+                raise HeimdallError(f"{entry.id} is a submission with no jobs yet: nothing to cancel")
+            return cancel(Path(entry.submission))
+        return stop_job(*job_at(job, "stopped", live), hold, wait)
     work = find_work()
     if work is None:
         raise HeimdallError("stop which job? outside a work dir, name it", hint="heimdall runs -s JOB (heimdall runs lists them)")
@@ -35,7 +42,7 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
     if not found:
         cluster = next((e for e in runs.entries() if e.cluster and runs.state_of(e).word == "submitted"), None)
         raise HeimdallError("no running job to stop in this work dir",
-                            hint=(f"its cluster jobs: heimdall run {cluster.config} {cluster.configuration or ''} --with slurm --cancel"
+                            hint=(f"its cluster jobs: heimdall runs -s id:{cluster.id}"
                                   if cluster else "heimdall runs lists what runs"))
     if len(found) > 1:
         raise HeimdallError(f"{len(found)} jobs run in this work dir: " + "; ".join(
@@ -160,11 +167,11 @@ def cmd_runs(args) -> int:
     return 0
 
 
-def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
+def job_at(ref: str | int, verb: str, live: list | None = None) -> tuple[runs.RunEntry, tuple]:
     """A running job named by a JOB (run_ref), to be watched or stopped: its entry and its watch socket, (name, hello),
     from one answer of the watch sockets. A paused job, a cluster submission, a queued one and one no longer running
-    are refused, each saying what to do."""
-    live = house_status.live_runs()
+    are refused, each saying what to do. `live`: the watch sockets' answer, when the caller has it."""
+    live = house_status.live_runs() if live is None else live
     entry, state, number = session_jobs.run_ref(ref, live)
     shown = f"[{number}] {entry.id}" if number else entry.id
     if verb == "stopped":

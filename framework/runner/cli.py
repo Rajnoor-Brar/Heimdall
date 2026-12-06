@@ -98,14 +98,21 @@ def cmd_run(args) -> int:
                             "submission", hint="leave --force out")
     if not args.config:
         raise HeimdallError("heimdall run needs an errand file", hint="heimdall run CONFIG [CONFIGURATION]")
+    if getattr(args, "here", False) and site.role() == "login" and "points" in (getattr(args, "stages", None) or "points").replace(",", " ").split():
+        print("note: this is a Slurm login node: --here runs the points on it, under its process limits; "
+              "heimdall run --with slurm submits them (audit A5)", file=sys.stderr)
     request = RunRequest.of(args)
     resumes = os.environ.pop(runs.RESUMES_VAR, "") if request.worker else ""
+    code = 2
     try:
-        return session.run_command(request)
+        code = session.run_command(request)
+        return code
     except HeimdallError:                    # it never ran: the pause it resumed stays live
         if resumes:
             runs.update(resumes, resumed_by=None, resumed=None)
         raise
+    finally:
+        clustermod.ended(code)               # a finish job: its submission's verdict (audit C4)
 
 
 #: heimdall run's options a submission has no counterpart for: with slurm they are refused, or need --here.

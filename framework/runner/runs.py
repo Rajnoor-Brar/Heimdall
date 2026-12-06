@@ -141,6 +141,8 @@ class RunEntry:
     points_completed: int | None = None
     points_total: int | None = None
     points_failed: int | None = None
+    shards_completed: int | None = None     # design 22: a merged point's shards ended, within the points
+    shards_total: int | None = None
     active_parallel_points: int | None = None
     parallelism: int | None = None
     point_cores: int | None = None

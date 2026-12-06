@@ -13,13 +13,15 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import hepfiles
+from . import hepfiles, plugins, tools
 from .errors import HeimdallError
-from .paths import log_settings, resolve
+from .plot_figures import by_class
+from .paths import heimdall_root, log_settings, resolve
 from .record import check_format, manifest_path, recorded_identity
 from .status import clean_text, digest
-from .sweep import tag_of
+from .sweep import SHARDS, tag_of
 from .tools_point import run_folders
+from .values import label_of as value_label, tag_of as value_tag
 from .tools_cards import sha256_file
 
 
@@ -150,6 +152,7 @@ class Member:
     context: dict = field(default_factory=dict)
     identity: str = ""                 # the identity points.json says it ran with …
     recorded: str | None = None        # … and the one its .complete holds (None: not complete)
+    shards: list = field(default_factory=list)      # a merged point's shards (design 22), Members named <point>/shards/<tag>
 
 
 def recorded(errand, configuration) -> list[Member]:
@@ -164,7 +167,9 @@ def recorded(errand, configuration) -> list[Member]:
     manifest = json.loads(here.manifest.read_text(encoding="utf-8"))
     check_format(manifest, here.manifest)
     entries = manifest.get("points", [])
-    made = {p.name: p for p in sweep_points(errand, configuration)}
+    swept = sweep_points(errand, configuration)
+    made = {p.name: p for p in swept}
+    units = {u.point.name: u for u in tools.units(errand, configuration, swept)} if tools.sharded(configuration) else {}
     static = qmod.static_values(errand, configuration)
 
     def marker(name: str) -> str | None:
@@ -172,15 +177,25 @@ def recorded(errand, configuration) -> list[Member]:
         return path.read_text(encoding="utf-8").strip() if path.is_file() else None
 
     out = []
+    merged = False                             # a Run of merged points (design 22), not of V35's combined groups
     for entry in entries:
-        point = made.get(entry.get("name"))
+        unit = units.get(entry.get("name"))
+        point = made.get(entry.get("name")) or (unit.point if unit else None)
         if point is None:                      # not a point this configuration makes (an edited snapshot)
             continue
         yoda = next((manifest_path(here.results, p) for p in entry.get("products", {}).values()
                      if str(p).endswith(".yoda")), None)
-        out.append(Member(point, {**static, **point.choice}, here, yoda, dict(entry.get("texts", {})), {},
-                          entry.get("identity", ""), marker(point.name)))
-    if not configuration.combine:
+        texts = dict(entry.get("texts", {}))
+        shards = []
+        if unit is not None and entry.get("name") not in made:
+            merged = True
+            for shard in unit.shards:          # each complete by its own marker, its YODA under the point's shards/
+                at = here.products / shard.name / yoda.name if yoda else None
+                done = marker(shard.name)
+                shards.append(Member(shard, {**static, **shard.choice}, here, at, texts, {}, done or "", done))
+        out.append(Member(point, {**static, **point.choice}, here, yoda, texts, {}, entry.get("identity", ""),
+                          marker(point.name), shards))
+    if not configuration.combine or merged:
         return out
     combined = set(configuration.combine)                # post.plan_combined's groups, named as it names them
     kept = [n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry]) if n not in combined]
@@ -237,3 +252,44 @@ def yoda_of(plan) -> Path | None:
         if interface.kind == "product" and not interface.copy and interface.path.suffix == ".yoda":
             return interface.path
     return None
+
+
+def shard_said(errand, plan) -> str:
+    """A shard's curve (design 22 P5) labelled as its point's and then its own: the combined values its tag names."""
+    point, _, tag = plan.point.name.rpartition(f"/{SHARDS}/")
+    if not point:
+        return ""
+    parts = tag.split("_")
+    said = [value_label(errand.quantities[q], i) for q, i in plan.point.choice.items()
+            if q in errand.quantities and value_tag(errand.quantities[q], i) in parts]
+    return f" ({', '.join(said) or tag})"
+
+
+def point_yodas(errand, complete: list) -> dict[str, Path]:
+    """Each complete point's YODA, as the pages read it: its product, or with a derived figure (V84) a
+    copy with the derived objects after its own (records/…/plots/derived/<point>.yoda), made by
+    framework/plot/figures/derive.py and remade only when the product or the figures changed."""
+    plain = {p.point.name: yoda_of(p) for p in complete}
+    derived = by_class(errand)["derived"]
+    if not derived:
+        return plain
+    module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
+    where = complete[0].folders.pages / "derived"
+    where.mkdir(parents=True, exist_ok=True)
+    specs = [(f.name, f.op, list(f.objects)) for f in derived]
+    out = {}
+    for name, source in plain.items():
+        target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
+        digest = f"{_sha(source)} {json.dumps(specs)}"
+        def build(source=source, target=target, name=name):
+            target.parent.mkdir(parents=True, exist_ok=True)            # a shard's: <point>/shards/<tag>.yoda
+            text = [hepfiles.yoda_text(source).rstrip("\n") + "\n\n"]
+            for figure, spec in zip(derived, specs):
+                try:
+                    text.append(module.derive(str(source), [spec]))
+                except ValueError as error:
+                    raise HeimdallError(f"figure '{figure.key}' at {name}: {error}", where=figure.where) from None
+            target.write_text("".join(text), encoding="utf-8")
+        _cached(target, stamp, digest, build)
+        out[name] = target
+    return out

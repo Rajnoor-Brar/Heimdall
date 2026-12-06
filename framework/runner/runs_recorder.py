@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from .runs import _entry_dict, _write, folder
+from .sweep import SHARDS
 
 
 class Recorder:
@@ -39,6 +40,8 @@ class Recorder:
         self.planned: set[str] = set()                      # the runs whose total was given up front (plan)
         self.ended: set[tuple[str, str]] = set()            # (run, point) of the points ended
         self.active: set[tuple[str, str]] = set()           # … and of those running
+        self.shard_totals: dict[str, int] = {}              # a run → its shards (design 22), when its points have any
+        self.shards_ended: set[tuple[str, str]] = set()     # (run, shard) of the shards ended: within the points, not them
         self.stage: str | None = None                       # plotting, measuring or reporting, while a stage goes
         self.step: dict | None = None                       # … its latest step's count
         self._staged = False                                # a stage was heard: the entry says its stage (None after)
@@ -66,6 +69,8 @@ class Recorder:
         return {"points_completed": len(self.ended), "points_total": sum(self.totals.values()) if self.totals else None,
                 "active_parallel_points": len(self.active),
                 "points_failed": sum(len(r["failed"]) for r in self.tally.runs.values()),
+                **({"shards_completed": len(self.shards_ended), "shards_total": sum(self.shard_totals.values())}
+                   if self.shard_totals else {}),
                 **({"parallelism": self.parallelism} if self.parallelism is not None else {}),
                 **({"point_cores": self.point_cores} if self.point_cores else {}),
                 "configuration_serials": self.configuration_serials,
@@ -148,7 +153,9 @@ class Recorder:
         if kind == "point" and event.get("point") and not event.get("stage"):       # a configuration point
             point = (key, event["point"])
             with self._lock:                                # the timer's write reads them
-                if point in self.ended or state not in ("started", "done", "failed", "stopped", "skipped", "requeued"):
+                shard = f"/{SHARDS}/" in event["point"]       # a shard runs as a point, and ends within its point
+                if point in self.ended or point in self.shards_ended \
+                        or state not in ("started", "done", "failed", "stopped", "skipped", "requeued"):
                     return
                 if state == "requeued":                     # V484: running no more, not ended
                     self.active.discard(point)
@@ -156,7 +163,7 @@ class Recorder:
                     self.active.add(point)
                 else:
                     self.active.discard(point)
-                    self.ended.add(point)
+                    (self.shards_ended if shard else self.ended).add(point)
             self._save()
         elif kind == "run" and state == "started":
             if event.get("record") and event["record"] not in self.records:
@@ -167,6 +174,8 @@ class Recorder:
             with self._lock:
                 if key not in self.planned or self.totals.get(key):     # planned again at its turn: its own count
                     self.totals[key] = int(event.get("points", 0))
+                if event.get("shards"):
+                    self.shard_totals[key] = int(event["shards"])
                 self._record_serial(event)
                 if isinstance(event.get("parallelism"), int):
                     self.parallelism = event["parallelism"]

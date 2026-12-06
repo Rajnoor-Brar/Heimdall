@@ -5,7 +5,6 @@ the analysis's Rivet .plot file (one label source, v1's D9), under a figure's ow
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -21,13 +20,13 @@ from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, data_source, drawable, objects_of, raws_of, rivet_analysis, rivet_reference, rivet_version,
-    yoda_of)
+    Member, _cached, _sha, base_of, data_source, drawable, objects_of, point_yodas, raws_of, rivet_analysis, rivet_reference,
+    rivet_version, shard_said, yoda_of)
 from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
-from .sweep import group_key, group_labels, group_tag
+from .sweep import SHARDS, group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_cells, set_entries
 from .tools_cards import merge_files
 from .tools_point import label_of
@@ -80,8 +79,10 @@ def pages(errand, configuration, plans, notes: list | None = None) -> list[Page]
     here = complete[0].folders
     out_dir = here.pages                                          # .cache/<A>/plots/<E>/<R>: documents, working files (V164)
     page_groups, curve_groups = axes_of(configuration)
-    sources = point_yodas(errand, complete)
-    standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
+    shards = drawable([s for plan in complete for s in getattr(plan, "shards", None) or ()])[0]   # design 22 P5
+    sources = point_yodas(errand, complete + shards)
+    standins = {**merged_curves(errand, complete, sources, out_dir / "sets"),   # set-merge: a `merge` entry's curves
+                **{s.point.name: s for s in shards}}            # a shard's curve: a set's <point>/<shard> alone
     classes = group(declared)
     drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
     made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir,
@@ -270,35 +271,6 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
                     if isinstance(member, Group):
                         make(member)
     return stand
-
-
-def point_yodas(errand, complete: list) -> dict[str, Path]:
-    """Each complete point's YODA, as the pages read it: its product, or with a derived figure (V84) a
-    copy with the derived objects after its own (records/…/plots/derived/<point>.yoda), made by
-    framework/plot/figures/derive.py and remade only when the product or the figures changed."""
-    plain = {p.point.name: yoda_of(p) for p in complete}
-    derived = by_class(errand)["derived"]
-    if not derived:
-        return plain
-    module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
-    where = complete[0].folders.pages / "derived"
-    where.mkdir(parents=True, exist_ok=True)
-    specs = [(f.name, f.op, list(f.objects)) for f in derived]
-    out = {}
-    for name, source in plain.items():
-        target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
-        digest = f"{_sha(source)} {json.dumps(specs)}"
-        def build(source=source, target=target, name=name):
-            text = [hepfiles.yoda_text(source).rstrip("\n") + "\n\n"]
-            for figure, spec in zip(derived, specs):
-                try:
-                    text.append(module.derive(str(source), [spec]))
-                except ValueError as error:
-                    raise HeimdallError(f"figure '{figure.key}' at {name}: {error}", where=figure.where) from None
-            target.write_text("".join(text), encoding="utf-8")
-        _cached(target, stamp, digest, build)
-        out[name] = target
-    return out
 
 
 def _merged(errand, figure: Figure, complete: list, sources: dict, groups: list, where: Path) -> tuple[list, dict]:
@@ -512,8 +484,9 @@ def _set_cells(p: _Paging, override) -> list:
             continue
         picked = []
         for selector in spec.selectors:
-            try:
-                found = chosen_points(p.errand, p.complete, selector, f"{p.where}.sets")
+            try:                                           # a shard too, <point>/<shard> (design 22 P5)
+                found = chosen_points(p.errand, p.complete + [m for m in p.everyone if f"/{SHARDS}/" in m.point.name],
+                                      selector, f"{p.where}.sets")
             except HeimdallError:                          # its points are not complete (plan time names a typo)
                 found = []
             picked += [m for m in found if m not in picked]
@@ -703,6 +676,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, k
     return [_written(
         p, name, config, output, key, path, page, layer, folded,
         lambda plan, full, folded_members: _curve_label(errand, plan, named, _curve_fill(p, plan), blank)
+        + shard_said(errand, plan)
         + (f" [{full.strip('/').split('/')[0].partition(':')[2]}]" if plan.point.name in several else "")
         + (envelope if folded_members else ""),
         lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},

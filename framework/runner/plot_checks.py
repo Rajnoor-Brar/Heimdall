@@ -244,7 +244,11 @@ def check_figures(errand, configuration) -> None:
                 if checked is not None and spec.name not in checked:
                     continue                                                        # its shape is checked: set_entries
                 for selector in spec.selectors:
-                    chosen_points(errand, made, selector, f"{errand.path}: {at}.sets")
+                    shard = isinstance(selector, str) and "/" in selector
+                    if shard and not hasattr(configuration, "shards"):
+                        continue                    # a document's shards are its members': a drawing matches them
+                    chosen_points(errand, made + _shards(errand, configuration, made) if shard else made, selector,
+                                  f"{errand.path}: {at}.sets")
                 if spec.axes:
                     check_set(named_by, spec, made, set(configuration.combine),
                               values=lambda p: derived.extended({**static, **p.choice}, built))
@@ -276,6 +280,15 @@ class Compared:
     def own(self) -> bool:
         return ":" not in self.ref and not self.record
 
+
+
+def _shards(errand, configuration, made: list) -> list:
+    """A sharded configuration's shards (design 22), each a Point named <point>/shards/<tag>: what a set's
+    `<point>/<shard>` names. None for a configuration of plain points."""
+    from . import tools
+    if not tools.sharded(configuration):
+        return []
+    return [shard for unit in tools.units(errand, configuration, made) for shard in unit.shards]
 
 def compared(errand, figure: Figure) -> list[Compared]:
     """A compare figure's configurations (V83): those it names, else the sweep_runs ones; two at least,

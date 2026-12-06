@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 
 from . import schema, values
 from .errors import HeimdallError, did_you_mean
-from .sweep import Listed, Point, axes, group_key, label_of, split_axes, tag_of
+from .sweep import SHARDS, Listed, Point, axes, group_key, label_of, split_axes, tag_of
 
 
 # ── page sets (V159): pages of chosen points, whatever the plot axes; V163: of axes, as products ─────────
@@ -948,6 +948,11 @@ def chosen_points(errand, point_list: list, selector, where: str) -> list:
     def point(m):
         return getattr(m, "point", m)
 
+    def name_of(m) -> str:                                   # a shard, <point>/shards/<tag>, is named <point>/<tag>
+        return point(m).name.replace(f"/{SHARDS}/", "/")
+
+    shard = isinstance(selector, str) and "/" in selector    # design 22 P5: one shard's curve, by <point>/<shard>
+    point_list = [m for m in point_list if (f"/{SHARDS}/" in point(m).name) == shard]
     if isinstance(selector, int):
         found = [m for m in point_list if point(m).index == selector]
     elif selector == "all":
@@ -959,12 +964,13 @@ def chosen_points(errand, point_list: list, selector, where: str) -> list:
                            hint=did_you_mean(name, list(errand.quantities)))
         found = [m for m in point_list if name in point(m).choice and tag_of(errand.quantities[name], point(m).choice[name]) == wanted]
     elif any(c in selector for c in "*?["):
-        found = [m for m in point_list if fnmatch.fnmatchcase(point(m).name, selector)]
+        found = [m for m in point_list if fnmatch.fnmatchcase(name_of(m), selector)]
     else:
-        found = [m for m in point_list if point(m).name == selector] or \
+        found = [m for m in point_list if name_of(m) == selector] or \
                 [m for m in point_list if any(tag_of(errand.quantities[q], i) == selector
                                               for q, i in point(m).choice.items() if q in errand.quantities)]
     if not found:
-        raise HeimdallError(f"a set names '{selector}', which matches no point", where=where,
-                       hint=", ".join(point(m).name for m in point_list[:6]) + (", …" if len(point_list) > 6 else ""))
+        raise HeimdallError(f"a set names '{selector}', which matches no {'shard' if shard else 'point'}", where=where,
+                       hint=", ".join(name_of(m) for m in point_list[:6]) + (", …" if len(point_list) > 6 else "")
+                       or ("a shard is <point>/<shard> of a configuration that combines" if shard else ""))
     return found

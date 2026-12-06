@@ -23,7 +23,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm] (once [cluster]), for running a job on Slurm (6 KB)
-- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (29 KB)
+- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (30 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
@@ -36,14 +36,14 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/start
 
-- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (5 KB) ⟵ live: live-command-groups
+- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (5 KB) ⟵ live: live-command-groups, live-sites
 - [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB)
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB)
 
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB) ⟵ live: live-shards
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-shards, live-stats-analyses, live-stats-chain, live-stats-sets
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-shards-views, live-shards, live-stats-analyses, live-stats-chain, live-stats-sets
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-command-groups
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB)
@@ -53,7 +53,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB) ⟵ live: live-axes, live-canonical, live-fills, live-fits, live-legend, live-pads, live-sweep-colours
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-stats-sets
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-quantity-labels
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-quantity-labels, live-shards-views
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-scales, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-store, live-views
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-fills, live-legend, live-looks, live-mpl-native, live-pads, live-quantity-labels, live-scales, live-sweep-colours, live-views, live-working
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-speed, live-views
@@ -62,7 +62,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-stats-analyses, live-stats-chain, live-stats-sets, live-views
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
-- [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-concurrency, live-seeds-library, live-shards, live-site-role, live-sites
+- [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-concurrency, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB) ⟵ live: live-watch-eta
@@ -169,9 +169,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
 - [live-scales](live/scales.md): a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened (4 KB)
 - [live-seeds-library](live/seeds-library.md): a point from the library keeps the seed it was made with, a seed = "random" point too: the library key holds the seed rule, not a drawn value (1 KB)
+- [live-shards-views](live/shards-views.md): design 22 P5 as built: merged points and their shards drawn, a set's <point>/<shard>, an old Run's combined groups, shards counted in status and runs (2 KB)
 - [live-shards](live/shards.md): design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last (11 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
-- [live-sites](live/sites.md): design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said (9 KB)
+- [live-sites](live/sites.md): design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said (11 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)
 - [live-stats-analyses](live/stats-analyses.md): a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split (9 KB)

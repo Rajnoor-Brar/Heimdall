@@ -11,6 +11,7 @@ from typing import Any
 
 from .config_model import SERIAL, label_of, name_of, name_pattern  # noqa: F401 (the folder's name, its callers')
 from .paths import cache_root, records_root, results_root
+from .sweep import SHARDS  # noqa: F401 (tools' and execute's)
 from .tools_packages import Folder
 
 
@@ -22,10 +23,9 @@ DEFAULT_SEED_RANGE = (1, 900_000_000)
 # ── the plan of one point ──────────────────────────────────────────────────────────────────────
 
 #: A point made of shards (design 22): a plain split's implicit quantity, the name of a point every swept quantity of
-#: which is combined, and the folder of its shards, <point>/shards/<tag>.
+#: which is combined (and the folder of its shards, sweep.SHARDS).
 INDEX = "shard"                 # its shards' tags: shard1 … shardN
 COMBINED = "combined"           # as V35's group
-SHARDS = "shards"
 
 
 @dataclass

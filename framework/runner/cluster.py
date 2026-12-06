@@ -56,6 +56,8 @@ FOLDER = "cluster"
 RECORD = "jobs.toml"
 #: Set in a worker's job (design 19 P2): its parallelism is "auto", from the CPUs it asked for.
 WORKER_VAR = "HEIMDALL_SLURM_WORKER"
+#: The finish job's environment: its submission's folder, whose registry entry it ends (audit C4).
+SUBMISSION_VAR = "HEIMDALL_SUBMISSION"
 #: The roots a job keeps from the shell that submitted it, when set there (the tests set them).
 ROOTS = ("HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_RESULTS", "HEIMDALL_REPORTS", "HEIMDALL_CONFIGS")
 #: What squeue and sacct are asked for: a job's (or array task's) id, state, time and reason or node; and
@@ -113,7 +115,8 @@ def loader() -> Path:
     return himinbjorg() / "stacks" / stack / "gjallarhorn.sh" if stack else heimdall_root() / "gjallarhorn.sh"
 
 
-def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: bool = False) -> str:
+def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: bool = False,
+           submission: Path | None = None) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run."""
     q = shlex.quote
     lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (V114). A job is an ordinary heimdall run.",
@@ -131,6 +134,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                    f"--env HEIMDALL_WORK={q(str(work_root()))}", *(f"--env {var}={q(v)}" for var, v in roots.items()),
                    f"--env {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                    *([f"--env {WORKER_VAR}=1"] if worker else []),
+                   *([f"--env {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
     else:
         lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"source {q(str(loader()))}", "set -eo pipefail",
@@ -138,6 +142,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                   *(f"export {var}={q(os.environ[var])}" for var in ROOTS if os.environ.get(var)),
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                   *([f"export {WORKER_VAR}=1"] if worker else []),          # its shards as many at once as fit its CPUs
+                  *([f"export {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),   # the finish job ends its entry
                   f"cd {q(str(work_root()))}"]
     lines.append(f'echo "heimdall slurm: {title} (job ${{SLURM_JOB_ID:-?}}, ${{SLURM_CPUS_PER_TASK:-?}} CPUs) on $(hostname)"')
     lines.append("exec " + " ".join(command))
@@ -463,7 +468,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     keys = job_settings(merged, "finish")
     asked["finish"] = cpus(merged, "finish", [])
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log", cpus=asked["finish"][0]),
-                  keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish")
+                  keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish",
+                  submission=folder)
     jobs["finish"] = (folder / "finish.sbatch", [])
     write_atomic(folder / "finish.sbatch", text)
 
@@ -623,6 +629,57 @@ def recorded_complete(run: Path, name: str, given: dict) -> bool:
     if given.get("library"):
         return text.startswith(given["library"])
     return bool(given.get("identity")) and text == given["identity"]
+
+
+def counts(folder: Path) -> tuple[int, int]:
+    """A submission's points complete by their markers, and its Run's points (configuration's point.toml files)."""
+    run = folder.parent.parent
+    given = _given_points(run)
+    return sum(recorded_complete(run, name, g) for name, g in given.items()), len(given)
+
+
+def ended(code: int) -> bool:
+    """The finish job's end (audit C4): its submission's registry entry given its verdict and counts from the markers,
+    `done` when every point is complete and the job exited 0, else `failed: k of n points complete`. Whether an entry
+    was written; nothing outside a finish job."""
+    folder = os.environ.get(SUBMISSION_VAR)
+    if not folder:
+        return False
+    complete, total = counts(Path(folder))
+    verdict = "done" if code == 0 and complete == total else f"failed: {complete} of {total} points complete"
+    written = False
+    for entry in runs.entries():
+        if entry.cluster and entry.submission == folder and entry.verdict != "cancelled":
+            written |= runs.update(entry.id, code=code, verdict=verdict, finished=round(time.time(), 3),
+                                   points_completed=complete, points_total=total)
+    return written
+
+
+def submission_log(target: str) -> Path | None:
+    """`heimdall log <A>/<E>/<R>/cluster[/<stamp>[/<job>]]` (design 19 P2): a Slurm job's log, `<job>` its file's name
+    without `.log` (`workers-4-102_3`, `finish-105`) or its start; a submission's logs folder when none is named, its
+    latest submission's when no stamp is. None when the target names no submission."""
+    parts = [part for part in target.split("/") if part]
+    path = Path(target).expanduser()
+    if (path.is_absolute() or path.exists()) and path.resolve().is_relative_to(records_root().resolve()):
+        parts = list(path.resolve().relative_to(records_root().resolve()).parts)
+    if len(parts) < 4 or parts[3] != "cluster":
+        return None
+    folder = records_root() / Path(*parts[:4])
+    stamps = sorted(p for p in folder.glob("*") if (p / "logs").is_dir()) if folder.is_dir() else []
+    if not stamps:
+        raise HeimdallError(f"{'/'.join(parts[:3])} has no Slurm submission", where=str(folder))
+    given = len(parts) > 4 and (folder / parts[4] / "logs").is_dir()      # else a job of the latest submission
+    stamp = folder / parts[4] if given else stamps[-1]
+    rest = [p for p in parts[5 if given else 4:] if p != "logs"]
+    if not rest:
+        return stamp / "logs"
+    found = sorted(stamp.glob(f"logs/{rest[0].removesuffix('.log')}*.log"))
+    if len(found) != 1:
+        raise HeimdallError(f"'{rest[0]}' names {len(found) or 'no'} log{'s' if len(found) != 1 else ''} of the submission",
+                            where=str(stamp / "logs"), hint=", ".join(p.stem for p in sorted(stamp.glob("logs/*.log")))
+                            or "its jobs have not started")
+    return found[0]
 
 
 def status(folder: Path, out=print) -> int:

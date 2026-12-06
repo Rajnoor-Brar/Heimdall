@@ -287,7 +287,8 @@ def code_of(ctx: Context, outcomes: list[Outcome]) -> int:
 def started(planned, stopper: stopping.Stopper, mark: str | None, title_line: str, title: str, known: dict) -> dict:
     """The `run started` event's fields."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
-    return {"k": "run", "state": "started", "points": len(plans), "title": title,
+    shards = sum(len(p.shards) for p in plans)                  # design 22: counted within the points
+    return {"k": "run", "state": "started", "points": len(plans), **({"shards": shards} if shards else {}), "title": title,
             "parallelism": stopper.cap(configuration.parallelism),
             "cores": max((tools_point.cores(p) for p in plans), default=1),
             "point_events": {p.point.name: p.events for p in plans if p.point.index > 0 and p.events},   # a watch's ETA

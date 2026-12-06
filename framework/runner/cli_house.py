@@ -22,6 +22,14 @@ def cmd_log(args) -> int:
     """`heimdall log RECORD[/POINT[/TOOL]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
     (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
     logs; --attempt N: an earlier attempt's, from its history/); a tool's log."""
+    from .cluster import submission_log
+    if (slurm := submission_log(args.target)) is not None:    # a Slurm job's log, or a submission's logs
+        if slurm.is_dir():
+            for path in sorted(slurm.glob("*.log")):
+                print(path)
+            return 0
+        sys.stdout.write(slurm.read_text(encoding="utf-8", errors="replace"))
+        return 0
     record_dir, point, tag = house_status.log_target(args.target)
     if point is None:
         if args.full or args.attempt is not None:

@@ -37,7 +37,7 @@ from .paths import cache_root, config_name, records_root, results_root
 from .plot_data import Member, data_source, yoda_of
 from .plot_figures import DEFAULT
 from .plot_style import style_file
-from .sweep import Listed, Point
+from .sweep import SHARDS, Listed, Point
 from .record import FORMAT, check_format
 from .tools_point import RunFolders, label_of
 
@@ -61,6 +61,7 @@ class DocConfiguration:
     serial: int | None = None
     title: str = ""
     chosen: dict = field(default_factory=dict)    # an axis's value indices, from its points spec; absent: all
+    stacked: list = field(default_factory=list)   # the combined quantities stacked (design 22): a count is per component
 
 
 @dataclass
@@ -245,6 +246,9 @@ def by_tag(data: dict) -> dict:
         for key in ("choice", "values"):
             if isinstance(entry.get(key), dict):
                 entry[key] = named(entry[key])
+        for shard in (entry.get("shards") or {}).values():
+            if isinstance(shard, dict) and isinstance(shard.get("choice"), dict):
+                shard["choice"] = named(shard["choice"])
     fixed = (data.get("axes") or {}).get("fixed")
     if isinstance(fixed, dict):
         for q, mark in list(fixed.items()):
@@ -367,7 +371,15 @@ def _member(plan) -> dict:
         entry["yoda"] = str(yoda.relative_to(results)) if yoda.is_relative_to(results) else str(yoda)
     if texts:
         entry["texts"] = texts
+    shards = getattr(plan, "shards", None) or []                # design 22 P5: a set may draw one, <point>/<shard>
+    if shards:
+        entry["shards"] = {shard.point.name.rsplit("/", 1)[1]: {k: v for k, v in _member(shard).items() if k in SHARD_KEYS}
+                           for shard in shards}
     return entry
+
+
+#: What a member's entry keeps of each of its shards: enough to draw one alone.
+SHARD_KEYS = ("identity", "complete", "planned", "events", "yoda", "choice")
 
 
 def _provenance_events(folders, name: str) -> int:
@@ -562,11 +574,18 @@ def known(errand, configuration, members: list) -> dict:
                    "written": fileio.iso()},
         "axes": {"vary": _sweeps(configuration), "plot_points": list(configuration.plot_points),
                  "combine": list(configuration.combine), **_chosen(configuration, errand.quantities),
+                 **({"stacked": _stacked(configuration)} if _stacked(configuration) else {}),
                  "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(configuration.fixed)},
         "quantities": {q: _quantity(errand.quantities[q]) for q in errand.quantities if q in names},
         "members": {m.point.name: _member(m) for m in members},
     }
 
+
+
+def _stacked(configuration) -> list[str]:
+    """The combined quantities a configuration stacks (design 22): its merged points' counts are a component's."""
+    combine = configuration.combine if isinstance(configuration.combine, dict) else {}
+    return [q for q, mode in combine.items() if mode == "stack"]
 
 def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]:
     """results/<A>/<E>/<R>/plot.toml (V165) for these members (the points, or the combined groups): what the run knows
@@ -734,7 +753,7 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     configuration = DocConfiguration(source.get("configuration", ""), source.get("label", source.get("configuration", "")),
                                      _sweeps_of(axes.get("vary", [])), list(axes.get("plot_points", [])),
                                      list(axes.get("combine", [])), fixed, source.get("serial"),
-                                     source.get("title", ""), chosen)
+                                     source.get("title", ""), chosen, list(axes.get("stacked", [])))
     tables, gave = with_presets(data, source, path)
     doc = Doc(path, source.get("assignment", ""), source.get("errand", ""), tables["plot"], tables["stats"],
               quantities, configuration, dict(source), ranking=tables["ranking"], included=gave)
@@ -760,10 +779,34 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
         context = {**({"planned": entry["planned"]} if entry.get("planned") else {}),
                    **({"events": int(entry["events"])} if entry.get("events") else {})}
         members.append(Member(point, values, folders or own, yoda, dict(entry.get("texts", {})), context,
-                              entry.get("identity", ""), recorded))
+                              entry.get("identity", ""), recorded,
+                              _shard_members(name, entry, values, places, own, folders, dict(entry.get("texts", {})))))
     check_indices(path, quantities, members)
     with_derived(doc, members)
     return doc, configuration, members
+
+
+def _shard_members(name: str, entry: dict, values: dict, places: dict, own, folders, texts: dict) -> list:
+    """A member's shards as its entry keeps them (design 22 P5), each a Member named <point>/shards/<tag>, complete by
+    its own marker; a shard whose value the document no longer lists is left out."""
+    out = []
+    for tag, shard in (entry.get("shards") or {}).items():
+        choice = _placed(shard.get("choice", {}), places)
+        if any(isinstance(i, str) for i in choice.values()):
+            continue
+        full = f"{name}/{SHARDS}/{tag}"
+        yoda = shard.get("yoda")
+        yoda = (own.results / yoda if not Path(yoda).is_absolute() else Path(yoda)) if yoda else None
+        marker = own.points / full / ".complete"
+        if own.record.is_dir():
+            recorded = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
+        else:
+            recorded = shard.get("identity", "") if shard.get("complete") else None
+        context = {**({"planned": shard["planned"]} if shard.get("planned") else {}),
+                   **({"events": int(shard["events"])} if shard.get("events") else {})}
+        out.append(Member(Point(index=0, name=full, choice=choice), {**values, **choice}, folders or own, yoda, texts,
+                          context, shard.get("identity", ""), recorded))
+    return out
 
 
 def _placed(values: dict, places: dict) -> dict:
@@ -1009,8 +1052,13 @@ def _quantities_across(across: _Across) -> None:
                        for name, have in across.tags.items()})
     quantities["@run"] = Quantity("@run", [r for r, *_ in loaded], tags=[r for r, *_ in loaded],
                                   labels=[run_label(r, run_marks[r], doc.source.get("serial")) for r, doc, *_ in loaded])
+    stacking = {n for run_name, doc, conf, own in across.loaded if conf.stacked     # design 22: each component's own events
+                for n in [_member_events(doc, m) or across.usual[run_name] for m in own] if n}
+    plain = {n for run_name, doc, conf, own in across.loaded if not conf.stacked
+             for n in [_member_events(doc, m) or across.usual[run_name] for m in own] if n}
     quantities["@events"] = Quantity("@events", counts, tags=[count_name(n) for n in counts],
-                                     labels=[f"{count_name(n)} events" for n in counts])
+                                     labels=[f"{count_name(n)} events" + (" per component" if n in stacking - plain else "")
+                                             for n in counts])
     quantities["@configuration"] = Quantity("@configuration", configurations, tags=configurations,
                                             labels=[labels[k] for k in configurations])
     if marked:                                               # V224: only when a run is marked

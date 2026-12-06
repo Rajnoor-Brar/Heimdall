@@ -29,3 +29,4 @@
 - Check: `python -m pytest -q tests/runner/test_runs.py tests/runner/test_live.py tests/integration/test_cluster_emulated.py`.
 
 Blocked by: P5. Log:
+- 2026-12-06: P6.1–P6.5 built. A sharded Run's manifest is read as merged points with their shards (`plot_data.recorded`, `Member.shards`); the plot document keeps them inline and `[axes] stacked`; `@events` per component under stack; `<point>/<shard>` in sets, checked at plan time; an old Run's combined groups read as before; `status` and `runs` count shards within points; a Slurm submission ended by its finish job, its counts and logs in `runs`, `runs -s` scancels, `heimdall log <Run>/cluster/<job>`, the login note. Checks: `tests/runner/test_shards_views.py` (9), `tests/runner/test_slurm_views.py` (7), `tests/integration/test_gates_combine.py` (2, slow), and the related suites (the commit's message names them).

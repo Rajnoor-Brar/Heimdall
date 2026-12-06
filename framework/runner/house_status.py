@@ -348,6 +348,9 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
                        + (", " + tint(counts['stopped'], "stopped", "stopped") if counts.get("stopped") else ""))
         going, word, look = state.word == "live", state.word, shown_word(state)
         completed, total = e.points_completed, e.points_total
+        if e.cluster and e.submission and total is None and Path(e.submission).is_dir():   # audit C4: its markers
+            from .cluster import counts as marker_counts
+            completed, total = marker_counts(Path(e.submission))
         shown_state = state.text + (" (newer Heimdall)" if e.newer else "")
         parts = [paint(shown_state, STATE_STYLE.get(look, ""), color) if look in STATE_STYLE else shown_state]
         active = e.active_parallel_points
@@ -360,6 +363,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             parts.append(f"{step['name']} {count}")
         if not e.drawing:                                        # a plot or stats job has no points
             parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
+                         + (f" ({e.shards_completed or 0}/{e.shards_total} shards)" if e.shards_total else "")
                          + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
                             if not e.counts and e.points_failed else ""))
         if counted:
@@ -369,7 +373,11 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         tail = []
         if e.cluster:
             tail.append(f"    cluster jobs {', '.join(map(str, e.jobs or []))}: "
-                        + paint(f"heimdall run {what} {e.configuration or ''} --with slurm --status", "cyan", color))
+                        + paint(f"heimdall run {what} {e.configuration or ''} --with slurm --status", "cyan", color)
+                        + (" · " + paint(f"heimdall runs -s id:{e.id}", "cyan", color) if word in ("submitted", "on Slurm") else ""))
+            if e.submission:
+                tail.append("    logs " + link(paint(f"{e.submission}/logs", "dim", color), e.host or runs.host(),
+                                               f"{e.submission}/logs", color))
         elif word in ("queued", "held"):
             ref = number or e.id
             tail.append(f"    pid {e.pid} : " + paint(f"heimdall runs --dispatch {ref} · heimdall runs --cancel {ref}", "cyan", color))
@@ -717,7 +725,7 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         found = [state_of(s) for s in stages]
         states = [state for state, _ in found]
         live = p.configuration.key in running.get(str(p.errand.path), [])
-        counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s))
+        counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s)) + shards_said(p.every)
         mark = run_mark(tools_point.run_folders(p.errand, p.configuration).record)        # V223
         lines.append(f"{config_imports.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
                      f"({tools_point.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
@@ -726,6 +734,15 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         for row in _stage_rows(stages, found):
             lines.append(f"  {row['point']:{width}s} {row['state']:10s} {row['when']:16s} {row['size']:>9s}  {row['why']}".rstrip())
     return lines
+
+
+def shards_said(points: list) -> str:
+    """The shards counted within their points (design 22 P5): `; 12 points (48 shards): 30 shards done`; "" with none."""
+    shards = [s for plan in points for s in getattr(plan, "shards", None) or ()]
+    if not shards:
+        return ""
+    done = sum(state_of(s)[0] == "complete" for s in shards)
+    return f"; {len(points)} points ({len(shards)} shards): {done} shards done"
 
 
 def _stage_rows(stages: list, found: list) -> list[dict]:

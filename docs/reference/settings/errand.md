@@ -109,7 +109,7 @@ The **appendixes**, `prefix` and `suffix`, name a Run's folder `<prefix tags>_<f
 |---|---|---|
 | list of strings | — | — |
 
-The appendixes after a Run's folder (see prefix); default `["events"]` when events is a list, else none. A configuration inherits it from `[errand]`.
+The event count in a Run's folder name, in three forms (design 22, gate item 12): unset, `["events"]` when the configuration's `events` is a list (a folder a count), else none; `suffix = ["events"]`, always; `suffix = []`, never. The count is the configuration's: a merged point's shards share it under `append`, and each component has it under `stack` A configuration inherits it from `[errand]`.
 
 ## `events`
 

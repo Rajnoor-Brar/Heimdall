@@ -10,6 +10,7 @@ issue: none
 
 ## Now holds
 
+- How merged points and their shards are drawn and counted: [shards-views](shards-views.md).
 - **`copies = K` on a tool table** (round 46 P1.1, design 22 P1) is what `shards = K` was (V31): K processes of the table in its group, each on a share of the events its producer deals, merged into the table's `output` by its folder's merge tool, named in the folder's `[copies] merge` (Rivet's: `merge`, rivet-merge -e). `tools._copies` plans them; the copies' products are technical (`Interface.copy`), and a copy's table names its own (`Tool.copy_of`), so its cores count with the table's.
 - **`shards` is read as `copies` until 2027-01-01** (`config._retired`, before a run file is walked): a tool table's `shards = K` plans as `copies = K`, with the same identities, and `heimdall: [tools.<name>] shards is now copies (the old name is read until 2027-01-01)` is said once a process on stderr (`errors.say_retired`). A table with both is refused.
 - **The copies' files are still written under the point's `shards/`** (`<records>/…/logs/<point>/shards/jets.s<i>.yoda`). The folder is in each copy's argv, so in every such point's identity: renaming it would rerun every point with copies, and the golden identity file holds it.

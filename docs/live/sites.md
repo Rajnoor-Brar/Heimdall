@@ -1,8 +1,8 @@
 ---
 id: live-sites
 summary: design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said
-affects: cluster, scale
-code: framework/runner/cli.py, framework/runner/cluster.py, framework/runner/groups.py, framework/runner/paths.py, framework/runner/config_imports.py, gjallarhorn.sh
+affects: cluster, scale, everyday
+code: framework/runner/cli.py, framework/runner/cli_runs.py, framework/runner/cli_house.py, framework/runner/house_status.py, framework/runner/cluster.py, framework/runner/groups.py, framework/runner/paths.py, framework/runner/config_imports.py, gjallarhorn.sh
 issue: none
 ---
 
@@ -21,6 +21,7 @@ issue: none
 - **`spread = true`** (`cluster.spread`): one worker a node, `worker-<node>.sbatch` with `--nodelist` and its gap as `--cpus-per-task`: `sinfo -N` on the partition (idle or mixed nodes), the nodes holding a job of ours left out (`squeue -u $USER`), each gap capped at `sizes`' largest, largest gaps first, until `cores` or the shards; a gap below `sizes`' smallest is left. Said as a snapshot.
 - **`stop_before`** (D18): `--signal=B:USR1@<seconds>`; the script `exec`s heimdall, so the signal is the run's pause: no shard more, exit 6 once its running ones end.
 - **`--status`** lists each point (complete or to run), then each job and each worker task Slurm reports, with its log when it failed; a submission before workers shows its `points` array's tasks the same way. `--cancel` scancels every id in `jobs.toml`.
+- **A submission in the usual views** (round 46 P6.5, design 19 P2). Its registry entry (kind `cluster`, shown `on Slurm` or `ended` from one `squeue` for every listed submission) shows its points' counts from their markers while it runs (`cluster.counts`), its logs folder, and `heimdall runs -s id:<id>`, which scancels its jobs (`cluster.cancel`), as `--cancel` does. The finish job ends the entry (`$HEIMDALL_SUBMISSION`, exported in its script alone; `cluster.ended`, after its run): `done` when every point is complete and it exited 0, else `failed: k of n points complete`, with the counts; a cancelled entry stays cancelled. `heimdall log <A>/<E>/<R>/cluster[/<stamp>]/<job>` prints a job's log (`workers-2-301_1`, `finish`, or the start of one name; the latest submission's when no stamp is given), and without a job lists the logs. `heimdall run --here` on a login node says once that the points run on it (audit A5); a later stage alone says nothing.
 - Kept under their names, as data on disk or code: the submissions' folder `<Run>/cluster/`, the registry's kind `cluster`, `HEIMDALL_CLUSTER_JOB`, the module `cluster.py`, `Configuration.cluster`. The reference page stays `docs/reference/settings/cluster.md` (`settings-cluster`), as a stable page links it; it lists `[slurm]`. A job script's own lines say `heimdall slurm: …`.
 
 ## No longer holds
@@ -35,9 +36,11 @@ issue: none
 
 - **V571** `$HIMINBJORG` names Himinbjorg (design 19 D6), replacing V247; `$HEIMDALL_MACHINE` is read when it is unset until 2027-01-01 and said once, and the shell loaders export both for the release. Rc blocks on disk keep the old name until their owner rewrites them (`bifrost --shell install`).
 - **V575** A submission's points run in workers, not an array: a worker is a run of no point named on the CPUs it asked for, sharing the shards by their locks; the mix by the cap (`sizes`, `max_jobs`, `cores`) or one a node (`spread`); the finish job after every worker; `stop_before` the pause (design 19 P2, D4, D13, D18, D19; round 46 P5). Gave up: a task a point, whose CPUs idle while its point waits on one tool.
+- **V576** A Slurm submission is one registry entry, ended by its finish job with a verdict and the markers' counts (audit C4), cancelled by `heimdall runs -s` as by `--cancel`; its kind stays `cluster` (V570) where P6.5 said `slurm`: an old entry's kind is data, and `runs` already shows it `on Slurm` (round 46 P6.5). Gave up: each job writing the entry, which the cluster jobs' registry rule (V184) keeps to the submission.
 
 ## Stable pages need
 
 - `scale` (its § cluster: `heimdall run --with slurm`, `[slurm]`, `[run] with`), `everyday`, `setup/cluster`, `layout` (heimdall.toml's `[slurm]` and `[run] with`), `site-role`'s and `cluster-hpc`'s crystallised text: the new names. The reference page `settings/cluster.md` may move to `settings/slurm.md` once `scale` links it there.
 - `glossary`, `layout`, `testing`, `environment`, `fresh-machine`, `model` (and so `docs/client/CONTEXT.md`, generated from it): `$HEIMDALL_MACHINE` → `$HIMINBJORG`; `decisions/architecture`'s V247: replaced by V571.
 - `scale` § cluster: a pre job, workers and a finish job, not a points array; `max_running` → `max_jobs`, with `sizes`, `cores`, `stop_before`, `spread`.
+- `everyday`, `scale` § cluster: a submission in `heimdall runs` (its counts, its verdict from the finish job, `-s`), `heimdall log <Run>/cluster/<job>` (V576).

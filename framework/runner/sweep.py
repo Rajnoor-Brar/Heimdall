@@ -82,6 +82,9 @@ def group_labels(quantities: dict, group, choice: dict) -> list[str]:
 
 #: Names a point may not have: what lives beside the points in a configuration's folder.
 RESERVED = ("plots", "pre", "post", "cluster")
+#: A merged point's shards' folder, <point>/shards/<tag> (design 22): a shard is named so in a Run, and <point>/<tag>
+#: in a set.
+SHARDS = "shards"
 
 
 def points(errand, configuration) -> list[Point]:

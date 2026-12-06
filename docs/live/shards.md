@@ -46,5 +46,5 @@ issue: none
 - `scale`, `tools-rivet`, `errand-file`, `tools/merge`, `tool-contract`, `chains`' decisions (V31): `shards` → `copies`, `[shard] merge` → `[copies] merge`; the folder stays `shards/`.
 - `tool-contract`: the `merger` category among the categories, a `[shard]` section (`handler`, `append`, `stack`, `args`), `{shards}` among the placeholders; `tools/merge`: a merger, `{shards}`, Rivet's handler; `tools-rivet`: its `[shard]`.
 - `scale`, `errand-file`, `identity`, `run-flow`: a point of shards (V573): `combine`'s modes, `shards` and `shard_events`, the shards' names and folders, the merged point's identity and tree, `--plan`'s tree; `run-flow`'s `post.plan_combined` no longer plans a combined group.
-- `tools-delphes`, `tools/merge`, `tool-contract`: `hadd`, Delphes's `[shard]` and `[copies]`, a copies' merge counted (round 46 P7).
+- `tools-delphes`, `tools/merge`, `tool-contract`: Delphes's `[shard]` and `[copies]` (`hadd`), a copies' merge counted (round 46 P7).
 - `run-flow`, `provenance`, `library`: shards as units, the merge by whoever ends the last, `merge.json`, a shard's library link under its point (V574).

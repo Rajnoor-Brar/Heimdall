@@ -1,4 +1,4 @@
-# framework/tools/hadd/tool.toml — ROOT's hadd, a merger (doc:live-shards): Delphes's [shard] handler and a copied
+# framework/tools/hadd/tool.toml — ROOT's hadd, a merger (doc:tools-hadd): Delphes's [shard] handler and a copied
 # delphes's merge. {shards} lists the ROOT files it merges, whose trees it concatenates: entries add, nothing is
 # weighted, so only `append` is offered (a stack of sub-processes would need their cross sections).
 [tool]

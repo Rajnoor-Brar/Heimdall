@@ -79,6 +79,16 @@ def test_render_refuses_what_the_plan_owns_and_missing_entries():
         render().card([BASE], [Override("PDF_SET[2]", "X", "x")], render_context("sherpa"))
 
 
+
+def test_render_refuses_a_path_through_a_list_entry_naming_it():
+    """A selector commented out, the next one SELECTORS[0]: a key through it by name is told, not a traceback."""
+    base = BASE + "SELECTORS:\n  - [Q2, -11, -11, 0, 1]\n"
+    with pytest.raises(HeimdallError, match=r"'SELECTORS\[0\]:FastjetFinder:DR': SELECTORS\[0\] is a list in the card, "
+                                            r"not a mapping holding FastjetFinder"):
+        render().card([base], [Override("SELECTORS[0]:FastjetFinder:DR", 0.4, "[quantities.jet_dr] = dr04")],
+                      render_context("sherpa"))
+
+
 @pytest.mark.skipif(not NEEDS["sherpa"], reason="gjallarhorn: Sherpa")
 def test_sherpa_integration_is_keyed_by_the_card_without_its_event_count():
     few, many = plans("Demo/sherpa", sets=["errand.events=100"]), plans("Demo/sherpa", sets=["errand.events=9000"])

@@ -43,6 +43,11 @@ def assign(document: dict, path: str, value: Any, origin: str = "") -> None:
         if not match:
             raise HeimdallError(f"'{path}' is not a Sherpa key path", where=origin)
         name, index, last = match["name"], match["index"], i == len(steps) - 1
+        if not isinstance(node, dict):                  # an entry a list or a word, where the path goes on by name
+            held = "a list" if isinstance(node, list) else f"{node!r}"
+            raise HeimdallError(f"'{path}': {':'.join(steps[:i])} is {held} in the card, not a mapping holding {name}",
+                                where=origin, hint=f"the base card's {':'.join(steps[:i])} must hold {name}, or the key "
+                                                   "must name the entry that does")
         if index is None:
             if last:
                 node[name] = value

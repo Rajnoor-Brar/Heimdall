@@ -39,7 +39,7 @@ relay=$(mktemp -d "${TMPDIR:-/tmp}/heimdall-relay.XXXXXX") || exit 1
 binds=()
 declare -A seen=()
 IFS=: read -r -a more <<< "${HEIMDALL_BINDS-}"
-for b in "$state" "$PWD" "$work" "$relay" "${more[@]}"; do
+for b in "$state" "$PWD" "$work" "$relay" ${more[@]+"${more[@]}"}; do      # bash 4.2: an empty array, guarded
     [ -n "$b" ] && [ -e "$b" ] && [ -z "${seen[$b]-}" ] && { seen[$b]=1; binds+=(--bind "$b"); }
 done
 # The work dir's compiled code is the image's own: <work>/build-images/<its revision>/ seen as <work>/build in it, so

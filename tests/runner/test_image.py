@@ -166,6 +166,17 @@ def test_shim_install_names_its_image_and_refuses_outside_one(scratch):
     assert f"sif=${{HEIMDALL_IMAGE:-{scratch / 'x.sif'}}}" in text and "@SIF@" not in text
 
 
+def test_shim_runs_on_bash_4_2_no_bare_expansion_of_an_array_that_may_be_empty():
+    """param's bash is 4.2 (CentOS 7): under `set -u` an empty array's "${a[@]}" is an unbound variable there (bash 4.4
+    allows it, so nothing run here sees it). The shim stopped at once with HEIMDALL_BINDS unset (round 46 P12.6)."""
+    import re
+    text = (REPO / "recipes" / "platforms" / "container" / "shim.sh").read_text(encoding="utf-8")
+    assert "set -uo pipefail" in text
+    always = {"argv", "binds", "inner"}                  # each given an element before it is expanded
+    bare = [m.group(1) for m in re.finditer(r'(?<![+-])"\$\{(\w+)\[@\]\}"', text) if m.group(1) not in always]
+    assert bare == [], bare
+
+
 def test_shim_binds_by_one_rule_and_passes_a_clean_environment(shimmed):
     work, path, runtime, sif = shimmed
     done = shim(work, path, "where")

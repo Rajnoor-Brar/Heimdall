@@ -1,0 +1,52 @@
+"""`lines`: series over an ordered axis. Encoding: `x`, `y`, `series` (a line each, told apart by its dash and its
+marker, never by colour alone), `band` ([low, high] columns: a shaded band about each line); options `log_x`, `log_y`.
+A series' points are joined in x's order (numbers ascending, words as they come)."""
+
+from __future__ import annotations
+
+from . import Drawn, palette, is_numeric, label, number, ordered
+
+DASHES = ("-", "--", ":", "-.", (0, (5, 1, 1, 1, 1, 1)), (0, (1, 3)))
+MARKERS = ("o", "s", "^", "D", "v", "P")
+
+
+def style(k: int) -> tuple:
+    """The k-th series' dash and marker."""
+    return DASHES[k % len(DASHES)], MARKERS[k % len(MARKERS)]
+
+
+def draw(ax, rows, encoding, look, scale=None) -> Drawn:
+    xk, yk, sk, band = encoding["x"], encoding["y"], encoding.get("series"), encoding.get("band")
+    series = list(dict.fromkeys(r.get(sk) for r in rows)) if sk else [None]
+    xs_all = ordered([r.get(xk) for r in rows])
+    numeric = is_numeric(xs_all)
+    place = (lambda v: float(v)) if numeric else (lambda v: xs_all.index(v))
+    colours = palette(len(series), look)
+    artists, csv, dashes = [], [], {}
+    for k, s in enumerate(series):
+        mine = sorted((r for r in rows if (not sk or r.get(sk) == s) and r.get(xk) in xs_all and number(r.get(yk)) is not None),
+                      key=lambda r: place(r.get(xk)))
+        x, y = [place(r[xk]) for r in mine], [number(r[yk]) for r in mine]
+        dash, marker = style(k)
+        line, = ax.plot(x, y, linestyle=dash, marker=marker, markersize=3, color=colours[k], linewidth=1.2,
+                        label=None if s is None else label(encoding, str(s)))
+        artists.append(line)
+        dashes[s] = dash
+        if band:
+            lo = [number(r.get(band[0])) for r in mine]
+            hi = [number(r.get(band[1])) for r in mine]
+            if None not in lo + hi:
+                artists.append(ax.fill_between(x, lo, hi, color=colours[k], alpha=0.18, linewidth=0))
+        csv += [{**({sk: s} if sk else {}), xk: r[xk], yk: number(r[yk]),
+                 **({band[0]: r.get(band[0]), band[1]: r.get(band[1])} if band else {})} for r in mine]
+    if not numeric:
+        ax.set_xticks(range(len(xs_all)), [label(encoding, str(v)) for v in xs_all])
+    for which in ("x", "y"):
+        if encoding.get(f"log_{which}"):
+            getattr(ax, f"set_{which}scale")("log")
+    ax.set_xlabel(label(encoding, xk))
+    ax.set_ylabel(label(encoding, yk))
+    if sk and len(series) > 1:
+        ax.legend(fontsize=look["page"]["small"], frameon=False)
+    columns = (*((sk,) if sk else ()), xk, yk, *(tuple(band) if band else ()))
+    return Drawn(artists, {}, columns, csv, None, None, [], {"dashes": dashes})

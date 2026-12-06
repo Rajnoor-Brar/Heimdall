@@ -181,3 +181,61 @@ def test_tiles_lay_out_k_tiles(look):
     assert len(d.extra["places"]) == 5 and len({p[1] for p in d.extra["places"]}) == 2      # four, then one
     assert "0.53" in [t.get_text() for t in ax.texts] and len(ax.texts) == 13
 
+
+# ── P3.3: lines, steps, scatter, axes, tree ──────────────────────────────────────────────────────────────────────────
+
+def test_two_lines_differ_in_dash(look):
+    rows = [{"x": x, "y": x * k, "s": f"s{k}", "lo": x * k - 0.1, "hi": x * k + 0.1} for k in (1, 2) for x in (3, 1, 2)]
+    fig, ax = axes(look)
+    d = forms.draw("lines", ax, rows, {"x": "x", "y": "y", "series": "s", "band": ["lo", "hi"]}, look)
+    assert d.extra["dashes"]["s1"] != d.extra["dashes"]["s2"]
+    assert list(ax.lines[0].get_xdata()) == [1.0, 2.0, 3.0]
+
+
+def test_steps_edges_are_the_bins(look):
+    rows = [{"lo": lo, "hi": hi, "v": v, "e": 0.1} for lo, hi, v in ((0, 1, 2.0), (1, 2, 3.0), (2, 4, 1.0), (5, 6, 0.5))]
+    fig, ax = axes(look)
+    d = forms.draw("steps", ax, rows, {"low": "lo", "high": "hi", "value": "v", "error": "e", "thresholds": [2.5]}, look)
+    assert d.extra["edges"][None] == [0, 1, 2, 4, 5, 6]
+    stairs = [a for a in d.artists if a.__class__.__name__ == "StepPatch"]
+    assert [list(s.get_data().edges) for s in stairs] == [[0, 1, 2, 4], [5, 6]]
+
+
+def test_scatter_joins_only_the_subset(look):
+    rows = [{"x": x, "y": x * x, "front": x in (1, 3), "marks": "best" if x == 1 else ""} for x in (3, 2, 1, 0)]
+    fig, ax = axes(look)
+    d = forms.draw("scatter", ax, rows, {"x": "x", "y": "y", "join": "front", "joined": "step", "reference": "diagonal"},
+                   look)
+    assert d.extra["joined"] == [(1.0, 1.0), (3.0, 9.0)] and d.marks == {"best": [1]}
+    assert list(ax.lines[0].get_xdata()) == [1.0, 3.0]
+
+
+def test_axes_scale_each_axis_apart(look):
+    rows = [{"p": "a", "loss": 1.0, "cost": 10.0, "pdf": "CT18"}, {"p": "b", "loss": 3.0, "cost": 0.0, "pdf": "NNPDF"}]
+    fig, ax = axes(look)
+    d = forms.draw("axes", ax, rows, {"axes": ["loss", "cost", "pdf"], "colour": "loss", "kind": "loss", "row": "p"}, look)
+    assert d.extra["scales"] == {"loss": ("number", 1.0, 3.0), "cost": ("number", 0.0, 10.0),
+                                 "pdf": ("words", ["CT18", "NNPDF"])}
+    assert list(ax.lines[0].get_ydata()) == [0.0, 1.0, 0.0] and list(ax.lines[1].get_ydata()) == [1.0, 0.0, 1.0]
+
+
+def test_a_tree_places_its_leaves_in_the_clusterings_order(look):
+    from stats.analyses import rankstats
+    d_ = [[0, 0.1, 0.9, 0.8], [0.1, 0, 0.85, 0.9], [0.9, 0.85, 0, 0.2], [0.8, 0.9, 0.2, 0]]
+    merges, order = rankstats.average_linkage(d_)
+    rows = [{"parent": p, "child": c, "height": h} for p, c, h in merges]
+    fig, ax = axes(look)
+    d = forms.draw("tree", ax, rows, {"parent": "parent", "child": "child", "height": "height",
+                                      "names": {0: "chi2", 1: "pull", 2: "shape", 3: "norm"}}, look)
+    assert d.extra["order"] == order
+    assert [t.get_text() for t in ax.get_xticklabels()] == [["chi2", "pull", "shape", "norm"][k] for k in order]
+
+
+@pytest.mark.parametrize("name, rows, encoding", [
+    ("bars", SHARES, {"row": "set", "segment": "term", "length": "share"}),
+    ("dots", SHARES, {"row": "term", "value": "share", "spread": "jitter"}),
+    ("lines", SHARES, {"x": "term", "y": "share", "series": "set"})])
+def test_twice_the_same_bytes_again(look, tmp_path, name, rows, encoding):
+    assert drawn_bytes(look, name, rows, encoding, tmp_path, "pdf") == drawn_bytes(look, name, rows, encoding, tmp_path,
+                                                                                   "pdf")
+

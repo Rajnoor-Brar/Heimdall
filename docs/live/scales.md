@@ -3,7 +3,7 @@ id: live-scales
 summary: a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened
 affects: plots-style, plots-statistics
 issue: none
-code: framework/plot/scale.py, framework/runner/look.py, framework/runner/plot_style.py, framework/schema/look.toml, framework/stats/style.toml, framework/plot/style/base.toml
+code: framework/plot/scale.py, framework/plot/mpl/backend.py, framework/plot/figures/landscape.py, framework/runner/look.py, framework/runner/plot_style.py, framework/schema/look.toml, framework/stats/style.toml, framework/plot/style/base.toml
 ---
 
 # A colour scale's range (live)
@@ -21,6 +21,7 @@ code: framework/plot/scale.py, framework/runner/look.py, framework/runner/plot_s
   - **plot:** `[heat] min_spread` and `[curves] min_spread` in `base.toml` and its layers, default `false`: today's pages keep their bytes. `heimdall check` refuses a number in `heat.min_spread` where `axes.z.scale` is log (`plot_style.check_spreads`); a sweep's scale is log by its values (above 0, a factor 100 apart), so `curves.min_spread` is refused where it is drawn.
   - **stats:** `framework/stats/style.toml`'s `[scale] min_spread` (`false`) and `[scale.kind.<kind>] min_spread`: loss `"1%"`, cost `0.1`, share `0.05`, correlation and value `false`. `scale.least_of(look, kind)`: the kind's own, else (false) `[scale]`'s. Laid over by the house's `style.toml` `[stats]` tables, as every stats look.
   - A look, not a statistic: in a drawing's stamp, never the numbers stamp or the method record.
+- **The three scales on it** (P2.3): a page's heat map (`backend._heatmap`, floored by `heat.min_spread`), a sweep's curves (`_sweep_scale`, by `curves.min_spread`) and the landscape (`landscape._norm`, no floor: it keeps its drawing until `duet` replaces it). Their bytes are unchanged but where every value is equal: a sweep's ±1 and the landscape's +1 are ±10 % now, a log heat map's single value ×/÷ 1.1. A plot page has no footer: a widened plot scale shows on its colour bar alone.
 - **R42's worked table** (`test_scale.py`), the values 98.14 and 98.15:
 
   | `min_spread` | Range | They fall at |

@@ -163,7 +163,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-recipes-2026-12](live/recipes-2026-12.md): the recipes moved to the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt; iminuit a framework package (5 KB)
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
-- [live-scales](live/scales.md): a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened (3 KB)
+- [live-scales](live/scales.md): a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened (4 KB)
 - [live-seeds-library](live/seeds-library.md): a point from the library keeps the seed it was made with, a seed = "random" point too: the library key holds the seed rule, not a drawn value (1 KB)
 - [live-shards](live/shards.md): design 22 as built: a table's copies (once shards), the old name read and said (2 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)

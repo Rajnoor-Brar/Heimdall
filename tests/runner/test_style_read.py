@@ -132,8 +132,6 @@ CHANGED: dict[str, tuple] = {
 
 # key: the step that makes mpl draw it
 UNREAD: dict[str, str] = {
-    "heat.min_spread": "round 44 P2.3",
-    "curves.min_spread": "round 44 P2.3",
 }
 
 

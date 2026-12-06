@@ -120,3 +120,34 @@ def test_a_number_on_a_log_heat_map_is_refused_a_percentage_taken():
         plot_style.check_spreads(log, "here")
     plot_style.check_spreads(plot_style.merge_style(log, {"heat": {"min_spread": "1%"}}), "here")
     plot_style.check_spreads(plot_style.merge_style(plot_style.base_style(), {"heat": {"min_spread": 0.5}}), "here")
+
+
+# ── the three on it (P2.3) ───────────────────────────────────────────────────────────────────────
+
+def test_a_sweep_of_one_value_is_ten_percent_either_way_and_its_floor_read():
+    from plot.mpl import backend
+    from runner import plot_style
+    style = plot_style.base_style()
+    norm, _ = backend._sweep_scale({"values": [2.0], "numeric": True}, style)
+    assert (norm.vmin, norm.vmax) == (pytest.approx(1.8), pytest.approx(2.2))            # ±1 before V557
+    norm, _ = backend._sweep_scale({"values": [1.0, 2.0], "numeric": True}, style)
+    assert (norm.vmin, norm.vmax) == (1.0, 2.0)
+    floored = plot_style.merge_style(style, {"curves": {"min_spread": 100.0}})
+    norm, _ = backend._sweep_scale({"values": [1.0, 2.0], "numeric": True}, floored)
+    assert (norm.vmin, norm.vmax) == (-48.5, 51.5)
+
+
+def test_a_log_sweeps_absolute_floor_is_refused_naming_the_key():
+    from plot.mpl import backend
+    from runner import plot_style
+    from runner.errors import HeimdallError
+    floored = plot_style.merge_style(plot_style.base_style(), {"curves": {"min_spread": 0.5}})
+    with pytest.raises(HeimdallError, match="curves.min_spread"):
+        backend._sweep_scale({"values": [1.0, 1000.0], "numeric": True}, floored)
+
+
+def test_the_landscapes_equal_losses_are_ten_percent_either_way():
+    from plot.figures import landscape
+    norm = landscape._norm([2.0, 2.0])
+    assert (norm.vmin, norm.vmax) == (pytest.approx(1.8), pytest.approx(2.2))            # +1 before V557
+    assert (landscape._norm([0.5, 3.0]).vmin, landscape._norm([0.5, 3.0]).vmax) == (0.5, 3.0)

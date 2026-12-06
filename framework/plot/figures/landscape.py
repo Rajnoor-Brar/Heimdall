@@ -30,12 +30,14 @@ def name_of(landscape) -> str:
 
 
 def _norm(losses):
-    """The losses' colour scale: logarithmic where they are all above 0 and span more than a factor 100."""
+    """The losses' colour scale: logarithmic where they are all above 0 and span more than a factor 100; the range
+    plot/scale's (V557), all equal ±10 %. No least spread: the landscape keeps its drawing until `duet` takes it."""
     import matplotlib as mpl
+    from plot.scale import range_of
     lo, hi = min(losses), max(losses)
-    if lo > 0 and hi > 100 * lo:
-        return mpl.colors.LogNorm(lo, hi)
-    return mpl.colors.Normalize(lo, hi if hi > lo else lo + 1.0)
+    log = bool(lo > 0 and hi > 100 * lo)
+    shown = range_of(losses, "loss", None, log)
+    return (mpl.colors.LogNorm if log else mpl.colors.Normalize)(shown.lo, shown.hi)
 
 
 def _drawn_at(axis, values):

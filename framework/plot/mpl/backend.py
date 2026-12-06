@@ -436,16 +436,28 @@ def _sweep_of(document: dict, style: dict) -> dict | None:
 def _sweep_scale(sweep: dict, style: dict):
     """A sweep's colours (round 33 P7b.1): curves.colormap over its values, linear, or logarithmic where they are numbers,
     all above 0 and spanning more than a factor 100. One value alone sits at the map's middle. The values spread over
-    curves.colormap_range's part of the map (plan 21), the colour bar showing that part."""
+    curves.colormap_range's part of the map (plan 21), the colour bar showing that part. The range is plot/scale's, floored
+    by curves.min_spread; one value alone ±10 % (V557)."""
     import matplotlib as mpl
     import numpy as np
     values = np.asarray(sweep["values"], dtype=float)
     lo, hi = float(values.min()), float(values.max())
-    if sweep["numeric"] and lo > 0 and hi > 100 * lo:
-        norm = mpl.colors.LogNorm(lo, hi)
-    else:
-        norm = mpl.colors.Normalize(lo, hi) if hi > lo else mpl.colors.Normalize(lo - 1.0, hi + 1.0)
+    log = bool(sweep["numeric"] and lo > 0 and hi > 100 * lo)
+    shown = _range(values, "curves", style, log)
+    norm = (mpl.colors.LogNorm if log else mpl.colors.Normalize)(shown.lo, shown.hi)
     return norm, _map_part(_colormap(style, "curves", "colormap"), style["curves"].get("colormap_range", [0.0, 1.0]))
+
+
+def _range(values, table: str, style: dict, log: bool):
+    """A colour scale's range (plot/scale.range_of, V557) over `values`, floored by `<table>.min_spread`; an absolute floor
+    on a log scale refused, naming the key."""
+    from plot.scale import range_of
+    from runner.errors import HeimdallError
+    try:
+        return range_of(values, "value", style[table].get("min_spread", False), log)
+    except ValueError as error:
+        raise HeimdallError(f"style '{table}.min_spread': {error}",
+                            hint='a percentage: "1%" spans at least a factor 1.01') from None
 
 
 def _colormap(style: dict, table: str, key: str):
@@ -959,13 +971,9 @@ def _heatmap(page):
     finite = z[np.isfinite(z)]
     z[~np.isfinite(z) | (z == 0) | ((z <= 0) if logz else False)] = np.nan          # ROOT's COLZ leaves these blank
     shown = z[np.isfinite(z)]
-    if logz:
-        norm = mpl.colors.LogNorm(*(float(shown.min()), float(shown.max())) if shown.size else (0.1, 1.0))
-    else:                                    # ROOT's z: the bins' least to greatest, 10 % either way if they are one
-        lo, hi = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 1.0)
-        if lo == hi:
-            lo, hi = (lo - 0.1 * abs(lo), hi + 0.1 * abs(hi)) if lo else (-1.0, 1.0)
-        norm = mpl.colors.Normalize(lo, hi)
+    # ROOT's z: the bins' least to greatest (a log z's above 0), 10 % either way if they are one; heat.min_spread floors it
+    ranged = _range(shown if logz else finite, "heat", style, logz)
+    norm = (mpl.colors.LogNorm if logz else mpl.colors.Normalize)(ranged.lo, ranged.hi)
 
     width, height = _size(style, bool(doc.get("ratio")))
     margins = style["output"]["margins"]

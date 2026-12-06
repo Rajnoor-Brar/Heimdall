@@ -42,18 +42,22 @@ if [ ! -d "$HIMINBJORG" ]; then
     fi
     return 1 2>/dev/null || exit 1
 fi
+# What runs is the program root: an image's own Himinbjorg ($HIMINBJORG_IMAGE, read-only), else Himinbjorg; what is
+# kept (runs, machine.toml, forge/) is always $HIMINBJORG's, the host's (design 19 P3 step 3).
+_heimdall_program=${HIMINBJORG_IMAGE:-$HIMINBJORG}
 if [ -n "$HEIMDALL_STACK" ]; then
-    _heimdall_base=$HIMINBJORG/stacks/$HEIMDALL_STACK
+    _heimdall_base=$_heimdall_program/stacks/$HEIMDALL_STACK
     if [ ! -d "$_heimdall_base/stack" ]; then
-        echo "no stack '$HEIMDALL_STACK' in $HIMINBJORG/stacks: build it (doc:stack)" >&2
+        echo "no stack '$HEIMDALL_STACK' in $_heimdall_program/stacks: build it (doc:stack)" >&2
         unset _heimdall_base
         return 1 2>/dev/null || exit 1
     fi
 else
     unset HEIMDALL_STACK
-    _heimdall_base=$HIMINBJORG
+    _heimdall_base=$_heimdall_program
 fi
 export HEIMDALL_INSTALL=$_heimdall_base/stack HEIMDALL_APPS=$_heimdall_base/apps HEIMDALL_FORGE=$_heimdall_base/forge
+[ -n "${HIMINBJORG_IMAGE-}" ] && export HEIMDALL_FORGE=$HIMINBJORG/forge     # builds and scratch: writable, the host's
 if [ -f "$_heimdall_base/base/activate.sh" ]; then        # a conda base (doc:base): it is the Python environment too
     export HEIMDALL_BASE=$_heimdall_base/base/.pixi/envs/default
     export HEIMDALL_VENV=$HEIMDALL_BASE
@@ -61,7 +65,7 @@ else                                                 # base = "system": a venv
     unset HEIMDALL_BASE
     export HEIMDALL_VENV=$_heimdall_base/venv
 fi
-unset _heimdall_base
+unset _heimdall_base _heimdall_program
 source "$HEIMDALL/env/heimdall_env.sh"                  # the base (or venv), the paths, the helpers; then machine.sh
 # A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded)
 if [ -n "${1-}" ]; then

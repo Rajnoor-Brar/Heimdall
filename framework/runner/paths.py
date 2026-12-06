@@ -497,12 +497,23 @@ def machine_settings() -> dict:
         raise HeimdallError(f"cannot read this machine's settings: {error}", where=str(file)) from None
 
 
+#: The image's own Himinbjorg, read-only, set inside an image (heimdall.def's %environment; design 19 P3 step 3).
+IMAGE_ROOT_VAR = "HIMINBJORG_IMAGE"
+
+
+def program_root() -> Path:
+    """What runs: inside an image its own Himinbjorg ($HIMINBJORG_IMAGE), else Himinbjorg. What is kept (runs/,
+    workdirs.toml, machine.toml, tools/, style.toml, images/, forge/) is always himinbjorg()'s, the host's."""
+    given = os.environ.get(IMAGE_ROOT_VAR)
+    return Path(given) if given else himinbjorg()
+
+
 def stack_dir() -> Path:
-    """The loaded stack's base: Himinbjorg, or its stacks/<toolkit>/ for an isolated toolkit's
+    """The loaded stack's base: the program root, or its stacks/<toolkit>/ for an isolated toolkit's
     (gjallarhorn.sh sets $HEIMDALL_STACK; doc:stack). Its compiled apps and builds go with it: they
     are linked against that stack."""
     name = os.environ.get(STACK_VAR)
-    return himinbjorg() / "stacks" / name if name else himinbjorg()
+    return program_root() / "stacks" / name if name else program_root()
 
 
 def apps_dir() -> Path:
@@ -512,7 +523,9 @@ def apps_dir() -> Path:
 
 def forge_dir() -> Path:
     """Builds in progress for the loaded stack: make/ (Heimdall's intermediates), tests/, scratch/."""
-    return Path(os.environ["HEIMDALL_FORGE"]) if os.environ.get("HEIMDALL_FORGE") else stack_dir() / "forge"
+    if os.environ.get("HEIMDALL_FORGE"):
+        return Path(os.environ["HEIMDALL_FORGE"])
+    return himinbjorg() / "forge" if os.environ.get(IMAGE_ROOT_VAR) else stack_dir() / "forge"
 
 
 def tool_roots() -> list[tuple[str, Path]]:
@@ -593,7 +606,7 @@ def portable_texts():
     Himinbjorg's name)."""
     work = find_work()
     return _portable_texts(str(apps_dir()), str(installs_dir()), str(himinbjorg()), str(heimdall_root()),
-                           str(work) if work is not None else "", str(base_dir() or ""))
+                           str(work) if work is not None else "", str(base_dir() or ""), program=str(program_root()))
 
 
 def identity_texts():
@@ -605,7 +618,7 @@ def identity_texts():
     if work is None or configs_root().resolve() == (work / "configs").resolve():
         return portable_texts()
     return _portable_texts(str(apps_dir()), str(installs_dir()), str(himinbjorg()), str(heimdall_root()),
-                           str(work), str(base_dir() or ""), str(configs_root()))
+                           str(work), str(base_dir() or ""), str(configs_root()), program=str(program_root()))
 
 
 def installs_dir() -> Path:
@@ -619,8 +632,11 @@ def base_dir() -> Path | None:
 
 
 @functools.lru_cache(maxsize=8)
-def _portable_texts(apps: str, installs: str, machine: str, heimdall: str, work: str, base: str = "", configs: str = ""):
+def _portable_texts(apps: str, installs: str, machine: str, heimdall: str, work: str, base: str = "", configs: str = "",
+                    program: str = ""):
     roots = [("{apps}", apps), ("{stack}", installs), ("{machine}", machine), ("{heimdall}", heimdall)]
+    if program and program != machine:                   # an image's own Himinbjorg reads as the host's
+        roots.append(("{machine}", program))
     if work:
         roots.append(("{work}", work))
     if configs:                                          # identity_texts: a configs root elsewhere reads as configs/

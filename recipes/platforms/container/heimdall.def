@@ -26,7 +26,8 @@ From: ubuntu:24.04
     chmod -R a+rX /opt/heimdall /opt/himinbjorg
 
 %environment
-    export HIMINBJORG=/opt/himinbjorg
+    export HIMINBJORG_IMAGE=/opt/himinbjorg                    # what runs: the image's own (design 19 P3 step 3)
+    export HIMINBJORG=${HIMINBJORG:-/opt/himinbjorg}           # what is kept: the host's, which the shim passes in
     export PYTHONDONTWRITEBYTECODE=1
 
 %runscript

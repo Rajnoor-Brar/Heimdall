@@ -44,7 +44,7 @@ if [ -n "$image" ]; then
     [ "$dev" = 1 ] && binds+=(--bind "$here:/opt/heimdall")
     exec "$runtime" exec --cleanenv "${binds[@]}" --pwd "$where" "$sif" /opt/heimdall/launch.sh "$@"
 fi
-if [ ! -d "$machine/stack" ]; then
+if [ ! -d "${HIMINBJORG_IMAGE:-$machine}/stack" ]; then                # inside an image, its own (design 19 P3)
     if [ -e "$here/stack" ] || [ -e "$here/env/venv" ]; then     # a checkout that still holds its stack
         echo "the stack is still in $here: adopt it into $machine once (nothing rebuilt):" >&2
         echo "  python3 $here/recipes/machine.py adopt" >&2

@@ -18,9 +18,9 @@ fi
 : "${HIMINBJORG:=${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}"   # its old name read until 2027-01-01
 [ -n "${HEIMDALL_MACHINE-}" ] || _HEIMDALL_OLD_NAME_OURS=1     # set here: quit takes it out again
 HEIMDALL_MACHINE=$HIMINBJORG                                  # and exported, for a child of an older script
-: "${HEIMDALL_INSTALL:=$HIMINBJORG/stack}"
-: "${HEIMDALL_VENV:=$HIMINBJORG/venv}"                       # an isolated toolkit's stack has its own (gjallarhorn.sh)
-: "${HEIMDALL_APPS:=$HIMINBJORG/apps}"
+: "${HEIMDALL_INSTALL:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/stack}"   # an image's own program root, if any
+: "${HEIMDALL_VENV:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/venv}"                       # an isolated toolkit's stack has its own (gjallarhorn.sh)
+: "${HEIMDALL_APPS:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/apps}"
 : "${HEIMDALL_FORGE:=$HIMINBJORG/forge}"
 export HEIMDALL HIMINBJORG HEIMDALL_MACHINE HEIMDALL_INSTALL HEIMDALL_VENV HEIMDALL_APPS HEIMDALL_FORGE
 if [ -n "${HEKIT_ROOT-}" ]; then                 # High-Energy's name for the checkout: retired (K15)
@@ -285,7 +285,9 @@ fi
 
 # This machine's lines (macOS: DYLD_LIBRARY_PATH and the GNU tools; a cluster: module load …), last, and
 # recorded, so quit and refresh take them out instead of piling them up.
-[ -f "$HIMINBJORG/machine.sh" ] && _heimdall_source_recorded "$HIMINBJORG/machine.sh"
+_heimdall_lines=${HIMINBJORG_IMAGE:-$HIMINBJORG}/machine.sh           # an image's own, not the host's (its modules)
+[ -f "$_heimdall_lines" ] && _heimdall_source_recorded "$_heimdall_lines"
+unset _heimdall_lines
 export HEIMDALL_ENV_LOADED=$HEIMDALL_INSTALL
 hash -r
 

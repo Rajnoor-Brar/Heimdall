@@ -18,6 +18,7 @@ From: ubuntu:24.04
 
 %post
     export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+    export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1   # --fakeroot is root: OpenMPI's check runs mpirun
     apt-get update
     apt-get install -y --no-install-recommends python3 ca-certificates bzip2 xz-utils curl
     rm -rf /var/lib/apt/lists/*

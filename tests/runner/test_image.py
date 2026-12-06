@@ -36,6 +36,7 @@ def test_the_definition_is_filled_or_refused():
                          "SETTINGS": "whizard.release=3.1.8", "REVISION": "abc", "BUILT": "2026-10-14"})
     assert "    /tmp/h /opt/heimdall" in text and 'packages="@core-conda"' in text and "cores=4 root_cores=2" in text
     assert "shell_rc=false whizard.release=3.1.8" in text
+    assert text.index("OMPI_ALLOW_RUN_AS_ROOT=1") < text.index("build_stack.py")       # --fakeroot builds as root
     assert "heimdall.revision abc" in text and "shell_rc=false" in text and "Bootstrap: docker" in text
     with pytest.raises(HeimdallError, match="not given"):
         image.render({"HEIMDALL": "/tmp/h"})

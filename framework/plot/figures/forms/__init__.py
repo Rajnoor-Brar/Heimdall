@@ -90,7 +90,8 @@ def colour_scale(values, encoding: dict, look: dict, scale=None):
     shown = scale or scales.range_of(have, kind, scales.least_of(look, kind), log, encoding.get("centre"))
     norm = (mpl.colors.LogNorm if log else mpl.colors.Normalize)(shown.lo, shown.hi)
     kinds = look.get("scale", {}).get("kind", {})
-    cmap = colormaps.colormap(kinds.get(kind, {}).get("map", "viridis"), where=f"[stats.scale.kind.{kind}] map")
+    name = kinds.get(kind, {}).get("map") or kinds["value"]["map"]       # a kind without a map: the value kind's
+    cmap = colormaps.colormap(name, where=f"[stats.scale.kind.{kind}] map")
     return shown, norm, cmap
 
 
@@ -99,7 +100,7 @@ def palette(n: int, look: dict) -> list:
     from runner import colormaps
     if n <= 1:
         return [look["colours"]["series"]]
-    name = look.get("scale", {}).get("kind", {}).get("value", {}).get("map", "viridis")
+    name = look["scale"]["kind"]["value"]["map"]
     return [colormaps.sample(name, k / (n - 1)) for k in range(n)]
 
 

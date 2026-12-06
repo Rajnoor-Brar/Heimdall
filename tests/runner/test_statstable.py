@@ -526,34 +526,16 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     assert [i.key for i in section.items if not i.key.endswith("-made")] == ["pages", "page-1", "page-2"]
 
 
-def test_a_sets_landscape_is_drawn_linked_and_stamped_and_off_with_the_bars(tmp_path):
-    """Round 34 P7c.3: with `landscape`, write_set draws each pair of the varied quantities into landscape/<x>-<y>.<fmt>
-    and the summary's web page shows it (its PDF does not); the stamp says whether they were drawn; [stats] landscape
-    and the bar graphs' switches decide; a set varying one quantity draws none."""
+def test_stats_landscape_turns_the_duet_on_or_off_whatever_the_bars():
+    """Round 44 P5.2: [stats] landscape is the duet view's switch, read as "-duet" in a set's views; the bar graphs'
+    switches no longer decide it."""
     from types import SimpleNamespace
-    run = tmp_path / "run"
-    numbers = run / "statistics" / "totality"
-    numbers.mkdir(parents=True)
-    (run / "plot.toml").write_text(
-        '[quantities.a]\npoints = [{ tag = "lo", value = 1.0 }, { tag = "hi", value = 2.0 }]\n'
-        '[quantities.b]\npoints = [{ tag = "x", value = "ex" }, { tag = "y", value = "why" }]\n'
-        '[members.p2]\nchoice = { a = 0, b = 0 }\n[members.p3]\nchoice = { a = 1, b = 1 }\n', encoding="utf-8")
-    assert statstable.quantity_numbers(numbers) == {"a": {"lo": 1.0, "hi": 2.0}}
-    three = NUMBERS + [{**NUMBERS[1], "chi2": 44.0}]
-    pages = []
-    for name in ("d01-x01-y01", "d02-x01-y01"):
-        page = page_with_numbers(tmp_path / "pages", name, three, bins=True)
-        page.document = {"curve": [{"label": p, "path": f"/A/{name}", "point": p} for p in ("p1", "p2", "p3")]}
-        pages.append(page)
-    statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, landscape=True)
-    assert sorted(p.name for p in (numbers / "landscape").iterdir()) == ["a-b.csv", "a-b.png"]          # the page and its matrices
-    assert 'src="landscape/a-b.png"' in (numbers / "summary.html").read_text(encoding="utf-8")
-    plain = run / "statistics" / "plain"
-    statstable.write_set(pages, plain, ["png"], ranking={"metrics": ["chi2_ndf"]})
-    assert not (plain / "landscape").exists() and "landscape/" not in (plain / "summary.html").read_text(encoding="utf-8")
-
-    assert statstable.landscape_wanted(SimpleNamespace(stats={})) is True
-    assert statstable.landscape_wanted(SimpleNamespace(stats={"landscape": False})) is False
-    assert statstable.landscape_wanted(SimpleNamespace(stats={"bars": False})) is False
+    off, on = SimpleNamespace(stats={"landscape": False}), SimpleNamespace(stats={})
+    assert statstable.duet_wanted(on) and not statstable.duet_wanted(off)
+    assert statstable.duet_wanted(SimpleNamespace(stats={"bars": False}))
     with statstable.bars_off():
-        assert statstable.landscape_wanted(SimpleNamespace(stats={})) is False
+        assert statstable.duet_wanted(on)
+    assert statstable.views_given(on, None) is None and statstable.views_given(on, ("strata",)) == ("strata",)
+    assert statstable.views_given(off, None) == ("-duet",)
+    assert statstable.views_given(off, ("+distribution", "+duet")) == ("+distribution", "-duet")
+    assert statstable.views_given(off, ("duet", "strata")) == ("duet", "strata")           # named: drawn

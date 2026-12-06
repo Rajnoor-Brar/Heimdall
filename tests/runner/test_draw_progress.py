@@ -43,6 +43,6 @@ def test_a_pass_counts_the_draw_step_to_its_total_with_its_kinds(scratch):
 
 
 def test_kinds_names_each_kind_and_what_failed():
-    assert progress.kinds({"page": 212, "bar": 31}, {"page": 340, "bar": 48, "landscape": 6, "summary": 3}, 4) == \
-        "pages 212/340 · bars 31/48 · landscapes 0/6 · summaries 0/3 · 4 failed"
+    assert progress.kinds({"page": 212, "bar": 31}, {"page": 340, "bar": 48, "view": 6, "summary": 3}, 4) == \
+        "pages 212/340 · bars 31/48 · views 0/6 · summaries 0/3 · 4 failed"
     assert progress.kinds({"page": 2}, {"page": 2}) == "pages 2/2"

@@ -109,3 +109,39 @@ def test_plan_names_each_sets_views_and_those_left_out():
     assert "; parallel left out: 1 quantities varied: it needs 3" in line
     named = measure.views_line(errand, spec.StatSet("S", views=("strata",)), values)
     assert named == "  views: strata"
+
+
+# ── P5.2: the landscape retired into duet ──────────────────────────────────────────────────────────────────────────
+
+def test_the_summarys_web_page_shows_the_duets_where_the_landscapes_were(one):
+    errand, groups, outcomes, folder, _ = one
+    page = (folder / "summary.html").read_text(encoding="utf-8")
+    assert (folder / "views" / "duet" / "a-b.png").is_file() and 'src="views/duet/a-b.png"' in page
+    assert not (folder / "landscape").exists()
+
+
+def test_landscape_false_leaves_the_duet_out_and_says_the_bridge(one):
+    """[stats] landscape = false: "-duet" in the set's views, so its record has no duet and it is measured once more
+    (its stamp holds its views; this test's sets are stamped without them, so the stamp is taken here)."""
+    from runner import statstable
+    errand, groups, outcomes, folder, _ = one
+    errand.stats["landscape"] = False
+    on = SimpleNamespace(**{**vars(errand), "stats": {"formats": ["png"]}})
+    assert statstable.set_stamp(errand, "s1", {}, "k", {}, statstable.views_given(errand, None)) != \
+        statstable.set_stamp(on, "s1", {}, "k", {}, statstable.views_given(on, None))
+    (folder / statstable.STAMP).unlink()
+    said, outcome = measured(errand, groups, outcomes)
+    assert said[0].startswith("stats: [stats] landscape: the landscapes are the duet view's now (round 44)")
+    record = json.loads((folder / "statistics.json").read_text(encoding="utf-8"))["method"]["views"]
+    assert "duet" not in {c["name"] for c in record} and "duet" not in drew(outcome) and drew(outcome)
+    assert 'src="views/duet/' not in (folder / "summary.html").read_text(encoding="utf-8")    # (the folder is cleared
+    # under results/ alone, plot._clear: this test's is not)
+
+
+def test_a_sets_old_landscape_folder_is_removed_and_said(one):
+    errand, groups, outcomes, folder, _ = one
+    (folder / "landscape").mkdir()
+    (folder / "landscape" / "a-b.png").write_bytes(b"old")
+    said, _ = measured(errand, groups, outcomes)
+    assert not (folder / "landscape").exists()
+    assert "stats: s1: landscape/ removed: the duet view draws each pair (round 44)" in said

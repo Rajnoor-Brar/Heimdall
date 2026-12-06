@@ -14,7 +14,7 @@
 * A colour is named by its role, a `Paint` ("ink", a map's "map" at 0.4): the model holds no colour. A `Scale(look)`,
   stats' look (`look.resolve("stats", …)`'s, round 41 V544) or the report's, paints them and holds the page's size,
   the text's sizes and resolutions, and `width` and `wrap` at them. typeset.py and webpage.py take one as their
-  `scale`, bars_page.py and landscape.py draw by one.
+  `scale`, bars_page.py draws by one.
 """
 
 from __future__ import annotations

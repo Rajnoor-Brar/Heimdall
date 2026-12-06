@@ -135,20 +135,20 @@ def measured(errand, groups, outcomes, should_stop=lambda settled: False) -> tup
 
 
 def redrawn(outcome) -> set[str]:
-    """The kinds of the jobs a pass drew (not kept): bar, landscape, view, summary, page."""
-    kinds = {"bar": "bar", "landscape": "landscape", "view": "view"}
+    """The kinds of the jobs a pass drew (not kept): bar, view, summary, page."""
+    kinds = {"bar": "bar", "view": "view"}
     return {kinds.get(i.split(":")[2], "page" if i.count(":") > 3 else "summary") for i in set(outcome.done) - outcome.kept}
 
 
 @pytest.fixture
 def one(tmp_path, monkeypatch):
-    """One set with a landscape, measured and drawn once (png, pdflatex's dates pinned): (errand, groups, outcomes, its
+    """One set varying two quantities (a duet's pair), measured and drawn once (png, pdflatex's dates pinned): (errand, groups, outcomes, its
     folder)."""
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
-    errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",), landscape=True)
+    errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
     said, outcome = measured(errand, groups, outcomes)
-    assert not outcome.failed and redrawn(outcome) >= {"bar", "landscape", "view"}
+    assert not outcome.failed and redrawn(outcome) >= {"bar", "view"}
     return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1"
 
 
@@ -166,8 +166,8 @@ def tables_of(folder) -> dict:
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one, monkeypatch):
-    """`[stats] colours.ink` in a house style.toml: the views, the bar graphs and the landscape drawn again (it draws with ink: the
-    plan's "never a landscape" contradicts its uses, Notes), no table written, `colours.ink` named. The summary is not
+    """`[stats] colours.ink` in a house style.toml: the views and the bar graphs drawn again, no table written,
+    `colours.ink` named. The summary is not
     typeset again: its TeX holds no ink (its preamble's colours are written in code, Issues), so its stamp is the same."""
     from runner import plot_style
     errand, groups, outcomes, folder = one
@@ -175,17 +175,23 @@ def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"colours": {"ink": "#ff0000"}}}])
     said, outcome = measured(errand, groups, outcomes)
     views = sum(1 for i in outcome.done if ":view:" in i)
-    assert redrawn(outcome) == {"view", "bar", "landscape"} and tables_of(folder) == before and views
+    assert redrawn(outcome) == {"view", "bar"} and tables_of(folder) == before and views
     assert said[0].startswith("stats: s1: numbers unchanged since ") and said[0].endswith(
-        f"; {views} view(s), 2 bar graph(s) and 1 landscape(s) drawn again (look changed: colours.ink)")
+        f"; {views} view(s) and 2 bar graph(s) drawn again (look changed: colours.ink)")
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
-def test_drawing_a_landscape_map_redraws_the_landscapes_alone(one):
+def test_drawing_a_landscape_map_redraws_the_duets_alone_and_says_the_bridge(one):
+    """Round 44 P5.2: [stats] landscape_map is the duet family's loss map; set, it is said once a pass."""
+    from plot.figures.views import DUETS
     errand, groups, outcomes, folder = one
     errand.stats["landscape_map"] = "magma"
     said, outcome = measured(errand, groups, outcomes)
-    assert redrawn(outcome) == {"landscape"} and said[0].endswith("1 landscape(s) drawn again (look changed: landscape.map)")
+    duets = {i.split(":")[3] for i in set(outcome.done) - outcome.kept if ":view:" in i}
+    assert redrawn(outcome) == {"view"} and duets and duets <= set(DUETS)
+    assert said[0].startswith("stats: [stats] landscape_map: the landscapes are the duet view's now")
+    n = sum(1 for i in set(outcome.done) - outcome.kept if ":view:" in i)
+    assert said[1].endswith(f"{n} view(s) drawn again (look changed: landscape.map)")
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -203,9 +209,9 @@ def test_drawing_new_formats_draw_in_them_and_remove_the_old_files(one):
     assert (folder / "bars" / "d01-x01-y01.png").is_file()
     errand.stats["formats"] = ["svg"]
     said, outcome = measured(errand, groups, outcomes)
-    assert {"bar", "landscape"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
+    assert {"bar", "view"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
     assert (folder / "bars" / "d01-x01-y01.svg").is_file() and not (folder / "bars" / "d01-x01-y01.png").exists()
-    assert (folder / "landscape" / "a-b.svg").is_file() and not (folder / "landscape" / "a-b.png").exists()
+    assert (folder / "views" / "duet" / "a-b.svg").is_file() and not (folder / "views" / "duet" / "a-b.png").exists()
     assert list((folder / "summary").glob("*.svg")) and not list((folder / "summary").glob("*.png"))
 
 
@@ -214,7 +220,7 @@ def test_drawing_a_statistical_key_measures_again(one):
     errand, groups, outcomes, folder = one
     errand.stats["metrics"] = ["chi2_ndf"]
     said, outcome = measured(errand, groups, outcomes)
-    assert not any("unchanged" in line for line in said) and redrawn(outcome) >= {"bar", "landscape", "summary"}
+    assert not any("unchanged" in line for line in said) and redrawn(outcome) >= {"bar", "view", "summary"}
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -260,10 +266,10 @@ def test_redraw_draws_every_drawing_and_writes_no_table(one):
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append, redraw=True)
     outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps)
     drawn.finish(outcome)
-    assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"view", "bar", "landscape", "summary", "page"}
+    assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"view", "bar", "summary", "page"}
     assert tables_of(folder) == before
     views = sum(1 for i in outcome.done if ":view:" in i)
-    assert said[0].endswith(f"; {views} view(s), 2 bar graph(s), 1 landscape(s) and the summary drawn again (--redraw)")
+    assert said[0].endswith(f"; {views} view(s), 2 bar graph(s) and the summary drawn again (--redraw)")
     said.clear()
     measure._tables(errand, numbered(errand, groups, outcomes), said.append, force=True, redraw=True)
     assert not any("unchanged" in line for line in said)          # measured, as --restat alone
@@ -297,7 +303,7 @@ NOT_IN_TEX = {"colours.ink", "colours.muted", "colours.gridline", "colours.surfa
 def uses() -> dict:
     from runner import statstable as table
     bars = table.bars()
-    return {"bar": bars.bars_page.USES, "landscape": table.landscape_module().USES, "summary": bars.summary.USES}
+    return {"bar": bars.bars_page.USES, "summary": bars.summary.USES}
 
 
 def expected(section: str, key: str, views: set[str] = frozenset()) -> set[str]:
@@ -309,15 +315,16 @@ def expected(section: str, key: str, views: set[str] = frozenset()) -> set[str]:
 
 
 def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
-    """P5.4 (G-9): each leaf key of stats/style.toml, each errand look key and one stop of the landscape's map changed in
-    turn: exactly the jobs whose uses hold the key's section drawn again, and no table written."""
+    """P5.4 (G-9): each leaf key of stats/style.toml, each errand look key and one stop of the duets' map (the
+    landscape's, round 44 P5.2) changed in turn: exactly the jobs whose uses hold the key's section drawn again, and no
+    table written."""
     from draw.stamps import leaves
     from runner import colormaps, plot_style
     errand, groups, outcomes, folder = one
     assert set(leaves(look.defaults("stats"))) == set(CHANGED), "a key of stats' look without a CHANGED row"
     views = viewed(folder)
-    assert {"colours.ink", "page.small", "scale.kind.value.map", "scale.kind.loss.map", "duet.cell"} <= views
-    assert not views & {"colours.bar_above", "colours.accent", "landscape.map", "summary.map", "page.size"}
+    assert {"colours.ink", "page.small", "scale.kind.value.map", "landscape.map", "duet.cell"} <= views
+    assert not views & {"colours.bar_above", "colours.accent", "summary.map", "page.size"}
     before, layer, wrong = tables_of(folder), {}, {}
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: layer}])
     for key, value in CHANGED.items():
@@ -335,8 +342,8 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
         else:
             errand.stats[key] = value
         _, outcome = measured(errand, groups, outcomes)
-        want = {"landscape_map": {"landscape"}, "summary.density": {"summary", "page"},
-                "formats": {"view", "bar", "landscape", "page"}}[key]
+        want = {"landscape_map": {"view"}, "summary.density": {"summary", "page"},
+                "formats": {"view", "bar", "page"}}[key]
         if redrawn(outcome) != want:
             wrong[key] = (sorted(redrawn(outcome)), sorted(want))
     errand.stats["landscape_map"] = "acton"                     # a shipped map of stops (crameri's)
@@ -345,7 +352,7 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
     moved = {**real, "crameri": {**real["crameri"], "acton": ["#000000", *real["crameri"]["acton"][1:]]}}
     monkeypatch.setattr(colormaps, "shipped", lambda: moved)
     _, outcome = measured(errand, groups, outcomes)
-    if redrawn(outcome) != {"landscape"}:
-        wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["landscape"])
+    if redrawn(outcome) != {"view"}:
+        wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["view"])
     assert not wrong, wrong
     assert tables_of(folder) == before

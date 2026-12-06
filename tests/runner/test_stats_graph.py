@@ -1,4 +1,4 @@
-"""Stats on the drawing graph (round 41 P4, V542): a set computed, then listed as jobs (bar graphs, landscapes, the
+"""Stats on the drawing graph (round 41 P4, V542): a set computed, then listed as jobs (bar graphs, the
 summary's typesetting and its pages), run on the command's pool; the same files and bytes at any width."""
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def pinned(monkeypatch):
 
 
 def a_set(tmp_path: Path, name: str = "run", set_: str = "totality") -> tuple[list, Path]:
-    """Two pages of three points varying two quantities (a landscape's pair), as test_statstable's landscape set."""
+    """Two pages of three points varying two quantities (a duet's pair)."""
     run = tmp_path / name
     numbers = run / "statistics" / set_
     numbers.mkdir(parents=True)
@@ -54,7 +54,7 @@ def a_set(tmp_path: Path, name: str = "run", set_: str = "totality") -> tuple[li
 def drawn(pages, numbers: Path, formats: list[str], workers: int, work: Path, say=print):
     """tables, then jobs, then one pass: (the outcome, finish's (rows, images), the jobs)."""
     made = statstable.tables(pages, numbers, ranking={"metrics": ["chi2_ndf"]})
-    jobs, finish = statstable.jobs(made, formats, look=look.resolve("stats"), work=work, say=say, landscape=True)
+    jobs, finish = statstable.jobs(made, formats, look=look.resolve("stats"), work=work, say=say)
     outcome = pool.run(Graph(jobs), workers=workers)
     return outcome, finish(outcome), jobs
 
@@ -65,19 +65,19 @@ def files(numbers: Path) -> dict:
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_a_set_gives_the_same_files_and_bytes_at_one_worker_and_at_six(tmp_path, pinned):
-    """P4.1: the bar graphs, the landscape, the summary's web page, PDF and its pages in PNG and SVG, each a job, the
+    """P4.1: the bar graphs, the summary's web page, PDF and its pages in PNG and SVG, each a job, the
     same at one worker (in this process) and at six (the command's pool)."""
     out = {}
     for workers in (1, 6):
         pages, numbers = a_set(tmp_path / f"w{workers}" / "one")     # the heading: its folder's last two parts
         outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf", "svg"], workers, tmp_path / f"work{workers}")
         assert not outcome.failed and rows == 6 and images == 3
-        assert {job.label for job in jobs} == {"bar", "landscape", "summary"}
+        assert {job.label for job in jobs} == {"bar", "summary"}
         assert {job.split(":")[2] for job in outcome.done if job.startswith("stats:summary:")} == {"png", "svg"}   # added
         out[workers] = files(numbers)
     assert out[1] == out[6]
-    assert {"summary.html", "summary.pdf", "summary/summary_01.png", "summary/summary_01.svg", "landscape/a-b.png",
-            "landscape/a-b.svg", "landscape/a-b.pdf", "landscape/a-b.csv", "bars/d01-x01-y01.png"} <= set(out[1])
+    assert {"summary.html", "summary.pdf", "summary/summary_01.png", "summary/summary_01.svg",
+            "bars/d01-x01-y01.png"} <= set(out[1])
 
 
 def test_without_pdflatex_the_web_page_alone_and_no_summary_job(tmp_path, monkeypatch):
@@ -122,15 +122,15 @@ SETS = ("s1", "s2", "s3")
 
 
 def three_sets(tmp_path: Path, formats: list[str], workers: int = 1, sets=SETS,
-               landscape: bool = False) -> tuple[SimpleNamespace, dict, dict]:
+               landscape: bool | None = None) -> tuple[SimpleNamespace, dict, dict]:
     """Three sets (or `sets`) of a_set's pages in one run, as measure._tables takes them: (an errand measuring them, the
-    pages by (root, set), the engine's outcome a page)."""
+    pages by (root, set), the engine's outcome a page). `landscape`: [stats] landscape, when given."""
     groups = {}
     for set_ in sets:
         pages, _ = a_set(tmp_path, set_=set_)
         groups[(pages[0].root, set_)] = pages
     outcomes = {str(p.config): (True, "") for pages in groups.values() for p in pages}
-    errand = SimpleNamespace(plot={"workers": workers}, stats={"formats": formats, "landscape": landscape},
+    errand = SimpleNamespace(plot={"workers": workers}, stats={"formats": formats, **({} if landscape is None else {"landscape": landscape})},
                              ranking={"metrics": ["chi2_ndf"]}, path="", included={})
     return errand, groups, outcomes
 

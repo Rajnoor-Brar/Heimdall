@@ -4,7 +4,7 @@ Every (point, observable, lens) is measured once into the store (runner.measures
 before anything else), and each lens's Run table written. Then each stat set (stats.spec: `all`, `[stats.sets.<name>]`,
 `like` a plot set's points) reads the store: its points and observables, its cube and ensemble (stats.cube), its rows
 ranked, into statistics/<set>/: statistics.csv (format 4), best_by_value.csv, observables/<o>.csv, set.json; stamped,
-so a set whose inputs are unchanged is kept; then its drawing (bar graphs, landscapes, summary) as one pass's jobs. No
+so a set whose inputs are unchanged is kept; then its drawing (views, bar graphs, summary) as one pass's jobs. No
 page is read: the stats stage runs before plot (A3), and plot never imports this module (rank 4).
 """
 
@@ -50,7 +50,7 @@ class SetNumbers:
 
 def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "stats", redraw: bool = False):
     """Each stat set's statistics (V549), written a set after another, then drawn as one pass (round 41 P4.2):
-    statistics/<set>/, cleared first, then its views, bar graphs (one an observable), landscapes and summary as jobs, a group a
+    statistics/<set>/, cleared first, then its views, bar graphs (one an observable) and summary as jobs, a group a
     set (`<prefix>:<set>`), each job stamped in the set's stamps.json (draw.stamps, V545). A set whose numbers' stamp is
     its stamp now keeps its numbers and folder, unless `force` (--restat): its tables computed alone, its drawing
     listed, and only the jobs whose stamps moved drawn (`unchanged since …: kept` when none did; else what is drawn
@@ -62,7 +62,10 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
     drawing = statstable.bars_wanted(errand)                    # [stats] bars, --no-stat-bars (V468)
-    landscaped = statstable.landscape_wanted(errand)            # [stats] landscape (round 34)
+    named = [k for k in ("landscape", "landscape_map") if k in (errand.stats or {})]
+    if named and numbered:                                      # the bridge, said once a pass
+        say(f"stats: [stats] {' and '.join(named)}: the landscapes are the duet view's now (round 44): landscape "
+            "turns it on or off, landscape_map is the duet family's loss colour map")
     formats, look = plot_style.stats_formats(errand), plot_style.stats_look(errand.stats)
     if numbered:
         say.step("stats", len(numbered), "set")                # its sets; their drawing is the draw row's (W2)
@@ -84,7 +87,8 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                                      best_n=int((errand.stats or {}).get("best_n", 5)), write=not same,
                                      weights=one.weights, described=one.described, values=one.values,
                                      analyses=(one.described.get("set") or {}).get("analyses"),
-                                     seed=statstable.seed_of(one.stamp), curves=one.curves, views=one.views)
+                                     seed=statstable.seed_of(one.stamp), curves=one.curves,
+                                     views=statstable.views_given(errand, one.views))
         if made is None:                                        # a set with no rows: nothing measured for it
             say(f"stats: {one.name}: no point of it has a number")
             say.count("stats", done)
@@ -93,7 +97,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
         books[group] = book = Stamps(numbers, formats, redraw=redraw, fresh=not same)
         heard = say if not same else (lambda line: line == bars.NO_TEX or say(line))   # said when it was measured
         jobs, finished = statstable.jobs(made, formats, bars, look=look, work=one.work, say=heard,
-                                         bars=drawing, landscape=landscaped, group=group, stamp=stamp)
+                                         bars=drawing, group=group, stamp=stamp)
         listed += jobs
         sets.append((one.name, numbers, stamp, group, finished, not same))
         if same:                                                # its numbers kept; its drawings whose stamps moved drawn
@@ -147,14 +151,12 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
 
 
 def _redrawn(moved: list, book) -> str:
-    """What a set whose numbers are unchanged draws again, and why (round 41 P5.2): `2 bar graph(s), 1 landscape(s) and
-    the summary drawn again (look changed: colours.ink)`; the key the first look key that moved, sorted, else `formats`,
+    """What a set whose numbers are unchanged draws again, and why (round 41 P5.2): `3 view(s), 2 bar graph(s) and the
+    summary drawn again (look changed: colours.ink)`; the key the first look key that moved, sorted, else `formats`,
     else `drawing code`."""
     bars_ = sum(1 for job in moved if job.label == "bar")
-    lands = sum(1 for job in moved if job.label == "landscape")
     seen = sum(1 for job in moved if job.label == "view")
     parts = ([f"{seen} view(s)"] if seen else []) + ([f"{bars_} bar graph(s)"] if bars_ else []) \
-        + ([f"{lands} landscape(s)"] if lands else []) \
         + (["the summary"] if any(job.label == "summary" for job in moved) else [])
     what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
     if book.redraw:
@@ -244,11 +246,12 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
                                       if any(v == v for v in cube.ensemble_values[i, j].tolist())}
                                   for j, o in enumerate(cube.observables) if cube.references.get(o) == "ensemble"},
                      "ensemble_out": cube.ensemble_out}
-        stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys, one.views)
+        views = statstable.views_given(errand, one.views)       # [stats] landscape false: "-duet" (round 44)
+        stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys, views)
         shown = weights if one.objects or one.groups else {}  # the set's objects, else [ranking] weights' globs (A7)
         out.append(SetNumbers(name, statistics / name, rows, shown, names, over, stamp, described,
                               run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points},
-                              curves_of(entries), one.views))
+                              curves_of(entries), views))
     return out, failed
 
 
@@ -402,6 +405,6 @@ def views_line(errand, one, values: dict) -> str:
     from stats.analyses.marginals import varied
     settings = ranking.settings_of(spec_ranking(errand, dict(one.ranking)))
     ids, left = analyses.chosen(settings, values, one.analyses)
-    chosen = views.chosen(one.views, {**{a: "" for a in ids}, **left}, {"varied": len(varied(values)), "flagged": None})
+    chosen = views.chosen(statstable.views_given(errand, one.views), {**{a: "" for a in ids}, **left}, {"varied": len(varied(values)), "flagged": None})
     drawn = [v.id + (" (when the ensemble flags a point)" if v.on == "flagged" else "") for v, why in chosen if not why]
     return f"  views: {', '.join(drawn) or 'none'}" + "".join(f"; {v.id} left out: {why}" for v, why in chosen if why)

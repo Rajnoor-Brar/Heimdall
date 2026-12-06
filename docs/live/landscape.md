@@ -1,6 +1,6 @@
 ---
 id: live-landscape
-summary: the tuning landscape: each pair of a set's varied quantities' losses filled, the best starred, each value's best, mean and worst beside; its matrices in a csv
+summary: the tuning landscape, retired into the duet view (round 44): its pair grid, sides and csv as they were, and where each went
 affects: plots-statistics, plots-summary, ranking
 issue: none
 ---
@@ -8,6 +8,8 @@ issue: none
 # The tuning landscape (live)
 
 ## Now holds
+
+- **Retired** (round 44 P5.2, V30): the duet view draws each pair ([views](views.md)). `stats/landscape.py` and `plot/figures/landscape.py` are gone, and the stage removes a set's old `statistics/<set>/landscape/`, said. `[stats] landscape` turns `duet` on or off (no longer with the bar graphs), and `[stats] landscape_map`, else `stats/style.toml`'s `[landscape] map`, is the duet family's loss map; the stage says so once when a key is set. The summary's web page's Landscapes section shows the duets' images, `views/duet/<x>-<y>.png`. What follows is the landscape as it was.
 
 - **The numbers** (round 34 P7c.1, F1): `stats/landscape.landscapes(ranked, values, numbers, best_n)` gives a `Landscape` for each pair of the quantities the ranked points vary, in the order they are met.
   - Each pair of values takes the lowest loss among the points that share it, profiled over the other quantities. With two quantities, each point keeps its own loss.

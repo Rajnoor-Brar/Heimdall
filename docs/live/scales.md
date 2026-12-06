@@ -3,7 +3,7 @@ id: live-scales
 summary: a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened
 affects: plots-style, plots-statistics
 issue: none
-code: framework/plot/scale.py, framework/plot/mpl/backend.py, framework/plot/figures/landscape.py, framework/runner/look.py, framework/runner/plot_style.py, framework/schema/look.toml, framework/stats/style.toml, framework/plot/style/base.toml
+code: framework/plot/scale.py, framework/plot/mpl/backend.py, framework/plot/figures/views.py, framework/runner/look.py, framework/runner/plot_style.py, framework/schema/look.toml, framework/stats/style.toml, framework/plot/style/base.toml
 ---
 
 # A colour scale's range (live)

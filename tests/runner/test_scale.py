@@ -144,10 +144,3 @@ def test_a_log_sweeps_absolute_floor_is_refused_naming_the_key():
     floored = plot_style.merge_style(plot_style.base_style(), {"curves": {"min_spread": 0.5}})
     with pytest.raises(HeimdallError, match="curves.min_spread"):
         backend._sweep_scale({"values": [1.0, 1000.0], "numeric": True}, floored)
-
-
-def test_the_landscapes_equal_losses_are_ten_percent_either_way():
-    from plot.figures import landscape
-    norm = landscape._norm([2.0, 2.0])
-    assert (norm.vmin, norm.vmax) == (pytest.approx(1.8), pytest.approx(2.2))            # +1 before V557
-    assert (landscape._norm([0.5, 3.0]).vmin, landscape._norm([0.5, 3.0]).vmax) == (0.5, 3.0)

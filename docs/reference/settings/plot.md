@@ -771,7 +771,7 @@ Round 41: stats' drawings take their formats from `[stats]`, not `[plot]`; left 
 |---|---|---|
 | true or false | `true` | — |
 
-Each pair of the quantities a set's ranked points vary (round 34): every pair of their values filled with the lowest loss among the points sharing it (profiled over the others), the points that ran as dots, the vetoed as crosses, the best starred, the top `best_n` ringed, and each quantity's best loss at its side; `<x>-<y>.<fmt>` in the plot's formats, shown on the summary's web page. A set varying one quantity draws none. Off with the bar graphs (`bars = false`, `--no-stat-bars`). Whether they are drawn is in the set's stamp.
+Round 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. No longer off with the bar graphs. A set's old landscape/ is removed, said; setting the key is said once a run.
 
 ## `landscape_map`
 
@@ -779,7 +779,7 @@ Each pair of the quantities a set's ranked points vary (round 34): every pair of
 |---|---|---|
 | string or list | `"viridis"` | — |
 
-A colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s dark end; `viridis_r` puts it at the bright one). Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again.
+A colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s dark end; `viridis_r` puts it at the bright one). Over `[stats.scale.kind.loss] map` for `duet`, `duet_matrix`, `duet_overview` and `duet_slices` (round 44); a new map draws those views again, nothing else.
 
 ## `centres`
 

@@ -35,7 +35,7 @@ NUMBERS_CODE = ("framework/stats/**/*.py", "framework/plot/engine/*.py", "framew
                 "framework/runner/measure.py", "framework/runner/measures.py", "framework/schema/views.toml")
 #: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page,
 #: the views and their forms: round 44 P5.1); a change to it draws again and measures nothing (a drawing's stamp, P5.2).
-DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py", "framework/plot/figures/landscape.py",
+DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py",
                 "framework/plot/figures/views.py", "framework/plot/figures/forms/*.py",
                 "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
                 "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
@@ -104,12 +104,7 @@ def bars():
 _bars_module = bars                                             # for write_set, whose `bars` is the switch
 
 
-def landscape_module():
-    """framework/plot/figures/landscape.py, loaded as bars.py is (round 34 P7c.2): the tuning landscapes."""
-    return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "landscape.py", "landscape")
-
-
-#: A set's landscapes, statistics/<set>/landscape/<x>-<y>.<fmt> (round 34).
+#: A set's landscapes before round 44, statistics/<set>/landscape/: removed, said; the duet view draws them.
 LANDSCAPE = "landscape"
 
 
@@ -174,10 +169,22 @@ def bars_wanted(errand) -> bool:
     return flag if flag is not None else bool((getattr(errand, "stats", None) or {}).get("bars", True))
 
 
-def landscape_wanted(errand) -> bool:
-    """Whether a set's landscapes are drawn (round 34): `[stats] landscape` (default true), and the bar graphs wanted
-    (`--no-stat-bars` and `[stats] bars = false` turn them off too: the tables alone)."""
-    return bars_wanted(errand) and bool((getattr(errand, "stats", None) or {}).get("landscape", True))
+def duet_wanted(errand) -> bool:
+    """Whether a set's `duet` view is drawn (round 44 P5.2, the landscape retired into it): `[stats] landscape`,
+    default true."""
+    return bool((getattr(errand, "stats", None) or {}).get("landscape", True))
+
+
+def views_given(errand, views):
+    """A set's `views` with `[stats] landscape` false read as "-duet" (duet_wanted): a plain list without it, an edit
+    list with it taken, the defaults edited; unchanged when the duet is wanted, or named in a plain list."""
+    if duet_wanted(errand):
+        return views
+    if views is None:
+        return ("-duet",)
+    if any(v[:1] in "+-" for v in views):
+        return tuple(v for v in views if v.lstrip("+-") != "duet") + ("-duet",)
+    return views
 
 
 def sources_of(table: dict | None, over: dict | None, set_name: str, preset=()) -> dict:
@@ -491,46 +498,27 @@ def _whole_text(path: Path, text: str) -> None:
     _whole(path, text)
 
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
-         bars: bool = True, landscape: bool = False, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
+         bars: bool = True, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
     """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
-    plot_style.stats_look): with `landscape`, each pair of the varied quantities' landscape a job (its csv written here)
-    into statistics/<set>/landscape/, shown on the summary's web page (round 34); then each page's bar graph and the
-    summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's working folder under
-    .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars` false: no page's bar
-    graph (bars_wanted). `stamp`: the set's numbers' stamp, every job's stamp holding it and the drawing code
-    (draw.stamps, V545); none without. A landscape is given its slice of `look` alone (landscape.USES). Each view the
-    set chose (`made.views`) is a job an item (view_jobs). (the jobs,
-    `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as bars.Typesetting.)"""
-    from draw.graph import Call, Job
-    from draw.stamps import sliced, stamp_of
-
-    from . import colormaps
-    numbers, listed, shown_landscapes = made.numbers, [], []
+    plot_style.stats_look): each view the set chose (`made.views`) a job an item (view_jobs), the duets shown on the
+    summary's web page as its landscapes were (round 34); then each page's
+    bar graph and the summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's
+    working folder under .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars`
+    false: no page's bar graph (bars_wanted). `stamp`: the set's numbers' stamp, every bar graph's and the summary's
+    stamp holding it and the drawing code (draw.stamps, V545); none without. A set's landscape/ of before round 44 is
+    removed, said. (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
+    bars.Typesetting.)"""
+    numbers = made.numbers
     stamped = {"numbers": stamp, "code": code_hash(DRAWING_CODE)} if stamp else None
-    if landscape:
-        from stats.landscape import landscapes, write_csv
-        drawn = landscapes(made.ranked, made.values, quantity_numbers(numbers), made.best_n, quantity_labels(numbers, axis=True))
-        drawer, folder = landscape_module(), numbers / LANDSCAPE
-        for one in drawn:
-            folder.mkdir(parents=True, exist_ok=True)
-            table, given = folder / f"{drawer.name_of(one)}.csv", sliced(look, drawer.USES)
-            if made.written or not table.is_file():           # a table: written with the set's numbers
-                write_csv(one, table)
-            listed.append(Job(f"{group}:landscape:{drawer.name_of(one)}", "py",
-                              Call(Path(drawer.__file__), "draw_one", (one, folder, formats, given)),
-                              writes=tuple(drawer.outputs(one, folder, formats)), group=group, label="landscape",
-                              cost=float(len(one.cells)), look=given,
-                              stamp=stamp_of(**stamped, look=given, formats=formats, what=drawer.name_of(one),
-                                             stops=colormaps.stops(given["landscape"]["map"], where="[stats] landscape_map"))
-                              if stamped else ""))                  # a shipped map's stops: its name alone names no colour
-        shown = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
-        shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
-                            for m in drawn] if shown else []
-    listed += view_jobs(made, formats, look, group, bool(stamp))
+    if (numbers / LANDSCAPE).is_dir():
+        import shutil
+        shutil.rmtree(numbers / LANDSCAPE)
+        say(f"stats: {numbers.name}: {LANDSCAPE}/ removed: the duet view draws each pair (round 44)")
+    listed, shown = view_jobs(made, formats, look, group, bool(stamp))
     module = module or _bars_module()
     drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
-                                    best_n=made.best_n, landscapes=shown_landscapes, labels=quantity_labels(numbers),
+                                    best_n=made.best_n, landscapes=shown, labels=quantity_labels(numbers),
                                     look=look, group=group, stamped=stamped)
 
     def finish(outcome) -> tuple[int, int]:
@@ -541,27 +529,30 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     return listed + drawing, finish
 
 
-def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> list:
+def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> tuple[list, list]:
     """A set's views as drawing jobs (round 44 P5.1), a job an item (a file a `split`'s), drawn by
     plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
     slice of `look` (views.look_of) and stamped (`stamped`) by it, its colour maps' stops, the drawing code, its view's
     entry, the quantities' labels and its item's tables: a look key draws again only the views that read it, and a new
-    point only the views whose tables moved. Its numbers' stamp is not in it."""
+    point only the views whose tables moved. Its numbers' stamp is not in it. (the jobs, the duets' images for the
+    summary's web page: (path under the set, its caption))"""
     from draw.graph import Call, Job
     from draw.stamps import stamp_of
 
     from plot.figures import views as drawer
 
     from . import colormaps
-    numbers, out = made.numbers, []
+    numbers, out, shown = made.numbers, [], []
     labels = quantity_labels(numbers)
+    image = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
     for view, why in made.views:
         if why:
             continue
         given = drawer.look_of(view, look)
         c = drawer.Context(numbers, made.best_n, labels, given)
-        stops = {k: colormaps.stops(v.get("map", "viridis"), where=f"[stats.scale.kind.{k}] map")
-                 for k, v in given["scale"]["kind"].items()}
+        kinds = drawer.drawn_look(given)["scale"]["kind"]
+        stops = {k: colormaps.stops(v.get("map") or kinds["value"]["map"], where=f"[stats.scale.kind.{k}] map")
+                 for k, v in kinds.items()}
         for item, figures in drawer.listing(view, c):
             rows = sum(len(t) for t in item.tables.values())
             what = {"view": view.id, "entry": view.composition, "title": view.title, "item": item.name,
@@ -574,12 +565,16 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
                            label="view", cost=float(max(rows, 1)), look=given,
                            stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
                                           what=what) if stamped else ""))
-    return out
+            if view.id == "duet" and image:
+                q, _, r = item.name.partition("-")
+                shown.append((drawer.files_of(view, item.name, figures[:1], Path(), [image])[0].as_posix(),
+                              f"{labels.get(q, q)} × {labels.get(r, r)}"))
+    return out, shown
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, preset=(), bars: bool = True, workers: int = 1, best_n: int = 5, landscape: bool = False,
+              say=print, preset=(), bars: bool = True, workers: int = 1, best_n: int = 5,
               stats: dict | None = None) -> tuple[int, int]:
     """A set's numbers and drawing as one pass of its own (`tables`, then `jobs` through the command's pool, draw.pool,
     at most `workers` at once): (rows written, images made). Everything drawn is in stats' look, resolved once here
@@ -595,5 +590,5 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     if made is None:
         return 0, 0
     module = module or _bars_module()
-    listed, finish = jobs(made, formats, module, look=stats_look(stats), work=work, say=say, bars=bars, landscape=landscape)
+    listed, finish = jobs(made, formats, module, look=stats_look(stats), work=work, say=say, bars=bars)
     return finish(pool.run(Graph(listed), workers=workers, say_done=module.settled(listed, counted, phase)))

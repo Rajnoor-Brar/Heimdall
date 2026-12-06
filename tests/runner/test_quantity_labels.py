@@ -103,29 +103,6 @@ def test_identity_a_label_moves_no_point(scratch):
 
 # ── the reader-facing sites (P4.3) ──────────────────────────────────────────────────────────────
 
-def _landscape(labels=None):
-    from stats import landscape
-    from test_landscape import A, B, _loss, _ranked
-    ranked, values = _ranked({"a": list(A), "b": list(B), "c": ["x", "y"]}, _loss)
-    return landscape.landscapes(ranked, values, {"a": A, "b": B}, best_n=3, labels=labels)[0]
-
-
-def test_sites_the_landscape_shows_labels_and_its_csv_keeps_the_names(tmp_path):
-    """The axes and the title by the labels the caller passes (with no label, the names, as before); the CSV's head keeps
-    the names, and so does its file's name."""
-    from stats.landscape import write_csv               # the numbers' table, stats' (round 42 P3.4)
-    from test_landscape import _figure
-    plain, named = _landscape(), _landscape({"a": r"$p_T$ [GeV]", "b": r"$\alpha_s$"})
-    _, fig = _figure(plain)
-    assert (fig.axes[0].get_xlabel(), fig.axes[0].get_ylabel()) == ("a", "b")
-    assert fig.axes[1].get_title(loc="left").startswith("a × b")
-    drawer, fig = _figure(named)
-    assert (fig.axes[0].get_xlabel(), fig.axes[0].get_ylabel()) == (r"$p_T$ [GeV]", r"$\alpha_s$")
-    assert fig.axes[1].get_title(loc="left").startswith(r"$p_T$ [GeV] × $\alpha_s$")
-    one, two = write_csv(plain, tmp_path / "plain.csv"), write_csv(named, tmp_path / "named.csv")
-    assert one.read_bytes() == two.read_bytes() and drawer.name_of(plain) == drawer.name_of(named)
-
-
 def test_sites_the_summarys_best_by_value_names_a_quantity_by_its_label():
     from stats import ranking
     from runner import statstable

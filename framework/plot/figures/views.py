@@ -320,7 +320,7 @@ def spec_of(view, item: Item) -> dict:
 def draw_view(view, c: Context) -> list[tuple[Item, object]]:
     """Each of a view's items composed: (item, Out) a figure, its colour scale by the view's kind."""
     from plot.figures.forms.compose import compose
-    return [(item, o) for item in items(view, c) for o in compose(spec_of(view, item), item.tables, c.look)]
+    return [(item, o) for item in items(view, c) for o in compose(spec_of(view, item), item.tables, drawn_look(c.look))]
 
 
 def csv_of(o) -> str:
@@ -358,6 +358,10 @@ def listing(view, c: Context) -> list[tuple[Item, list[str]]]:
 #: Views whose preparer reads [duet]: the rest's stamps leave it out.
 DUET = ("duet", "duet_overview")
 
+#: The duet family, the landscapes' heirs (round 44 P5.2): their loss map is [stats] landscape_map's, else stats'
+#: style.toml's [landscape] map, over [scale.kind.loss] map.
+DUETS = ("duet", "duet_matrix", "duet_overview", "duet_slices")
+
 
 #: The look's leaves the forms read (plot/figures/forms): a view's stamp holds these and no other of [colours], [page].
 READS = {"colours": ("ink", "muted", "surface", "series", "bar_below"), "page": ("small", "body", "dpis")}
@@ -366,14 +370,27 @@ READS = {"colours": ("ink", "muted", "surface", "series", "bar_below"), "page": 
 def look_of(view, look: dict) -> dict:
     """The look a view is given and its stamp holds (round 41 P5.2, V545): the colours and page keys the forms read
     (READS), [scale]'s own least spread and its kinds' (the value kind's colours for series, the view's own kind's
-    scale), and [duet] where its preparer reads it."""
+    scale; the duet family's loss map the landscape's, DUETS), and [duet] where its preparer reads it."""
     scale = look.get("scale", {})
     kinds = {k: scale.get("kind", {}).get(k, {}) for k in dict.fromkeys(("value", view.kind or "value"))}
     out = {section: {k: look[section][k] for k in keys if k in look.get(section, {})} for section, keys in READS.items()}
+    if view.id in DUETS and "map" in look.get("landscape", {}):  # its loss map the landscape's, as drawn (drawn_look)
+        kinds["loss"] = {k: v for k, v in kinds.get("loss", {}).items() if k != "map"}
+        out["landscape"] = {"map": look["landscape"]["map"]}
     out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
     if view.id in DUET and "duet" in look:
         out["duet"] = look["duet"]
     return out
+
+
+def drawn_look(look: dict) -> dict:
+    """A view's look as its forms read it: a duet's landscape map (look_of) as its loss kind's."""
+    if "landscape" not in look:
+        return look
+    scale = look.get("scale", {})
+    kinds = {**scale.get("kind", {})}
+    kinds["loss"] = {**kinds.get("loss", {}), "map": look["landscape"]["map"]}
+    return {**look, "scale": {**scale, "kind": kinds}}
 
 
 def write(view, drawn: list, out: Path, formats: list[str], look: dict) -> list[Path]:
@@ -410,7 +427,7 @@ def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look:
     view = view_named(name)
     c = Context(Path(folder), best_n, labels, look)
     item = next(i for i in items(view, c) if i.name == item_name)
-    outs = compose(spec_of(view, item), item.tables, look)
+    outs = compose(spec_of(view, item), item.tables, drawn_look(look))
     paths, done = files_of(view, item_name, [o.name for o in outs], Path(folder), formats), []
     per = len(formats_of(formats)) + 1
     for k, o in enumerate(outs):

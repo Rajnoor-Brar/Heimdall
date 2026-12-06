@@ -171,7 +171,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
 - [live-scales](live/scales.md): a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened (4 KB)
 - [live-seeds-library](live/seeds-library.md): a point from the library keeps the seed it was made with, a seed = "random" point too: the library key holds the seed rule, not a drawn value (1 KB)
-- [live-shards-views](live/shards-views.md): design 22 P5 as built: merged points and their shards drawn, a set's <point>/<shard>, an old Run's combined groups, shards counted in status and runs (2 KB)
+- [live-shards-views](live/shards-views.md): design 22 P5 as built: merged points and their shards drawn, a set's <point>/<shard>, an old Run's combined groups, shards counted in status and runs (3 KB)
 - [live-shards](live/shards.md): design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last (12 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sites](live/sites.md): design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said (11 KB)

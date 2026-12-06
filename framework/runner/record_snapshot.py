@@ -24,6 +24,11 @@ from .tools_point import PointPlan
 SNAPSHOT = _SNAPSHOT
 
 
+def with_shards(plans: list) -> list:
+    """The plans and each merged point's shards: a merged point plans only its merges, its shards the tools (design 22)."""
+    return [*plans, *(shard for plan in plans for shard in getattr(plan, "shards", ()))]
+
+
 def snapshot_files(errand, plans: list) -> list[Path]:
     """The files a run read from its configs: its errand file, every file it imports, its [report]'s templates, the
     base cards and configs its points read, its tools' own filters, its [plot].style_file and its master."""
@@ -32,7 +37,7 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     wanted = [Path(errand.path), *map(Path, errand.imported), *map(Path, getattr(errand, "templates", []))]   # V209: its reports' too
     wanted += [_import_path(n, errand.assignment, f"{errand.path}: [file].presets", errand.folder)
                for n in getattr(errand, "presets", [])]                                # its presets, as it read them
-    wanted += [base for plan in plans for step in plan.rendered.values() for base in step.card_base]
+    wanted += [base for plan in with_shards(plans) for step in plan.rendered.values() for base in step.card_base]
     for tool in errand.tools.values():
         if tool.filters:
             wanted.append(resolve(tool.filters, "filters", assignment=errand.assignment, folder=errand.folder))
@@ -128,7 +133,7 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
     write_atomic(into / BASELINE, "# The Run's baseline: what every point is given before its own values.\n"
                  + _toml({"sha256": serials.digest(parts), "parts": parts}))
     based: set[str] = set()
-    for plan in [*plans, *(p for _, p in stages)]:
+    for plan in [*with_shards(plans), *(p for _, p in stages)]:
         for step in plan.rendered.values():
             if step.tag in based or step.card_combined is None or not step.card_base:
                 continue

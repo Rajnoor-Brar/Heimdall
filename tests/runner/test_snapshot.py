@@ -551,3 +551,14 @@ def test_run_and_plot_are_refused_under_the_disk_floor_with_nothing_written(tree
     assert "a drawing needs room on the disk" in capsys.readouterr().err
     assert sorted(trees.rglob("*")) == records and {e.id for e in runs.entries()} == entries
     assert cli.main(["plot", rel, "--plan", "--plain"]) == 0
+
+
+def test_a_sharded_runs_snapshot_holds_its_cards_and_its_base_card(trees):
+    """A merged point plans no tool itself; its shards do (design 22). Their base cards are what the Run read, and a
+    Slurm worker re-plans from the snapshot alone (round 46 P8.2 on hpc: `base config not found` without them)."""
+    p = planned("Demo/jets", "pdf", ["cfgs.pdf.shards=2", "errand.events=400"])
+    assert p.every[0].shards and "pythia" not in p.every[0].rendered        # its shards hold the steps, it the merges
+    record_snapshot.write_snapshot(p.errand, p.configuration, p.every)
+    folder = p.every[0].folders.config
+    assert "Demo/ep.cmnd" in snapshot_part(folder)
+    assert "PDF:pSet" in (folder / "pythia.base.cmnd").read_text(encoding="utf-8")

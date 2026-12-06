@@ -33,8 +33,9 @@ def fake(tmp_path, monkeypatch):
 
 def test_the_definition_is_filled_or_refused():
     text = image.render({"HEIMDALL": "/tmp/h", "PACKAGES": "@core-conda", "CORES": "4", "ROOT_CORES": "2",
-                         "REVISION": "abc", "BUILT": "2026-10-14"})
+                         "SETTINGS": "whizard.release=3.1.8", "REVISION": "abc", "BUILT": "2026-10-14"})
     assert "    /tmp/h /opt/heimdall" in text and 'packages="@core-conda"' in text and "cores=4 root_cores=2" in text
+    assert "shell_rc=false whizard.release=3.1.8" in text
     assert "heimdall.revision abc" in text and "shell_rc=false" in text and "Bootstrap: docker" in text
     with pytest.raises(HeimdallError, match="not given"):
         image.render({"HEIMDALL": "/tmp/h"})
@@ -54,12 +55,13 @@ def test_a_build_takes_a_clean_copy_with_fakeroot(fake, tmp_path, monkeypatch):
     with pytest.raises(HeimdallError, match="uncommitted changes"):
         image.build("@core-conda", out=lambda _: None)
     monkeypatch.setattr(image, "dirty", lambda: False)
-    assert image.build("@core-conda", cores="4", out=lambda _: None) == 0
+    assert image.build("@core-conda", cores="4", settings=["whizard.release=3.1.8"], out=lambda _: None) == 0
     [call] = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
     words = call.split()
     assert words[:2] == ["build", "--fakeroot"] and words[2] == str(tmp_path / "Himinbjorg" / "images" / "core-conda.sif")
     seen = (fake / "seen.def").read_text(encoding="utf-8")
     assert 'packages="@core-conda"' in seen and "cores=4" in seen and "{{" not in seen.split("\nBootstrap", 1)[1]
+    assert "shell_rc=false whizard.release=3.1.8" in seen
 
 
 def test_a_build_binds_the_hosts_download_cache(fake, tmp_path, monkeypatch):

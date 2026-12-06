@@ -13,6 +13,7 @@ import datetime
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -91,7 +92,7 @@ def copy_checkout(target: Path) -> None:
 
 
 def build(packages: str = "@primary", cores: str = "0", root_cores: str = "0", name: str = "",
-          allow_dirty: bool = False, out=print) -> int:
+          allow_dirty: bool = False, settings: list[str] | tuple = (), out=print) -> int:
     """`heimdall u-env image build`: <Himinbjorg>/images/<name>.sif from heimdall.def, with --fakeroot. It downloads
     Ubuntu and the stack and builds it (hours for a source-built set; minutes for an @…-conda one)."""
     command = runtime()
@@ -106,6 +107,7 @@ def build(packages: str = "@primary", cores: str = "0", root_cores: str = "0", n
         copy_checkout(source)
         recipe = Path(stage) / "heimdall.def"
         recipe.write_text(render({"HEIMDALL": str(source), "PACKAGES": packages, "CORES": cores, "ROOT_CORES": root_cores,
+                                  "SETTINGS": " ".join(shlex.quote(s) for s in settings),     # build_stack.py's key=value
                                   "REVISION": revision() + ("-dirty" if allow_dirty and dirty() else ""),
                                   "BUILT": datetime.date.today().isoformat()}), encoding="utf-8")
         stash = himinbjorg() / "forge" / "downloads"           # the host's downloads, not fetched again (heimdall.def)

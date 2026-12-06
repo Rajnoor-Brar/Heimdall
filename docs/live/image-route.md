@@ -20,6 +20,7 @@ issue: none
 - **PDF sets** (step 8). An image's sets are its own, read-only (its recipe's `pdf_sets`). `env/heimdall_env.sh` adds `<Himinbjorg>/pdfsets`, the host's, after them in `LHAPDF_DATA_PATH` when it exists. Sets are added there with `lhapdf --pdfdir <Himinbjorg>/pdfsets install <set>`.
 - **A record names the image's revision** (step 9, audit F3). `record.git_state(heimdall_root())` in an image, whose `/opt/heimdall` is a copy with no git, is `{revision: <heimdall.revision label>, dirty: false, image: <sif>}`, not `{}`. Any other folder with no git is still `{}`.
 - **The build reads the host's downloads** (P12.6). `heimdall u-env image build` binds `<Himinbjorg>/forge/downloads` at `/mnt` when it exists. `heimdall.def` links it as the image's `forge/downloads`, so cached tarballs and conda packages are not fetched again and new ones are added to the host's cache. The link is removed before `forge/` is, so the cache is never emptied. The image's apt adds `curl`, which `build_stack.py` fetches a missing tarball with.
+- **A build's other settings** (P12.6). `heimdall u-env image build` passes any `key=value` word but `packages=`, `cores=` and `root_cores=` to `build_stack.py` in the image (`{{ SETTINGS }}` in `heimdall.def`; `image.build(settings=…)`), as `heimdall u-env stack build` does, such as `whizard.release=3.1.8 whizard.sha256=…`.
 
 ## Decisions
 

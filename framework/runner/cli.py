@@ -313,10 +313,11 @@ def cmd_image(args) -> int:
             print(line)
         return 0
     given = dict(item.split("=", 1) for item in args.settings if "=" in item)
-    if unknown := sorted(set(given) - {"packages", "cores", "root_cores"}) or [s for s in args.settings if "=" not in s]:
-        raise HeimdallError(f"heimdall u-env image build takes packages=, cores=, root_cores=, not {', '.join(unknown)}")
+    if unknown := [s for s in args.settings if "=" not in s]:
+        raise HeimdallError(f"heimdall u-env image build takes key=value words, not {', '.join(unknown)}")
+    rest = [f"{k}={v}" for k, v in given.items() if k not in ("packages", "cores", "root_cores")]   # build_stack.py's
     return image.build(given.get("packages", "@primary"), given.get("cores", "0"), given.get("root_cores", "0"),
-                       name=args.name, allow_dirty=args.dirty)
+                       name=args.name, allow_dirty=args.dirty, settings=rest)
 
 
 def cmd_recognise(args) -> int:

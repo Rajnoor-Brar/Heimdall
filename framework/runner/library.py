@@ -29,7 +29,7 @@ from .record import NEWER_LINES, newer_lines, now, relative_manifest
 from .fileio import write_atomic
 from .identity import identity_parts
 from .sweep import tag_of
-from .tools_point import PointPlan
+from .tools_point import SHARDS, PointPlan
 
 
 def parts(plan: PointPlan) -> dict:
@@ -216,8 +216,9 @@ def append(assignment: str, line: dict) -> None:
 
 
 def links(assignment: str) -> dict[str, list[tuple[Path, str]]]:
-    """Every link into an Assignment's library, from its Runs' `points/` folders in records/ and results/: entry folder name
-    (key16) → [(the link, its Run <A>/<E>/<R>)]. A link that dangles is in it all the same (`verify` says so)."""
+    """Every link into an Assignment's library, from its Runs' `points/` folders in records/ and results/, a merged point's
+    shards' among them (`points/<point>/shards/<tag>`, design 22): entry folder name (key16) → [(the link, its Run
+    <A>/<E>/<R>)]. A link that dangles is in it all the same (`verify` says so)."""
     found: dict[str, list[tuple[Path, str]]] = {}
     for root in (records_root(), results_root()):
         base = root / assignment
@@ -226,10 +227,21 @@ def links(assignment: str) -> dict[str, list[tuple[Path, str]]]:
                 continue
             for run in sorted(errand.iterdir()):
                 folder = run / "points"
-                for link in sorted(folder.iterdir()) if folder.is_dir() else ():
+                for link in _point_links(folder):
                     if link.is_symlink() and Path(os.readlink(link)).parent.name == FOLDER:
                         found.setdefault(Path(os.readlink(link)).name, []).append((link, f"{assignment}/{errand.name}/{run.name}"))
     return found
+
+
+def _point_links(folder: Path) -> list[Path]:
+    """A Run's points/ entries, and under each merged point (a folder of its own) its shards'."""
+    out = []
+    for at in sorted(folder.iterdir()) if folder.is_dir() else ():
+        out.append(at)
+        shards = at / SHARDS
+        if not at.is_symlink() and shards.is_dir():
+            out += sorted(shards.iterdir())
+    return out
 
 
 def _index_lines(assignment: str) -> list[dict]:

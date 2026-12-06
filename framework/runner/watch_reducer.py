@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from .status import LEVELS, ToolState, apply
+from .tools_point import SHARDS
 
 
 def duration(seconds: float) -> str:
@@ -140,6 +141,9 @@ class State:
             return f"── post (after every point){of}", ""
         if index < 0:
             return f"── pre (before every point){of}", ""
+        point, cut, tag = name.partition(f"/{SHARDS}/")
+        if cut:                                          # a shard (design 22): under its point, not numbered as one
+            return f"── {point}, shard {tag}{of}: ", name
         self.number[run] = self.number.get(run, 0) + 1
         total = str(self.total.get(run) or "?")
         return f"── point {self.number[run]:>{len(total)}}/{total}{of}: ", name
@@ -185,7 +189,8 @@ class State:
                 word = verdict_of(record)
                 self.over.add((run, record.get("point", "")))
                 self.ended[word] = self.ended.get(word, 0) + 1
-                if (record.get("index") or 0) > 0 and record.get("stage") != "combined":
+                if ((record.get("index") or 0) > 0 and record.get("stage") != "combined"
+                        and f"/{SHARDS}/" not in record.get("point", "")):
                     self.number[run] = self.number.get(run, 0) + 1      # a live point after them is numbered on
             return [("ended", groups_of(records, self.record.get(run, "")))] if records else []
         if kind == "step":                               # a stage's step (progress.Reporter): a section, a row a step

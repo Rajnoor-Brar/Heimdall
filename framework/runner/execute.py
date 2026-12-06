@@ -66,7 +66,7 @@ from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE
 from .tools_point import PointPlan, Step, demand
 from .stopping import REQUEUED, PointStop, Stopper, cause_of
-from .execute_prelim import COMMANDS_FILE, HISTORY, diagnose, full_of, prepare, read_count, report_of
+from .execute_prelim import COMMANDS_FILE, HISTORY, MERGE_RECORD, diagnose, full_of, merge_record, prepare, read_count, report_of
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
 TERM_GRACE = 5.0             # after SIGTERM, before SIGKILL
@@ -125,57 +125,136 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     halted however many were left (its later stages wait for the rerun). An error of the runner itself is
     raised once the running points have ended. A point another session runs is skipped, or with `wait_held` waited for.
     Points of these plans that share a library entry (a name that differs in a quantity no tool reads) each wait for
-    it: one runs it, and the others come from the library (V436)."""
-    bus = _bus(bus)
-    todo = []
-    for plan in plans:
-        if not stale(plan, rerun):
-            bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index,
-                                           **({"stage": plan.point.stage} if plan.point.stage else {})})
-        else:
-            todo.append(plan)
-    shared = Counter(plan.library for plan in todo if plan.library)
+    it: one runs it, and the others come from the library (V436).
 
-    done = failed = 0
+    A point made of shards (design 22 P4) runs as its shards, each a unit as a point is: the thread that completes
+    its last shard merges it (`merge_ready`), and a point whose shards were all complete merges as a unit of its own.
+    The counts are of points: one merged is done, one whose shard or merge failed has failed."""
+    bus = _bus(bus)
+    todo: list[tuple[PointPlan, PointPlan | None]] = []         # (the unit, the merged point a shard is of)
+    for plan in plans:
+        left = [s for s in plan.shards if stale(s, rerun)]
+        for shard in plan.shards:
+            if shard not in left:
+                _skipped(bus, shard)
+        if left:
+            todo += [(shard, plan) for shard in left]
+        elif not stale(plan, rerun):
+            _skipped(bus, plan)
+        else:
+            todo.append((plan, None))
+    shared = Counter(unit.library for unit, _ in todo if unit.library)
+    merging = _Merging(rerun)
+
+    done = 0
+    failed: set[str] = set()
     stopped = False
     error: BaseException | None = None
     with ThreadPoolExecutor(max_workers=max(Stopper.CEILING, configuration.parallelism),
                             thread_name_prefix="heimdall-point") as pool:
         running: set = set()
-        each: dict = {}                                  # future → (its plan, its point's stop)
+        each: dict = {}                                  # future → (its unit, its point, its point's stop)
         while todo or running:
             if stopper.force:                            # `--jobs … --force`: the least advanced over the cap, back to todo
                 stopper.force = False
                 over = len(running) - stopper.cap(configuration.parallelism)
-                for future in sorted(running, key=lambda f: each[f][1].progress())[:max(over, 0)]:
-                    each[future][1].shed = True
+                for future in sorted(running, key=lambda f: each[f][2].progress())[:max(over, 0)]:
+                    each[future][2].shed = True
             while todo and len(running) < stopper.cap(configuration.parallelism) and not stopper.halted and error is None:
-                plan = todo.pop(0)
-                twins = shared[plan.library] > 1 if plan.library else False
+                unit, point = todo.pop(0)
+                twins = shared[unit.library] > 1 if unit.library else False
                 own = PointStop(stopper)
-                future = pool.submit(run_point, plan, errand, configuration, bus=bus, stopper=own, logs=logs,
-                                     wait=wait_held or twins, twins=twins, rerun=rerun)
-                each[future] = (plan, own)
+                future = pool.submit(_run_unit, unit, point, errand, configuration, merging, bus=bus, stopper=own,
+                                     logs=logs, wait=wait_held or twins, twins=twins, rerun=rerun)
+                each[future] = (unit, point, own)
                 running.add(future)
             if not running:
                 break
             finished, running = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)   # SIGINT gets in
             for future in finished:
-                plan, own = each.pop(future)
+                unit, point, own = each.pop(future)
                 try:
-                    result = future.result()
+                    result, merged = future.result()
                 except BaseException as caught:          # the runner's own error, not a tool's
                     error = error or caught
                     continue
                 if own.requeued and not result.ok:       # rerun from its start, after the points running now
-                    todo.insert(0, plan)
+                    todo.insert(0, (unit, point))
                     continue
-                stopped |= result.stopped
-                failed += not result.ok and not result.stopped and not result.held
-                done += result.ok
+                stopped |= result.stopped or bool(merged and merged.stopped)
+                name = (point or unit).point.name
+                if not result.ok and not result.stopped and not result.held:
+                    failed.add(name)
+                if point is None:
+                    done += result.ok
+                elif merged is not None:
+                    done += merged.ok
+                    if not merged.ok and not merged.stopped and not merged.held:
+                        failed.add(name)
     if error is not None:
         raise error
-    return done, failed, stopped or stopper.halted
+    return done, len(failed), stopped or stopper.halted
+
+
+def _skipped(bus, plan: PointPlan) -> None:
+    bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index,
+                                   **({"stage": plan.point.stage} if plan.point.stage else {})})
+
+
+class _Merging:
+    """The points this run merged (design 22 P4): under --rerun a point is merged once a run, by the first thread that
+    finds its shards complete, not again by each later one."""
+
+    def __init__(self, rerun: bool):
+        self.rerun, self.done, self.lock = rerun, set(), threading.Lock()
+
+    def claim(self, point: PointPlan) -> bool:
+        with self.lock:
+            if point.point.name in self.done:
+                return False
+            self.done.add(point.point.name)
+            return True
+
+
+def _run_unit(unit: PointPlan, point: PointPlan | None, errand, configuration, merging: _Merging, *, bus, stopper,
+              logs: bool, wait: bool, twins: bool, rerun: bool):
+    """One unit: a point, a merged point's merges, or a shard and then, if it was its point's last, the point's merges
+    (X4). Returns (the unit's result, the merge's or None)."""
+    result = run_point(unit, errand, configuration, bus=bus, stopper=stopper, logs=logs, wait=wait, twins=twins,
+                       rerun=rerun)
+    if point is None or not (result.ok or result.held):
+        return result, None
+    return result, merge_ready(point, errand, configuration, bus=bus, stopper=stopper, logs=logs, rerun=rerun,
+                               merging=merging)
+
+
+def merge_ready(point: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None, logs: bool = False,
+                rerun: bool = False, merging: _Merging | None = None) -> PointResult | None:
+    """A merged point's merges and what runs once, if its shards are all complete and it is not (design 22 P4, X4):
+    under its lock taken without waiting (another holding it merges it), its completeness read again there. None when
+    there is nothing to merge yet, or nothing left to; else run_point's result. A worker and the finish job's sweep
+    (`merge_left`) call it too."""
+    stopper = stopper or Stopper()
+    if stopper.halted or not all(is_complete(s) for s in point.shards):
+        return None
+    if rerun and merging is not None and not merging.claim(point):
+        return None
+    if not rerun and not stale(point, False):
+        return None
+    return run_point(point, errand, configuration, bus=bus, stopper=stopper, logs=logs, wait=False, rerun=rerun)
+
+
+def merge_left(plans: list[PointPlan], errand, configuration, *, bus=None, stopper: Stopper | None = None,
+               logs: bool = False) -> tuple[int, int]:
+    """The points whose shards are complete and who are not merged (a worker ended before it could): each merged now,
+    in order. (merged, failed)."""
+    merged = failed = 0
+    for point in [p for p in plans if p.shards]:
+        result = merge_ready(point, errand, configuration, bus=bus, stopper=stopper, logs=logs)
+        if result is not None:
+            merged += result.ok
+            failed += not result.ok and not result.held and not result.stopped
+    return merged, failed
 
 
 def auto_parallelism(plans: list[PointPlan]) -> int:
@@ -490,6 +569,14 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
             kept[note] = [kept.get(note, [0, None])[0] + 1, None]
             bus.emit(plan.point.name, tag, {"k": "log", "level": "warn", "msg": note})
 
+    if plan.shards:                                   # a merged point: its counts checked and its record (design 22 P4)
+        merged, wrong = merge_record(plan)
+        write_atomic(provenance_file(plan).with_name(MERGE_RECORD), json.dumps(merged, indent=1, default=str) + "\n")
+        if wrong:
+            result = PointResult(False, cause="count", message=f"its merges' count check: {wrong}", tools=results)
+            _cleanup(plan)
+            _finished(plan, result, bus, started)
+            return result
     _cleanup(plan)
     record = provenance(plan, errand, configuration, started, now(),
                         {tag: {"exit": r.exit, "seconds": round(r.seconds, 3), "note": r.message,

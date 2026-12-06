@@ -1,5 +1,6 @@
 """A point's [prelim] and its count checks (rank 3), doc:connections: the commands run before the chain (`prepare`), their
-log, each product's event count read (`read_count`), and a failed tool asked again (`diagnose`, [diagnose])."""
+log, each product's event count read (`read_count`), a failed tool asked again (`diagnose`, [diagnose]), and a merged
+point's count check and its merge.json (`merge_record`, design 22 P4)."""
 
 from __future__ import annotations
 
@@ -151,6 +152,7 @@ def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
                 interface.path.unlink()  # fresh per attempt
             os.mkfifo(interface.path)
         elif interface.kind == "file" and interface.name in plan.prelim.get("files", []):
+            interface.path.parent.mkdir(parents=True, exist_ok=True)     # a merge's intermediate is under merges/
             interface.path.touch(exist_ok=True)
     said: list[str] = []
     for command in plan.prelim.get("commands", []):
@@ -227,3 +229,52 @@ def diagnose(plan: PointPlan, step: Step, code: int | None) -> str:
                [(n, line) for n, line in numbered if pattern.search(line)][:500], len(quoted), len(lines), 0,
                {"tag": f"{step.tag} (asked again: [diagnose])", "exit": code}), encoding="utf-8")
     return "; ".join(quoted[:3])
+
+
+# ── after the merges: the count check and merge.json (P4) ────────────────────────────────────────────
+
+MERGE_RECORD = "merge.json"     # a merged point's record, beside its provenance.json
+MERGE_FORMAT = 1
+
+
+def merge_record(plan) -> tuple[dict, str]:
+    """A merged point's record once its merges ran (design 22 P4): the tree; each shard's tag, identity, events, seed,
+    library key, count and σ; each merge's command, count and σ; the point's. And what failed its count check, "" when
+    none: an append merge's count is the sum of what it merged; a stack's components are recorded, not summed."""
+    from .tools import table_of
+    from .hepfiles import xsec
+    out = {"format": MERGE_FORMAT, "point": plan.point.name, "events": plan.events, "tree": plan.tree, "shards": [],
+           "merges": []}
+    failed = []
+    counted: dict[str, float | None] = {}               # a path's count, read once
+    def count(path, reader):
+        if str(path) not in counted:
+            counted[str(path)] = read_count(path, reader) if reader else None
+        return counted[str(path)]
+    readers = {}
+    for level in plan.tree:
+        for merge in level["merges"]:
+            step = plan.rendered[merge["tag"]]
+            first = plan.shards[0]
+            producer = first.interfaces[level["product"]].producer
+            table = table_of(first.rendered[producer])
+            folder = first.rendered[producer if table == producer else f"{table}.1"].folder    # a copied table's: a copy's
+            reader = readers.setdefault(level["product"], folder.get("outputs", "event_count"))
+            inputs = [p for i in step.inputs for p in (i.paths if i.kind == "points" else [i.path])]
+            output = step.products[0][0] if step.products else step.outputs[0].path
+            got = [count(p, reader) for p in inputs]
+            made = count(output, reader)
+            out["merges"].append({"tag": merge["tag"], "level": level["level"], "mode": level["mode"], "argv": step.argv,
+                                  "count": made, "inputs": got, "xsec_pb": xsec(output)})
+            if level["mode"] == "append" and reader and made is not None and None not in got and abs(made - sum(got)) > 0.5:
+                failed.append(f"{merge['tag']} merged {made:g} events of {sum(got):g} in its {len(got)} inputs")
+    for shard in plan.shards:
+        products = [i.path for i in shard.interfaces.values() if i.kind == "product" and not i.copy]
+        out["shards"].append({"tag": shard.point.name.rsplit("/", 1)[1], "identity": shard.identity, "events": shard.events,
+                              "seed": shard.seed, "library": shard.library,
+                              "count": next((counted.get(str(p)) for p in products if str(p) in counted), None),
+                              "xsec_pb": next((x for p in products if (x := xsec(p)) is not None), None)})
+    finals = [m for m in out["merges"] if m["level"] == len(plan.tree)]
+    out["count"] = finals[0]["count"] if finals else None
+    out["xsec_pb"] = finals[0]["xsec_pb"] if finals else None
+    return out, "; ".join(failed)

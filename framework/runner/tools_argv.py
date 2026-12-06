@@ -297,7 +297,9 @@ def _argv(plan: PointPlan, step: Step, errand) -> None:
         "output": str(step.outputs[0].path) if step.outputs else "",
         "outputs": _outputs_argument(step, plan.deal),
         "display_every": max(100, plan.events // 1000),      # [command] display: a progress line per ~1000th
-        "partial:": {"output": str(step.products[0][1]) if step.products else ""},
+        # a product's partial; an output that is no product (a merge's intermediate, design 22) is written in place
+        "partial:": {"output": str(step.products[0][1]) if step.products else
+                     str(step.outputs[0].path) if step.outputs else ""},
         "in:": {i.name: str(i.path) for i in step.inputs},
         "file:": {name: str(i.path) for name, i in plan.interfaces.items() if i.kind in ("fifo", "file")},
         "q:": {name: str(errand.quantities[name].values[i]) for name, i in plan.values.items()},

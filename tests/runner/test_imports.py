@@ -143,8 +143,9 @@ def test_there_are_no_import_cycles():
 #: everyone; every other module is the core.
 PLOT_DOMAIN = {"plot", "plot_data", "plotdoc", "labels", "hepfiles"}
 #: Words of the folder contract that are also a folder's name: "merge" is a key of [card] and [copies]
-#: (and ".merge" the suffix of a copied table's merge step), not the merge tool.
-CONTRACT_WORDS = {"merge", ".merge", "exec ", "--merge"}   # exec: also the shell's (a cluster job's last line); --merge: runs' queues (V486)
+#: (and ".merge" the suffix of a copied table's merge step), not the merge tool; merge.json a merged point's record
+#: (design 22 P4), whatever its merger.
+CONTRACT_WORDS = {"merge", ".merge", "merge.json", "exec ", "--merge"}   # exec: also the shell's (a cluster job's last line); --merge: runs' queues (V486)
 
 
 def test_the_core_names_no_tool():

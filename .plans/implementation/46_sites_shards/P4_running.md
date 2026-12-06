@@ -28,3 +28,4 @@
 Files: `execute.py`, `record.py`, `library.py`, `post.py` (the combined stage left only for old Runs), `tests/runner/test_shards_run.py` (new). Seam: `run_points` with fake chains of the fixtures' real types. Blocked by: P3.
 
 Log:
+- 2026-12-06 P4 done: shards as units in `run_points`, the merge by the thread that ends a point's last shard (`merge_ready`, under the lock; once a run under `--rerun`), `merge_left`, `merge.json` and the append count check (`execute_prelim.merge_record`, `hepfiles.xsec`), a failed shard rerun alone, a rerun, the library links of shards (`library._point_links`), the view's shard heading (V574). Fixed on the way (Notes): `{partial:output}` of an intermediate, `merges/` made, the library's scan. Check: test_shards_run (8, failing at 98d7866: no shards run), test_combine, test_library, test_lifecycle, test_parallel, the view's and argv's tests: 332 passed; test_imports, test_sizes.

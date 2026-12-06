@@ -109,6 +109,18 @@ def entries(path: Path, obj: str) -> float | None:
     return float(match.group(1)) if match else None
 
 
+def xsec(path: Path, obj: str = "/_XSEC") -> float | None:
+    """A YODA file's cross section, pb: the `/_XSEC` estimate's value (its first row after `# value`); None when the
+    file or the object is not there."""
+    if not Path(path).exists():
+        return None
+    match = re.search(r"BEGIN \S+ " + re.escape(obj) + r"\n.*?\n# value[^\n]*\n(\S+)", yoda_text(path), re.S)
+    try:
+        return float(match.group(1)) if match else None
+    except ValueError:
+        return None
+
+
 @functools.cache
 def rivet_dirs() -> tuple[Path, ...]:
     """Where analyses' .info, .plot and reference .yoda files are: build/Rivet, then Rivet's own."""

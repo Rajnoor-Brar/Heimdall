@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import time
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from . import config_imports, fileio, jobqueue, palettes, runs, tools_point
 from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
-from .paths import disk_size, himinbjorg, human_size, records_root, results_root, unportable
+from .paths import disk_size, himinbjorg, host_which, human_size, records_root, results_root, unportable
 from .record import ATTEMPT_VERSION, NEWER_LINES, newer_lines, read_attempts
 from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from .record_snapshot import read_labels, run_mark
@@ -134,7 +133,7 @@ def _states(entries: list[runs.RunEntry], by_pid: dict) -> list[tuple[runs.RunEn
     """Each entry with what it says now (runs.state_of); a cluster submission's from one squeue for them all (V184)."""
     states = [(e, runs.state_of(e, by_pid)) for e in entries]
     submitted = [e for e, s in states if e.cluster and s.word == "submitted"]
-    if submitted and shutil.which("squeue"):
+    if submitted and host_which("squeue"):
         from .cluster import active
         queued = {line.split("|")[0].split("_")[0] for line in active([str(j) for e in submitted for j in e.jobs or []])}
         states = [(e, runs.RunState("on Slurm" if {str(j) for j in e.jobs or []} & queued else "ended") if e in submitted else s)

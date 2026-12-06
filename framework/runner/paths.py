@@ -27,6 +27,8 @@ import functools
 import os
 import re
 import shutil
+import subprocess
+import time
 import tomllib
 from pathlib import Path
 
@@ -506,6 +508,44 @@ def program_root() -> Path:
     workdirs.toml, machine.toml, tools/, style.toml, images/, forge/) is always himinbjorg()'s, the host's."""
     given = os.environ.get(IMAGE_ROOT_VAR)
     return Path(given) if given else himinbjorg()
+
+
+#: The shim's relay (recipes/platforms/container/shim.sh): a folder through which a process in an image asks the host
+#: to run one of Slurm's commands (V583).
+RELAY_VAR = "HEIMDALL_RELAY"
+#: The longest a relayed command is waited for before the relay is taken for gone.
+RELAY_WAIT = 300.0
+
+
+def host_run(argv: list[str], timeout: float | None = None) -> subprocess.CompletedProcess:
+    """One of Slurm's commands, run here, or inside an image on the host through the shim's relay: as subprocess.run
+    with the output captured as text (errors replaced)."""
+    relay = os.environ.get(RELAY_VAR)
+    if not relay:
+        return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    ask = f"{relay}/{os.getpid()}-{time.monotonic_ns()}"
+    Path(f"{ask}.write").write_bytes(b"".join(a.encode() + b"\0" for a in argv))
+    os.replace(f"{ask}.write", f"{ask}.req")
+    begun, limit = time.monotonic(), timeout or RELAY_WAIT
+    while not os.path.exists(f"{ask}.rc"):
+        if time.monotonic() - begun > limit:
+            if timeout:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            raise HeimdallError(f"the shim's relay did not run {argv[0]} in {limit:g} s", where=relay,
+                                hint="the shim that started this command has ended, or is stuck")
+        time.sleep(0.05)
+    said = [Path(f"{ask}.{end}").read_text(encoding="utf-8", errors="replace") for end in ("rc", "out", "err")]
+    for end in ("rc", "out", "err"):
+        Path(f"{ask}.{end}").unlink(missing_ok=True)
+    return subprocess.CompletedProcess(argv, int(said[0].strip() or 1), said[1], said[2])
+
+
+def host_which(command: str) -> str | None:
+    """Where a command is on this machine, or inside an image on the host (the relay's `which`)."""
+    if not os.environ.get(RELAY_VAR):
+        return shutil.which(command)
+    done = host_run(["which", command])
+    return done.stdout.strip() or None if done.returncode == 0 else None
 
 
 def stack_dir() -> Path:

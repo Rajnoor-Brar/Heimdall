@@ -1,0 +1,98 @@
+#!/bin/bash
+# heimdall through an Apptainer (or SingularityCE) image, on a host with no stack of its own (design 19 P3 steps 4–6):
+# written by `apptainer run <image>.sif --install-shim <dir>` as <dir>/heimdall. Every command reads as a native one.
+#
+#   heimdall <command…>          Heimdall's command, in the image, in this folder
+#   heimdall --raw <argv…>       any program in the image, with Heimdall's environment loaded (a probe's node side)
+#
+# Binds, one rule: the host's Himinbjorg (the state root: runs, machine.toml, forge), this folder, the work dir found
+# upward from it, the relay's folder, and each of $HEIMDALL_BINDS (colon-separated). The environment is clean: only
+# Heimdall's variables, Slurm's and the terminal's go in. Slurm stays on the host: while the command runs, this script
+# serves a relay (a private folder) through which the image asks for sbatch, squeue, sacct, scancel, sinfo or
+# scontrol, and nothing else (V583).
+set -uo pipefail
+sif=${HEIMDALL_IMAGE:-@SIF@}
+[ -f "$sif" ] || { echo "heimdall: no image $sif (this shim names it; HEIMDALL_IMAGE overrides)" >&2; exit 1; }
+if ! runtime=$(command -v apptainer || command -v singularity); then     # a cluster's: a module (param)
+    if ! type module >/dev/null 2>&1; then
+        for init in /etc/profile.d/modules.sh /usr/share/lmod/lmod/init/bash /etc/profile.d/lmod.sh; do
+            [ -f "$init" ] && source "$init" >/dev/null 2>&1 && break
+        done
+    fi
+    module load apptainer >/dev/null 2>&1 || module load singularity >/dev/null 2>&1
+    runtime=$(command -v apptainer || command -v singularity) || {
+        echo "heimdall: no apptainer or singularity here, nor a module of either" >&2; exit 127; }
+fi
+raw=0
+[ "${1-}" = --raw ] && { raw=1; shift; }
+
+state=${HIMINBJORG:-${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}
+mkdir -p "$state" || exit 1
+work=${HEIMDALL_WORK-}
+if [ -z "$work" ]; then
+    d=$PWD
+    while [ "$d" != / ] && [ -n "$d" ]; do [ -f "$d/heimdall.toml" ] && { work=$d; break; }; d=$(dirname "$d"); done
+fi
+relay=$(mktemp -d "${TMPDIR:-/tmp}/heimdall-relay.XXXXXX") || exit 1
+
+binds=()
+declare -A seen=()
+IFS=: read -r -a more <<< "${HEIMDALL_BINDS-}"
+for b in "$state" "$PWD" "$work" "$relay" "${more[@]}"; do
+    [ -n "$b" ] && [ -e "$b" ] && [ -z "${seen[$b]-}" ] && { seen[$b]=1; binds+=(--bind "$b"); }
+done
+
+# What goes in: a clean environment but these (Apptainer's and Singularity's prefix both, for any version)
+pass() { export "APPTAINERENV_$1=$2" "SINGULARITYENV_$1=$2"; }
+pass HIMINBJORG "$state"
+pass HEIMDALL_IMAGE "$sif"
+pass HEIMDALL_SHIM "$(readlink -f "${BASH_SOURCE[0]}")"
+pass HEIMDALL_RELAY "$relay"
+[ -n "$work" ] && pass HEIMDALL_WORK "$work"
+for var in $(compgen -e); do
+    case $var in
+        HEIMDALL|HEIMDALL_INSTALL|HEIMDALL_APPS|HEIMDALL_FORGE|HEIMDALL_BASE|HEIMDALL_VENV|HEIMDALL_STACK|\
+        HEIMDALL_ENV_LOADED|HEIMDALL_MACHINE|HEIMDALL_IMAGE|HEIMDALL_SHIM|HEIMDALL_RELAY|HEIMDALL_WORK|HEIMDALL_BINDS) ;;
+        HEIMDALL_*|SLURM_*|TERM|LANG|LC_*|USER|LOGNAME|TZ|COLUMNS) pass "$var" "${!var}" ;;
+    esac
+done
+
+serve() {                                  # the host's side: one request at a time, Slurm's commands only
+    local req id a
+    while :; do
+        for req in "$relay"/*.req; do
+            [ -e "$req" ] || continue
+            id=${req%.req}
+            local argv=()
+            while IFS= read -r -d '' a; do argv+=("$a"); done < "$req"
+            rm -f "$req"
+            case ${argv[0]-} in
+                sbatch|squeue|sacct|scancel|sinfo|scontrol)
+                    "${argv[@]}" > "$id.out" 2> "$id.err" < /dev/null; echo $? > "$id.part" ;;
+                which)
+                    command -v "${argv[1]-}" > "$id.out" 2> "$id.err"; echo $? > "$id.part" ;;
+                *)
+                    : > "$id.out"; echo "the relay runs Slurm's commands only, not '${argv[0]-}'" > "$id.err"
+                    echo 126 > "$id.part" ;;
+            esac
+            mv "$id.part" "$id.rc"
+        done
+        sleep 0.1
+    done
+}
+serve &
+server=$!
+trap 'kill "$server" 2>/dev/null; rm -rf "$relay"' EXIT
+
+if [ "$raw" = 1 ]; then inner=(/opt/heimdall/launch.sh "$@"); else inner=(/opt/heimdall/launch.sh heimdall "$@"); fi
+exec 3<&0                                  # the terminal stays the command's (a background job's would be /dev/null)
+"$runtime" exec --cleanenv "${binds[@]}" --pwd "$PWD" "$sif" "${inner[@]}" <&3 &
+child=$!
+trap 'kill -USR1 "$child" 2>/dev/null' USR1          # [slurm] stop_before's signal, to the run
+trap 'kill -TERM "$child" 2>/dev/null' TERM INT
+while :; do
+    wait "$child"
+    rc=$?
+    kill -0 "$child" 2>/dev/null || break
+done
+exit "$rc"

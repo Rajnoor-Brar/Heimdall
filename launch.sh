@@ -7,11 +7,23 @@
 #   ~/Github/Heimdall/launch.sh heimdall run Starter/starter one command in that environment
 #   ~/Github/Heimdall/launch.sh --image <name> [--dev] [--gjallarhorn [title] | command…]
 #                                                            the same in an Apptainer image (heimdall u-env image)
+#   apptainer run <image>.sif --install-shim <dir>          <dir>/heimdall: a host's heimdall through that image
 #
 # The environment (gjallarhorn.sh, env/heimdall_env.sh) is bash. In a bash already, `source gjallarhorn.sh` loads
 # it into that shell itself instead. On macOS this runs the base's bash, or Homebrew's (the system's is 3.2).
 
 set -euo pipefail
+# Inside an image (its %runscript): write the shim, a host's `heimdall` that runs this image (design 19 P3 step 5)
+if [ "${1-}" = --install-shim ]; then
+    [ $# -eq 2 ] || { echo "--install-shim takes a folder: apptainer run <image>.sif --install-shim ~/bin" >&2; exit 2; }
+    sif=${APPTAINER_CONTAINER:-${SINGULARITY_CONTAINER:-}}
+    [ -n "$sif" ] || { echo "--install-shim is the image's: apptainer run <image>.sif --install-shim $2" >&2; exit 2; }
+    mkdir -p "$2"
+    sed "s|@SIF@|$(readlink -f "$sif")|" "$(dirname "${BASH_SOURCE[0]}")/recipes/platforms/container/shim.sh" > "$2/heimdall"
+    chmod 755 "$2/heimdall"
+    echo "wrote $2/heimdall: heimdall through $sif (put $2 on PATH)"
+    exit 0
+fi
 shell=0 image="" dev=0 title=""
 while [ $# -gt 0 ]; do
     case "$1" in

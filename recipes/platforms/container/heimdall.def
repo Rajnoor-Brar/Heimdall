@@ -6,7 +6,8 @@
 #   apptainer build --fakeroot --build-arg HEIMDALL=/tmp/heimdall --build-arg PACKAGES=@primary --build-arg CORES=0 \
 #       --build-arg ROOT_CORES=0 --build-arg REVISION=$(git rev-parse --short=12 HEAD) --build-arg BUILT=$(date +%F) \
 #       primary.sif heimdall.def
-# Run it: `gjallarhorn --image <name> [title]` (a shell, in a work dir), `launch.sh --image <name> <command…>`, or
+# Run it: `gjallarhorn --image <name> [title]` (a shell, in a work dir), `launch.sh --image <name> <command…>`, its shim
+# on a host with no stack (`apptainer run <name>.sif --install-shim ~/bin`, then `heimdall …` as natively), or
 # `[slurm] image` for heimdall run --with slurm's jobs (refused for now: a job would run other binaries than were planned). Work dirs stay outside, bound at their own paths.
 Bootstrap: docker
 From: ubuntu:24.04

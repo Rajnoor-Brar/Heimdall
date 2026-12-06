@@ -33,7 +33,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .errors import HeimdallError
-from .paths import MACHINE_VAR, apps_dir, heimdall_root, himinbjorg, machine_settings, work_meta
+from .paths import (IMAGE_ROOT_VAR, MACHINE_VAR, apps_dir, heimdall_root, himinbjorg, host_run, host_which,
+                    machine_settings, work_meta)
 
 #: A job's resources, as sbatch takes them: [slurm] key → option (heimdall run --with slurm's too).
 OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",
@@ -242,28 +243,34 @@ def job_script(folder: Path, work: Path, keys: dict) -> str:
                "PYTHONPATH": str(heimdall_root() / "framework")}
     if os.environ.get("HEIMDALL_APPS"):
         exports["HEIMDALL_APPS"] = os.environ["HEIMDALL_APPS"]
+    shim = os.environ.get("HEIMDALL_SHIM") if os.environ.get(IMAGE_ROOT_VAR) else None
+    if shim:                                    # the node side in the same image, by its shim (V583)
+        exports.pop("PYTHONPATH")
+        exports.update({"HEIMDALL_IMAGE": os.environ.get("HEIMDALL_IMAGE", "")} if os.environ.get("HEIMDALL_IMAGE") else {})
     lines += [f"export {var}={q(value)}" for var, value in exports.items()]
-    lines += [f"cd {q(str(work))}", f"exec {q(sys.executable)} -m runner.cluster_probe node {q(str(folder))}"]
+    node = [q(sys.executable), "-m", "runner.cluster_probe", "node", q(str(folder))]
+    if shim:
+        node = [q(shim), "--raw", "env", q(f"PYTHONPATH={heimdall_root() / 'framework'}"), *node]
+    lines += [f"cd {q(str(work))}", "exec " + " ".join(node)]
     return "\n".join(lines) + "\n"
 
 
 def _squeue(job: str) -> tuple[str, str]:
     """The job's state and reason ('' when squeue no longer knows it)."""
-    done = subprocess.run(["squeue", "-h", "-j", job, "-o", "%T|%r"], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace")
+    done = host_run(["squeue", "-h", "-j", job, "-o", "%T|%r"])
     fields = done.stdout.strip().splitlines()[0].split("|") if done.returncode == 0 and done.stdout.strip() else []
     return (fields[0], fields[1] if len(fields) > 1 else "") if fields else ("", "")
 
 
 def _scancel(job: str) -> None:
-    subprocess.run(["scancel", job], capture_output=True)
+    host_run(["scancel", job])
 
 
 def probe(work: Path, wait: float = 15, poll: float = 5, out=print) -> int:
     """Probe a node against this login node: 0 when no check fails, 1 when one does (`wait`: minutes a pending job may
     wait before it is cancelled)."""
     for command in ("sbatch", "squeue", "scancel"):
-        if not shutil.which(command):
+        if not host_which(command):
             raise HeimdallError(f"no {command} here: the probe submits a job to Slurm", hint="run it on the cluster's login node")
     keys = settings(work)
     folder = work / FOLDER / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -277,8 +284,7 @@ def probe(work: Path, wait: float = 15, poll: float = 5, out=print) -> int:
         fcntl.flock(lock, fcntl.LOCK_EX)                        # held while the node tries it
         script = folder / "probe.sbatch"
         script.write_text(job_script(folder, work, keys), encoding="utf-8")
-        done = subprocess.run(["sbatch", "--parsable", str(script)], capture_output=True, text=True, encoding="utf-8",
-                              errors="replace")
+        done = host_run(["sbatch", "--parsable", str(script)])
         if done.returncode != 0:
             raise HeimdallError(f"sbatch failed: {(done.stderr or done.stdout).strip()[-300:]}", where=str(script))
         job = done.stdout.strip().split(";")[0]

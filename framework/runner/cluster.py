@@ -28,8 +28,6 @@ from __future__ import annotations
 import os
 import re
 import shlex
-import shutil
-import subprocess
 import time
 import tomllib
 from datetime import datetime, timezone
@@ -44,8 +42,8 @@ from .config_imports import run_name
 from .errors import HeimdallError
 from .tools_point import cores, cores_parts, demand
 from .image import image_path
-from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
-                    records_root, work_meta, work_root)
+from .paths import (IMAGE_ROOT_VAR, MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, host_run, host_which, machine_file,
+                    himinbjorg, machine_settings, records_root, work_meta, work_root)
 from . import runs, site
 from .tools import shards_of
 from .record import git_state, is_complete
@@ -112,6 +110,10 @@ def directives(keys: dict, *, name: str, log: Path, cpus: int, array: str = "") 
     return out + list(keys.get("sbatch", []))
 
 
+#: The shim this process runs under, inside an image (recipes/platforms/container/shim.sh): a job runs it, not heimdall.
+SHIM_VAR = "HEIMDALL_SHIM"
+
+
 def loader() -> Path:
     """The gjallarhorn.sh a job sources: Heimdall's, or the loaded isolated stack's, in Himinbjorg's
     stacks/ (doc:stack)."""
@@ -140,14 +142,19 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                    *([f"--env {WORKER_VAR}=1"] if worker else []),
                    *([f"--env {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
-    else:
-        lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"source {q(str(loader()))}", "set -eo pipefail",
+    else:                                     # natively; or in the image this plan was made in, by its shim (V583)
+        shim = os.environ.get(SHIM_VAR) if os.environ.get(IMAGE_ROOT_VAR) else None
+        lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}",
+                  *([f"export HEIMDALL_IMAGE={q(os.environ['HEIMDALL_IMAGE'])}"] if shim and os.environ.get("HEIMDALL_IMAGE")
+                    else [] if shim else [f"source {q(str(loader()))}"]), "set -eo pipefail",
                   f"export HEIMDALL_WORK={q(str(work_root()))}",
                   *(f"export {var}={q(os.environ[var])}" for var in ROOTS if os.environ.get(var)),
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                   *([f"export {WORKER_VAR}=1"] if worker else []),          # its shards as many at once as fit its CPUs
                   *([f"export {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),   # the finish job ends its entry
                   f"cd {q(str(work_root()))}"]
+        if shim:
+            command = [q(shim), *command[1:]]
     lines.append(f'echo "heimdall slurm: {title} (job ${{SLURM_JOB_ID:-?}}, ${{SLURM_CPUS_PER_TASK:-?}} CPUs) on $(hostname)"')
     lines.append("exec " + " ".join(command))
     return "\n".join(lines) + "\n"
@@ -208,13 +215,13 @@ def latest(planned) -> Path | None:
 
 
 def _need(command: str) -> None:
-    if not shutil.which(command):
+    if not host_which(command):
         raise HeimdallError(f"no {command} here: heimdall run --with slurm submits to Slurm", hint="run it on the cluster's login node, "
                        "with Heimdall loaded (source <Heimdall>/gjallarhorn.sh)")
 
 
 def _sbatch(argv: list[str]) -> str:
-    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    done = host_run(argv)
     if done.returncode != 0:
         raise HeimdallError(f"sbatch failed: {(done.stderr or done.stdout).strip()[-300:]}", where=argv[-1])
     job = done.stdout.strip().split(";")[0]
@@ -231,8 +238,7 @@ FORCE_HINT = "heimdall run … --with slurm --force submits anyway"
 def active(ids: list[str]) -> list[str]:
     """The lines of squeue for these jobs that have not ended ([] when squeue knows none of them). Any other failure
     of squeue (a timeout, a controller down) raises: the guard fails closed."""
-    done = subprocess.run(["squeue", "-h", "-o", SQUEUE, "-j", ",".join(ids)], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+    done = host_run(["squeue", "-h", "-o", SQUEUE, "-j", ",".join(ids)])
     if done.returncode != 0:
         said = (done.stderr or done.stdout).strip()
         if UNKNOWN in said:                            # ended long ago: squeue no longer knows the ids
@@ -315,7 +321,7 @@ def _hostnames(listed: str) -> list[str]:
     """Slurm's node list (`n[3-5],n9`) as names, by scontrol; a plain name as itself."""
     if "[" not in listed:
         return [n for n in listed.split(",") if n]
-    done = subprocess.run(["scontrol", "show", "hostnames", listed], capture_output=True, text=True, encoding="utf-8")
+    done = host_run(["scontrol", "show", "hostnames", listed])
     return done.stdout.split() if done.returncode == 0 else []
 
 
@@ -326,11 +332,10 @@ def spread(merged: dict, left: int, plans: list) -> tuple[list[tuple[str, int]],
     sizes = sorted(int(s) for s in merged.get("sizes") or [cores(max(plans, key=cores))])
     largest, smallest = sizes[-1], sizes[0]
     argv = ["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", merged["partition"]] if merged.get("partition") else [])
-    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    done = host_run(argv)
     if done.returncode != 0:
         raise HeimdallError(f"sinfo failed: {(done.stderr or done.stdout).strip()[-300:]}", where="[slurm] spread")
-    ours = subprocess.run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+    ours = host_run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"])
     taken = {name for line in ours.stdout.split() for name in _hostnames(line)}
     gaps: dict[str, int] = {}
     for line in done.stdout.splitlines():
@@ -388,7 +393,8 @@ def identity_refusals(planned) -> None:
     if settings(configuration).get("image"):
         raise HeimdallError("[slurm] image: a job in an image runs the image's binaries, but this plan hashed this "
                             "machine's, so every point would be refused as changed", where=f"{where}: [slurm] image",
-                            hint="run on the image's own login shell (gjallarhorn --image NAME), or leave [slurm] image out")
+                            hint="plan in the image too: its shim on the login node (apptainer run NAME.sif --install-shim "
+                                 "~/bin) or its shell (gjallarhorn --image NAME); or leave [slurm] image out")
 
 
 def refusals(planned, args) -> None:
@@ -411,7 +417,7 @@ def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: st
         return
     errand, configuration = planned.errand, planned.configuration
     ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
-    if ids and not shutil.which("squeue"):
+    if ids and not host_which("squeue"):
         raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no squeue here to check the "
                             f"submission {last.name}'s jobs", where=str(last), hint=force_hint)
     try:
@@ -529,8 +535,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         try:
             ids[job] = _sbatch(argv)
         except HeimdallError:
-            if ids and shutil.which("scancel"):        # no half a chain left queued
-                subprocess.run(["scancel", *ids.values()], capture_output=True)
+            if ids and host_which("scancel"):          # no half a chain left queued
+                host_run(["scancel", *ids.values()])
             keep("failed")
             raise
         keep("submitting")
@@ -572,9 +578,8 @@ def tasks_of(job_id: str) -> tuple[str, list[int] | None]:
 def _states(ids: list[str]) -> dict:
     """(job, task or None) → a short state, from sacct (what ended) under squeue (what has not)."""
     states: dict = {}
-    if shutil.which("sacct"):
-        done = subprocess.run(["sacct", "-n", "-P", "-X", "-j", ",".join(ids), f"--format={SACCT}"],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if host_which("sacct"):
+        done = host_run(["sacct", "-n", "-P", "-X", "-j", ",".join(ids), f"--format={SACCT}"])
         for line in done.stdout.splitlines():
             fields = line.split("|")
             if len(fields) < 4:
@@ -585,9 +590,8 @@ def _states(ids: list[str]) -> dict:
                 (f" {fields[3]}" if state not in ("PENDING",) else "")
             for task in found or [None]:
                 states[(job, task)] = text
-    if shutil.which("squeue"):
-        done = subprocess.run(["squeue", "-h", "-o", SQUEUE, "-j", ",".join(ids)], capture_output=True,
-                              text=True, encoding="utf-8", errors="replace")
+    if host_which("squeue"):
+        done = host_run(["squeue", "-h", "-o", SQUEUE, "-j", ",".join(ids)])
         for line in done.stdout.splitlines() if done.returncode == 0 else []:
             fields = line.split("|")
             if len(fields) < 4:
@@ -750,7 +754,7 @@ def cancel(folder: Path, out=print) -> int:
     run = folder.parent.parent
     shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run} · {record['configuration']}"
     if ids:
-        done = subprocess.run(["scancel", *ids], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        done = host_run(["scancel", *ids])
         if done.returncode != 0:
             raise HeimdallError(f"scancel failed: {(done.stderr or done.stdout).strip()[-300:]}", where=str(folder))
     out(f"{shown}: cancelled the submission {folder.name} (jobs {' '.join(ids) or 'none'})")

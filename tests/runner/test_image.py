@@ -90,3 +90,105 @@ def test_launch_runs_in_an_image_with_a_clean_environment(fake, tmp_path, monkey
     first, second = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
     assert first == f"exec --cleanenv --bind {tmp_path} --pwd {tmp_path} {sif} /opt/heimdall/launch.sh heimdall where"   # passed on as typed
     assert second == f"exec --cleanenv --bind {study} --bind {REPO}:/opt/heimdall --pwd {study} {sif} /opt/heimdall/launch.sh"
+
+
+# ── the shim and its relay (design 19 P3 steps 4–6, round 46 P12.3–P12.4) ──────────────────────────────────────────
+
+#: A fake runtime that is the image: `exec [--cleanenv] [--bind B]… [--pwd P] <sif> /opt/heimdall/launch.sh <argv…>`
+#: runs this checkout's launch.sh with only what APPTAINERENV_ passes (a clean environment), the loaded stack as the
+#: image's own program root, and a PATH with no Slurm on it: whatever reaches Slurm goes through the relay.
+RUNTIME = '''#!/bin/bash
+printf "%s\\n" "$*" >> "$(dirname "$0")/calls.txt"
+shift
+while [ $# -gt 0 ]; do case $1 in --cleanenv) shift ;; --bind|--pwd) shift 2 ;; *) break ;; esac; done
+shift
+[ "$1" = /opt/heimdall/launch.sh ] && shift
+passed=()
+for v in $(compgen -e); do case $v in APPTAINERENV_*) passed+=("${v#APPTAINERENV_}=${!v}") ;; esac; done
+printf "%s\\n" "${passed[@]}" | sort > "$(dirname "$0")/env.txt"
+exec env -i HOME="$HOME" PATH="$INSIDE_PATH" HIMINBJORG_IMAGE="$INSIDE_PROGRAM" "${passed[@]}" "$INSIDE_LAUNCH" "$@"
+'''
+
+
+@pytest.fixture
+def shimmed(scratch):
+    """test_cluster's work dir (stub sbatch, squeue, scancel on the host's PATH), a fake image and its shim."""
+    from test_cluster import Work
+    work = Work(scratch)
+    runtime = scratch / "runtime"
+    runtime.mkdir()
+    (runtime / "apptainer").write_text(RUNTIME, encoding="utf-8")
+    (runtime / "apptainer").chmod(0o755)
+    sif = scratch / "core.sif"
+    sif.write_text("x", encoding="utf-8")
+    shims = scratch / "shims"
+    done = subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(shims)], env={**os.environ, "APPTAINER_CONTAINER": str(sif)},
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert done.returncode == 0, done.stderr
+    host = os.environ["PATH"]
+    work.env.update(PATH=f"{runtime}{os.pathsep}{scratch / 'bin'}{os.pathsep}{host}", INSIDE_PATH=host,
+                    INSIDE_PROGRAM=str(Path(os.environ["HEIMDALL_INSTALL"]).parent), INSIDE_LAUNCH=str(REPO / "launch.sh"),
+                    SLURM_JOB_ID="7", HEIMDALL_TEST_PASSED="yes")
+    for var in ("HEIMDALL_INSTALL", "HEIMDALL_APPS", "HEIMDALL_FORGE", "HEIMDALL_BASE", "HEIMDALL_VENV"):
+        work.env.pop(var, None)                                       # a host with no stack: the image's
+    return work, shims / "heimdall", runtime, sif
+
+
+def shim(work, path: Path, *argv: str) -> subprocess.CompletedProcess:
+    return subprocess.run([str(path), *argv], cwd=work.root, env=work.env, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=300)
+
+
+def test_shim_install_names_its_image_and_refuses_outside_one(scratch):
+    shims = scratch / "shims"
+    assert subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(shims)], capture_output=True, text=True,
+                          env={k: v for k, v in os.environ.items() if not k.endswith("_CONTAINER")}).returncode == 2
+    done = subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(shims)], capture_output=True, text=True,
+                          env={**os.environ, "APPTAINER_CONTAINER": str(scratch / "x.sif")})
+    assert done.returncode == 0 and os.access(shims / "heimdall", os.X_OK)
+    text = (shims / "heimdall").read_text(encoding="utf-8")
+    assert f"sif=${{HEIMDALL_IMAGE:-{scratch / 'x.sif'}}}" in text and "@SIF@" not in text
+
+
+def test_shim_binds_by_one_rule_and_passes_a_clean_environment(shimmed):
+    work, path, runtime, sif = shimmed
+    done = shim(work, path, "where")
+    assert done.returncode == 0, done.stdout + done.stderr
+    call = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1].split()
+    binds = [call[i + 1] for i, word in enumerate(call) if word == "--bind"]
+    state = os.environ["HIMINBJORG"]
+    assert call[:2] == ["exec", "--cleanenv"] and binds[:2] == [state, str(work.root)]       # the work dir is $PWD here
+    assert Path(binds[2]).name.startswith("heimdall-relay.") and not Path(binds[2]).exists()   # gone with the command
+    assert call[-4:] == [str(sif), "/opt/heimdall/launch.sh", "heimdall", "where"]
+    passed = dict(line.split("=", 1) for line in (runtime / "env.txt").read_text(encoding="utf-8").splitlines())
+    assert passed["HIMINBJORG"] == state and passed["HEIMDALL_IMAGE"] == str(sif) and passed["HEIMDALL_SHIM"] == str(path)
+    assert passed["SLURM_JOB_ID"] == "7" and passed["HEIMDALL_TEST_PASSED"] == "yes"
+    assert passed["HEIMDALL_WORK"] == str(work.root) and "PATH" not in passed and "HEIMDALL_INSTALL" not in passed
+
+
+def test_shim_relay_runs_slurms_commands_on_the_host_and_nothing_else(shimmed):
+    work, path, _, _ = shimmed
+    asked = ("from runner import paths; import json; print(json.dumps([paths.host_which('sbatch'), "
+             "paths.host_run(['sbatch', '--parsable', 'x.sbatch']).stdout.strip(), "
+             "(lambda d: (d.returncode, d.stderr.strip()))(paths.host_run(['rm', '-rf', 'x'])), "
+             "__import__('shutil').which('sbatch')]))")
+    done = shim(work, path, "--raw", "env", f"PYTHONPATH={REPO / 'framework'}", "python3", "-c", asked)
+    assert done.returncode == 0, done.stderr
+    which, job, refused, inside = json.loads(done.stdout.strip().splitlines()[-1])
+    assert which.endswith("/bin/sbatch") and job == "101" and inside is None             # no Slurm in the image
+    assert refused == [126, "the relay runs Slurm's commands only, not 'rm'"]
+    assert work.calls() == ["sbatch --parsable x.sbatch"]
+
+
+def test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim(shimmed):
+    work, path, _, sif = shimmed
+    done = shim(work, path, "run", "--with", "slurm", "P/c")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert [c.split()[0] for c in work.calls()].count("sbatch") >= 2                  # every job, by the host's sbatch
+    folder = work.submissions()[-1]
+    for script in folder.glob("*.sbatch"):
+        text = script.read_text(encoding="utf-8")
+        assert "source " not in text and f"export HEIMDALL_IMAGE={sif}" in text, script.name
+        assert text.rstrip().splitlines()[-1].startswith(f"exec {path} run "), script.name
+    status = shim(work, path, "run", "--with", "slurm", "P/c", "--status")
+    assert status.returncode == 0 and any(c.startswith("squeue") for c in work.calls()), status.stderr

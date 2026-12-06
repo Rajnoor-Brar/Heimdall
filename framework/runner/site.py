@@ -509,10 +509,13 @@ def on_site(s: Site, argv: list[str], via: str | None, overwrite: bool, slurm: b
     from . import runs
     profile, said = connect(s, via, out=out)
     send(s, profile, said, overwrite, out)
-    there = [*argv, *(["--with", "slurm"] if slurm and "--with" not in argv else []), *([] if slurm else ["--detach"])]
+    looks = bool({"--plan", "--why", "--show-config"} & set(argv))   # nothing runs there: no --detach, no entry here
+    there = [*argv, *(["--with", "slurm"] if slurm and "--with" not in argv else []), *([] if slurm or looks else ["--detach"])]
     done = remote(s, profile, heimdall_line(s, ["run", *there]))
     print(done.stdout, end="")
     print(done.stderr, end="", file=sys.stderr)
+    if looks:
+        return done.returncode
     twin_id = next(iter(runs.ID.findall(done.stdout)), None)
     run = next((line.split()[1] for line in done.stdout.splitlines() if line.startswith("configured: ")), None)
     entry = runs.begin(runs.new_id(), {"kind": "site", "site": s.name, "twin": s.work, "twin_id": twin_id, "run": run,

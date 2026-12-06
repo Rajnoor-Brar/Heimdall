@@ -156,6 +156,12 @@ def test_run_on_a_site_runs_in_the_twin_and_runs_reads_it_back(client):
     assert rows[0]["kind"] == "site" and rows[0]["state"] == "done", rows
 
 
+def test_run_a_plan_on_a_site_writes_no_entry_here(client):
+    ran(client, "site", "init", "hpc")
+    assert "(to run; library" in ran(client, "run", "P/c", "--on", "hpc", "--plan").stdout
+    assert not list((client.root.parent / "runs").glob("*.json"))
+
+
 def test_run_via_and_overwrite_go_with_on(client):
     assert "--via goes with --on" in ran(client, "run", "P/c", "--via", "hpc", code=2).stderr
 

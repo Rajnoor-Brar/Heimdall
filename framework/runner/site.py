@@ -20,6 +20,7 @@ record, last: a reader trusts only a Run that `sync.toml` names. Each client's o
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import socket
@@ -511,12 +512,20 @@ def on_site(s: Site, argv: list[str], via: str | None, overwrite: bool, slurm: b
     send(s, profile, said, overwrite, out)
     looks = bool({"--plan", "--why", "--show-config"} & set(argv))   # nothing runs there: no --detach, no entry here
     there = [*argv, *(["--with", "slurm"] if slurm and "--with" not in argv else []), *([] if slurm or looks else ["--detach"])]
+    began = time.time()
     done = remote(s, profile, heimdall_line(s, ["run", *there]))
     print(done.stdout, end="")
     print(done.stderr, end="", file=sys.stderr)
     if looks:
         return done.returncode
     twin_id = next(iter(runs.ID.findall(done.stdout)), None)
+    if twin_id is None and not done.returncode:                      # a submission says no id: its newest entry there
+        listed = remote(s, profile, heimdall_line(s, ["runs", "--json", "--week"]))
+        try:
+            rows = [r for r in json.loads(listed.stdout or "[]") if (r.get("started") or 0) >= began - 60]
+        except ValueError:
+            rows = []
+        twin_id = max(rows, key=lambda r: r.get("started") or 0)["id"] if rows else None
     run = next((line.split()[1] for line in done.stdout.splitlines() if line.startswith("configured: ")), None)
     entry = runs.begin(runs.new_id(), {"kind": "site", "site": s.name, "twin": s.work, "twin_id": twin_id, "run": run,
                                         "argv": ["run", *there], "work": str(work_root()), "detached": True,
@@ -542,7 +551,6 @@ def twin_command(s: Site, argv: list[str], via: str | None = None) -> int:
 def refresh(entries: list) -> None:
     """The site entries that have not ended, each read by one `heimdall runs --json --month` a site: an ended twin
     run ends its entry here, with its verdict and counts."""
-    import json
     from . import runs
     waiting: dict[str, list] = {}
     for e in entries:
@@ -666,7 +674,6 @@ def unify(name: str, run: str, as_: str | None = None, out=print) -> Path:
     reports/ under the next free number (or the one named), links copied as files; `unified.toml` beside its record
     says where from; its documents and marks naming the site's Run renamed. Refused: a newer record format, a target
     that holds a Run."""
-    import json
     import re
     import shutil
     from .record import FORMAT

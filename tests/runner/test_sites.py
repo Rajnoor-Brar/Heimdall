@@ -156,6 +156,15 @@ def test_run_on_a_site_runs_in_the_twin_and_runs_reads_it_back(client):
     assert rows[0]["kind"] == "site" and rows[0]["state"] == "done", rows
 
 
+def test_run_a_submission_on_a_site_names_the_twins_entry(client):
+    ran(client, "site", "init", "hpc")
+    said = ran(client, "run", "P/c", "--on", "hpc", "--with", "slurm").stdout
+    assert "workers" in said and "on hpc: its run " in said
+    (there,) = [json.loads(p.read_text()) for p in (client.home / "runs").glob("*.json")]
+    (here,) = [json.loads(p.read_text()) for p in (client.root.parent / "runs").glob("*.json")]
+    assert there["kind"] == "cluster" and here["twin_id"] == there["id"] and "--detach" not in here["argv"]
+
+
 def test_run_a_plan_on_a_site_writes_no_entry_here(client):
     ran(client, "site", "init", "hpc")
     assert "(to run; library" in ran(client, "run", "P/c", "--on", "hpc", "--plan").stdout

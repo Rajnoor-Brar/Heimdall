@@ -164,3 +164,4 @@ As designs 19's and 22's. And:
   - OpenLoops' `ppllj` process library from OpenLoops' server (about 15 MB);
   - the 21 PDF sets of `pdf_sets` from LHAPDF's server (1.0 GB unpacked on the lab PC).
   - In all about 3.5–4 GB. The lab PC has 34 GB free; the build's sandbox goes in `forge/image-tmp/` (`/tmp` is a 7.5 GB tmpfs), the image to `~/Himinbjorg/images/lab.sif`.
+- 2026-12-06 23:40: P11.5's milestone holds (P11's log). P9.4's Run reached the lab PC's inbox by its sync job; its finish job failed on `hpc`'s missing scipy (P12.0 gives it). P8.2 found the sharded snapshot's missing card, fixed in `3a689de`; it waits on `hpc` for a second push. The image's build runs on the lab PC (`forge/logs/image-lab.log`).

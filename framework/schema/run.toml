@@ -1391,7 +1391,7 @@ notes = """\
 [stats.landscape_map]
 type     = "str|list"
 colormap = true
-default  = "viridis"
+default  = "viridis_r"
 doc      = "the duet views' loss colour map (the landscape's): a name (docs/reference/colormaps.md, _r reversed) or its stops; the lowest loss at its start"
 notes = """\
   a colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s \

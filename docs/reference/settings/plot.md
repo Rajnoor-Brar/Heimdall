@@ -777,7 +777,7 @@ Round 44 retired the tuning landscape into the `duet` view (docs/reference/views
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or list | `"viridis"` | — |
+| string or list | `"viridis_r"` | — |
 
 A colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s dark end; `viridis_r` puts it at the bright one). Over `[stats.scale.kind.loss] map` for `duet`, `duet_matrix`, `duet_overview` and `duet_slices` (round 44); a new map draws those views again, nothing else.
 

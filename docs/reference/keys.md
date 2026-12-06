@@ -188,7 +188,7 @@ stats.best_n | integer | 5
 stats.bars | true or false | true
 stats.formats | list of strings | "default"
 stats.landscape | true or false | true
-stats.landscape_map | string or list | "viridis"
+stats.landscape_map | string or list | "viridis_r"
 stats.centres | string | "mid"
 stats.lens | string | "drawn"
 stats.lenses | table | -
@@ -374,7 +374,7 @@ plot.ratio.decimals | true or false | true
 plot.ratio.grid | string | "auto"
 plot.ratio.unity | true or false | false
 plot.ratio.gap | number | 4.0
-plot.heat.map | string | "viridis"
+plot.heat.map | string | "viridis_r"
 plot.heat.whole_bins | true or false | true
 plot.heat.min_spread | true or false | false
 stack.machine | string | ""

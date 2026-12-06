@@ -3329,7 +3329,7 @@
      "properties": {
       "map": {
        "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-       "default": "\"viridis\"",
+       "default": "\"viridis_r\"",
        "type": [
         "string",
         "array"
@@ -4408,7 +4408,7 @@
         "properties": {
          "map": {
           "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-          "default": "\"viridis\"",
+          "default": "\"viridis_r\"",
           "type": [
            "string",
            "array"
@@ -4706,7 +4706,7 @@
       "string",
       "array"
      ],
-     "default": "viridis"
+     "default": "viridis_r"
     },
     "centres": {
      "description": "where a bin sits in x for tilt and roughness: its middle, or the centre of gravity of the reference's local exponential",
@@ -6180,7 +6180,7 @@
           "properties": {
            "map": {
             "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-            "default": "\"viridis\"",
+            "default": "\"viridis_r\"",
             "type": [
              "string",
              "array"
@@ -7259,7 +7259,7 @@
              "properties": {
               "map": {
                "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-               "default": "\"viridis\"",
+               "default": "\"viridis_r\"",
                "type": [
                 "string",
                 "array"

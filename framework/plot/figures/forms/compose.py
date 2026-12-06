@@ -1,0 +1,192 @@
+"""Compositions (round 44 P3.4, K8): forms placed on a figure. `compose(spec, tables, look)` takes a view's
+composition (P4's `views.toml` entry: `composition` and its forms, each `{form, encoding, table}`, `table` naming one
+of `tables`, default "") and returns its figures, `Out`s, each with what its forms drew. On `subplot_mosaic`, the
+constrained layout.
+
+- `layer`: `forms` drawn in order on one axes.
+- `sides`: a `main` form and forms on its edges (`top`, `bottom` share its x; `left`, `right` its y).
+- `facets`: `form` a panel per stratum of `by` (one quantity: panels in a near-square grid; two: rows × columns; more:
+  duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it.
+- `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y).
+- `concat`: `panels` side by side (`columns` a row), nothing shared.
+- `split`: `form` a figure per value of `by`.
+- `link` is the explorer's (round 43): refused.
+
+Every shaded panel of one figure takes one scale, `range_of` over the union of its panels' values, and the figure one
+colour bar."""
+
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import dataclass, field
+
+from . import colour_bar, colour_scale, draw, figure, label, ordered
+
+COMPOSITIONS = ("layer", "sides", "facets", "repeat", "concat", "split")
+PAGE = 36
+WIDTH, PANEL = 7.2, 2.4                              # inches: a figure's width, a panel row's height
+
+
+@dataclass
+class Out:
+    """A composed figure: its `name` in its view's folder ("" for the view's one figure), the figure, and its panels'
+    drawings ({panel: Drawn}) and notes."""
+    name: str
+    figure: object
+    drawn: dict = field(default_factory=dict)
+    notes: list = field(default_factory=list)
+
+
+def compose(spec: dict, tables: dict, look: dict) -> list[Out]:
+    from runner.errors import HeimdallError
+    kind = spec.get("composition", "layer")
+    if kind == "link":
+        raise HeimdallError("a view cannot link its panels: `link` is the explorer's", hint="compose it with facets or concat")
+    if kind not in COMPOSITIONS:
+        raise HeimdallError(f"no composition '{kind}'", hint=f"the compositions: {', '.join(COMPOSITIONS)}")
+    return globals()[f"_{kind}"](spec, tables, look)
+
+
+def _rows(form: dict, tables: dict) -> list:
+    return tables[form.get("table", "")]
+
+
+def shared(panels: list[tuple[dict, list]], look: dict):
+    """One colour scale over panels ((encoding, rows)): their shaded values' union; None when none shades."""
+    shading = [(e, rows) for e, rows in panels if e.get("colour") or e.get("value")]
+    if not shading:
+        return None
+    e = shading[0][0]
+    column = e.get("colour") or e.get("value")
+    return colour_scale([r.get(column) for _, rows in shading for r in rows], e, look)[0]
+
+
+def _finish(out: Out, look: dict, encoding: dict | None = None) -> Out:
+    """The figure's colour bar (once, for its first shaded panel, beside all its axes) and its notes gathered."""
+    fig = out.figure
+    shaded = next((d for d in out.drawn.values() if d.mappable is not None), None)
+    if shaded is not None:
+        colour_bar(fig, shaded, list(fig.axes), encoding or {})
+    out.notes = list(dict.fromkeys(n for d in out.drawn.values() for n in d.notes))
+    return out
+
+
+def _layer(spec, tables, look):
+    fig = figure(look, (WIDTH, PANEL * 1.6))
+    ax = fig.subplot_mosaic([["main"]])["main"]
+    forms = spec["forms"]
+    scale = shared([(f["encoding"], _rows(f, tables)) for f in forms], look)
+    out = Out("", fig, {f"{k}:{f['form']}": draw(f["form"], ax, _rows(f, tables), f["encoding"], look, scale)
+                        for k, f in enumerate(forms)})
+    return [_finish(out, look, forms[0]["encoding"])]
+
+
+def _sides(spec, tables, look):
+    edges = [e for e in ("top", "bottom", "left", "right") if e in spec]
+    rows = [["." if "left" in spec else None, "top", "." if "right" in spec else None]] if "top" in spec else []
+    rows.append(["left" if "left" in spec else None, "main", "right" if "right" in spec else None])
+    if "bottom" in spec:
+        rows.append(["." if "left" in spec else None, "bottom", "." if "right" in spec else None])
+    mosaic = [[c for c in row if c is not None] for row in rows]
+    fig = figure(look, (WIDTH, PANEL * 2.2))
+    axs = fig.subplot_mosaic(mosaic, width_ratios=[3.0 if "main" in [r[k] for r in mosaic] else 1.0     # the main's
+                                                   for k in range(len(mosaic[0]))],                     # column and row
+                             height_ratios=[3.0 if "main" in row else 1.0 for row in mosaic])          # 3 to a side's 1
+    for e in edges:
+        (axs[e].sharex if e in ("top", "bottom") else axs[e].sharey)(axs["main"])
+    drawn = {"main": draw(spec["main"]["form"], axs["main"], _rows(spec["main"], tables), spec["main"]["encoding"], look)}
+    for e in edges:
+        drawn[e] = draw(spec[e]["form"], axs[e], _rows(spec[e], tables), spec[e]["encoding"], look)
+    return [_finish(Out("", fig, drawn), look, spec["main"]["encoding"])]
+
+
+def strata(rows: list, by: list[str]) -> tuple[list, list]:
+    """The panels' row keys and column keys over `by`: one quantity, rows [()] and a column its values (a near-square
+    grid when placed); two, a row a value of the first, a column a value of the second; more, duets' split (Q3)."""
+    from runner.errors import HeimdallError
+    from stats.analyses.duets import split
+    values = {q: ordered([r.get(q) for r in rows]) for q in by}
+    if len(by) == 1:
+        return [()], [(v,) for v in values[by[0]]]
+    down, across, averaged = ((by[0],), (by[1],), ()) if len(by) == 2 else split({q: len(values[q]) for q in by})
+    if averaged:
+        raise HeimdallError(f"{len(by)} quantities make too many panels: {', '.join(averaged)} would have to be averaged",
+                            hint="facet the table its analysis averaged (duets' matrix), or fewer quantities")
+    return ([tuple(v) for v in itertools.product(*(values[q] for q in down))],
+            [tuple(v) for v in itertools.product(*(values[q] for q in across))])
+
+
+def _facets(spec, tables, look):
+    form, by = spec["form"], list(spec["by"])
+    rows = _rows(form, tables)
+    down, across = strata(rows, by)
+    if down == [()]:
+        cells = [((), a) for a in across]
+    else:
+        cells = [(d, a) for d in down for a in across]
+    per = spec.get("page", PAGE)
+    scale = shared([(form["encoding"], rows)], look)
+    outs = []
+    for page in range(math.ceil(len(cells) / per) or 1):
+        mine = cells[page * per:(page + 1) * per]
+        n_across = len(across) if down != [()] else math.ceil(math.sqrt(len(mine)))
+        n_across = min(n_across, len(mine)) or 1
+        grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
+        fig = figure(look, (WIDTH, PANEL * len(grid)))
+        axs = fig.subplot_mosaic(grid)
+        drawn = {}
+        for k, (d, a) in enumerate(mine):
+            key = dict(zip(by, (*d, *a)))
+            subset = [r for r in rows if all(r.get(q) == v for q, v in key.items())]
+            ax = axs[f"p{k}"]
+            drawn[" · ".join(f"{q}={v}" for q, v in key.items())] = draw(form["form"], ax, subset, form["encoding"], look,
+                                                                          scale)
+            ax.set_title(", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["page"]["small"])
+        outs.append(_finish(Out(f"page-{page + 1}" if len(cells) > per else "", fig, drawn), look, form["encoding"]))
+    return outs
+
+
+def _repeat(spec, tables, look):
+    form = spec["form"]
+    rows = _rows(form, tables)
+    if pairs := spec.get("pairs"):
+        k = len(pairs)
+        grid = [[f"{pairs[i]}|{pairs[j + 1]}" if i <= j else "." for i in range(k - 1)] for j in range(k - 1)]
+        encodings = {f"{pairs[i]}|{pairs[j]}": {**form["encoding"], "x": pairs[i], "y": pairs[j]}
+                     for i in range(k) for j in range(i + 1, k)}
+    else:
+        encodings = {f"e{n}": {**form["encoding"], **e} for n, e in enumerate(spec["encodings"])}
+        grid = [list(encodings)]
+    fig = figure(look, (WIDTH, PANEL * len(grid)))
+    axs = fig.subplot_mosaic(grid)
+    scale = shared([(e, rows) for e in encodings.values()], look) if spec.get("one_scale", True) else None
+    drawn = {name: draw(form["form"], axs[name], rows, e, look, scale) for name, e in encodings.items()}
+    return [_finish(Out("", fig, drawn), look, form["encoding"])]
+
+
+def _concat(spec, tables, look):
+    panels = spec["panels"]
+    across = spec.get("columns", len(panels))
+    grid = [[f"p{k}" if k < len(panels) else "." for k in range(r, r + across)] for r in range(0, len(panels), across)]
+    fig = figure(look, (WIDTH, PANEL * len(grid)))
+    axs = fig.subplot_mosaic(grid)
+    drawn = {f"p{k}": draw(p["form"], axs[f"p{k}"], _rows(p, tables), p["encoding"], look) for k, p in enumerate(panels)}
+    out = Out("", fig, drawn)
+    out.notes = list(dict.fromkeys(n for d in drawn.values() for n in d.notes))
+    for d, k in ((d, k) for k, d in enumerate(drawn.values()) if d.mappable is not None):
+        colour_bar(fig, d, axs[f"p{k}"], panels[k]["encoding"])                 # nothing shared: a bar a panel
+    return [out]
+
+
+def _split(spec, tables, look):
+    form, by = spec["form"], spec["by"]
+    rows = _rows(form, tables)
+    outs = []
+    for item in ordered([r.get(by) for r in rows]):
+        fig = figure(look, (WIDTH, PANEL * 1.6))
+        ax = fig.subplot_mosaic([["main"]])["main"]
+        d = draw(form["form"], ax, [r for r in rows if r.get(by) == item], form["encoding"], look)
+        ax.set_title(f"{label(form['encoding'], by)} {item}", fontsize=look["page"]["small"])
+        outs.append(_finish(Out(str(item), fig, {str(item): d}), look, form["encoding"]))
+    return outs

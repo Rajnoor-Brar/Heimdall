@@ -239,3 +239,67 @@ def test_twice_the_same_bytes_again(look, tmp_path, name, rows, encoding):
     assert drawn_bytes(look, name, rows, encoding, tmp_path, "pdf") == drawn_bytes(look, name, rows, encoding, tmp_path,
                                                                                    "pdf")
 
+
+# ── P3.4: compositions ───────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_compose_sides_share_the_axis_they_touch(look):
+    from plot.figures.forms.compose import compose
+    side = [{"jet_dr": d, "best": 1.0 + d} for d in (0.1, 0.4, 0.8, 1.2)]
+    spec = {"composition": "sides", "main": {"form": "grid", "encoding": GRID_ENCODING},
+            "top": {"form": "lines", "table": "side", "encoding": {"x": "jet_dr", "y": "best"}}}
+    out, = compose(spec, {"": GRID, "side": side}, look)
+    main, top = out.figure.axes[:2]
+    assert main.get_xlim() == top.get_xlim() and set(out.drawn) == {"main", "top"}
+
+
+def test_compose_facets_of_40_strata_make_two_pages_and_one_colour_range(look):
+    from plot.figures.forms.compose import compose
+    rows = [{"s": s, "x": x, "y": y, "v": 1.0 + s + x * y} for s in range(40) for x in (0, 1) for y in (0, 1)]
+    spec = {"composition": "facets", "by": ["s"], "form": {"form": "grid", "encoding": {"row": "y", "column": "x",
+                                                                                         "colour": "v", "kind": "loss"}}}
+    outs = compose(spec, {"": rows}, look)
+    assert [o.name for o in outs] == ["page-1", "page-2"] and [len(o.drawn) for o in outs] == [36, 4]
+    ranges = {(d.scale.lo, d.scale.hi) for o in outs for d in o.drawn.values()}
+    assert ranges == {(1.0, 41.0)}
+
+
+def test_compose_facets_of_two_quantities_are_rows_by_columns(look):
+    from plot.figures.forms.compose import compose, strata
+    rows = [{"a": a, "b": b, "x": x, "y": 1.0} for a in ("p", "q") for b in (1, 2, 3) for x in (0, 1)]
+    assert strata(rows, ["a", "b"]) == ([("p",), ("q",)], [(1,), (2,), (3,)])
+    out, = compose({"composition": "facets", "by": ["a", "b"],
+                    "form": {"form": "lines", "encoding": {"x": "x", "y": "y"}}}, {"": rows}, look)
+    assert list(out.drawn)[:4] == ["a=p · b=1", "a=p · b=2", "a=p · b=3", "a=q · b=1"]
+
+
+def test_compose_repeat_over_four_quantities_gives_a_six_panel_triangle(look):
+    from plot.figures.forms.compose import compose
+    rows = [{"a": a, "b": b, "c": 1.0, "d": 2.0, "loss": a + b} for a in (1.0, 2.0) for b in (1.0, 3.0)]
+    out, = compose({"composition": "repeat", "pairs": ["a", "b", "c", "d"],
+                    "form": {"form": "scatter", "encoding": {}}}, {"": rows}, look)
+    assert len(out.drawn) == 6 and len(out.figure.axes) == 6
+    assert sorted(out.drawn) == sorted(["a|b", "a|c", "a|d", "b|c", "b|d", "c|d"])
+
+
+def test_compose_split_writes_a_figure_an_item_and_refuses_link(look):
+    from plot.figures.forms.compose import compose
+    from runner.errors import HeimdallError
+    outs = compose({"composition": "split", "by": "set", "form": {"form": "bars", "encoding": {"row": "term",
+                                                                                               "length": "share"}}},
+                   {"": SHARES}, look)
+    assert [o.name for o in outs] == ["all", "antikt"]
+    with pytest.raises(HeimdallError, match="explorer"):
+        compose({"composition": "link"}, {}, look)
+
+
+def test_compose_layer_and_concat(look):
+    from plot.figures.forms.compose import compose
+    rows = [{"x": x, "y": x * x, "front": x < 2} for x in (0.0, 1.0, 2.0)]
+    out, = compose({"composition": "layer", "forms": [{"form": "scatter", "encoding": {"x": "x", "y": "y"}},
+                                                      {"form": "lines", "encoding": {"x": "x", "y": "y"}}]},
+                   {"": rows}, look)
+    assert len(out.figure.axes) == 1 and list(out.drawn) == ["0:scatter", "1:lines"]
+    out, = compose({"composition": "concat", "columns": 1, "panels": [
+        {"form": "grid", "encoding": GRID_ENCODING}, {"form": "tiles", "table": "t", "encoding": {"label": "x", "value": "y"}}]},
+        {"": GRID, "t": rows}, look)
+    assert len(out.drawn) == 2 and len(out.figure.axes) == 3                       # two panels, the grid's colour bar

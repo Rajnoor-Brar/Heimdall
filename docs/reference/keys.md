@@ -381,6 +381,7 @@ stack.machine | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"
 stack.base_gcc | string | "15"
+stack.base_glibc | string | ""
 stack.base_packages | list | []
 stack.base_pypi | list | []
 stack.packages | string | "core"

@@ -34,6 +34,7 @@ plan and run a configuration
 | `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running; with slurm: submit without checking the previous submission's jobs (a site whose squeue fails), said and recorded in jobs.toml |
 | `--status` | with slurm: the latest submission, each point's state (sacct, squeue); the config may be a Run, <A>/<E>/<R> |
 | `--cancel` | with slurm: scancel the latest submission's jobs |
+| `--sync` | with slurm: send the latest submission's Run to the clients its [slurm] sync names (the sync job does it after the finish job) |
 | `--probe` | with slurm: submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
 | `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |

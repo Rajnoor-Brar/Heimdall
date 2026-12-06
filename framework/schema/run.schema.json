@@ -735,6 +735,112 @@
      },
      "additionalProperties": false
     },
+    "hadd": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (beside the file naming them, `configs/<folder>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
+      "copies": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
     "herwig": {
      "type": "object",
      "properties": {
@@ -7504,6 +7610,18 @@
     },
     "finish": {
      "description": "time, memory, cpus, … for the finish job only (combine, post, plots)\n\nthe resource keys for the finish job only (the combined groups, the post tools and the plots), over the others; its `cpus` default to 1",
+     "type": "object"
+    },
+    "sync": {
+     "description": "the clients a Run is sent to when it ends: machine.toml's [clients.<name>]\n\ndesign 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall run <A>/<E>/<R> --with slurm --sync` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent",
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "default": []
+    },
+    "sync_job": {
+     "description": "time, memory, cpus, … for the sync job only\n\nthe resource keys for the sync job only, over the others; its `cpus` are 1 and its `time` 30 minutes unless this table says (the sync job's own `sync`, design 19 P5's `[slurm.sync]`, is this table, as `sync` names the clients)",
      "type": "object"
     },
     "build": {

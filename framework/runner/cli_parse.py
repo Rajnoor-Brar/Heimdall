@@ -150,6 +150,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--status", action="store_true", help="with slurm: the latest submission, each point's state "
                                                            "(sacct, squeue); the config may be a Run, <A>/<E>/<R>")
     run.add_argument("--cancel", action="store_true", help="with slurm: scancel the latest submission's jobs")
+    run.add_argument("--sync", action="store_true", help="with slurm: send the latest submission's Run to the clients its "
+                                                         "[slurm] sync names (the sync job does it after the finish job)")
     run.add_argument("--probe", action="store_true", help="with slurm: submit one short job that compares what a node "
                                                           "sees with this login node (paths, file systems, locks, the "
                                                           "tools' hashes, the network): a row a check; no errand")

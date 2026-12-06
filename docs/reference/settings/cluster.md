@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
+[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores)
 
 ## `time`
 
@@ -170,6 +170,22 @@ The resource keys (`time`, `partition`, `account`, `qos`, `constraint`, `gres`, 
 | table | — | — |
 
 The resource keys for the finish job only (the combined groups, the post tools and the plots), over the others; its `cpus` default to 1.
+
+## `sync`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | `[]` | — |
+
+Design 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall run <A>/<E>/<R> --with slurm --sync` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent.
+
+## `sync_job`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The resource keys for the sync job only, over the others; its `cpus` are 1 and its `time` 30 minutes unless this table says (the sync job's own `sync`, design 19 P5's `[slurm.sync]`, is this table, as `sync` names the clients)
 
 ## `build`
 

@@ -166,3 +166,26 @@ def test_command_through_heimdall_cluster(site):
     assert done.returncode == 2 and "--probe takes no errand" in done.stderr
     done = run()
     assert done.returncode == 2 and "needs an errand file" in done.stderr
+
+
+def test_a_client_of_machine_toml_gets_a_reach_row_from_both_sides(site, scratch):
+    """Design 19 P5: "reach client lab", the client's ssh port as `ssh -G` resolves its Host (a stub here, pointing at
+    a port this test listens on, then at one nothing listens on)."""
+    import socket
+    _, bin_ = site
+    listening = socket.socket()
+    listening.bind(("127.0.0.1", 0))
+    listening.listen(1)
+    port = listening.getsockname()[1]
+    (bin_ / "ssh").write_text(f'#!/bin/bash\n[ "$1" = "-G" ] && printf "hostname 127.0.0.1\\nport %s\\n" "$(cat {scratch}/port)"\n',
+                              encoding="utf-8")
+    (bin_ / "ssh").chmod(0o755)
+    (scratch / "port").write_text(str(port), encoding="utf-8")
+    (scratch / "machine" / "machine.toml").write_text('[clients.lab]\nssh = "lab"\ninbox = "i"\n', encoding="utf-8")
+    paths.reset()
+    folder = scratch / "probe"
+    folder.mkdir()
+    rows = cluster_probe._common(folder, site[0], "login")
+    assert rows["reach client lab"] == f"reached (127.0.0.1:{port})"
+    listening.close()
+    assert cluster_probe._common(folder, site[0], "node")["reach client lab"].startswith(f"fails: 127.0.0.1:{port}")

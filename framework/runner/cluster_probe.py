@@ -95,6 +95,21 @@ def _reach(url: str) -> str:
         return f"fails: {getattr(error, 'reason', error)}"
 
 
+def _reach_client(alias: str) -> str:
+    """A client's ssh port (design 19 P5's "reach client"), its HostName and Port as `ssh -G` resolves its Host."""
+    try:
+        said = subprocess.run(["ssh", "-G", alias], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"fails: ssh -G: {error}"
+    given = dict(line.split(" ", 1) for line in said.splitlines() if " " in line)
+    host, port = given.get("hostname", alias), int(given.get("port", "22") or 22)
+    try:
+        socket.create_connection((host, port), timeout=5).close()
+        return f"reached ({host}:{port})"
+    except OSError as error:
+        return f"fails: {host}:{port}: {error.strerror or error}"
+
+
 def _fifo(folder: Path, name: str) -> str:
     try:
         os.mkfifo(folder / name)
@@ -122,6 +137,9 @@ def _common(folder: Path, work: Path, side: str) -> dict:
             out[label] = f"fails: {error.strerror or error}"
     for name, url in _hosts().items():
         out[f"reach {name}"] = _reach(url)
+    for name, client in (machine_settings().get("clients") or {}).items():      # design 19 P5: a sync's way out
+        if isinstance(client, dict) and isinstance(client.get("ssh"), str):
+            out[f"reach client {name}"] = _reach_client(client["ssh"])
     return out
 
 

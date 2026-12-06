@@ -270,6 +270,8 @@ slurm.image | string | -
 slurm.sbatch | list of strings | []
 slurm.pre | table | -
 slurm.finish | table | -
+slurm.sync | list of strings | []
+slurm.sync_job | table | -
 slurm.build | table | -
 slurm.login_cores | integer | 4
 tools.merge.equivalent | flag | true

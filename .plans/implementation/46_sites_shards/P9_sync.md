@@ -38,3 +38,4 @@ Each command and backup path goes in Progress.
 - Check: the above, in Progress.
 
 Blocked by: P8. Log:
+- 2026-12-06: P9.1 and P9.2 built while P8.2's workers queued behind the developer's Sherpa jobs (the step's own allowance). `site.clients`/`checked`/`sync`, the sync job in `cluster.submit`, `--sync` in `run`'s parser and `_cluster_record`, `synced` in `--status`, `[slurm] sync` and `[slurm.sync_job]` in the schema, the probe's `reach client <name>`. Checks: `tests/runner/test_sync.py` (7), `test_cluster.py`, `test_cluster_probe.py` (with the new row's test), `test_imports`, `test_sizes`, `test_docs`.

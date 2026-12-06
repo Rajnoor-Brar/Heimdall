@@ -1962,6 +1962,26 @@ notes = """\
   the resource keys for the finish job only (the combined groups, the post tools and the plots), \
   over the others; its `cpus` default to 1"""
 
+[slurm.sync]
+type    = "list"
+items   = "str"
+default = []
+doc     = "the clients a Run is sent to when it ends: machine.toml's [clients.<name>]"
+notes = """\
+  design 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run \
+  (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then \
+  `sync.toml` last; `heimdall run <A>/<E>/<R> --with slurm --sync` sends again by hand. A client \
+  machine.toml does not name is refused when the submission is planned; a failed sync never changes \
+  the Run's verdict. Empty: nothing is sent"""
+
+[slurm.sync_job]
+type = "table"
+doc  = "time, memory, cpus, … for the sync job only"
+notes = """\
+  the resource keys for the sync job only, over the others; its `cpus` are 1 and its `time` 30 \
+  minutes unless this table says (the sync job's own `sync`, design 19 P5's `[slurm.sync]`, is \
+  this table, as `sync` names the clients)"""
+
 [slurm.build]
 type = "table"
 doc  = "time, cpus, … for a stack build a login node submits (machine.toml)"
@@ -2046,6 +2066,7 @@ notes = """\
 "pre"          = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "finish"       = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "build"        = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
+"sync_job"     = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 
 [tree.report]
 ""             = { table = "report" }

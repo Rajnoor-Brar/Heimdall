@@ -46,7 +46,7 @@ from .tools_point import cores, cores_parts, demand
 from .image import image_path
 from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
                     records_root, work_meta, work_root)
-from . import runs
+from . import runs, site
 from .tools import shards_of
 from .record import git_state, is_complete
 from .fileio import write_atomic
@@ -58,6 +58,8 @@ RECORD = "jobs.toml"
 WORKER_VAR = "HEIMDALL_SLURM_WORKER"
 #: The finish job's environment: its submission's folder, whose registry entry it ends (audit C4).
 SUBMISSION_VAR = "HEIMDALL_SUBMISSION"
+#: The sync job's time limit when [slurm.sync_job] gives none (design 19 P5).
+SYNC_TIME = "00:30:00"
 #: The roots a job keeps from the shell that submitted it, when set there (the tests set them).
 ROOTS = ("HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_RESULTS", "HEIMDALL_REPORTS", "HEIMDALL_CONFIGS")
 #: What squeue and sacct are asked for: a job's (or array task's) id, state, time and reason or node; and
@@ -93,7 +95,9 @@ def settings(configuration) -> dict:
 
 def job_settings(merged: dict, job: str) -> dict:
     """One job's keys: the run's, then its own [slurm.pre] or [slurm.finish]."""
-    out = {k: v for k, v in merged.items() if k not in ("pre", "finish")}
+    out = {k: v for k, v in merged.items() if k not in ("pre", "finish", "sync", "sync_job")}
+    if job == "sync_job":                                  # the sync job: 30 min unless its own table says
+        return {**out, "time": SYNC_TIME, **merged.get(job, {})}
     return {**out, **merged.get(job, {})} if job in ("pre", "finish") else out
 
 
@@ -428,6 +432,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     todo = [p for p in planned.plans if rerun or not is_complete(p)]
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
     refusals(planned, args)
+    clients = site.checked(merged.get("sync"))   # a client machine.toml does not know: refused before writing
     folder = _stamp(base(planned))
     (folder / "logs").mkdir(parents=True)              # a dry run's folder has no record: never a submission
     name = f"heimdall-{run_name(errand, configuration)}-{configuration.key}"
@@ -472,6 +477,15 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                   submission=folder)
     jobs["finish"] = (folder / "finish.sbatch", [])
     write_atomic(folder / "finish.sbatch", text)
+    if clients:                                            # design 19 P5: after the finish job, whatever it did
+        keys = job_settings(merged, "sync_job")
+        q = shlex.quote
+        run = records_root() / tools_point.run_dir(errand, configuration)
+        text = script(directives(keys, name=f"{name}-sync", log=folder / "logs" / "sync-%j.log", cpus=1), keys,
+                      [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--with", "slurm",
+                       "--sync"], title=f"{run_name(errand, configuration)} · {configuration.key}: sync")
+        jobs["sync"] = (folder / "sync.sbatch", [])
+        write_atomic(folder / "sync.sbatch", text)
 
     for note in notes(planned):
         out(f"note: {note}")
@@ -491,7 +505,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     record = {"stamp": folder.name, "scheduler": "slurm", "config": str(errand.path),
               "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
-              "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}}
+              "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}, "sync": clients}
 
     def keep(state: str) -> None:                      # written before the first sbatch, after each: the guard reads it
         record.update(state=state, jobs=dict(ids), sbatch={job: argv for job, (_, argv) in jobs.items() if argv})
@@ -499,12 +513,13 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
 
     if not dry:
         keep("submitting")
-    workers = [job for job in jobs if job not in ("pre", "finish")]
+    workers = [job for job in jobs if job not in ("pre", "finish", "sync")]
     for job, (path, _) in jobs.items():                # the workers after the pre job, the finish after every worker
         argv = ["sbatch", "--parsable"]
-        after = (["pre"] if "pre" in jobs else []) if job in workers else workers if job == "finish" else []
+        after = ((["pre"] if "pre" in jobs else []) if job in workers else workers if job == "finish"
+                 else ["finish"] if job == "sync" else [])
         if after:
-            kind = "afterany" if job == "finish" else "afterok"
+            kind = "afterany" if job in ("finish", "sync") else "afterok"
             argv += [f"--dependency={kind}:" + ":".join(ids.get(a, f"<{a}>") for a in after), "--kill-on-invalid-dep=yes"]
         argv.append(str(path))
         jobs[job] = (path, argv)
@@ -695,7 +710,7 @@ def status(folder: Path, out=print) -> int:
     out(f"{shown}: submission {record['stamp']} ("
         + (", ".join(f"{job} {job_id}" for job, job_id in ids.items()) or record.get("state", "no jobs")) + ")")
     workers = {job: sorted({t for (j, t) in states if j == job_id and t is not None}) or [None]
-               for job, job_id in ids.items() if job not in ("pre", "finish")}
+               for job, job_id in ids.items() if job not in ("pre", "finish", "sync")}
     width = max([len(n) for n in record["points"]] + [len(f"{j}_{t}") for j, ts in workers.items() for t in ts] + [6])
     counts: dict[str, int] = {}
 
@@ -719,6 +734,10 @@ def status(folder: Path, out=print) -> int:
                  folder / "logs" / (f"{job}-{job_id}.log" if task is None else f"{job}-{job_id}_{task}.log"))
     line("finish", states.get((ids.get("finish", ""), None), ""),
          next(folder.glob(f"logs/finish-{ids.get('finish', '')}.log"), None))
+    if "sync" in ids:
+        line("sync", states.get((ids["sync"], None), ""), next(folder.glob(f"logs/sync-{ids['sync']}.log"), None))
+    for client, said in (record.get("synced") or {}).items():          # design 19 P5: each client's outcome
+        out(f"  synced to {client}: {said}")
     out(", ".join(f"{n} job(s) {w}" for w, n in counts.items()) + f"; {complete} of {len(given)} point(s) complete")
     return 0
 

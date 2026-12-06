@@ -216,7 +216,8 @@ def test_axes_scale_each_axis_apart(look):
     d = forms.draw("axes", ax, rows, {"axes": ["loss", "cost", "pdf"], "colour": "loss", "kind": "loss", "row": "p"}, look)
     assert d.extra["scales"] == {"loss": ("number", 1.0, 3.0), "cost": ("number", 0.0, 10.0),
                                  "pdf": ("words", ["CT18", "NNPDF"])}
-    assert list(ax.lines[0].get_ydata()) == [0.0, 1.0, 0.0] and list(ax.lines[1].get_ydata()) == [1.0, 0.0, 1.0]
+    b, a = ax.lines[0], ax.lines[1]                                          # a loss: the worst drawn first, the best on top
+    assert list(a.get_ydata()) == [0.0, 1.0, 0.0] and list(b.get_ydata()) == [1.0, 0.0, 1.0]
 
 
 def test_a_tree_places_its_leaves_in_the_clusterings_order(look):

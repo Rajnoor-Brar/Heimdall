@@ -24,8 +24,9 @@ def test_the_duet_is_its_matrixs_cell_wise_mean():
     ranked, values, results = ran()
     tables = results["duets"].tables
     assert set(tables) == {"generator-pdf", "generator-pdf.matrix", "generator-tune", "generator-tune.matrix", "pdf-tune",
-                           "pdf-tune.matrix"}
-    for name in [n for n in tables if not n.endswith(".matrix")]:
+                           "pdf-tune.matrix", "generator-pdf.observables", "generator-tune.observables",
+                           "pdf-tune.observables"}
+    for name in [n for n in tables if not n.endswith((".matrix", ".observables"))]:
         q, r = name.split("-")
         cells = [c for c in tables[name].rows if c["axis"] == ""]
         matrix = tables[f"{name}.matrix"].rows

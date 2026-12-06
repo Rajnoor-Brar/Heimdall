@@ -271,7 +271,7 @@ CHANGED = {
     "scale.min_spread": 0.2, "scale.kind.loss.min_spread": "2%", "scale.kind.cost.min_spread": 0.3,
     "scale.kind.share.min_spread": 0.1, "scale.kind.correlation.min_spread": 0.5, "scale.kind.value.min_spread": "5%",
     "scale.kind.loss.map": "magma", "scale.kind.cost.map": "cividis", "scale.kind.share.map": "batlow",
-    "scale.kind.correlation.map": "roma", "scale.kind.value.map": "lajolla",
+    "scale.kind.correlation.map": "roma", "scale.kind.value.map": "lajolla", "duet.cell": "best",
 }
 #: The errand's own look keys of stats, and what each sets.
 ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}

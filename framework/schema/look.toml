@@ -240,6 +240,7 @@ type = "list"
 "scale.kind.share.map" = { kind = "colormap" }
 "scale.kind.correlation.map" = { kind = "colormap" }
 "scale.kind.value.map" = { kind = "colormap" }
+"duet.cell"           = { kind = "choice", choices = ["mean", "best", "worst"] }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }
 "summary.ratio_map"   = { kind = "colormap" }

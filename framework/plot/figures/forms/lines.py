@@ -1,6 +1,7 @@
 """`lines`: series over an ordered axis. Encoding: `x`, `y`, `series` (a line each, told apart by its dash and its
-marker, never by colour alone), `band` ([low, high] columns: a shaded band about each line); options `log_x`, `log_y`.
-A series' points are joined in x's order (numbers ascending, words as they come)."""
+marker, never by colour alone), `band` ([low, high] columns: a shaded band about each line); options `log_x`, `log_y`,
+`along` ("x"; "y": the ordered axis is y, as on a figure's right edge). A series' points are joined in the ordered
+axis' order (numbers ascending, words as they come)."""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ def style(k: int) -> tuple:
 
 
 def draw(ax, rows, encoding, look, scale=None) -> Drawn:
+    if encoding.get("along") == "y":                       # the ordered axis up the side: x and y swapped back
+        return _along_y(ax, rows, encoding, look)
     xk, yk, sk, band = encoding["x"], encoding["y"], encoding.get("series"), encoding.get("band")
     series = list(dict.fromkeys(r.get(sk) for r in rows)) if sk else [None]
     xs_all = ordered([r.get(xk) for r in rows])
@@ -50,3 +53,25 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         ax.legend(fontsize=look["page"]["small"], frameon=False)
     columns = (*((sk,) if sk else ()), xk, yk, *(tuple(band) if band else ()))
     return Drawn(artists, {}, columns, csv, None, None, [], {"dashes": dashes})
+
+
+def _along_y(ax, rows, encoding, look) -> Drawn:
+    """`lines` with the ordered axis y: drawn on a scratch frame of x and y swapped, then each line's data swapped."""
+    swapped = {**encoding, "x": encoding["y"], "y": encoding["x"], "along": "x"}
+    for which in ("x", "y"):
+        swapped.pop(f"log_{which}", None)
+    d = draw(ax, rows, swapped, look)
+    for line in ax.lines:
+        x, y = line.get_xdata(), line.get_ydata()
+        line.set_data(y, x)
+    xs = ordered([r.get(encoding["y"]) for r in rows])
+    if not is_numeric(xs):
+        from matplotlib.ticker import AutoLocator, ScalarFormatter
+        ax.xaxis.set_major_locator(AutoLocator())        # the words' slots were x on the scratch frame: x is the value
+        ax.xaxis.set_major_formatter(ScalarFormatter())
+        ax.set_yticks(range(len(xs)), [label(encoding, str(v)) for v in xs])
+    ax.set_xlabel(label(encoding, encoding["x"]))
+    ax.set_ylabel(label(encoding, encoding["y"]))
+    ax.relim()
+    ax.autoscale_view()
+    return d

@@ -1,11 +1,14 @@
 """`axes` (parallel coordinates): a polyline per row across k axes, each axis its own scale. Encoding: `axes` (the
 columns, in order), `colour` (a number coloured on its kind's scale), `kind`, `row` (a row's name, in the CSV). Each
-axis spans its values' least to greatest (words: equal slots), drawn 0 to 1, its ends labelled. Brushing is the
+axis spans its values' least to greatest (words: equal slots), drawn 0 to 1: a number axis' ends labelled, a words axis' every word (up to `WORDS`, else its ends). A row
+with a mark is drawn thicker; with a loss or a cost, the least drawn last, on top. Brushing is the
 explorer's (round 43)."""
 
 from __future__ import annotations
 
 from . import Drawn, colour_scale, is_numeric, label, marks, number, ordered
+
+WORDS = 12
 
 
 def scales(rows: list, columns: list) -> dict:
@@ -42,6 +45,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         shown, norm, cmap = colour_scale([r.get(ck) for r in rows], encoding, look, scale)
     else:
         shown = None
+    if ck and encoding.get("kind") in ("loss", "cost"):            # the best on top
+        rows = sorted(rows, key=lambda r: -(number(r.get(ck)) if number(r.get(ck)) is not None else float("inf")))
     for r in rows:
         ys = [at(r.get(c), each[c]) for c in columns]
         v = number(r.get(ck)) if ck else None
@@ -53,8 +58,12 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for k, c in enumerate(columns):
         artists.append(ax.axvline(k, color=look["colours"]["ink"], linewidth=0.8))
         s = each[c]
-        ends = (s[1][0], s[1][-1]) if s[0] == "words" else (f"{s[1]:.4g}", f"{s[2]:.4g}")
-        for y, text in zip((0, 1), ends):
+        if s[0] == "words":
+            shown_at = s[1] if len(s[1]) <= WORDS else [s[1][0], s[1][-1]]
+            ticks = [(at(w, s), label(encoding, str(w))) for w in shown_at]
+        else:
+            ticks = [(0, f"{s[1]:.4g}"), (1, f"{s[2]:.4g}")]
+        for y, text in ticks:
             artists.append(ax.text(k, y, f" {text}", fontsize=look["page"]["small"], va="center", ha="left"))
     ax.set_xticks(range(len(columns)), [label(encoding, c) for c in columns])
     ax.set_yticks([])

@@ -4,8 +4,10 @@ A stat set is its points (`where`, a filter as a plot set's: {quantity: a tag, a
 list of those}), its observables (`objects`, a glob each, `{ "d01-*" = 2.0 }` with a weight, or a list of globs, weight
 1), `groups` of observables (name → globs; a group's weight W split as W/n over its n members, A6), the `lens` it reads
 the store through, `coverage`, `within` (the quantities it ranks inside), `ranking` (laid over [ranking]),
-`analyses` (the stat analyses computed, stats/analyses; None: every one whose needs are met), `views` and `look` (kept for round 44), and `like = "plot:<name>"`: that plot set's
-points and reference, read by the plot set's own resolver, never copied (F8).
+`analyses` (the stat analyses computed, stats/analyses; None: every one whose needs are met), `views` (the views drawn,
+stats/views.py: a list of ids replacing the defaults, or "+id" and "-id" editing them; None: the defaults), `look`
+(kept for round 44), and `like = "plot:<name>"`: that plot set's points and reference, read by the plot set's own
+resolver, never copied (F8).
 
 `all` is always there: every point, every observable, the default lens. `[stats] sets` names the sets computed (every
 one, else). A name there that is a plot set and no stat set is read as `like = "plot:<name>"` (X6), said once.
@@ -38,7 +40,7 @@ class StatSet:
     within: tuple = ()
     ranking: dict = field(default_factory=dict, hash=False)
     analyses: tuple | None = None
-    views: dict = field(default_factory=dict, hash=False)
+    views: tuple | None = None                  # None: the catalogue's defaults
     look: dict = field(default_factory=dict, hash=False)
     like: str = ""                              # "plot:<name>", or ""
     bridged: bool = False                       # read from [stats] sets naming a plot set (X6)
@@ -125,7 +127,11 @@ def parse(name: str, table, where: str) -> StatSet:
         if name not in REGISTRY:
             raise HeimdallError(f"{where}.analyses names '{name}', which is no analysis", where=f"{where}.analyses",
                                 hint=did_you_mean(name, list(REGISTRY)) or f"analyses: {', '.join(REGISTRY)}")
-    for key in ("ranking", "views", "look"):
+    if "views" in table:
+        from .views import check
+        check(table["views"], f"{where}.views")
+        out["views"] = tuple(table["views"])
+    for key in ("ranking", "look"):
         if key in table:
             if not isinstance(table[key], dict):
                 raise HeimdallError(f"{where}.{key} is a table", where=where)

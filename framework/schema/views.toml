@@ -1,0 +1,230 @@
+# framework/schema/views.toml — stats' views, the catalogue as data (round 44 P4, R42 § The catalogue;
+# doc:live-views). A view is a question: the analyses whose tables it reads, a composition of forms with their
+# encodings (plot/figures/forms), its colour scale's kind, when it is drawn and where it goes. Read by
+# framework/stats/views.py; drawn by framework/plot/figures/views.py, whose preparer for each view selects and reshapes
+# the tables it reads into the rows its forms name (a form's `table`, "" the first), computing nothing. The reference
+# page docs/reference/views.md is generated from this file.
+#
+# [views.<id>]: `title` (the question), `reads` (analyses), `on` (true; false: drawn only when a set names it; or a
+# condition: "varied >= 3", "flagged", "declared"), `where` (S the summary, H the web page only, R the default report,
+# E the explorer, P reachable from plot sets), `split` (a file per: none, pair, quantity, observable, matrix, metric),
+# `kind` (its colour scale's: loss, cost, correlation, share, value; "" none), `composition` and its forms (`forms`,
+# or `main` and its sides, or `form`), `doc` (a line for the reference page).
+
+[views.leaderboard]
+title       = "Who is best: each point's loss, as its categories' shares of it"
+reads       = ["leaderboard", "categories"]
+on          = true
+where       = ["S", "R", "E"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "bars", encoding = { row = "point", segment = "category", length = "part" } }]
+doc         = "a bar a point, the top 25 and every vetoed, its loss stacked by its categories' shares; best ★, top N ○"
+
+[views.ranks]
+title       = "How sure is the order: each point's rank over resamples"
+reads       = ["robustness"]
+on          = true
+where       = ["S", "E"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "intervals", encoding = { row = "shown", centre = "rank_median", low = "rank_16", high = "rank_84" } }]
+doc         = "each point's median rank over the bootstrap, its 16–84 % interval and P(rank 1), the top 25"
+
+[views.forest]
+title       = "Each value's matched effect on the loss"
+reads       = ["marginals"]
+on          = false
+where       = ["S", "R"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "intervals", encoding = { row = "value", section = "quantity", centre = "effect", low = "effect_lo", high = "effect_hi", reference = 0.0 } }]
+doc         = "each value's effect against its matched peers ± its standard error, sections by quantity; drawn in marginals"
+
+[views.rank_spread]
+title       = "Where each value's points rank"
+reads       = ["marginals"]
+on          = false
+where       = ["S", "R"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "intervals", encoding = { row = "value", section = "quantity", centre = "rank_median", low = "rank_16", high = "rank_84", low2 = "rank_best", high2 = "rank_worst" } }]
+doc         = "each value's points' ranks: median, 16–84 %, best to worst; drawn in marginals"
+
+[views.marginals]
+title       = "What each value does: its effect and where its points rank"
+reads       = ["marginals"]
+on          = true
+where       = ["S", "R"]
+split       = "none"
+kind        = ""
+composition = "sides"
+main        = { form = "intervals", encoding = { row = "value", section = "quantity", centre = "effect", low = "effect_lo", high = "effect_hi", reference = 0.0 } }
+right       = { form = "intervals", encoding = { row = "value", section = "quantity", centre = "rank_median", low = "rank_16", high = "rank_84", low2 = "rank_best", high2 = "rank_worst" } }
+doc         = "forest and rank_spread on shared rows"
+
+[views.parallel]
+title       = "Every point across the quantities and its loss"
+reads       = ["leaderboard", "values"]
+on          = "varied >= 3"
+where       = ["S", "E"]
+split       = "none"
+kind        = "loss"
+composition = "layer"
+forms       = [{ form = "axes", encoding = { row = "point", colour = "loss" } }]
+doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top"
+
+[views.duet]
+title       = "Two quantities together: each stratum's loss"
+reads       = ["duets"]
+on          = true
+where       = ["S", "R", "E"]
+split       = "pair"
+kind        = "loss"
+composition = "sides"
+main        = { form = "grid", encoding = { colour = "loss", mark_cells = true } }
+top         = { form = "lines", table = "top", encoding = { y = "loss", series = "of" } }
+right       = { form = "lines", table = "right", encoding = { x = "loss", series = "of", along = "y" } }
+doc         = "a pair's heat grid, a cell its stratum's loss ([duet] cell: mean, best or worst), each value's best, mean and worst at the sides"
+
+[views.duet_matrix]
+title       = "Two quantities in each stratum of the rest"
+reads       = ["duets"]
+on          = true
+where       = ["S"]
+split       = "pair"
+kind        = "loss"
+composition = "facets"
+by          = ["panel_row", "panel_column"]
+form        = { form = "grid", encoding = { colour = "loss", title = "panel", mark_cells = true } }
+doc         = "a panel per stratum of the other quantities, laid out by duets' split; one colour scale; the web page alone past 12 panels"
+
+[views.duet_overview]
+title       = "Every pair at once"
+reads       = ["duets"]
+on          = "varied >= 3"
+where       = ["S"]
+split       = "none"
+kind        = "loss"
+composition = "repeat"
+form        = { form = "grid", table = "{x}|{y}", encoding = { colour = "loss", mark_cells = true } }
+doc         = "each pair's duet grid small, as a triangle, one colour scale"
+
+[views.profile]
+title       = "One quantity: its values' best, mean and worst loss"
+reads       = ["profiles"]
+on          = true
+where       = ["S"]
+split       = "quantity"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "lines", encoding = { x = "value", y = "loss", series = "of" } }]
+doc         = "a line each for the best, mean and worst loss of the points with each value"
+
+[views.sensitivity]
+title       = "Which quantity moves the loss, on each observable"
+reads       = ["sensitivity"]
+on          = true
+where       = ["S"]
+split       = "none"
+kind        = "share"
+composition = "sides"
+main        = { form = "grid", encoding = { row = "observable", column = "term", colour = "share" } }
+top         = { form = "bars", table = "set", encoding = { row = "term", length = "share", orientation = "vertical" } }
+doc         = "observable × term shares of the ln-loss variance as a grid, the set's shares as bars above"
+
+[views.strata]
+title       = "Where it goes wrong: each slice's costs on an observable"
+reads       = ["slices"]
+on          = true
+where       = ["S", "H", "R", "P"]
+split       = "observable"
+kind        = "cost"
+composition = "layer"
+forms       = [{ form = "grid", encoding = { row = "slice", column = "metric", colour = "cost", text = "raw" } }]
+doc         = "rows every (quantity, value), columns the metrics by category and the loss, a cell the slice's mean cost, its raw mean printed; the summary holds the 10 observables where the leader is worst, the web page all"
+
+[views.correlations]
+title       = "Which metrics and which observables say the same"
+reads       = ["correlations"]
+on          = true
+where       = ["S"]
+split       = "matrix"
+kind        = "correlation"
+composition = "sides"
+main        = { form = "grid", encoding = { row = "a", column = "b", colour = "rho" } }
+top         = { form = "tree", table = "tree", encoding = { parent = "parent", child = "child", height = "height" } }
+doc         = "metric × metric and observable × observable Spearman ρ, clustered (average linkage), each with its tree"
+
+[views.consensus]
+title       = "A flagged point's curves against the ensemble"
+reads       = ["ensemble"]
+on          = "flagged"
+where       = ["S", "H", "P"]
+split       = "observable"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "steps", table = "band", encoding = { low = "lo", high = "hi", value = "one", band = ["ratio_lo", "ratio_hi"] } },
+               { form = "steps", encoding = { low = "lo", high = "hi", value = "ratio", series = "point" } }]
+doc         = "each observable's flagged curves as ratios to the ensemble median, over the band (median ± MAD)"
+
+[views.pareto]
+title       = "Trade-offs: two categories' costs and the first front"
+reads       = ["pareto", "leaderboard"]
+on          = true
+where       = ["S"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "scatter", encoding = { x = "x", y = "y", class = "front", join = "first", key = "point" } }]
+doc         = "a point per point on two categories' costs (by default the two with the largest mean share), its front its marker, the first front joined"
+
+[views.duet_slices]
+title       = "Two quantities on one observable"
+reads       = ["duets"]
+on          = true
+where       = ["H"]
+split       = "pair"
+kind        = "loss"
+composition = "facets"
+by          = ["panel_row", "panel_column"]
+form        = { form = "grid", encoding = { colour = "loss", mark_cells = true } }
+doc         = "a pair's duet matrix over one observable's loss, a file for each of the 10 observables where the leader is worst"
+
+[views.observable_bars]
+title       = "Each observable's own best points"
+reads       = ["observables"]
+on          = true
+where       = ["H", "P"]
+split       = "observable"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "bars", encoding = { row = "point", length = "loss" } }]
+doc         = "an observable's top N points by their loss on it, best first"
+
+[views.metric]
+title       = "One metric over a quantity's values"
+reads       = ["values"]
+on          = "declared"
+where       = ["H", "P"]
+split       = "none"
+kind        = ""
+composition = "layer"
+forms       = [{ form = "lines", encoding = { x = "value", y = "metric", series = "stratum" } }]
+doc         = "declared as views = [\"+metric:<metric>:<quantity>\"]: a line per stratum of the other quantities"
+
+[views.distribution]
+title       = "Each ranking metric over the set's points"
+reads       = ["values"]
+on          = true
+where       = ["H"]
+split       = "none"
+kind        = ""
+composition = "facets"
+by          = ["metric"]
+form        = { form = "steps", encoding = { low = "lo", high = "hi", value = "count", thresholds = "thresholds", log_x = "log" } }
+doc         = "a panel a ranking metric: its points' values binned by the analysis, its good and bad thresholds marked"

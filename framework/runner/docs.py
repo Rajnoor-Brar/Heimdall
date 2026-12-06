@@ -251,6 +251,26 @@ def colormaps_page() -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def views_page() -> str:
+    """Stats' views (round 44 P4), from framework/schema/views.toml: a row a view."""
+    from stats.views import PLACES, catalogue
+    out = _head("stats-views", "every stats view: the question it answers, what it reads and draws, when and where it is drawn",
+                "framework/schema/views.toml, framework/stats/views.py, framework/plot/figures/views.py")
+    out += ["# Stats' views", "", "Generated from `framework/schema/views.toml`; change it there. A stat set's "
+            "`views = [...]` replaces the defaults (the views on by default), `[\"+id\", \"-id\"]` edits them, and "
+            "`\"+metric:<metric>:<quantity>\"` declares a `metric` view. A default that cannot run is left out with why. "
+            "Where: " + ", ".join(f"{p} {w}" for p, w in zip(PLACES, ("the summary", "the web page alone", "the report",
+                                                                   "the explorer", "reachable from plot sets"))) + ".", "",
+            "| View | Question | Reads | Drawn as | On | Where | A file a | What it shows |", "|---|---|---|---|---|---|---|---|"]
+    for v in catalogue().values():
+        c = v.composition
+        forms = [f["form"] for f in c.get("forms", ())] or [c[k]["form"] for k in ("main", "top", "right", "form") if k in c]
+        on = {True: "yes", False: "when named"}.get(v.on, v.on) if isinstance(v.on, bool) else v.on
+        out.append(f"| `{v.id}` | {_cell(v.title)} | {', '.join(v.reads)} | {c['composition']}: {', '.join(forms)} | {on} "
+                   f"| {' '.join(v.where)} | {v.split} | {_cell(v.doc)} |")
+    return "\n".join(out).rstrip() + "\n"
+
+
 def context_page() -> str:
     """docs/client/CONTEXT.md: what an AI in a work dir needs first. The model's page and the first errand file are the
     guide's own, so this cannot contradict them; the rest is the CLI's words and where to look."""
@@ -294,7 +314,7 @@ def generated() -> dict[str, str]:
     """Whole pages under docs/, by path. The map comes last: it lists what the others are on disk."""
     out = {f"reference/settings/{name}.md": settings_page(name) for name in SETTINGS}
     return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(),
-                  "reference/colormaps.md": colormaps_page(),
+                  "reference/colormaps.md": colormaps_page(), "reference/views.md": views_page(),
                   "client/CONTEXT.md": context_page()}
 
 

@@ -1,7 +1,8 @@
 """`grid` (K7, V559): a cell per (row, column), coloured by its number through `scale.range_of`, hatched where no row
 has the pair. Encoding: `row`, `column`, `colour` (the number), `text` (what a cell prints; else its number), `kind`;
 options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `column_groups`
-({group: [columns]}, drawn apart with their names above), `log`.
+({group: [columns]}, drawn apart with their names above), `log`, `mark_cells` (a row's marks on its cell, not its
+row's label).
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
 half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
@@ -80,8 +81,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         if log:
             getattr(ax, f"set_{which}scale")("log")
         if len(names) <= PRINT or not is_numeric(names):            # ticks at the sampled values, each a cell
-            shown_names = [marks.text(label(encoding, str(n)), marks.of(_first(rows, r, n), encoding)) if which == "y"
-                           else label(encoding, f"{float(n):g}" if is_numeric([n]) else str(n)) for n in names]
+            shown_names = [marks.text(label(encoding, str(n)), marks.of(_first(rows, r, n), encoding))
+                           if which == "y" and not encoding.get("mark_cells") else label(encoding, f"{float(n):g}" if is_numeric([n]) else str(n)) for n in names]
             getattr(ax, f"set_{which}ticks")(at, shown_names,
                                              **({"rotation": 90} if which == "x" and not is_numeric(names) else {}))
             if log:
@@ -90,16 +91,22 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ax.set_ylim(ye[0], ye[-1])
     ax.set_xlabel(label(encoding, c))
     ax.set_ylabel(label(encoding, r))
-    for group, members in (encoding.get("column_groups") or {}).items():
+    for k, (group, members) in enumerate((encoding.get("column_groups") or {}).items()):
         at = [xs.index(m) for m in members if m in xs]
-        if at:
+        if at:                                            # names staggered on two levels, neighbours never overlapping
             ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
-            ax.text((min(at) + max(at)) / 2, 1.01, label(encoding, group), transform=ax.get_xaxis_transform(),
-                    ha="center", va="bottom", fontsize=6)
+            ax.text((min(at) + max(at)) / 2, 1.01 + 0.06 * (k % 2), label(encoding, group),
+                    transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=6)
     went = {}
-    for y in ys:
-        for m in marks.of(_first(rows, r, y), encoding):
-            went.setdefault(m, []).append(y)
+    if encoding.get("mark_cells"):
+        at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)
+              if (y, x) in cell and marks.of(cell[y, x], encoding)]
+        placed, went = marks.place(ax, at, look, [(a[1], a[0]) for a in at])
+        artists += placed
+    else:
+        for y in ys:
+            for m in marks.of(_first(rows, r, y), encoding):
+                went.setdefault(m, []).append(y)
     csv = [{r: y, **{x: (None if not np.isfinite(values[i, j]) else float(values[i, j])) for j, x in enumerate(xs)}}
            for i, y in enumerate(ys)]
     return Drawn(artists, went, (r, *xs), csv, shown, mesh, [shown.said] if shown.said else [],

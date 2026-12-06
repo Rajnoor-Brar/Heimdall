@@ -1,0 +1,226 @@
+"""Stats' views (round 44 P4, R42 § The catalogue): the catalogue as data, a set's `views` choosing among it, and
+each view drawn from a ranked set's tables by its structure; the analyses' tables the views read."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from plot.figures import forms
+from plot.figures import views as drawer
+from plot.figures.forms.compose import COMPOSITIONS
+from runner.errors import HeimdallError
+from stats import analyses, chain, ranking, spec, views
+from stats.analyses.slices import WORST
+from test_chain import OBSERVABLES, cube_rows
+
+KINDS = ("", "loss", "cost", "correlation", "share", "value")
+EVERY = {a: "" for a in analyses.REGISTRY}
+FACTS = {"varied": 3, "flagged": True}
+MANY = [*OBSERVABLES, *(f"ana/d{k:02d}-x01-y01" for k in range(6, 15))]         # 14: more than the summary's WORST
+
+
+def slots(view) -> list[dict]:
+    c = view.composition
+    return [*c.get("forms", ()), *(c[k] for k in ("main", "top", "bottom", "left", "right", "form") if k in c)]
+
+
+# ── the catalogue ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("view", list(views.catalogue().values()), ids=lambda v: v.id)
+def test_every_entry_names_forms_and_analyses_that_exist(view):
+    assert set(view.reads) <= set(analyses.REGISTRY), view.reads
+    assert view.composition["composition"] in COMPOSITIONS
+    assert slots(view) and {s["form"] for s in slots(view)} <= set(forms.FORMS)
+    assert set(view.where) <= set(views.PLACES) and view.split in views.SPLITS and view.kind in KINDS
+    assert view.id in drawer.PREPARE or view.on == "declared"
+    assert view.title and view.doc
+
+
+def test_the_defaults_are_every_view_not_off_and_an_edit_adds_and_takes():
+    every = [v.id for v, why in views.chosen(None, EVERY, FACTS)]
+    assert every == [n for n, v in views.catalogue().items() if v.on not in (False, "declared")]
+    as_planned = [v.id for v, _ in views.chosen(["+distribution", "-pareto"], EVERY, FACTS)]       # on already
+    assert as_planned == [n for n in every if n != "pareto"]
+    edited = {v.id: why for v, why in views.chosen(("+forest", "-pareto"), EVERY, FACTS)}
+    assert "pareto" not in edited and edited["forest"] == "" and set(edited) == set(every) - {"pareto"} | {"forest"}
+    assert [v.id for v, _ in views.chosen(["duet", "strata"], EVERY, FACTS)] == ["duet", "strata"]
+
+
+def test_one_varied_quantity_leaves_the_duets_out_with_why():
+    computed = {**EVERY, "duets": "fewer than two quantities are varied"}
+    why = {v.id: w for v, w in views.chosen(None, computed, {"varied": 1, "flagged": False})}
+    assert why["duet"] == "duets was not computed: fewer than two quantities are varied"
+    assert why["parallel"] == "1 quantities varied: it needs 3" and why["consensus"].startswith("no point is flagged")
+    assert why["leaderboard"] == "" and why["strata"] == ""
+
+
+@pytest.mark.parametrize("given, said", [
+    (["duet", "dueet"], "'dueet', which is no view"),
+    (["duet", "+strata"], "mixes view ids"),
+    (["+metric"], "'metric' alone"),
+    (["+metric:no_such:pdf"], "no metric 'no_such'"),
+    (["+metric:chi2_ndf"], "+metric:<metric>:<quantity>"),
+    (["-metric:chi2_ndf:pdf"], "only added"),
+    ("duet", "a list of view ids")])
+def test_a_views_key_naming_no_view_is_refused_as_the_set_is_read(given, said):
+    with pytest.raises(HeimdallError, match="stats.sets.S.views") as e:
+        spec.parse("S", {"views": given}, "stats.sets.S")
+    assert said in str(e.value)
+
+
+def test_a_declared_metric_view_is_drawn_when_declared():
+    out = {v.id: v for v, why in views.chosen(("+metric:chi2_ndf:pdf",), EVERY, FACTS)}
+    assert out["metric:chi2_ndf:pdf"].declared == ("chi2_ndf", "pdf") and "metric" not in out
+    assert spec.parse("S", {"views": ["+metric:chi2_ndf:pdf"]}, "s").views == ("+metric:chi2_ndf:pdf",)
+
+
+# ── a ranked set's tables ────────────────────────────────────────────────────────────────────────────────────────────
+
+def many_rows() -> tuple[list, dict]:
+    """The chain's cube over 14 observables: each new one a copy of one of the five, its metrics scaled."""
+    rows, values = cube_rows(missing=0.0)
+    rng = np.random.default_rng(3)
+    out = list(rows)
+    for k, o in enumerate(MANY[len(OBSERVABLES):]):
+        scale = 1.0 + 0.3 * rng.random()
+        for r in (r for r in rows if r["page"] == OBSERVABLES[k % len(OBSERVABLES)]):
+            out.append({**r, "page": o, "object": "/" + o, **{m: v * scale for m, v in r.items()
+                                                                if isinstance(v, float) and m not in ("ndf",)}})
+    return out, values
+
+
+@pytest.fixture(scope="module")
+def ranked_set(tmp_path_factory):
+    rows, values = many_rows()
+    ranked = chain.rank(rows, ranking.settings_of({}), None, values)
+    points = [p.point for p in ranked.points]
+    curves = {o: {p: [(b, b + 1.0, 1.0 + 0.05 * k * (1 if b % 2 else -1)) for b in range(6)]      # crossing, none
+                  for k, p in enumerate(points)} for o in MANY[:3]}                                    # always an edge
+    for o in curves:
+        curves[o][points[-1]] = [(b, b + 1.0, 4.0) for b in range(6)]                     # far from the rest: flagged
+    results, _ = analyses.run(analyses.Inputs(rows, ranked, values, curves=curves))
+    folder = tmp_path_factory.mktemp("views") / "S"
+    analyses.write(folder, results)
+    return folder, ranked, results, points[-1]
+
+
+@pytest.fixture(scope="module")
+def context(ranked_set):
+    from runner import plot_style
+    return drawer.Context(ranked_set[0], 5, {"pdf": "PDF"}, plot_style.stats_look())
+
+
+def view_of(name: str):
+    return views._metric(name, "t") if name.startswith("metric:") else views.catalogue()[name]
+
+
+DRAWN = [*(n for n, v in views.catalogue().items() if v.on != "declared"), "metric:chi2_ndf:pdf"]
+
+
+@pytest.mark.parametrize("name", DRAWN)
+def test_each_view_draws_a_figure_and_the_csv_of_what_it_drew(name, context):
+    drawn = drawer.draw_view(view_of(name), context)
+    assert drawn, name
+    for item, o in drawn:
+        assert o.figure.axes and o.drawn and any(d.rows for d in o.drawn.values()), (name, item.name)
+        text = drawer.csv_of(o)
+        assert text.splitlines()[[line.startswith("#") for line in text.splitlines()].index(False)].startswith("panel")
+
+
+def test_the_leaderboard_stacks_each_points_categories_and_marks_the_best(context, ranked_set):
+    (item, o), = drawer.draw_view(views.catalogue()["leaderboard"], context)
+    d = o.drawn["0:bars"]
+    best = ranked_set[1].points[0].point
+    top = [p.point for p in ranked_set[1].points if p.rank is not None and p.rank <= 5]       # ties share a rank
+    assert d.marks["best"] == [best] and sorted(d.marks["top"]) == sorted(top)
+    assert {r["point"] for r in item.tables[""]} == {p.point for p in ranked_set[1].points}
+
+
+def test_a_duet_is_its_pairs_grid_with_each_values_sections(context, ranked_set):
+    drawn = drawer.draw_view(views.catalogue()["duet"], context)
+    assert [i.name for i, _ in drawn] == ["generator-pdf", "generator-tune", "pdf-tune"]
+    shape = {i.name: o.drawn["main"].extra["shape"] for i, o in drawn}
+    assert shape == {"generator-pdf": (3, 2), "generator-tune": (2, 2), "pdf-tune": (2, 3)}
+    for _, o in drawn:
+        assert {r["of"] for r in o.drawn["top"].rows} == {"best", "mean", "worst"}
+        ax = {a.get_label(): a for a in o.figure.axes}
+        assert ax["main"].get_xticklabels() and ax["top"].get_xlabel() == ax["right"].get_ylabel() == ""   # shared: the
+        assert not any(t.get_visible() and t.get_text() for t in ax["right"].get_yticklabels())         # main's alone
+
+
+def test_strata_the_summary_holds_the_leaders_worst_observables_the_web_page_all(context, ranked_set):
+    drawn = drawer.draw_view(views.catalogue()["strata"], context)
+    assert {i.name for i, _ in drawn} == set(MANY)
+    summary = {i.name for i, _ in drawn if "S" in i.where}
+    worst = {r["observable"] for r in drawer.read(ranked_set[0], "slices/worst")}
+    assert len(summary) == WORST and summary == worst
+    assert all("H" in i.where for i, _ in drawn)
+
+
+def test_distribution_draws_a_panel_a_metric_its_bins_the_analysiss(context, ranked_set):
+    (item, o), = drawer.draw_view(views.catalogue()["distribution"], context)
+    metrics = list(dict.fromkeys(r["metric"] for r in drawer.read(ranked_set[0], "values/bins")))
+    assert len(o.drawn) == len(metrics) == len(ranked_set[1].settings.metrics)
+    for panel, d in o.drawn.items():
+        name = panel.split("=", 1)[1]
+        assert sum(r["count"] for r in d.rows) == len(ranked_set[1].points), name     # every point in a bin
+
+
+def test_consensus_draws_the_flagged_curve_over_the_band(context, ranked_set):
+    drawn = drawer.draw_view(views.catalogue()["consensus"], context)
+    assert [i.name for i, _ in drawn] == sorted(MANY[:3])
+    for _, o in drawn:
+        assert {r["point"] for r in o.drawn["1:steps"].rows} == {ranked_set[3]}
+
+
+def test_a_views_files_are_named_by_its_items_a_declared_ones_colons_dashes(context, tmp_path):
+    view = view_of("metric:chi2_ndf:pdf")
+    paths = drawer.write(view, drawer.draw_view(view, context), tmp_path, ["png"], context.look)
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in paths) == [
+        "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.csv", "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.png"]
+
+
+# ── the analyses' tables the views read ──────────────────────────────────────────────────────────────────────────────
+
+def test_values_bins_hold_every_points_median_and_the_thresholds(ranked_set):
+    _, ranked, results, _ = ranked_set
+    bins = results["values"].tables["bins"].rows
+    for name in ranked.settings.metrics:
+        mine = [b for b in bins if b["metric"] == name]
+        have = [p.values[name] for p in ranked.points if math.isfinite(p.values.get(name, math.nan))]
+        assert sum(b["count"] for b in mine) == len(have) and len(mine) in (1, analyses.values_tables.BINS)
+        assert (mine[0]["good"], mine[0]["bad"]) == (ranked.settings.thresholds_of(name) or (None, None))
+    quantities = results["values"].tables["quantities"]
+    assert quantities.columns == ("point", "cell", "generator", "pdf", "tune")
+
+
+def test_values_bins_go_log_past_a_factor_100():
+    from stats.analyses.values_tables import edges
+    e, log = edges([1.0, 10.0, 1000.0])
+    assert log and e[0] == 1.0 and e[-1] == pytest.approx(1000.0) and e[1] == pytest.approx(1000.0 ** (1 / 20))
+    assert edges([0.0, 1000.0])[1] is False and edges([2.0, 2.0]) == ([1.8, 2.2], False)
+
+
+def test_ensemble_curves_are_each_points_ratio_to_the_bands_median(ranked_set):
+    _, _, results, odd = ranked_set
+    tables = results["ensemble"].tables
+    o = MANY[0]
+    median = {(b["lo"], b["hi"]): b["median"] for b in tables[o].rows}
+    for r in tables[f"{o}.curves"].rows:
+        assert r["ratio"] == pytest.approx(r["y"] / median[r["lo"], r["hi"]])
+        assert r["flagged"] == (r["point"] == odd)
+
+
+def test_duets_observables_are_the_matrix_over_each_worst_observables_loss(ranked_set):
+    folder, ranked, results, _ = ranked_set
+    rows = results["duets"].tables["pdf-tune.observables"].rows
+    worst = [r["observable"] for r in drawer.read(folder, "slices/worst")]
+    assert list(dict.fromkeys(r["observable"] for r in rows)) == worst
+    leader = ranked.points[0]
+    o = worst[0]
+    generator, pdf, tune = leader.point.split("_")
+    mine = [r for r in rows if (r["observable"], r["pdf"], r["tune"], r["column generator"]) == (o, pdf, tune, generator)]
+    assert len(mine) == 1 and mine[0]["loss"] == pytest.approx(leader.pages[o])

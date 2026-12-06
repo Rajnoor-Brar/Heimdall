@@ -86,7 +86,10 @@ def _values(i: Inputs) -> Result:
     debiased = list(dict.fromkeys(n for p in i.ranked.points for n in p.debiased))
     rows = [{"point": p.point, "cell": p.cell, **p.values, **{f"{n} debiased": v for n, v in p.debiased.items()}}
             for p in i.ranked.points]
-    return Result({"": Table(("point", "cell", *names, *(f"{n} debiased" for n in debiased)), rows)})
+    from .values_tables import BIN_COLUMNS, BINS, bins, quantities
+    return Result({"": Table(("point", "cell", *names, *(f"{n} debiased" for n in debiased)), rows),
+                   "quantities": Table(*quantities(i)), "bins": Table(BIN_COLUMNS, bins(i))},
+                  (("bins", f"{BINS} equal bins over each ranking metric's point values, in log past a factor 100"),))
 
 
 RANK_SPREAD = ("rank_median", "rank_16", "rank_84", "rank_best", "rank_worst")

@@ -5,7 +5,9 @@ On an observable, a point's depth is the mean over its bins of the share of the 
 that bin, holds its value: by ranks, [C(n, 2) − C(a, 2) − C(c, 2)] / C(n, 2), with n the curves that have the bin, a
 those strictly below and c strictly above; a bin fewer than `ENSEMBLE_MIN` curves have is left out. A point's depth is
 the median over its observables'; the points under the board's 5th percentile of it are flagged, at least the least
-deep. `ensemble/<o>`: the band, each bin's median over the set's curves and their MAD × `MAD_NORMAL` (the cube's)."""
+deep. `ensemble/<o>`: the band, each bin's median over the set's curves and their MAD × `MAD_NORMAL` (the cube's), and
+the band as a ratio to the median (1 ∓ MAD / median); `ensemble/<o>.curves`: each point's curve as a ratio to the band's
+median, bin by bin, flagged or not (`consensus` draws them)."""
 
 from __future__ import annotations
 
@@ -14,7 +16,8 @@ import math
 from ..cube import ENSEMBLE_MIN, MAD_NORMAL
 
 COLUMNS = ("point", "cell", "depth", "flagged", "observables")
-BAND = ("lo", "hi", "median", "mad", "curves")
+BAND = ("lo", "hi", "median", "mad", "curves", "ratio_lo", "ratio_hi")
+CURVES = ("point", "cell", "flagged", "lo", "hi", "y", "ratio")
 FLAGGED = 5                                          # the percentile under which a point is flagged
 
 
@@ -54,8 +57,9 @@ def band(curves: dict) -> list[dict]:
         if len(ys) < ENSEMBLE_MIN:
             continue
         median = float(np.median(ys))
-        out.append({"lo": lo, "hi": hi, "median": median, "mad": float(np.median(np.abs(ys - median))) * MAD_NORMAL,
-                    "curves": len(ys)})
+        mad = float(np.median(np.abs(ys - median))) * MAD_NORMAL
+        out.append({"lo": lo, "hi": hi, "median": median, "mad": mad, "curves": len(ys),
+                    "ratio_lo": 1 - mad / median if median else None, "ratio_hi": 1 + mad / median if median else None})
     return out
 
 
@@ -94,6 +98,12 @@ def run(i):
              "flagged": (p.point, p.cell) in marked if (p.point, p.cell) in medians else None,
              "observables": len(per.get((p.point, p.cell), {})), **per.get((p.point, p.cell), {})}
             for p in i.ranked.points]
+    for o in observables:
+        medians_of = {(b["lo"], b["hi"]): b["median"] for b in tables[o].rows}
+        tables[f"{o}.curves"] = Table(CURVES, [
+            {"point": p, "cell": cell[p], "flagged": (p, cell[p]) in marked, "lo": lo, "hi": hi, "y": y,
+             "ratio": y / medians_of[lo, hi] if medians_of.get((lo, hi)) and y is not None else None}
+            for p, bins in i.curves[o].items() if p in cell for lo, hi, y in bins])
     shown = [o for o in observables if any(o in v for v in per.values())]
     choices = (("flagged", f"under the {FLAGGED}th percentile of the board's depths, at least the least deep: "
                            + (", ".join(sorted(p for p, _ in marked)) or "none")),) if marked else ()

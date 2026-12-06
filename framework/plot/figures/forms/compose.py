@@ -6,8 +6,10 @@ constrained layout.
 - `layer`: `forms` drawn in order on one axes.
 - `sides`: a `main` form and forms on its edges (`top`, `bottom` share its x; `left`, `right` its y).
 - `facets`: `form` a panel per stratum of `by` (one quantity: panels in a near-square grid; two: rows × columns; more:
-  duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it.
-- `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y).
+  duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it; a panel's title its
+  strata, or its first row's value of the encoding's `title` column.
+- `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y),
+  its table the form's `table` with {x} and {y} filled when it names them.
 - `concat`: `panels` side by side (`columns` a row), nothing shared.
 - `split`: `form` a figure per value of `by`.
 - `link` is the explorer's (round 43): refused.
@@ -21,11 +23,14 @@ import itertools
 import math
 from dataclasses import dataclass, field
 
-from . import colour_bar, colour_scale, draw, figure, label, ordered
+from . import colour_bar, colour_scale, draw, figure, is_numeric, label, ordered
 
 COMPOSITIONS = ("layer", "sides", "facets", "repeat", "concat", "split")
 PAGE = 36
 WIDTH, PANEL = 7.2, 2.4                              # inches: a figure's width, a panel row's height
+ROW, FRAME = 0.17, 1.4                               # inches: a labelled row's height, a panel's axes and titles
+WORDS = 1.0                                          # inches: a panel's words standing under it
+LABELLED = ("bars", "intervals", "dots", "grid", "table")      # forms whose `row` is a label a row
 
 
 @dataclass
@@ -52,6 +57,32 @@ def _rows(form: dict, tables: dict) -> list:
     return tables[form.get("table", "")]
 
 
+def tall(form: dict, tables: dict, least: float) -> float:
+    """A panel's height: `least`, or more when its form names a `row` with more labels than fit (ROW each)."""
+    column = form["encoding"].get("row")
+    if form["form"] not in LABELLED or not isinstance(column, str):
+        return least
+    n = len(dict.fromkeys(r.get(column) for r in tables.get(form.get("table", ""), [])))
+    return max(least, ROW * n + FRAME)
+
+
+def facet_height(form: dict, tables: dict) -> float:
+    """A row of facets' height: a panel's labelled rows, and its column words' room when they stand on end."""
+    column = form["encoding"].get("column")
+    words = isinstance(column, str) and not is_numeric([r.get(column) for r in _rows(form, tables)])
+    return tall(form, tables, PANEL) + (WORDS if words else 0.0)
+
+
+def _hide_shared(ax, edge: str) -> None:
+    """A side's axis shared with the main: its tick labels and its label the main's alone."""
+    if edge in ("top", "bottom"):
+        ax.tick_params(axis="x", labelbottom=False, labeltop=False)
+        ax.set_xlabel("")
+    else:
+        ax.tick_params(axis="y", labelleft=False, labelright=False)
+        ax.set_ylabel("")
+
+
 def shared(panels: list[tuple[dict, list]], look: dict):
     """One colour scale over panels ((encoding, rows)): their shaded values' union; None when none shades."""
     shading = [(e, rows) for e, rows in panels if e.get("colour") or e.get("value")]
@@ -73,9 +104,9 @@ def _finish(out: Out, look: dict, encoding: dict | None = None) -> Out:
 
 
 def _layer(spec, tables, look):
-    fig = figure(look, (WIDTH, PANEL * 1.6))
-    ax = fig.subplot_mosaic([["main"]])["main"]
     forms = spec["forms"]
+    fig = figure(look, (WIDTH, spec.get("height") or max(tall(f, tables, PANEL * 1.6) for f in forms)))
+    ax = fig.subplot_mosaic([["main"]])["main"]
     scale = shared([(f["encoding"], _rows(f, tables)) for f in forms], look)
     out = Out("", fig, {f"{k}:{f['form']}": draw(f["form"], ax, _rows(f, tables), f["encoding"], look, scale)
                         for k, f in enumerate(forms)})
@@ -89,7 +120,9 @@ def _sides(spec, tables, look):
     if "bottom" in spec:
         rows.append(["." if "left" in spec else None, "bottom", "." if "right" in spec else None])
     mosaic = [[c for c in row if c is not None] for row in rows]
-    fig = figure(look, (WIDTH, PANEL * 2.2))
+    above = "top" in spec or "bottom" in spec                                       # the main then 3/4 of the height
+    main = tall(spec["main"], tables, PANEL * (1.65 if above else 2.2))
+    fig = figure(look, (WIDTH, spec.get("height") or (main / 0.75 if above else main)))
     axs = fig.subplot_mosaic(mosaic, width_ratios=[3.0 if "main" in [r[k] for r in mosaic] else 1.0     # the main's
                                                    for k in range(len(mosaic[0]))],                     # column and row
                              height_ratios=[3.0 if "main" in row else 1.0 for row in mosaic])          # 3 to a side's 1
@@ -98,6 +131,7 @@ def _sides(spec, tables, look):
     drawn = {"main": draw(spec["main"]["form"], axs["main"], _rows(spec["main"], tables), spec["main"]["encoding"], look)}
     for e in edges:
         drawn[e] = draw(spec[e]["form"], axs[e], _rows(spec[e], tables), spec[e]["encoding"], look)
+        _hide_shared(axs[e], e)
     return [_finish(Out("", fig, drawn), look, spec["main"]["encoding"])]
 
 
@@ -133,7 +167,7 @@ def _facets(spec, tables, look):
         n_across = len(across) if down != [()] else math.ceil(math.sqrt(len(mine)))
         n_across = min(n_across, len(mine)) or 1
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
-        fig = figure(look, (WIDTH, PANEL * len(grid)))
+        fig = figure(look, (WIDTH, facet_height(form, tables) * len(grid)))
         axs = fig.subplot_mosaic(grid)
         drawn = {}
         for k, (d, a) in enumerate(mine):
@@ -142,26 +176,31 @@ def _facets(spec, tables, look):
             ax = axs[f"p{k}"]
             drawn[" · ".join(f"{q}={v}" for q, v in key.items())] = draw(form["form"], ax, subset, form["encoding"], look,
                                                                           scale)
-            ax.set_title(", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["page"]["small"])
+            titled = form["encoding"].get("title")
+            ax.set_title(str(subset[0].get(titled, "")) if titled and subset else
+                         ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["page"]["small"])
         outs.append(_finish(Out(f"page-{page + 1}" if len(cells) > per else "", fig, drawn), look, form["encoding"]))
     return outs
 
 
 def _repeat(spec, tables, look):
     form = spec["form"]
-    rows = _rows(form, tables)
+    rows = tables.get(form.get("table", ""), [])
     if pairs := spec.get("pairs"):
         k = len(pairs)
         grid = [[f"{pairs[i]}|{pairs[j + 1]}" if i <= j else "." for i in range(k - 1)] for j in range(k - 1)]
-        encodings = {f"{pairs[i]}|{pairs[j]}": {**form["encoding"], "x": pairs[i], "y": pairs[j]}
-                     for i in range(k) for j in range(i + 1, k)}
+        encodings = {f"{pairs[i]}|{pairs[j]}": {**form["encoding"], "x": pairs[i], "y": pairs[j], "column": pairs[i],
+                                                 "row": pairs[j]} for i in range(k) for j in range(i + 1, k)}
+        named = form.get("table", "")
+        panel_rows = {n: tables[named.format(x=e["x"], y=e["y"])] if "{" in named else rows for n, e in encodings.items()}
     else:
         encodings = {f"e{n}": {**form["encoding"], **e} for n, e in enumerate(spec["encodings"])}
         grid = [list(encodings)]
+        panel_rows = dict.fromkeys(encodings, rows)
     fig = figure(look, (WIDTH, PANEL * len(grid)))
     axs = fig.subplot_mosaic(grid)
-    scale = shared([(e, rows) for e in encodings.values()], look) if spec.get("one_scale", True) else None
-    drawn = {name: draw(form["form"], axs[name], rows, e, look, scale) for name, e in encodings.items()}
+    scale = shared([(e, panel_rows[n]) for n, e in encodings.items()], look) if spec.get("one_scale", True) else None
+    drawn = {name: draw(form["form"], axs[name], panel_rows[name], e, look, scale) for name, e in encodings.items()}
     return [_finish(Out("", fig, drawn), look, form["encoding"])]
 
 

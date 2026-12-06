@@ -2,7 +2,8 @@
 q = a, r = b: its points' mean loss (weighted by their priors), its mean in ln(δ + L) (`log_mean`), best and worst; each
 axis's sections (a value's best, mean and worst over all its points). The matrix: a panel per stratum of the rest R (the
 other varied quantities), each the pair's grid of its points' losses; the duet is the panels' cell-wise mean. The panels
-are laid out by `split`."""
+are laid out by `split`. `<q>-<r>.observables`: the matrix again over one observable's loss, for each of the `WORST`
+observables where the leader's loss is worst (slices' `worst`), read by `duet_slices`."""
 
 from __future__ import annotations
 
@@ -71,6 +72,12 @@ def run(i):
         tables[f"{q}-{r}.matrix"] = Table(("panel_row", "panel_column", *(f"row {n}" for n in prow),
                                            *(f"column {n}" for n in pcol), q, r, "loss", "points"),
                                           _matrix(points, every, q, r, prow, pcol, tag))
+        worst = _worst(i)
+        if worst:
+            tables[f"{q}-{r}.observables"] = Table(
+                ("observable", *tables[f"{q}-{r}.matrix"].columns),
+                [{"observable": o, **row} for o in worst
+                 for row in _matrix(points, every, q, r, prow, pcol, tag, lambda p, o=o: p.pages.get(o))])
         if averaged:
             choices.append((f"{q}-{r}", f"averaged over {', '.join(averaged)}: no split of the rest keeps both axes "
                                         f"at {NEAR[1]} panels or fewer (Q3b)"))
@@ -85,9 +92,18 @@ def _cell(axis: str, a: str, b: str, mine: list, i) -> dict:
             "points": len(mine)}
 
 
-def _matrix(points: list, every: dict, q: str, r: str, prow: tuple, pcol: tuple, tag) -> list[dict]:
+def _worst(i) -> list[str]:
+    """The observables where the leader's loss is worst, `WORST` of them (slices' rule)."""
+    from .slices import WORST
+    leader = next((p for p in scored(i.ranked) if p.rank == 1), None)
+    worst = sorted(((loss, o) for o, loss in (leader.pages.items() if leader else ()) if loss == loss), reverse=True)
+    return [o for _, o in worst[:WORST]]
+
+
+def _matrix(points: list, every: dict, q: str, r: str, prow: tuple, pcol: tuple, tag, loss_of=None) -> list[dict]:
     """A row per (panel, cell): the panel's place, its tiers' values, the cell, the mean loss of its points (one, unless
-    a quantity is averaged) and how many."""
+    a quantity is averaged; `loss_of(point)` when given, an observable's) and how many."""
+    given, loss_of = loss_of is not None, loss_of or (lambda p: p.loss)
     out = []
     row_keys = list(itertools.product(*(every[n] for n in prow)))
     col_keys = list(itertools.product(*(every[n] for n in pcol)))
@@ -96,7 +112,9 @@ def _matrix(points: list, every: dict, q: str, r: str, prow: tuple, pcol: tuple,
         panel = [p for p in points if all(tag(p, n) == v for n, v in fixed.items())]
         for a in every[q]:
             for b in every[r]:
-                mine = [p.loss for p in panel if tag(p, q) == a and tag(p, r) == b]
+                mine = [loss_of(p) for p in panel if tag(p, q) == a and tag(p, r) == b]
+                if given:                                    # an observable a point lacks: not in its mean
+                    mine = [x for x in mine if x is not None and x == x]
                 out.append({"panel_row": ri, "panel_column": ci, **{f"row {n}": v for n, v in zip(prow, rk)},
                             **{f"column {n}": v for n, v in zip(pcol, ck)}, q: a, r: b,
                             "loss": sum(mine) / len(mine) if mine else math.nan, "points": len(mine)})

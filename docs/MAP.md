@@ -30,6 +30,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (21 KB)
 - [settings-tools](reference/settings/tools.md): every key of a [tools.<name>] table, and each standard tool's own options (6 KB)
 
+## reference
+
+- [stats-views](reference/views.md): every stats view: the question it answers, what it reads and draws, when and where it is drawn (5 KB)
+
 ## stable/start
 
 - [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (5 KB) ⟵ live: live-command-groups

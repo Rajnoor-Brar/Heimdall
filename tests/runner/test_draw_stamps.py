@@ -268,6 +268,8 @@ CHANGED = {
     "colours.bar_too_big": ["#5533cc", "#ccaa00"], "colours.bar_wild": ["#ee3388", "#cc1111"],
     "page.size": [8.5, 11.0], "page.body": 7.5, "page.small": 6.0, "page.dpis": [100, 120],
     "landscape.map": "magma", "summary.density": "compact", "summary.map": "lapaz", "summary.ratio_map": "vik",
+    "scale.min_spread": 0.2, "scale.kind.loss.min_spread": "2%", "scale.kind.cost.min_spread": 0.3,
+    "scale.kind.share.min_spread": 0.1, "scale.kind.correlation.min_spread": 0.5, "scale.kind.value.min_spread": "5%",
 }
 #: The errand's own look keys of stats, and what each sets.
 ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}
@@ -303,8 +305,11 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
     before, layer, wrong = tables_of(folder), {}, {}
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: layer}])
     for key, value in CHANGED.items():
-        section, _, name = key.partition(".")
-        layer.setdefault(section, {})[name] = value
+        section, *path, name = key.split(".")
+        node = layer.setdefault(section, {})
+        for part in path:                                       # a nested key: [scale.kind.loss] min_spread
+            node = node.setdefault(part, {})
+        node[name] = value
         _, outcome = measured(errand, groups, outcomes)
         if redrawn(outcome) != expected(section, key):
             wrong[key] = (sorted(redrawn(outcome)), sorted(expected(section, key)))

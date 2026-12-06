@@ -17,3 +17,4 @@ D21's `site update` is said to be replaced. `sync.toml` already records the site
 - Check: the above, in Progress.
 
 Blocked by: P9. Log:
+- 2026-12-06: P10.1 written in `docs/live/sync.md` (V578), `cluster-hpc.md` being at the page cap.

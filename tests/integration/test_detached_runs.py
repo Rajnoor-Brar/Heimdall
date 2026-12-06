@@ -379,8 +379,8 @@ def ended(scratch: Path, run_id: str, timeout=180.0) -> dict:
 @needs_built
 def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(drawable):
     """`heimdall plot RUN --detach` returns once its entry has begun: a plot job, `plotting`, followed by `heimdall
-    watch` to its blocks, `done` in its entry; out of the history lists unless --plots; `--resume` refused; `--again`
-    draws it again."""
+    watch` to its blocks (its section `drawing`, round 44 P0.4), `done` in its entry; out of the history lists unless
+    --plots; `--resume` refused; `--again` draws it again."""
     scratch, environment, address = drawable
     started = time.monotonic()
     done = heimdall(environment, "plot", address, "--detach")
@@ -388,12 +388,12 @@ def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(dra
     (entry,) = entries(scratch)
     assert (entry["kind"], entry["stage"], entry["config"]) == ("plot", "plotting", address) and entry["argv"][0] == "plot"
     watched = heimdall(environment, "watch", f"pid:{entry['pid']}", "--plain", timeout=180)
-    assert watched.returncode == 0 and f"── plotting · {address} ── ok" in watched.stdout, watched.stdout + watched.stderr
+    assert watched.returncode == 0 and f"── drawing · {address} ── ok" in watched.stdout, watched.stdout + watched.stderr
     entry = ended(scratch, entry["id"])
     took = time.monotonic() - started
     assert (entry["code"], entry["verdict"], entry["stage"], entry["step"]) == (0, "done", None, None), entry
     log = Path(entry["log"]).read_text(encoding="utf-8")
-    assert f"── plotting · {address} ── ok" in log and "plot (mpl): 34 of 34 page(s) drawn" in log, log
+    assert f"── drawing · {address} ── ok" in log and "plot (mpl): 34 of 34 page(s) drawn" in log, log
     assert entry["id"] not in heimdall(environment, "runs", "--5").stdout
     assert entry["id"] in heimdall(environment, "runs", "--5", "--plots").stdout
     refused = heimdall(environment, "runs", "--resume", entry["id"])

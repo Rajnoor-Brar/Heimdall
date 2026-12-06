@@ -235,6 +235,11 @@ type = "list"
 "scale.kind.share.min_spread" = { kind = "spread" }
 "scale.kind.correlation.min_spread" = { kind = "spread" }
 "scale.kind.value.min_spread" = { kind = "spread" }
+"scale.kind.loss.map" = { kind = "colormap" }
+"scale.kind.cost.map" = { kind = "colormap" }
+"scale.kind.share.map" = { kind = "colormap" }
+"scale.kind.correlation.map" = { kind = "colormap" }
+"scale.kind.value.map" = { kind = "colormap" }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }
 "summary.ratio_map"   = { kind = "colormap" }

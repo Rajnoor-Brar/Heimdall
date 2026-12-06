@@ -33,18 +33,23 @@ min_spread = false            # end (a factor on a log scale); false: its values
 
 [scale.kind.loss]
 min_spread = "1%"
+map        = "viridis_r"           # sequential, low bright
 
 [scale.kind.cost]
 min_spread = 0.1
+map        = "viridis_r"           # from 0 (good), bright
 
 [scale.kind.share]
 min_spread = 0.05
+map        = "report_scale"        # 0 to 1, light to dark
 
 [scale.kind.correlation]
 min_spread = false
+map        = "vik"                 # diverging about 0
 
 [scale.kind.value]
 min_spread = false
+map        = "viridis"
 
 [summary]
 density   = "normal"          # how tightly it is set: compact, dense, normal, roomy, spacious

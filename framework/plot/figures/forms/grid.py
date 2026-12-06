@@ -1,0 +1,110 @@
+"""`grid` (K7): a cell per (row, column), coloured by its number through `scale.range_of`, hatched where no row
+has the pair. Encoding: `row`, `column`, `colour` (the number), `text` (what a cell prints; else its number), `kind`;
+options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `column_groups`
+({group: [columns]}, drawn apart with their names above), `log`.
+
+A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
+half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
+log; words take equal slots. A cell's value is printed up to `PRINT` × `PRINT` cells."""
+
+from __future__ import annotations
+
+import math
+
+from . import Drawn, colour_scale, contrast, is_numeric, label, marks, number, ordered
+
+PRINT = 12
+
+
+def log_axis(values: list) -> bool:
+    xs = [float(v) for v in values]
+    return bool(xs) and min(xs) > 0 and max(xs) > 100 * min(xs)
+
+
+def edges(values: list, log: bool) -> list[float]:
+    """The cells' edges along a numeric axis of sorted `values`: midpoints, the outer ones a half gap out."""
+    xs = [math.log10(float(v)) if log else float(v) for v in values]
+    if len(xs) == 1:
+        out = [xs[0] - 0.5, xs[0] + 0.5]
+    else:
+        mids = [(a + b) / 2 for a, b in zip(xs, xs[1:])]
+        out = [xs[0] - (xs[1] - xs[0]) / 2, *mids, xs[-1] + (xs[-1] - xs[-2]) / 2]
+    return [10 ** e for e in out] if log else out
+
+
+def _axis(values: list, numeric: bool):
+    """(edges, centres, log) of an axis: numeric by its values, words in slots 0, 1, …"""
+    if numeric:
+        log = log_axis(values)
+        e = edges(values, log)
+        return e, [float(v) for v in values], log
+    return [k - 0.5 for k in range(len(values) + 1)], list(range(len(values))), False
+
+
+def draw(ax, rows, encoding, look, scale=None) -> Drawn:
+    import numpy as np
+    from matplotlib.patches import Rectangle
+    from matplotlib.ticker import NullLocator
+    r, c, v = encoding["row"], encoding["column"], encoding["colour"]
+    ys = encoding.get("row_order") or ordered([row.get(r) for row in rows])
+    xs = encoding.get("column_order") or ordered([row.get(c) for row in rows])
+    cell = {(row.get(r), row.get(c)): row for row in rows}
+    values = np.full((len(ys), len(xs)), np.nan)
+    for i, y in enumerate(ys):
+        for j, x in enumerate(xs):
+            if (y, x) in cell and number(cell[y, x].get(v)) is not None:
+                values[i, j] = number(cell[y, x][v])
+    shown, norm, cmap = colour_scale(values[np.isfinite(values)].tolist(), encoding, look, scale)
+    xe, xc, xlog = _axis(xs, is_numeric(xs) and not encoding.get("column_order"))
+    ye, yc, ylog = _axis(ys, is_numeric(ys) and not encoding.get("row_order"))
+    mesh = ax.pcolormesh(xe, ye, np.ma.masked_invalid(values), cmap=cmap, norm=norm, edgecolors=look["colours"]["surface"],
+                         linewidths=0.3)
+    artists, hatched = [mesh], []
+    for i in range(len(ys)):
+        for j in range(len(xs)):
+            if not np.isfinite(values[i, j]):
+                hole = Rectangle((xe[j], ye[i]), xe[j + 1] - xe[j], ye[i + 1] - ye[i], hatch="////", fill=False,
+                                 edgecolor=look["colours"]["muted"], linewidth=0.0)
+                ax.add_patch(hole)
+                artists.append(hole)
+                hatched.append((ys[i], xs[j]))
+    if len(ys) <= PRINT and len(xs) <= PRINT:
+        text = encoding.get("text")
+        for i, y in enumerate(ys):
+            for j, x in enumerate(xs):
+                if np.isfinite(values[i, j]):
+                    word = cell[y, x].get(text) if text else f"{values[i, j]:.3g}"
+                    artists.append(ax.text(xc[j], yc[i], str(word), ha="center", va="center", fontsize=6,
+                                           color=contrast(cmap(norm(values[i, j])), look)))
+    for which, log, at, names in (("x", xlog, xc, xs), ("y", ylog, yc, ys)):
+        if log:
+            getattr(ax, f"set_{which}scale")("log")
+        if len(names) <= PRINT or not is_numeric(names):            # ticks at the sampled values, each a cell
+            shown_names = [marks.text(label(encoding, str(n)), marks.of(_first(rows, r, n), encoding)) if which == "y"
+                           else label(encoding, f"{float(n):g}" if is_numeric([n]) else str(n)) for n in names]
+            getattr(ax, f"set_{which}ticks")(at, shown_names,
+                                             **({"rotation": 90} if which == "x" and not is_numeric(names) else {}))
+            if log:
+                getattr(ax, f"{which}axis").set_minor_locator(NullLocator())
+    ax.set_xlim(xe[0], xe[-1])
+    ax.set_ylim(ye[0], ye[-1])
+    ax.set_xlabel(label(encoding, c))
+    ax.set_ylabel(label(encoding, r))
+    for group, members in (encoding.get("column_groups") or {}).items():
+        at = [xs.index(m) for m in members if m in xs]
+        if at:
+            ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
+            ax.text((min(at) + max(at)) / 2, 1.01, label(encoding, group), transform=ax.get_xaxis_transform(),
+                    ha="center", va="bottom", fontsize=6)
+    went = {}
+    for y in ys:
+        for m in marks.of(_first(rows, r, y), encoding):
+            went.setdefault(m, []).append(y)
+    csv = [{r: y, **{x: (None if not np.isfinite(values[i, j]) else float(values[i, j])) for j, x in enumerate(xs)}}
+           for i, y in enumerate(ys)]
+    return Drawn(artists, went, (r, *xs), csv, shown, mesh, [shown.said] if shown.said else [],
+                 {"hatched": hatched, "shape": (len(ys), len(xs))})
+
+
+def _first(rows: list, column: str, value) -> dict:
+    return next((row for row in rows if row.get(column) == value), {})

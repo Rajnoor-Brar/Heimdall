@@ -118,3 +118,66 @@ def test_marks_read_words_or_lists_in_one_order():
 def test_twice_the_same_bytes(look, tmp_path, name, rows, encoding):
     assert drawn_bytes(look, name, rows, encoding, tmp_path) == drawn_bytes(look, name, rows, encoding, tmp_path)
 
+
+# ── P3.2: bars, intervals, dots, tiles ───────────────────────────────────────────────────────────────────────────────
+
+SHARES = [{"term": t, "set": s, "share": v} for s, parts in (("all", (0.85, 0.004, 0.146)), ("antikt", (0.88, 0.01, 0.11)))
+          for t, v in zip(("pdf", "jet_dr", "residual"), parts)]
+
+
+def test_stacked_bars_segments_sum_to_the_rows_length(look):
+    fig, ax = axes(look)
+    d = forms.draw("bars", ax, SHARES, {"row": "set", "segment": "term", "length": "share"}, look)
+    assert d.extra["ends"] == pytest.approx({"all": 1.0, "antikt": 1.0})
+    assert len([a for a in d.artists if a.__class__.__name__ == "BarContainer"]) == 6
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["all", "antikt"]
+
+
+def test_bars_grouped_capped_signed_and_top(look):
+    rows = [{"p": f"p{k}", "offset": v} for k, v in enumerate((0.5, -0.2, 40.0, 0.1))]
+    fig, ax = axes(look)
+    d = forms.draw("bars", ax, rows, {"row": "p", "length": "offset", "signed": True, "cap": 2.0, "top": 3,
+                                      "orientation": "vertical"}, look)
+    assert [r["p"] for r in d.rows] == ["p0", "p1", "p2"] and d.notes == ["1 bar(s) cut at 2 (▸)"]
+    heights = [a.patches[0].get_height() for a in d.artists if a.__class__.__name__ == "BarContainer"]
+    assert heights == [0.5, -0.2, 2.0]
+    assert any(t.get_text() == "▸" for t in ax.texts)
+    d = forms.draw("bars", axes(look)[1], SHARES, {"row": "term", "group": "set", "length": "share"}, look)
+    widths = {round(a.patches[0].get_height(), 3) for a in d.artists if a.__class__.__name__ == "BarContainer"}
+    assert widths == {0.4}                                                           # two groups share a slot
+
+
+def test_intervals_draw_sections_in_order_with_their_labels(look):
+    rows = [{"term": t, "q": q, "c": c, "lo": c - 0.1, "hi": c + 0.1, "lo2": c - 0.3, "hi2": c + 0.3,
+             "marks": "best" if t == "a" else ""}
+            for q, terms in (("pdf", ("a", "b")), ("jet_dr", ("c",)), ("algorithm", ("d", "e"))) for t, c in
+            zip(terms, (1.0, 2.0))]
+    fig, ax = axes(look)
+    d = forms.draw("intervals", ax, rows, {"row": "term", "section": "q", "centre": "c", "low": "lo", "high": "hi",
+                                          "low2": "lo2", "high2": "hi2", "reference": 1.5,
+                                          "labels": {"jet_dr": "R"}}, look)
+    assert d.extra["sections"] == ["pdf", "jet_dr", "algorithm"]
+    assert [t.get_text() for t in ax.texts] == ["pdf", "R", "algorithm"]
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["★ a", "b", "c", "d", "e"]
+    assert d.marks == {"best": ["a"]} and [r["term"] for r in d.rows] == ["a", "b", "c", "d", "e"]
+
+
+@pytest.mark.parametrize("spread", ["swarm", "jitter"])
+def test_dots_place_n_dots_a_row(look, spread):
+    rows = [{"o": o, "loss": 1.0 + (k % 5) * 0.01 + 0.3 * j} for j, o in enumerate(("a", "b")) for k in range(7 + j)]
+    fig, ax = axes(look)
+    d = forms.draw("dots", ax, rows, {"row": "o", "value": "loss", "spread": spread, "summary": "box"}, look)
+    assert d.extra["counts"] == {"a": 7, "b": 8}
+    assert len([a for a in d.artists if a.__class__.__name__ == "PathCollection"]) == 15
+    assert all(abs(r["offset"]) <= 0.36 for r in d.rows)
+
+
+def test_tiles_lay_out_k_tiles(look):
+    rows = [{"what": w, "n": v, "note": n} for w, v, n in (("points", 46, "6 fronts"), ("leader", 0.53, "P(rank 1)"),
+                                                           ("tau", 0.75, ""), ("B", 200, "resamples"),
+                                                           ("seconds", 3.4, ""))]
+    fig, ax = axes(look)
+    d = forms.draw("tiles", ax, rows, {"label": "what", "value": "n", "note": "note"}, look)
+    assert len(d.extra["places"]) == 5 and len({p[1] for p in d.extra["places"]}) == 2      # four, then one
+    assert "0.53" in [t.get_text() for t in ax.texts] and len(ax.texts) == 13
+

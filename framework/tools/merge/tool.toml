@@ -1,7 +1,7 @@
-# framework/tools/merge/tool.toml — rivet-merge, in `post`: one YODA product of every point, merged
-# (doc:tools-merge). `input` names the points' product; {inputs} is that product of every point.
+# framework/tools/merge/tool.toml — rivet-merge, a merger (doc:tools-merge): Rivet's [shard] handler, a copied
+# rivet's merge and combine's in `post`. {shards} lists what it merges: the shards', copies' or points' YODA files.
 [tool]
-category   = "analysis-application"
+category   = "merger"
 executable = "rivet-merge"
 packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "none"
@@ -11,7 +11,7 @@ core_weight = 0.25                  # it waits on its producer most of the time:
 style = "none"
 
 [command]
-argv = ["{exe}", "{equivalent}", "-o", "{partial:output}", "{inputs}"]
+argv = ["{exe}", "{equivalent}", "-o", "{partial:output}", "{shards}"]
 env  = { RIVET_ANALYSIS_PATH = "{work}/build/Rivet" }   # it re-runs the analyses' finalize()
 
 [options]

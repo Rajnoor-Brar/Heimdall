@@ -37,6 +37,13 @@ version = "stack:rivet"                # env/stack.toml's (V78)
 # (the merge folder) into the table's output. Every analysis must be re-entrant (Reentrant: true).
 merge = "merge"
 
+[shard]
+# Its shards' YODA files merged by rivet-merge (the merge folder). append: replicas of one process, statistics
+# added and σ averaged (-e); stack: sub-processes, their cross sections added (no -e). Design 22 P2.
+handler = "merge"
+append  = { equivalent = true }
+stack   = { equivalent = false }
+
 [checks]
 # Every analysis must have a .info (an unknown name is refused before anything runs), and every
 # option given to it must be declared there: an undeclared option is silently ignored by Rivet and

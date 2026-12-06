@@ -18,6 +18,7 @@ from .errors import HeimdallError
 from .paths import cache_root, placeholders, portable, resolve
 from .sweep import tag_of
 from .tools_cards import expand, native, sha256_file
+from .tools_folders import MERGER
 from .tools_packages import Folder, _OUTPUTS
 from .tools_point import PointPlan, Step
 
@@ -307,6 +308,8 @@ def _argv(plan: PointPlan, step: Step, errand) -> None:
         **step.placeholders,
         **plan.context,
     }
+    if folder.get("tool", "category") == MERGER:       # a merger's inputs are its shards: {shards} (design 22 P2)
+        context["shards"] = context["inputs"]
     # every option the tool folder declares is a placeholder too: its value, or empty when unset
     for key, rule in folder.spec.get("options", {}).items():
         if key in context:

@@ -1,5 +1,5 @@
 """A card's values and a step's files (rank 2): placeholders expanded and native values looked up, the files' hashes
-(`sha256_file`), a tool's executable, and the products merged (`combiner`, `merge_files`)."""
+(`sha256_file`), a tool's executable, and the products merged (`combiner`, `shard_handler`, `merger_argv`, `merge_files`)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Any
 from .config_model import Tool
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, placeholders, resolve
-from .tools_folders import folders
+from .tools_folders import MERGER, SHARD_MODES, folders
 from .tools_packages import Folder, missing_hint
 
 
@@ -83,40 +83,72 @@ def sha256_file(path: Path) -> str:
 
 
 def combiner() -> tuple[str, tuple[str, ...]]:
-    """The tool folder that merges points (V60: [outputs] combines = ["yoda"], the merge folder), and the
+    """The merger folder that merges points (V60: [outputs] combines = ["yoda"], the merge folder), and the
     product suffixes it merges."""
     for name, folder in folders().items():
-        if folder.get("outputs", "combines"):
+        if folder.get("tool", "category") == MERGER and folder.get("outputs", "combines"):
             return name, tuple("." + s for s in folder.get("outputs", "combines"))
-    raise HeimdallError("no tool folder says [outputs] combines: nothing can merge the points")
+    raise HeimdallError(f"no {MERGER} folder says [outputs] combines: nothing can merge the points")
 
 
-def merge_files(sources: list[Path], target: Path) -> Path:
-    """`sources` merged into `target` by the combine folder's own command, its options at their defaults,
-    outside any point (V82: a merged figure); written beside the target and moved into place."""
-    name, _ = combiner()
-    folder = folders()[name]
+def shard_handler(tool: str, mode: str, products: tuple[str, ...] = ()) -> tuple[str, dict]:
+    """The merger folder that merges tool folder `tool`'s shard products in `mode`, and the options and `args` the
+    mode sets in it (design 22 P2: its [shard]). Refused at plan time: a tool that writes `products` inside a shard
+    and has no [shard], naming both; a mode its [shard] leaves out, naming the modes it has."""
+    folder = folders()[tool]
+    shard = folder.spec.get("shard")
+    if not shard:
+        made = ", ".join(products) or "a product"
+        raise HeimdallError(f"{tool} writes {made} inside a shard and has no [shard] handler to merge it",
+                            where=f"{folder.dir}/tool.toml",
+                            hint=f"[shard] handler = \"<a {MERGER} folder>\" with the modes it allows; or keep {made} "
+                                 "inside the shard (keep = false)")
+    if mode not in shard:
+        allowed = [m for m in SHARD_MODES if m in shard]
+        raise HeimdallError(f"{tool} cannot {mode} its shards: its [shard] allows {' and '.join(allowed)}",
+                            where=f"{folder.dir}/tool.toml [shard]",
+                            hint=f"combine the quantity with {' or '.join(repr(m) for m in allowed)}")
+    return shard["handler"], dict(shard[mode])
+
+
+def merger_argv(handler: str, shards: list[Path], target: Path, settings: dict | None = None) -> tuple[list[str], dict[str, str], Path]:
+    """A merger folder's command over `shards` into `target`: {shards} (and {inputs}) their paths in order,
+    {partial:output} the file it writes, moved to `target` once it succeeds; its [options] at their defaults
+    but where `settings` (a [shard] mode's table) sets them, the mode's `args` appended. Returns the argv,
+    the folder's env and the partial path."""
+    folder = folders()[handler]
+    settings = dict(settings or {})
+    extra = [str(a) for a in settings.pop("args", [])]
     partial = target.with_name(target.stem + ".partial" + target.suffix)
-    context: dict[str, Any] = {**placeholders(), "inputs": [str(s) for s in sources], "output": str(target),
+    listed = [str(s) for s in shards]
+    context: dict[str, Any] = {**placeholders(), "shards": listed, "inputs": listed, "output": str(target),
                                "partial:": {"output": str(partial)}}
-    context["exe"] = str(executable_of(Tool(tag=name, uses=name), folder, ""))
+    context["exe"] = str(executable_of(Tool(tag=handler, uses=handler), folder, ""))
     for key, rule in folder.spec.get("options", {}).items():
         if rule.get("kind") == "flag":
-            context[key] = [rule["flag"]] if rule.get("default", False) else []
+            context[key] = [rule["flag"]] if settings.get(key, rule.get("default", False)) else []
         else:
-            default = rule.get("default", [] if rule.get("kind") == "list" else "")
-            context[key] = [str(v) for v in default] if isinstance(default, list) else str(default)
+            value = settings.get(key, rule.get("default", [] if rule.get("kind") == "list" else ""))
+            context[key] = [str(v) for v in value] if isinstance(value, list) else str(value)
     argv: list[str] = []
     for template in folder.get("command", "argv", ["{exe}"]):
-        piece = expand(template, context, f"{name}/tool.toml [command].argv")
+        piece = expand(template, context, f"{handler}/tool.toml [command].argv")
         if isinstance(piece, list):
             argv.extend(piece)
         elif piece != "":
             argv.append(piece)
-    env = {**os.environ, **{k: expand(v, context, f"{name}/tool.toml [command].env")
-                            for k, v in folder.get("command", "env", {}).items()}}
+    env = {k: str(expand(v, context, f"{handler}/tool.toml [command].env"))
+           for k, v in folder.get("command", "env", {}).items()}
+    return argv + extra, env, partial
+
+
+def merge_files(sources: list[Path], target: Path, handler: str = "", settings: dict | None = None) -> Path:
+    """`sources` merged into `target` by a merger folder's own command (the combine folder's by default, its
+    options at their defaults; else `handler` with a [shard] mode's `settings`), outside any point (V82: a merged
+    figure); written beside the target and moved into place."""
+    argv, env, partial = merger_argv(handler or combiner()[0], sources, target, settings)
     target.parent.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run(argv, capture_output=True, text=True, env=env, encoding="utf-8")
+    done = subprocess.run(argv, capture_output=True, text=True, env={**os.environ, **env}, encoding="utf-8")
     if done.returncode != 0 or not partial.exists():
         raise HeimdallError(f"merging {len(sources)} files failed: {(done.stderr or done.stdout).strip()[-300:]}",
                        where=str(target), hint=" ".join(argv)[:300])

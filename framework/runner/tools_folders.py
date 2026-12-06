@@ -29,6 +29,7 @@ FOLDER_SECTIONS = {
     "prepare": {"argv", "marker", "ignore", "key"},
     "checks": {"info_dirs", "info_dirs_command", "files", "card", "filled"},
     "copies": {"merge"},
+    "shard": None,                                        # its shards' handler and each mode's options: _check_shard
     "render": None,                                       # free: data for the folder's render.py (V61)
     "beams": {"slots"},                                   # the card's fixed beam slots (V62)
     "diagnose": {"exits", "card", "ext", "quote", "timeout", "program"},   # run again after these exits, to say why (V203)
@@ -36,6 +37,8 @@ FOLDER_SECTIONS = {
 
 
 CARD_STYLES = ("append", "none", "render")
+MERGER = "merger"                                         # the category of a folder that merges shard products (design 22)
+SHARD_MODES = ("append", "stack")                         # a [shard]'s modes: replicas' statistics add, or sub-processes'
 
 
 _FOLDERS: tuple[dict, dict[str, Folder]] | None = None     # (the chains they were made from, the folders)
@@ -48,7 +51,8 @@ def _spec(path: Path) -> dict:
         spec = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"not valid TOML: {error}", where=where)
-    if "shard" in spec and "copies" not in spec:                  # [shard]'s old name, read until 2027-01-01 (round 46 P1)
+    if "shard" in spec and "copies" not in spec and "merge" in spec["shard"] and "handler" not in spec["shard"]:
+        # [copies]' old name, read until 2027-01-01 (round 46 P1): [shard] merge, never handler
         spec["copies"] = spec.pop("shard")
         say_retired("a tool folder's [shard]", "[copies]", where)
     for section, table in spec.items():
@@ -63,10 +67,61 @@ def _spec(path: Path) -> dict:
                 if key not in allowed:
                     raise HeimdallError(f"unknown key [{section}].{key}", where=where,
                                    hint=did_you_mean(key, allowed))
+    _check_shard(spec.get("shard"), where)
     named = spec.get("tool", {}).get("packages", [])
     if not isinstance(named, list) or not all(isinstance(n, str) for n in named):
         raise HeimdallError("[tool].packages is a list of recipe names (the packages it runs)", where=where)
     return spec
+
+
+def _check_shard(shard: dict | None, where: str) -> None:
+    """A producing tool's [shard] (design 22 P2): `handler`, a folder's name, and each mode it allows a table of the
+    handler's options it sets, with `args`, more arguments, appended. A mode left out is refused for the tool."""
+    if shard is None:
+        return
+    if not isinstance(shard.get("handler"), str) or not shard["handler"]:
+        raise HeimdallError("[shard] handler names the merger folder that merges this tool's shard products",
+                            where=where, hint='[shard]\nhandler = "merge"')
+    for key, table in shard.items():
+        if key == "handler":
+            continue
+        if key not in SHARD_MODES:
+            raise HeimdallError(f"unknown key [shard].{key}: a mode is {' or '.join(SHARD_MODES)}", where=where,
+                                hint=did_you_mean(key, ["handler", *SHARD_MODES]))
+        if not isinstance(table, dict):
+            raise HeimdallError(f"[shard].{key} is a table of the handler's options it sets: {key} = {{ equivalent = true }}",
+                                where=where)
+        args = table.get("args", [])
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+            raise HeimdallError(f"[shard].{key}.args is a list of arguments, appended to the handler's", where=where)
+    if not any(mode in shard for mode in SHARD_MODES):
+        raise HeimdallError(f"[shard] allows no mode: give {' or '.join(SHARD_MODES)}, each a table (may be empty)",
+                            where=where, hint="append = {}")
+
+
+def _check_handlers(found: dict[str, Folder]) -> None:
+    """Every [shard] handler a merger folder, each mode's options the handler's (design 22 P2)."""
+    for name, folder in found.items():
+        shard = folder.spec.get("shard")
+        if not shard:
+            continue
+        where = f"{folder.dir}/tool.toml [shard]"
+        handler = found.get(shard["handler"])
+        if handler is None:
+            raise HeimdallError(f"[shard] handler = \"{shard['handler']}\" is no tool folder", where=where,
+                                hint=did_you_mean(shard["handler"], [n for n, f in found.items()
+                                                                     if f.get("tool", "category") == MERGER]))
+        if handler.get("tool", "category") != MERGER:
+            raise HeimdallError(f"[shard] handler = \"{handler.name}\" is a folder of category "
+                                f"\"{handler.get('tool', 'category', '')}\", not a {MERGER}", where=where,
+                                hint=f"a handler's tool.toml says [tool] category = \"{MERGER}\"")
+        options = handler.spec.get("options", {})
+        for mode in SHARD_MODES:
+            for key in shard.get(mode, {}):
+                if key != "args" and key not in options:
+                    raise HeimdallError(f"[shard].{mode} sets {key}, which {handler.name} has no option for", where=where,
+                                        hint=did_you_mean(key, options) or f"{handler.name}'s options: "
+                                        + (", ".join(options) or "none") + "; more arguments go in args")
 
 
 def _laid(base: dict, over: dict) -> dict:
@@ -97,6 +152,7 @@ def folders() -> dict[str, Folder]:
                 raise HeimdallError(f"[card].style must be one of {', '.join(CARD_STYLES)}", where=str(chain[0][1]))
             _check_inert(spec.get("card", {}), style, str(chain[0][1]))
             found[name] = Folder(name, chain[0][1], spec, chain[0][0], tuple(chain))
+        _check_handlers(found)
         _FOLDERS = (chains, found)
     return _FOLDERS[1]
 

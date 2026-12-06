@@ -1,8 +1,8 @@
 #!/bin/bash
 # env/heimdall_env.sh — Heimdall's shell environment (doc:layout; doc:layout).
 #
-# Sourced by Heimdall's gjallarhorn.sh (the shell function `gjallarhorn`), which sets HEIMDALL (Heimdall's folder), HEIMDALL_MACHINE (the
-# Himinbjorg, ~/Himinbjorg) and the loaded stack's HEIMDALL_INSTALL, HEIMDALL_VENV, HEIMDALL_APPS and HEIMDALL_FORGE, and
+# Sourced by Heimdall's gjallarhorn.sh (the shell function `gjallarhorn`), which sets HEIMDALL (Heimdall's folder), HIMINBJORG (the
+# Himinbjorg, ~/Himinbjorg; its old name HEIMDALL_MACHINE too, until 2027-01-01) and the loaded stack's HEIMDALL_INSTALL, HEIMDALL_VENV, HEIMDALL_APPS and HEIMDALL_FORGE, and
 # HEIMDALL_BASE when the stack is built on a conda base (doc:base). It activates the base (its
 # base/activate.sh) or the venv, puts the stack and framework/bin (the `heimdall` command) on PATH, sources the
 # Himinbjorg's machine.sh, and defines the shell helpers below. The base's lib/ never joins
@@ -15,12 +15,14 @@ if [ -z "${BASH_VERSION-}" ]; then                # bash only (gjallarhorn.sh sa
     return 1 2>/dev/null || exit 1
 fi
 : "${HEIMDALL:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-: "${HEIMDALL_MACHINE:=$HOME/Himinbjorg}"
-: "${HEIMDALL_INSTALL:=$HEIMDALL_MACHINE/stack}"
-: "${HEIMDALL_VENV:=$HEIMDALL_MACHINE/venv}"                 # an isolated toolkit's stack has its own (gjallarhorn.sh)
-: "${HEIMDALL_APPS:=$HEIMDALL_MACHINE/apps}"
-: "${HEIMDALL_FORGE:=$HEIMDALL_MACHINE/forge}"
-export HEIMDALL HEIMDALL_MACHINE HEIMDALL_INSTALL HEIMDALL_VENV HEIMDALL_APPS HEIMDALL_FORGE
+: "${HIMINBJORG:=${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}"   # its old name read until 2027-01-01
+[ -n "${HEIMDALL_MACHINE-}" ] || _HEIMDALL_OLD_NAME_OURS=1     # set here: quit takes it out again
+HEIMDALL_MACHINE=$HIMINBJORG                                  # and exported, for a child of an older script
+: "${HEIMDALL_INSTALL:=$HIMINBJORG/stack}"
+: "${HEIMDALL_VENV:=$HIMINBJORG/venv}"                       # an isolated toolkit's stack has its own (gjallarhorn.sh)
+: "${HEIMDALL_APPS:=$HIMINBJORG/apps}"
+: "${HEIMDALL_FORGE:=$HIMINBJORG/forge}"
+export HEIMDALL HIMINBJORG HEIMDALL_MACHINE HEIMDALL_INSTALL HEIMDALL_VENV HEIMDALL_APPS HEIMDALL_FORGE
 if [ -n "${HEKIT_ROOT-}" ]; then                 # High-Energy's name for the checkout: retired (K15)
     echo "HEKIT_ROOT is retired: Heimdall uses HEIMDALL ($HEIMDALL)" >&2
     unset HEKIT_ROOT
@@ -70,7 +72,7 @@ _heimdall_count() {
     return 0                                     # (a script's set -e: the loop may end on a false test)
 }
 
-# _heimdall_record_path VAR OLD — each element VAR now has more of than OLD had, into _HEIMDALL_MACHINE_ADDED.
+# _heimdall_record_path VAR OLD — each element VAR now has more of than OLD had, into _HEIMDALL_HIMINBJORG_ADDED.
 _heimdall_record_path() {
     local IFS=: e seen=: now
     for e in ${!1-}; do
@@ -79,7 +81,7 @@ _heimdall_record_path() {
         _heimdall_count "${!1-}" "$e"; now=$_heimdall_n
         _heimdall_count "$2" "$e"
         while [ "$now" -gt "$_heimdall_n" ]; do
-            _HEIMDALL_MACHINE_ADDED="${_HEIMDALL_MACHINE_ADDED:+$_HEIMDALL_MACHINE_ADDED
+            _HEIMDALL_HIMINBJORG_ADDED="${_HEIMDALL_HIMINBJORG_ADDED:+$_HEIMDALL_HIMINBJORG_ADDED
 }$1=$e"
             now=$((now - 1))
         done
@@ -89,7 +91,7 @@ _heimdall_record_path() {
 # _heimdall_source_recorded FILE — source FILE (machine.sh: setup_extra's lines, a `module load` …; the base's
 # activate.sh) and record
 # what it changed, so quit takes it out again: each element it added to a *PATH* variable, and every
-# other exported variable's value before (_HEIMDALL_MACHINE_ADDED, _HEIMDALL_RESTORE).
+# other exported variable's value before (_HEIMDALL_HIMINBJORG_ADDED, _HEIMDALL_RESTORE).
 _heimdall_source_recorded() {
     local _heimdall_names _heimdall_v _heimdall_old _heimdall_q
     _heimdall_names=$(compgen -e)
@@ -124,7 +126,7 @@ _heimdall_source_recorded() {
         esac
         unset "_heimdallm_$_heimdall_v"
     done
-    export _HEIMDALL_MACHINE_ADDED _HEIMDALL_RESTORE
+    export _HEIMDALL_HIMINBJORG_ADDED _HEIMDALL_RESTORE
 }
 
 # _heimdall_unload: take the environment out (machine.sh's lines, the venv, the path elements, the scalars),
@@ -133,7 +135,8 @@ _heimdall_unload() {
     local venv=${VIRTUAL_ENV-} path=$PATH var dir saved
     while IFS='=' read -r var dir; do              # machine.sh's first (it came last): each element once
         [ -n "$var" ] && _heimdall_strip_once "$var" "$dir"
-    done <<< "${_HEIMDALL_MACHINE_ADDED-}"
+    done <<< "${_HEIMDALL_HIMINBJORG_ADDED-}${_HEIMDALL_MACHINE_ADDED:+
+$_HEIMDALL_MACHINE_ADDED}"                         # (the second: a shell loaded before round 46, until 2027-01-01)
     [ -n "${_HEIMDALL_RESTORE-}" ] && eval "$_HEIMDALL_RESTORE"
     if declare -F deactivate >/dev/null; then    # the prompt and PYTHONHOME; but it also puts PATH back as it was
         path=$PATH                               # at activation, losing what was added since: keep today's
@@ -150,12 +153,12 @@ _heimdall_unload() {
         if [ -n "${!saved-}" ]; then export "$var=${!saved}"; else unset "$var"; fi
         unset "$saved"
     done
-    unset HEIMDALL_ENV_LOADED _HEIMDALL_ADDED _HEIMDALL_MACHINE_ADDED _HEIMDALL_RESTORE
+    unset HEIMDALL_ENV_LOADED _HEIMDALL_ADDED _HEIMDALL_HIMINBJORG_ADDED _HEIMDALL_MACHINE_ADDED _HEIMDALL_RESTORE
     hash -r
 }
 
 # --- routine commands ---
-# quit: leave the environment. Everything gjallarhorn.sh and machine.sh added goes; HEIMDALL and HEIMDALL_MACHINE stay
+# quit: leave the environment. Everything gjallarhorn.sh and machine.sh added goes (HEIMDALL_MACHINE, when it set it); HEIMDALL and HIMINBJORG stay
 # (where Heimdall and Himinbjorg are, for `source $HEIMDALL/gjallarhorn.sh`). A no-op when not loaded.
 quit() {
     if [ -z "${HEIMDALL_ENV_LOADED-}" ]; then
@@ -165,6 +168,7 @@ quit() {
     _heimdall_unload
     complete -r heimdall 2>/dev/null
     unset HEIMDALL_STACK HEIMDALL_INSTALL HEIMDALL_VENV HEIMDALL_BASE HEIMDALL_APPS HEIMDALL_FORGE
+    if [ -n "${_HEIMDALL_OLD_NAME_OURS-}" ]; then unset HEIMDALL_MACHINE _HEIMDALL_OLD_NAME_OURS; fi   # HIMINBJORG's old name, ours
 }
 # heimdall_refresh: quit, then the same stack again (an isolated toolkit's included), from scratch.
 heimdall_refresh() {
@@ -199,7 +203,7 @@ heimdall_cd() {
 # heimdall_status: the loaded stack's packages, from their recipes (`heimdall u-env stack status`; kept for a release).
 heimdall_status() { command heimdall u-env stack status "$@"; }
 
-heimdall_stash()   { cd "$HEIMDALL_MACHINE/forge/downloads"; }   # the downloads (shared by every stack)
+heimdall_stash()   { cd "$HIMINBJORG/forge/downloads"; }   # the downloads (shared by every stack)
 heimdall_forge()   { cd "$HEIMDALL_FORGE"; }
 heimdall_stack()   { cd "$HEIMDALL_INSTALL"; }
 heimdall_help() {
@@ -281,7 +285,7 @@ fi
 
 # This machine's lines (macOS: DYLD_LIBRARY_PATH and the GNU tools; a cluster: module load …), last, and
 # recorded, so quit and refresh take them out instead of piling them up.
-[ -f "$HEIMDALL_MACHINE/machine.sh" ] && _heimdall_source_recorded "$HEIMDALL_MACHINE/machine.sh"
+[ -f "$HIMINBJORG/machine.sh" ] && _heimdall_source_recorded "$HIMINBJORG/machine.sh"
 export HEIMDALL_ENV_LOADED=$HEIMDALL_INSTALL
 hash -r
 

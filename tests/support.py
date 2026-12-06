@@ -12,14 +12,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
 HEIMDALL = REPO / "framework" / "bin" / "heimdall"
-WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
+WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
 BUILD = WORK / "build"
 
 
 def python_env() -> str | None:
     """How this Himinbjorg's Python environment is loaded: "base" (a conda base, `<machine>/base/activate.sh`), "venv"
     (`$HEIMDALL_VENV/bin/activate`), or None when the stack is not built."""
-    machine = Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser()
+    machine = Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser()
     if (machine / "base" / "activate.sh").is_file():
         return "base"
     if Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists():

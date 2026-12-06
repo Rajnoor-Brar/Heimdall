@@ -19,7 +19,7 @@ def test_the_keep_words_come_from_three_places(scratch, monkeypatch):
     machine.mkdir()
     (machine / "machine.toml").write_text('[run]\nkeep = ["journal"]\n', encoding="utf-8")
     monkeypatch.setenv("HEIMDALL_WORK", str(work))
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(machine))
+    monkeypatch.setenv("HIMINBJORG", str(machine))
     paths.reset()
     assert paths.keep() == {"work", "journal"}
     paths.ask_keep(["logs", "cache"])

@@ -39,8 +39,8 @@ def test_another_root_s_block_is_left_unless_replaced(tmp_path):
     assert shellrc.install(rc, here, replace=False) == "another" and shellrc.status(rc, here) == "another"
     assert shellrc.install(rc, here) == "replaced"
     assert shellrc.status(rc, here) == "installed" and rc.read_text(encoding="utf-8").endswith("export AFTER=1\n")
-    assert f"export HEIMDALL_MACHINE={tmp_path / 'Himinbjorg'}" in here                  # not the default: named
-    assert "HEIMDALL_MACHINE" not in shellrc.block("bash", REPO, Path("~/Himinbjorg").expanduser())
+    assert f"export HIMINBJORG={tmp_path / 'Himinbjorg'}" in here                  # not the default: named
+    assert "HIMINBJORG" not in shellrc.block("bash", REPO, Path("~/Himinbjorg").expanduser())
 
 
 def test_a_linked_rc_keeps_its_link(tmp_path):
@@ -91,7 +91,7 @@ def test_gjallarhorn_loads_the_environment_and_goes_to_the_work_dir(tmp_path, mo
     (study / "heimdall.toml").write_text('[work]\nname = "Demo"\n', encoding="utf-8")
     monkeypatch.setenv("HEIMDALL_WORKDIRS", str(tmp_path / "workdirs.toml"))
     workdirs.record(study)
-    machine = Path(os.environ["HEIMDALL_MACHINE"]).expanduser()
+    machine = Path(os.environ["HIMINBJORG"]).expanduser()
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))                                       # the block's ~ is this one's
@@ -106,7 +106,7 @@ def test_gjallarhorn_loads_the_environment_and_goes_to_the_work_dir(tmp_path, mo
 
 @NEEDS_ENV
 def test_launch_runs_a_command_whose_words_are_not_a_title(tmp_path):
-    env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "HEIMDALL_MACHINE": os.environ["HEIMDALL_MACHINE"]}
+    env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "HIMINBJORG": os.environ["HIMINBJORG"]}
     done = subprocess.run([str(REPO / "launch.sh"), "heimdall", "where", "--heimdall"], env=env, capture_output=True,
                           text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0 and done.stdout.strip() == str(REPO), done.stderr

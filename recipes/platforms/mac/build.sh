@@ -30,7 +30,7 @@ fi
 
 # Which base: the command line's, else machine.toml's, else "system" for a Himinbjorg made before the
 # base (a venv/, no base/), else "conda": as build_stack.py decides it.
-machine=${HEIMDALL_MACHINE:-$HOME/Himinbjorg}
+machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}    # (its old name until 2027-01-01)
 dry=0 base=""
 for a in "$@"; do
     case "$a" in

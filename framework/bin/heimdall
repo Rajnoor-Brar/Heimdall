@@ -8,7 +8,7 @@
 # LANG=C; YODA 2.1's reader, which leaves its thread in the "C" locale after yoda.read).
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
-machine=${HEIMDALL_MACHINE:-~/Himinbjorg}
+machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-~/Himinbjorg}}    # (its old name until 2027-01-01)
 py=python3
 for env in ${HEIMDALL_VENV:+"$HEIMDALL_VENV"} "$machine/base/.pixi/envs/default" "$machine/venv"; do
     [ -x "$env/bin/python" ] && { py=$env/bin/python; break; }

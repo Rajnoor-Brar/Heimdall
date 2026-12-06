@@ -444,7 +444,7 @@ def test_a_figure_has_its_curves_bins_beside_it(trees):
 
 @pytest.fixture
 def keyed(tmp_path, monkeypatch):
-    """`report._drawing_key` of one drawing, under a house (HEIMDALL_MACHINE) of its own and a copy of stats' style the
+    """`report._drawing_key` of one drawing, under a house (HIMINBJORG) of its own and a copy of stats' style the
     test may change: a function of (house style.toml's text or None, a change to the stats style's text)."""
     from types import SimpleNamespace
 
@@ -462,7 +462,7 @@ def keyed(tmp_path, monkeypatch):
         machine.mkdir()
         if house is not None:
             (machine / "style.toml").write_text(house, encoding="utf-8")
-        monkeypatch.setenv("HEIMDALL_MACHINE", str(machine))
+        monkeypatch.setenv("HIMINBJORG", str(machine))
         copy = tmp_path / f"stats_style{case}.toml"
         copy.write_text(stats_style(original), encoding="utf-8")
         monkeypatch.setitem(look.OWNERS, "stats", (str(copy), look.OWNERS["stats"][1]))

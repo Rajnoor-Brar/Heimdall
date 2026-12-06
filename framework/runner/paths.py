@@ -4,7 +4,7 @@ doc:paths; doc:layout Three roots:
 
 * **Heimdall** (`heimdall_root()`): the framework, as git has it. Always the one this code runs from; a
   `$HEIMDALL` that names another is refused.
-* **Himinbjorg** (`himinbjorg()`, `$HEIMDALL_MACHINE`, by default ~/Himinbjorg): what this machine
+* **Himinbjorg** (`himinbjorg()`, `$HIMINBJORG`, once `$HEIMDALL_MACHINE`, by default ~/Himinbjorg): what this machine
   built — the stack, the venv, Heimdall's compiled apps, downloads and builds.
 * **the work dir** (`work_root()`): configs, modules, datasets and what runs make. `$HEIMDALL_WORK`, or the
   first folder up from the working directory whose `heimdall.toml` has a `[work]` table (as git finds its
@@ -448,14 +448,20 @@ def datasets_root() -> Path:
 
 
 STACK_VAR = "HEIMDALL_STACK"
-MACHINE_VAR = "HEIMDALL_MACHINE"
-#: Himinbjorg when $HEIMDALL_MACHINE is not set (the user's choice, 2026-10-12: Heimdall's hall).
+MACHINE_VAR = "HIMINBJORG"
+#: MACHINE_VAR's old name (design 19 D6), read when it is unset until 2027-01-01 and said once.
+OLD_MACHINE_VAR = "HEIMDALL_MACHINE"
+#: Himinbjorg when $HIMINBJORG is not set (the user's choice, 2026-10-12: Heimdall's hall).
 DEFAULT_MACHINE = "~/Himinbjorg"
 
 
 def himinbjorg() -> Path:
-    """What this machine built, apart from the checkout: $HEIMDALL_MACHINE, else ~/Himinbjorg."""
-    return Path(os.environ.get(MACHINE_VAR) or DEFAULT_MACHINE).expanduser()
+    """What this machine built, apart from the checkout: $HIMINBJORG, else its old name $HEIMDALL_MACHINE (said once),
+    else ~/Himinbjorg."""
+    given = os.environ.get(MACHINE_VAR)
+    if not given and (given := os.environ.get(OLD_MACHINE_VAR)):
+        say_retired(f"${OLD_MACHINE_VAR}", f"${MACHINE_VAR}", "an old rc block or script: export HIMINBJORG instead")
+    return Path(given or DEFAULT_MACHINE).expanduser()
 
 
 #: Where the run registry is, when not <Himinbjorg>/runs (tests set it).

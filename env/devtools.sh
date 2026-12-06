@@ -4,6 +4,6 @@
 # Run it once a machine, with the stack loaded (source gjallarhorn.sh); again after the pins change.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-venv=${HEIMDALL_MACHINE:-$HOME/Himinbjorg}/devtools
+venv=${HIMINBJORG:-$HOME/Himinbjorg}/devtools
 "${HEIMDALL_VENV:?source gjallarhorn.sh first}/bin/python" -m venv --system-site-packages "$venv"
 "$venv/bin/python" -m pip install --timeout 60 -r "$here/recipes/devtools.txt"

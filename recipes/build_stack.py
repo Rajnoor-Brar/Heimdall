@@ -33,7 +33,7 @@ platform's fixes (platforms/mac/mac.toml on macOS); the toolkits asked for, each
 extends; Himinbjorg's machine.toml; --config files; the command line. Each layer's [settings],
 [env] and [packages.<name>] change what is below: a list appends unless the table says
 replace = ["key"], a table merges, anything else replaces.
-Where things go: Himinbjorg ($HEIMDALL_MACHINE, or the `machine` setting; ~/Himinbjorg by default),
+Where things go: Himinbjorg ($HIMINBJORG, or the `machine` setting; ~/Himinbjorg by default),
 apart from Heimdall's checkout: downloads in forge/downloads/,
 unpacked sources in forge/src/, build trees in forge/build/, logs in forge/logs/, installs in stack/,
 this machine's shell lines in machine.sh.
@@ -132,7 +132,7 @@ ATTEMPTS, BACKOFF, TIMEOUT = 5, 3, 60
 STACK_SETUP = """#!/bin/bash
 # stacks/{stack}/gjallarhorn.sh — the isolated stack of toolkit @{stack} (C++{cxx_std}), written by recipes/build_stack.py.
 # Load it instead of Heimdall's gjallarhorn.sh, in a shell of its own (or after `quit`): its ABI differs.
-export HEIMDALL_MACHINE="{root}" HEIMDALL_STACK_REQUEST={stack}
+export HIMINBJORG="{root}" HEIMDALL_STACK_REQUEST={stack}
 source "{repo}/gjallarhorn.sh" "$@"
 """
 
@@ -193,8 +193,8 @@ KIT_CACHE: dict[Path, dict] = {}
 
 
 def root_of(machine: str) -> Path:
-    """Himinbjorg: the `machine` setting, else $HEIMDALL_MACHINE, else ~/Himinbjorg."""
-    return Path(machine or os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser().resolve()
+    """Himinbjorg: the `machine` setting, else $HIMINBJORG (its old name $HEIMDALL_MACHINE until 2027-01-01), else ~/Himinbjorg."""
+    return Path(machine or os.environ.get("HIMINBJORG") or os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser().resolve()
 
 
 def lay(target: dict, values: dict, where: str, known, label: str = "", prefix: str = "") -> None:

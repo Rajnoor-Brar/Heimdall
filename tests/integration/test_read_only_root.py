@@ -31,7 +31,7 @@ def checkout_state() -> list[str]:
 def test_a_run_writes_only_its_work_dir(scratch):
     root = scratch / "Himinbjorg"
     root.mkdir()
-    environment = dict(env(scratch), HEIMDALL_MACHINE=str(root), HEIMDALL_FORGE=str(root / "forge"), PYTHONDONTWRITEBYTECODE="1")
+    environment = dict(env(scratch), HIMINBJORG=str(root), HEIMDALL_FORGE=str(root / "forge"), PYTHONDONTWRITEBYTECODE="1")
     environment.pop("HEIMDALL_RUNS", None)                               # the registry aims at the read-only root (V182)
     before = checkout_state()
     root.chmod(0o555)

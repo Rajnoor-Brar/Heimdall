@@ -26,7 +26,7 @@ def fake(tmp_path, monkeypatch):
                                     encoding="utf-8")
     (bin_ / "apptainer").chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path / "Himinbjorg"))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path / "Himinbjorg"))
     (tmp_path / "Himinbjorg" / "images").mkdir(parents=True)
     return bin_
 

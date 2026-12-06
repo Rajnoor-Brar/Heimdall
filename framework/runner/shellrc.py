@@ -35,8 +35,8 @@ def block(shell: str, heimdall: Path, machine: Path) -> str:
              "# shows them). `bifrost` adds packages to the environment (bifrost --help)."]
     bifrost = shlex.quote(str(heimdall / "framework" / "bin" / "bifrost"))
     if shell == "bash":
-        export = f"export HEIMDALL_MACHINE={shlex.quote(str(machine))}; " if own else ""
-        env = f"HEIMDALL_MACHINE={shlex.quote(str(machine))} " if own else ""
+        export = f"export HIMINBJORG={shlex.quote(str(machine))}; " if own else ""
+        env = f"HIMINBJORG={shlex.quote(str(machine))} " if own else ""
         launch = shlex.quote(str(heimdall / "launch.sh"))
         lines += [f"gjallarhorn() {{ if [ \"${{1-}}\" = --image ]; then {env}{launch} --gjallarhorn \"$@\"; "
                   f"else {export}source {shlex.quote(str(heimdall / 'gjallarhorn.sh'))} \"$@\"; fi; }}",
@@ -44,7 +44,7 @@ def block(shell: str, heimdall: Path, machine: Path) -> str:
                   "complete -W '$(_gjallarhorn_titles)' gjallarhorn",
                   f"bifrost() {{ {env}{bifrost} \"$@\"; }}"]
     elif shell == "zsh":
-        env = f"HEIMDALL_MACHINE={shlex.quote(str(machine))} " if own else ""
+        env = f"HIMINBJORG={shlex.quote(str(machine))} " if own else ""
         lines += [f"gjallarhorn() {{ {env}{shlex.quote(str(heimdall / 'launch.sh'))} --gjallarhorn \"$@\"; }}",
                   f"_gjallarhorn() {{ compadd -- ${{(f)\"$({TITLES} {registry} 2>/dev/null)\"}}; }}",
                   "(( $+functions[compdef] )) && compdef _gjallarhorn gjallarhorn",

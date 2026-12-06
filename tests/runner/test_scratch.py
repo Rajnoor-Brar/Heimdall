@@ -10,7 +10,7 @@ import support
 from conftest import SCRATCH
 
 ROOTS = ("HEIMDALL_WORK", "HEIMDALL_RESULTS", "HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_REPORTS",
-         "HEIMDALL_WORKDIRS", "HEIMDALL_RUNS", "HEIMDALL_MACHINE")
+         "HEIMDALL_WORKDIRS", "HEIMDALL_RUNS", "HIMINBJORG")
 
 
 def test_every_root_is_this_workers_own_scratch():

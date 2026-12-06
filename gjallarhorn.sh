@@ -2,7 +2,7 @@
 # gjallarhorn.sh — Heimdall's environment: source it once per session, in bash. Tracked; it finds its own
 # folder, so a clone anywhere works (doc:layout).
 #
-#   source gjallarhorn.sh               the default stack, in Himinbjorg ($HEIMDALL_MACHINE, ~/Himinbjorg)
+#   source gjallarhorn.sh               the default stack, in Himinbjorg ($HIMINBJORG, ~/Himinbjorg)
 #   source gjallarhorn.sh <title>       and then cd to the work dir recorded under that title (heimdall
 #                                       recognise); `gjallarhorn [title]`, the shell function Heimdall's
 #                                       build writes into ~/.bashrc and ~/.zshrc, is this (bifrost --shell)
@@ -22,30 +22,36 @@ fi
 
 export HEIMDALL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _heimdall_default=~/Himinbjorg                                        # (~ is found without $HOME too)
-export HEIMDALL_MACHINE=${HEIMDALL_MACHINE:-$_heimdall_default}
+if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then   # its old name (an rc block of before round 46)
+    HIMINBJORG=$HEIMDALL_MACHINE
+    [[ $- == *i* ]] && echo "HEIMDALL_MACHINE is now HIMINBJORG (the old name is read until 2027-01-01): export HIMINBJORG" >&2
+fi
+export HIMINBJORG=${HIMINBJORG:-$_heimdall_default}
+[ -n "${HEIMDALL_MACHINE-}" ] || _HEIMDALL_OLD_NAME_OURS=1          # quit takes it out again
+export HEIMDALL_MACHINE=$HIMINBJORG                                  # the old name too, for a child of an older script
 unset _heimdall_default
 export HEIMDALL_STACK=${HEIMDALL_STACK_REQUEST-}
 unset HEIMDALL_STACK_REQUEST
-if [ ! -d "$HEIMDALL_MACHINE" ]; then
+if [ ! -d "$HIMINBJORG" ]; then
     if [ -e "$HEIMDALL/stack" ] || [ -e "$HEIMDALL/env/venv" ]; then        # a checkout that still holds its stack
-        echo "Heimdall's Himinbjorg is now $HEIMDALL_MACHINE: this machine's stack is still in $HEIMDALL." >&2
+        echo "Heimdall's Himinbjorg is now $HIMINBJORG: this machine's stack is still in $HEIMDALL." >&2
         echo "Adopt it once (links and moves only, nothing rebuilt): python3 $HEIMDALL/recipes/machine.py adopt" >&2
     else
-        echo "no Himinbjorg at $HEIMDALL_MACHINE: build the stack first (python3 $HEIMDALL/recipes/build_stack.py)," >&2
-        echo "or set HEIMDALL_MACHINE to where it is" >&2
+        echo "no Himinbjorg at $HIMINBJORG: build the stack first (python3 $HEIMDALL/recipes/build_stack.py)," >&2
+        echo "or set HIMINBJORG to where it is" >&2
     fi
     return 1 2>/dev/null || exit 1
 fi
 if [ -n "$HEIMDALL_STACK" ]; then
-    _heimdall_base=$HEIMDALL_MACHINE/stacks/$HEIMDALL_STACK
+    _heimdall_base=$HIMINBJORG/stacks/$HEIMDALL_STACK
     if [ ! -d "$_heimdall_base/stack" ]; then
-        echo "no stack '$HEIMDALL_STACK' in $HEIMDALL_MACHINE/stacks: build it (doc:stack)" >&2
+        echo "no stack '$HEIMDALL_STACK' in $HIMINBJORG/stacks: build it (doc:stack)" >&2
         unset _heimdall_base
         return 1 2>/dev/null || exit 1
     fi
 else
     unset HEIMDALL_STACK
-    _heimdall_base=$HEIMDALL_MACHINE
+    _heimdall_base=$HIMINBJORG
 fi
 export HEIMDALL_INSTALL=$_heimdall_base/stack HEIMDALL_APPS=$_heimdall_base/apps HEIMDALL_FORGE=$_heimdall_base/forge
 if [ -f "$_heimdall_base/base/activate.sh" ]; then        # a conda base (doc:base): it is the Python environment too

@@ -21,7 +21,7 @@ HEIMDALL ?= $(CURDIR)
 APPS     := $(or $(HEIMDALL_APPS),$(error load Heimdall's environment first (source gjallarhorn.sh): HEIMDALL_APPS is not set))
 FORGE    := $(or $(HEIMDALL_FORGE),$(error load Heimdall's environment first (source gjallarhorn.sh): HEIMDALL_FORGE is not set))
 MK       := $(FORGE)/make
-DEVTOOLS := $(HEIMDALL_MACHINE)/devtools
+DEVTOOLS := $(HIMINBJORG)/devtools
 
 out_of   = $(strip \
   $(if $(filter src/App_%.cc,$(1)),$(APPS)/$(basename $(notdir $(1))).exe,\

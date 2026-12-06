@@ -1,4 +1,4 @@
-# machine.toml — this machine's settings for Heimdall, in its Himinbjorg (~/Himinbjorg, or $HEIMDALL_MACHINE).
+# machine.toml — this machine's settings for Heimdall, in its Himinbjorg (~/Himinbjorg, or $HIMINBJORG).
 # Written once from recipes/machine.template.toml (by build_stack.py or machine.py adopt); yours to edit;
 # never in git, so editing it leaves Heimdall's checkout clean.
 #

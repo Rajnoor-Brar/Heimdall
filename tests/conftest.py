@@ -12,7 +12,7 @@
   Himinbjorg and every HEIMDALL_* root above, so no two tests in flight share a registry or a record. The work's build
   is made once, by the controlling process, and copied into each worker's work. Its basetemp is xdist's,
   forge/scratch/pytest/<worker id>. With no xdist every path is as above.
-* Himinbjorg is a shadow, forge/scratch/machine/ ($HEIMDALL_MACHINE for the session): the real root's
+* Himinbjorg is a shadow, forge/scratch/machine/ ($HIMINBJORG for the session, and its old name, read until 2027-01-01): the real root's
   stack/, base/, apps/ and forge/downloads/ linked, its own empty machine.toml, recipes.toml, runs/ and
   workdirs.toml. So no live setting decides what a test keeps or sees. $HEIMDALL_APPS, _INSTALL and _FORGE
   are pinned to the real root's before the switch, so the stack, the apps and the identities are as they were.
@@ -37,8 +37,10 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
 sys.path.insert(0, str(REPO / "framework"))
 
+OLD_MACHINE_VAR = "HEIMDALL_MACHINE"     # HIMINBJORG's old name, read until 2027-01-01: a shell may still export it
 LIVE_VAR = "HEIMDALL_TESTS_LIVE_MACHINE"                    # the real root, for xdist's workers: they inherit the shadow
-REAL_MACHINE = Path(os.environ.get(LIVE_VAR) or os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser()   # live: read, never written
+REAL_MACHINE = Path(os.environ.get(LIVE_VAR) or os.environ.get("HIMINBJORG") or os.environ.get(OLD_MACHINE_VAR)
+                    or "~/Himinbjorg").expanduser()                 # live: read, never written
 os.environ[LIVE_VAR] = str(REAL_MACHINE)
 BASE = Path(os.environ.get("HEIMDALL_FORGE") or REAL_MACHINE / "forge") / "scratch"   # Himinbjorg's, never the checkout
 WORKER = os.environ.get("PYTEST_XDIST_WORKER")                # an xdist worker's id (gw0, …); None in a serial session
@@ -84,7 +86,7 @@ def _shadow_machine() -> None:
             link.symlink_to(target)
     for name, template in (("machine.toml", "machine.template.toml"), ("recipes.toml", "recipes.template.toml")):
         (SHADOW / name).write_bytes((REPO / "recipes" / template).read_bytes())
-    os.environ["HEIMDALL_MACHINE"] = str(SHADOW)
+    os.environ["HIMINBJORG"] = os.environ[OLD_MACHINE_VAR] = str(SHADOW)   # both: nothing reaches the live root by the old
     for name, value in pinned.items():
         os.environ[name] = str(value)
 

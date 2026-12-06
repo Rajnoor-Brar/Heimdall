@@ -17,7 +17,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 |---|---|---|
 | string | `""` | — |
 
-Himinbjorg: "": $HEIMDALL_MACHINE, else ~/Himinbjorg (forge/ base/ stack/ apps/ machine.sh)
+Himinbjorg: "": $HIMINBJORG, else ~/Himinbjorg (forge/ base/ stack/ apps/ machine.sh)
 
 ## `base`
 

@@ -26,7 +26,7 @@ def machine(tmp_path, monkeypatch):
     (root / "machine.toml").write_text(TEMPLATE, encoding="utf-8")
     (bin_ / "sbatch").write_text('#!/bin/bash\necho "sbatch $*" >> "$STUBLOG"\necho 4321\n', encoding="utf-8")
     (bin_ / "sbatch").chmod(0o755)
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(root))
+    monkeypatch.setenv("HIMINBJORG", str(root))
     monkeypatch.setenv("STUBLOG", str(tmp_path / "stub.log"))
     monkeypatch.setenv("PATH", f"{bin_}{os.pathsep}{os.environ['PATH']}")
     for var in ("SLURM_JOB_ID", "HEIMDALL_CLUSTER_JOB", site.ROLE_VAR):
@@ -92,7 +92,7 @@ def test_a_login_node_submits_the_build_and_says_where_its_log_is(machine):
     [script] = (machine / "forge").glob("build-*.sbatch")
     lines = script.read_text(encoding="utf-8").splitlines()
     for line in ("#SBATCH --cpus-per-task=8", "#SBATCH --time=23:00:00", "#SBATCH --account=gen",
-                 "#SBATCH --partition=day", "#SBATCH --exclude=n76", "module load x", f"export HEIMDALL_MACHINE={machine}",
+                 "#SBATCH --partition=day", "#SBATCH --exclude=n76", "module load x", f"export HIMINBJORG={machine}",
                  f"cd {REPO}", "exec /usr/bin/python3.11 recipes/build_stack.py packages=sherpa@primary"):
         assert line in lines, line
     assert f"#SBATCH --output={machine / 'forge' / 'logs' / 'build-%j.log'}" in lines and "--mem" not in "\n".join(lines)

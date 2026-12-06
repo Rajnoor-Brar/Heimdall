@@ -29,7 +29,7 @@ if [ "$shell" = 1 ]; then
 fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 setup=$here/gjallarhorn.sh
-machine=${HEIMDALL_MACHINE:-~/Himinbjorg}
+machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-~/Himinbjorg}}    # (its old name until 2027-01-01)
 
 # An Apptainer image (V150): its Heimdall and stack, the work dir bound at its own path; a clean environment,
 # so this shell's paths never reach it. --dev binds this checkout over the image's /opt/heimdall.

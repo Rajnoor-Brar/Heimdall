@@ -22,7 +22,7 @@ set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
-machine=${HEIMDALL_MACHINE:-$HOME/Himinbjorg}
+machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}    # (its old name until 2027-01-01)
 say() { printf 'bootstrap: %s\n' "$*" >&2; }
 die() { printf 'bootstrap: %s\n' "$*" >&2; exit 2; }
 
@@ -175,7 +175,7 @@ for arg in "$@"; do line="$line $(quote "$arg")"; done
         printf 'command -v module >/dev/null 2>&1 || . "$MODULESHOME/init/sh"\n'
         for module in $loaded; do printf 'module load %s\n' "$(quote "$module")"; done
     fi
-    printf 'export HEIMDALL_MACHINE=%s\n' "$(quote "$machine")"
+    printf 'export HIMINBJORG=%s\n' "$(quote "$machine")"
     printf 'cd %s\n%s\n' "$(quote "$repo")" "$line"
 } > "$job"
 id=$(sbatch --parsable "$job") || die "sbatch failed: $job"

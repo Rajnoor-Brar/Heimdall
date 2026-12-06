@@ -219,7 +219,7 @@ def test_the_shell_verbs_without_the_shell_function_say_to_source_setup(verb):
 def a_machine(root: Path, machine_sh: str = "") -> Path:
     """A Himinbjorg of the test's: the real Python environment, linked (the conda base's folder, or the venv);
     stack folders that are empty but there; an isolated toolkit's stack, kit, with the gjallarhorn.sh the build writes."""
-    machine = Path(os.environ["HEIMDALL_MACHINE"]).expanduser()
+    machine = Path(os.environ["HIMINBJORG"]).expanduser()
     for base in (root, root / "stacks" / "kit"):
         for sub in ("root/bin", "root/lib"):
             (base / "stack" / sub).mkdir(parents=True)
@@ -228,7 +228,7 @@ def a_machine(root: Path, machine_sh: str = "") -> Path:
         else:
             (base / "venv").symlink_to(os.environ["HEIMDALL_VENV"], target_is_directory=True)
     (root / "stacks" / "kit" / "gjallarhorn.sh").write_text(
-        f'export HEIMDALL_MACHINE="{root}" HEIMDALL_STACK_REQUEST=kit\nsource "{REPO}/gjallarhorn.sh"\n', encoding="utf-8")
+        f'export HIMINBJORG="{root}" HEIMDALL_STACK_REQUEST=kit\nsource "{REPO}/gjallarhorn.sh"\n', encoding="utf-8")
     if machine_sh:
         (root / "machine.sh").write_text(machine_sh, encoding="utf-8")
     return root
@@ -255,10 +255,27 @@ def test_heimdall_runs_without_the_environment_or_home():
 
 
 @NEEDS_ENV
-def test_switching_to_an_isolated_stack_takes_the_other_out_and_refresh_keeps_it(scratch):
+def test_an_old_rc_blocks_heimdall_machine_is_read_as_himinbjorg_and_both_are_exported(scratch):
+    """Round 46 P1.3 (design 19 D6): a shell that sets only the old name loads that Himinbjorg and exports both; a
+    command run with only the old name finds it and says so once."""
     root = a_machine(scratch / "machine")
     out = shell(f"""set -e
         export HEIMDALL_MACHINE={root}
+        source {REPO}/gjallarhorn.sh >/dev/null
+        echo "new=$HIMINBJORG old=$HEIMDALL_MACHINE"
+        heimdall where 2>&1 | grep -c 'is now' || true""")
+    assert out.returncode == 0, out.stderr
+    assert f"new={root} old={root}" in out.stdout and out.stdout.rstrip().endswith("0")      # both exported: nothing said
+    alone = subprocess.run([str(HEIMDALL), "where"], capture_output=True, text=True, timeout=60, encoding="utf-8",
+                           env={"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], "HEIMDALL_MACHINE": str(root)})
+    assert f"machine={root}" in alone.stdout and alone.stderr.count("$HEIMDALL_MACHINE is now $HIMINBJORG") == 1
+
+
+@NEEDS_ENV
+def test_switching_to_an_isolated_stack_takes_the_other_out_and_refresh_keeps_it(scratch):
+    root = a_machine(scratch / "machine")
+    out = shell(f"""set -e
+        export HIMINBJORG={root}
         source {REPO}/gjallarhorn.sh >/dev/null
         echo "$HEIMDALL_ENV_LOADED"
         source {root}/stacks/kit/gjallarhorn.sh >/dev/null       # no quit first
@@ -284,7 +301,7 @@ def test_quit_undoes_machine_sh_and_refresh_never_piles_it_up(scratch):
     # (PS1 is the venv's: its deactivate leaves "(HEIMDALL) " when the prompt was empty, as only a script's is)
     keep = "grep -v -e '^_=' -e '^HEIMDALL=' -e '^SHLVL=' -e '^PWD=' -e '^OLDPWD=' -e '^PS1=' | sort"
     out = shell(f"""set -e
-        export HEIMDALL_MACHINE={root} PATH=/opt/gnubin:/usr/bin:/bin KEPT=orig GONE=here
+        export HIMINBJORG={root} PATH=/opt/gnubin:/usr/bin:/bin KEPT=orig GONE=here
         before=$(env | {keep})
         source {REPO}/gjallarhorn.sh >/dev/null
         echo "$FOO $KEPT ${{GONE-gone}}"
@@ -330,7 +347,7 @@ def test_a_conda_base_is_loaded_kept_off_ld_library_path_and_quit_takes_it_out(s
     env = root / "base" / ".pixi" / "envs" / "default"
     keep = "grep -v -e '^_=' -e '^HEIMDALL=' -e '^SHLVL=' -e '^PWD=' -e '^OLDPWD=' -e '^PS1=' | sort"
     out = shell(f"""set -e
-        export HEIMDALL_MACHINE={root} CXXFLAGS=-O1
+        export HIMINBJORG={root} CXXFLAGS=-O1
         before=$(env | {keep})
         source {REPO}/gjallarhorn.sh >/dev/null
         echo "$HEIMDALL_BASE|$HEIMDALL_VENV|$CONDA_PREFIX|$CXX|${{CXXFLAGS-unset}}|$CMAKE_ARGS"

@@ -41,7 +41,7 @@ def test_another_heimdalls_heimdall_is_refused(monkeypatch, scratch, fresh):
 def test_apps_go_with_the_loaded_stack_in_the_himinbjorg(monkeypatch, tmp_path):
     for var in ("HEIMDALL_STACK", "HEIMDALL_APPS", "HEIMDALL_FORGE"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     assert paths.himinbjorg() == tmp_path
     assert paths.apps_dir() == tmp_path / "apps" and paths.forge_dir() == tmp_path / "forge"
     monkeypatch.setenv("HEIMDALL_STACK", "gpu-sim")
@@ -49,9 +49,22 @@ def test_apps_go_with_the_loaded_stack_in_the_himinbjorg(monkeypatch, tmp_path):
     assert paths.forge_dir() == tmp_path / "stacks" / "gpu-sim" / "forge"
     monkeypatch.setenv("HEIMDALL_APPS", "/elsewhere/apps")                   # gjallarhorn.sh's own answer wins
     assert paths.apps_dir() == Path("/elsewhere/apps")
-    monkeypatch.delenv("HEIMDALL_MACHINE")
+    monkeypatch.delenv("HIMINBJORG")
+    monkeypatch.delenv(paths.OLD_MACHINE_VAR, raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     assert paths.himinbjorg() == tmp_path / "home" / "Himinbjorg"     # the default
+
+
+def test_the_old_machine_variable_is_read_when_himinbjorg_is_unset_and_said_once(monkeypatch, tmp_path, capsys):
+    """Round 46 P1.3 (design 19 D6): an rc block of before sets only HEIMDALL_MACHINE."""
+    from runner import errors
+    monkeypatch.setattr(errors, "_SAID", set())
+    monkeypatch.delenv("HIMINBJORG")
+    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path / "old"))
+    assert paths.himinbjorg() == paths.himinbjorg() == tmp_path / "old"
+    assert capsys.readouterr().err.count("$HEIMDALL_MACHINE is now $HIMINBJORG") == 1
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path / "new"))                    # the new name wins, silently
+    assert paths.himinbjorg() == tmp_path / "new" and capsys.readouterr().err == ""
 
 
 def test_an_identity_names_paths_by_their_root(monkeypatch, tmp_path):
@@ -185,7 +198,7 @@ def test_heimdall_and_work_are_the_placeholders():
 
 
 def test_machine_settings_are_read_from_the_himinbjorg(tmp_path, monkeypatch):
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     assert paths.machine_file() == tmp_path / "machine.toml" and paths.machine_settings() == {}
     (tmp_path / "machine.toml").write_text('[slurm]\naccount = "lab"\n', encoding="utf-8")
     assert paths.machine_settings() == {"slurm": {"account": "lab"}}
@@ -221,7 +234,7 @@ def test_the_work_dir_is_found_once_a_process_for_a_start_and_a_heimdall_work(mo
     ("[watch]\ncolums = 3\n", None, "columns"),
 ])
 def test_the_watch_grids_columns_are_the_machines(tmp_path, monkeypatch, table, columns, refused):
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     if table is not None:
         (tmp_path / "machine.toml").write_text(table, encoding="utf-8")
     if refused is None:
@@ -245,7 +258,7 @@ def test_the_watch_grids_columns_are_the_machines(tmp_path, monkeypatch, table, 
     ("disk = 1\n", None, "is a table"),
 ])
 def test_the_disk_floor_is_the_machines(tmp_path, monkeypatch, table, floor, refused):
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     if table is not None:
         (tmp_path / "machine.toml").write_text(table, encoding="utf-8")
     if refused is None:
@@ -263,7 +276,7 @@ def usage_of(free: dict):
 
 
 def test_check_free_refuses_each_filesystem_below_the_floor_and_measures_a_folder_not_made_at_its_parent(tmp_path, monkeypatch):
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     (tmp_path / "machine.toml").write_text("[disk]\nfree_gb = 2\n", encoding="utf-8")
     full, roomy = tmp_path / "full", tmp_path / "roomy"
     full.mkdir()

@@ -117,7 +117,7 @@ def work(scratch):
 def inside(work, monkeypatch):
     """The work dir as this process's, for the tests that call the runner directly."""
     for var, value in (("HEIMDALL_WORK", work.root), ("HEIMDALL_RECORDS", work.root / "records"), ("HEIMDALL_CACHE", work.root / "cache"), ("HEIMDALL_RESULTS", work.root / "results"),
-                       ("HEIMDALL_MACHINE", work.root.parent / "machine")):   # no machine.toml but the test's
+                       ("HIMINBJORG", work.root.parent / "machine")):   # no machine.toml but the test's
         monkeypatch.setenv(var, str(value))
     paths.reset()
     yield work
@@ -162,7 +162,7 @@ def test_the_layers_lowest_first(inside):
 
 def test_the_machines_defaults_lie_under_the_work_dirs(inside):
     """Audit 3, phase 3.1: machine.toml's [slurm] is every work dir's on this machine; heimdall.toml's wins."""
-    machine = Path(os.environ["HEIMDALL_MACHINE"])
+    machine = Path(os.environ["HIMINBJORG"])
     machine.mkdir()
     (machine / "machine.toml").write_text('[slurm]\naccount = "site"\npartition = "all"\nsetup = ["module load x"]\n',
                                           encoding="utf-8")
@@ -178,7 +178,7 @@ def test_the_machines_defaults_lie_under_the_work_dirs(inside):
 
 def test_an_isolated_stacks_jobs_load_it_from_the_himinbjorg(inside, monkeypatch):
     monkeypatch.setenv("HEIMDALL_STACK", "kit")
-    assert cluster.loader() == Path(os.environ["HEIMDALL_MACHINE"]) / "stacks" / "kit" / "gjallarhorn.sh"
+    assert cluster.loader() == Path(os.environ["HIMINBJORG"]) / "stacks" / "kit" / "gjallarhorn.sh"
     monkeypatch.delenv("HEIMDALL_STACK")
     assert cluster.loader() == paths.heimdall_root() / "gjallarhorn.sh"
 
@@ -209,7 +209,7 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     text = (folder / "points.sbatch").read_text(encoding="utf-8")
     for line in ("#SBATCH --array=1-3%2", "#SBATCH --cpus-per-task=3", "#SBATCH --time=00:10:00",
                  "#SBATCH --account=lab", "echo node", f"source {paths.heimdall_root() / 'gjallarhorn.sh'}",
-                 f"export HEIMDALL_MACHINE={paths.himinbjorg()}",
+                 f"export HIMINBJORG={paths.himinbjorg()}",
                  f"export HEIMDALL_WORK={work.root}", '--points "$point" --stages points --plain'):
         assert line in text, line
     assert text.index("echo node") < text.index("source ")              # the setup lines first

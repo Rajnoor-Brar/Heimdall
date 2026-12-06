@@ -28,7 +28,7 @@ def roots(scratch, monkeypatch):
     (work / "heimdall.toml").write_text('[work]\nname = "t"\n', encoding="utf-8")
     machine.mkdir()
     for var, value in (("HEIMDALL_WORK", work), ("HEIMDALL_RECORDS", work / "records"), ("HEIMDALL_CACHE", work / "cache"), ("HEIMDALL_RESULTS", work / "results"),
-                       ("HEIMDALL_MACHINE", machine)):
+                       ("HIMINBJORG", machine)):
         monkeypatch.setenv(var, str(value))
     paths.reset()
     yield work, machine

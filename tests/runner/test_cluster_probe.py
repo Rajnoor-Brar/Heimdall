@@ -29,7 +29,7 @@ def site(scratch, monkeypatch):
     (scratch / "machine").mkdir()
     (work / "heimdall.toml").write_text('[work]\nname = "w"\n[slurm]\naccount = "gen"\npartition = "day"\n'
                                         'setup = ["echo on the node"]\n', encoding="utf-8")
-    for var, value in (("HEIMDALL_MACHINE", scratch / "machine"), ("HEIMDALL_WORK", work),
+    for var, value in (("HIMINBJORG", scratch / "machine"), ("HEIMDALL_WORK", work),
                        ("HEIMDALL_PROBE_HOSTS", LOCAL), ("STUBLOG", scratch / "stub.log")):
         monkeypatch.setenv(var, str(value))
     monkeypatch.delenv("HEIMDALL_APPS", raising=False)

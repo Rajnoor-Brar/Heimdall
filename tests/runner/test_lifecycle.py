@@ -190,7 +190,7 @@ def test_moving_the_himinbjorg_and_the_work_dir_changes_no_fingerprint(trees, mo
     (moved / "machine").mkdir()
     (moved / "machine" / "apps").symlink_to(paths.apps_dir().resolve())
     monkeypatch.setenv("HEIMDALL_WORK", str(moved / "work"))
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(moved / "machine"))
+    monkeypatch.setenv("HIMINBJORG", str(moved / "machine"))
     monkeypatch.setenv("HEIMDALL_APPS", str(moved / "machine" / "apps"))
     paths.reset()
     try:

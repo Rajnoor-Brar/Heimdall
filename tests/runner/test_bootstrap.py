@@ -50,7 +50,7 @@ class Site:
         for name in TOOLS:
             if found := shutil.which(name):
                 (self.tools / name).symlink_to(found)
-        self.env = {"PATH": f"{self.bin}{os.pathsep}{self.tools}", "HOME": str(root), "HEIMDALL_MACHINE": str(self.machine)}
+        self.env = {"PATH": f"{self.bin}{os.pathsep}{self.tools}", "HOME": str(root), "HIMINBJORG": str(self.machine)}
 
     def put(self, name: str, text: str, where: Path | None = None) -> Path:
         path = (where or self.bin) / name
@@ -184,7 +184,7 @@ def test_slurm_writes_the_job_and_submits_it(site):
     text = job.read_text(encoding="utf-8")
     for line in ("#SBATCH --cpus-per-task=8", "#SBATCH --time=23:00:00", "#SBATCH --partition=day",
                  "#SBATCH --account=gen", f"#SBATCH --output={site.machine}/forge/logs/bootstrap-%j.log",
-                 f"export HEIMDALL_MACHINE='{site.machine}'", f"cd '{REPO}'",
+                 f"export HIMINBJORG='{site.machine}'", f"cd '{REPO}'",
                  f"exec '{good}' recipes/build_stack.py 'packages=it'\\''s'"):
         assert line in text.splitlines(), line
     assert "--mem" not in text and "module" not in text

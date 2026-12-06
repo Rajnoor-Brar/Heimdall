@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 @pytest.fixture
 def machine(tmp_path, monkeypatch):
     """An empty Himinbjorg on a conda base, the stack's view read afresh."""
-    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path / "Himinbjorg"))
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path / "Himinbjorg"))
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)
     (tmp_path / "Himinbjorg").mkdir()
     tools_packages._installed.cache_clear()

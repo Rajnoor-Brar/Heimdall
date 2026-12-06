@@ -54,12 +54,15 @@ def test_outside_an_image_both_are_himinbjorg(roots, monkeypatch):
     assert paths.program_root() == state and paths.stack_dir() == state and paths.forge_dir() == state / "forge"
 
 
-def test_the_loader_takes_the_image_for_the_program_and_the_host_for_the_forge(roots):
+def test_the_loader_takes_the_image_for_the_program_and_the_host_for_the_forge_and_pdf_sets(roots):
     program, state = roots
+    (state / "pdfsets").mkdir()
     env = {"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], "HIMINBJORG": str(state),
            "HIMINBJORG_IMAGE": str(program)}
     shown = subprocess.run(["bash", "-c", 'source "$0" "" >/dev/null 2>&1; echo "$HEIMDALL_INSTALL|$HEIMDALL_APPS|'
-                            '$HEIMDALL_VENV|$HEIMDALL_FORGE|${HEIMDALL_TEST_LINES-}|$HIMINBJORG"', str(REPO / "gjallarhorn.sh")],
+                            '$HEIMDALL_VENV|$HEIMDALL_FORGE|${HEIMDALL_TEST_LINES-}|$HIMINBJORG|$LHAPDF_DATA_PATH"',
+                            str(REPO / "gjallarhorn.sh")],
                            env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert shown.stdout.strip().split("|") == [str(program / "stack"), str(program / "apps"), str(program / "venv"),
-                                               str(state / "forge"), "image", str(state)], shown.stderr
+                                               str(state / "forge"), "image", str(state),
+                                               f"{program}/stack/LHAPDF/share/LHAPDF:{state}/pdfsets"], shown.stderr

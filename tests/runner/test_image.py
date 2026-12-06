@@ -99,6 +99,7 @@ def test_launch_runs_in_an_image_with_a_clean_environment(fake, tmp_path, monkey
 #: image's own program root, and a PATH with no Slurm on it: whatever reaches Slurm goes through the relay.
 RUNTIME = '''#!/bin/bash
 printf "%s\\n" "$*" >> "$(dirname "$0")/calls.txt"
+[ "$1" = inspect ] && { echo "heimdall.revision: 0abc12"; exit 0; }
 shift
 while [ $# -gt 0 ]; do case $1 in --cleanenv) shift ;; --bind|--pwd) shift 2 ;; *) break ;; esac; done
 shift
@@ -192,3 +193,31 @@ def test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim(shi
         assert text.rstrip().splitlines()[-1].startswith(f"exec {path} run "), script.name
     status = shim(work, path, "run", "--with", "slurm", "P/c", "--status")
     assert status.returncode == 0 and any(c.startswith("squeue") for c in work.calls()), status.stderr
+
+
+def test_build_the_work_dirs_code_is_the_images_own_by_its_revision(shimmed):
+    work, path, runtime, sif = shimmed
+    assert shim(work, path, "where").returncode == 0
+    binds = [w for line in (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()
+             for i, w in enumerate(line.split()) if i and line.split()[i - 1] == "--bind"]
+    assert binds[-1] == f"{work.root}/build-images/unknown:{work.root}/build"          # this test's image has no labels
+    other = sif.with_name("other.sif")
+    other.write_text("x", encoding="utf-8")
+    assert shim(work, path, "where", ).returncode == 0
+    done = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_IMAGE": str(other)},
+                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert done.returncode == 0, done.stderr
+    calls = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()
+    assert calls[-2] == f"inspect --labels {other}" and f"--bind {work.root}/build-images/0abc12:{work.root}/build" in calls[-1]
+    assert (work.root / "build-images" / "0abc12").is_dir() and (work.root / "build").is_dir()
+
+
+def test_revision_a_record_in_an_image_names_the_images_revision(scratch, monkeypatch):
+    from runner import record
+    copy = scratch / "opt-heimdall"                                    # a copied tree: no git
+    copy.mkdir()
+    monkeypatch.setattr(record, "heimdall_root", lambda: copy)
+    assert record.git_state(copy) == {}
+    monkeypatch.setattr(record, "inside", lambda: {"path": "/i/core.sif", "labels": {"heimdall.revision": "0abc12"}})
+    assert record.git_state(copy) == {"revision": "0abc12", "dirty": False, "image": "/i/core.sif"}
+    assert record.git_state(scratch) == {}                             # another folder: no image's revision

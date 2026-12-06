@@ -2,7 +2,7 @@
 id: live-image-route
 summary: design 19 P3 as built: the program root apart from the state root, the shim (`--install-shim`), Slurm on the host by its relay
 affects: cluster, environment, scale
-code: framework/runner/paths.py, framework/runner/cluster.py, framework/runner/cluster_probe.py, gjallarhorn.sh, env/heimdall_env.sh, launch.sh, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh
+code: framework/runner/paths.py, framework/runner/record.py, framework/runner/cluster.py, framework/runner/cluster_probe.py, gjallarhorn.sh, env/heimdall_env.sh, launch.sh, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh
 issue: none
 ---
 
@@ -16,13 +16,17 @@ issue: none
 - **Binds, one rule** (step 4): the state root (made if missing), `$PWD`, the work dir (`$HEIMDALL_WORK`, else the nearest `heimdall.toml` upward), the relay's folder and each of `$HEIMDALL_BINDS` (colon-separated). A path is bound once, and only if it exists. `--cleanenv`: what goes in is `HIMINBJORG`, `HEIMDALL_IMAGE`, `HEIMDALL_SHIM`, `HEIMDALL_RELAY`, `HEIMDALL_WORK`, every other `HEIMDALL_*` but the program's (`HEIMDALL`, `_INSTALL`, `_APPS`, `_FORGE`, `_BASE`, `_VENV`, `_STACK`), every `SLURM_*`, `TERM`, `LANG`, `LC_*`, `USER`, `LOGNAME`, `TZ`, `COLUMNS`. They go as `APPTAINERENV_` and `SINGULARITYENV_` both. The terminal stays the command's; `USR1` (`stop_before`) and `TERM` are passed to it.
 - **Slurm on the host, by a relay** (P12.4, step 6; I-86, C2). While its command runs, the shim serves a private folder (`mktemp -d $TMPDIR/heimdall-relay.*`, removed at the end). `paths.host_run(argv)` writes a request there (NUL-separated, renamed into place) and waits for the answer (`.rc`, `.out`, `.err`), up to 300 s. Without `$HEIMDALL_RELAY` it is `subprocess.run`. The relay runs `sbatch`, `squeue`, `sacct`, `scancel`, `sinfo`, `scontrol`, and `which` (`paths.host_which`); anything else gets 126 and `the relay runs Slurm's commands only`. Every Slurm call of `cluster.py`, `cluster_probe.py` and `house_status.py` goes by them. A Slurm call in `site.py` (the stack's build job, native only) does not.
 - **A job in an image is the shim** (step 6). When this process runs in an image under a shim (`$HIMINBJORG_IMAGE` and `$HEIMDALL_SHIM`), a job script sources no loader. It exports `HEIMDALL_IMAGE` and execs the shim (`exec <shim> run …`), so each job runs the image its plan was made in. The probe's node side is `<shim> --raw env PYTHONPATH=/opt/heimdall/framework <python> -m runner.cluster_probe node …`. D9's refusal of `[slurm] image` stays for a native plan; its hint names the shim.
+- **The work dir's code is the image's own** (P12.5, step 7). The shim binds `<work>/build-images/<revision>/` as `<work>/build` (both made if missing), so module programs and Rivet plugins built in the image land apart from the native `build/`. A tool's `{work}/build/Rivet` (rivet's and merge's `tool.toml`) reads as natively. The revision is the image's `heimdall.revision` label, written into the shim at install (`unknown` when the image has none), or read by `inspect --labels` for another `$HEIMDALL_IMAGE`.
+- **PDF sets** (step 8). An image's sets are its own, read-only (its recipe's `pdf_sets`). `env/heimdall_env.sh` adds `<Himinbjorg>/pdfsets`, the host's, after them in `LHAPDF_DATA_PATH` when it exists. Sets are added there with `lhapdf --pdfdir <Himinbjorg>/pdfsets install <set>`.
+- **A record names the image's revision** (step 9, audit F3). `record.git_state(heimdall_root())` in an image, whose `/opt/heimdall` is a copy with no git, is `{revision: <heimdall.revision label>, dirty: false, image: <sif>}`, not `{}`. Any other folder with no git is still `{}`.
 
 ## Decisions
 
 - **V583** Slurm stays on the host by a relay, not by design 19 P3's `submit.sh`. The shim serves a private folder through which the image asks for Slurm's six commands, and nothing else. It is one path for a submission's chain (each `sbatch` needs the last one's id), `spread`'s `sinfo`/`squeue`, `--status`, `--cancel`, `runs` and the probe, all as natively. Gave up: a `submit.sh` run after the image exits, which leaves the registry entry and `jobs.toml` without their ids and has no answer for the reads.
+- **V584** An image's build folder is `<work>/build-images/<revision>/`, bound as `<work>/build`, not P12.5's `<work>/build/<revision>/`. Rivet's `tool.toml` names `{work}/build/Rivet` in its `[identity] files`, its `[context]` and its `env`, and merge's in its `env`: under another path the image's plugins would not be found where a point's identity looks. A folder inside `build/` would be emptied by a native `make clean` and searched by `heimdall explain`. Gave up: the folder named in the plan.
 
 ## Stable pages need
 
 - `environment`, `layout`: `$HIMINBJORG_IMAGE`, the program root apart from the state root; `HEIMDALL_IMAGE`, `HEIMDALL_SHIM`, `HEIMDALL_RELAY`, `HEIMDALL_BINDS`.
-- `setup/images`: the shim, its binds and its relay; `[slurm] image`'s refusal and the shim instead.
+- `setup/images`: the shim, its binds (`build-images/`) and its relay; `<Himinbjorg>/pdfsets`; `[slurm] image`'s refusal and the shim instead.
 - `scale` § images, and design 19 P3's "the only stack whose binaries are the lab PC's own": the image builds its own stack in Ubuntu 24.04, so its binaries are not the lab PC's. Its points pool with each other (the same image on any machine), not with the lab PC's native ones.

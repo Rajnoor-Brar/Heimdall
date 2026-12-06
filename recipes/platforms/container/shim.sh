@@ -6,7 +6,8 @@
 #   heimdall --raw <argv…>       any program in the image, with Heimdall's environment loaded (a probe's node side)
 #
 # Binds, one rule: the host's Himinbjorg (the state root: runs, machine.toml, forge), this folder, the work dir found
-# upward from it, the relay's folder, and each of $HEIMDALL_BINDS (colon-separated). The environment is clean: only
+# upward from it, the relay's folder, each of $HEIMDALL_BINDS (colon-separated), and <work>/build-images/<revision> as
+# <work>/build. The environment is clean: only
 # Heimdall's variables, Slurm's and the terminal's go in. Slurm stays on the host: while the command runs, this script
 # serves a relay (a private folder) through which the image asks for sbatch, squeue, sacct, scancel, sinfo or
 # scontrol, and nothing else (V583).
@@ -41,6 +42,14 @@ IFS=: read -r -a more <<< "${HEIMDALL_BINDS-}"
 for b in "$state" "$PWD" "$work" "$relay" "${more[@]}"; do
     [ -n "$b" ] && [ -e "$b" ] && [ -z "${seen[$b]-}" ] && { seen[$b]=1; binds+=(--bind "$b"); }
 done
+# The work dir's compiled code is the image's own: <work>/build-images/<its revision>/ seen as <work>/build in it, so
+# a tool's {work}/build/… reads as natively and the host's build/ is never mixed with it
+if [ -n "$work" ]; then
+    if [ "$sif" = "@SIF@" ]; then revision=@REVISION@
+    else revision=$("$runtime" inspect --labels "$sif" 2>/dev/null | sed -n 's/^heimdall.revision: *//p'); fi
+    own=$work/build-images/${revision:-unknown}
+    mkdir -p "$own" "$work/build" && binds+=(--bind "$own:$work/build")
+fi
 
 # What goes in: a clean environment but these (Apptainer's and Singularity's prefix both, for any version)
 pass() { export "APPTAINERENV_$1=$2" "SINGULARITYENV_$1=$2"; }

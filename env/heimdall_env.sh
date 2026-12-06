@@ -272,6 +272,8 @@ if [ -d "$HEIMDALL_INSTALL/LHAPDF" ] || [ -z "${HEIMDALL_BASE-}" ]; then
 else
     export LHAPDF_DATA_PATH="$HEIMDALL_BASE/share/LHAPDF"
 fi
+# In an image its sets are read-only: the host's <Himinbjorg>/pdfsets after them (lhapdf --pdfdir … install there)
+[ -n "${HIMINBJORG_IMAGE-}" ] && [ -d "$HIMINBJORG/pdfsets" ] && export LHAPDF_DATA_PATH="$LHAPDF_DATA_PATH:$HIMINBJORG/pdfsets"
 # Geant4 11 finds every data set under one directory (what its geant4.sh exports)
 [ -d "$HEIMDALL_INSTALL/geant4/share/Geant4/data" ] && export GEANT4_DATA_DIR="$HEIMDALL_INSTALL/geant4/share/Geant4/data"
 if [ -d "$HEIMDALL_INSTALL/onnxruntime" ] || [ -z "${HEIMDALL_BASE-}" ]; then

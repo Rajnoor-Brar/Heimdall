@@ -469,8 +469,10 @@ def git_state(root: Path) -> dict:
         except (OSError, subprocess.SubprocessError):
             return ""
     top = git("rev-parse", "--show-toplevel") if Path(root).is_dir() else ""
-    if not top:
-        return {}
+    if not top:                                # an image's Heimdall is a copy, no git: the revision it was built at (F3)
+        held = inside() if Path(root).resolve() == heimdall_root().resolve() else None
+        return {"revision": held["labels"]["heimdall.revision"], "dirty": False, "image": held["path"]} \
+            if held and held["labels"].get("heimdall.revision") else {}
     revision = git("rev-parse", "--verify", "-q", "HEAD")
     state = {"revision": revision, "dirty": bool(git("status", "--porcelain", "--untracked-files=no", "--", "."))}
     if not revision:

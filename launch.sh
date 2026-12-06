@@ -19,7 +19,9 @@ if [ "${1-}" = --install-shim ]; then
     sif=${APPTAINER_CONTAINER:-${SINGULARITY_CONTAINER:-}}
     [ -n "$sif" ] || { echo "--install-shim is the image's: apptainer run <image>.sif --install-shim $2" >&2; exit 2; }
     mkdir -p "$2"
-    sed "s|@SIF@|$(readlink -f "$sif")|" "$(dirname "${BASH_SOURCE[0]}")/recipes/platforms/container/shim.sh" > "$2/heimdall"
+    revision=$(sed -n 's/.*"heimdall.revision": *"\([^"]*\)".*/\1/p' /.singularity.d/labels.json 2>/dev/null | head -1) || true
+    sed "s|@SIF@|$(readlink -f "$sif")|; s|@REVISION@|${revision:-unknown}|" \
+        "$(dirname "${BASH_SOURCE[0]}")/recipes/platforms/container/shim.sh" > "$2/heimdall"
     chmod 755 "$2/heimdall"
     echo "wrote $2/heimdall: heimdall through $sif (put $2 on PATH)"
     exit 0

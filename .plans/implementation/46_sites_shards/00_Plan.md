@@ -150,3 +150,6 @@ As designs 19's and 22's. And:
 ## Progress
 
 - 2026-12-05: written; gate X1–X7 answered. Not ordered built. Waits on round 45.
+- 2026-12-06: ordered built with round 45 ("Implement … 45, 46 rounds"; X1 not met, Notes). P0–P7 built and committed: P0 `00c6f49`; P1 `13d5b79`, `5f269b9`, `147c4cf`; P2 `cfb9091`; P3 `27dc3da`, `98d7866`; P4 `0384915`; P5 `992d7b1`; P6 `8797ef2`; P7 `3f0ef3c` (each phase's log in its file; decisions off the plan in Implementation_Notes).
+- 2026-12-06: **⏸ X8, stopped before P8.1.** Heimdall on `hpc` is untouched (`751b3ec`): the developer's 60 Sherpa jobs in `~/Documents/Sherpa` source `hpc:~/Github/Heimdall` (`gjallarhorn.sh`, `prepare.py`), and 40 run, 2 wait (the None points, to be resubmitted with the cards' fix). P8.1 (rsync of `.git`, `machine.toml`'s `[cluster]` → `[slurm]` with its backup) waits for the developer's word, and should wait for those jobs to end. Nothing of P8–P13 is begun; nothing is pushed (X7 is P10.2).
+

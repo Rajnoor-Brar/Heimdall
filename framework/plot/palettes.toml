@@ -74,8 +74,8 @@ blue_12 = ["#002e7a", "#003ca1", "#014ac6", "#0156ea", "#0e65fe", "#2b77fe", "#4
 red_6 = ["#831100", "#a22e1a", "#bd4735", "#d65f50", "#eb7569", "#ff8c82"]
 red_12  = ["#831100", "#911f0b", "#a02c18", "#ad3725", "#b94331", "#c44d3c", "#cf5848", "#da6355", "#e46d60", "#ed776b", "#f68176", "#ff8c82"]
 
-# YODA 2.1.4's share/YODA/plotting/default.mplstyle, axes.prop_cycle: rivet-mkhtml's colours
-mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099", "#00FFBF", "#1166B6", "#9F1FEF", "#CB207B",]
+# YODA 2.1.4's share/YODA/plotting/default.mplstyle, axes.prop_cycle: rivet-mkhtml's colours, the sixth (#00FFBF) replaced by #00c896
+mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099", "#00c896", "#1166B6", "#9F1FEF", "#CB207B",]
 # Paint's five before round 08 (the same as mkhtml's)
 paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 

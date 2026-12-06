@@ -118,7 +118,15 @@ def why(plan: PointPlan, limit: int = 24) -> list[str]:
     new = json.loads(json.dumps(identity_parts(plan), sort_keys=True, default=str))
     if old == new:
         return ["nothing changed since it last ran: it did not complete (failed or stopped)"]
-    lines = _diff(_by_tag(old), _by_tag(new), "")
+    said = []
+    if plan.shards and isinstance(old.get("shards"), list):  # a merged point: its shards by name (design 22)
+        known = set(old.pop("shards"))
+        new.pop("shards", None)
+        said = [f"shard {s.point.name.rsplit('/', 1)[1]}: new or changed (identity {s.identity[:12]})"
+                for s in plan.shards if s.identity not in known]
+        if gone := len(known - {s.identity for s in plan.shards}):
+            said.append(f"{gone} shard(s) it merged before are not among its shards now")
+    lines = said + _diff(_by_tag(old), _by_tag(new), "")
     return lines[:limit] + ([f"… and {len(lines) - limit} more"] if len(lines) > limit else [])
 
 

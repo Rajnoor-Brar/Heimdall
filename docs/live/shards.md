@@ -1,8 +1,8 @@
 ---
 id: live-shards
-summary: design 22 as built: a table's copies (once shards), the old name read and said; mergers and a tool's [shard] handler
-affects: scale, chains, identity, errand-file, tools-rivet, tools-merge, tool-contract
-code: framework/runner/tools.py, framework/runner/config.py, framework/runner/errors.py, framework/runner/tools_folders.py, framework/runner/tools_cards.py
+summary: design 22 as built: a table's copies (once shards), the old name read and said; mergers and a tool's [shard] handler; a point planned as its shards and merges
+affects: scale, chains, identity, errand-file, tools-rivet, tools-merge, tool-contract, run-flow, runner
+code: framework/runner/tools.py, framework/runner/session_plan.py, framework/runner/identity.py, framework/runner/serials.py, framework/runner/config.py, framework/runner/errors.py, framework/runner/tools_folders.py, framework/runner/tools_cards.py
 issue: none
 ---
 
@@ -17,17 +17,25 @@ issue: none
 - **A producing tool's `[shard]`:** `handler`, the merger folder that merges its shard products, and each mode it allows, `append` or `stack`, a table of the handler's options it sets, with `args`, more arguments appended. Rivet's: `handler = "merge"`, `append = { equivalent = true }` (`-e`: replicas, statistics added, σ averaged), `stack = { equivalent = false }` (sub-processes, cross sections added). Checked when folders load (`tools_folders._check_shard`, `_check_handlers`): a handler that is no folder or no merger, a mode's option the handler lacks, a mode that is no table, a `[shard]` that allows no mode, each refused naming it.
 - **What a plan refuses** (`tools_cards.shard_handler`, P3's planning calls it): a mode a tool's `[shard]` leaves out, naming the modes it has; a tool that writes a product inside a shard and has no `[shard]`, naming the tool and the product. `tools_cards.merger_argv` builds a handler's command for a mode, and `merge_files` runs it.
 - **A folder's `[shard]` is the old `[copies]` only when it holds `merge` and no `handler`** (`tools_folders._spec`): the two meanings share the table's name until 2027-01-01, told apart by their keys.
+- **`combine` is a table of modes** (round 46 P3.1): `combine = { <quantity> = "append" | "stack" }`, the list form read as `append`; `shards = N` and `shard_events = S` on `[errand]` and a configuration split a point plainly, S winning and the `shards` set aside said at `--plan` (`config._split`, `shard_note`); `config_model.shard_sizes` deals the events, the first shards one more.
+- **A point of a sharded configuration is its shards and its merges** (round 46 P3.2–P3.4, design 22 P3, V573). `tools.units` groups the sweep's points that differ only in the combined quantities into one merged point, named by its other swept quantities' tags (`combined` when none are left; a split alone keeps the point's name). Each shard is a point of today, planned by `tools.plan_point` with its values and events, named `<point>/shards/<tag>`: its records, logs and results under its point's. Its tags are the combined quantities' tags in the sweep's order; a split's are `shard1` … `shardN`, and shard k ≥ 2 adds k to its generators' `replica` part, so shard 1 of a split is the point unsharded. `append` divides a component's events among its shards; `stack` gives each its own; a combined events quantity gives each shard its value.
+- **The merged point** (`tools.plan_unit`) is planned as a point whose chain is its merges, a group a level (every `append` before any `stack`), then the groups that run once on the merged products. A merge is a table `<table>.<mode>[.<key tags>]` of the producer's `[shard]` handler with that mode's options; level 1 reads the shards' product (a `points` interface, `"<product> of the shards<suffix>"`), a later level the level before's outputs, kept as scratch files under `merges/`. Shards run the chain up to its last group with a `[shard]` tool; what reads a combined quantity after that is refused.
+- **Its identity** (`identity.identity_parts`): its shards' identities in order, its merges' and once-groups' parts and the tree. A shard's identity is what a point with its values has today: the seed-sweep fixture's shards keep their replicas' identities of `f339de9`. Its seed is `seed_of(identity)`; each shard is seeded and keyed in the library as a point (`tools.shards_of`).
+- **`--plan` prints the tree** under a merged point (`session_plan.tree_lines`): each shard's tag, events, seed and library key or `to run`, each merge's level, mode, inputs and argv, then what runs once; `--why` names a shard new or changed, and the shards it merged before that are gone. `parallelism = "auto"` counts the shards. A Run's points are the merged points (`serials._point_names`), so a rerun finds its Run.
 
 ## No longer holds
 
+- A combined group planned after its points by `post.plan_combined` (V35): the merged point is planned with its shards; `plan_combined` stays for the Runs that hold such a group.
 - `shards = K` as a table's key (V31's name): it is `copies`, the old name read until 2027-01-01. A tool folder's `[shard] merge` is `[copies] merge`, `[shard]` read as `[copies]` until 2027-01-01 and said once (`tools_folders._spec`).
 
 ## Decisions
 
 - **V568** `shards` is `copies` (round 46 P1.1, design 22 P1), read until 2027-01-01 and said once a process; a table with both is refused; a folder's `[shard]` is `[copies]`, read the same way. The folder the copies write stays `shards/`, as it is hashed in each such point's identity (the plan's `logs/<point>/copies/` against its own "the golden identity file is unchanged": the identity won). Gave up: the folder's rename, which reruns every point with copies.
 - **V572** A folder's `[shard]` is design 22's handler table; the old `[shard] merge` (now `[copies] merge`) is told from it by its keys, `merge` without `handler`, and read as `[copies]` until 2027-01-01 (round 46 P2.1). A mode's table may carry `args`, appended to the handler's argv, beside the handler's options (design 22's writing choice). Gave up: refusing the old form outright before the date every alias has.
+- **V573** A point of a sharded configuration is planned as its shards, each a point of today named `<point>/shards/<tag>`, and a merged point whose chain is its merges (a group a level, append before stack) and what runs once; its identity holds its shards' identities in order and the tree (round 46 P3, design 22 P3, gate 1 item 1). The shard code sits in `tools.py`, not a module of its own: a new module needs a row in the runner's rank table, a stable page. Gave up: `post.plan_combined`'s combined group, planned after its points.
 
 ## Stable pages need
 
 - `scale`, `tools-rivet`, `errand-file`, `tools/merge`, `tool-contract`, `chains`' decisions (V31): `shards` → `copies`, `[shard] merge` → `[copies] merge`; the folder stays `shards/`.
 - `tool-contract`: the `merger` category among the categories, a `[shard]` section (`handler`, `append`, `stack`, `args`), `{shards}` among the placeholders; `tools/merge`: a merger, `{shards}`, Rivet's handler; `tools-rivet`: its `[shard]`.
+- `scale`, `errand-file`, `identity`, `run-flow`: a point of shards (V573): `combine`'s modes, `shards` and `shard_events`, the shards' names and folders, the merged point's identity and tree, `--plan`'s tree; `run-flow`'s `post.plan_combined` no longer plans a combined group.

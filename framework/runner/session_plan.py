@@ -45,7 +45,9 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
     plot_checks.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
-    chosen = {p.index for p in sweep.select_points(errand, configuration, points, request.points)}
+    merged = tools.units(errand, configuration, points) if tools.sharded(configuration) else None
+    chosen = {p.index for p in sweep.select_points(errand, configuration, [u.point for u in merged] if merged else points,
+                                                   request.points)}
     into = request.into          # a worker's: the Run configuration chose, its config/ what it wrote
     if into is not None and into.name.split("_", 1)[0].isdigit():
         configuration.serial = int(into.name.split("_", 1)[0])
@@ -54,15 +56,18 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
         serials.choose(errand, configuration)
     if into is None:                             # that Run with other points: its question (`ask`: configuration's)
         serials.approve(request, errand, configuration, ask=ask)
-    pre_plan, plans = _planned_points(errand, configuration, master, points)
+    pre_plan, plans = _planned_points(errand, configuration, master, points, merged)
     if into is None and configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
         configuration.serial_lines.append(changed)
     serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
     again = request.rerun and "points" in stages_of(request, configuration)   # the points run anew
-    record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
-                                         and record.stale(p, request.rerun)))
-    covering = {id(p) for p in tools_check.covering_points(plans)} if plans and into is None else set()
-    for plan in plans:
+    seeded = tools.shards_of(plans)             # a merged point's shards are seeded as points; the point is not
+    record.assign_seeds(seeded, frozenset(p.point.name for p in seeded if again and p.point.index in chosen
+                                          and record.stale(p, request.rerun)))
+    covering = {id(p) for p in tools_check.covering_points(seeded)} if plans and into is None else set()
+    for plan in [*seeded, *(p for p in plans if p.shards)]:
+        if plan.shards:                          # its merges and what runs once: seeded from its identity, as a stage
+            plan.seed = identity.seed_of(plan.identity, plan.threads, plan.seed_range)
         tools_argv.finalise(plan, plan.seed)
         if into is not None:                     # as configured: checked there or at its start; changed, not run
             given = record_snapshot.given_of(plan)
@@ -73,14 +78,13 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
             tools_check.check_cards(plan)              # the tools read their cards (V59), cached by text
         else:                                    # every value's lines are read in the covering points: the rest at its start
             plan.card_checked = False
-    if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores
-        configuration.parallelism = execute.auto_parallelism(plans)
+    if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores, a shard's (design 22 item 6)
+        configuration.parallelism = execute.auto_parallelism(seeded)
     plot_checks.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
     plot_checks.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)
     present = _present(request, errand, configuration, plans)
     return Planned(errand, configuration, plans, [p for p in present if p.point.index in chosen],
-                   post.plan(errand, configuration, master, present), pre_plan,
-                   post.plan_combined(errand, configuration, master, present))
+                   post.plan(errand, configuration, master, present), pre_plan, [])
 
 
 def _present(request, errand, configuration, plans: list) -> list:
@@ -103,18 +107,30 @@ def _present(request, errand, configuration, plans: list) -> list:
     return found
 
 
-def _planned_points(errand, configuration, master, points):
-    """The pre stage and every point, planned in the configuration's folder, with their identities."""
+def _planned_points(errand, configuration, master, points, merged=None):
+    """The pre stage and every point, planned in the configuration's folder, with their identities. `merged`: a sharded
+    configuration's points (tools.units), each planned as its shards and its merges (design 22)."""
     pre_plan = post.plan_pre(errand, configuration, master, points)
     plans = []
-    for point in points:
+    for point in points if merged is None else []:
         plan = tools.plan_point(errand, configuration, point, master, pre=pre_plan)
+        _identified(configuration, plan)
+        plans.append(plan)
+    for unit in merged or []:
+        plan = tools.plan_unit(errand, configuration, unit, master, pre=pre_plan)
+        for shard in plan.shards:
+            _identified(configuration, shard)
         plan.identity = identity.identity(plan)
-        if (configuration.library and not library.own_folder(plan)) or library.linked(plan):
-            # the points library (points-library P4), but for a folder of the Run's own; or an adopted Run's point
-            plan.library = library.key(plan)
         plans.append(plan)
     return pre_plan, plans
+
+
+def _identified(configuration, plan) -> None:
+    """A point's identity, and its library key when it is pooled."""
+    plan.identity = identity.identity(plan)
+    if (configuration.library and not library.own_folder(plan)) or library.linked(plan):
+        # the points library (points-library P4), but for a folder of the Run's own; or an adopted Run's point
+        plan.library = library.key(plan)
 
 
 def overwrites(planned: Planned, stages=None) -> list:
@@ -222,8 +238,8 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
     serial = configuration.serial
     head = f"{own} · {serial:02d}  ·  {configuration.key}" if serial is not None else f"{own}  ·  {configuration.key}"
     head += f" [{mark}]" if mark else ""
-    return (f"{head}\n   - {len(plans)} point(s), {configuration.events} events, {configuration.threads} threads"
-            + parallel_note(configuration, plans))
+    return (f"{head}\n   - {len(plans)} point(s){shards_said(plans)}, {configuration.events} events, "
+            f"{configuration.threads} threads" + parallel_note(configuration, tools.shards_of(plans)))
 
 
 def parallel_note(configuration, plans) -> str:
@@ -297,26 +313,61 @@ def writes_line(points: int, configuration, kept: set[str]) -> str:
     return line
 
 
+def shards_said(plans) -> str:
+    """' (12 shards)' after a count of points made of shards (design 22), else nothing."""
+    count = sum(len(p.shards) for p in plans)
+    return f" ({count} shard{'s' if count != 1 else ''})" if count else ""
+
+
+def tree_lines(plan, errand) -> list[str]:
+    """--plan's tree of a point made of shards (design 22 P3.4): the point; each shard with its tag, events, seed and
+    state (`library <key16>`, complete or to run); each merge with its level, mode and argv; then what runs once."""
+    modes = ", ".join(f"{level['mode']} {'+'.join(level['combines'])}" for level in plan.tree)
+    lines = [f"point {plan.point.index} {plan.point.name}   identity {plan.identity[:12]}   {plan.events:,} events, "
+             f"{len(plan.shards)} shards ({modes})"]
+    for shard in plan.shards:
+        state = f"library {shard.library[:16]}" if shard.library else ""
+        state = ", ".join(s for s in (state, "complete" if record.is_complete(shard) else "to run") if s)
+        lines.append(f"  shard {shard.point.name.rsplit('/', 1)[1]:14s} {shard.events:>12,} events   seed {shard.seed}   ({state})")
+    merging = {m["tag"] for level in plan.tree for m in level["merges"]}
+    for level in plan.tree:
+        for merge in level["merges"]:
+            step = plan.rendered[merge["tag"]]
+            reads = sum(len(i.paths) if i.kind == "points" else 1 for i in step.inputs)     # shards, or the merges before
+            lines.append(f"  merge {level['level']} {level['mode']} ({reads}): {' '.join(step.argv)}")
+    once = [s.tag for group in plan.groups for s in group if s.tag not in merging]
+    if once:
+        lines.append(f"  once  {', '.join(once)}")
+        for group in plan.groups:
+            for step in group:
+                if step.tag not in merging:
+                    lines.append(f"    {step.tag}: {' '.join(step.argv)}")
+    return lines
+
+
 def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False,
                every=None) -> None:
-    print(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
-          f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
-    print(writes_line(len(plans), configuration, paths.keep()))
+    units = tools.shards_of(plans)              # a shard counts its cores as a point does (design 22 item 6)
+    print(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s)"
+          f"{shards_said(plans)}, {configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, units))
+    print(writes_line(len(tools.units_of(plans)), configuration, paths.keep()))
     if mark[0]:
         print(f"mark: {mark[0]} ({mark[1]})")
-    if line := cores_line(configuration, plans):
+    if line := cores_line(configuration, units):
         print(line)
-    if crowded(configuration, plans):
-        print(f"note: {crowded(configuration, plans)}")
+    if crowded(configuration, units):
+        print(f"note: {crowded(configuration, units)}")
     if note := threads_note(configuration):
         print(f"note: {note}")
-    for note in notes_of(plans):
+    if configuration.shard_note:
+        print(f"note: {configuration.shard_note}")
+    for note in notes_of(units):
         print(f"note: {note}")
-    if own := library.own_line(plans, configuration):
+    if own := library.own_line(units, configuration):
         print(own)
-    if existing := library.existing_line(every or plans, configuration):
+    if existing := library.existing_line(tools.shards_of(every or plans), configuration):
         print(existing)
-    for line in rerun_lines(plans) if rerun else ():
+    for line in rerun_lines(units) if rerun else ():
         print(line)
     for warning in tools_packages.meta_notes(errand):                    # V97
         print(f"warning: {warning}")
@@ -327,7 +378,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
     for note in configuration.appendix_notes:                        # the appendixes (doc:errand-file)
         print(f"note: {note}")
     if not configuration.serial_auto:
-        changed = record.overwritten([s for s in (pre_plan, *plans) if s is not None])
+        changed = record.overwritten([s for s in (pre_plan, *tools.units_of(plans)) if s is not None])
         if changed:
             fresh = f"serial = {configuration.serial + 1}" if configuration.numbered else 'prefix = ["serial"], --overwrite'
             print(f"warning: {len(changed)} of these were made from other inputs: running refuses to overwrite them "
@@ -338,6 +389,11 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         _print_stage("pre (before every point)", pre_plan, errand)
     for plan in plans:
         state = "complete" if record.is_complete(plan) else "to run"
+        if plan.shards:
+            for line in tree_lines(plan, errand):
+                print(line)
+            print(f"  output  {plan.out}\n  results {plan.res}   ({state})")
+            continue
         if plan.library:
             state += f"; library {plan.library[:16]}" + (f", first by {first}" if (first := library.first(plan)) else "")
         for line in tools_check.describe(plan, errand):
@@ -356,7 +412,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
 
 def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combined=()) -> None:
     """--why (V57): each point and stage that would run, and what changed since it last completed."""
-    stages = [*([pre_plan] if pre_plan else []), *plans, *combined, *([post_plan] if post_plan else [])]
+    stages = [*([pre_plan] if pre_plan else []), *tools.units_of(plans), *combined, *([post_plan] if post_plan else [])]
     todo = [p for p in stages if not record.is_complete(p)]
     print(f"run {config_imports.run_name(errand, configuration)} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
     if line := serials.nearest(errand, configuration):              # no Run of its baseline: the nearest, and why

@@ -4,12 +4,18 @@
 write, inputs and outputs, and what to check afterwards; the context a tool's render reads, a chain resolved, the
 copies and the connections checked. Nothing is spawned or written here; that is `execute`. Everything the runner
 knows about a tool comes from its folder (`tools_folders`); this module never names one.
+
+A point as shards and merges (design 22 P3, doc:live-shards): `combine` and a plain split make a point of several runs
+of its chain, its shards (`units`), each exactly a point of today planned by `plan_point` with its values and its events,
+under its point at `points/<point>/shards/<tag>`. The point, merged (`plan_unit`), is planned as a point whose chain is
+its merges, a group a level (every append before any stack), then the groups that run once on the merged products; its
+identity holds its shards' identities in order and the tree (identity.identity_parts).
 """
 
 from __future__ import annotations
 
 import tomllib
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -19,13 +25,15 @@ from . import schema
 from . import quantities as qmod
 from .config import check_read_for
 from .config_chain import chain_prelim, fragment_tags, resolve_chain
-from .config_model import Tool, seed_parts
+from .config_model import Tool, seed_parts, shard_sizes
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, identity_texts, placeholders, resolve
 from .tools_packages import Folder
 from .tools_folders import folder_of
-from .tools_cards import executable_of, expand
-from .tools_point import DEFAULT_SEED_RANGE, Interface, PointPlan, Step, point_dirs, run_folders
+from .sweep import Point, tag_of
+from .tools_cards import executable_of, expand, shard_handler
+from .tools_point import (COMBINED, DEFAULT_SEED_RANGE, INDEX, SHARDS, Interface, PointPlan, Step,
+                          point_dirs, run_folders)
 from .tools_argv import CONTEXT_FILE, _argv, _config, _prepare_argv, _render
 
 ENV = Path(__file__).resolve().parents[1] / "tools"       # framework/tools: the shipped folders (the search path's last)
@@ -194,7 +202,7 @@ def _copies(errand, configuration, groups_tags: list[list[str]], out: Path):
         copy_products.update(parts)
         quantities = _retarget(quantities, tag, copies)
         joined = f"{tag}.merge"
-        tables[joined] = Tool(tag=joined, uses=merge, input=parts, output=list(tool.output))
+        tables[joined] = Tool(tag=joined, uses=merge, input=parts, output=list(tool.output), merges=tag)
         for g, group in enumerate(groups):
             if tag in group:
                 at = group.index(tag)
@@ -223,11 +231,14 @@ def _retarget(quantities: dict, tag: str, copies: list[str]) -> dict:
 
 
 def plan_point(errand, configuration, point, master: dict, *, post: dict | None = None,
-               pre: "PointPlan | None" = None) -> PointPlan:
+               pre: "PointPlan | None" = None, events: int | None = None,
+               merging: dict | None = None) -> PointPlan:
     """The plan of one point. With `post` ({"manifest": Path, "products": {name: [Path]}}) it is a
     stage's (pre or post): no quantities, and an `input` naming a product of the points reads all of
     them. With `pre`, the pre stage's products are inputs the point may name, and its identity is
-    part of the point's."""
+    part of the point's. `events`: its count over the configuration's and an events quantity's (a shard's
+    share, design 22). `merging` ({name: [(shard, Path)]}): a merged point's merges and what runs once
+    (plan_unit), each name the shards' product a merge reads; its quantities only those its tools read."""
     check_read_for(errand, configuration)                                       # V179: never another's cards
     out, res = point_dirs(errand, configuration, point)
     groups_tags = _resolve_chain(errand, configuration, point)
@@ -249,8 +260,11 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     selectors = [m[1:] for group in configuration.chain for m in group if m.startswith("@")]
     alternatives = [t for name in selectors if name in errand.quantities for v in errand.quantities[name].values
                     for t in fragment_tags(v) if t in errand.tools]
-    builtin = {name: _builtin_value(errand, name, values[name]) for name in qmod.BUILTIN if name in values}   # V56
     configured = {t for t in rendered_tags if folder_of(errand.tools[t]).get("tool", "config_file")}
+    if merging is not None:                          # a merged point: the shards took the rest (design 22)
+        values = {n: i for n, i in values.items()
+                  if n in qmod.BUILTIN or qmod.mappings(errand, master, n, rendered_tags, configured)}
+    builtin = {name: _builtin_value(errand, name, values[name]) for name in qmod.BUILTIN if name in values}   # V56
     together = {n: list(entry) for entry in configuration.vary if isinstance(entry, list) for n in entry}   # V180
     consumers = qmod.consumer_table(errand, master, [n for n in values if n not in selectors and n not in builtin],
                                     rendered_tags, alternatives, configured, frozenset(point.choice), point.name,
@@ -261,7 +275,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     plan = PointPlan(point=point, values=values, out=out, res=res, prelim=configuration.prelim,
                      groups=[], rendered={}, interfaces={}, consumers=consumers,
                      threads=builtin.get("threads", configuration.threads),
-                     events=builtin.get("events", configuration.events), deal=deal,
+                     events=events if events is not None else builtin.get("events", configuration.events), deal=deal,
                      folders=run_folders(errand, configuration))
     if post is None:                                   # a point, not a pre, post or combined stage
         plan.seed_type, plan.manual_seed = seed_parts(configuration.seed)
@@ -278,6 +292,8 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
         for interface in pre.interfaces.values():
             if interface.kind == "product" and not interface.copy:
                 plan.interfaces[interface.name] = Interface(interface.name, interface.path, "pre", producer="")
+    for name, pairs in (merging or {}).items():      # what a merge reads: that product of its shards, in order
+        plan.interfaces[name] = Interface(name, pairs[0][1], "points", paths=[p for _, p in pairs], names=[n for n, _ in pairs])
     if post:
         plan.context["points"] = str(post["manifest"])
         for name, pairs in post["products"].items():
@@ -444,3 +460,223 @@ def _check_connections(plan: PointPlan, errand) -> None:
                         and not interface.path.exists():
                     raise HeimdallError(f"'{reader.tag}' reads '{interface.name}', which nothing writes and does not exist",
                                    where=f"[tools.{reader.tag}].input", hint=f"expected at {interface.path}")
+
+
+# ── a point as shards and merges (design 22 P3, doc:live-shards) ─────────────────────────────────────────
+
+
+
+@dataclass
+class Unit:
+    """One merged point before it is planned: its Point and its shards, each a Point under it, with its events
+    (None: the configuration's or its events quantity's) and its index in a plain split (0: none)."""
+    point: Point
+    shards: list[Point] = field(default_factory=list)
+    events: list[int | None] = field(default_factory=list)
+    index: list[int] = field(default_factory=list)
+    members: list[Point] = field(default_factory=list)     # the sweep's point each shard is, in shard order
+
+
+def sharded(configuration) -> bool:
+    """Whether a configuration's points are made of shards: it combines a quantity, or splits."""
+    return bool(configuration.combine or configuration.shards or configuration.shard_events)
+
+
+def modes(configuration) -> dict[str, str]:
+    """Each combined quantity's mode, the plain split's index an append."""
+    return {**configuration.combine, **({INDEX: "append"} if configuration.shards or configuration.shard_events else {})}
+
+
+def _events_of(errand, configuration, point: Point) -> int:
+    """A sweep point's events: its events quantity's value, varied or fixed, else the configuration's."""
+    index = point.choice.get("events", qmod.static_values(errand, configuration).get("events"))
+    if index is None or "events" not in errand.quantities:
+        return configuration.events
+    return _builtin_value(errand, "events", index)
+
+
+def units(errand, configuration, points: list[Point]) -> list[Unit]:
+    """The merged points of a sharded configuration, in the order of their first sweep point: the points that differ
+    only in the combined quantities, each its shards (a sweep point, or with a split its N shards). A merged point is
+    named by its other swept quantities' tags, `combined` when there are none (a split alone keeps the point's name)."""
+    where = f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'combine')}"
+    combined = configuration.combine
+    if (configuration.shards or configuration.shard_events) and "events" in combined:
+        raise HeimdallError("a split and combine = { events = … } both size the shards", where=where,
+                            hint="split by shards and shard_events, or combine the events quantity, not both")
+    if (configuration.shards or configuration.shard_events) and configuration.seed == "manual":
+        raise HeimdallError('a split\'s shards differ only by their seeds, and seed = "manual" gives them one', where=where,
+                            hint='seed = "identity" (the default) gives each shard its own')
+    swept = [n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry])]
+    kept = [n for n in swept if n not in combined]
+    appended = [n for n, m in combined.items() if m == "append" and n != "events"]
+    stacked = [n for n, m in combined.items() if m == "stack"]
+    groups: dict[tuple, list[Point]] = {}
+    for point in points:
+        groups.setdefault(tuple(point.choice.get(n, -1) for n in kept), []).append(point)
+    taken = {p.name for p in points}
+    out = []
+    for number, (key, members) in enumerate(groups.items(), start=1):
+        choice = {q: i for q, i in zip(kept, key) if i != -1}
+        name = "_".join(tag_of(errand.quantities[q], choice[q]) for q in kept
+                        if q in choice and not errand.quantities[q].silent) or (COMBINED if combined else members[0].name)
+        if combined and name in taken and len(members) > 1:
+            raise HeimdallError(f"the point '{name}' would share a folder with a sweep point", where=where,
+                                hint="give the swept quantities distinct tags (see C11)")
+        unit = Unit(Point(index=number, name=name, choice=choice, page=members[0].page))
+        for member in members:
+            tags = [tag_of(errand.quantities[q], member.choice[q]) for q in swept if q in combined
+                    and q in member.choice and not errand.quantities[q].silent]      # in the sweep's order, as a name
+            sizes = shard_sizes(_events_of(errand, configuration, member), 0 if configuration.shard_events
+                                else configuration.shards, configuration.shard_events)
+            if sizes:                                   # a plain split: shard k of its own size
+                shares = list(enumerate(sizes, start=1))
+            elif appended:                              # events ÷ the appended shards of one stacked component
+                siblings = [m for m in members if all(m.choice.get(q) == member.choice.get(q) for q in stacked)]
+                shares = [(0, shard_sizes(_events_of(errand, configuration, member), len(siblings), 0)[siblings.index(member)])]
+            else:                                       # stacked, or combined events: its own count
+                shares = [(0, None)]
+            for k, events in shares:
+                tag = "_".join(tags + ([f"{INDEX}{k}"] if k else [])) or "point"
+                unit.shards.append(Point(index=number, name=f"{name}/{SHARDS}/{tag}", choice=member.choice, page=member.page))
+                unit.events.append(events)
+                unit.index.append(k)
+                unit.members.append(member)
+        out.append(unit)
+    return out
+
+
+def _cut(errand, configuration, point: Point) -> tuple[list[list[str]], list[list[str]]]:
+    """A shard's chain and what runs once (design 22): the groups up to and including the last with a tool whose
+    folder declares a [shard] handler run per shard; the groups after it run once, on the merged products."""
+    groups = _resolve_chain(errand, configuration, point)
+    last = max((g for g, group in enumerate(groups) if any(folder_of(errand.tools[t]).spec.get("shard") for t in group)),
+               default=len(groups) - 1)
+    return groups[:last + 1], groups[last + 1:]
+
+
+def plan_unit(errand, configuration, unit: Unit, master: dict, pre=None, key=None):
+    """A merged point's plan: its shards planned as points, then its merges and what runs once. `key`: the library key
+    of a shard plan (library.key), when the configuration pools its points."""
+    each, once = _cut(errand, configuration, unit.shards[0])
+    shard_conf = configuration if not once else replace(
+        configuration, chain=each, prelim=chain_prelim(configuration, each, errand.tools, errand.quantities))
+    shards = []
+    for point, events, k in zip(unit.shards, unit.events, unit.index):
+        plan = plan_point(errand, shard_conf, point, master, pre=pre, events=events)
+        if k > 1:                                       # shard 1 carries none: an unsharded point of its size (item 10)
+            seeded = [s for s in plan.rendered.values() if s.folder.get("tool", "produces_events")]
+            if not seeded:
+                raise HeimdallError("a split's shards differ only by their seeds, and this chain has no event generator",
+                                    where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'shards')}")
+            for step in seeded:                         # the index enters as a replica does
+                step.identity_parts.setdefault("replica", []).append(k)
+        shards.append(plan)
+    merged = _merged(errand, configuration, unit, shards, once, master)
+    merged.shards = shards
+    return merged
+
+
+def table_of(step) -> str:
+    """The table whose [shard] merges a step's product: a copied table's, for its copies' merge."""
+    return step.tool.merges or step.tool.copy_of or step.tag
+
+
+def _merged(errand, configuration, unit: Unit, shards: list, once: list[list[str]], master: dict):
+    """The merged point's plan: a merge per product of the shards and level (every append before any stack, one level
+    a mode), each with its handler and the mode's options, into the point's own product; then what runs once."""
+    where = f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'combine')}"
+    combined = modes(configuration)
+    levels = [(mode, [q for q, m in combined.items() if m == mode]) for mode in ("append", "stack")
+              if mode in combined.values()]
+    first = shards[0]
+    products = [i for i in first.interfaces.values() if i.kind == "product" and not i.copy]
+    once_tags = [t for group in once for t in group]
+    for name in configuration.combine:
+        if name not in qmod.BUILTIN and (read := [t for t in once_tags if qmod.mappings(errand, master, name, [t])]):
+            raise HeimdallError(f"{', '.join(read)} run(s) once on the merged products and read {name}, which the shards "
+                                "differ in", where=where, hint=f"put {read[0]} in a group before the merge, or do not combine {name}")
+    tables: dict[str, Tool] = {}
+    merging: dict[str, list] = {}
+    keep: dict[str, bool] = {}
+    groups: list[list[str]] = []
+    tree = []
+    shard_tags = [p.point.name.rsplit("/", 1)[1] for p in shards]
+
+    def outer(at: int, of: int) -> tuple:
+        """Shard `of`'s tags in the quantities of the levels after `at`: what tells its level-`at` merge apart."""
+        later = [q for _, qs in levels[at + 1:] for q in qs]
+        return tuple(f"{INDEX}{unit.index[of]}" if q == INDEX else tag_of(errand.quantities[q], unit.members[of].choice[q])
+                     for q in later)
+
+    for product in products:
+        producer = first.rendered[product.producer]
+        table = table_of(producer)
+        uses = errand.tools[table].uses if table in errand.tools else producer.tool.uses
+        before: dict[tuple, str] = {}                  # the level before's outputs, by their key
+        for at, (mode, quantities) in enumerate(levels):
+            handler, settings = shard_handler(uses, mode, (product.name,))
+            last = at == len(levels) - 1
+            keyed: dict[tuple, list[int]] = {}
+            for of in range(len(shards)):
+                keyed.setdefault(outer(at, of), []).append(of)
+            level = {"level": at + 1, "mode": mode, "combines": quantities, "product": product.name, "merges": []}
+            made: dict[tuple, str] = {}
+            for key, members in keyed.items():
+                suffix = "".join(f".{k}" for k in key)
+                tag = f"{table}.{mode}{suffix}"
+                if tag in errand.tools or tag in tables:
+                    raise HeimdallError(f"[tools.{tag}] exists, and it is the name of a merge of {table}'s shards", where=where)
+                stem, dot, ext = product.name.rpartition(".")
+                output = product.name if last else f"merges/{stem if dot else product.name}{suffix}{dot}{ext if dot else ''}"
+                if at == 0:
+                    source = f"{product.name} of the shards{suffix}"
+                    merging[source] = [(shard_tags[of], shards[of].interfaces[product.name].path) for of in members]
+                    inputs = [source]
+                else:                                   # the level before's merges this one's key holds
+                    inputs = [name for k, name in before.items() if k[len(quantities):] == key]
+                tables[tag] = Tool(tag=tag, uses=handler, input=inputs, output=[output],
+                                   extra={k: v for k, v in settings.items() if k != "args"})
+                keep[tag] = last
+                made[key] = output
+                if at == len(groups):
+                    groups.append([])
+                groups[at].append(tag)
+                level["merges"].append({"tag": tag, "shards": [shard_tags[of] for of in members],
+                                        "args": list(settings.get("args", []))})
+            before = made
+            tree.append(level)
+    merged_errand = replace(errand, tools={**errand.tools, **tables})
+    chain = groups + once
+    inference = None if configuration.inference is None else {
+        "keep": {**configuration.inference["keep"], **{t: False for t, kept in keep.items() if not kept}},
+        "base": configuration.inference["base"]}
+    merged_conf = replace(configuration, chain=chain, pre=[], post=[], combine={}, shards=0, shard_events=0,
+                          generate_cards=[], inference=inference, vary=[])
+    merged_conf = replace(merged_conf, prelim=chain_prelim(merged_conf, chain, merged_errand.tools, errand.quantities))
+    append = "append" in combined.values()
+    stack_parts = len({tuple(m.choice.get(q) for q in combined if combined[q] == "stack") for m in unit.members}) or 1
+    total = sum(s.events for s in shards) // (stack_parts if "stack" in combined.values() else 1)
+    probe = replace(unit.point, choice={**unit.shards[0].choice, **unit.point.choice})
+    plan = plan_point(merged_errand, merged_conf, probe, master, events=total if append else first.events,
+                            merging=merging)
+    plan.point = unit.point
+    plan.seed_type = "identity"                         # a merged point has no seed of its own
+    for level in tree:
+        for merge in level["merges"]:
+            if merge["args"]:                           # a mode's args, appended to the handler's own
+                step = plan.rendered[merge["tag"]]
+                step.argv += merge["args"]
+                step.identity_parts["argv"] = [*step.identity_parts.get("argv", []), *merge["args"]]
+    plan.tree = tree
+    return plan
+
+
+def units_of(plans: list) -> list:
+    """What runs, in order: each merged point's shards, then the point (its merges and what runs once); a plain point."""
+    return [u for p in plans for u in [*p.shards, p]]
+
+
+def shards_of(plans: list) -> list:
+    """Every shard and plain point: what is seeded and keyed in the library, a point of today each."""
+    return [u for p in plans for u in (p.shards or [p])]

@@ -247,6 +247,7 @@ class Tool:
     cores: int | None = None                         # cores it keeps busy, for --plan's note (None: estimated, V60; 0: none)
     core_weight: float | None = None                 # the share of them it keeps busy (None: its folder's, else 1); scheduling only
     copy_of: str = ""                                # a copy's table (tools._copies): its cores count with the table's
+    merges: str = ""                                 # a copied table's merge: that table, whose [shard] merges its product
     filters: str = ""                                # its own filters.toml (beside the errand file), V61
     extra: dict = field(default_factory=dict)       # tool-specific keys and export requests
 

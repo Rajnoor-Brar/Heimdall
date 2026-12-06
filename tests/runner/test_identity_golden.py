@@ -42,9 +42,17 @@ def collect() -> dict[str, dict]:
         errand = config.load(name)
         master = quantities.load_master(errand.assignment, errand.master_toml)
         for key, conf in errand.configurations.items():
-            for point in sweep.points(errand, conf):
-                plan = tools.plan_point(errand, conf, point, master)
+            points = sweep.points(errand, conf)
+            if tools.sharded(conf):                  # merged points of shards (design 22), as a run plans them
+                plans = [tools.plan_unit(errand, conf, unit, master) for unit in tools.units(errand, conf, points)]
+            else:
+                plans = [tools.plan_point(errand, conf, point, master) for point in points]
+            for plan in tools.shards_of(plans):
+                plan.identity = identity.identity(plan)
+            for plan in tools.units_of(plans):
                 parts = json.loads(json.dumps(identity.identity_parts(plan), sort_keys=True, default=str))
+                if plan.shards:                       # each shard by its name: its own entry holds its parts
+                    parts["shards"] = [f"<{s.point.name}>" for s in plan.shards]
                 out[f"{name}|{key}|{plan.point.name}"] = _masked(parts, scratch=str(SCRATCH))
     return out
 

@@ -21,6 +21,13 @@ DEFAULT_SEED_RANGE = (1, 900_000_000)
 
 # ── the plan of one point ──────────────────────────────────────────────────────────────────────
 
+#: A point made of shards (design 22): a plain split's implicit quantity, the name of a point every swept quantity of
+#: which is combined, and the folder of its shards, <point>/shards/<tag>.
+INDEX = "shard"                 # its shards' tags: shard1 … shardN
+COMBINED = "combined"           # as V35's group
+SHARDS = "shards"
+
+
 @dataclass
 class Interface:
     name: str
@@ -106,6 +113,8 @@ class PointPlan:
     absent: str = ""                                        # library = "existing_only": why it is planned and never run
     seed_range: tuple[int, int] = DEFAULT_SEED_RANGE        # what every seeded step accepts (V54)
     notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
+    shards: list = field(default_factory=list)              # a merged point's shards, each a PointPlan (tools.plan_unit, design 22)
+    tree: list = field(default_factory=list)                # … and its merges by level: mode, quantities, each merge's shards
 
 
 @dataclass(frozen=True)

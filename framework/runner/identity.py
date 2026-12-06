@@ -35,6 +35,9 @@ def identity_parts(plan: PointPlan) -> dict:
         parts["upstream"] = plan.upstream
     if plan.products:                    # generate_cards' products: what the context file gives (doc:connections)
         parts["products"] = plan.products
+    if plan.shards:                      # a merged point (design 22, gate item 1): its shards in order and its merge tree
+        parts["shards"] = [s.identity for s in plan.shards]
+        parts["tree"] = [{k: v for k, v in level.items()} for level in plan.tree]
     return parts
 
 

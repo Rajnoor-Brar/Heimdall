@@ -30,13 +30,13 @@ from .config_chain import fragment_tags
 from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
-from .tools import resolve as resolve_path
+from .tools import resolve as resolve_path, sharded, units
 from .tools_point import label_of, name_of, run_folders, serials_taken
 from .tools_cards import executable_of, sha256_file
 from .tools_folders import folder_of
 
 # a tool table's keys that say how it runs, not what it is given, and a copy's table: never in a baseline
-RUNTIME = ("mark", "timeout", "stall_after", "status", "cores", "core_weight", "copy_of")
+RUNTIME = ("mark", "timeout", "stall_after", "status", "cores", "core_weight", "copy_of", "merges")
 #: A tool's fields under the names the Runs on disk hold them by: a baseline is compared with theirs.
 STORED = {"uses": "tool", "output": "output_file"}
 
@@ -126,13 +126,23 @@ def _recorded(folder: Path) -> tuple[str | None, set[str]]:
     return sha, names
 
 
+def _point_names(errand, configuration) -> list[str]:
+    """The configuration's points as its Run's config/ holds them, in order: a sharded configuration's merged points
+    (design 22), its shards under them; else the sweep's."""
+    points = sweep.points(errand, configuration)
+    if sharded(configuration):
+        return [u.point.name for u in units(errand, configuration, points)]
+    return [p.name for p in points]
+
+
 def choose(errand, configuration) -> None:
     """The serial of a configuration the runner numbers (doc:errand-file): the newest Run of its label (the latest
     written baseline.toml) whose recorded baseline is this one, when its points are the configuration's; else a new
     number by `serial_mode`. Sets `configuration.serial`, `serial_note` and `serial_lines` (what --plan and the run's
     start say)."""
     sha = baseline(errand, configuration)
-    names = {p.name for p in sweep.points(errand, configuration)}
+    order = _point_names(errand, configuration)
+    names = set(order)
     taken = sorted(serials_taken(errand, configuration))
     matching, bare, lines = [], [], []
     for number in taken:
@@ -153,7 +163,6 @@ def choose(errand, configuration) -> None:
             configuration.serial_lines = [*lines, f"serial: {name_of(configuration, number)} has this baseline: its complete points are skipped"]
             return
         new = _new_number(taken, configuration.serial_mode)
-        order = [p.name for p in sweep.points(errand, configuration)]
         configuration.serial_offer = Offer(number, configuration, new, configuration.serial_mode,
                                            [n for n in order if n not in points], sorted(points - names))
     else:

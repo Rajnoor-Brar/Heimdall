@@ -12,18 +12,19 @@
 # still gives out the seeds (V22), so the blocks never overlap, and `spread` gets the very same seeds
 # as `default`, so the same events.
 #
-# `combine = ["replica"]`: the points that differ only in the replica are one group; after they
+# `combine = ["replica"]` (design 22): each PDF is one point of five shards, a seed each; once they
 # finish, rivet-merge -e (seed replicas are one process: statistics add, σ is averaged) writes the
-# group's validation.yoda to results/…/<configuration>/<pdf>/, beside the replicas' own folders, and the
-# pages are drawn from the groups. Five seeds of 1M are one sample of 5M: the curves' statistical
-# errors shrink by √5 against one seed.
+# point's validation.yoda to results/…/<configuration>/points/<pdf>/, its shards under its shards/, and
+# the pages are drawn from the points. `append` divides the point's events among its shards: 5M is five
+# seeds of 1M, each shard the very point `spread` runs, and the curves' statistical errors shrink by √5
+# against one seed.
 
 [errand]
 serial        = 1
 name          = "seed_sweep"
 assignment    = "Demo"
 configuration = "default"
-events        = 1_000_000                 # per seed, as the paper's per PDF
+events        = 1_000_000                 # per point, as the paper's per PDF (default's: per seed)
 threads       = 12                        # Pythia's; with rivet's 10 copies it fills the 24 hardware threads
 chain         = [["pythia", "rivet"]]   # every configuration's, unless it says its own
 
@@ -31,6 +32,7 @@ chain         = [["pythia", "rivet"]]   # every configuration's, unless it says 
 description = "Proton-PDF comparison at 27.5x920 GeV e+p against ZEUS 2012: 5 seeds per PDF, merged"
 points      = { pdf = "all", replica = "all" }
 combine     = ["replica"]
+events      = 5_000_000                 # five shards of 1M: each is spread's point of that seed
 
 [cfgs.spread]
 description = "The same points, one page per PDF with a curve per seed"

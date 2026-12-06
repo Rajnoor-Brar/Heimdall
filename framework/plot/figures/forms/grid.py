@@ -1,4 +1,4 @@
-"""`grid` (K7): a cell per (row, column), coloured by its number through `scale.range_of`, hatched where no row
+"""`grid` (K7, V559): a cell per (row, column), coloured by its number through `scale.range_of`, hatched where no row
 has the pair. Encoding: `row`, `column`, `colour` (the number), `text` (what a cell prints; else its number), `kind`;
 options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `column_groups`
 ({group: [columns]}, drawn apart with their names above), `log`.

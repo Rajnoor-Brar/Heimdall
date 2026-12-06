@@ -1,4 +1,4 @@
-"""Stats' forms and compositions (round 44 P3, R42 K7 K8): each form by its drawn structure on a fixture
+"""Stats' forms and compositions (round 44 P3, R42 K7 K8, V558 V559): each form by its drawn structure on a fixture
 table (artists, axes, marks, the CSV it returns), and the same bytes from two calls."""
 
 from __future__ import annotations

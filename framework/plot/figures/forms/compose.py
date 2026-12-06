@@ -1,4 +1,4 @@
-"""Compositions (round 44 P3.4, K8): forms placed on a figure. `compose(spec, tables, look)` takes a view's
+"""Compositions (round 44 P3.4, K8, V558): forms placed on a figure. `compose(spec, tables, look)` takes a view's
 composition (P4's `views.toml` entry: `composition` and its forms, each `{form, encoding, table}`, `table` naming one
 of `tables`, default "") and returns its figures, `Out`s, each with what its forms drew. On `subplot_mosaic`, the
 constrained layout.

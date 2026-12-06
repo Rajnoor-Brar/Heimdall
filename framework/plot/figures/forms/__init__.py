@@ -1,4 +1,4 @@
-"""Stats' forms (round 44 P3, R42 K7 K8): a form draws a table and computes nothing. It takes rows (dicts, as an
+"""Stats' forms (round 44 P3, R42 K7 K8, V558): a form draws a table and computes nothing. It takes rows (dicts, as an
 analysis's CSV reads) and an **encoding** (which column is x, y, colour, text, group, and the form's options) and draws
 on one matplotlib axes: `draw(ax, rows, encoding, look, scale=None) -> Drawn`. `contour` alone computes (its field
 between the samples). A composition (`compose.py`) places forms on a figure. Matplotlib through `Figure` and

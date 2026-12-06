@@ -228,11 +228,11 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
 
 def parallel_note(configuration, plans) -> str:
     """', 4 at once (~6 of 24 usable cores)' for the title and --plan; nothing when one at a time (V36): the costliest
-    point's weighted demand at that parallelism (execute.demand)."""
+    point's weighted demand at that parallelism (tools_point.demand)."""
     if configuration.parallelism <= 1 or not plans:
         return ""
     at = configuration.parallelism
-    need = execute.demand(execute.costliest(plans, at), at)
+    need = tools_point.demand(tools_point.costliest(plans, at), at)
     return f", {at} at once (~{need} of {paths.usable_cores()} usable cores)"
 
 
@@ -242,10 +242,10 @@ def cores_line(configuration, plans) -> str:
     if configuration.parallelism <= 1 or not plans:
         return ""
     at = configuration.parallelism
-    worst = execute.costliest(plans, at)
-    terms = " + ".join(term.said(at) for term in execute.cores_parts(worst))
+    worst = tools_point.costliest(plans, at)
+    terms = " + ".join(term.said(at) for term in tools_point.cores_parts(worst))
     how = "parallelism \"auto\": the most whose need fits" if configuration.parallelism_auto else f"parallelism {at}"
-    return (f"cores: {execute.demand(worst, at)} of {paths.usable_cores()} usable ({how}), the costliest point's "
+    return (f"cores: {tools_point.demand(worst, at)} of {paths.usable_cores()} usable ({how}), the costliest point's "
             f"busiest group, ⌈at once × instances × cores × weight⌉ a table: {terms}")
 
 
@@ -262,7 +262,7 @@ def crowded(configuration, plans) -> str:
     if configuration.parallelism <= 1 or not plans:
         return ""
     at, usable = configuration.parallelism, paths.usable_cores()
-    need = execute.demand(execute.costliest(plans, at), at)
+    need = tools_point.demand(tools_point.costliest(plans, at), at)
     if need <= usable:
         return ""
     return (f"parallelism {at} needs ~{need} cores, more than the {usable} usable here: lower threads, copies or "

@@ -1,4 +1,4 @@
-"""Status from running tools: the standard protocol and the stdout filter rules (rank 3).
+"""Status from running tools: the standard protocol and the stdout filter rules, and what a stall says (rank 3).
 
 doc:cxx-kits and doc:events.
 
@@ -423,3 +423,24 @@ def apply(state: ToolState, message: dict) -> None:
         state.last_line = str(message.get("msg", ""))
     elif kind == "summary":
         state.summary.update({k: v for k, v in message.items() if k not in ENVELOPE})
+
+
+def stalled(tag: str, after: float, state: ToolState, clock: float) -> str:
+    """A stall's message (V195): how long, since when (local time), and what the tool was last doing and saying,
+    so the record says where it stopped."""
+    since = time.strftime("%H:%M", time.localtime(time.time() - (clock - state.last_activity)))
+    doing = "; ".join(part for part in (state.phase, f'last line: "{state.last_line[:120]}"' if state.last_line else "")
+                      if part)
+    return f"{tag} was silent for {after:.0f} s, since {since}" + (f" ({doing})" if doing else "")
+
+
+def stall_context(after: float, state: ToolState, clock: float) -> dict:
+    """A stall's context for the record (V200): what the tool was doing and saying last, how long it was silent
+    and since when (UTC)."""
+    since = time.time() - (clock - state.last_activity)
+    out = {"silent": round(after), "since": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(since))}
+    if state.phase:
+        out["phase"] = state.phase
+    if state.last_line:
+        out["last_line"] = state.last_line[:200]
+    return out

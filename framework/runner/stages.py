@@ -277,7 +277,7 @@ def started(planned, stopper: stopping.Stopper, mark: str | None, title_line: st
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     return {"k": "run", "state": "started", "points": len(plans), "title": title,
             "parallelism": stopper.cap(configuration.parallelism),
-            "cores": max((execute.cores(p) for p in plans), default=1),
+            "cores": max((tools_point.cores(p) for p in plans), default=1),
             "point_events": {p.point.name: p.events for p in plans if p.point.index > 0 and p.events},   # a watch's ETA
             "record": str(records_root() / tools_point.run_dir(errand, configuration)),    # the registry's (V182)
             "folder": tools_point.run_dir(errand, configuration).name,                       # the Run's folder, as named

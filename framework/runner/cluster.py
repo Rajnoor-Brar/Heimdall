@@ -42,7 +42,7 @@ from .cluster_probe import OPTIONS
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
-from .execute import cores, cores_parts
+from .tools_point import cores, cores_parts
 from .image import image_path
 from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
                     records_root, work_meta, work_root)
@@ -234,7 +234,7 @@ def active(ids: list[str]) -> list[str]:
 def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
     """A job's --cpus-per-task and how it was reached, as its line's tail: [slurm] cpus (or the job's own table's)
     when set; else the finish job's one, or the busiest plan's busiest group, each table's terms, weighted
-    (execute.cores_parts: ⌈instances × cores × weight⌉ a table)."""
+    (tools_point.cores_parts: ⌈instances × cores × weight⌉ a table)."""
     own = merged.get(job, {}) if job in ("pre", "finish") else {}
     if own.get("cpus"):
         return int(own["cpus"]), f" ([slurm.{job}] cpus)"

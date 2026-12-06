@@ -1,8 +1,10 @@
 """A point's plan as data (rank 2): `Interface`, `Step` and `PointPlan`, and the folders of a Run and its points
-(`RunFolders`, `run_folders`, `point_dirs`), with the serials a folder has taken."""
+(`RunFolders`, `run_folders`, `point_dirs`), with the serials a folder has taken; the cores a point keeps busy
+(`cores_parts`, `demand`, doc:live-concurrency)."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -215,3 +217,73 @@ def point_dirs(errand, configuration, point) -> tuple[Path, Path]:
     here = run_folders(errand, configuration)
     results = here.results if point.index <= 0 else here.products
     return here.logs / point.name, results / point.name
+
+
+# ── a point's cores (round 45 P3, doc:live-concurrency) ──────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class CoreTerm:
+    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a copied
+    table's copies), each one's cores and why, and its `core_weight`, the share of them it keeps busy."""
+    table: str
+    instances: int
+    count: int
+    why: str
+    weight: float
+
+    def need(self, at: int = 1) -> int:
+        """⌈at × instances × count × weight⌉: its cores with `at` points at once (the ceiling, not the floor)."""
+        return math.ceil(at * self.instances * self.count * self.weight - 1e-9)
+
+    def said(self, at: int = 1) -> str:
+        return (f"{self.table} ⌈{at} × {self.instances} × {self.count} ({self.why}) × {self.weight:g}⌉ = "
+                f"{self.need(at)}")
+
+
+def cores_parts(plan: PointPlan) -> list[CoreTerm]:
+    """The busiest group's tables, each a CoreTerm. A copy's cores: a generator counts its threads ("threads"), a
+    table's own `cores` what it says ("cores = N"; 0 counts none), an integrated program (a program with a config file,
+    in a point whose context has a generator that does not run as a process of its own: generate_cards) the
+    generator's threads and one more ("threads + 1"), anything else one ("one") (V60: no tool named). Its weight: the
+    table's `core_weight`, else its folder's, else 1. The busiest group is the one needing most with one point."""
+    busiest: list[CoreTerm] = []
+    integrated = any(s.group < 0 and s.folder.get("tool", "produces_events") for s in plan.rendered.values())
+    for group in plan.groups:
+        tables: dict[str, list] = {}
+        for step in group:
+            tables.setdefault(step.tool.copy_of or step.tag, []).append(step)
+        terms = []
+        for table, steps in tables.items():
+            step = steps[0]
+            if step.folder.get("tool", "produces_events"):
+                count, why = plan.threads, "threads"
+            elif step.tool.cores is not None:
+                count, why = step.tool.cores, f"cores = {step.tool.cores}"
+            elif integrated and step.folder.get("tool", "config_file"):
+                count, why = plan.threads + 1, "threads + 1"
+            else:
+                count, why = 1, "one"
+            weight = step.tool.core_weight
+            if weight is None:
+                weight = step.folder.get("tool", "core_weight")
+            terms.append(CoreTerm(table, len(steps), count, why, 1.0 if weight is None else float(weight)))
+        if not busiest or sum(t.need() for t in terms) > sum(t.need() for t in busiest):
+            busiest = terms
+    return busiest
+
+
+def demand(plan: PointPlan, at: int = 1) -> int:
+    """The cores `at` points like this one keep busy at once: Σ over its busiest group's tables of
+    ⌈at × instances × per-instance cores × weight⌉ (the developer's rule, the ceiling instead of the floor)."""
+    return sum(term.need(at) for term in cores_parts(plan))
+
+
+def cores(plan: PointPlan) -> int:
+    """About how many cores a point keeps busy, for the plan's note, a cluster job's CPUs and the registry's
+    point_cores: demand at one point, at least one."""
+    return max(demand(plan, 1), 1)
+
+
+def costliest(plans: list[PointPlan], at: int = 1) -> PointPlan | None:
+    """The plan whose `at` points at once need the most cores."""
+    return max(plans, key=lambda p: demand(p, at), default=None)

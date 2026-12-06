@@ -42,9 +42,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
-import math
 import os
-import re
 import shutil
 import signal
 import stat
@@ -59,17 +57,16 @@ from pathlib import Path
 
 from . import hepfiles, library
 from .errors import HeimdallError
-from .paths import keeping, log_settings, placeholders, portable, usable_cores
+from .paths import keeping, log_settings, portable, usable_cores
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
 from .fileio import write_atomic
-from .status import Reader, ToolState, clean_text, digest
+from .status import Reader, ToolState, stall_context, stalled
 from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE
-from .tools_point import PointPlan, Step
-from .tools_cards import expand
+from .tools_point import PointPlan, Step, demand
 from .stopping import REQUEUED, PointStop, Stopper, cause_of
-from .execute_prelim import COMMANDS_FILE, HISTORY, full_of, prepare, read_count, report_of
+from .execute_prelim import COMMANDS_FILE, HISTORY, diagnose, full_of, prepare, read_count, report_of
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
 TERM_GRACE = 5.0             # after SIGTERM, before SIGKILL
@@ -179,74 +176,6 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     if error is not None:
         raise error
     return done, failed, stopped or stopper.halted
-
-
-@dataclass(frozen=True)
-class CoreTerm:
-    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a copied
-    table's copies), each one's cores and why, and its `core_weight`, the share of them it keeps busy."""
-    table: str
-    instances: int
-    count: int
-    why: str
-    weight: float
-
-    def need(self, at: int = 1) -> int:
-        """⌈at × instances × count × weight⌉: its cores with `at` points at once (the ceiling, not the floor)."""
-        return math.ceil(at * self.instances * self.count * self.weight - 1e-9)
-
-    def said(self, at: int = 1) -> str:
-        return (f"{self.table} ⌈{at} × {self.instances} × {self.count} ({self.why}) × {self.weight:g}⌉ = "
-                f"{self.need(at)}")
-
-
-def cores_parts(plan: PointPlan) -> list[CoreTerm]:
-    """The busiest group's tables, each a CoreTerm. A copy's cores: a generator counts its threads ("threads"), a
-    table's own `cores` what it says ("cores = N"; 0 counts none), an integrated program (a program with a config file,
-    in a point whose context has a generator that does not run as a process of its own: generate_cards) the
-    generator's threads and one more ("threads + 1"), anything else one ("one") (V60: no tool named). Its weight: the
-    table's `core_weight`, else its folder's, else 1. The busiest group is the one needing most with one point."""
-    busiest: list[CoreTerm] = []
-    integrated = any(s.group < 0 and s.folder.get("tool", "produces_events") for s in plan.rendered.values())
-    for group in plan.groups:
-        tables: dict[str, list] = {}
-        for step in group:
-            tables.setdefault(step.tool.copy_of or step.tag, []).append(step)
-        terms = []
-        for table, steps in tables.items():
-            step = steps[0]
-            if step.folder.get("tool", "produces_events"):
-                count, why = plan.threads, "threads"
-            elif step.tool.cores is not None:
-                count, why = step.tool.cores, f"cores = {step.tool.cores}"
-            elif integrated and step.folder.get("tool", "config_file"):
-                count, why = plan.threads + 1, "threads + 1"
-            else:
-                count, why = 1, "one"
-            weight = step.tool.core_weight
-            if weight is None:
-                weight = step.folder.get("tool", "core_weight")
-            terms.append(CoreTerm(table, len(steps), count, why, 1.0 if weight is None else float(weight)))
-        if not busiest or sum(t.need() for t in terms) > sum(t.need() for t in busiest):
-            busiest = terms
-    return busiest
-
-
-def demand(plan: PointPlan, at: int = 1) -> int:
-    """The cores `at` points like this one keep busy at once: Σ over its busiest group's tables of
-    ⌈at × instances × per-instance cores × weight⌉ (the developer's rule, the ceiling instead of the floor)."""
-    return sum(term.need(at) for term in cores_parts(plan))
-
-
-def cores(plan: PointPlan) -> int:
-    """About how many cores a point keeps busy, for the plan's note, a cluster job's CPUs and the registry's
-    point_cores: demand at one point, at least one."""
-    return max(demand(plan, 1), 1)
-
-
-def costliest(plans: list[PointPlan], at: int = 1) -> PointPlan | None:
-    """The plan whose `at` points at once need the most cores."""
-    return max(plans, key=lambda p: demand(p, at), default=None)
 
 
 def auto_parallelism(plans: list[PointPlan]) -> int:
@@ -463,77 +392,6 @@ def run_group(plan: PointPlan, group: list[Step], *, bus, stopper: Stopper,
     if interrupted:
         return False, "", message
     return False, tag, message
-
-
-def stalled(tag: str, after: float, state: ToolState, clock: float) -> str:
-    """A stall's message (V195): how long, since when (local time), and what the tool was last doing and saying,
-    so the record says where it stopped."""
-    since = time.strftime("%H:%M", time.localtime(time.time() - (clock - state.last_activity)))
-    doing = "; ".join(part for part in (state.phase, f'last line: "{state.last_line[:120]}"' if state.last_line else "")
-                      if part)
-    return f"{tag} was silent for {after:.0f} s, since {since}" + (f" ({doing})" if doing else "")
-
-
-def diagnose(plan: PointPlan, step: Step, code: int | None) -> str:
-    """A tool folder's [diagnose] (V203): after an exit it names (`exits`), the tool is run once more as it was,
-    with one more card (`card`'s lines, a file of `ext`) after its own and its outputs moved to a scratch folder,
-    for at most `timeout` seconds; `program` (the folder's placeholders, {exe} the tool's) runs in place of its
-    executable, with the same arguments. Its output's digest is <tag>.diagnose.log; the lines matching `quote` (at most
-    three) are returned, for the failure to quote; "" when there is none, or no [diagnose]."""
-    spec = step.folder.spec.get("diagnose") or {}
-    if not spec or code not in spec.get("exits", []):
-        return ""
-    scratch = plan.out / "diagnose"
-    shutil.rmtree(scratch, ignore_errors=True)
-    scratch.mkdir(parents=True)
-    card = scratch / f"diagnose.{spec.get('ext', 'txt')}"
-    card.write_text("\n".join(spec.get("card", [])) + "\n", encoding="utf-8")
-    moved = sorted(((str(i.path), str(scratch / i.path.name)) for i in step.outputs), key=lambda pair: -len(pair[0]))
-
-    def away(arg) -> str:                 # an output, a joined list of them (`a+b,c`) or a path made from one
-        arg = str(arg)
-        for path, there in moved:
-            arg = arg.replace(path, there)
-        return arg
-
-    env = {**os.environ, **step.env, "HEIMDALL_CONTEXT": str(plan.out / CONTEXT_FILE)}
-    env.pop("HEIMDALL_STATUS_FD", None)
-    try:
-        argv = [away(a) for a in step.argv] + [str(card)]
-        if spec.get("program"):
-            context = {**placeholders(), "exe": str(step.exe)}
-            argv = [expand(str(a), context, f"{step.tag}: [diagnose].program") for a in spec["program"]] + argv[1:]
-        done = subprocess.run(argv, cwd=step.cwd or plan.out,
-                              env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=float(spec.get("timeout", 300)))
-        text, code = (done.stdout + done.stderr).decode("utf-8", "replace"), done.returncode
-    except subprocess.TimeoutExpired as late:
-        text, code = ((late.stdout or b"") + (late.stderr or b"")).decode("utf-8", "replace"), None
-    except OSError as error:
-        text, code = f"could not run it again: {error}", None
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
-    lines = clean_text(text).rstrip("\n").split("\n")
-    pattern = re.compile(spec.get("quote", r"\bError\b"))
-    quoted = list(dict.fromkeys(line.strip() for line in lines if pattern.search(line)))
-    numbered = list(enumerate(lines, 1))
-    settings = log_settings()
-    (plan.out / f"{step.tag}.diagnose.log").write_text(
-        digest(numbered[:settings["head"]], numbered[-settings["tail"]:] if settings["tail"] else [],
-               [(n, line) for n, line in numbered if pattern.search(line)][:500], len(quoted), len(lines), 0,
-               {"tag": f"{step.tag} (asked again: [diagnose])", "exit": code}), encoding="utf-8")
-    return "; ".join(quoted[:3])
-
-
-def stall_context(after: float, state: ToolState, clock: float) -> dict:
-    """A stall's context for the record (V200): what the tool was doing and saying last, how long it was silent
-    and since when (UTC)."""
-    since = time.time() - (clock - state.last_activity)
-    out = {"silent": round(after), "since": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(since))}
-    if state.phase:
-        out["phase"] = state.phase
-    if state.last_line:
-        out["last_line"] = state.last_line[:200]
-    return out
 
 
 def _describe(code: int) -> str:

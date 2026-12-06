@@ -48,7 +48,10 @@ framework = ["tomlplusplus"]                 # Paint, App_Pythia, the module kit
 
 # What the build and Heimdall run, not link: a change rebuilds nothing.
 [base.tools]
-build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip"]
+build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip",
+         "binutils"]                         # ar, ld … unprefixed: MadGraph's OneLOop runs a bare `ar`, which the
+                                             # compilers give only as x86_64-conda-linux-gnu-ar and an image's OS
+                                             # not at all (the lab PC's /usr/bin/ar had hidden it, 2026-12-07)
 decks = ["pandoc", "poppler"]                # heimdall deck, sheets; TeX stays the OS's (doc:base)
 explorer = ["nodejs"]                        # round 43's explorer, round 42's parity test (Q7)
 whizard = ["ocaml >=4.08"]                   # O'Mega's compiler. ">=4.08", Whizard's floor: a lock keeps an old

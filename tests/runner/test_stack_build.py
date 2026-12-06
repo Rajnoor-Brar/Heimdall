@@ -829,6 +829,14 @@ def test_the_manifest_is_the_base_list_the_python_packages_and_the_runs_recipes(
     assert text.isascii() and text.startswith("# base/pixi.toml")
 
 
+def test_the_base_gives_the_unprefixed_binutils(bs, tmp_path):
+    """MadGraph's OneLOop (create.py) runs a bare `ar`: conda's compilers give only x86_64-conda-linux-gnu-ar, and an
+    image's OS none (its build failed at madgraph, round 46 P12.6); the lab PC's /usr/bin/ar had hidden it."""
+    import tomllib
+    (order, _), packages, c = planned(bs, tmp_path)
+    assert tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]["binutils"] == "*"
+
+
 def test_glibc_the_base_floor_is_written_only_when_given(bs, tmp_path):
     """Design 19 P3 step 1: base_glibc as the manifest's system-requirements; unset, none (pixi's 2.28, as before)."""
     import tomllib

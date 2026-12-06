@@ -1,7 +1,7 @@
 ---
 id: live-views
 summary: stats' views: the catalogue as data and a set's views; forms draw tables and compute nothing, compositions place them; the marks, one scale a figure, the CSV as drawn
-affects: plots-statistics, plots-style
+affects: plots-statistics, plots-summary, ranking, plots-style
 issue: none
 code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figures/views.py, framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/marks.py, framework/plot/figures/forms/compose.py, framework/plot/figures/forms/grid.py, framework/plot/figures/forms/contour.py, framework/stats/style.toml, framework/schema/look.toml
 ---
@@ -57,7 +57,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
   - **One scale a figure:** every shaded panel of a `layer`, `facets` or `repeat` takes `range_of` over the union of its panels' values (a `facets` scale is the whole table's, across its pages), and the figure one colour bar. `concat` gives each panel its own.
   - **A figure's height** follows its labelled rows (`bars`, `intervals`, `dots`, `grid`, `table`: 0.17 in a row); a side's axis shared with the main is labelled by the main alone.
   - **`link`** is the explorer's (round 43): refused, naming it.
-- **Not drawn,** each for its reason: pie and donut (angles read worse than lengths: `bars`), radar (area grows with axis order: `axes`), 3D surfaces (occlusion and perspective hide values: `grid`, `contour`), violin (a density the table did not compute: `dots` with a box), insets (a second scale inside the first: `sides`), dual y-axes (two scales on one axis invite false crossings: `concat`), Sankey and network (no question the analyses answer needs flows or graphs).
+- **Not drawn:** pie and donut (angles read worse than lengths: `bars`), radar (area grows with axis order: `axes`), 3D surfaces (occlusion hides values: `grid`, `contour`), violin (a density not computed: `dots` with a box), insets (a scale inside a scale: `sides`), dual y-axes (false crossings: `concat`), Sankey and network (no question needs flows).
 
 ## Decisions
 
@@ -69,4 +69,6 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
 ## Stable pages need
 
 - `plots-statistics`: the catalogue, a set's `views` and what is left out with why; the forms and compositions a view is made of, the marks, one scale a figure, the CSV beside each image.
+- `plots-summary`: its four questions, what the PDF holds and the web page.
+- `ranking`: the leaderboard and ranks views.
 - `plots-style`: `[scale.kind.<kind>] map`.

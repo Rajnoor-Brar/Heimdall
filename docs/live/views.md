@@ -36,7 +36,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
   | `lines` | series over an ordered axis, a dash and a marker each | `x`, `y`, `series`, `band` | `log_x`, `log_y`, `along` (`y`: the ordered axis up the side) |
   | `steps` | a level across each bin; bins that touch one line | `low`, `high`, `value`, `error`, `series`, `band` | `thresholds` (values, or a column of them), `log_x` (or a column saying so), `log_y` (or `"symlog"`, linear within ±`linthresh`, said) |
   | `scatter` | a mark per row, a subset joined | `x`, `y`, `class`, `x_error`, `y_error`, `join`, `join_order` | `joined` (straight, step), `reference` (diagonal or a level) |
-  | `axes` | a polyline per row across axes, each its own scale; a words axis labelled throughout, a loss's best on top | `axes`, `colour`, `row`, `kind` | — |
+  | `axes` | a polyline per row across axes, each its own scale; words labelled throughout, the best on top | `axes`, `colour`, `row`, `kind` | `paths`, `fan`, `orders` ([paths](parallel-paths.md)) |
   | `tree` | a dendrogram from (parent, child, height) | `parent`, `child`, `height`, `names` | `order` (the clustering's) |
 
   - **`grid`** (V559): a numeric axis' cells span the midpoints between neighbouring values, its outer cells a half gap out, ticked at the sampled values; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in log; words take equal slots.
@@ -57,7 +57,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
   - **One scale a figure:** every shaded panel of a `layer`, `facets` or `repeat` takes `range_of` over the union of its panels' values (a `facets` scale is the whole table's, across its pages), and the figure one colour bar. `concat` gives each panel its own.
   - **A figure's height** follows its labelled rows (`bars`, `intervals`, `dots`, `grid`, `table`: 0.17 in a row); a side's axis shared with the main is labelled by the main alone.
   - **`link`** is the explorer's (round 43): refused, naming it.
-- **Not drawn:** pie and donut (angles read worse than lengths: `bars`), radar (area grows with axis order: `axes`), 3D surfaces (occlusion hides values: `grid`, `contour`), violin (a density not computed: `dots` with a box), insets (a scale inside a scale: `sides`), dual y-axes (false crossings: `concat`), Sankey and network (no question needs flows).
+- **Not drawn:** pie and donut (angles read worse than lengths: `bars`), radar (area grows with axis order: `axes`), 3D surfaces (occlusion: `grid`, `contour`), violin (a density not computed: `dots` with a box), insets (a scale inside a scale: `sides`), dual y-axes (false crossings: `concat`), Sankey, network (no flows asked).
 
 ## Decisions
 

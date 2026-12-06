@@ -224,3 +224,14 @@ def test_duets_observables_are_the_matrix_over_each_worst_observables_loss(ranke
     generator, pdf, tune = leader.point.split("_")
     mine = [r for r in rows if (r["observable"], r["pdf"], r["tune"], r["column generator"]) == (o, pdf, tune, generator)]
     assert len(mine) == 1 and mine[0]["loss"] == pytest.approx(leader.pages[o])
+
+
+def test_parallel_orders_its_words_by_their_numbers_and_reads_its_look():
+    """A quantity's values in their numbers' order (dr02 before dr16), not the leaderboard's; [parallel] in the
+    parallel view's look slice alone."""
+    assert sorted(["dr32", "dr04", "dr16", "dr01"], key=drawer.natural) == ["dr01", "dr04", "dr16", "dr32"]
+    assert sorted(["b10", "a2", "b9"], key=drawer.natural) == ["a2", "b9", "b10"]
+    look = {"parallel": {"paths": "field", "field_fan": 1.2}, "scale": {"kind": {}}}
+    catalogue = views.catalogue()
+    assert drawer.look_of(catalogue["parallel"], look)["parallel"] == {"paths": "field", "field_fan": 1.2}
+    assert "parallel" not in drawer.look_of(catalogue["duet"], look)

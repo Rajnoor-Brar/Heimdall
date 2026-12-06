@@ -11,6 +11,7 @@ it drew beside it, its colour ranges and notes in its header."""
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -116,7 +117,15 @@ def _parallel(c: Context):
     marks = point_marks(c)
     rows = [{**{q: of.get((r["point"], r["cell"]), {}).get(q) for q in quantities}, "point": r["point"], "loss": r["loss"],
              "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
-    yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels}})
+    orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
+    look = c.look.get("parallel") or {}
+    yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders,
+                                      "paths": look.get("paths", "straight"), "fan": look.get("field_fan", 0.6)}})
+
+
+def natural(value: str) -> tuple:
+    """A word's place among its quantity's values: its runs of digits as numbers (dr02 before dr16 before dr32)."""
+    return tuple((0, float(p), "") if p[0].isdigit() else (1, 0.0, p) for p in re.findall(r"\d+(?:\.\d+)?|\D+", value))
 
 
 def pairs(c: Context) -> list[tuple[str, str]]:
@@ -375,7 +384,8 @@ READS = {"colours": ("ink", "muted", "surface", "series", "bar_below"), "page": 
 def look_of(view, look: dict) -> dict:
     """The look a view is given and its stamp holds (round 41 P5.2, V545): the colours and page keys the forms read
     (READS), [scale]'s own least spread and its kinds' (the value kind's colours for series, the view's own kind's
-    scale; the duet family's loss map the landscape's, DUETS), and [duet] where its preparer reads it."""
+    scale; the duet family's loss map the landscape's, DUETS), and [duet] and [parallel] where their preparers read
+    them."""
     scale = look.get("scale", {})
     kinds = {k: scale.get("kind", {}).get(k, {}) for k in dict.fromkeys(("value", view.kind or "value"))}
     out = {section: {k: look[section][k] for k in keys if k in look.get(section, {})} for section, keys in READS.items()}
@@ -385,6 +395,8 @@ def look_of(view, look: dict) -> dict:
     out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
     if view.id in DUET and "duet" in look:
         out["duet"] = look["duet"]
+    if view.id == "parallel" and "parallel" in look:
+        out["parallel"] = look["parallel"]
     return out
 
 

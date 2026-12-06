@@ -220,6 +220,49 @@ def test_axes_scale_each_axis_apart(look):
     assert list(a.get_ydata()) == [0.0, 1.0, 0.0] and list(b.get_ydata()) == [1.0, 0.0, 1.0]
 
 
+# Field lines: four rows from the middle node to the middle node (b, y), one bundle; two alone at the edges.
+FIELD = [{"p": "p8", "q": "a", "r": "x", "loss": 8.0}, {"p": "p9", "q": "c", "r": "z", "loss": 9.0}] + \
+        [{"p": f"p{k}", "q": "b", "r": "y", "loss": 1.0 + k} for k in range(4)]
+FIELD_ENCODING = {"axes": ["q", "r"], "colour": "loss", "kind": "loss", "row": "p",
+                  "orders": {"q": ["a", "b", "c"], "r": ["x", "y", "z"]}}
+
+
+def test_axes_take_an_order_given_for_a_words_axis(look):
+    rows = [{"q": v, "loss": 1.0} for v in ("dr16", "dr02", "dr32")]
+    fig, ax = axes(look)
+    d = forms.draw("axes", ax, rows, {"axes": ["q", "loss"], "orders": {"q": ["dr02", "dr16"]}}, look)
+    assert d.extra["scales"]["q"] == ("words", ["dr02", "dr16", "dr32"])          # one not given after, as it came
+
+
+def test_field_lines_start_and_end_on_their_nodes_and_bow_apart_by_their_loss(look):
+    fig, ax = axes(look)
+    d = forms.draw("axes", ax, FIELD, {**FIELD_ENCODING, "paths": "field", "fan": 0.6}, look)
+    assert d.extra["paths"] == "field" and "paths: field, fan 0.6: a bundle bowed apart by loss" in d.notes
+    rows = ax.lines[:len(FIELD)]                                                   # the axes' own lines after
+    ends = {(round(float(line.get_ydata()[0]), 9), round(float(line.get_ydata()[-1]), 9)) for line in rows}
+    assert ends == {(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)}                            # pinned at both nodes
+    middles = [y[len(y) // 2] for y in (line.get_ydata() for line in rows[2:])]   # the bundle, worst first
+    assert middles == sorted(middles, reverse=True)                                # best lowest
+    assert middles[0] - middles[-1] == pytest.approx(0.6 * 0.5 * 4 / 8 * 3 / 4, rel=1e-3)   # fan × gap × 4 of 8
+    for alone, at in ((rows[0], 1.0), (rows[1], 0.0)):                             # p9, p8: worst drawn first
+        assert max(abs(y - at) for y in alone.get_ydata()) < 1e-9                  # a lone row does not bow
+
+
+def test_field_fan_0_is_smooth_and_a_wide_fan_stays_inside_the_axes(look):
+    fig, ax = axes(look)
+    forms.draw("axes", ax, FIELD, {**FIELD_ENCODING, "paths": "smooth"}, look)
+    smooth = [list(line.get_ydata()) for line in ax.lines[:len(FIELD)]]
+    fig, ax = axes(look)
+    forms.draw("axes", ax, FIELD, {**FIELD_ENCODING, "paths": "field", "fan": 0.0}, look)
+    assert [list(line.get_ydata()) for line in ax.lines[:len(FIELD)]] == smooth
+    fig, ax = axes(look)
+    forms.draw("axes", ax, FIELD, {**FIELD_ENCODING, "paths": "field", "fan": 5.0}, look)
+    ys = [y for line in ax.lines[:len(FIELD)] for y in line.get_ydata()]
+    assert min(ys) >= -0.05 - 1e-9 and max(ys) <= 1.05 + 1e-9
+    with pytest.raises(ValueError, match="paths is one of straight, smooth, field"):
+        forms.draw("axes", ax, FIELD, {**FIELD_ENCODING, "paths": "curly"}, look)
+
+
 def test_a_tree_places_its_leaves_in_the_clusterings_order(look):
     from stats.analyses import rankstats
     d_ = [[0, 0.1, 0.9, 0.8], [0.1, 0, 0.85, 0.9], [0.9, 0.85, 0, 0.2], [0.8, 0.9, 0.2, 0]]

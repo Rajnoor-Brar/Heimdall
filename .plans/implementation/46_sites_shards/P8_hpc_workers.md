@@ -1,5 +1,7 @@
 # P8 · On `hpc`: workers and shards (design 19 P2's milestone)
 
+**⏸ X8: the round pauses here** until the developer says to sync Heimdall to `hpc`.
+
 **P8.1 `hpc` brought to this round** (S).
 - Heimdall on `hpc` is updated by rsync of `.git` and `git reset --hard` to this round's head, as rounds 38 and 39 did. No push (X7 waits for P10).
 - `machine.toml` is backed up (`.bak-<date>`), its `[cluster]` tables rewritten as `[slurm]`, and `heimdall run --help` checked on the login node to say nothing is retired.

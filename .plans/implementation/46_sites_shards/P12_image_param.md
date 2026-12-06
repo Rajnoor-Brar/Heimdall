@@ -1,5 +1,7 @@
 # P12 · The image, and `param` (design 19 P3)
 
+**⏸ X8: the round pauses here** until the developer says to begin on `param`.
+
 The design is [19 P3](../../design_plans/19_cluster/P3_image_param.md), steps 1 and 3–10 (step 2, the rename, was P1.3). Gate 2 item 4: downloads (b) before (c), each named in Progress before it runs.
 
 **P12.1 The 2.17 floor tried** (S, download (b): pixi's static binary, about 25 MB, and conda-forge's repodata, about 100 MB, on `param`).

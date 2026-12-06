@@ -3,6 +3,7 @@ mode sets in it; {shards}; the refusals a plan makes of a mode a tool does not d
 
 from __future__ import annotations
 
+import shutil
 import stat
 from pathlib import Path
 
@@ -133,4 +134,37 @@ def test_the_new_shard_table_is_not_read_as_the_old_copies(scratch, capsys, monk
 def test_the_shipped_folders_load_with_their_handlers():
     known = tools_folders.folders()
     shards = {name: f.spec["shard"] for name, f in known.items() if "shard" in f.spec}
-    assert shards == {"rivet": {"handler": "merge", "append": {"equivalent": True}, "stack": {"equivalent": False}}}
+    assert shards == {"rivet": {"handler": "merge", "append": {"equivalent": True}, "stack": {"equivalent": False}},
+                      "delphes": {"handler": "hadd", "append": {}}}
+
+
+# ── hadd: Delphes's shards and copies (design 22 P6, round 46 P7) ───────────────────────────────────
+
+def test_hadd_is_a_merger_delphes_handler_and_its_copies_merge(scratch):
+    known = tools_folders.folders()
+    assert known["hadd"].get("tool", "category") == tools_folders.MERGER and known["delphes"].get("copies", "merge") == "hadd"
+    handler, settings = tools_cards.shard_handler("delphes", "append")
+    shards = [scratch / "s1.root", scratch / "s2.root"]
+    argv, _, partial = tools_cards.merger_argv(handler, shards, scratch / "delphes.root", settings)
+    assert handler == "hadd" and argv[1:] == ["-f", str(partial), *map(str, shards)]
+    assert partial == scratch / "delphes.partial.root"
+
+
+def test_hadd_a_stack_of_delphes_is_refused_naming_the_tool():
+    with pytest.raises(HeimdallError, match="delphes") as refused:
+        tools_cards.shard_handler("delphes", "stack")
+    assert "append" in str(refused.value) + (refused.value.hint or "")
+
+
+@pytest.mark.skipif(not shutil.which("DelphesHepMC3") or not shutil.which("hadd"), reason="gjallarhorn: DelphesHepMC3, hadd")
+def test_hadd_a_copies_merge_checks_the_merged_count_against_the_producer():
+    """Design 22 P6's count check, for copies: the merged tree's entries against what Pythia wrote to every share (its
+    sidecar, named by the first share, holds the total)."""
+    from runner import session_plan
+    from runner.request import RunRequest
+    planned = session_plan.build_plans(RunRequest(config="Demo/jets", overrides=("tools.delphes.copies=2",)), "delphes")
+    (plan,) = planned.plans
+    merge = plan.rendered["delphes.merge"]
+    assert merge.argv[0].endswith("hadd") and merge.argv[1] == "-f"
+    product, sidecar, reader, key = merge.count_check
+    assert (product.name, sidecar.name, reader, key) == ("delphes.partial.root", "showered.s1.hepmc.json", "root:Delphes", None)

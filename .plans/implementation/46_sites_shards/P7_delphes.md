@@ -11,3 +11,4 @@
 - Files: `framework/tools/hadd/tool.toml` (new), `framework/tools/delphes/tool.toml`.
 - Blocked by: P4.
 - Log:
+  - 2026-12-06: built. `framework/tools/hadd/tool.toml` (a merger, `hadd -f {partial:output} {shards}`, `stack:root`); Delphes's `[shard] handler = "hadd"`, `append = {}` and `[copies] merge = "hadd"`; a copies' merge checks its count against the producer (`tools_argv._argv`). Checks: `tests/runner/test_mergers.py -k hadd`; the slow `tests/integration/test_generators_p4.py -k delphes` (copies and shards, entries summed). The commit's message gives the results.

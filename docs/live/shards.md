@@ -1,8 +1,8 @@
 ---
 id: live-shards
 summary: design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last
-affects: scale, chains, identity, errand-file, tools-rivet, tools-merge, tool-contract, run-flow, runner
-code: framework/runner/tools.py, framework/runner/session_plan.py, framework/runner/execute.py, framework/runner/execute_prelim.py, framework/runner/library.py, framework/runner/identity.py, framework/runner/serials.py, framework/runner/config.py, framework/runner/errors.py, framework/runner/tools_folders.py, framework/runner/tools_cards.py
+affects: scale, chains, identity, errand-file, tools-rivet, tools-merge, tools-delphes, tool-contract, run-flow, runner
+code: framework/runner/tools.py, framework/runner/tools_argv.py, framework/tools/hadd/tool.toml, framework/tools/delphes/tool.toml, framework/runner/session_plan.py, framework/runner/execute.py, framework/runner/execute_prelim.py, framework/runner/library.py, framework/runner/identity.py, framework/runner/serials.py, framework/runner/config.py, framework/runner/errors.py, framework/runner/tools_folders.py, framework/runner/tools_cards.py
 issue: none
 ---
 
@@ -27,6 +27,7 @@ issue: none
 - **`merge.json`**, beside the merged point's `provenance.json` (`execute_prelim.merge_record`): the tree; each shard's tag, identity, events, seed, library key, count and σ; each merge's level, mode, argv, inputs' counts, count and σ (`hepfiles.xsec`, a YODA's `/_XSEC`); the point's count and σ. The count is the producer's `[outputs] event_count`. An `append` merge whose count is not the sum of its inputs' fails the point (cause `count`, "its merges' count check: …"); its shards stay complete and the next run merges again. A `stack`'s components are recorded, not summed.
 - **A merge's intermediate** (a level before the last) is written in place: `{partial:output}` names a step's first output when it has no product (`tools_argv`). Before, it was empty, and a merger's `-o` took the first shard's file. `prepare` makes `merges/` first.
 - **The library sees a shard's link** (`library.links`, `_point_links`): `points/<point>/shards/<tag>` beside `points/<name>`, so `prune` keeps a shard's entry and `verify` checks it.
+- **`hadd`, ROOT's, is a merger** (round 46 P7, design 22 P6): `framework/tools/hadd/`, `hadd -f {partial:output} {shards}`. Delphes's `[shard]` is `handler = "hadd"`, `append = {}` alone, so a stacking combine is refused naming delphes; its `[copies] merge = "hadd"`. A copies' merge has a count check of its own: the merged product's count by the copied tool's `event_count` against what the producer wrote to every share, so a Rivet copies' merge is checked too.
 
 ## No longer holds
 
@@ -45,4 +46,5 @@ issue: none
 - `scale`, `tools-rivet`, `errand-file`, `tools/merge`, `tool-contract`, `chains`' decisions (V31): `shards` → `copies`, `[shard] merge` → `[copies] merge`; the folder stays `shards/`.
 - `tool-contract`: the `merger` category among the categories, a `[shard]` section (`handler`, `append`, `stack`, `args`), `{shards}` among the placeholders; `tools/merge`: a merger, `{shards}`, Rivet's handler; `tools-rivet`: its `[shard]`.
 - `scale`, `errand-file`, `identity`, `run-flow`: a point of shards (V573): `combine`'s modes, `shards` and `shard_events`, the shards' names and folders, the merged point's identity and tree, `--plan`'s tree; `run-flow`'s `post.plan_combined` no longer plans a combined group.
+- `tools-delphes`, `tools/merge`, `tool-contract`: `hadd`, Delphes's `[shard]` and `[copies]`, a copies' merge counted (round 46 P7).
 - `run-flow`, `provenance`, `library`: shards as units, the merge by whoever ends the last, `merge.json`, a shard's library link under its point (V574).

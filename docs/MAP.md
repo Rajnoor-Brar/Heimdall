@@ -69,13 +69,13 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/tools
 
-- [tools-delphes](stable/tools/delphes.md): the delphes tool: it reads a file, never a FIFO; its card and count check (1 KB)
+- [tools-delphes](stable/tools/delphes.md): the delphes tool: it reads a file, never a FIFO; its card and count check (1 KB) ⟵ live: tools-hadd, live-shards
 - [tools-exec](stable/tools/exec.md): the exec tool: any executable; heimdallkit; turning a program into a tool folder of your own (1 KB)
 - [tools-herwig](stable/tools/herwig.md): the herwig tool: read and run, beams in Herwig's slots, its four PDF objects, the repository (2 KB)
 - [tools-madgraph](stable/tools/madgraph.md): the madgraph tool: proc card, launch script, the cached process directory, showering its LHE (1 KB)
-- [tools-merge](stable/tools/merge.md): the merge tool: rivet-merge, in post; also what shards, combine and merged figures use (1 KB) ⟵ live: live-shards
+- [tools-merge](stable/tools/merge.md): the merge tool: rivet-merge, in post; also what shards, combine and merged figures use (1 KB) ⟵ live: tools-hadd, live-shards
 - [tools-module](stable/tools/module.md): the module tool: running a Module.hh program; its config, counts and integrated programs (1 KB)
-- [tools-overview](stable/tools/overview.md): the standard tools at a glance; tools, packages and libraries; what is not a tool (4 KB)
+- [tools-overview](stable/tools/overview.md): the standard tools at a glance; tools, packages and libraries; what is not a tool (4 KB) ⟵ live: tools-hadd
 - [tools-plotmerge](stable/tools/plotmerge.md): the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version (0 KB)
 - [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB)
 - [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses and options, shards and how many, counts; what running it taught us (3 KB) ⟵ live: live-rivet-flags, live-shards
@@ -158,6 +158,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-drawing](live/drawing.md): drawing as jobs: one graph a pass, one forkserver pool a command, the budget, failures and stops (11 KB)
 - [live-fills](live/fills.md): a fill, a shading between curves and a band drawn alike: solid, outline, hatch or solid under hatch; a hatch's own colour, alpha and width (3 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)
+- [tools-hadd](live/hadd.md): the hadd tool (live until crystallised): ROOT's hadd as a merger, Delphes's shard handler and its copies' merge (2 KB)
 - [live-landscape](live/landscape.md): the tuning landscape, retired into the duet view (round 44): its pair grid, sides and csv as they were, and where each went (6 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key (7 KB)
 - [live-looks](live/looks.md): the looks' vocabulary: look.toml's kinds and keys for every owner, the grammars in code, one checker of a style layer (5 KB)
@@ -170,7 +171,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-scales](live/scales.md): a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened (4 KB)
 - [live-seeds-library](live/seeds-library.md): a point from the library keeps the seed it was made with, a seed = "random" point too: the library key holds the seed rule, not a drawn value (1 KB)
 - [live-shards-views](live/shards-views.md): design 22 P5 as built: merged points and their shards drawn, a set's <point>/<shard>, an old Run's combined groups, shards counted in status and runs (2 KB)
-- [live-shards](live/shards.md): design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last (11 KB)
+- [live-shards](live/shards.md): design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last (12 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sites](live/sites.md): design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said (11 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)

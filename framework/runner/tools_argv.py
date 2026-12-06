@@ -357,6 +357,12 @@ def _argv(plan: PointPlan, step: Step, errand) -> None:
         if producer is not None and producer.sidecar is not None:
             key = str(step.inputs[0].path) if step.inputs[0].name in plan.deal else None   # a copy: its share
             step.count_check = (step.products[0][1], producer.sidecar, reader, key)
+    elif tool.merges and step.products and step.inputs:     # a copies' merge (design 22 P6): the copied tool's count
+        copy = plan.rendered.get(step.inputs[0].producer)    # of the merged product is every share's, the producer's
+        reader = copy.folder.get("outputs", "event_count") if copy is not None else None
+        producer = plan.rendered.get(copy.inputs[0].producer) if copy is not None and copy.inputs else None
+        if reader and producer is not None and producer.sidecar is not None:
+            step.count_check = (step.products[0][1], producer.sidecar, reader, None)
 
 
 def _outputs_argument(step: Step, deal: dict[str, str]) -> str:

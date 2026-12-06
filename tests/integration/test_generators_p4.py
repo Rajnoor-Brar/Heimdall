@@ -44,6 +44,32 @@ def test_delphes_file_chain_counts_every_event(scratch):
     assert json.loads((products / "jets_reco.json").read_text(encoding="utf-8", errors="replace"))["events"] == written
 
 
+@pytest.mark.skipif(not shutil.which("DelphesHepMC3") or not shutil.which("hadd"), reason="gjallarhorn: DelphesHepMC3, hadd")
+def test_delphes_copies_merged_by_hadd_count_every_event(scratch):
+    """Design 22 P6: two Delphes copies on Pythia's dealt events, hadd'ed; the merged tree's entries are the producer's."""
+    out = heimdall_run(scratch, "Demo/jets", "delphes", "-D", "errand.events=600", "-D", "errand.threads=2",
+                       "-D", "tools.delphes.copies=2", "--keep", "work")
+    run = folder("Demo/jets", "delphes")
+    work, products = support.point_logs(scratch, run, "point"), support.point_results(scratch, run, "point")
+    written = json.loads((work / "showered.s1.hepmc.json").read_text(encoding="utf-8", errors="replace"))["written"]
+    shares = [uproot.open(p)["Delphes"].num_entries for p in sorted((work / "shards").glob("delphes.s*.root"))]
+    assert len(shares) == 2 and all(shares) and sum(shares) == written, out
+    assert uproot.open(products / "delphes.root")["Delphes"].num_entries == written      # and the merge's count check passed
+
+
+@pytest.mark.skipif(not shutil.which("DelphesHepMC3") or not shutil.which("hadd"), reason="gjallarhorn: DelphesHepMC3, hadd")
+def test_delphes_shards_merged_by_hadd_entries_summed(scratch):
+    """Design 22 P6: a point split in two shards, each through Delphes, the trees hadd'ed and counted (merge.json)."""
+    heimdall_run(scratch, "Demo/jets", "delphes", "-D", "errand.events=600", "-D", "errand.threads=2",
+                 "-D", "errand.shards=2")
+    run = folder("Demo/jets", "delphes")
+    products = support.point_results(scratch, run, "point")
+    shards = [uproot.open(products / "shards" / tag / "delphes.root")["Delphes"].num_entries for tag in ("shard1", "shard2")]
+    merged = json.loads((support.point_records(scratch, run, "point") / "merge.json").read_text(encoding="utf-8"))
+    assert all(shards) and merged["count"] == sum(shards) == uproot.open(products / "delphes.root")["Delphes"].num_entries
+    assert [m["handler"] if "handler" in m else m["argv"][0].rsplit("/", 1)[-1] for m in merged["merges"]] == ["hadd"]
+
+
 @pytest.mark.skipif(not shutil.which("Sherpa"), reason="gjallarhorn: Sherpa")
 def test_sherpa_sigma_matches_v1_and_the_integration_is_cached(scratch):
     first = heimdall_run(scratch, "Demo/sherpa")

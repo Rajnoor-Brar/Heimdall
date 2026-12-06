@@ -29,3 +29,14 @@ event_count = "root:Delphes"        # the Delphes tree's entries, against the pr
 
 [identity]
 files = ["{exe}"]
+
+[copies]
+# copies = K on a delphes table: K detector simulations, each on a share of Pythia's dealt events, then hadd
+# into the table's output (design 22 P6), where the detector is the slow tool.
+merge = "hadd"
+
+[shard]
+# A point's shards merged by hadd (design 22 P6): their trees concatenated, entries added. No `stack`: two
+# sub-processes' trees joined without their weights would be a wrong sample, so a stacking combine is refused.
+handler = "hadd"
+append  = {}

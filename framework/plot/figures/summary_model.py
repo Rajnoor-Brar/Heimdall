@@ -484,7 +484,7 @@ def _pages(rows: list[dict], ranked, best_n: int) -> list:
     return [document.Section("pages", "Pages", items)]
 
 
-#: The summary's questions (round 44 P5.3; R42 § Where they are used): a section each, (key, title, its parts in
+#: The summary's questions (round 44 P5.3, V561; R42 § Where they are used): a section each, (key, title, its parts in
 #: order: "view:<id>" a view's figures, "tables:<name>" today's tables of that name). The web page's own views (H) come
 #: last in their section; a view named nowhere here (none by default) is left out of the summary.
 QUESTIONS = (

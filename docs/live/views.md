@@ -15,6 +15,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
   - **A set's `views`** (`[stats.sets.<name>] views`): a plain list replaces the defaults; `"+id"` and `"-id"` add to them and take from them (the two forms are not mixed); `"+metric:<metric>:<quantity>"` declares a `metric` view, a metric of the registry. An unknown id is refused as the set is read, naming the key, with the nearest id.
   - **Left out, never an error:** a view whose analyses were not computed says which and why (`duets was not computed: fewer than two quantities are varied`); one whose condition fails says so (`1 quantities varied: it needs 3`). `views.chosen(given, computed, facts) -> [(View, why)]`, "" for a view drawn.
   - **A preparer a view** (`plot/figures/views.py`, `PREPARE[<id>]`) selects, joins and reshapes the set's tables into the rows its forms name, computing nothing: a cell is a table's number, a mark a table's rank or flag (`point_marks`: best, top `best_n`, vetoed, flagged). It yields an item a file, with keys laid into its encodings (an order, labels) and where it goes when that is its own: `strata`' summary holds the observables where the leader is worst (`slices/worst`, 10), the web page all.
+  - **Where they go** (round 44 P5.3, V561): the summary is laid out by its questions (`summary_model.QUESTIONS`): Who is best (`leaderboard`, `ranks`), Marginals (`marginals`, `parallel`, `profile`, the duets, `sensitivity`, best by value), Where it goes wrong (`strata`, `consensus`, the pages' tables), Trade-offs (`pareto`, `correlations`). The PDF holds the views whose `where` has S, its PDF else its PNG, at most 0.42 of the page's height; a `duet_matrix` past 12 panels is the web page's alone (`views.PDF_PANELS`). The web page holds all, each linked to its CSV, its own (H alone) loaded lazily.
   - **The files:** `views/<view>/<item>[-page-<n>].<fmt>`, a declared view's colons as dashes (`views/metric-chi2_ndf-pdf/`); beside each image the CSV of what it drew, its colour ranges and notes in its header.
   - **The tables the views gained** (P4.1–P4.3): `values/quantities` (a point's value of each varied quantity), `values/bins` (20 equal bins over each ranking metric's point values, in log past a factor 100, with its thresholds: `distribution`'s, the analysis's own), `ensemble/<o>.curves` (each point's curve as a ratio to the band's median: `consensus`), `duets/<q>-<r>.observables` (the duet matrix over each of the leader's worst observables: `duet_slices`). A duet's cell is its stratum's mean, best or worst loss by `[duet] cell` (stats look).
 - **A form** (round 44 P3, `plot/figures/forms/<form>.py`): `forms.draw(name, ax, rows, encoding, look, scale=None) -> Drawn`. `rows` are a table's (dicts, as its CSV reads); the **encoding** names which column is x, y, colour, text or group, and holds the form's options. A form orders, counts and averages nothing: an order, a clustering or a histogram's bins come in the table (V558).
@@ -25,7 +26,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
 
   | Form | Draws | Encoding | Options |
   |---|---|---|---|
-  | `grid` | a cell per (row, column), coloured, its value printed up to 12 × 12; hatched where missing | `row`, `column`, `colour`, `text`, `kind` | `row_order`, `column_order` (an order given), `column_groups`, `log`, `mark_cells` |
+  | `grid` | a cell per (row, column), coloured, its value printed up to 12 × 12 where a cell has room (`grid.ROOM`, 18 × 8 pt); hatched where missing | `row`, `column`, `colour`, `text`, `kind` | `row_order`, `column_order` (an order given), `row_values`, `column_values` (cells beyond its rows'), `column_groups`, `log`, `mark_cells` |
   | `contour` | a field between samples, the samples on it | `x`, `y` (numbers, else refused naming them), `value`, `kind` | `fill`, `lines` (at 1.5× and 2× the best), `levels` (12) |
   | `table` | text in each column's format, the marks before a row | `columns`, `formats`, `shade` ({column: kind}) | `cut` (25, every vetoed kept) |
   | `bars` | a bar per row from a baseline | `row`, `length`, `segment` (stacked) or `group` | `signed`, `top`, `cap` (cut there, ▸), `orientation`, `base` |
@@ -48,7 +49,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
   |---|---|
   | `layer` | `forms` in order on one axes |
   | `sides` | `main`, and `top`, `bottom` (sharing its x), `left`, `right` (its y) |
-  | `facets` | `form` a panel per stratum of `by`: one quantity a near-square grid, two rows × columns, more duets' split (Q3: refused where it would average one); 36 panels a page, `page-<n>` past it |
+  | `facets` | `form` a panel per stratum of `by`: one quantity a near-square grid, two rows × columns, more duets' split (Q3: refused where it would average one); 36 panels a page, `page-<n>` past it; a grid's panels hold the whole table's cells, labelled by the outer panels alone (`compose.aligned`) |
   | `repeat` | `form` over `encodings`, or over `pairs` as a triangle, a panel a pair |
   | `concat` | `panels` side by side, `columns` a row, nothing shared |
   | `split` | `form` a figure per value of `by`, named by it |
@@ -63,6 +64,7 @@ code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figu
 - **V558** (K8) A form draws a table and computes nothing; a view is a composition of forms. `contour` is the only form that computes (its field), and a histogram's bins are its analysis's, drawn by `steps`. Gave up: a drawer per page with its statistics inside.
 - **V559** (K7) Two quantities are a heat grid by default, a cell per sampled pair and a hatched cell where none is; `contour` is asked for, never a triangulation by default. Supersedes V504's triangulation, which the landscape keeps until `duet` takes it. Gave up: filled contours over a sweep, which colour space nobody computed.
 - **V560** Views are data: `views.toml` holds every view, a set's `views` replaces or edits the defaults, and a default that cannot run is left out with why, never an error. Gave up: a drawer a page choosing its own figures, and a `[views]` table of on and off switches.
+- **V561** The summary is laid out by its questions, each answered by views and their tables; the PDF holds what fits, the web page all. The landscape is the `duet` view. Gave up: a section a drawer, and a landscape figure beside the duet's.
 
 ## Stable pages need
 

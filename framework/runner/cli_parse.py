@@ -650,8 +650,8 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force", "here",
-                     "no_wait", "hold", "restat", "redraw", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
-    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
+                     "no_wait", "hold", "restat", "redraw", "json", "working", "sync"), ("a mode: what this one command does", "type it on the command line")),
+    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch", "on"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",
@@ -662,7 +662,10 @@ NOT_PREFERENCES = {
     "via": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),
-    **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
+    "profile": ("a connection: how this one command reaches the site (--via with --on)",
+                "type --via on the command line; where a run's points run (via's old meaning) is [run] with = \"slurm\" "
+                "in heimdall.toml or machine.toml"),
+    **dict.fromkeys(("overwrite", "new_serial", "overwrite_twin"), ("an answer: one run's, to the question its Run asks",
                                                   "type it on the command line, or answer the question")),
 }
 

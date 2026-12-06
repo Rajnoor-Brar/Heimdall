@@ -115,12 +115,12 @@ def cmd_run(args) -> int:
     for name in ("status", "cancel", "probe", "sync"):
         if getattr(args, name, False):
             raise HeimdallError(f"--{name} goes with slurm: it reads the Run's submissions", hint=f"heimdall run … --with slurm --{name}")
-    if getattr(args, "force", False) and not (getattr(args, "here", False) and site.role() == "login"):
+    if args.force and not (args.here and site.role() == "login"):
         raise HeimdallError("--force goes with --here on a login node, or with slurm: it runs or submits beside a live "
                             "submission", hint="leave --force out")
     if not args.config:
         raise HeimdallError("heimdall run needs an errand file", hint="heimdall run CONFIG [CONFIGURATION]")
-    if getattr(args, "here", False) and site.role() == "login" and "points" in (getattr(args, "stages", None) or "points").replace(",", " ").split():
+    if args.here and site.role() == "login" and "points" in (args.stages or "points").replace(",", " ").split():
         print("note: this is a Slurm login node: --here runs the points on it, under its process limits; "
               "heimdall run --with slurm submits them (audit A5)", file=sys.stderr)
     request = RunRequest.of(args)

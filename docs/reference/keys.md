@@ -252,6 +252,7 @@ report.section.hide | list of strings | -
 report.section.plot | table | -
 slurm.time | string | -
 slurm.partition | string | -
+slurm.partitions | table | -
 slurm.account | string | -
 slurm.qos | string | -
 slurm.constraint | string | -

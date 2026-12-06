@@ -35,7 +35,7 @@ from pathlib import Path
 
 import tomli_w
 
-from .cluster_probe import OPTIONS
+from .cluster_probe import sbatch_options
 from .config_check import check_cluster
 from .errors import HeimdallError
 from .fileio import write_atomic
@@ -124,7 +124,7 @@ def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
     lines = ["#!/bin/bash", "# written by heimdall on a login node: a stack build as one Slurm job (doc:live-site-role)",
              "#SBATCH --job-name=heimdall-build", f"#SBATCH --output={log}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
              f"#SBATCH --cpus-per-task={keys['cpus']}",
-             *(f"#SBATCH {option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)),
+             *(f"#SBATCH {option}" for option in sbatch_options(keys)),
              *(f"#SBATCH {line}" for line in keys.get("sbatch", [])), "", "set -eu"]
     lines += list(keys.get("setup", []))
     lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"cd {q(str(heimdall_root()))}",

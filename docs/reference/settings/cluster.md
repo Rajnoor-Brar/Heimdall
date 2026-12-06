@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores)
+[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores)
 
 ## `time`
 
@@ -25,7 +25,15 @@ Each job's wall-time limit, as `sbatch --time` takes it (`"02:00:00"`, `"1-00:00
 |---|---|---|
 | string | — | — |
 
-`sbatch --partition`; unset: the site's default.
+`sbatch --partition`; unset: the one `partitions` chooses by `time`, else the site's default. Given in any layer, it wins: the user's choice over the site's table.
+
+## `partitions`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+Set once in a site's machine.toml: with no `partition` in any layer, each job (a worker, the pre, finish and sync jobs, the probe, a stack build) goes to the partition whose limit is the shortest that holds its `time`, the first listed of equal ones, and spread reads that partition's nodes. A limit is a Slurm time or `"UNLIMITED"`. A time no partition holds is refused, naming the longest.
 
 ## `account`
 

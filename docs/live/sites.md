@@ -28,6 +28,7 @@ issue: none
 
 - A job a point: the points array (`points.sbatch`, `points.txt`, `--array=1-N%max_running`, `--points "$point"`); `max_running` as an array's throttle.
 - `heimdall cluster` as a command (an alias until 2027-01-01); `[cluster]` as the table's name (read until then); `[cluster] scheduler`; `$HEIMDALL_MACHINE` as Himinbjorg's variable (read until 2027-01-01; V247's "keeps its name" is replaced by V571). Where `live-site-role`, `live-cluster-hpc` and `live-cluster-hpc-proven` say `heimdall cluster` or `[cluster]`, read `heimdall run --with slurm` and `[slurm]`.
+- **A job's partition by its time** (V586). `[slurm] partitions = { day = "1-00:00:00", week = "7-00:00:00" }`, set once in a site's machine.toml: a job with no `partition` in any layer (a worker, the pre, finish and sync jobs, the probe, a stack build) goes to the shortest partition holding its `time`, and spread reads that partition's nodes. A `partition` given anywhere wins. A time none holds is refused, naming the longest (`cluster_probe.with_partition`, `sbatch_options`).
 
 ## Decisions
 
@@ -37,6 +38,8 @@ issue: none
 - **V571** `$HIMINBJORG` names Himinbjorg (design 19 D6), replacing V247; `$HEIMDALL_MACHINE` is read when it is unset until 2027-01-01 and said once, and the shell loaders export both for the release. Rc blocks on disk keep the old name until their owner rewrites them (`bifrost --shell install`).
 - **V575** A submission's points run in workers, not an array: a worker is a run of no point named on the CPUs it asked for, sharing the shards by their locks; the mix by the cap (`sizes`, `max_jobs`, `cores`) or one a node (`spread`); the finish job after every worker; `stop_before` the pause (design 19 P2, D4, D13, D18, D19; round 46 P5). Gave up: a task a point, whose CPUs idle while its point waits on one tool.
 - **V576** A Slurm submission is one registry entry, ended by its finish job with a verdict and the markers' counts (audit C4), cancelled by `heimdall runs -s` as by `--cancel`; its kind stays `cluster` (V570) where P6.5 said `slurm`: an old entry's kind is data, and `runs` already shows it `on Slurm` (round 46 P6.5). Gave up: each job writing the entry, which the cluster jobs' registry rule (V184) keeps to the submission.
+
+- **V586** The partition follows the time by a site's table rather than one fixed partition: `hpc`'s default `day` stops at 1 day, so a longer job needed its errand file to know the site's names. The user's `partition` still wins. Gave up: a fixed `partition` per site.
 
 ## Stable pages need
 

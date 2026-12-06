@@ -197,6 +197,25 @@ def test_cluster_settings_are_in_no_identity(inside):
 
 # ── the scripts and the submission ──────────────────────────────────────────────────────────────
 
+def test_a_jobs_partition_is_the_shortest_that_holds_its_time_and_a_given_one_wins(work):
+    """[slurm] partitions (V586): a site's table, set once; each job with no partition goes to the shortest that holds
+    its own time (hpc's day stops at 1 day); a partition given in any layer wins; a time none holds is refused."""
+    table = 'partitions = { day = "1-00:00:00", week = "7-00:00:00", infinite = "30-00:00:00" }'
+    work.heimdall_toml(f'[work]\nname = "t"\n[slurm]\n{table}\n')
+    work.config(cluster_lines='time = "2-00:00:00"\n[slurm.finish]\ntime = "01:00:00"')
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 0, done.stderr
+    folder = work.submissions()[-1]
+    assert "#SBATCH --partition=week" in (folder / "workers-3.sbatch").read_text(encoding="utf-8")
+    assert "#SBATCH --partition=day" in (folder / "finish.sbatch").read_text(encoding="utf-8")
+    work.config(cluster_lines='time = "2-00:00:00"\npartition = "infinite"')
+    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0
+    assert "#SBATCH --partition=infinite" in (work.submissions()[-1] / "workers-3.sbatch").read_text(encoding="utf-8")
+    work.config(cluster_lines='time = "31-00:00:00"')
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode != 0 and "no partition holds time 31-00:00:00: the longest is infinite" in done.stdout + done.stderr
+
+
 def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     work.heimdall_toml('[work]\nname = "t"\n[slurm]\naccount = "lab"\nsetup = ["echo node"]\n')
     work.config(cluster_lines='time = "00:10:00"\nmax_running = 2')

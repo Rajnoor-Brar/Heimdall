@@ -39,6 +39,53 @@ from .paths import (IMAGE_ROOT_VAR, MACHINE_VAR, apps_dir, heimdall_root, himinb
 #: A job's resources, as sbatch takes them: [slurm] key → option (heimdall run --with slurm's too).
 OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",
            "constraint": "--constraint", "gres": "--gres", "memory": "--mem"}
+
+
+def slurm_seconds(text, where: str) -> float:
+    """A Slurm time as sbatch --time takes it ("M", "M:S", "H:M:S", "D-H", "D-H:M", "D-H:M:S"; "UNLIMITED") in
+    seconds."""
+    given = str(text).strip()
+    if given.lower() in ("unlimited", "infinite"):
+        return float("inf")
+    days, _, rest = given.rpartition("-")
+    parts = rest.split(":")
+    if (days and not days.isdigit()) or not all(p.isdigit() for p in parts) or len(parts) > 3:
+        raise HeimdallError(f"{where} is {given!r}, not a Slurm time", where=where,
+                            hint='"30" (minutes), "02:00:00", "1-00:00:00", "7-00:00:00"')
+    n = [int(p) for p in parts]
+    if days:                                              # D-H, D-H:M, D-H:M:S
+        h, m, sec = (n + [0, 0])[:3]
+        return int(days) * 86400 + h * 3600 + m * 60 + sec
+    if len(n) == 1:                                       # M
+        return n[0] * 60
+    if len(n) == 2:                                       # M:S
+        return n[0] * 60 + n[1]
+    return n[0] * 3600 + n[1] * 60 + n[2]
+
+
+def with_partition(keys: dict) -> dict:
+    """[slurm] partitions (V586): a site's partitions and their time limits, set once in its machine.toml. With no
+    `partition` in any layer, a job goes to the one whose limit is the shortest that holds its `time` (the first
+    listed of equal ones); a `partition` given anywhere wins. A time no partition holds is refused."""
+    table = keys.get("partitions")
+    if keys.get("partition") or not table or not keys.get("time"):
+        return keys
+    need = slurm_seconds(keys["time"], "[slurm] time")
+    limits = [(slurm_seconds(limit, f"[slurm] partitions.{name}"), i, name) for i, (name, limit) in enumerate(table.items())]
+    fits = sorted(entry for entry in limits if entry[0] >= need)
+    if not fits:
+        longest = max(limits)[2]
+        raise HeimdallError(f"no partition holds time {keys['time']}: the longest is {longest} ({table[longest]})",
+                            where="[slurm] partitions",
+                            hint=f'a time within {table[longest]} (stop_before ends a worker in time, and run --with slurm '
+                                 'again resumes), or partition = "<name>" to choose one')
+    return {**keys, "partition": fits[0][2]}
+
+
+def sbatch_options(keys: dict) -> list[str]:
+    """A job's resource options (OPTIONS), its partition chosen by [slurm] partitions when none is given."""
+    keys = with_partition(keys)
+    return [f"{option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)]
 #: The probe's own defaults, under what [slurm] says: a short job, two CPUs.
 DEFAULTS = {"time": "00:05:00", "cpus": 2}
 #: What each side reaches, in 5 s each ($HEIMDALL_PROBE_HOSTS, `name=url,…`, in its place: the tests').
@@ -225,8 +272,8 @@ def settings(work: Path) -> dict:
     """[slurm] for the probe: machine.toml's under the work dir's heimdall.toml, over the probe's own defaults; no
     errand (the probe runs before any)."""
     machine = machine_settings().get("slurm", {})
-    keys = {**DEFAULTS, **{k: v for k, v in machine.items() if not isinstance(v, dict)}}
-    keys.update({k: v for k, v in work_meta(work)["slurm"].items() if not isinstance(v, dict)})
+    keys = {**DEFAULTS, **{k: v for k, v in machine.items() if not isinstance(v, dict) or k == "partitions"}}
+    keys.update({k: v for k, v in work_meta(work)["slurm"].items() if not isinstance(v, dict) or k == "partitions"})
     return keys
 
 
@@ -236,7 +283,7 @@ def job_script(folder: Path, work: Path, keys: dict) -> str:
     lines = ["#!/bin/bash", "# written by heimdall run --with slurm --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
              f"#SBATCH --output={folder / 'probe-%j.log'}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
              f"#SBATCH --cpus-per-task={keys['cpus']}",
-             *(f"#SBATCH {option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)),
+             *(f"#SBATCH {option}" for option in sbatch_options(keys)),
              *(f"#SBATCH {line}" for line in keys.get("sbatch", [])), ""]
     lines += list(keys.get("setup", []))
     exports = {MACHINE_VAR: str(himinbjorg()), "HEIMDALL_WORK": str(work),

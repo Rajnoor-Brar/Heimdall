@@ -36,7 +36,7 @@ from pathlib import Path
 import tomli_w
 
 from . import tools_point
-from .cluster_probe import OPTIONS
+from .cluster_probe import sbatch_options, with_partition
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
@@ -104,7 +104,7 @@ def directives(keys: dict, *, name: str, log: Path, cpus: int, array: str = "") 
     out = [f"--job-name={name}", f"--output={log}", "--nodes=1", "--ntasks=1", f"--cpus-per-task={cpus}"]
     if array:
         out.append(f"--array={array}")
-    out += [f"{option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)]
+    out += sbatch_options(keys)
     if keys.get("mail"):
         out += [f"--mail-user={keys['mail']}", "--mail-type=END,FAIL"]
     return out + list(keys.get("sbatch", []))
@@ -331,7 +331,8 @@ def spread(merged: dict, left: int, plans: list) -> tuple[list[tuple[str, int]],
     the shards to run; a gap below `sizes`' last is left. ([(node, CPUs)], the lines that say how.)"""
     sizes = sorted(int(s) for s in merged.get("sizes") or [cores(max(plans, key=cores))])
     largest, smallest = sizes[-1], sizes[0]
-    argv = ["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", merged["partition"]] if merged.get("partition") else [])
+    partition = with_partition(merged).get("partition")              # the workers' own, by their time
+    argv = ["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", partition] if partition else [])
     done = host_run(argv)
     if done.returncode != 0:
         raise HeimdallError(f"sinfo failed: {(done.stderr or done.stdout).strip()[-300:]}", where="[slurm] spread")

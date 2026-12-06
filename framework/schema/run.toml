@@ -1816,9 +1816,19 @@ notes = """\
 
 [slurm.partition]
 type = "str"
-doc  = "the partition (--partition); unset: the site's default"
+doc  = "the partition (--partition); unset: the one partitions chooses by time, else the site's default"
 notes = """\
-  `sbatch --partition`; unset: the site's default"""
+  `sbatch --partition`; unset: the one `partitions` chooses by `time`, else the site's default. Given in \
+  any layer, it wins: the user's choice over the site's table"""
+
+[slurm.partitions]
+type = "table"
+doc  = "a site's partitions and their time limits, { day = \"1-00:00:00\", week = \"7-00:00:00\" }: a job with no partition goes to the shortest that holds its time"
+notes = """\
+  set once in a site's machine.toml (V586): with no `partition` in any layer, each job (a worker, the \
+  pre, finish and sync jobs, the probe, a stack build) goes to the partition whose limit is the shortest \
+  that holds its `time`, the first listed of equal ones, and spread reads that partition's nodes. A \
+  limit is a Slurm time or `\"UNLIMITED\"`. A time no partition holds is refused, naming the longest"""
 
 [slurm.account]
 type = "str"

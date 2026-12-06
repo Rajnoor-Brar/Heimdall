@@ -166,8 +166,8 @@ def tables_of(folder) -> dict:
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one, monkeypatch):
-    """`[stats] colours.ink` in a house style.toml: the views and the bar graphs drawn again, no table written,
-    `colours.ink` named. The summary is not
+    """`[stats] colours.ink` in a house style.toml: the views and the bar graphs drawn again, and the summary that sets
+    the views (its stamp holds theirs, round 44 P5.3), no table written, `colours.ink` named. The summary's own TeX is not
     typeset again: its TeX holds no ink (its preamble's colours are written in code, Issues), so its stamp is the same."""
     from runner import plot_style
     errand, groups, outcomes, folder = one
@@ -175,9 +175,9 @@ def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"colours": {"ink": "#ff0000"}}}])
     said, outcome = measured(errand, groups, outcomes)
     views = sum(1 for i in outcome.done if ":view:" in i)
-    assert redrawn(outcome) == {"view", "bar"} and tables_of(folder) == before and views
+    assert redrawn(outcome) == {"view", "bar", "summary", "page"} and tables_of(folder) == before and views
     assert said[0].startswith("stats: s1: numbers unchanged since ") and said[0].endswith(
-        f"; {views} view(s) and 2 bar graph(s) drawn again (look changed: colours.ink)")
+        f"; {views} view(s), 2 bar graph(s) and the summary drawn again (look changed: colours.ink)")
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -188,10 +188,10 @@ def test_drawing_a_landscape_map_redraws_the_duets_alone_and_says_the_bridge(one
     errand.stats["landscape_map"] = "magma"
     said, outcome = measured(errand, groups, outcomes)
     duets = {i.split(":")[3] for i in set(outcome.done) - outcome.kept if ":view:" in i}
-    assert redrawn(outcome) == {"view"} and duets and duets <= set(DUETS)
+    assert redrawn(outcome) == {"view", "summary", "page"} and duets and duets <= set(DUETS)
     assert said[0].startswith("stats: [stats] landscape_map: the landscapes are the duet view's now")
     n = sum(1 for i in set(outcome.done) - outcome.kept if ":view:" in i)
-    assert said[1].endswith(f"{n} view(s) drawn again (look changed: landscape.map)")
+    assert said[1].endswith(f"{n} view(s) and the summary drawn again (look changed: landscape.map)")
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -307,9 +307,12 @@ def uses() -> dict:
 
 
 def expected(section: str, key: str, views: set[str] = frozenset()) -> set[str]:
-    """The kinds a key draws again: those whose uses hold its section; a view where its stamp holds the key itself."""
+    """The kinds a key draws again: those whose uses hold its section; a view where its stamp holds the key itself, and
+    then the summary that sets it (round 44 P5.3)."""
     kinds = {kind for kind, sections in uses().items() if section in sections}
-    if "summary" in kinds and key in NOT_IN_TEX:
+    if key in views:
+        kinds.add("summary")
+    if "summary" in kinds and key in NOT_IN_TEX and key not in views:
         kinds.discard("summary")
     return kinds | ({"page"} if "summary" in kinds or key == "page.dpis" else set()) | ({"view"} if key in views else set())
 
@@ -334,16 +337,18 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
             node = node.setdefault(part, {})
         node[name] = value
         _, outcome = measured(errand, groups, outcomes)
-        if redrawn(outcome) != expected(section, key, views):
-            wrong[key] = (sorted(redrawn(outcome)), sorted(expected(section, key, views)))
+        want = expected(section, key, views)
+        maybe = {"page"} if key in views and "summary" not in expected(section, key) else set()   # the PDF may not move
+        if redrawn(outcome) - maybe != want - maybe:
+            wrong[key] = (sorted(redrawn(outcome)), sorted(want))
     for key, value in ERRAND.items():
         if key == "summary.density":
             errand.stats["summary"] = {"density": value}
         else:
             errand.stats[key] = value
         _, outcome = measured(errand, groups, outcomes)
-        want = {"landscape_map": {"view"}, "summary.density": {"summary", "page"},
-                "formats": {"view", "bar", "page"}}[key]
+        want = {"landscape_map": {"view", "summary", "page"}, "summary.density": {"summary", "page"},
+                "formats": {"view", "bar", "summary", "page"}}[key]
         if redrawn(outcome) != want:
             wrong[key] = (sorted(redrawn(outcome)), sorted(want))
     errand.stats["landscape_map"] = "acton"                     # a shipped map of stops (crameri's)
@@ -352,7 +357,7 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
     moved = {**real, "crameri": {**real["crameri"], "acton": ["#000000", *real["crameri"]["acton"][1:]]}}
     monkeypatch.setattr(colormaps, "shipped", lambda: moved)
     _, outcome = measured(errand, groups, outcomes)
-    if redrawn(outcome) != {"view"}:
-        wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["view"])
+    if redrawn(outcome) != {"view", "summary", "page"}:
+        wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["page", "summary", "view"])
     assert not wrong, wrong
     assert tables_of(folder) == before

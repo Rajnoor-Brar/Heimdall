@@ -252,8 +252,15 @@ def _marks(item, numbers: dict) -> str:
     return "\\textsuperscript{" + ",".join(str(n) for n in named) + "}" if named else ""
 
 
+#: A view's figure in the PDF: at most this share of the text's height, its width the text's (round 44 P5.3).
+FIGURE_HEIGHT = 0.42
+
+
 def keep(item) -> float:
-    """bp an item's start needs on its page: its title and its rows, all of a short table's, else HEAD_ROWS."""
+    """bp an item's start needs on its page: its title and its rows, all of a short table's, else HEAD_ROWS; a view's
+    title and its first figure."""
+    if getattr(item, "printed", None):
+        return 24.0 + FIGURE_HEIGHT * 700.0
     rows = len(getattr(item, "rows", None) or getattr(item, "names", None) or getattr(item, "lines", None) or [])
     return 24.0 + (12.0 if getattr(item, "subtitle", "") else 0.0) + 3 * ROW + (rows if rows <= WHOLE else HEAD_ROWS) * ROW
 
@@ -420,7 +427,22 @@ def definition(name: str, formula: str, text: str, tex) -> list[str]:
     return ["\\hdKeep{120bp}", f"\\hdDefinition{{{tex(name)}}}{{{formula}}}{{{prose(text, tex)}}}"]
 
 
+def images(item, numbers: dict, tex) -> list[str]:
+    """A view's figures the PDF sets (its `printed`), each the text's width at most, FIGURE_HEIGHT of its height, its
+    caption under it; a file not drawn (its job failed) is said, not typeset. An included PDF's file name and page are
+    kept out of the summary (pdfTeX's PTEX keys), so its bytes are the same wherever the set is."""
+    out = [r"\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=14\fi", *_title(item, numbers, tex)]
+    for path, caption in item.printed:
+        shown = (f"\\includegraphics[width=\\linewidth,height={FIGURE_HEIGHT}\\textheight,keepaspectratio]"
+                 f"{{{Path(path).as_posix()}}}")
+        out += [f"\\par\\IfFileExists{{{Path(path).as_posix()}}}{{\\noindent{shown}}}{{\\hdSub{{(not drawn)}}}}\\par",
+                *([f"\\hdSub{{{tex(caption)}}}"] if caption else [])]
+    return out
+
+
 def _item(item, numbers: dict, scale, tex, width: float) -> list[str]:
+    if getattr(item, "printed", None):
+        return images(item, numbers, tex)
     if hasattr(item, "headers"):
         return table(item, numbers, scale, tex, width)
     if hasattr(item, "values"):

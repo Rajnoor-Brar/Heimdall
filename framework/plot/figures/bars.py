@@ -54,7 +54,7 @@ METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summa
 
 def jobs(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
          heading: str = "", ranking=None, work: Path | None = None, say=print, bars: bool = True, best_n: int = 5,
-         landscapes=(), labels=None, *, look: dict, group: str = "stats", stamped: dict | None = None) -> tuple[list, Callable]:
+         views=(), labels=None, *, look: dict, group: str = "stats", stamped: dict | None = None) -> tuple[list, Callable]:
     """draw's work as one pass's jobs in `group` (round 41, V542): each page's bar graph a `py` job (label "bar", its
     curves its cost), given its slice of `look` alone (bars_page.USES); the summary's web page and summary.tex written
     here, its typesetting and its pages `cmd` jobs (summary_jobs). `stamped`: what every stamp holds (the numbers'
@@ -73,7 +73,7 @@ def jobs(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
                   cost=float(len(rows)), look=given,
                   stamp=stamp_of(**stamped, look=given, formats=formats, what=name) if stamped else "")
               for name, rows in pages if rows and bars]
-    made = summary_files(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n, landscapes,
+    made = summary_files(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n, views,
                          labels, look=look)
     listed += summary_jobs(made, group, say, stamped)
 
@@ -85,18 +85,18 @@ def jobs(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
          heading: str = "", ranking=None, work: Path | None = None, say=print,
-         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, landscapes=(), labels=None, *,
+         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, views=(), labels=None, *,
          look: dict) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
     `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`, its lines to `say`), all in `look`
     (stats', resolved: plot_style.stats_look), as one pass of `jobs` through the command's pool (draw.pool) at most
     `workers` at once; the number of images. `counted(n)`: called as the n-th page's bar graph settles;
     `phase("summary")`: once they all have. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary
-    alone. `best_n`: the summary's Best by value ([stats] best_n); `landscapes`: its Landscapes, (path, caption)
-    (round 34); `labels`: {quantity: its label} (round 40, V539)."""
+    alone. `best_n`: the summary's Best by value ([stats] best_n); `views`: the set's views' figures
+    (statstable.view_jobs', round 44 P5.3); `labels`: {quantity: its label} (round 40, V539)."""
     from draw import pool
     from draw.graph import Graph
-    listed, finish = jobs(pages, folder, formats, summary, heading, ranking, work, say, bars, best_n, landscapes, labels,
+    listed, finish = jobs(pages, folder, formats, summary, heading, ranking, work, say, bars, best_n, views, labels,
                           look=look)
     return finish(pool.run(Graph(listed), workers=workers, say_done=settled(listed, counted, phase)))
 

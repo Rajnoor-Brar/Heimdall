@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print, bars=True,
-                best_n=5, landscapes=(), labels=None, *, look, group="stats", stamped=None) -> tuple:
+                best_n=5, views=(), labels=None, *, look, group="stats", stamped=None) -> tuple:
     """bars.jobs listing no drawing: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return [], lambda outcome: 0

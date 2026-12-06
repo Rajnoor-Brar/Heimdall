@@ -6,6 +6,7 @@ bars.py loads it.
 from __future__ import annotations
 
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -483,24 +484,61 @@ def _pages(rows: list[dict], ranked, best_n: int) -> list:
     return [document.Section("pages", "Pages", items)]
 
 
-def _landscapes(files) -> list:
-    """Round 34 P7c.3: the set's landscapes on the web page, each linked ((path beside the summary, its caption))."""
-    if not files:
-        return []
-    return [document.Section("landscapes", "Landscapes", [document.Images(
-        "landscapes", "Landscapes\nEach pair of the varied quantities: every pair of values its lowest loss, the best "
-        "starred, the top points ringed, each quantity's best loss at its side", list(files))])]
+#: The summary's questions (round 44 P5.3; R42 § Where they are used): a section each, (key, title, its parts in
+#: order: "view:<id>" a view's figures, "tables:<name>" today's tables of that name). The web page's own views (H) come
+#: last in their section; a view named nowhere here (none by default) is left out of the summary.
+QUESTIONS = (
+    ("leaderboard", "Who is best", ("view:leaderboard", "tables:leaderboard", "view:ranks", "view:distribution")),
+    ("marginals", "Marginals", ("view:marginals", "view:forest", "view:rank_spread", "tables:marginals", "view:parallel",
+                                "view:profile", "view:duet_overview", "view:duet", "view:duet_matrix",
+                                "view:sensitivity", "tables:best-by-value", "view:duet_slices", "view:metric")),
+    ("wrong", "Where it goes wrong", ("view:strata", "view:consensus", "tables:pages", "view:observable_bars")),
+    ("tradeoffs", "Trade-offs", ("view:pareto", "view:correlations")),
+)
 
 
-def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5, landscapes=(), labels=None):
+def _view_images(views, name: str) -> list:
+    """A view's figures (statstable.view_jobs' entries; a declared view by its family, `metric`) as one Images item:
+    on the web page those its `where` puts on the summary (S) or the web page (H), the H ones loaded lazily, each with its
+    CSV; in the PDF the S ones drawn in a format it sets. None shown: no item."""
+    out = []
+    for view in dict.fromkeys(e["view"] for e in views if e["view"].split(":")[0] == name):
+        web = [e for e in views if e["view"] == view and {"S", "H"} & set(e["where"])]
+        if not web:
+            continue
+        printed = [(e["printed"], e["caption"]) for e in web if "S" in e["where"] and e["printed"]]
+        out.append(document.Images(f"view-{view.replace(':', '-')}", web[0]["title"],
+                                   [(e["path"], e["caption"], e["csv"], "S" not in e["where"]) for e in web],
+                                   only="" if printed else "html", printed=printed))
+    return out
+
+
+def _questions(views, tables: dict) -> list:
+    """The summary's question sections (QUESTIONS): each its views' figures and today's `tables` ({name: items}) in
+    order, its web page's own views last; a section with nothing in it left out."""
+    sections = []
+    for key, title, parts in QUESTIONS:
+        items = []
+        for part in parts:
+            kind, _, name = part.partition(":")
+            items += tables.get(name, []) if kind == "tables" else _view_images(views, name)
+        items = [i for i in items if getattr(i, "only", "") != "html" or not hasattr(i, "files")] + \
+            [i for i in items if getattr(i, "only", "") == "html" and hasattr(i, "files")]
+        if items:
+            sections.append(document.Section(key, title, items))
+    return sections
+
+
+def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5, views=(), labels=None):
     """The summary as a document (V196): its facts, reading key and record up front (V197), then the leaderboard and the metric
     values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, page cells
     against curves and table), the baseline, and the head to head for the pages `[ranking].head_to_head` names; under every table
     its "Made by", from the record. `ranking`: the stats.ranking.Ranking of these rows (ranked here with the defaults when None:
     no marginals then, having no values). `detail`: the metrics whose own section follows their category's, as
     `[ranking].detail` gives every one (a report names those it shows). `best_n`: the points a value lists in Best by
-    value (item 11), after the marginals, and a page in Pages (item 12), after it. `landscapes`: the set's landscape
-    images ((path, caption)), after Pages, on the web page alone (round 34). `labels`: {quantity: its label} (V539)."""
+    value (item 11), after the marginals, and a page in Pages (item 12), after it. `views`: the set's views' figures
+    (statstable.view_jobs'), laid with those tables by the summary's questions (QUESTIONS, round 44 P5.3), the
+    categories' sections, the baseline and the head to head after them. `labels`: {quantity: its label} (V539)."""
     ranked = ranking or S.rank(rows_of(rows))
     st = ranked.settings
     notes: dict = {}
@@ -508,13 +546,11 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), 
     sections, front = [], []
     if names:
         notes["legend"] = LEGEND
-        board = _leaderboard(rows, names, st, notes, ranked)
-        if board:
-            sections.append(document.Section("leaderboard", "Leaderboard", board))
-        sections += _marginals(rows, st, notes, ranked, names)
-        sections += _best_by_value(rows, ranked, best_n, labels)
-        sections += _pages(rows, ranked, best_n)
-        sections += _landscapes(landscapes)
+        tables = {"leaderboard": _leaderboard(rows, names, st, notes, ranked)}
+        for part in (_marginals(rows, st, notes, ranked, names), _best_by_value(rows, ranked, best_n, labels),
+                     _pages(rows, ranked, best_n)):
+            tables.update({section.key: section.items for section in part})
+        sections += _questions(views if tables["leaderboard"] else (), tables)
         sections += _category_sections(rows, names, st, notes, ranked, set(detail))
         others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
         sections += [d for k in others if any(number_or_none(r.get(k)) is not None for r in rows_of(rows))
@@ -546,21 +582,26 @@ class Summary:
     target: Path
     formats: list
     look: dict
+    needs: tuple = ()                               # the view jobs whose figures the PDF sets (round 44 P5.3)
+    drawn: tuple = ()                               # their stamps, in its own
 
 
 def summary_files(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-                  work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
+                  work: Path | None = None, say=print, best_n: int = 5, views=(), labels=None, *,
                   look: dict) -> Summary | None:
     """The summary's model, and what is written in this process: `target`.html the document as one page (V199), whatever
     the formats, then summary.tex in `work` (the set's working folder; a folder of its own when none is given), set in
     `look` (stats', resolved: its colours and maps, its [summary] density) by typeset.summary. Without pdflatex, the web
-    page alone, and `say` says NO_TEX. None when the rows give nothing to say. `best_n`, `landscapes` and `labels`:
-    summary_model's."""
-    model = summary_model(rows, heading, ranking, best_n=best_n, landscapes=landscapes, labels=labels)
+    page alone, and `say` says NO_TEX. None when the rows give nothing to say. `best_n`, `views` and `labels`:
+    summary_model's; the PDF's views are typeset once their jobs are done (Summary.needs), and its stamp holds theirs."""
+    model = summary_model(rows, heading, ranking, best_n=best_n, views=views, labels=labels)
     if not (model.sections or model.facts or model.notes or model.front):
         return None
     scale = document.Scale(look)
-    made = Summary([], None, target, list(formats), look)
+    printed = {i.key for s in model.sections for i in s.items if getattr(i, "printed", None)}
+    used = [e for e in views if f"view-{e['view'].replace(':', '-')}" in printed and "S" in e["where"] and e["printed"]]
+    made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in used)),
+                   tuple(dict.fromkeys(e["stamp"] for e in used)))
     target.parent.mkdir(parents=True, exist_ok=True)
     if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
@@ -573,6 +614,9 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
     made.source = work / "summary.tex"
+    for item in (i for section in model.sections for i in section.items if getattr(i, "printed", None)):
+        # each figure from where pdflatex runs: the TeX, and so its stamp, the same wherever the run is
+        item.printed = [(os.path.relpath(path, work), caption) for path, caption in item.printed]
     made.source.write_text(typeset.summary(model, document.note_numbers(model), scale, layout.tex,
                                            density=look["summary"]["density"]), encoding="utf-8")
     return made
@@ -625,11 +669,11 @@ def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict |
             if old not in wanted:                      # a page beyond the new count, or of a format no longer made
                 old.unlink()
         return listed
-    stamp = (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats, what="summary")
-             if stamped else "")
+    stamp = (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats, what="summary",
+                      **({"views": list(summary.drawn)} if summary.drawn else {})) if stamped else "")
     return [Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
                 writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
-                cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp)]   # first in its set: the longest
+                needs=summary.needs, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp)]   # first in its set: the longest
 
 
 def summary_typeset(summary: Summary | None, outcome, group: str) -> list[Path]:
@@ -661,13 +705,13 @@ def _page_count(pdf: Path) -> int:
 
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
+               work: Path | None = None, say=print, best_n: int = 5, views=(), labels=None, *,
                look: dict, workers: int = 1) -> list[Path]:
     """The summary (V174, V196), in `look`, as one pass of its own (summary_files, summary_jobs, summary_typeset): the
     files written. A TeX error is Typesetting, its .tex and .log left in `work`."""
     from draw import pool
     from draw.graph import Graph
-    made = summary_files(rows, target, formats, heading, ranking, work, say, best_n, landscapes, labels, look=look)
+    made = summary_files(rows, target, formats, heading, ranking, work, say, best_n, views, labels, look=look)
     jobs = summary_jobs(made, "summary", say)
     outcome = pool.run(Graph(jobs), workers=workers) if jobs else None
     return summary_typeset(made, outcome, "summary") if outcome else (made.written if made else [])

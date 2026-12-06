@@ -247,12 +247,15 @@ def _text(text, numbers: dict) -> list[str]:
 
 
 def _images(item) -> list[str]:
-    """Images beside the summary (round 34: the landscapes), each a link to its file around it, its caption under it."""
-    def one(src, caption):
+    """Images beside the summary (round 34; a view's figures, round 44 P5.3), each a link to its file around it, its
+    caption under it with a link to its CSV when it has one; one the summary leaves to the web page loaded lazily."""
+    def one(src, caption, csv="", lazy=False):
         at = html.escape(src, quote=True)
-        return (f'<p><a href="{at}"><img src="{at}" alt="{html.escape(caption, quote=True)}" style="max-width:100%"></a>'
-                f"<br>{text_of(caption)}</p>")
-    shown = "".join(one(src, caption) for src, caption in item.files)
+        table = f' · <a href="{html.escape(csv, quote=True)}">CSV</a>' if csv else ""
+        later = ' loading="lazy"' if lazy else ""
+        return (f'<p><a href="{at}"><img src="{at}" alt="{html.escape(caption, quote=True)}" style="max-width:100%"'
+                f"{later}></a><br>{text_of(caption)}{table}</p>")
+    shown = "".join(one(*entry) for entry in item.files)
     return [f'<figure class="item" id="{anchor("i", item.key)}">', _caption(item), shown, "</figure>"]
 
 

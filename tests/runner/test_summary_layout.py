@@ -337,7 +337,7 @@ def shown_keys(document):
 def test_the_default_summary_is_the_leaderboard_then_a_section_per_category_with_a_metric_on():
     document = summary(worst_rows(), "", ranking.settings_of())
     keys = shown_keys(document)
-    assert list(keys) == ["leaderboard", "pages", "category-compatibility", "category-normalisation", "category-accuracy",
+    assert list(keys) == ["leaderboard", "wrong", "category-compatibility", "category-normalisation", "category-accuracy",
                           "category-trend", "category-defects"]                # the nine defaults; no similarity, no quality
     assert keys["leaderboard"] == ["leaderboard", "metric-values"]
     for category in ("compatibility", "normalisation", "accuracy", "trend", "defects"):
@@ -465,7 +465,8 @@ def test_marginals_and_a_baseline_are_sections_when_the_points_axes_are_known():
     document = summary(rows, "", st, axes)
     keys = shown_keys(document)
     assert keys["marginals"] == ["marginal-headlines", "marginal-pdf", "key-metrics-pdf", "marginal-lepton",
-                                  "key-metrics-lepton", "marginal-shower", "key-metrics-shower"]
+                                  "key-metrics-lepton", "marginal-shower", "key-metrics-shower",
+                                  "best-pdf", "best-lepton", "best-shower"]      # Best by value in Marginals (round 44 P5.3)
     assert keys["baseline"] == ["baseline"]
     assert list(keys)[:2] == ["leaderboard", "marginals"] and list(keys)[-1] == "baseline"
     pdf = item_of(document, "marginal-pdf")
@@ -498,7 +499,8 @@ def test_a_confounded_marginal_says_so_and_an_unmatched_point_is_listed():
     rows = [r for r in rows if r["point"] != "NNPDF23lo_lpdfon_on"]
     st = ranking.settings_of({"by": ["shower"], "baseline": {"shower": "on"}})
     document = summary(rows, "", st, axes)
-    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower"]
+    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower", "best-pdf",
+                                                  "best-lepton", "best-shower"]     # Best by value: every quantity
     shower = item_of(document, "marginal-shower")
     unmatched = {r.label: r.cells[shower.headers.index("groups with no peer")].text for r in shower.rows}
     assert unmatched == {"on": "0", "off": "1"}                                   # NNPDF23lo_lpdfon holds its "off" point alone
@@ -549,7 +551,7 @@ def full():
 def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_the_record(full):
     import math
     document, ranked = full
-    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "best-by-value", "pages", "category-compatibility", "category-normalisation",
+    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "wrong", "category-compatibility", "category-normalisation",
                                                   "category-accuracy", "category-trend", "category-defects", "baseline",
                                                   "head-to-head"]
     assert [i.key for i in document.front] == ["front-key", "front-method"]

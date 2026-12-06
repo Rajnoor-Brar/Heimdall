@@ -500,8 +500,8 @@ def _whole_text(path: Path, text: str) -> None:
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
          bars: bool = True, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
     """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
-    plot_style.stats_look): each view the set chose (`made.views`) a job an item (view_jobs), the duets shown on the
-    summary's web page as its landscapes were (round 34); then each page's
+    plot_style.stats_look): each view the set chose (`made.views`) a job an item (view_jobs), shown in the summary by
+    its questions (round 44 P5.3); then each page's
     bar graph and the summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's
     working folder under .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars`
     false: no page's bar graph (bars_wanted). `stamp`: the set's numbers' stamp, every bar graph's and the summary's
@@ -518,7 +518,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     module = module or _bars_module()
     drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
-                                    best_n=made.best_n, landscapes=shown, labels=quantity_labels(numbers),
+                                    best_n=made.best_n, views=shown, labels=quantity_labels(numbers),
                                     look=look, group=group, stamped=stamped)
 
     def finish(outcome) -> tuple[int, int]:
@@ -534,8 +534,8 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
     plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
     slice of `look` (views.look_of) and stamped (`stamped`) by it, its colour maps' stops, the drawing code, its view's
     entry, the quantities' labels and its item's tables: a look key draws again only the views that read it, and a new
-    point only the views whose tables moved. Its numbers' stamp is not in it. (the jobs, the duets' images for the
-    summary's web page: (path under the set, its caption))"""
+    point only the views whose tables moved. Its numbers' stamp is not in it. (the jobs, each figure as the summary
+    shows it: views.shown's, with its job's id and stamp)"""
     from draw.graph import Call, Job
     from draw.stamps import stamp_of
 
@@ -544,7 +544,6 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
     from . import colormaps
     numbers, out, shown = made.numbers, [], []
     labels = quantity_labels(numbers)
-    image = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
     for view, why in made.views:
         if why:
             continue
@@ -558,17 +557,16 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
             what = {"view": view.id, "entry": view.composition, "title": view.title, "item": item.name,
                     "adding": item.adding, "composing": item.composing, "labels": labels,
                     "tables": stamp_of(tables=item.tables)}
-            out.append(Job(f"{group}:view:{view.id}:{item.name or view.id}", "py",
+            job_id = f"{group}:view:{view.id}:{item.name or view.id}"
+            out.append(Job(job_id, "py",
                            Call("plot.figures.views", "draw_item",
                                 (view.id, numbers, item.name, list(formats), given, labels, made.best_n)),
                            writes=tuple(drawer.files_of(view, item.name, figures, numbers, formats)), group=group,
                            label="view", cost=float(max(rows, 1)), look=given,
                            stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
                                           what=what) if stamped else ""))
-            if view.id == "duet" and image:
-                q, _, r = item.name.partition("-")
-                shown.append((drawer.files_of(view, item.name, figures[:1], Path(), [image])[0].as_posix(),
-                              f"{labels.get(q, q)} × {labels.get(r, r)}"))
+            shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}
+                      for entry in drawer.shown(view, item, figures, formats, labels, numbers)]
     return out, shown
 
 

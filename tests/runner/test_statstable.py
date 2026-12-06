@@ -496,9 +496,10 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
               "hw7_a": {"generator": "hw7", "pdf": "a"}}
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
     model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
-    section = next(s for s in model.sections if s.key == "best-by-value")
-    assert [t.key for t in section.items] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
-    assert [r.label for r in section.items[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]
+    section = next(s for s in model.sections if s.key == "marginals")    # Best by value in Marginals (round 44 P5.3)
+    best = [t for t in section.items if t.key.startswith("best-")]
+    assert [t.key for t in best] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
+    assert [r.label for r in best[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]
 
 
 def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_path):
@@ -519,7 +520,7 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "place,point,cell,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
     model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
-    section = next(s for s in model.sections if s.key == "pages")
+    section = next(s for s in model.sections if s.key == "wrong")         # Where it goes wrong (round 44 P5.3)
     table = section.items[0]
     assert table.key == "pages" and [r.label for r in table.rows] == ["c/d01", "c/d02"]
     assert [c.text.split(" (")[0] for r in table.rows for c in r.cells] == ["c · a", "c · b"]

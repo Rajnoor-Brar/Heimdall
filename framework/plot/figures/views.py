@@ -156,10 +156,15 @@ def _panel(row: dict, c: Context) -> str:
                      if k.startswith(("row ", "column ")))
 
 
+#: A duet matrix's most panels in the summary's PDF: past them, the web page alone (views.toml's doc).
+PDF_PANELS = 12
+
+
 def _duet_matrix(c: Context):
     for q, r in pairs(c):
         rows = [{**row, "panel": _panel(row, c)} for row in (read(c.folder, f"duets/{q}-{r}.matrix") or [])]
-        yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels}})
+        many = len({row["panel"] for row in rows}) > PDF_PANELS
+        yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels}}, where=("H",) if many else ())
 
 
 def _duet_overview(c: Context):
@@ -411,6 +416,31 @@ def _save(o, paths: list[Path], look: dict, partials: list[Path] | None = None) 
         else:
             save(o.figure, written, look)
     return paths
+
+
+def caption_of(view, item_name: str, labels: dict) -> str:
+    """An item's caption on the summary: a pair's quantities "x × y", a quantity's label, an observable's or a matrix's
+    name; "" for a view of one item."""
+    if view.split == "pair":
+        return " × ".join(labels.get(q, q) for q in item_name.split("-", 1))
+    return labels.get(item_name, item_name) if view.split == "quantity" else item_name
+
+
+def shown(view, item: Item, figures: list[str], formats: list[str], labels: dict, out: Path) -> list[dict]:
+    """An item's figures as the summary shows them (round 44 P5.3): each its image and CSV under the set (`path`,
+    `csv`), its caption, where it goes (the item's, else its view's) and the file the PDF sets (`printed`: its PDF, else
+    its PNG, absolute; None when neither is drawn)."""
+    drawn = formats_of(formats)
+    image = next((f for f in ("png", "svg", "pdf") if f in drawn), None)
+    printed = next((f for f in ("pdf", "png") if f in drawn), None)
+    out_ = []
+    for name in figures:
+        stem = stem_of(view, item.name, name, Path())
+        out_.append({"view": view.id, "title": view.title, "doc": view.doc, "where": tuple(item.where or view.where),
+                     "path": f"{stem.as_posix()}.{image}", "csv": f"{stem.as_posix()}.csv",
+                     "caption": " · ".join(t for t in (caption_of(view, item.name, labels), name) if t),
+                     "printed": str(out / f"{stem.as_posix()}.{printed}") if printed else None})
+    return out_
 
 
 def view_named(name: str):

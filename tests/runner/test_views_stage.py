@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -145,3 +146,45 @@ def test_a_sets_old_landscape_folder_is_removed_and_said(one):
     said, _ = measured(errand, groups, outcomes)
     assert not (folder / "landscape").exists()
     assert "stats: s1: landscape/ removed: the duet view draws each pair (round 44)" in said
+
+
+# ── P5.3: the summary laid out by its questions ────────────────────────────────────────────────────────────────────
+
+def test_the_summary_pdf_holds_its_questions_in_order_and_each_s_view(one):
+    """The PDF's sections are the questions, in order; every view the set drew for the summary (S) is in it, by its
+    title; the web page's own views (H) are on the web page alone, loaded lazily, each linked to its CSV."""
+    import shutil
+    import subprocess
+    from plot.figures.summary_model import QUESTIONS
+    from stats import views
+    errand, groups, outcomes, folder, first = one
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler's pdftotext reads the PDF")
+    pdf = next(folder.parents[2].rglob("summary/summary.pdf"))      # typeset in its working folder (png alone here)
+    text = " ".join(subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True,
+                                   text=True, check=True).stdout.replace("’", "'").split())
+    page = (folder / "summary.html").read_text(encoding="utf-8")
+    at = [text.find(title) for _, title, _ in QUESTIONS if f">{title}<" in page]
+    assert len(at) >= 3 and -1 not in at and at == sorted(at)
+    catalogue = views.catalogue()
+    for v in drew(first):
+        where = catalogue[v].where
+        if "S" in where:
+            assert " ".join(catalogue[v].title.split()) in text, v
+        if "H" in where and "S" not in where:
+            assert f'src="views/{v}/' in page, v           # (its title is in the PDF's record of views all the same)
+            assert re.search(rf'src="views/{v}/[^"]+"[^>]*loading="lazy"', page), v
+    assert 'href="views/leaderboard/leaderboard.csv"' in page
+
+
+def test_a_view_drawn_again_typesets_the_summary_again(one, monkeypatch):
+    """The summary's stamp holds the stamps of the views it sets: a correlation map moved, the correlations and the
+    summary drawn again; nothing else."""
+    from runner import plot_style
+    errand, groups, outcomes, folder, _ = one
+    monkeypatch.setattr(plot_style, "_house_layers",
+                        lambda: [{plot_style.STATS: {"scale": {"kind": {"correlation": {"map": "roma"}}}}}])
+    said, outcome = measured(errand, groups, outcomes)
+    again = set(outcome.done) - outcome.kept
+    assert drew(outcome) == {"correlations"} and "stats:s1:summary" in again
+    assert not any(":bar:" in i for i in again)

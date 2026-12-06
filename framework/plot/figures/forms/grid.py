@@ -1,6 +1,7 @@
 """`grid` (K7, V559): a cell per (row, column), coloured by its number through `scale.range_of`, hatched where no row
 has the pair. Encoding: `row`, `column`, `colour` (the number), `text` (what a cell prints; else its number), `kind`;
-options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `column_groups`
+options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `row_values` and
+`column_values` (the cells it holds beyond its rows', ordered as its own: a facet's panels alike), `column_groups`
 ({group: [columns]}, drawn apart with their names above), `log`, `mark_cells` (a row's marks on its cell, not its
 row's label).
 
@@ -15,6 +16,8 @@ import math
 from . import Drawn, colour_scale, contrast, is_numeric, label, marks, number, ordered
 
 PRINT = 12
+#: A cell's least room (points: width, height) for its number printed at 6 pt; a smaller cell prints none.
+ROOM = (18.0, 8.0)
 
 
 def log_axis(values: list) -> bool:
@@ -47,8 +50,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     from matplotlib.patches import Rectangle
     from matplotlib.ticker import NullLocator
     r, c, v = encoding["row"], encoding["column"], encoding["colour"]
-    ys = encoding.get("row_order") or ordered([row.get(r) for row in rows])
-    xs = encoding.get("column_order") or ordered([row.get(c) for row in rows])
+    ys = encoding.get("row_order") or ordered(encoding.get("row_values") or [row.get(r) for row in rows])
+    xs = encoding.get("column_order") or ordered(encoding.get("column_values") or [row.get(c) for row in rows])
     cell = {(row.get(r), row.get(c)): row for row in rows}
     values = np.full((len(ys), len(xs)), np.nan)
     for i, y in enumerate(ys):
@@ -69,7 +72,9 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                 ax.add_patch(hole)
                 artists.append(hole)
                 hatched.append((ys[i], xs[j]))
-    if len(ys) <= PRINT and len(xs) <= PRINT:
+    box = ax.get_position()                               # a cell's room in points, as the axes is placed now
+    room = (box.width * ax.figure.get_figwidth() * 72 / len(xs), box.height * ax.figure.get_figheight() * 72 / len(ys))
+    if len(ys) <= PRINT and len(xs) <= PRINT and room[0] >= ROOM[0] and room[1] >= ROOM[1]:
         text = encoding.get("text")
         for i, y in enumerate(ys):
             for j, x in enumerate(xs):

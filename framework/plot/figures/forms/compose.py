@@ -73,6 +73,16 @@ def facet_height(form: dict, tables: dict) -> float:
     return tall(form, tables, PANEL) + (WORDS if words else 0.0)
 
 
+def aligned(form: dict, rows: list) -> dict:
+    """A grid's encoding for facets: the whole table's rows and columns as the cells every panel holds (its
+    `row_values`, `column_values`), so only the outer panels need label them; any other form's as it is."""
+    if form["form"] != "grid":
+        return form["encoding"]
+    e = form["encoding"]
+    return {**e, **{f"{side}_values": [r.get(e[side]) for r in rows] for side in ("row", "column")
+                    if not e.get(f"{side}_order") and isinstance(e.get(side), str)}}
+
+
 def _hide_shared(ax, edge: str) -> None:
     """A side's axis shared with the main: its tick labels and its label the main's alone."""
     if edge in ("top", "bottom"):
@@ -184,13 +194,18 @@ def _facets(spec, tables, look):
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
         fig = figure(look, (WIDTH, facet_height(form, tables) * len(grid)))
         axs = fig.subplot_mosaic(grid)
-        drawn = {}
+        drawn, encoding = {}, aligned(form, rows)
         for k, (d, a) in enumerate(mine):
             key = dict(zip(by, (*d, *a)))
             subset = [r for r in rows if all(r.get(q) == v for q, v in key.items())]
             ax = axs[f"p{k}"]
-            drawn[" · ".join(f"{q}={v}" for q, v in key.items())] = draw(form["form"], ax, subset, form["encoding"], look,
+            drawn[" · ".join(f"{q}={v}" for q, v in key.items())] = draw(form["form"], ax, subset, encoding, look,
                                                                           scale)
+            if encoding is not form["encoding"]:            # the same cells each: the outer panels say them
+                if k % n_across:
+                    _hide_shared(ax, "right")
+                if k + n_across < len(mine):
+                    _hide_shared(ax, "top")
             titled = form["encoding"].get("title")
             ax.set_title(str(subset[0].get(titled, "")) if titled and subset else
                          ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["page"]["small"])

@@ -273,6 +273,31 @@ def test_compose_facets_of_two_quantities_are_rows_by_columns(look):
     assert list(out.drawn)[:4] == ["a=p · b=1", "a=p · b=2", "a=p · b=3", "a=q · b=1"]
 
 
+def test_compose_grid_facets_hold_the_same_cells_and_the_outer_panels_label_them(look):
+    """Round 44 P5.4: a stratum missing a value still has its cell (hatched), so the panels align; the inner panels'
+    tick labels go; a cell too small for its number prints none (grid.ROOM)."""
+    from plot.figures.forms.compose import compose
+    rows = [{"s": s, "x": x, "y": y, "v": 1.0 + x} for s in range(6) for x in range(6) for y in ("a", "b")
+            if not (s == 1 and x == 5)]
+    out, = compose({"composition": "facets", "by": ["s"], "form": {"form": "grid", "encoding": {
+        "row": "y", "column": "x", "colour": "v", "kind": "loss"}}}, {"": rows}, look)
+    assert {d.extra["shape"] for d in out.drawn.values()} == {(2, 6)}
+    assert out.drawn["s=1"].extra["hatched"] == [("a", 5), ("b", 5)]
+    panels = [ax for ax in out.figure.axes if ax.get_title()]
+    labelled = [any(t.get_visible() and t.get_text() for t in ax.get_yticklabels()) for ax in panels]
+    assert labelled[0] and not all(labelled)
+
+
+def test_a_grid_too_small_for_its_numbers_prints_none(look):
+    rows = [{"r": f"p{i}", "c": f"q{j}", "v": float(i + j)} for i in range(12) for j in range(12)]
+    fig, ax = axes(look, (1.5, 1.5))
+    forms.draw("grid", ax, rows, {"row": "r", "column": "c", "colour": "v"}, look)
+    assert not ax.texts
+    fig, ax = axes(look, (12.0, 9.0))
+    forms.draw("grid", ax, rows, {"row": "r", "column": "c", "colour": "v"}, look)
+    assert len(ax.texts) == 144
+
+
 def test_compose_repeat_over_four_quantities_gives_a_six_panel_triangle(look):
     from plot.figures.forms.compose import compose
     rows = [{"a": a, "b": b, "c": 1.0, "d": 2.0, "loss": a + b} for a in (1.0, 2.0) for b in (1.0, 3.0)]

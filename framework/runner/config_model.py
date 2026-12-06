@@ -189,6 +189,18 @@ def _compounds(tables: list[dict], compound: dict[str, list[str]]) -> None:
         for key in ("plot_points", "combine"):
             if isinstance(table.get(key), list):
                 table[key] = [compound[n][0] if n in compound else n for n in table[key]]
+        if isinstance(table.get("combine"), dict):                     # combine's table form: its keys
+            table["combine"] = {(compound[n][0] if n in compound else n): m for n, m in table["combine"].items()}
+
+
+def shard_sizes(events: int, shards: int, shard_events: int) -> list[int]:
+    """A plain split's shard sizes (design 22 gate item 9): shard_events S each, the last the remainder, ⌈events ÷ S⌉
+    of them; else `shards` N of events ÷ N, the first events mod N one more; [] for no split."""
+    if shard_events:
+        return [shard_events] * (events // shard_events) + ([events % shard_events] if events % shard_events else [])
+    if shards:
+        return [events // shards + (i < events % shards) for i in range(shards)]
+    return []
 
 
 def seed_parts(seed: str | int) -> tuple[str, int | None]:
@@ -273,7 +285,10 @@ class Configuration:
     prelim: dict
     pre: list[list[str]] = field(default_factory=list)   # tools run once before every point
     generate_cards: list[str] = field(default_factory=list)   # tags (and tag:product) for the context file, beyond the chain
-    combine: list[str] = field(default_factory=list)    # swept quantities whose points are merged into one (V35)
+    combine: dict = field(default_factory=dict)         # combined quantity → its mode, "append" or "stack" (V35, design 22)
+    shards: int = 0                                     # a plain split (design 22 item 9): its shards, 0 for none
+    shard_events: int = 0                               # … and their size, 0 when events ÷ shards sizes them
+    shard_note: str = ""                                # what --plan says of the split: shards set aside
     parallelism: int = 1                                # points run at once (V36); never in an identity
     parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's
     threads_auto: bool = False                          # threads was 0 (every core of the machine that plans), inherited
@@ -386,6 +401,7 @@ DEFAULT_PRESETS = [PRESET + "default"]
 
 #: The honorary quantities an appendix may name besides a configuration's quantities (doc:errand-file).
 SERIAL, EVENTS = "serial", "events"
+COMBINE_MODES = ("append", "stack")                 # a combined quantity's mode (design 22): replicas added, or sub-processes
 
 
 def _appended(configuration, serial) -> list[str]:

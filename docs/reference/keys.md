@@ -35,7 +35,9 @@ errand.notify | string | "none"
 errand.chain | list | -
 errand.points | string or list or table | -
 errand.plot_points | list of strings | -
-errand.combine | list of strings | -
+errand.combine | list of strings or table | -
+errand.shards | integer | -
+errand.shard_events | integer | -
 errand.pre | list | -
 errand.post | list | -
 errand.generate_cards | list of strings | -
@@ -58,7 +60,9 @@ cfgs.<name>.stages | list of strings | -
 cfgs.<name>.draw | list of strings | -
 cfgs.<name>.points | string or list or table | -
 cfgs.<name>.plot_points | list of strings | -
-cfgs.<name>.combine | list of strings | -
+cfgs.<name>.combine | list of strings or table | -
+cfgs.<name>.shards | integer | -
+cfgs.<name>.shard_events | integer | -
 cfgs.<name>.chain | list | -
 cfgs.<name>.generate_cards | list of strings | -
 cfgs.<name>.pre | list | -

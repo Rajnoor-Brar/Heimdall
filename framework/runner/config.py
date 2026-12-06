@@ -23,7 +23,7 @@ from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
-    SERIAL, _read_quantity, check_mark, unknown_table)
+    COMBINE_MODES, SERIAL, _read_quantity, check_mark, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors)
@@ -403,6 +403,42 @@ class _Layered:
         return out
 
 
+def _combine_modes(given, at: str) -> dict[str, str]:
+    """`combine` (design 22 P3): { <quantity> = "append" | "stack" }, each combined quantity's mode; the list form,
+    `["replica"]`, is every one "append", what it meant before (V35)."""
+    if isinstance(given, list):
+        return {name: "append" for name in given}
+    for name, mode in given.items():
+        if mode not in COMBINE_MODES:
+            raise HeimdallError(f"combine.{name} = {mode!r}: a mode is {' or '.join(map(repr, COMBINE_MODES))}", where=f"{at}.{name}",
+                                hint="append: replicas of one process, their statistics added; stack: sub-processes, "
+                                     "their cross sections added")
+    return dict(given)
+
+
+def _split(events, shards, shard_events, at: str) -> tuple[int, int, int, str]:
+    """A plain split (design 22 gate item 9): (events, shards, shard_events, what --plan says). With shard_events the
+    shard size wins: ⌈events ÷ S⌉ shards, `shards` set aside when it disagrees; with shards alone, events ÷ N each;
+    with both and no events, events = N × S."""
+    for name, value in (("shards", shards), ("shard_events", shard_events)):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
+            raise HeimdallError(f"{name} is a count of at least 1", where=f"{at}.{name}")
+    if events is None:
+        if not (shards and shard_events):
+            raise HeimdallError("no events: set it here or in [errand]", where=at,
+                                hint="or shards and shard_events, whose product it then is")
+        return shards * shard_events, shards, shard_events, ""
+    events = int(events)
+    if shard_events:
+        made = -(-events // shard_events)
+        note = (f"shards = {shards} set aside: shard_events = {shard_events:,} makes {made} shard(s) of {events:,} events"
+                if shards and shards != made else "")
+        return events, made, shard_events, note
+    if shards and shards > events:
+        raise HeimdallError(f"shards = {shards} is more than the {events:,} events", where=f"{at}.shards")
+    return events, shards or 0, 0, ""
+
+
 def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Configuration:
     """One configuration read through its layers into a Configuration, and its chain's selectors checked."""
     table = chain[0][1]
@@ -423,9 +459,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     for _, layer in chain:
         if "slurm" in layer:
             _cluster_rules(layer["slurm"], f"{at}.slurm")
-    events = inherited("events")
-    if events is None:
-        raise HeimdallError("no events: set it here or in [errand]", where=at)
+    events, shards, shard_events, shard_note = _split(inherited("events"), inherited("shards"), inherited("shard_events"), at)
     if mark := inherited("mark", ""):                                # "": none, over [errand]'s
         check_mark(mark, f"{where}: {origins['mark']}.mark")
     serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
@@ -447,7 +481,8 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
             "threads" in shared.quantities and ("threads" in swept or "threads" in static_values
                                                  or any("threads" in getattr(e, "names", ()) for e in vary))
             and any(type(v) is int and v == 0 for v in shared.quantities["threads"].values)),
-        vary=vary, chosen=chosen, plot_points=list(plot_points), combine=list(combine),
+        vary=vary, chosen=chosen, plot_points=list(plot_points), combine=combine,
+        shards=shards, shard_events=shard_events, shard_note=shard_note,
         chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
         post=_groups(inherited("post", []), f"{at}.post", tools),
         pre=_groups(inherited("pre", []), f"{at}.pre", tools),
@@ -492,7 +527,7 @@ def _axes(inherited, at: str, quantities: dict, compound: dict, fixed: dict) -> 
             if missing := [n for n, row in enumerate(entry.rows, start=1) if name not in row]:
                 raise HeimdallError(f"plot_points names '{name}', which listed point {missing[0]} leaves out",
                                where=f"{at}.plot_points", hint=f"set {name} in every term, fix it, or page by another")
-    combine = inherited("combine", [])
+    combine = _combine_modes(inherited("combine", []), f"{at}.combine")
     axes = {entry for entry in vary if isinstance(entry, str)}
     for name in combine:                                                # C14
         if name not in axes:

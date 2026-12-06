@@ -254,12 +254,26 @@ notes = """\
   chooses cells by hand instead"""
 
 [errand.combine]
-type    = "list"
-items   = "str"
+type  = "list|table"
+items = "str"
 inherit = true
-doc     = "swept quantities whose points are merged into one (seed replicas)"
+doc   = "swept quantities whose points are merged into one point, each by its mode: { replica = \"append\", process = \"stack\" }; a list is every one append"
 notes = """\
-  swept quantities whose points are merged into one curve"""
+  the quantities a point's shards differ in, merged into the point: `append` (replicas of one process: \
+  statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, \
+  `events` each). Every append merges before any stack. `["replica"]` is `{ replica = "append" }`"""
+
+[errand.shards]
+type  = "int"
+min   = 1
+inherit = true
+doc   = "a plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins)"
+
+[errand.shard_events]
+type  = "int"
+min   = 1
+inherit = true
+doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
 
 [errand.pre]
 type    = "list"
@@ -412,11 +426,23 @@ notes = """\
   chooses cells by hand instead"""
 
 [cfg.combine]
-type  = "list"
+type  = "list|table"
 items = "str"
-doc   = "swept quantities whose points are merged into one (seed replicas)"
+doc   = "swept quantities whose points are merged into one point, each by its mode: { replica = \"append\", process = \"stack\" }; a list is every one append"
 notes = """\
-  swept quantities whose points are merged into one curve"""
+  the quantities a point's shards differ in, merged into the point: `append` (replicas of one process: \
+  statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, \
+  `events` each). Every append merges before any stack. `["replica"]` is `{ replica = "append" }`"""
+
+[cfg.shards]
+type  = "int"
+min   = 1
+doc   = "a plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins)"
+
+[cfg.shard_events]
+type  = "int"
+min   = 1
+doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
 
 [cfg.chain]
 type = "list"

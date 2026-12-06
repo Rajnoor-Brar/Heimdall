@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -219,9 +219,25 @@ The swept quantities whose values make the pages: each combination is a cell, wi
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list of strings | — | — |
+| list of strings or table | — | — |
 
-Swept quantities whose points are merged into one curve. A configuration inherits it from `[errand]`.
+The quantities a point's shards differ in, merged into the point: `append` (replicas of one process: statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, `events` each). Every append merges before any stack. `["replica"]` is `{ replica = "append" }` A configuration inherits it from `[errand]`.
+
+## `shards`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | — | at least 1 |
+
+A plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins) A configuration inherits it from `[errand]`.
+
+## `shard_events`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | — | at least 1 |
+
+A plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended. A configuration inherits it from `[errand]`.
 
 ## `pre`
 
@@ -265,7 +281,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -425,9 +441,25 @@ The swept quantities whose values make the pages: each combination is a cell, wi
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list of strings | — | — |
+| list of strings or table | — | — |
 
-Swept quantities whose points are merged into one curve.
+The quantities a point's shards differ in, merged into the point: `append` (replicas of one process: statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, `events` each). Every append merges before any stack. `["replica"]` is `{ replica = "append" }`
+
+## `shards`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | — | at least 1 |
+
+A plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins)
+
+## `shard_events`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | — | at least 1 |
+
+A plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended.
 
 ## `chain`
 

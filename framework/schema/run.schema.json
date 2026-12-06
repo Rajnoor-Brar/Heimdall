@@ -202,11 +202,24 @@
      }
     },
     "combine": {
-     "description": "swept quantities whose points are merged into one (seed replicas)\n\nswept quantities whose points are merged into one curve",
-     "type": "array",
+     "description": "swept quantities whose points are merged into one point, each by its mode: { replica = \"append\", process = \"stack\" }; a list is every one append\n\nthe quantities a point's shards differ in, merged into the point: `append` (replicas of one process: statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, `events` each). Every append merges before any stack. `[\"replica\"]` is `{ replica = \"append\" }`",
+     "type": [
+      "array",
+      "object"
+     ],
      "items": {
       "type": "string"
      }
+    },
+    "shards": {
+     "description": "a plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins)",
+     "type": "integer",
+     "minimum": 1
+    },
+    "shard_events": {
+     "description": "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended",
+     "type": "integer",
+     "minimum": 1
     },
     "pre": {
      "description": "tools run once, before every point\n\nthe form of `tools`",
@@ -435,11 +448,24 @@
       }
      },
      "combine": {
-      "description": "swept quantities whose points are merged into one (seed replicas)\n\nswept quantities whose points are merged into one curve",
-      "type": "array",
+      "description": "swept quantities whose points are merged into one point, each by its mode: { replica = \"append\", process = \"stack\" }; a list is every one append\n\nthe quantities a point's shards differ in, merged into the point: `append` (replicas of one process: statistics added, σ averaged; `events` divided among them) or `stack` (sub-processes: cross sections added, `events` each). Every append merges before any stack. `[\"replica\"]` is `{ replica = \"append\" }`",
+      "type": [
+       "array",
+       "object"
+      ],
       "items": {
        "type": "string"
       }
+     },
+     "shards": {
+      "description": "a plain split: the point run as this many shards of events ÷ shards each, appended (shard_events wins)",
+      "type": "integer",
+      "minimum": 1
+     },
+     "shard_events": {
+      "description": "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended",
+      "type": "integer",
+      "minimum": 1
      },
      "chain": {
       "description": "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. `[errand]`'s when left out",

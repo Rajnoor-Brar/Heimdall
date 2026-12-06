@@ -34,3 +34,4 @@ All three are checked at `--plan`, the sizes said there.
 Files: `session_plan.py`, `tools.py`, `tools_point.py`, `identity.py`, `config_model.py`, `config.py`, `post.py` (`plan_combined` retired from planning; its readers kept for P6's old Runs), the schema (own hunks), `tests/golden/identity_parts.json`, `tests/runner/test_shards_plan.py` (new). Blocked by: P2.
 
 Log:
+- 2026-12-06 P3.1 done: `combine` a table of modes (the list read as `append`, a compound's lead field as in the list), `shards` and `shard_events` on [errand] and a configuration (`config._split`: S wins, `shards` set aside said in `shard_note`; with both and no `events`, their product), `config_model.shard_sizes`. `--plan` says the note from P3.4, which prints the tree. Check: test_shards_plan -k "form or size": 14 passed (new); the files that name combine, test_config*, test_schema*: 1048 passed, 1 failed (test_plot's palette wrap, another session's, failing at bare HEAD).

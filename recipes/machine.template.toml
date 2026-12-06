@@ -38,3 +38,13 @@
 
 # [disk]                          # the free space a run or a drawing needs on each filesystem it writes
 # free_gb = 1                     # in GB (records/, results/, the runs registry); 0 turns the floor off
+
+# [clients.lab]                   # a site's: where a Run is pushed when it ends ([slurm] sync = ["lab"]; docs/live/sync.md)
+# ssh   = "lab"                   # a Host of ~/.ssh/config, its key locked to rrsync -wo on the client
+# inbox = "Himinbjorg/inbox"      # under the key's root there
+# site  = "hpc"                   # this site's name there (else the host's short name)
+
+# [sites.hpc]                     # a client's: a site this machine drives (heimdall run --on hpc; docs/live/twins.md)
+# ssh      = ["hpc", "hpc-ts"]    # Hosts of ~/.ssh/config, tried in order
+# with     = "slurm"              # --on hpc's default: slurm or direct
+# heimdall = "~/Github/Heimdall"  # the site's checkout (route = "image": the shim)

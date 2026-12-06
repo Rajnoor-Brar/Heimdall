@@ -161,6 +161,13 @@ def test_machine_toml_is_checked(bs, tmp_path, text, message):
         bs.options([f"machine={tmp_path}"])
 
 
+def test_machine_toml_s_clients_and_sites_are_heimdall_s_and_read_past(bs, tmp_path):
+    """Round 46 P9 and P11: a site's [clients] and a client's [sites] never stop a build."""
+    (tmp_path / "machine.toml").write_text('[clients.lab]\nssh = "lab"\ninbox = "i"\n\n[sites.hpc]\nssh = ["hpc"]\n',
+                                           encoding="utf-8")
+    assert bs.options([f"machine={tmp_path}"])[1]["cores"] is not None
+
+
 def test_the_templates_examples_are_the_tables_the_build_reads(bs, tmp_path):
     """recipes/machine.template.toml, a new root's machine.toml: all commented out; uncommented, it reads."""
     import tomllib

@@ -183,7 +183,7 @@ def coerce(text: str, like):
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
 #: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py), [cluster] its old name until 2027-01-01.
 LAYER_TABLES = ("settings", "env", "packages")
-MACHINE_TABLES = (*LAYER_TABLES, "slurm", "run", "watch", "disk")    # [slurm], [run], [watch], [disk]: heimdall's, not the build's
+MACHINE_TABLES = (*LAYER_TABLES, "slurm", "run", "watch", "disk", "clients", "sites")   # from [slurm] on: heimdall's, not the build's
 #: machine.toml's tables under an old name, still read until 2027-01-01: [cluster] is [slurm].
 RETIRED_TABLES = ("cluster",)
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].

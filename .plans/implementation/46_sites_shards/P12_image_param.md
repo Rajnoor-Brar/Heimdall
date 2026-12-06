@@ -1,6 +1,6 @@
 # P12 · The image, and `param` (design 19 P3)
 
-**⏸ X8: the round pauses here** until the developer says to begin on `param`.
+X8's pause here was removed by the developer (2026-12-06).
 
 The design is [19 P3](../../design_plans/19_cluster/P3_image_param.md), steps 1 and 3–10 (step 2, the rename, was P1.3). Gate 2 item 4: downloads (b) before (c), each named in Progress before it runs.
 

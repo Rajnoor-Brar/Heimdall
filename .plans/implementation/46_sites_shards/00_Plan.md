@@ -21,7 +21,7 @@ Their gates bind: 19's D1–D21 (D21 replaced by gate 3), gate 2 and gate 3; 22'
 - **X5 Library links in a transfer.** A pooled point's folders in a Run are relative symlinks into `library/` (`library.link`, `library.py:63-77`). The sync (19 P5) and `retrieve` (19 P4) send the Run with `rsync --copy-unsafe-links`: a link out of the sent tree arrives as a real folder holding the entry's contents. The client never gets a library, as designed.
 - **X6 Run through:** no pause at the site milestones. The round stops only at its end, for review. The downloads and the actions on `hpc` and the lab PC are approved by 19's gates 2 and 3, and are done as their steps say.
 - **X7 One push:** at P10.2, the round runs `git push origin main` once, then the pull on `hpc`. Nothing else is pushed.
-- **X8 Two pauses (the developer, 2026-12-06, over X6):** ⏸ before P8.1, the round's first sync or update of Heimdall on `hpc`; ⏸ before P12, `param`. At each the round stops, writes its state in Progress, and goes on only on the developer's word.
+- **X8 Two pauses (the developer, 2026-12-06, over X6), removed by the developer the same day** ("Remove the gates … and go ahead finish up"): the round runs through, as X6 had it. They stood before P8.1 and before P12.
 
 Assumptions standing (correct any):
 - `hpc` is updated by rsync of `.git` and `git reset --hard` (as rounds 38 and 39 did) until P10 makes `git pull` the way.
@@ -67,13 +67,11 @@ Assumptions standing (correct any):
 
 A test file named in a check that does not exist yet is new, made by the first step that names it.
 
-**Milestones** (checkpoints, not pauses, X6; but X8's two pauses). Their state is written in Progress:
-- ⏸ before P8.1 (X8): nothing of Heimdall synced to or updated on `hpc` until the developer says;
+**Milestones** (checkpoints, not pauses, X6; X8's pauses removed). Their state is written in Progress:
 - P8: workers and shards on `hpc`;
 - P9: synced by itself;
 - P10: `hpc` updated by `git pull`;
 - P11: from the lab PC;
-- ⏸ before P12 (X8): nothing on `param` until the developer says;
 - P12: `param`.
 
 ## How a step is done

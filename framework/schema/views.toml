@@ -1,4 +1,4 @@
-# framework/schema/views.toml — stats' views, the catalogue as data (round 44 P4, R42 § The catalogue;
+# framework/schema/views.toml — stats' views, the catalogue as data (round 44 P4, R42 § The catalogue, V560;
 # doc:live-views). A view is a question: the analyses whose tables it reads, a composition of forms with their
 # encodings (plot/figures/forms), its colour scale's kind, when it is drawn and where it goes. Read by
 # framework/stats/views.py; drawn by framework/plot/figures/views.py, whose preparer for each view selects and reshapes

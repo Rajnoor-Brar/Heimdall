@@ -180,6 +180,6 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard (6 KB)
 - [live-stats-store](live/stats-store.md): the measurement store, a job a point; the Run table; a statistics folder of an older format removed (4 KB)
 - [live-sweep-colours](live/sweep-colours.md): a sweep's curves coloured by its value from a colour map, with a colour bar in place of their legend entries (3 KB)
-- [live-views](live/views.md): stats' forms and compositions: a form draws a table on one axes and computes nothing, a composition places forms on a figure; the marks, one scale a figure, the CSV as drawn (7 KB)
+- [live-views](live/views.md): stats' views: the catalogue as data and a set's views; forms draw tables and compute nothing, compositions place them; the marks, one scale a figure, the CSV as drawn (11 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)
 - [live-working](live/working.md): each page's numbers beside it as a csv, and a working file marking what the engine did to them (3 KB)

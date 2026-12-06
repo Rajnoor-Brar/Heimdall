@@ -1,4 +1,4 @@
-"""Stats' views, the catalogue (round 44 P4, R42 § The catalogue): framework/schema/views.toml read and chosen.
+"""Stats' views, the catalogue (round 44 P4, R42 § The catalogue, V560): framework/schema/views.toml read and chosen.
 
 `catalogue()` is every view, each a `View`. A set's `views = [...]` chooses among them (`chosen`): a plain list
 replaces the defaults (each view whose `on` is not false), `"+id"` and `"-id"` add to them and take from them, and

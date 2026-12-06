@@ -252,7 +252,7 @@ def colormaps_page() -> str:
 
 
 def views_page() -> str:
-    """Stats' views (round 44 P4), from framework/schema/views.toml: a row a view."""
+    """Stats' views (round 44 P4, V560), from framework/schema/views.toml: a row a view."""
     from stats.views import PLACES, catalogue
     out = _head("stats-views", "every stats view: the question it answers, what it reads and draws, when and where it is drawn",
                 "framework/schema/views.toml, framework/stats/views.py, framework/plot/figures/views.py")

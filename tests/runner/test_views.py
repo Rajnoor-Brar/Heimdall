@@ -1,4 +1,4 @@
-"""Stats' views (round 44 P4, R42 § The catalogue): the catalogue as data, a set's `views` choosing among it, and
+"""Stats' views (round 44 P4, R42 § The catalogue, V560): the catalogue as data, a set's `views` choosing among it, and
 each view drawn from a ranked set's tables by its structure; the analyses' tables the views read."""
 
 from __future__ import annotations

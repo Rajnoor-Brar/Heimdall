@@ -1,15 +1,22 @@
 ---
 id: live-views
-summary: stats' forms and compositions: a form draws a table on one axes and computes nothing, a composition places forms on a figure; the marks, one scale a figure, the CSV as drawn
+summary: stats' views: the catalogue as data and a set's views; forms draw tables and compute nothing, compositions place them; the marks, one scale a figure, the CSV as drawn
 affects: plots-statistics, plots-style
 issue: none
-code: framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/marks.py, framework/plot/figures/forms/compose.py, framework/plot/figures/forms/grid.py, framework/plot/figures/forms/contour.py, framework/stats/style.toml, framework/schema/look.toml
+code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figures/views.py, framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/marks.py, framework/plot/figures/forms/compose.py, framework/plot/figures/forms/grid.py, framework/plot/figures/forms/contour.py, framework/stats/style.toml, framework/schema/look.toml
 ---
 
-# Stats' forms and compositions (live)
+# Stats' views, forms and compositions (live)
 
 ## Now holds
 
+- **The catalogue** (round 44 P4): every view is an entry of `framework/schema/views.toml`, read by `stats/views.py`'s `catalogue()`; the reference page [views](../reference/views.md) is generated from it. An entry holds its question (`title`), the analyses whose tables it reads (`reads`), its `composition` and forms with their encodings, its colour scale's `kind`, `on`, `where` (S the summary, H the web page alone, R the report, E the explorer, P reachable from plot sets), `split` (a file a: none, pair, quantity, observable, matrix) and a `doc` line.
+  - **`on`:** `true` (a default), `false` (drawn when a set names it), or a condition: `"varied >= 3"`, `"flagged"` (the ensemble flagged a point), `"declared"` (`metric` alone).
+  - **A set's `views`** (`[stats.sets.<name>] views`): a plain list replaces the defaults; `"+id"` and `"-id"` add to them and take from them (the two forms are not mixed); `"+metric:<metric>:<quantity>"` declares a `metric` view, a metric of the registry. An unknown id is refused as the set is read, naming the key, with the nearest id.
+  - **Left out, never an error:** a view whose analyses were not computed says which and why (`duets was not computed: fewer than two quantities are varied`); one whose condition fails says so (`1 quantities varied: it needs 3`). `views.chosen(given, computed, facts) -> [(View, why)]`, "" for a view drawn.
+  - **A preparer a view** (`plot/figures/views.py`, `PREPARE[<id>]`) selects, joins and reshapes the set's tables into the rows its forms name, computing nothing: a cell is a table's number, a mark a table's rank or flag (`point_marks`: best, top `best_n`, vetoed, flagged). It yields an item a file, with keys laid into its encodings (an order, labels) and where it goes when that is its own: `strata`' summary holds the observables where the leader is worst (`slices/worst`, 10), the web page all.
+  - **The files:** `views/<view>/<item>[-page-<n>].<fmt>`, a declared view's colons as dashes (`views/metric-chi2_ndf-pdf/`); beside each image the CSV of what it drew, its colour ranges and notes in its header.
+  - **The tables the views gained** (P4.1–P4.3): `values/quantities` (a point's value of each varied quantity), `values/bins` (20 equal bins over each ranking metric's point values, in log past a factor 100, with its thresholds: `distribution`'s, the analysis's own), `ensemble/<o>.curves` (each point's curve as a ratio to the band's median: `consensus`), `duets/<q>-<r>.observables` (the duet matrix over each of the leader's worst observables: `duet_slices`). A duet's cell is its stratum's mean, best or worst loss by `[duet] cell` (stats look).
 - **A form** (round 44 P3, `plot/figures/forms/<form>.py`): `forms.draw(name, ax, rows, encoding, look, scale=None) -> Drawn`. `rows` are a table's (dicts, as its CSV reads); the **encoding** names which column is x, y, colour, text or group, and holds the form's options. A form orders, counts and averages nothing: an order, a clustering or a histogram's bins come in the table (V558).
   - **`Drawn`:** its artists, `marks` ({mark: the rows it went to}), the CSV it drew (`columns`, `rows`: the grid or rows as drawn), its colour `scale` (a `plot.scale.Range`) and `mappable` when it shades, and `notes` (a cut, a triangulation, a widened scale).
   - **Every encoding** may hold `labels` ({column: its label}: quantities by their labels on axes, ticks and titles; slugs in the CSV and file names) and `marks` (the column of a row's marks, default `marks`).
@@ -18,17 +25,17 @@ code: framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/mar
 
   | Form | Draws | Encoding | Options |
   |---|---|---|---|
-  | `grid` | a cell per (row, column), coloured, its value printed up to 12 × 12; hatched where missing | `row`, `column`, `colour`, `text`, `kind` | `row_order`, `column_order` (an order given), `column_groups`, `log` |
+  | `grid` | a cell per (row, column), coloured, its value printed up to 12 × 12; hatched where missing | `row`, `column`, `colour`, `text`, `kind` | `row_order`, `column_order` (an order given), `column_groups`, `log`, `mark_cells` |
   | `contour` | a field between samples, the samples on it | `x`, `y` (numbers, else refused naming them), `value`, `kind` | `fill`, `lines` (at 1.5× and 2× the best), `levels` (12) |
   | `table` | text in each column's format, the marks before a row | `columns`, `formats`, `shade` ({column: kind}) | `cut` (25, every vetoed kept) |
   | `bars` | a bar per row from a baseline | `row`, `length`, `segment` (stacked) or `group` | `signed`, `top`, `cap` (cut there, ▸), `orientation`, `base` |
   | `intervals` | a dot and its range, a thinner second range, rows under sections | `row`, `centre`, `low`, `high`, `low2`, `high2`, `section` | `reference`, `log` |
   | `dots` | every value of a row as a dot | `row`, `value`, `class` | `spread` (swarm, jitter), `summary` (median, box, none) |
   | `tiles` | headline numbers, label above, note below | `label`, `value`, `note` | `format`, `across` (4) |
-  | `lines` | series over an ordered axis, a dash and a marker each | `x`, `y`, `series`, `band` | `log_x`, `log_y` |
-  | `steps` | a level across each bin; bins that touch one line | `low`, `high`, `value`, `error`, `series`, `band` | `thresholds`, `log_y` |
+  | `lines` | series over an ordered axis, a dash and a marker each | `x`, `y`, `series`, `band` | `log_x`, `log_y`, `along` (`y`: the ordered axis up the side) |
+  | `steps` | a level across each bin; bins that touch one line | `low`, `high`, `value`, `error`, `series`, `band` | `thresholds` (values, or a column of them), `log_x` (or a column saying so), `log_y` (or `"symlog"`, linear within ±`linthresh`, said) |
   | `scatter` | a mark per row, a subset joined | `x`, `y`, `class`, `x_error`, `y_error`, `join`, `join_order` | `joined` (straight, step), `reference` (diagonal or a level) |
-  | `axes` | a polyline per row across axes, each its own scale | `axes`, `colour`, `row`, `kind` | — |
+  | `axes` | a polyline per row across axes, each its own scale; a words axis labelled throughout, a loss's best on top | `axes`, `colour`, `row`, `kind` | — |
   | `tree` | a dendrogram from (parent, child, height) | `parent`, `child`, `height`, `names` | `order` (the clustering's) |
 
   - **`grid`** (V559): a numeric axis' cells span the midpoints between neighbouring values, its outer cells a half gap out, ticked at the sampled values; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in log; words take equal slots.
@@ -47,6 +54,7 @@ code: framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/mar
   | `split` | `form` a figure per value of `by`, named by it |
 
   - **One scale a figure:** every shaded panel of a `layer`, `facets` or `repeat` takes `range_of` over the union of its panels' values (a `facets` scale is the whole table's, across its pages), and the figure one colour bar. `concat` gives each panel its own.
+  - **A figure's height** follows its labelled rows (`bars`, `intervals`, `dots`, `grid`, `table`: 0.17 in a row); a side's axis shared with the main is labelled by the main alone.
   - **`link`** is the explorer's (round 43): refused, naming it.
 - **Not drawn,** each for its reason: pie and donut (angles read worse than lengths: `bars`), radar (area grows with axis order: `axes`), 3D surfaces (occlusion and perspective hide values: `grid`, `contour`), violin (a density the table did not compute: `dots` with a box), insets (a second scale inside the first: `sides`), dual y-axes (two scales on one axis invite false crossings: `concat`), Sankey and network (no question the analyses answer needs flows or graphs).
 
@@ -54,8 +62,9 @@ code: framework/plot/figures/forms/__init__.py, framework/plot/figures/forms/mar
 
 - **V558** (K8) A form draws a table and computes nothing; a view is a composition of forms. `contour` is the only form that computes (its field), and a histogram's bins are its analysis's, drawn by `steps`. Gave up: a drawer per page with its statistics inside.
 - **V559** (K7) Two quantities are a heat grid by default, a cell per sampled pair and a hatched cell where none is; `contour` is asked for, never a triangulation by default. Supersedes V504's triangulation, which the landscape keeps until `duet` takes it. Gave up: filled contours over a sweep, which colour space nobody computed.
+- **V560** Views are data: `views.toml` holds every view, a set's `views` replaces or edits the defaults, and a default that cannot run is left out with why, never an error. Gave up: a drawer a page choosing its own figures, and a `[views]` table of on and off switches.
 
 ## Stable pages need
 
-- `plots-statistics`: the forms and compositions a view is made of, the marks, one scale a figure, the CSV beside each image.
+- `plots-statistics`: the catalogue, a set's `views` and what is left out with why; the forms and compositions a view is made of, the marks, one scale a figure, the CSV beside each image.
 - `plots-style`: `[scale.kind.<kind>] map`.

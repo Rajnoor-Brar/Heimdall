@@ -1,4 +1,4 @@
-"""Stats' views drawn (round 44 P4, R42 § The catalogue, V558): a view's figures from its views.toml entry and
+"""Stats' views drawn (round 44 P4, R42 § The catalogue, V558, V560): a view's figures from its views.toml entry and
 its set's tables, statistics/<set>/<analysis>[/<name>].csv as the analyses wrote them.
 
 Each view has a preparer, `PREPARE[<id>]`, that selects, joins and reshapes the tables it reads into the rows its

@@ -162,7 +162,7 @@ def test_the_summary_pdf_holds_its_questions_in_order_and_each_s_view(one):
         pytest.skip("poppler's pdftotext reads the PDF")
     pdf = next(folder.parents[2].rglob("summary/summary.pdf"))      # typeset in its working folder (png alone here)
     text = " ".join(subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True,
-                                   text=True, check=True).stdout.replace("’", "'").split())
+                                   text=True, encoding="utf-8", check=True).stdout.replace("’", "'").split())
     page = (folder / "summary.html").read_text(encoding="utf-8")
     at = [text.find(title) for _, title, _ in QUESTIONS if f">{title}<" in page]
     assert len(at) >= 3 and -1 not in at and at == sorted(at)

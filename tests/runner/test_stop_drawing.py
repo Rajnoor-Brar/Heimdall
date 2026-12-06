@@ -17,19 +17,22 @@ from test_stages import FakePlanned
 from test_stats_graph import SETS, numbered, stamps, three_sets
 
 
-def stopped_after(monkeypatch, stopper: stopping.Stopper, jobs: int, pause: bool = False) -> None:
-    """The pool's every pass sets `stopper` (a stop, or a pause) once `jobs` jobs are done, as a Ctrl-C or a `p` would."""
+def stopped_after(monkeypatch, stopper: stopping.Stopper, jobs: int, pause: bool = False, whole: bool = False) -> None:
+    """The pool's every pass sets `stopper` (a stop, or a pause) once `jobs` jobs are done, as a Ctrl-C or a `p` would;
+    with `whole`, once the jobs of a stat set (`stats:<set>:…`) are all done and `jobs` with them."""
     real, done = pool.run, []
 
     def run(graph, **given):
         told = given.get("say_done")
+        of = lambda i: i.split(":")[1]                                                       # noqa: E731
 
         def said(job, state):
             if told:
                 told(job, state)
             if state == "done":
                 done.append(job.id)
-            if len(done) >= jobs:
+            some = not whole or any(all(i in done for i in graph.jobs if of(i) == of(d)) for d in done)
+            if len(done) >= jobs and some:
                 stopper.pausing = stopper.paused = True if pause else stopper.pausing
                 stopper.requested = stopper.requested or not pause
         return real(graph, **{**given, "say_done": said})
@@ -91,7 +94,7 @@ def test_a_stop_during_the_stats_stage_stamps_only_the_whole_sets(scratch, run_o
         return plot.Stage([drawn])
     monkeypatch.setattr(measure, "listed", listed)
     ctx, lines = run_of(errand, {"stats"})
-    stopped_after(monkeypatch, ctx.stopper, 4)
+    stopped_after(monkeypatch, ctx.stopper, 4, whole=True)    # a set's views among its jobs (round 44 P5.1)
     outcome = stages.run_stats(ctx)
     assert outcome.code == 6 and outcome.stage == "stats"
     whole = {s for s, stamped in stamps(scratch).items() if stamped}

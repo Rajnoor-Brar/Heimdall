@@ -1270,7 +1270,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert document.facts[0].startswith("4 points, each a run of the generator with one choice of settings. ") \
         and "1 observable (objects)" in document.facts[0]                     # V197: up front; d01 alone has data (K6)
     sections = {s.key: s for s in document.sections}
-    assert [k for k in sections if not k in names] == ["leaderboard", "pages", "category-compatibility", "category-normalisation",
+    assert [k for k in sections if not k in names] == ["leaderboard", "wrong", "category-compatibility", "category-normalisation",
                                                        "category-accuracy", "category-defects", "head-to-head"]
     # no trend: tilt needs three bins, and d01, the one observable with data, compares two (K6: no curve is a reference)
     measured = [n for n in names if n != "tilt"]

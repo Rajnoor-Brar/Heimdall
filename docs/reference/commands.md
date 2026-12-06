@@ -35,6 +35,9 @@ plan and run a configuration
 | `--status` | with slurm: the latest submission, each point's state (sacct, squeue); the config may be a Run, <A>/<E>/<R> |
 | `--cancel` | with slurm: scancel the latest submission's jobs |
 | `--sync` | with slurm: send the latest submission's Run to the clients its [slurm] sync names (the sync job does it after the finish job) |
+| `--on SITE` | send the work dir's inputs to its twin on SITE ([sites.SITE]), then run it there |
+| `--via PROFILE` | with --on: reach the site by this ssh profile alone |
+| `--overwrite-twin` | with --on: send though a file changed on the twin |
 | `--probe` | with slurm: submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
 | `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
@@ -154,6 +157,43 @@ what a Run, a point or a tool did, read from its record: identity, seed, tools, 
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
 
+## `heimdall site`
+
+this work dir's twin on a site: init it, send to it, do a command there (-- runs -w)
+
+| Argument | Meaning |
+|---|---|
+| `action` |  |
+| `site` | a site of machine.toml's [sites] |
+| `--via PROFILE` | reach the site by this ssh profile alone |
+| `--overwrite` | send though a file changed on the twin |
+| `rest…` | with do: the command, after -- |
+
+## `heimdall retrieve`
+
+a site's Runs fetched into sites/<site>/ (its pushed ones from the inbox first), read in place as <site>:A/E/R
+
+| Argument | Meaning |
+|---|---|
+| `site` | a site of machine.toml's [sites] |
+| `--via PROFILE` | reach the site by this ssh profile alone |
+| `[A[/E[/R]]]` | what to fetch (default everything) |
+| `--library` | the library too, links kept as links |
+| `--logs` | the Runs' logs/ too |
+| `--plan` | say the size; fetch nothing |
+| `--yes` | fetch beyond [sites] retrieve_warn unasked |
+
+## `heimdall unify`
+
+a fetched Run copied into this work dir's records, under its next number
+
+| Argument | Meaning |
+|---|---|
+| `site` | a site of machine.toml's [sites] |
+| `--via PROFILE` | reach the site by this ssh profile alone |
+| `A/E/R` |  |
+| `--as A/E/R` | the number it takes here |
+
 ## `heimdall help`
 
 a command's help: heimdall help <command>, or <group> [command]
@@ -271,6 +311,15 @@ compile the work dir's module programs and Rivet plugins (make all)
 | `--configure` | probe the toolchain again (rewrite flags.mk) |
 | `-j, --jobs N` | parallel jobs (default: every core) |
 | `--plan` | say what it would do: what make would do (make -n); build nothing |
+
+## `heimdall utils sites`
+
+each ssh profile of a site tried: which answer, how fast, which is in use
+
+| Argument | Meaning |
+|---|---|
+| `[site]` | a site of machine.toml's [sites] |
+| `--via PROFILE` | reach the site by this ssh profile alone |
 
 ## `heimdall u-res stats`
 

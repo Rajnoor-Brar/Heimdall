@@ -36,7 +36,7 @@ from .cli_plot import cmd_check, cmd_diff, cmd_overlay, cmd_plot, cmd_rank, cmd_
 from .cli_runs import cmd_runs, cmd_stop, cmd_watch
 from .cli_house import (
     cmd_archive, cmd_clean, cmd_explain, cmd_library, cmd_log, cmd_ls, cmd_mark, cmd_reinstate, cmd_reproduce,
-    cmd_show, cmd_status)
+    cmd_retrieve, cmd_show, cmd_site, cmd_sites, cmd_status, cmd_unify)
 
 
 def _ask_keep(args) -> None:
@@ -80,6 +80,24 @@ def opened(args, *, as_configured: bool = False) -> Path | None:
     return found
 
 
+def _on_site(args) -> int:
+    """`heimdall run … --on SITE`: the command line as typed, less --on, --via and --overwrite-twin, run in the twin
+    (site.on_site); a config named by its path here is named from the work dir there."""
+    s = site.site(args.on)
+    argv, skip = [], False
+    for item in getattr(args, "raw", [])[1:]:
+        if skip:
+            skip = False
+        elif item in ("--on", "--via"):
+            skip = True
+        elif item != "--overwrite-twin" and not item.startswith(("--on=", "--via=")):
+            here = Path(item)
+            if item == args.config and here.exists() and (work := find_work()) is not None:
+                item = str(here.resolve().relative_to(work.resolve()))
+            argv.append(item)
+    return site.on_site(s, argv, args.profile, args.overwrite_twin, args.via == "slurm" or (args.via is None and s.with_ == "slurm"))
+
+
 def cmd_run(args) -> int:
     """One run; or, under [errand].sweep_runs, every swept configuration as a run of its own, one after
     another (V38). Each is exactly `heimdall run CONFIG <cfg>`, after a `run NN - <title> -` line. All are
@@ -88,6 +106,10 @@ def cmd_run(args) -> int:
     start; a stop or a pause starts no more. On a terminal, and with --detach, the run is a worker of its own, which
     this process follows (or leaves) (V183)."""
     _ask_keep(args)
+    if args.on:
+        return _on_site(args)
+    if args.profile or args.overwrite_twin:
+        raise HeimdallError(f"--{'via' if args.profile else 'overwrite-twin'} goes with --on", hint="heimdall run CONFIG --on SITE")
     if _to_slurm(args):
         return cmd_cluster(args)
     for name in ("status", "cancel", "probe", "sync"):
@@ -503,7 +525,8 @@ HANDLERS = {
     "mark": cmd_mark, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
-    "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop,
+    "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop, "site": cmd_site, "retrieve": cmd_retrieve,
+    "unify": cmd_unify, "sites": cmd_sites,
     "refresh": cmd_shell_verb, "quit": cmd_shell_verb, "cd": cmd_shell_verb,
     **dict.fromkeys(groups.LIBRARY_ACTIONS, cmd_library), "archive": cmd_archive, "reinstate": cmd_reinstate,
 }
@@ -521,6 +544,8 @@ def _main(argv: list[str]) -> int:
         print(error.render(), file=sys.stderr)
         return 2
     try:
+        args.raw = argv
+        site.read_in_place(args)                                   # <site>:A/E/R: a fetched snapshot (round 46 P11)
         _ask_keep(args)
         if args.command != "setup" and (work := find_work()) is not None:
             if warning := setupmod.expects_warning(work):          # once per command (doc:layout)

@@ -12,7 +12,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue,
+from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
 from .errors import HeimdallError
@@ -153,6 +153,7 @@ def cmd_runs(args) -> int:
         return set_jobs(job, int(count), args.force)
     if args.index is not None:
         return act_on(args.index, titles, plain=args.plain)
+    site.refresh(runs.entries())                         # a site's runs: one call a site (round 46 P11)
     states = house_status.check_states(args.state) if args.state else None
     color = house_status.wants_colour(sys.stdout, args.plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None

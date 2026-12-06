@@ -622,11 +622,11 @@ def _verdict_word(data: RunEntry) -> tuple[str, str]:
 
 
 def state_of(data: RunEntry, live: dict | None = None) -> RunState:
-    """What an entry says now: when it ended, its state ("paused") or else its verdict, and whether a pause was resumed
-    or forgotten since; live, at its stage (an entry with none: running); "lost" (its process is gone, it never said how it ended); or why this process
-    cannot tell. `live`: pid → greeting of the sockets this process sees."""
-    if data.cluster:
-        shown = data.verdict or "submitted"
+    """What an entry says now: when it ended, its state ("paused") or else its verdict, and whether a pause was resumed or
+    forgotten since; live, at its stage (an entry with none: running); "lost" (its process is gone, it never said how it
+    ended); or why this process cannot tell; a site's run, as `runs` last read it. `live`: pid → the sockets' greetings."""
+    if data.cluster or (data.kind == "site" and not data.verdict):     # a site's: site.refresh writes its twin's state
+        shown = data.verdict or ("submitted" if data.cluster else f"on {data.extra.get('site')}: {data.extra.get('twin_state') or 'started'}")
         word, detail = _verdict_word(data) if data.verdict else ("submitted", "")
         return RunState(word, shown, detail)
     if data.finished is not None:

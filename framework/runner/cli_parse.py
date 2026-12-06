@@ -152,6 +152,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--cancel", action="store_true", help="with slurm: scancel the latest submission's jobs")
     run.add_argument("--sync", action="store_true", help="with slurm: send the latest submission's Run to the clients its "
                                                          "[slurm] sync names (the sync job does it after the finish job)")
+    run.add_argument("--on", metavar="SITE", help="send the work dir's inputs to its twin on SITE ([sites.SITE]), then run it there")
+    run.add_argument("--via", metavar="PROFILE", dest="profile", help="with --on: reach the site by this ssh profile alone")
+    run.add_argument("--overwrite-twin", action="store_true", help="with --on: send though a file changed on the twin")
     run.add_argument("--probe", action="store_true", help="with slurm: submit one short job that compares what a node "
                                                           "sees with this login node (paths, file systems, locks, the "
                                                           "tools' hashes, the network): a row a check; no errand")
@@ -499,6 +502,23 @@ def parser() -> argparse.ArgumentParser:
     folders_.add_argument("--from", dest="source", help="heimdall utils tools new: the folder it starts from (exec, module: a copy; "
                                                         "any other: extends it)")
 
+    twin = commands.add_parser("site", help="this work dir's twin on a site: init it, send to it, do a command there (-- runs -w)")
+    fetch = commands.add_parser("retrieve", help="a site's Runs fetched into sites/<site>/ (its pushed ones from the inbox "
+                                                 "first), read in place as <site>:A/E/R")
+    joined = commands.add_parser("unify", help="a fetched Run copied into this work dir's records, under its next number")
+    reach = commands.add_parser("sites", help="each ssh profile of a site tried: which answer, how fast, which is in use")
+    twin.add_argument("action", choices=("init", "send", "do"))
+    for each in (twin, fetch, joined, reach):
+        each.add_argument("site", nargs="?" if each is reach else None, help="a site of machine.toml's [sites]")
+        each.add_argument("--via", metavar="PROFILE", dest="profile", help="reach the site by this ssh profile alone")
+    twin.add_argument("--overwrite", action="store_true", help="send though a file changed on the twin")
+    twin.add_argument("rest", nargs="*", help="with do: the command, after --")
+    fetch.add_argument("target", nargs="?", default="", metavar="A[/E[/R]]", help="what to fetch (default everything)")
+    for flag, said in (("--library", "the library too, links kept as links"), ("--logs", "the Runs' logs/ too"),
+                       ("--plan", "say the size; fetch nothing"), ("--yes", "fetch beyond [sites] retrieve_warn unasked")):
+        fetch.add_argument(flag, action="store_true", help=said)
+    joined.add_argument("run", metavar="A/E/R")
+    joined.add_argument("--as", dest="as_", metavar="A/E/R", help="the number it takes here")
     build = commands.add_parser("build", help="compile the work dir's module programs and Rivet plugins (make all)")
     build.add_argument("targets", nargs="*", help="make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so")
     build.add_argument("--framework", action="store_true", help="Heimdall's apps instead (framework/Apps/)")

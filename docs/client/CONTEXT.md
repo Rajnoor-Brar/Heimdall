@@ -162,6 +162,9 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts
+- `heimdall site`: this work dir's twin on a site: init it, send to it, do a command there (-- runs -w)
+- `heimdall retrieve`: a site's Runs fetched into sites/<site>/ (its pushed ones from the inbox first), read in place as <site>:A/E/R
+- `heimdall unify`: a fetched Run copied into this work dir's records, under its next number
 - `heimdall help`: a command's help: heimdall help <command>, or <group> [command]
 - `heimdall refresh`: reload this shell's environment (gjallarhorn.sh's shell function)
 - `heimdall quit`: leave this shell's environment (gjallarhorn.sh's shell function)
@@ -175,6 +178,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall utils setup`: make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
 - `heimdall utils recognise`: record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
 - `heimdall utils build`: compile the work dir's module programs and Rivet plugins (make all)
+- `heimdall utils sites`: each ssh profile of a site tried: which answer, how fast, which is in use
 - `heimdall u-res stats`: measure Runs' statistics from their plot documents, drawing no page
 - `heimdall u-res rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
 - `heimdall u-res report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)

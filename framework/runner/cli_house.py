@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import fileio, house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan
+from . import fileio, house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan, site
 from . import config as configmod
 from .cli_runs import compact_line
 from .errors import HeimdallError
@@ -401,3 +401,35 @@ def cmd_explain(args) -> int:
     for line in house_explain.explain(args.key):
         print(line)
     return 0
+
+
+def cmd_site(args) -> int:
+    """`heimdall site init|send|do <site>`: the twin made and sent to, sent to, or a command run in it."""
+    s = site.site(args.site)
+    if args.action == "do":
+        return site.twin_command(s, args.rest[1:] if args.rest[:1] == ["--"] else args.rest, args.profile)
+    if args.rest:
+        raise HeimdallError(f"site {args.action} takes no command", hint=f"heimdall site do {args.site} -- <command>")
+    if args.action == "init":
+        site.init(s, args.profile)
+    else:
+        site.send(s, *site.connect(s, args.profile), overwrite=args.overwrite)
+    return 0
+
+
+def cmd_retrieve(args) -> int:
+    return site.retrieve(site.site(args.site), args.target, args.profile, library=args.library, logs=args.logs,
+                         plan=args.plan, yes=args.yes)
+
+
+def cmd_unify(args) -> int:
+    site.unify(args.site, args.run, args.as_)
+    return 0
+
+
+def cmd_sites(args) -> int:
+    """`heimdall utils sites [<site>]`: each of a site's profiles tried, or every site's."""
+    names = [args.site] if args.site else list(site.sites_settings()[1])
+    if not names:
+        raise HeimdallError("this machine knows no site", hint='[sites.<name>] ssh = ["<Host>"] in machine.toml')
+    return max(site.profiles(site.site(name, twin=False)) for name in names)

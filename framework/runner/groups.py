@@ -12,7 +12,7 @@ from .errors import HeimdallError, did_you_mean, say_retired
 #: Each group and its commands, in the order its section lists them. Every command's own name is unique across them
 #: and the top level, so `heimdall help NAME` and `args.command` need no group.
 GROUPS: dict[str, tuple[str, ...]] = {
-    "utils": ("context", "tools", "explain", "check", "ls", "setup", "recognise", "build"),
+    "utils": ("context", "tools", "explain", "check", "ls", "setup", "recognise", "build", "sites"),
     "u-res": ("stats", "rank", "report", "overlay"),
     "u-rec": ("diff", "mark", "reproduce", "clean"),
     "u-lib": ("list", "verify", "prune", "adopt", "archive", "reinstate"),
@@ -35,7 +35,7 @@ GROUP_OF: dict[str, str] = {name: group for group, names in GROUPS.items() for n
 LIBRARY_ACTIONS = ("list", "verify", "prune", "adopt")
 
 #: Grouped commands that never stood at the top level: no bare alias.
-NEW = (*LIBRARY_ACTIONS, "archive", "reinstate")
+NEW = (*LIBRARY_ACTIONS, "archive", "reinstate", "sites")
 
 #: The moved commands: each bare name still parses, says its new spelling, and goes on 2027-01-01.
 MOVED = tuple(name for name in GROUP_OF if name not in NEW)

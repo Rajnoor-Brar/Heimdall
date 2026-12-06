@@ -57,9 +57,9 @@ def registry(monkeypatch):
 
 def test_commands_and_options_come_from_the_parser():
     assert ask("run", "--q") == (["--queue", "--queued-to"], "plain")
-    assert ask("--plain", "r")[0] == ["refresh", "run", "runs"]                       # no hidden alias (V487)
+    assert ask("--plain", "r")[0] == ["refresh", "retrieve", "run", "runs"]                       # no hidden alias (V487)
     assert "--plain" in ask("--")[0] and "status" in ask("s")[0] and "stats" not in ask("s")[0] and "deck" not in ask("d")[0]
-    assert ask("u")[0] == ["u-env", "u-lib", "u-rec", "u-res", "utils"]
+    assert ask("u")[0] == ["u-env", "u-lib", "u-rec", "u-res", "unify", "utils"]
     assert ask("u-res", "")[0] == ["overlay", "rank", "report", "stats"] and ask("u-res", "--plain", "s")[0] == ["stats"]
     assert ask("u-lib", "")[0] == ["adopt", "archive", "list", "prune", "reinstate", "verify"] and ask("library", "")[0] == []
     assert ask("setup", "x", "--git", "")[0] == ["new", "yes"] and ask("bifrost", "--shell", "")[0] == ["install", "remove"]
@@ -272,7 +272,7 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
-    assert reply("r") == (["refresh", "run", "runs"], [])
+    assert reply("r") == (["refresh", "retrieve", "run", "runs"], [])
     assert reply("run", "--q") == (["--queue", "--queued-to"], [])
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
     assert reply("run", "Demo/je") == (["Demo/jets"], [])

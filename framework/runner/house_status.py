@@ -145,7 +145,7 @@ def _states(entries: list[runs.RunEntry], by_pid: dict) -> list[tuple[runs.RunEn
 def _going(e: runs.RunEntry, state: runs.RunState) -> bool:
     """Whether an entry's job still goes: live, or where this process cannot tell; a submission on Slurm."""
     return state.word in ("live", "queued", "held", "unknown") \
-        or (e.cluster and state.word in ("submitted", "on Slurm"))
+        or ((e.cluster or e.kind == "site") and state.word in ("submitted", "on Slurm"))
 
 
 def _unrecorded(states: list[tuple[runs.RunEntry, runs.RunState]], by_pid: dict) -> list[tuple[runs.RunEntry, runs.RunState]]:

@@ -77,7 +77,7 @@ def heimdall_root() -> Path:
     return root
 
 
-#: heimdall.toml's tables and keys (doc:layout): any other is refused. [slurm] (once [cluster]) is the
+#: heimdall.toml's tables and keys (doc:layout): any other is refused. [sites.<site>] work is its twin there (site.py). [slurm] (once [cluster]) is the
 #: machine's defaults for heimdall run --with slurm (V114): its keys are the errand file's, checked by cluster.py.
 WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log", "with")}
 #: `[run] with`: how `heimdall run` runs its points when no --with or --here says (design 19 D10).
@@ -97,7 +97,7 @@ KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<poin
                          "million events at one thread, for Pythia",
               "work": "a finished point's whole working folder (scratch files, copies, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
-WORK_TABLES = ("slurm",)
+WORK_TABLES = ("slurm", "sites")
 
 
 def _slurm_table(data: dict, where: str) -> dict:
@@ -149,6 +149,7 @@ def work_meta(root: Path) -> dict:
     return {"name": data.get("work", {}).get("name") or root.name,
             "expects": data.get("framework", {}).get("expects", ""),
             "slurm": dict(data.get("slurm", {})),
+            "sites": dict(data.get("sites", {})),
             "with": data.get("run", {}).get("with", ""),
             "keep": sorted(keep_words(data.get("run", {}).get("keep", []), f"{marker}: [run] keep")),
             "log": log_values(data.get("run", {}).get("log", {}), f"{marker}: [run] log")}

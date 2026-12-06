@@ -43,3 +43,4 @@ Then once with the Tailscale profile only, if `hpc` is reachable that way from t
 - The demo work dir is a new scratch work dir on the lab PC (`forge/scratch/sites-demo/`), never a real study's.
 
 Blocked by: P10 (P10.2's failure does not block). Log:
+- 2026-12-06: P11.1–P11.4 built: `[sites]` (both files), `site.connect` (profiles in order, the kept one first, the master, the twin's name checked), `heimdall utils sites`, `heimdall site init|send|do`, the manifest `.heimdall/sent.toml`, `run --on` with its `site` entry and `site.refresh` in `runs`, `retrieve` (the inbox first), `<site>:A/E/R` read in place, `unify`. Checks: `tests/runner/test_sites.py` (14: connect, init, send, run, views, retrieve, unify, inbox), `test_complete`, `test_groups`, `test_paths`, `test_runs`, `test_live`, `test_docs`, `test_sizes`, `test_imports`.

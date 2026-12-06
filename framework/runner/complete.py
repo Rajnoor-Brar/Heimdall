@@ -70,6 +70,9 @@ FREE = {
     ("mark", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
     ("image", "settings"), ("image", "name"),
+    ("run", "on"), ("run", "profile"), ("site", "site"), ("site", "profile"), ("retrieve", "site"), ("retrieve", "profile"),
+    ("retrieve", "target"), ("unify", "site"), ("unify", "profile"), ("unify", "run"), ("unify", "as_"), ("sites", "site"),
+    ("sites", "profile"), ("site", "rest"),
     ("recognise", "title"), ("recognise", "forget"), ("recognise", "path_of"),
     ("runs", "older"), ("runs", "queue_slots"),
 }

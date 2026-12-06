@@ -203,14 +203,35 @@ def test_the_seed_is_one_key(scratch):
     (('card   = "ep.cmnd"', 'baseconfig = "ep.cmnd"'), "unknown key 'baseconfig'"),
     (('points = "pdf"', 'sweeps = ["pdf"]'), "unknown key 'sweeps'"),
     (('fixed  = "MSTW08lo"\n', 'fixed  = "MSTW08lo"\ntags = ["x"]\n'), "unknown key 'tags'"),
-    (('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = []'), "'pdf' is declared but neither varied nor fixed"),
+    (('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pfd"'),          # V585: undeclared, still
+     r"points names 'pfd', which is not a \[quantities.<q>\] table"),
 ])
 def test_a_v2_key_is_an_unknown_key(scratch, change, message):
-    text = V3.replace(*change)
-    if "neither varied" in message:
-        text = text.replace('[quantities.pdf]\nfixed  = "MSTW08lo"\n', "[quantities.pdf]\n")
     with pytest.raises(HeimdallError, match=message):
-        load(scratch, text)
+        load(scratch, V3.replace(*change))
+
+
+UNUSED = V3 + """
+[quantities.tune]
+to     = { pythia = "Tune:ee" }
+points = [{ tag = "t7", value = 7 }, { tag = "t1", value = 1 }]
+"""
+
+
+def test_a_quantity_no_configuration_uses_is_said_once_and_changes_nothing(scratch, capsys):
+    """V585: declared, neither varied nor fixed (its configurations commented out): said, not refused; read twice in
+    one process, said once; in no point's card or identity."""
+    from helpers import plans_of
+    path = written(scratch, UNUSED)
+    config.load(path)
+    config.load(path)
+    said = capsys.readouterr().err
+    assert said.count("quantity 'tune' is declared but no configuration varies or fixes it: unused this run") == 1
+    assert "[quantities.tune]" in said
+    *_, mine = plans_of(path, "pdf")
+    *_, theirs = plans_of(written(scratch, V3, "without.toml"), "pdf")
+    assert [p.identity for p in mine] == [p.identity for p in theirs]
+    assert all("Tune:ee" not in str(p.rendered["pythia"].identity_parts["card"]) for p in mine)
 
 
 def test_a_file_that_is_not_v3_is_refused(scratch):

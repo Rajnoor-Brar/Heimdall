@@ -43,7 +43,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB) ⟵ live: live-shards
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-shards-views, live-shards, live-stats-analyses, live-stats-chain, live-stats-sets
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-shards-views, live-shards, live-stats-analyses, live-stats-chain, live-stats-sets, live-unused-quantities
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-command-groups
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB)
@@ -63,7 +63,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-concurrency, live-image-route, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites, live-sync, live-twins
-- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB)
+- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB) ⟵ live: live-unused-quantities
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB) ⟵ live: live-watch-eta
 
@@ -186,6 +186,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-sweep-colours](live/sweep-colours.md): a sweep's curves coloured by its value from a colour map, with a colour bar in place of their legend entries (3 KB)
 - [live-sync](live/sync.md): design 19 P5 as built: a site's clients in machine.toml, [slurm] sync, the sync job after the finish job, --sync by hand, the probe's reach row; a site updated by git pull (5 KB)
 - [live-twins](live/twins.md): design 19 P4 as built: [sites] in machine.toml and heimdall.toml, profiles and the master, the twin, run --on, retrieve, <site>:A/E/R, unify (7 KB)
+- [live-unused-quantities](live/unused-quantities.md): a quantity no configuration varies or fixes is said once and left unused, not refused; it is in no card or identity (2 KB)
 - [live-views-words](live/views-words.md): the words stats' views brought: panel, chart, heat map, form, view, composition, encoding (1 KB)
 - [live-views](live/views.md): stats' views: the catalogue as data and a set's views; forms draw tables and compute nothing, compositions place them; the marks, one scale a figure, the CSV as drawn (12 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import schema
-from .errors import HeimdallError, say_retired, did_you_mean
+from .errors import HeimdallError, did_you_mean, say_once, say_retired
 from .paths import config_file, configs_root
 from .quantities import check_shapes
 from .values import one, read_bundles
@@ -164,8 +164,9 @@ def plot_of(name: str) -> dict:
 
 
 def _check_used(errand: Errand) -> None:
-    """A quantity of this file's own (not an import's) that no configuration varies, fixes or chooses a tool
-    by would change nothing: refused, with the fix."""
+    """A quantity of this file's own (not an import's) that no configuration varies, fixes or chooses a tool by
+    changes nothing: said, not refused (V585), so a configuration commented out leaves its quantities in place. It is
+    in no card and no identity; a plot set selecting by it selects nothing and is left out (plotdoc.trim)."""
     used: set[str] = set()
     for configuration in errand.configurations.values():
         used |= {n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry])}
@@ -175,9 +176,9 @@ def _check_used(errand: Errand) -> None:
     for name in errand.quantities:
         if name in used or f"quantities.{name}" in errand.included:
             continue
-        raise HeimdallError(f"quantity '{name}' is declared but neither varied nor fixed: it would change nothing",
-                       where=f"{errand.path}: [quantities.{name}]",
-                       hint="give it fixed = \"<tag>\", name it in a configuration's points (points = \"<q>\"), or remove it")
+        say_once(f"unused:{errand.path}:{name}",
+                 f"quantity '{name}' is declared but no configuration varies or fixes it: unused this run; "
+                 f"at {errand.path}: [quantities.{name}]")
 
 
 def _retired(raw: dict, where: str) -> None:

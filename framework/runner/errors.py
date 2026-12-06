@@ -25,6 +25,15 @@ def say_retired(old: str, new: str, where: str = "") -> None:
           file=sys.stderr)
 
 
+def say_once(key: str, line: str) -> None:
+    """A notice said once a process on stderr, as `heimdall: <line>`: a file read again in the same run says it once."""
+    import sys
+    if key in _SAID:
+        return
+    _SAID.add(key)
+    print(f"heimdall: {line}", file=sys.stderr)
+
+
 class HeimdallError(Exception):
     def __init__(self, message: str, *, where: str | None = None, hint: str | None = None):
         super().__init__(message)

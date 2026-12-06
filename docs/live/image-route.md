@@ -25,7 +25,7 @@ issue: none
 ## Decisions
 
 - **V583** Slurm stays on the host by a relay, not by design 19 P3's `submit.sh`. The shim serves a private folder through which the image asks for Slurm's six commands, and nothing else. It is one path for a submission's chain (each `sbatch` needs the last one's id), `spread`'s `sinfo`/`squeue`, `--status`, `--cancel`, `runs` and the probe, all as natively. Gave up: a `submit.sh` run after the image exits, which leaves the registry entry and `jobs.toml` without their ids and has no answer for the reads.
-- **V584** An image's build folder is `<work>/build-images/<revision>/`, bound as `<work>/build`, not P12.5's `<work>/build/<revision>/`. Rivet's `tool.toml` names `{work}/build/Rivet` in its `[identity] files`, its `[context]` and its `env`, and merge's in its `env`: under another path the image's plugins would not be found where a point's identity looks. A folder inside `build/` would be emptied by a native `make clean` and searched by `heimdall explain`. Gave up: the folder named in the plan.
+- **V584** An image's build folder is `<work>/build-images/<revision>/`, bound as `<work>/build`, not P12.5's `<work>/build/<revision>/`. Rivet's `tool.toml` names `{work}/build/Rivet` in its `[identity] files`, its `[context]` and its `env`, and merge's in its `env`: under another path the image's plugins would not be found where a point's identity looks. A folder inside `build/` would be emptied by a native `make clean` and searched by `heimdall utils explain`. Gave up: the folder named in the plan.
 
 ## Stable pages need
 

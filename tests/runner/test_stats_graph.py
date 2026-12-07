@@ -1,4 +1,4 @@
-"""Stats on the drawing graph (round 41 P4, V542): a set computed, then listed as jobs (bar graphs, the
+"""Stats on the drawing graph (round 41 P4, V542): a set computed, then listed as jobs (its views, the
 summary's typesetting and its pages), run on the command's pool; the same files and bytes at any width."""
 
 from __future__ import annotations
@@ -65,57 +65,60 @@ def files(numbers: Path) -> dict:
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_a_set_gives_the_same_files_and_bytes_at_one_worker_and_at_six(tmp_path, pinned):
-    """P4.1: the bar graphs, the summary's web page, PDF and its pages in PNG and SVG, each a job, the
+    """P4.1: the views, the summary's web page, PDF and its pages in PNG and SVG, each a job, the
     same at one worker (in this process) and at six (the command's pool)."""
     out = {}
     for workers in (1, 6):
         pages, numbers = a_set(tmp_path / f"w{workers}" / "one")     # the heading: its folder's last two parts
         outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf", "svg"], workers, tmp_path / f"work{workers}")
-        assert not outcome.failed and rows == 6 and images == 3
-        assert {job.label for job in jobs} == {"bar", "summary"}
+        assert not outcome.failed and rows == 6 and images == 1
+        assert "summary" in {job.label for job in jobs} and "bar" not in {job.label for job in jobs}
         assert {job.split(":")[2] for job in outcome.done if job.startswith("stats:summary:")} == {"png", "svg"}   # added
         out[workers] = files(numbers)
     assert out[1] == out[6]
-    assert {"summary.html", "summary.pdf", "summary/summary_01.png", "summary/summary_01.svg",
-            "bars/d01-x01-y01.png"} <= set(out[1])
+    assert {"summary.html", "summary.pdf", "summary/summary_01.png", "summary/summary_01.svg"} <= set(out[1])
+    assert not any(f.startswith("bars/") for f in out[1])
 
 
 def test_without_pdflatex_the_web_page_alone_and_no_summary_job(tmp_path, monkeypatch):
-    bars = statstable.bars()
+    drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     pages, numbers = a_set(tmp_path)
     said = []
     outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf"], 1, tmp_path / "work", said.append)
-    assert said == [bars.NO_TEX] and "summary" not in {job.label for job in jobs}
-    assert (numbers / "summary.html").is_file() and not (numbers / "summary.pdf").exists() and images == 3
+    assert said == [drawer.NO_TEX] and "summary" not in {job.label for job in jobs}
+    assert (numbers / "summary.html").is_file() and not (numbers / "summary.pdf").exists() and images == 1
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex typesets the summary")
 def test_a_tex_error_is_typesetting_with_its_first_error_and_its_log(tmp_path):
-    bars = statstable.bars()
+    drawer = statstable.summary()
     pages, numbers = a_set(tmp_path)
     for page in pages:
-        page.document["curve"][1]["label"] = r"$\mathdefault{p2}$"     # mathtext's, so the bar graphs draw; not LaTeX's
-    with pytest.raises(bars.Typesetting) as raised:
+        page.document["curve"][1]["label"] = r"$\mathdefault{p2}$"     # mathtext's, not LaTeX's
+    with pytest.raises(drawer.Typesetting) as raised:
         drawn(pages, numbers, ["png", "pdf"], 2, tmp_path / "work")
     assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "summary.log"
-    assert (numbers / "summary.html").is_file() and (numbers / "bars" / "d01-x01-y01.png").is_file()
+    assert (numbers / "summary.html").is_file() and not (numbers / "bars").exists()
 
 
-def test_a_bar_graph_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeypatch):
-    """V543: a job's failure is its own: the page's bar graph is said failed with why; the other page and the summary's web
-    page are made."""
-    bars = statstable.bars()
-    pages, numbers = a_set(tmp_path)
-    real = bars.bars_page.files
-    monkeypatch.setattr(bars.bars_page, "files", lambda rows, target, *a, **k:
-                        [target.with_name("never") if target.name == "d02-x01-y01" else p for p in real(rows, target, *a, **k)])
+def test_a_view_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeypatch):
+    """V543: a job's failure is its own: a view said failed with why; the summary's web page is made."""
+    from plot.figures import views
+    real = views.draw_item
+
+    def broken(name, *args, **kwargs):
+        if name == "duet":
+            raise RuntimeError("no duet today")
+        return real(name, *args, **kwargs)
+    monkeypatch.setattr(views, "draw_item", broken)
+    errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
     said = []
-    outcome, (rows, images), _ = drawn(pages, numbers, ["png"], 1, tmp_path / "work", said.append)
-    assert [line for line in said if "failed" in line] == [
-        f"stats: totality: bar d02-x01-y01 failed: did not write {numbers / 'bars' / 'never'}"]
-    assert (numbers / "bars" / "d01-x01-y01.png").is_file() and (numbers / "summary.html").is_file()
+    made, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
+    made.finish(pool.run(Graph(made.jobs), workers=1, stamps=made.stamps))
+    assert [line for line in said if "failed" in line] == ["stats: s1: view a-b failed: RuntimeError: no duet today"], said
+    assert (tmp_path / "run" / "statistics" / "s1" / "summary.html").is_file()
 
 
 SETS = ("s1", "s2", "s3")
@@ -172,7 +175,7 @@ def test_three_sets_are_one_pass_the_same_at_one_worker_and_at_six(tmp_path, pin
         took[workers] = time.perf_counter() - began
         assert {job.group for job in drawn.jobs} == {f"stats:{set_}" for set_ in SETS}
         assert rows() == (18, 0) and stamps(where) == dict.fromkeys(SETS, True)
-        assert said[-1].startswith("stats: statistics of 18 row(s), 3 set(s), 9 bar graph(s) → ")
+        assert said[-1].startswith("stats: statistics of 18 row(s), 3 set(s), 3 summary(ies) → ")
         out[workers] = {set_: files(where / "run" / "statistics" / set_) for set_ in SETS}
     print(f"three sets: {took[1]:.1f} s at one worker, {took[6]:.1f} s at six")
     assert out[1] == out[6]
@@ -182,9 +185,9 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
     """P4.2: a stop once one set's jobs have all settled (its views among them, round 44 P5.1): a set every job of
     which was done is stamped and let go of; the others unstamped, left in `say.cleared` for the stop to name."""
     from draw.graph import Graph
-    bars = statstable.bars()
+    drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     say = progress.of(lambda line: None)
     drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), say)
@@ -204,9 +207,9 @@ def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
     """A second measuring with nothing changed keeps every set ("unchanged since …: kept"): its drawing listed, every
     job kept by its stamp (round 41 P5.2), no file written again."""
     from draw.graph import Graph
-    bars = statstable.bars()
+    drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), print)
     plot.run_passes([drawn], errand, progress.of(print))

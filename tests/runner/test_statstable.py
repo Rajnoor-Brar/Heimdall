@@ -1,5 +1,5 @@
 """runner/statstable.py (V206): the statistics table out of plot.py. A page's numbers as rows, a set's
-statistics.csv written and read back as the same rows, and its bar graphs and summary written."""
+statistics.csv written and read back as the same rows, and its summary written."""
 
 from __future__ import annotations
 
@@ -64,17 +64,17 @@ def test_a_statistics_csv_reads_back_as_the_rows_it_was_written_from(tmp_path):
     assert all(math.isnan(r[k]) for r in back for k in later)                 # no measured bins in these numbers
 
 
-def test_a_sets_numbers_are_its_csv_bar_graphs_and_summary(tmp_path):
+def test_a_sets_numbers_are_its_csv_and_summary(tmp_path):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality"
     count, images = statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
-    assert count == 4 and images == 3                                    # a bar graph a page, and the summary
+    assert count == 4 and images == 1                                    # the summary (round 50: no bar graphs)
     assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file()
-    assert sorted(p.name for p in (numbers / "bars").iterdir()) == ["d01-x01-y01.png", "d02-x01-y01.png"]
+    assert not (numbers / "bars").exists()
     assert statstable.write_set([], tmp_path / "empty", ["png"]) == (0, 0) and not (tmp_path / "empty").exists()
     bare = tmp_path / "statistics" / "bare"                              # no measured bins: no default metric has a number
     unbinned = [page_with_numbers(tmp_path / "unbinned", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
-    assert statstable.write_set(unbinned, bare, ["png"]) == (4, 3) and not (bare / "summary.html").exists()   # its facts page alone
+    assert statstable.write_set(unbinned, bare, ["png"]) == (4, 1) and not (bare / "summary.html").exists()   # its facts page alone
 
 
 def test_a_commands_head_to_head_flag_reaches_the_sidecar_with_its_source(tmp_path):
@@ -323,35 +323,33 @@ def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monk
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))                     # no pdflatex, nor anything else
     count, images = statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
                                          work=tmp_path / "work", say=lines.append)
-    assert count == 4 and images == 3 and (numbers / "summary.html").is_file()
+    assert count == 4 and images == 1 and (numbers / "summary.html").is_file()
     assert lines == ["stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"]
     assert not (numbers / "summary.pdf").exists() and not (numbers / "summary").exists() and not (tmp_path / "work").exists()
 
 
 def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_its_log_kept(tmp_path):
-    bars = statstable.bars()
+    drawer = statstable.summary()
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     for page in pages:
-        page.document["curve"][1]["label"] = r"$\mathdefault{MSTW}$"   # mathtext's, so the bar graphs draw; not LaTeX's
+        page.document["curve"][1]["label"] = r"$\mathdefault{MSTW}$"   # mathtext's, not LaTeX's
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
-    with pytest.raises(bars.Typesetting) as raised:
-        statstable.write_set(pages, numbers, ["png", "pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work,
+    with pytest.raises(drawer.Typesetting) as raised:
+        statstable.write_set(pages, numbers, ["png", "pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work,
                              say=lambda line: None)
     assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "summary.log"
     assert (work / "summary.tex").is_file() and (work / "summary.log").is_file()
     assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file()
-    assert sorted(p.name for p in (numbers / "bars").iterdir()) == ["d01-x01-y01.pdf", "d01-x01-y01.png", "d02-x01-y01.pdf",
-                                                                   "d02-x01-y01.png"]
     assert not (numbers / "summary.pdf").exists()
 
 
 def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page_plain(tmp_path):
-    bars = statstable.bars()
+    drawer = statstable.summary()
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
-    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work)
+    statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work)
     tex = (work / "summary.tex").read_text(encoding="utf-8")
-    record = tex[tex.index(bars.METHOD):]
+    record = tex[tex.index(drawer.METHOD):]
     for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
         assert formula in record
     assert record.index(r"\[ L = \sqrt{") > record.index(r"\textbf{Loss of a point} (default).") and (numbers / "summary.pdf").is_file()
@@ -363,11 +361,11 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
 @pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
 def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     """[stats.summary] density: the summary's .tex holds the level's body, table text and gaps, and is typeset."""
-    bars = statstable.bars()
-    lengths = bars.typeset.density_of(level)
+    drawer = statstable.summary()
+    lengths = drawer.typeset.density_of(level)
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
-    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
+    statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
     tex = (work / "summary.tex").read_text(encoding="utf-8")
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex
@@ -395,18 +393,6 @@ def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not
     assert (numbers / "summary.pdf").is_file() and not list(numbers.glob("summary/summary_*.png"))
 
 
-def test_the_count_moves_as_each_bar_graph_settles_and_ends_with_the_summarys_phase(tmp_path, monkeypatch):
-    """Round 41 (V542): the summary's web page and summary.tex are written as the set's jobs are listed; the count moves
-    as each bar graph's job settles, then the summary's phase."""
-    bars = statstable.bars()
-    order, real = [], bars.summary_files
-    monkeypatch.setattr(bars, "summary_files", lambda *a, **k: order.append(("summary",)) or real(*a, **k))
-    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
-    statstable.write_set(pages, tmp_path / "statistics" / "totality", ["png"], bars, ranking={"metrics": ["chi2_ndf"]},
-                         counted=lambda n: order.append(("counted", n)), phase=lambda word: order.append(("phase", word)))
-    assert order == [("summary",), ("counted", 1), ("counted", 2), ("phase", "summary")]
-
-
 def test_the_csv_and_its_sidecar_are_each_written_whole_then_renamed(tmp_path, monkeypatch):
     """V444: neither file of the pair is ever half written where a reader looks: each goes to a temporary file first."""
     from pathlib import Path
@@ -417,46 +403,6 @@ def test_the_csv_and_its_sidecar_are_each_written_whole_then_renamed(tmp_path, m
     assert renamed == ["statistics.csv", statstable.SIDECAR]
     assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == ["statistics.csv", statstable.SIDECAR]
     assert statstable.read(tmp_path / "statistics.csv")
-
-
-def test_bars_are_wanted_by_the_key_unless_the_flag_turns_them_off():
-    from types import SimpleNamespace
-    assert statstable.bars_wanted(SimpleNamespace(stats=None)) is True
-    assert statstable.bars_wanted(SimpleNamespace(stats={"bars": False})) is False
-    with statstable.bars_off():
-        assert statstable.bars_wanted(SimpleNamespace(stats={"bars": True})) is False
-    assert statstable.BARS.get() is None
-
-
-def test_a_set_measured_without_bars_has_its_tables_and_summary_and_no_bars(tmp_path):
-    pages = [measured_page(tmp_path / "pages", name) for name in ("d01-x01-y01", "d02-x01-y01")]
-    numbers = tmp_path / "statistics" / "totality"
-    drawn = []
-    count, images = statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, bars=False,
-                                         counted=drawn.append)
-    assert count == 4 and images == 1 and drawn == []                     # the summary alone, no page counted
-    assert all((numbers / f).is_file() for f in ("statistics.csv", "statistics.json", "summary.html"))
-    assert not (numbers / "bars").exists()
-
-
-def test_the_bar_graphs_drawn_on_the_commands_pool_are_the_same_bytes_at_one_worker_and_at_two(tmp_path, monkeypatch):
-    """Round 26 A.1, round 41 (V542): `workers` above 1 draws the pages on the command's pool (draw.pool), each page a
-    job of its own, so its bytes are those of the one-process drawing, and the count still moves page by page."""
-    from draw import pool
-    slots, real = [], pool._executor
-    monkeypatch.setattr(pool, "_executor", lambda workers, tasks: slots.append(workers) or real(workers, tasks))
-    monkeypatch.setattr(pool.os, "sched_getaffinity", lambda pid: set(range(4)), raising=False)
-    pages = [measured_page(tmp_path / "pages", name) for name in ("d01-x01-y01", "d02-x01-y01", "d03-x01-y01")]
-    out = {}
-    for workers in (1, 2):
-        numbers = tmp_path / str(workers)
-        drawn = []
-        statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, counted=drawn.append,
-                             workers=workers)
-        assert drawn == [1, 2, 3]
-        out[workers] = {p.relative_to(numbers): p.read_bytes() for p in sorted((numbers / "bars").iterdir())}
-    assert set(slots) == {2}
-    assert out[1] == out[2] and len(out[1]) == 6
 
 
 def test_a_pages_rows_come_from_the_engines_numbers_in_memory_as_from_its_file(tmp_path):
@@ -488,14 +434,14 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     assert not (tmp_path / statstable.BEST).exists()
     pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
     numbers = tmp_path / "statistics" / "totality"
-    statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, bars=False, best_n=2)
+    statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, best_n=2)
     assert statstable.sidecar(numbers / "statistics.csv")["best_n"] == 2
     base = {"cell": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
     rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0), ("hw7_a", 4.0))]
     values = {"py8_a": {"generator": "py8", "pdf": "a"}, "py8_b": {"generator": "py8", "pdf": "b"},
               "hw7_a": {"generator": "hw7", "pdf": "a"}}
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
-    model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
+    model = statstable.summary().summary_model(rows, "h", ranked, best_n=1)
     section = next(s for s in model.sections if s.key == "marginals")    # Best by value in Marginals (round 44 P5.3)
     best = [t for t in section.items if t.key.startswith("best-")]
     assert [t.key for t in best] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
@@ -519,7 +465,7 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.csv")) == ["c/d01.csv", "c/d02.csv"]
     lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "place,point,cell,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
-    model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
+    model = statstable.summary().summary_model(rows, "h", ranked, best_n=1)
     section = next(s for s in model.sections if s.key == "wrong")         # Where it goes wrong (round 44 P5.3)
     table = section.items[0]
     assert table.key == "pages" and [r.label for r in table.rows] == ["c/d01", "c/d02"]
@@ -527,15 +473,11 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     assert [i.key for i in section.items if not i.key.endswith("-made")] == ["pages", "page-1", "page-2"]
 
 
-def test_stats_landscape_turns_the_duet_on_or_off_whatever_the_bars():
-    """Round 44 P5.2: [stats] landscape is the duet view's switch, read as "-duet" in a set's views; the bar graphs'
-    switches no longer decide it."""
+def test_stats_landscape_turns_the_duet_on_or_off():
+    """Round 44 P5.2: [stats] landscape is the duet view's switch, read as "-duet" in a set's views."""
     from types import SimpleNamespace
     off, on = SimpleNamespace(stats={"landscape": False}), SimpleNamespace(stats={})
     assert statstable.duet_wanted(on) and not statstable.duet_wanted(off)
-    assert statstable.duet_wanted(SimpleNamespace(stats={"bars": False}))
-    with statstable.bars_off():
-        assert statstable.duet_wanted(on)
     assert statstable.views_given(on, None) is None and statstable.views_given(on, ("strata",)) == ("strata",)
     assert statstable.views_given(off, None) == ("-duet",)
     assert statstable.views_given(off, ("+distribution", "+duet")) == ("+distribution", "-duet")

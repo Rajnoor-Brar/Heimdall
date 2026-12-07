@@ -1,6 +1,6 @@
 """framework/plot/figures/document.py — a document's model and what any renderer of it needs (V196).
 
-* The model, pure data (bars.py builds it; this module knows no statistic): a `Document(heading, sections,
+* The model, pure data (summary_model.py builds it; this module knows no statistic): a `Document(heading, sections,
   notes, facts)`, each `Section(key, title, items)` a flow of items, each a `Table(key, title, headers, rows,
   …)` of `Row(label, cells, bold, band, pinned, only)` and `Cell(text, fill, ink, bold, align)`, a `Ranking(key, title,
   names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`, a line of which may carry a formula. An item names its notes by key
@@ -14,7 +14,7 @@
 * A colour is named by its role, a `Paint` ("ink", a map's "map" at 0.4): the model holds no colour. A `Scale(look)`,
   stats' look (`look.resolve("stats", …)`'s, round 41 V544) or the report's, paints them and holds the page's size,
   the text's sizes and resolutions, and `width` and `wrap` at them. typeset.py and webpage.py take one as their
-  `scale`, bars_page.py draws by one.
+  `scale`, as the views' forms take its look.
 """
 
 from __future__ import annotations

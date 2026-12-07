@@ -1387,15 +1387,6 @@ notes = """\
   for each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their \
   loss and their rank on the leaderboard: a view of the ranking, nothing new computed"""
 
-[stats.bars]
-type    = "bool"
-default = true
-doc     = "draw each page's bar graph into statistics/<set>/bars/ (false: the tables and summary alone, much faster)"
-notes = """\
-  `false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, \
-  the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's \
-  stamp, so turning them on again measures the set once more"""
-
 [stats.formats]
 type       = "list"
 items      = "str"

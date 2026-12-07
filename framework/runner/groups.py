@@ -158,3 +158,21 @@ def now(spelling: str, worker: bool) -> None:
     """A hidden alias's one line (V487): on a terminal only, and never in a worker."""
     if not worker and sys.stderr.isatty():
         print(f"now {spelling} (the old name goes on 2027-01-01)", file=sys.stderr)
+
+
+#: A flag a command no longer takes, by (command, flag): its refusal, naming what took its place (round 50 P2.1).
+RETIRED = {("run", "--status"): "run --status is gone (round 47): heimdall runs JOB|<A>/<E>/<R> shows a submission",
+           ("run", "--cancel"): "run --cancel is gone (round 47): heimdall runs -s JOB|<A>/<E>/<R> cancels a submission",
+           ("run", "--sync"): "run --sync is gone (round 47): heimdall runs --sync JOB|<A>/<E>/<R> sends a Run to its clients",
+           ("run", "--probe"): "run --probe is gone (round 47): heimdall utils sites --probe probes this login node's Slurm",
+           ("run", "--probe-wait"): "run --probe-wait is gone (round 47): heimdall utils sites --probe --probe-wait MIN",
+           **{(c, "--no-stat-bars"): "--no-stat-bars is gone (round 50): a set's spread over its strata is the strata "
+              "view, statistics/<set>/views/strata/" for c in ("plot", "stats", "report")}}
+
+
+def refuse_retired(command: str, rest: list[str]) -> None:
+    """A retired flag of `command` (RETIRED) in its argv `rest` refused with its own line, before argparse would say
+    only "unrecognized arguments"."""
+    for token in rest[:rest.index("--") if "--" in rest else None]:
+        if (line := RETIRED.get((command, token.split("=", 1)[0]))):
+            raise HeimdallError(line, hint=f"heimdall help {command}")

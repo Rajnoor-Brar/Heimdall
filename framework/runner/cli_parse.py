@@ -192,8 +192,6 @@ def parser() -> argparse.ArgumentParser:
     draw.add_argument("--restat", action="store_true", dest="restat",
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--redraw", action="store_true", help="draws every stats drawing again; measures nothing whose inputs are unchanged")
-    draw.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
-                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     draw.add_argument("--working", action="store_true",
                       help="also draw each page's working file, <page>.working.<fmt>: what the engine did, marked "
                            "(the page itself unchanged)")
@@ -216,8 +214,6 @@ def parser() -> argparse.ArgumentParser:
                            help="measure every set again, even one whose inputs are unchanged since it was last measured")
     measuring.add_argument("--redraw", action="store_true", help="draws every stats drawing again; measures nothing whose inputs are unchanged")
     measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
-    measuring.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
-                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                            help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
@@ -272,8 +268,6 @@ def parser() -> argparse.ArgumentParser:
     reported.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="report"))
     reported.add_argument("-o", "--output", metavar="DIR", help="build into DIR (default: its recipe's [report].output, "
                                                                 "else reports/<A>/<E>/<R>/ as results/ has its sources)")
-    reported.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
-                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     reported.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                           help="its statistics play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all)")
 
@@ -625,6 +619,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if argv[0] == "bifrost":                                       # -c, -b, -b@<toolkit> (runner/bifrost.py)
         from .bifrost import flags
         argv = [argv[0], *flags(argv[1:])]
+    groups.refuse_retired(argv[0], argv[1:])
     args = commands.choices[argv[0]].parse_intermixed_args(argv[1:])
     args.command = argv[0]
     args.group = group
@@ -657,7 +652,6 @@ NOT_PREFERENCES = {
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
-    "no_stat_bars": ("the study's own setting", "[stats] bars = false"),
     "via": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),

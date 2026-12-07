@@ -31,7 +31,7 @@ import math
 import os
 from pathlib import Path
 
-from draw.pool import cores as _cores  # noqa: F401 (bars.py's pool reads it here until round 41 P4.2)
+from draw.pool import cores as _cores  # noqa: F401 (the stats' pool read it here until round 41 P4.2)
 from runner import colormaps
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes

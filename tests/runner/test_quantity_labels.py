@@ -112,7 +112,7 @@ def test_sites_the_summarys_best_by_value_names_a_quantity_by_its_label():
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
 
     def table(**labels):
-        model = statstable.bars().summary_model(rows, "h", ranked, best_n=1, **labels)
+        model = statstable.summary().summary_model(rows, "h", ranked, best_n=1, **labels)
         marginals = next(s for s in model.sections if s.key == "marginals")    # Best by value in it (round 44 P5.3)
         return next(t for t in marginals.items if t.key.startswith("best-"))
     plain, named = table(), table(labels={"pdf": "PDF"})

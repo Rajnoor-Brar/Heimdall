@@ -1,5 +1,5 @@
 """The statistics table (V160, V164): the rows and the csv are stats/table.py's (re-exported here); this module
-keeps what needs the runner: the bar graphs and the summary (rank 4).
+keeps what needs the runner: the views and the summary (rank 4).
 
 plot.py measures (the engine writes each page's <page>.toml.stats.json) and calls these; the report reads a source's
 statistics.csv with `read` and lays out its summary's sections itself. A page is plot's `Page`: its config,
@@ -37,9 +37,9 @@ from .paths import heimdall_root, results_root
 #: P5.1).
 NUMBERS_CODE = ("framework/stats/**/*.py", "framework/plot/engine/*.py", "framework/runner/statstable.py",
                 "framework/runner/measure.py", "framework/runner/measures.py", "framework/schema/views.toml")
-#: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page,
+#: The code a set's drawings are made by (round 41 P5.1): a file that only draws (the summary, its web page,
 #: the views and their forms: round 44 P5.1); a change to it draws again and measures nothing (a drawing's stamp, P5.2).
-DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py",
+DRAWING_CODE = ("framework/plot/figures/summary*.py",
                 "framework/plot/figures/views.py", "framework/plot/figures/forms/*.py",
                 "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
                 "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
@@ -51,7 +51,7 @@ STAMP = "inputs.sha256"
 #: held the looks) is measured again once, and says so (W6).
 FORM = 3
 #: [stats]'s keys that choose how a set is drawn, not what its numbers are: in no numbers' stamp.
-DRAWING_KEYS = ("summary", "landscape_map", "bars", "landscape", "formats")
+DRAWING_KEYS = ("summary", "landscape_map", "landscape", "formats")
 
 
 def code_files(patterns: tuple[str, ...] | None = None) -> list[Path]:
@@ -99,17 +99,17 @@ def stamp_of(pages: list, errand, set_: str, measured=None) -> str:
     return f"{FORM}:{digest.hexdigest()}"
 
 
-def bars():
-    """framework/plot/figures/bars.py, loaded (V162): the bar graphs and the summary (its siblings bars_page.py,
-    summary_tables.py and summary_model.py loaded by it)."""
-    return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "bars.py", "bars")
-
-
-_bars_module = bars                                             # for write_set, whose `bars` is the switch
+def summary():
+    """framework/plot/figures/summary.py, loaded (V174): the summary (its siblings summary_tables.py and
+    summary_model.py loaded by it)."""
+    return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "summary.py", "summary")
 
 
 #: A set's landscapes before round 44, statistics/<set>/landscape/: removed, said; the duet view draws them.
 LANDSCAPE = "landscape"
+#: A set's per-page bar graphs before round 50, statistics/<set>/bars/: removed, said; the strata view draws a set's
+#: spread over its strata (V593).
+BARS = "bars"
 
 
 def heading_of(numbers: Path) -> str:
@@ -151,26 +151,6 @@ def flagged(flags: dict):
         yield
     finally:
         FLAGS.reset(token)
-
-
-#: `--no-stat-bars` (design 16 § B): False inside a command that turns the bar graphs off, None where [stats] bars
-#: decides. Not a FLAGS entry: FLAGS are ranking keys, and land in the ranking's settings and method record.
-BARS: ContextVar[bool | None] = ContextVar("stat_bars", default=None)
-
-
-@contextmanager
-def bars_off():
-    token = BARS.set(False)
-    try:
-        yield
-    finally:
-        BARS.reset(token)
-
-
-def bars_wanted(errand) -> bool:
-    """Whether each page's bar graph is drawn: the command's flag where given, else `[stats] bars` (default true)."""
-    flag = BARS.get()
-    return flag if flag is not None else bool((getattr(errand, "stats", None) or {}).get("bars", True))
 
 
 def duet_wanted(errand) -> bool:
@@ -400,7 +380,6 @@ def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, 
     return Tables(numbers, drawn, count, ranked, values, int(best_n))
 
 
-
 #: A stat set's per-observable leaderboards (round 42 P3.3: `pages/` before).
 OBSERVABLES = "observables"
 #: A stat set's resolved spec, lens, references and counts.
@@ -524,26 +503,30 @@ def _whole_text(path: Path, text: str) -> None:
     _whole(path, text)
 
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
-         bars: bool = True, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
+         group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
     """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
     plot_style.stats_look): each view the set chose (`made.views`) a job an item (view_jobs), shown in the summary by
-    its questions (round 44 P5.3); then each page's
-    bar graph and the summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's
-    working folder under .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars`
-    false: no page's bar graph (bars_wanted). `stamp`: the set's numbers' stamp, every bar graph's and the summary's
-    stamp holding it and the drawing code (draw.stamps, V545); none without. A set's landscape/ of before round 44 is
-    removed, said. (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
-    bars.Typesetting.)"""
+    its questions (round 44 P5.3); then the summary (summary.jobs; `module`: summary, loaded once by the caller),
+    typeset in `work`, the set's working folder under .cache/; `say`, its line when pdflatex is not on PATH, and each
+    drawing that failed. `stamp`: the set's numbers' stamp, every view's and the summary's stamp holding it and the
+    drawing code (draw.stamps, V545); none without. A set's landscape/ of before round 44 and bars/ of before round 50
+    are removed, said. (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
+    summary.Typesetting.)"""
     numbers = made.numbers
     stamped = {"numbers": stamp, "code": code_hash(DRAWING_CODE)} if stamp else None
     if (numbers / LANDSCAPE).is_dir():
         import shutil
         shutil.rmtree(numbers / LANDSCAPE)
         say(f"stats: {numbers.name}: {LANDSCAPE}/ removed: the duet view draws each pair (round 44)")
+    if (numbers / BARS).is_dir():
+        import shutil
+        shutil.rmtree(numbers / BARS)
+        say(f"stats: {numbers.name}: {BARS}/ removed: a set's spread over its strata is the strata view, "
+            f"views/strata/ (round 50)")
     listed, shown = view_jobs(made, formats, look, group, bool(stamp))
-    module = module or _bars_module()
-    drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
-                                    heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
+    module = module or summary()
+    drawing, finished = module.jobs([r for _, rows in made.drawn for r in rows], numbers / "summary", formats,
+                                    heading=heading_of(numbers), ranking=made.ranked, work=work, say=say,
                                     best_n=made.best_n, views=shown, labels=quantity_labels(numbers),
                                     look=look, group=group, stamped=stamped)
 
@@ -597,15 +580,14 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, preset=(), bars: bool = True, workers: int = 1, best_n: int = 5,
+              over: dict | None = None, set_name: str = "", work: Path | None = None,
+              say=print, preset=(), workers: int = 1, best_n: int = 5,
               stats: dict | None = None) -> tuple[int, int]:
     """A set's numbers and drawing as one pass of its own (`tables`, then `jobs` through the command's pool, draw.pool,
     at most `workers` at once): (rows written, images made). Everything drawn is in stats' look, resolved once here
     (plot_style.stats_look, V544): framework/stats/style.toml, the house's [stats], then `stats`' (the errand's [stats])
-    landscape_map and summary.density. `counted(n)`: called as the n-th page's bar graph settles, and
-    `phase("summary")` once they all have (bars.settled). A TeX error in the summary is bars.Typesetting, raised once
-    everything else is written."""
+    landscape_map and summary.density. A TeX error in the summary is summary.Typesetting, raised once everything else
+    is written."""
     from draw import pool
     from draw.graph import Graph
 
@@ -613,9 +595,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     made = tables(pages, numbers, names, ranking, over=over, set_name=set_name, preset=preset, best_n=best_n)
     if made is None:
         return 0, 0
-    module = module or _bars_module()
-    listed, finish = jobs(made, formats, module, look=stats_look(stats), work=work, say=say, bars=bars)
-    return finish(pool.run(Graph(listed), workers=workers, say_done=module.settled(listed, counted, phase)))
+    listed, finish = jobs(made, formats, module or summary(), look=stats_look(stats), work=work, say=say)
+    return finish(pool.run(Graph(listed), workers=workers))
 
 
 # ── a plot set's numbers, read from a stat set (round 50 P1, R42 F1–F4, V592) ─────────────────────────────────────

@@ -1,5 +1,6 @@
 """The summary's tables (V174): a metric each, its ranking, its page cells against its curves, and how each table's cells
-are shaded. Cut from bars.py (round 26 A.2); summary_model.py loads it.
+are shaded, and the numbers' helpers the summary's other files share (round 50: from bars_page.py, gone with the
+per-page bar graphs). summary_model.py loads it.
 """
 
 from __future__ import annotations
@@ -11,8 +12,43 @@ from runner import plugins
 from stats import metrics as M
 
 document = plugins.load(Path(__file__).with_name("document.py"), "document")
-bars_page = plugins.load(Path(__file__).with_name("bars_page.py"), "bars_page")
-is_finite, latex_label, shown_value = bars_page.is_finite, bars_page.latex_label, bars_page.shown_value
+
+
+def is_finite(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def shown_value(value: float) -> str:
+    return f"{value:,.0f}" if 100 <= abs(value) < 1e6 else f"{value:.3g}"
+
+
+def latex_label(text: str) -> str:
+    """A curve label as mathtext reads it: its $…$ kept, unbalanced dollars dropped."""
+    from runner.labels import mathtext
+    try:
+        return mathtext(text)
+    except Exception:                                   # a label mathtext cannot take is drawn as written
+        return text.replace("$", "")
+
+
+def number_or_none(value):
+    """A cell's number, whether read as text or typed: None when it has none."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) or math.isinf(value) else None
+
+
+def panels(names=None) -> list[tuple[str, str]]:
+    """A table's metric columns: the metrics `names` (the default metrics when None) as (name, title)."""
+    return [(n, M.title_of(n)) for n in (names if names is not None else default_names())]
+
+
+def default_names() -> list[str]:
+    """The metrics scored by default: the default preset's [ranking] metrics."""
+    from stats import presets
+    return list(presets.ranking_metrics())
 
 INK, MUTED, SURFACE, SERIES = document.INK, document.MUTED, document.SURFACE, document.SERIES     # Paints: the look's
 

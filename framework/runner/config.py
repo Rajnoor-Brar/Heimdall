@@ -200,6 +200,9 @@ def _retired(raw: dict, where: str) -> None:
         if isinstance(table.get("slurm"), dict) and "scheduler" in table["slurm"]:
             raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "
                                 "table of its own", where=f"{at}: [slurm] scheduler", hint="leave scheduler out")
+        if isinstance(table.get("stats"), dict) and "bars" in table["stats"]:
+            raise HeimdallError("[stats] bars is gone (round 50): a set's spread over its strata is the strata view, "
+                                "statistics/<set>/views/strata/", where=f"{at}: [stats] bars", hint="leave bars out")
     stages = [(raw["errand"], f"{where}: [errand]")] if isinstance(raw.get("errand"), dict) else []
     for table, at in stages + tables[1:]:                        # pre and post are before and after (round 49)
         for old, new in (("pre", "before"), ("post", "after")):

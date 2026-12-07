@@ -4,7 +4,7 @@ Every (point, observable, lens) is measured once into the store (runner.measures
 before anything else), and each lens's Run table written. Then each stat set (stats.spec: `all`, `[stats.sets.<name>]`,
 `like` a plot set's points) reads the store: its points and observables, its cube and ensemble (stats.cube), its rows
 ranked, into statistics/<set>/: statistics.csv (format 4), best_by_value.csv, observables/<o>.csv, set.json; stamped,
-so a set whose inputs are unchanged is kept; then its drawing (views, bar graphs, summary) as one pass's jobs. No
+so a set whose inputs are unchanged is kept; then its drawing (views, summary) as one pass's jobs. No
 page is read: the stats stage runs before plot (A3), and plot never imports this module (rank 4).
 """
 
@@ -50,7 +50,7 @@ class SetNumbers:
 
 def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "stats", redraw: bool = False):
     """Each stat set's statistics (V549), written a set after another, then drawn as one pass (round 41 P4.2):
-    statistics/<set>/, cleared first, then its views, bar graphs (one an observable) and summary as jobs, a group a
+    statistics/<set>/, cleared first, then its views and summary as jobs, a group a
     set (`<prefix>:<set>`), each job stamped in the set's stamps.json (draw.stamps, V545). A set whose numbers' stamp is
     its stamp now keeps its numbers and folder, unless `force` (--restat): its tables computed alone, its drawing
     listed, and only the jobs whose stamps moved drawn (`unchanged since …: kept` when none did; else what is drawn
@@ -60,8 +60,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
     (--redraw, V546): no drawing kept by its stamp. (the pass, `rows()`: (the rows written or kept, the sets failed).)"""
     from draw.graph import Pass
     say = progress.of(say)
-    bars = statstable.bars()                                    # V162
-    drawing = statstable.bars_wanted(errand)                    # [stats] bars, --no-stat-bars (V468)
+    summary = statstable.summary()                              # V174
     named = [k for k in ("landscape", "landscape_map") if k in (errand.stats or {})]
     if named and numbered:                                      # the bridge, said once a pass
         say(f"stats: [stats] {' and '.join(named)}: the landscapes are the duet view's now (round 44): landscape "
@@ -95,9 +94,9 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
             continue
         group = f"{prefix}:{one.name}"
         books[group] = book = Stamps(numbers, formats, redraw=redraw, fresh=not same)
-        heard = say if not same else (lambda line: line == bars.NO_TEX or say(line))   # said when it was measured
-        jobs, finished = statstable.jobs(made, formats, bars, look=look, work=one.work, say=heard,
-                                         bars=drawing, group=group, stamp=stamp)
+        heard = say if not same else (lambda line: line == summary.NO_TEX or say(line))   # said when it was measured
+        jobs, finished = statstable.jobs(made, formats, summary, look=look, work=one.work, say=heard,
+                                         group=group, stamp=stamp)
         listed += jobs
         sets.append((one.name, numbers, stamp, group, finished, not same))
         if same:                                                # its numbers kept; its drawings whose stamps moved drawn
@@ -120,7 +119,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                 say.cleared.discard(set_)
             try:
                 count, drawn = finished(outcome)
-            except bars.Typesetting as error:                   # its numbers, bar graphs and web page are kept
+            except summary.Typesetting as error:                # its numbers, views and web page are kept
                 say(f"stats: {set_}: summary.pdf failed: {error.line} (log: {error.log})")
                 failed += 1
                 continue
@@ -141,7 +140,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
         also = f", {len(kept)} set(s) kept" if kept else ""
         if counted:
             shown = tables[0] if len(tables) == 1 else tables[0].parent
-            say.end("stats", f"stats: statistics of {counted} row(s), {len(tables)} set(s), {_imaged(images, drawing)}{also} → {shown}")
+            say.end("stats", f"stats: statistics of {counted} row(s), {len(tables)} set(s), {images} summary(ies){also} → {shown}")
         elif kept:
             say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
         elif numbered:
@@ -151,12 +150,11 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
 
 
 def _redrawn(moved: list, book) -> str:
-    """What a set whose numbers are unchanged draws again, and why (round 41 P5.2): `3 view(s), 2 bar graph(s) and the
-    summary drawn again (look changed: colours.ink)`; the key the first look key that moved, sorted, else `formats`,
-    else `drawing code`."""
-    bars_ = sum(1 for job in moved if job.label == "bar")
+    """What a set whose numbers are unchanged draws again, and why (round 41 P5.2): `3 view(s) and the summary drawn
+    again (look changed: colours.ink)`; the key the first look key that moved, sorted, else `formats`, else `drawing
+    code`."""
     seen = sum(1 for job in moved if job.label == "view")
-    parts = ([f"{seen} view(s)"] if seen else []) + ([f"{bars_} bar graph(s)"] if bars_ else []) \
+    parts = ([f"{seen} view(s)"] if seen else []) \
         + (["the summary"] if any(job.label == "summary" for job in moved) else [])
     what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
     if book.redraw:
@@ -164,18 +162,6 @@ def _redrawn(moved: list, book) -> str:
     whys = {book.why(job) for job in moved} - {""}
     keys = sorted(whys - {"formats", "drawing code"}) or [k for k in ("formats", "drawing code") if k in whys]
     return f"{what} drawn again (look changed: {keys[0]})" if keys else f"{what} drawn (not drawn before)"
-
-
-def _imaged(images: int, drawing: bool) -> str:
-    """The images a measuring made, as its lines say them: the bar graphs and summary, or the summary alone."""
-    return f"{images} bar graph(s)" if drawing else f"{images} summary image(s), bar graphs off"
-
-
-def bars_line(errand) -> str | None:
-    """--plan's line when the bar graphs are off, naming what turned them off; None when they are drawn."""
-    if statstable.bars_wanted(errand):
-        return None
-    return "bar graphs: off (--no-stat-bars)" if statstable.BARS.get() is False else "bar graphs: off ([stats] bars = false)"
 
 
 def _wanted(errand, picked):
@@ -360,8 +346,6 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     complete = plot_data.drawable(plans)[0]
     lines = [f"{plot._run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} "
              f"point(s) complete"]
-    if (off := bars_line(errand)) is not None:
-        lines.append(off)
     if not complete:
         return lines + ["stats: nothing to measure (no complete point)"]
     run = measures.run_of(errand, complete, {m.point.name: plot_data.yoda_of(m) for m in complete})
@@ -379,6 +363,8 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
         cached = sum(measures.path_of(run, lens, p).is_file() for p in run.points)
         head = f"set {name}: {len(kept)} point(s), lens {lens.name} ({cached} of {len(run.points)} point(s) measured)"
         stamp = complete[0].folders.statistics / name / statstable.STAMP
+        if (stamp.parent / statstable.BARS).is_dir():          # round 50: removed as it is measured
+            lines.append(f"set {name}: its {statstable.BARS}/ would be removed: the strata view draws its spread")
         if force:
             lines.append(f"{head}: measured (--restat)")
         elif not stamp.is_file():

@@ -25,8 +25,8 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 * **`display(formula)`**: a formula on its own line, after its prose: a text line's (the record's choices), a
   report's method paragraph's.
 * **`bars(rows, title, subtitle, panels, scale, tex, width)`**: a page's statistics as a table, a row a curve, a
-  column a statistic (`panels`: bars.panels(), (key, label) each), each a small bar and its value: what bars.page
-  draws as an image.
+  column a statistic (`panels`: summary.panels(), (key, label) each), each a small bar and its value (the report's
+  bars section).
 """
 
 from __future__ import annotations

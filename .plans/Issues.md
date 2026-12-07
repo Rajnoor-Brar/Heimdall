@@ -146,9 +146,6 @@ Measured 2026-11-15 at a load of 23–24, warm: `heimdall where` 324–341 ms, `
 ### I-211 Remove the moved commands' hidden aliases · P2 · held (2027-01-01)
 V487 keeps `heimdall stats …`, `heimdall library ACTION …`, `heimdall watch` and `heimdall stop` as hidden aliases until 2027-01-01 (`groups.MOVED`, `groups.FOLDED`, the `library` branch of `groups.ungrouped`, `groups.now`). **Done when:** on or after that date, each is refused naming its new spelling, as `groups.NEW` is; `runs.again` still reads a stored bare `stats` as `u-res stats`; `test_groups`' alias tests become refusal tests; `docs/live/command-groups.md` says so.
 
-### I-238 `heimdall run X --status` gets argparse's bare error · P3 · open
-From round 47 (Slurm watch, its quick review 2026-12-08): `run`'s removed `--status`, `--cancel`, `--sync`, `--probe` get "unrecognized arguments", naming neither `heimdall runs JOB|<A>/<E>/<R>` nor `heimdall utils sites --probe` (its P0 accepted argparse's errors, V587). Round 50's P2.1 asks the same of `--no-stat-bars`. **Done when:** a removed flag's error names its successor, by one table in `cli_parse`, or the developer keeps the bare error.
-
 ## Plot model
 
 ### I-41 Sets as the one grouping; retire `plot_points` · P2 · decided

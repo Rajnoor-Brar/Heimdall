@@ -66,7 +66,7 @@ def _given_html(shown: Configs, out: Path, accent: str) -> str:
 def shown_text(label: str) -> str:
     """A label as index.html's titles show it, plain Unicode: its $…$ as the statistics' pages read them
     (webpage.text_of: `$k_T$` → kT, `$\\sqrt{s}$` → √s), tags dropped."""
-    return html.unescape(re.sub(r"<[^>]+>", "", statstable.bars().webpage.text_of(label)))
+    return html.unescape(re.sub(r"<[^>]+>", "", statstable.summary().webpage.text_of(label)))
 
 
 def _index(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None, out: Path) -> Path:

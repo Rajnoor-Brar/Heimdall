@@ -132,13 +132,13 @@ def test_target_zero_and_the_floor():
     """`zero` is scored on |value|, its thresholds on |value| as given; a lower metric with a floor of 0 is never below
     it on any curve; `chi2_sigma` (a z) has no floor; one orientation serves the summary's per-metric order."""
     import math
-    from plot.figures import bars
+    from plot.figures import summary as drawer
     from test_stats_metrics import spectrum, true_curves
     autocorr = metrics.REGISTRY["pull_autocorr"]
     assert autocorr.polarity == "zero" and autocorr.thresholds == (0.35, 0.8)
     assert autocorr.excess(-0.9) == autocorr.excess(0.9) == pytest.approx(0.55 / 0.45) and autocorr.cost(-0.2) == 0.0
-    assert bars.distance("pull_autocorr", -0.6) == bars.distance("pull_autocorr", 0.6) == 0.6
-    assert bars.distance("yield_ratio", 0.0) is None and bars.distance("tail_slope", -2.0) == -2.0
+    assert drawer.distance("pull_autocorr", -0.6) == drawer.distance("pull_autocorr", 0.6) == 0.6
+    assert drawer.distance("yield_ratio", 0.0) is None and drawer.distance("tail_slope", -2.0) == -2.0
     assert metrics.REGISTRY["chi2_sigma"].floor is None
     assert metrics.REGISTRY["chi2_sigma"].cost(-3.0) == 0.0
     curves = [spectrum(), spectrum(scale=1.2), spectrum(tilt=0.6), spectrum(bump=(10, 20.0)), spectrum(hole=12),

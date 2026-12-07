@@ -1,6 +1,6 @@
 """The summary as a document (V174, V196): `summary_model` builds it as document.py's model, `summary_of` writes it, its
-web page and its LaTeX typeset by typeset.py (see bars.py's docstring for what it holds). Cut from bars.py (round 26 A.2);
-bars.py loads it.
+web page and its LaTeX typeset by typeset.py (see summary.py's docstring for what it holds). Cut from bars.py (round 26 A.2);
+summary.py loads it.
 """
 
 from __future__ import annotations
@@ -24,10 +24,9 @@ document = plugins.load(Path(__file__).with_name("document.py"), "document")
 webpage = plugins.load(Path(__file__).with_name("webpage.py"), "webpage")
 typeset = plugins.load(Path(__file__).with_name("typeset.py"), "typeset")
 layout = plugins.load(Path(__file__).with_name("layout.py"), "layout")
-bars_page = plugins.load(Path(__file__).with_name("bars_page.py"), "bars_page")
 tables = plugins.load(Path(__file__).with_name("summary_tables.py"), "summary_tables")
-is_finite, latex_label, shown_value, number_or_none = (bars_page.is_finite, bars_page.latex_label, bars_page.shown_value,
-                                                       bars_page.number_or_none)
+is_finite, latex_label, shown_value, number_or_none = (tables.is_finite, tables.latex_label, tables.shown_value,
+                                                       tables.number_or_none)
 (COMPARED, SHADING, rows_of, point_labels) = (tables.COMPARED, tables.SHADING, tables.rows_of, tables.point_labels)
 (_crossed, _fraction, _natural, _notes_of, _parts, _ranking, _shade, _table, _table_of, _toward) = (
     tables._crossed, tables._fraction, tables._natural, tables._notes_of, tables._parts, tables._ranking, tables._shade,

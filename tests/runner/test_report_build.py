@@ -154,7 +154,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert (out / "stats" / "summaries" / "P_validation_01_pdf__all.html").is_file()
     assert 'href="stats/summaries/P_validation_01_pdf__all.html"' in page
     body = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[1]
-    assert report_plan.METHOD_TITLE == statstable.bars().METHOD                        # one title, the summary's and the report's
+    assert report_plan.METHOD_TITLE == statstable.summary().METHOD                        # one title, the summary's and the report's
     method = body[body.index(r"\section*{How the numbers are made}"):]
     ranked = method[method.index(r"\hdStatSection{How points are ranked}"):]      # from the leaderboard's record
     assert r"\hdPara{Gates: off (default). No page is rejected outright" in ranked and "boards: a stratum each (table)." in ranked
@@ -180,13 +180,13 @@ def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):
 
 
 def test_a_statistics_part_holds_the_sections_chosen(trees):
-    bars = statstable.bars()
+    drawer = statstable.summary()
     rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv")
     csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
     keys = ["leaderboard", "chi2_ndf:ranking", "area:ranking"]
-    whole = bars.summary_model(rows, "here", report_place._ranked(csv_path, rows))
+    whole = drawer.summary_model(rows, "here", report_place._ranked(csv_path, rows))
     assert not any(s.key == "chi2_ndf" for s in whole.sections)                   # [ranking].detail is off
-    document, missing = report_place.chosen(bars.summary_model(rows, "here", report_place._ranked(csv_path, rows), report_place.detail_of(keys)), keys)
+    document, missing = report_place.chosen(drawer.summary_model(rows, "here", report_place._ranked(csv_path, rows), report_place.detail_of(keys)), keys)
     assert [s.key for s in document.sections] == ["leaderboard", "chi2_ndf"] and missing == ["area:ranking"]
     assert [i.key for i in document.sections[1].items] == ["chi2_ndf-ranking", "chi2_ndf-ranking-made"]     # with its "Made by"
     assert report_place.detail_of(["leaderboard", "chi2_ndf:table", "category:trend", "log_ratio_roughness:crossed"]) == ["chi2_ndf", "log_ratio_roughness"]

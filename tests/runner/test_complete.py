@@ -301,6 +301,7 @@ def test_the_environment_wires_the_completion_in_and_quit_takes_it_out(tree):
     assert done.stdout.split() == ["1", "0"], (done.stdout, done.stderr)
 
 
-def test_no_stat_bars_is_offered_to_the_measuring_commands():
+def test_no_stat_bars_is_offered_to_no_command():
+    """The per-page bar graphs are gone (round 50 P2.1), and their flag with them."""
     for command in ("plot", "stats", "report"):
-        assert "--no-stat-bars" in ask(command, "--no-")[0]
+        assert "--no-stat-bars" not in ask(command, "--no-")[0]

@@ -18,7 +18,7 @@ from test_sweeps import FOUR
 
 QUANTITIES = {"generator": FOUR["generator"], "pdf": BASE["quantities"]["pdf"]}     # MSTW08lo, NNPDF23lo: installed
 #: No data file: the reference is one point, as `[stats] reference = { … }` names it.
-STATS = {"reference": {"generator": "py8", "pdf": "MSTW08lo"}, "bars": False, "landscape": False}
+STATS = {"reference": {"generator": "py8", "pdf": "MSTW08lo"}, "landscape": False}
 
 
 @pytest.fixture

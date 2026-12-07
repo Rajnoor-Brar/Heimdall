@@ -158,13 +158,13 @@ def test_no_stats_drawing_reads_the_palettes_or_report():
 
 def test_a_look_paints_the_models_roles_and_the_report_keeps_its_own():
     from runner import report_place, statstable
-    bars = statstable.bars()
+    drawer = statstable.summary()
     stats = look.resolve("stats", {"colours": {"ink": "#123456"}, "summary": {"map": ["#000000", "#ffffff"]}})
-    scale = bars.document.Scale(stats)
-    assert scale.paint(bars.document.INK) == "#123456" and scale.paint("white") == "white"
-    assert scale.paint(bars.document.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
-    assert scale.colour_of(1.0, 2.0, 100.0, bars.document.SERIES, None) == stats["colours"]["series"]
+    scale = drawer.document.Scale(stats)
+    assert scale.paint(drawer.document.INK) == "#123456" and scale.paint("white") == "white"
+    assert scale.paint(drawer.document.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
+    assert scale.colour_of(1.0, 2.0, 100.0, drawer.document.SERIES, None) == stats["colours"]["series"]
     assert scale.colour_of(-1e9, 2.0, 100.0) == stats["colours"]["bar_wild"][1]
     from runner.palettes import load
-    report = report_place._scale(bars)
+    report = report_place._scale(drawer)
     assert report.INK == load().report["ink"] and report.maps["map"] == load().report["scale"]

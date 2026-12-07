@@ -472,7 +472,7 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
     """Every section's figures copied into figures/<NN>_<section>/, each with its data (a CSV, from its page
     document's YODAs), its statistics and bar tables typeset, their numbers into stats/<NN>_<section>/; each grid
     and part as the report shows it; and How the numbers are made, for the statistics shown."""
-    bars = statstable.bars()
+    bars = statstable.summary()                          # the summary module: its model, document and web page
     method = plan.method and plan.shows_numbers()
     yodas = _Yodas()
     figures = sum(1 for s in plan.sections for g in s.grids for f in g.figures if f.source is not None)

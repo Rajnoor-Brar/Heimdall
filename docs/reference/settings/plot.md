@@ -649,7 +649,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`compute`](#compute) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres) · [`lens`](#lens) · [`lenses`](#lenses) · [`observables`](#observables)
+[`sets`](#sets-1) · [`compute`](#compute) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres) · [`lens`](#lens) · [`lenses`](#lenses) · [`observables`](#observables)
 
 ## `sets`
 
@@ -746,14 +746,6 @@ The summary's look: { density = "compact" | "dense" | "normal" | "roomy" | "spac
 | integer | `5` | at least 1 |
 
 For each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their loss and their rank on the leaderboard: a view of the ranking, nothing new computed.
-
-## `bars`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-`false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more.
 
 ## `formats`
 

@@ -238,19 +238,15 @@ def test_working_is_a_flag_of_plot_and_on_only_inside_the_command():
     assert plot_figures.WORKING.get() is False
 
 
-def test_no_stat_bars_is_a_flag_of_plot_stats_and_report_and_the_bars_are_off_only_inside_the_command():
-    """--no-stat-bars (design 16 § B): the three measuring commands take it; `_main` turns bars off for the handler alone."""
-    from runner import statstable
-    assert cli_parse.parse(["stats", "A/E", "--no-stat-bars"]).no_stat_bars
-    assert cli_parse.parse(["plot", "A/E/R", "--no-stat-bars"]).no_stat_bars
-    assert cli_parse.parse(["report", "A/E/R", "--no-stat-bars"]).no_stat_bars
-    assert not cli_parse.parse(["stats", "A/E"]).no_stat_bars
-    seen = []
-    old = cli.HANDLERS["stats"]
-    cli.HANDLERS["stats"] = lambda args: seen.append(statstable.BARS.get()) or 0
-    try:
-        cli._main(["stats", "A/E", "--no-stat-bars", "--plain"])
-        cli._main(["stats", "A/E", "--plain"])
-    finally:
-        cli.HANDLERS["stats"] = old
-    assert seen == [False, None] and statstable.BARS.get() is None
+def test_a_retired_flag_is_refused_naming_what_took_its_place():
+    """Round 50 P2.1: a removed flag gets its own line, not argparse's bare error: --no-stat-bars names the strata view (round
+    50 P2.1), run's submission flags name heimdall runs and utils sites (round 47)."""
+    for argv in (["stats", "A/E"], ["plot", "A/E/R"], ["report", "A/E/R"]):
+        with pytest.raises(HeimdallError, match="--no-stat-bars is gone .*strata view"):
+            cli_parse.parse([*argv, "--no-stat-bars"])
+    with pytest.raises(HeimdallError, match=r"heimdall runs JOB\|<A>/<E>/<R> shows a submission"):
+        cli_parse.parse(["run", "--status", "7"])
+    with pytest.raises(HeimdallError, match="heimdall utils sites --probe"):
+        cli_parse.parse(["run", "--probe-wait=5"])
+    with pytest.raises(SystemExit):
+        cli_parse.parse(["stats", "A/E", "--no-such-flag"])               # any other unknown flag: argparse's error

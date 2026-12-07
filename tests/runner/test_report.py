@@ -727,7 +727,7 @@ def test_a_cards_lines_are_highlighted():
 def test_typeset_takes_any_colour_and_keeps_a_short_table_whole():
     """a cell's ink or fill as Matplotlib names it ("white"); a table of a few rows asks for room for all of
     them on its page, a long one for its head and a few rows."""
-    typeset, model = report_plan._typeset(), report_place.statstable.bars().document
+    typeset, model = report_plan._typeset(), report_place.statstable.summary().document
     assert [typeset._hex(c) for c in ("white", "#2a78d6", (1.0, 0.5, 0.0))] == ["FFFFFF", "2A78D6", "FF8000"]
     short = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(5)])
     long = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(40)])

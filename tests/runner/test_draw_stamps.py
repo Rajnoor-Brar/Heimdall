@@ -25,7 +25,7 @@ def with_stats(**over) -> dict:
 
 
 DRAWING_CHOICES = {"summary.density": {"summary": {"density": "compact"}}, "landscape_map": {"landscape_map": "magma"},
-                   "formats": {"formats": ["svg"]}, "bars": {"bars": False}, "landscape": {"landscape": False}}
+                   "formats": {"formats": ["svg"]}, "landscape": {"landscape": False}}
 
 
 @pytest.mark.parametrize("key", DRAWING_CHOICES)
@@ -66,7 +66,7 @@ def test_numbers_code_and_drawing_code_split_every_file_once():
     drawing = set(statstable.code_files(statstable.DRAWING_CODE))
     assert all(glob.glob(str(root / pattern)) for pattern in statstable.CODE_FILES)
     assert not numbers & drawing and numbers | drawing == set(statstable.code_files(statstable.CODE_FILES))
-    assert root / "framework" / "plot" / "figures" / "bars_page.py" in drawing
+    assert root / "framework" / "plot" / "figures" / "summary_tables.py" in drawing
     assert root / "framework" / "stats" / "table.py" in numbers
 
 
@@ -98,9 +98,9 @@ def test_a_change_to_an_analysis_moves_the_stamp(tmp_path, monkeypatch, pages):
 
 def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, monkeypatch):
     """W6: a stored stamp without the form (a bare sha256) is measured again once, saying so."""
-    bars = statstable.bars()
+    drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     for set_ in SETS:
         (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).write_text("ab" * 32 + "\n", encoding="utf-8")
@@ -135,8 +135,8 @@ def measured(errand, groups, outcomes, should_stop=lambda settled: False) -> tup
 
 
 def redrawn(outcome) -> set[str]:
-    """The kinds of the jobs a pass drew (not kept): bar, view, summary, page."""
-    kinds = {"bar": "bar", "view": "view"}
+    """The kinds of the jobs a pass drew (not kept): view, summary, page."""
+    kinds = {"view": "view"}
     return {kinds.get(i.split(":")[2], "page" if i.count(":") > 3 else "summary") for i in set(outcome.done) - outcome.kept}
 
 
@@ -148,7 +148,7 @@ def one(tmp_path, monkeypatch):
     monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
     errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
     said, outcome = measured(errand, groups, outcomes)
-    assert not outcome.failed and redrawn(outcome) >= {"bar", "view"}
+    assert not outcome.failed and redrawn(outcome) >= {"view", "summary"}
     return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1"
 
 
@@ -166,7 +166,7 @@ def tables_of(folder) -> dict:
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one, monkeypatch):
-    """`[stats] colours.ink` in a house style.toml: the views and the bar graphs drawn again, and the summary that sets
+    """`[stats] colours.ink` in a house style.toml: the views drawn again, and the summary that sets
     the views (its stamp holds theirs, round 44 P5.3), no table written, `colours.ink` named. The summary's own TeX is not
     typeset again: its TeX holds no ink (its preamble's colours are written in code, Issues), so its stamp is the same."""
     from runner import plot_style
@@ -175,9 +175,9 @@ def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"colours": {"ink": "#ff0000"}}}])
     said, outcome = measured(errand, groups, outcomes)
     views = sum(1 for i in outcome.done if ":view:" in i)
-    assert redrawn(outcome) == {"view", "bar", "summary", "page"} and tables_of(folder) == before and views
+    assert redrawn(outcome) == {"view", "summary", "page"} and tables_of(folder) == before and views
     assert said[0].startswith("stats: s1: numbers unchanged since ") and said[0].endswith(
-        f"; {views} view(s), 2 bar graph(s) and the summary drawn again (look changed: colours.ink)")
+        f"; {views} view(s) and the summary drawn again (look changed: colours.ink)")
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -206,11 +206,10 @@ def test_drawing_a_density_retypesets_the_summary_alone(one):
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_new_formats_draw_in_them_and_remove_the_old_files(one):
     errand, groups, outcomes, folder = one
-    assert (folder / "bars" / "d01-x01-y01.png").is_file()
+    assert (folder / "views" / "duet" / "a-b.png").is_file()
     errand.stats["formats"] = ["svg"]
     said, outcome = measured(errand, groups, outcomes)
-    assert {"bar", "view"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
-    assert (folder / "bars" / "d01-x01-y01.svg").is_file() and not (folder / "bars" / "d01-x01-y01.png").exists()
+    assert {"view", "summary"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
     assert (folder / "views" / "duet" / "a-b.svg").is_file() and not (folder / "views" / "duet" / "a-b.png").exists()
     assert list((folder / "summary").glob("*.svg")) and not list((folder / "summary").glob("*.png"))
 
@@ -220,7 +219,7 @@ def test_drawing_a_statistical_key_measures_again(one):
     errand, groups, outcomes, folder = one
     errand.stats["metrics"] = ["chi2_ndf"]
     said, outcome = measured(errand, groups, outcomes)
-    assert not any("unchanged" in line for line in said) and redrawn(outcome) >= {"bar", "view", "summary"}
+    assert not any("unchanged" in line for line in said) and redrawn(outcome) >= {"view", "summary"}
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -266,10 +265,10 @@ def test_redraw_draws_every_drawing_and_writes_no_table(one):
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append, redraw=True)
     outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps)
     drawn.finish(outcome)
-    assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"view", "bar", "summary", "page"}
+    assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"view", "summary", "page"}
     assert tables_of(folder) == before
     views = sum(1 for i in outcome.done if ":view:" in i)
-    assert said[0].endswith(f"; {views} view(s), 2 bar graph(s) and the summary drawn again (--redraw)")
+    assert said[0].endswith(f"; {views} view(s) and the summary drawn again (--redraw)")
     said.clear()
     measure._tables(errand, numbered(errand, groups, outcomes), said.append, force=True, redraw=True)
     assert not any("unchanged" in line for line in said)          # measured, as --restat alone
@@ -295,7 +294,7 @@ ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["p
 #: Keys of the summary's sections its TeX does not hold, so its stamp, summary.tex's bytes, does not move with them
 #: (found by this test, pinned here): typeset.py writes a cell's ink and fill only where they differ from the look's own
 #: and its frame colours in its preamble (Issues: written in code); its type sizes come from [summary] density, not
-#: [page]; the bar colours are the bar graphs' alone; this set has no ratio for ratio_map to paint.
+#: [page]; the bar colours are not in its TeX; this set has no ratio for ratio_map to paint.
 NOT_IN_TEX = {"colours.ink", "colours.muted", "colours.gridline", "colours.surface", "colours.bar_above",
               "colours.bar_below", "colours.bar_too_big", "colours.bar_wild", "page.size", "page.body", "page.small",
               "summary.ratio_map"}
@@ -303,8 +302,7 @@ NOT_IN_TEX = {"colours.ink", "colours.muted", "colours.gridline", "colours.surfa
 
 def uses() -> dict:
     from runner import statstable as table
-    bars = table.bars()
-    return {"bar": bars.bars_page.USES, "summary": bars.summary.USES}
+    return {"summary": table.summary().summary.USES}
 
 
 def expected(section: str, key: str, views: set[str] = frozenset()) -> set[str]:
@@ -349,7 +347,7 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
             errand.stats[key] = value
         _, outcome = measured(errand, groups, outcomes)
         want = {"landscape_map": {"view", "summary", "page"}, "summary.density": {"summary", "page"},
-                "formats": {"view", "bar", "summary", "page"}}[key]
+                "formats": {"view", "summary", "page"}}[key]
         if redrawn(outcome) != want:
             wrong[key] = (sorted(redrawn(outcome)), sorted(want))
     errand.stats["landscape_map"] = "acton"                     # a shipped map of stops (crameri's)

@@ -66,9 +66,9 @@ def stage(scratch, request):
 
 
 
-def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print, bars=True,
-                best_n=5, views=(), labels=None, *, look, group="stats", stamped=None) -> tuple:
-    """bars.jobs listing no drawing: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
+def _unreported(rows, folder, formats, heading="", ranking=None, work=None, say=print, best_n=5, views=(),
+                labels=None, *, look, group="stats", stamped=None) -> tuple:
+    """summary.jobs listing no drawing: the report (a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return [], lambda outcome: 0
 
@@ -78,7 +78,7 @@ def no_report(request, monkeypatch):
     """The report left out, unless the test is marked `report`: the numbers are measured and written all the same. Its
     sets are stamped apart (the code's hash), so a reported test never keeps a set drawn without its report."""
     if request.node.get_closest_marker("report") is None:
-        monkeypatch.setattr(statstable.bars(), "jobs", _unreported)      # the one module, loaded once a process
+        monkeypatch.setattr(statstable.summary(), "jobs", _unreported)      # the one module, loaded once a process
         monkeypatch.setattr(statstable, "code_hash", lambda patterns=None: "unreported")
 
 
@@ -737,12 +737,12 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert described["references"]["photo_eic/d02-x01-y01"] == "ensemble" and "photo_eic/d02-x01-y01" in described["ensemble"]
     assert d01[0]["point"] == "em_MSTW08lo" and d01[0]["curve"] == "MSTW 2008 LO, em"   # its point, by its label (round 50)
     assert all(float(r["yield_sign"]) == 0 and float(r["peak_bin_ratio"]) < 3 for r in d01)   # the gates, on a cross-section page
-    bars = table.parent                                                          # V162: the table as bar graphs
-    assert (bars / "bars" / "photo_eic" / "d01-x01-y01.png").is_file()        # one an observable
-    assert not list(bars.glob("summary*.png"))                                   # the summary's PNGs: in summary/
-    shown = sorted(p.name for p in (bars / "summary").iterdir())               # a page each, numbered in order (V196)
+    folder = table.parent
+    assert not (folder / "bars").exists()                                        # round 50: no per-page bar graphs
+    assert not list(folder.glob("summary*.png"))                                 # the summary's PNGs: in summary/
+    shown = sorted(p.name for p in (folder / "summary").iterdir())               # a page each, numbered in order (V196)
     assert shown == [f"summary_{n:02d}.png" for n in range(1, len(shown) + 1)] and len(shown) >= 1 + 6   # a section a page at least: the front, the standings, five categories
-    assert any(", 1 set(s), 2 bar graph(s) → " in line for line in said)          # one observable ranked, and the summary
+    assert any(", 1 set(s), 1 summary(ies) → " in line for line in said)          # the summary
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])
     other = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
@@ -1010,26 +1010,22 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
 
 
 @pytest.mark.report
-def test_a_set_measured_without_bars_is_measured_again_with_them_and_no_restat(stage, capsys):
-    """--no-stat-bars (design 16 § B): the tables and summary without bars/; then a measuring with bars on draws them,
-    no --restat needed, and measures nothing (round 41 P5.2, V545: whether bars are drawn is in no numbers' stamp; the
-    bar graphs have none stored)."""
+def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
+    """Round 50 P2.1: the per-page bar graphs are gone; a set's bars/ of before is removed by its next measuring,
+    said once, its numbers kept (the strata view draws a set's spread over its strata)."""
     from runner import cli_parse, cli_plot
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "all"
-    with statstable.bars_off():
-        assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
-        assert "bar graphs: off (--no-stat-bars)" in capsys.readouterr().out
-        assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
-    assert "bar graphs off" in capsys.readouterr().out
-    assert (numbers / "statistics.csv").is_file() and (numbers / "statistics.json").is_file()
-    assert (numbers / "summary.html").is_file() and not (numbers / "bars").exists()
+    assert not (numbers / "bars").exists()
+    (numbers / "bars").mkdir()
+    (numbers / "bars" / "old.png").write_bytes(b"old")
     table = (numbers / "statistics.csv").stat().st_mtime_ns
+    capsys.readouterr()
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     out = capsys.readouterr().out
-    assert "stats: all: numbers unchanged since " in out and " bar graph(s)" in out and "drawn (not drawn before)" in out
-    assert any((numbers / "bars").iterdir()) and (numbers / "statistics.csv").stat().st_mtime_ns == table
+    assert "stats: all: bars/ removed: a set's spread over its strata is the strata view" in out
+    assert not (numbers / "bars").exists() and (numbers / "statistics.csv").stat().st_mtime_ns == table
 
 
 @pytest.mark.report
@@ -1214,11 +1210,11 @@ def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):
 @pytest.mark.report
 def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage, monkeypatch):
     """R9: pdflatex failing on a set's summary is said with its first TeX error and its log, the set is not stamped,
-    the drawing's exit is 1, and the set's numbers, bar graphs and summary.html are kept."""
+    the drawing's exit is 1, and the set's numbers and summary.html are kept."""
     errand, configuration, plans = stage
-    bars, lines = statstable.bars(), []
-    real = bars.typeset.summary
-    monkeypatch.setattr(bars.typeset, "summary",
+    drawer, lines = statstable.summary(), []
+    real = drawer.typeset.summary
+    monkeypatch.setattr(drawer.typeset, "summary",
                         lambda *a, **k: real(*a, **k).replace("\\end{document}", "\\nosuchmacro\n\\end{document}"))
     shown = replace(errand, ranking={"metrics": ["chi2_ndf"]}, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["png"]}})
     assert painted(shown, configuration, plans, lines.append) == 1
@@ -1228,7 +1224,7 @@ def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage
     log = Path(said[0].rpartition("(log: ")[2].rstrip(")"))
     assert log.is_file() and log.with_suffix(".tex").is_file()
     assert log.parent.parts[-3:] == ("stats", "all", "summary")              # the set's working folder, in the Run's cache
-    assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file() and any((numbers / "bars").iterdir())
+    assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file()
     assert not (numbers / statstable.STAMP).exists() and not (numbers / "summary").exists()
 
 def streams(pdf: Path) -> list[bytes]:
@@ -1270,11 +1266,11 @@ def test_the_summary_is_scored_by_category(stage):
     assert "<h2>Head to head</h2>" in (numbers / "summary.html").read_text(encoding="utf-8")   # V199: the same, a page
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["ranking"] == scored and set(names) <= set(side["columns"])        # the table says how it was scored
-    bars = plugins.load(plot.heimdall_root() / "framework" / "plot" / "figures" / "bars.py", "bars")
+    drawer = plugins.load(plot.heimdall_root() / "framework" / "plot" / "figures" / "summary.py", "summary")
     st = ranking.settings_of(scored)
     rows = statstable.read(numbers / "statistics.csv")                         # the set's rows: a point and an observable each
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
-    document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars.rows_of(rows), st))
+    document = drawer.summary_model(rows, statstable.heading_of(numbers), ranking.rank(drawer.rows_of(rows), st))
     text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout                     # not the locale's: a run may leave it ASCII                                   # set by pdflatex: its text is text
     letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
@@ -1305,20 +1301,20 @@ def test_the_summary_is_scored_by_category(stage):
     assert table.headers == ["d01", "median"]                                  # a column an observable, then the engine's value
     assert len(table.rows) == 4 and not any(r.band for r in table.rows)        # a row a point; no cell, no band
     for key in measured:                                   # every block fits the page; the mean on the last
-        lines = bars.typeset.table(items[key], {}, bars.document.Scale(look.resolve("stats")), bars.layout.tex,
-                                   bars.typeset.TEXT_W)
+        lines = drawer.typeset.table(items[key], {}, drawer.document.Scale(look.resolve("stats")), drawer.layout.tex,
+                                   drawer.typeset.TEXT_W)
         specs = [[float(w) for w in re.findall(r"p\{([\d.]+)bp\}", line)] for line in lines if line.startswith(r"\begin{hdTable}")]
         assert sum(len(spec) - 1 for spec in specs) == 2                          # the label column, then the data's
-        assert all(sum(w + 2 * bars.typeset.PAD for w in spec) <= bars.typeset.TEXT_W for spec in specs)
+        assert all(sum(w + 2 * drawer.typeset.PAD for w in spec) <= drawer.typeset.TEXT_W for spec in specs)
         assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{median}\\")
 
-    scores = ranking.rank(bars.rows_of(rows), st)                                # the standings are the engine's
+    scores = ranking.rank(drawer.rows_of(rows), st)                                # the standings are the engine's
     assert [p.n_pages for p in scores.points] == [1, 1, 1, 1]                   # only d01 has data: one page each
     standings = items["leaderboard"]
     assert scores.flat and not any(r.band and r.label in ("em", "ep") for r in standings.rows)   # d01 against the same data: one order
     assert standings.headers[:4] == ["rank", "loss ↓0", "worst page (highest loss)", "its loss ↓0"]
     shown_rows = [r for r in standings.rows if not r.band]
-    assert [r.cells[1].text for r in shown_rows] == [bars.shown_value(p.loss) for p in scores.points]
+    assert [r.cells[1].text for r in shown_rows] == [drawer.shown_value(p.loss) for p in scores.points]
     assert [r.cells[0].text for r in shown_rows] == [str(p.rank) if p.rank else "" for p in scores.points]
     for key in measured:
         shown = items[f"{key}-ranking"]

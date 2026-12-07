@@ -633,6 +633,13 @@ def test_normalise_is_a_page_key_a_child_may_set(scratch):
         parse(raw(stats={"normalise": "first"}), scratch)
 
 
+def test_stats_bars_is_refused_naming_the_strata_view(scratch):
+    """Round 50 P2.1: the per-page bar graphs are gone, and [stats] bars with them, true or false."""
+    for value in (True, False):
+        with pytest.raises(HeimdallError, match=r"\[stats\] bars is gone \(round 50\): .*the strata view"):
+            parse(raw(stats={"bars": value}), scratch)
+
+
 def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
     """V66: a typo is refused at plan time, with what the points have."""
     from helpers import plan
@@ -816,7 +823,7 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
         estimate.bin(i).setErr(0.0)
     mpl = plot_figures.mpl()
     curve = {"label": "curve", "scatter": putils.mkPlotFriendlyScatter(estimate), "object": estimate, "look": {},
-             "fill": None, "index": 0, "band": False, "markers": False}
+             "fill": None, "index": 0, "layer": 0, "band": False, "markers": False}
     style = plot_style.base_style()
     fig, ax = plt.subplots()
     _, overflow = mpl._curves(ax, None, [curve], None, mpl._pens([curve], style), style, (0.0, False))

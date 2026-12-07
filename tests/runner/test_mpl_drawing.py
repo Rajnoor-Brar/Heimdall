@@ -449,7 +449,7 @@ def test_the_top_titles_are_anchored_to_the_frame_beside_an_outside_legend(scrat
 
 
 def test_no_drawer_imports_pyplot():
-    """Round 25 P4.2: pages and bar graphs are drawn on a `Figure` of their own (no pyplot, so no global figure manager
+    """Round 25 P4.2: pages and views are drawn on a `Figure` of their own (no pyplot, so no global figure manager
     and nothing to close); a page's rcParams are a context's, never pyplot's global ones."""
     import ast
     root = Path(__file__).resolve().parents[2] / "framework" / "plot"
@@ -565,18 +565,6 @@ def test_a_pages_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
     """Round 25 P4.5 (Q9, Q17): `pdf.fonttype` 42, the text a PDF reader can select and search, not Type 3 glyphs."""
     curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
     assert embedded_truetype(drawn(scratch, "fonts", curves, fmt="pdf").read_bytes())
-
-
-def test_a_bar_graphs_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
-    """The bar graphs as a page: one chunk (savefig) and several (PdfPages), each the same bytes drawn twice."""
-    from plot.figures import bars
-    from test_summary_layout import LOOK, worst_rows
-    rows = [r for r in worst_rows() if r["page"] == "NNPDF23lo_lpdfon/d01"]
-    many = [dict(rows[0], point=f"p{i}", curve=f"curve {i}") for i in range(200)]
-    for name, these in (("one", rows), ("many", many)):
-        first = bars.page(these, scratch / "bars" / name, ["pdf"], name, look=LOOK)[0].read_bytes()
-        assert embedded_truetype(first), name
-        assert bars.page(these, scratch / "bars" / name, ["pdf"], name, look=LOOK)[0].read_bytes() == first, name
 
 
 def test_a_frame_keeps_one_hierarchy_of_layers(scratch, monkeypatch):

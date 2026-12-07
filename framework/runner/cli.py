@@ -517,9 +517,8 @@ def _main(argv: list[str]) -> int:
             print(f"heimdall: from [heimdall]: {' '.join(given)}", file=sys.stderr)
             _ask_keep(args)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
-        bars = statstable.bars_off() if getattr(args, "no_stat_bars", False) else contextlib.nullcontext()
         working = plot_figures.working_on() if getattr(args, "working", False) else contextlib.nullcontext()
-        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), bars, working:
+        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), working:
             return HANDLERS[args.command](args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)

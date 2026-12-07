@@ -4689,11 +4689,6 @@
      "minimum": 1,
      "default": 5
     },
-    "bars": {
-     "description": "draw each page's bar graph into statistics/<set>/bars/ (false: the tables and summary alone, much faster)\n\n`false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more",
-     "type": "boolean",
-     "default": true
-    },
     "formats": {
      "description": "the formats of stats' drawings, the views and the bar graphs; `default`, [plot]'s, until round 42 gives them their own\n\nround 41 (V544): stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are `[plot.output] formats` as before",
      "anyOf": [

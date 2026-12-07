@@ -32,7 +32,7 @@ from . import plot_figures, plugins, progress, schema
 from .errors import HeimdallError
 from .paths import heimdall_root, results_root
 from . import statstable
-from .statstable import STATISTIC_COLUMNS, bars_wanted, statistics_of
+from .statstable import STATISTIC_COLUMNS, statistics_of
 from .sweep import group_tag
 from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_entries
 from .plot_figures import (
@@ -308,8 +308,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
     else:
         where = complete[0].folders.statistics if complete else "statistics"
         how = ("; measured by [stats]: " + ", ".join(f"{k} = {v}" for k, v in recipe.items())) if recipe else ", from the pages"
-        made = "statistics.csv, bars/, summary" if bars_wanted(errand) else "statistics.csv, summary; no bars/"
-        lines.append(f"statistics: each set's {where}/<set>/ ({made}){how}")
+        lines.append(f"statistics: each set's {where}/<set>/ (statistics.csv, views/, summary){how}")
     across = settings.get("across")
     if across:
         lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall plot <A>/<E>/across")

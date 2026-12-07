@@ -122,7 +122,7 @@ def _draw_for(plan: Plan, say, should_stop=None) -> bool:
         cut = any(g.startswith(f"report:{drawing.folder.name}:") for g in seen[0].incomplete)
         if drawing.failed:
             say(f"report: {drawing.failed} page(s) of {drawing.source.address} could not be drawn for the report: {drawing.logs}")
-        elif cut:                                     # a drawing said failed above (a bar graph, a landscape)
+        elif cut:                                     # a drawing said failed above (a page, a view)
             say(f"report: {drawing.source.address}: not all of its drawing was made; drawn again by the next build")
         else:
             (drawing.folder / "drawn.key").write_text(keys[drawing.folder.name], encoding="utf-8")
@@ -179,7 +179,7 @@ def _typeset(source: Path, phase) -> None:
 
 def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     """The report, into plan.out (P6): first what it draws for itself, into its cache (_draw_for); then
-    figures/ (each figure copied as drawn, its PNG beside it), stats/ (the chosen statistics and bar graphs, drawn
+    figures/ (each figure copied as drawn, its PNG beside it), stats/ (the chosen statistics, drawn
     from each source's statistics.csv, or the numbers measured for it), report.tex (A4, naming only files in the
     folder), report.pdf (pdflatex, twice: the contents) and index.html. Only what changed is copied or drawn again
     (`.stamps.json`, a drawing's drawn.key), and what no section holds any more is removed. The files made; none when

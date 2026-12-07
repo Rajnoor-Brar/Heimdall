@@ -125,7 +125,7 @@
      "default": true
     },
     "stages": {
-     "description": "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plot, report\n\nthe stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers and bar graphs, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall plot` draws it later); stats alone off: leave `stats` out",
+     "description": "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plot, report\n\nthe stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers, views and summary, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall plot` draws it later); stats alone off: leave `stats` out",
      "type": "array",
      "items": {
       "enum": [
@@ -2306,7 +2306,7 @@
      "minimum": 1
     },
     "workers": {
-     "description": "the most drawings a command makes at once, every kind: pages, bar graphs, landscapes, a summary's typesetting and its pages (also bounded by the cores this process may use)\n\nA command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for every pass (round 41, V542): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
+     "description": "the most drawings a command makes at once, every kind: pages, a stat set's views, a summary's typesetting and its pages (also bounded by the cores this process may use)\n\nA command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for every pass (round 41, V542): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
      "type": "integer",
      "minimum": 1,
      "default": 4
@@ -4690,7 +4690,7 @@
      "default": 5
     },
     "formats": {
-     "description": "the formats of stats' drawings, the views and the bar graphs; `default`, [plot]'s, until round 42 gives them their own\n\nround 41 (V544): stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are `[plot.output] formats` as before",
+     "description": "the formats of stats' drawings, the views; `default`, [plot]'s, until round 42 gives them their own\n\nround 41 (V544): stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are `[plot.output] formats` as before",
      "anyOf": [
       {
        "type": "array",
@@ -4710,7 +4710,7 @@
      "default": "default"
     },
     "landscape": {
-     "description": "draw the `duet` view, each pair of a set's varied quantities, into statistics/<set>/views/duet/ (the landscape's heir)\n\nround 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. No longer off with the bar graphs. A set's old landscape/ is removed, said; setting the key is said once a run",
+     "description": "draw the `duet` view, each pair of a set's varied quantities, into statistics/<set>/views/duet/ (the landscape's heir)\n\nround 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. A set's old landscape/ is removed, said; setting the key is said once a run",
      "type": "boolean",
      "default": true
     },
@@ -5150,7 +5150,7 @@
           "minimum": 1
          },
          "workers": {
-          "description": "the most drawings a command makes at once, every kind: pages, bar graphs, landscapes, a summary's typesetting and its pages (also bounded by the cores this process may use)\n\nA command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for every pass (round 41, V542): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
+          "description": "the most drawings a command makes at once, every kind: pages, a stat set's views, a summary's typesetting and its pages (also bounded by the cores this process may use)\n\nA command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for every pass (round 41, V542): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
           "type": "integer",
           "minimum": 1,
           "default": 4

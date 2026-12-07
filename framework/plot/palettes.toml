@@ -92,7 +92,7 @@ span  = "#c0392b"
 box   = "#ffffffdd"
 
 [report]
-# a set's report: its bar graphs and summary (framework/plot/figures), and the report's web page; opaque, #rrggbb
+# a set's report: its summary (framework/plot/figures), and the report's web page; opaque, #rrggbb
 ink     = "#0b0b0b"
 muted   = "#52514e"
 grid    = "#e4e3df"

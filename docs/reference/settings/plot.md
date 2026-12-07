@@ -763,7 +763,7 @@ Round 41: stats' drawings take their formats from `[stats]`, not `[plot]`; left 
 |---|---|---|
 | true or false | `true` | — |
 
-Round 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. No longer off with the bar graphs. A set's old landscape/ is removed, said; setting the key is said once a run.
+Round 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. A set's old landscape/ is removed, said; setting the key is said once a run.
 
 ## `landscape_map`
 

@@ -9,7 +9,7 @@ issue: none
 
 ## Now holds
 
-- **No pyplot** (round 25 P4.2): a page is drawn on a `matplotlib.figure.Figure` with its own Agg canvas (`mpl/backend.new_figure`), its rcParams set inside an `rc_context` from defaults; a statistics bar page likewise (`bars_page.page_figure`, round 26). Nothing global is made or closed, and `tests/runner/test_mpl_drawing.py` refuses a `matplotlib.pyplot` import in `plot/mpl/` or the bar graphs' and summary's files. The pages' bytes are as before (the copy: 984 pages, the bar graphs' 492 PNGs).
+- **No pyplot** (round 25 P4.2): a page is drawn on a `matplotlib.figure.Figure` with its own Agg canvas (`mpl/backend.new_figure`), its rcParams set inside an `rc_context` from defaults; a statistics bar page likewise (`bars_page.page_figure`, round 26; the bar pages end in round 50, [bars-end](bars-end.md)). Nothing global is made or closed, and `tests/runner/test_mpl_drawing.py` refuses a `matplotlib.pyplot` import in `plot/mpl/` or the bar graphs' and summary's files. The pages' bytes are as before (the copy: 984 pages, the bar graphs' 492 PNGs).
 - **The pool's bound is tested** (P4.1, built in round 24, V469): under an affinity of two cores and `[plot] workers` 4, three pages start two workers.
 - **One tick grammar for every axis** (P4.4, the developer's word mid-round): `axes.x`, `axes.y` and the ratio pad each take `ticks` and `minor`.
   - `ticks`: `"auto"` (matplotlib's own, the default on every axis, the ratio pad's included), `{ count = N }` (at most N steps across the range, the step rounded to 1, 2 or 5 times a power of ten) or `{ interval = x }` (a tick every x; at most 99 over the range, else the page fails and says so). A log axis keeps its decades.
@@ -26,7 +26,7 @@ issue: none
 - **`ratio.log_limits`** (default `[0.1, 10.0]`), base.toml's own: no style sets it (refused, `plot_style.BASE_ONLY`). On a log pad, any end of `ratio.range` or `ratio.limits` at or below 0 takes its end, so the default `limits = [0.0, 3.0]` floors a log pad at 0.1.
 - **`legend.data_marker`** (the developer's word, 2026-12-02): `"special"` (default) gives the data's entry a row of its own in a legend of several columns (out-top, out-bottom), blanks beside it and the curves in the columns below; `"common"` lets it flow with the curves, as before. One column: no difference.
 - **Fonts embedded, not Type 3** (P4.5): `pdf.fonttype` and `ps.fonttype` 42 for a page and a bar graph. Pagella is OpenType with CFF outlines, so `pdffonts` names it `CID Type 0C (OT)` and poppler warns of a mismatch; every reader tried draws it. Every PDF's bytes changed once; PNGs did not.
-- **A bar graph's PDF and SVG are undated** (P4.5): no `CreationDate`, an SVG's ids from a fixed salt, so a bar graph drawn twice from the same rows is the same bytes, as a page is.
+- **A drawing's PDF and SVG are undated** (P4.5): no `CreationDate`, an SVG's ids from a fixed salt, so a drawing made twice from the same rows is the same bytes, as a page is (P4.5 named the bar graphs, gone in round 50).
 
 ## Decisions
 

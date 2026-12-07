@@ -7,6 +7,8 @@ issue: none
 
 # The bar graphs faster (live)
 
+The per-page bar graphs this page speeds are gone (round 50, [bars-end](bars-end.md)); `bars.py`'s summary half is `summary.py`, `bars_page.py`'s helpers are in `summary_tables.py`.
+
 ## Now holds
 
 - **The bar graphs are drawn in a pool** (round 26 A.1; superseded by live-drawing (round 41): a bar graph is a job of the command's one pool): a set's pages' bar graphs go to a process pool of `min(pages, cores of this process's affinity, [plot] workers)`, as the plot stage's pages do; each is drawn alone, so its bytes are those of a one-process drawing, and the count still moves page by page. On the copy of a real Run (495 bar graphs, PNG and PDF): every file byte-identical, the stats stage 207 s → 144 s (under a load of ~37 from elsewhere).

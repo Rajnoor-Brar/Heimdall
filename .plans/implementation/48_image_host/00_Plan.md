@@ -43,3 +43,15 @@ and their answers that day (all four recommended):
 - 2026-12-07: planned.
 - 2026-12-07: P0 and P1 done, one commit (both live in launch.sh's install): 884 passed (shellrc, image, groups,
   imports, docs, site). Each new test failed on the old code first.
+- 2026-12-07: P2 done on param. `~/bin/heimdall` and `~/.bashrc` backed up (`.bak-20261207`); Heimdall cloned to
+  `~/Github/Heimdall`; the shim installed through the image with `--dev ~/Github/Heimdall --shell`; Brookhaven
+  recognised. Two findings fixed in f9bad7b, each with a test that failed first: install's `sed` emptied the shim's
+  `@DEV@` guard too, so a baked-in checkout was dropped; `where` said "(uncommitted changes)" of any image's Heimdall
+  (no git there). Checked on param: `where` says `f9bad7b… (the checkout … over the image …)`; `/opt/heimdall` holds
+  round 47's files; `runs --help` has `--sync`; `gjallarhorn Brookhaven` from a login shell opens the image's shell in
+  the work dir and returns to `~` after; `sinfo` answers from inside the image through the relay.
+- 2026-12-07: `[clients.lab]` on param not done: param has no ssh profile for the lab PC, and the reach test to its
+  address hung. After it, param's shared ssh connection was gone and a new one needs the developer's login.
+- 2026-12-07: P3 held. hpc's submission 179404 still has tasks 6–8 pending, and its finish and sync jobs: pulled
+  now, they would run the new code, and the sync job's script (old code) calls `heimdall run … --sync`, which round 47
+  removed. Pull once it has ended. hpc's untracked files do not collide with HEAD.

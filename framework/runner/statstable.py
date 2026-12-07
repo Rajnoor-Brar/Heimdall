@@ -8,14 +8,17 @@ document, curves' plain labels, name, cell, object and set.
 
 from __future__ import annotations
 
+import csv
 import functools
 import glob
 import hashlib
 import json
+import math
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import datetime
 import dataclasses
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -23,6 +26,7 @@ from stats.table import (COUNTS, FORMAT, REGISTRY_COLUMNS, SIDECAR, STATISTIC_CO
                          read, sidecar, statistics_of, write_statistics)
 
 from . import plugins
+from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, results_root
 
 
@@ -590,3 +594,136 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     module = module or _bars_module()
     listed, finish = jobs(made, formats, module, look=stats_look(stats), work=work, say=say, bars=bars)
     return finish(pool.run(Graph(listed), workers=workers, say_done=module.settled(listed, counted, phase)))
+
+
+# ── a plot set's numbers, read from a stat set (round 50 P1, R42 F1–F4, V592) ─────────────────────────────────────
+# The dependency is one way, stats → plot: the stats stage runs first (A3) and writes statistics/<set>/; a page reads
+# the row of each of its curves there, by (point, observable), and never measures. Which stat set a plot set reads
+# (`stat_set_of`): the one its `stats` key names (`[plot.sets.<X>] stats = "<set>"`, checked at plan time against the
+# declared stat sets), else the stat set of its own name, else `all`. `numbers_for` reads that set's tables:
+# statistics.csv (each metric's value), observables.csv (each loss), observables/<o>.csv (each observable's board: a
+# point's place) and ensemble.csv (the points the ensemble flags); a set not measured is `PlotNumbers` with its `why`.
+
+#: The stat set every Run measures (stats.spec.ALL), read when a plot set has no namesake and names none.
+STATS_ALL = "all"
+
+
+def declared(errand) -> list[str]:
+    """The stat sets the errand declares: `all`, then each `[stats.sets.<name>]`, in order."""
+    tables = (getattr(errand, "stats", None) or {}).get("sets")
+    return [STATS_ALL, *[n for n in (tables if isinstance(tables, dict) else {}) if n != STATS_ALL]]
+
+
+def stat_set_named(errand, name: str, where: str) -> str:
+    """`name` as a plot set's `stats` names it: one of the declared stat sets, else refused naming them."""
+    known = declared(errand)
+    if name not in known:
+        raise HeimdallError(f"{where} names the stat set '{name}', which is not declared", where=where,
+                            hint=did_you_mean(name, known) or f"stat sets: {', '.join(known)} ([stats.sets.<name>] declares one)")
+    return name
+
+
+def stat_set_of(errand, plot_set: str, named: str = "") -> str:
+    """The stat set a plot set reads (F1): `named` (its `stats` key), else its namesake, else `all`."""
+    if named:
+        return stat_set_named(errand, named, f"[plot.sets.{plot_set}].stats")
+    return plot_set if plot_set in declared(errand) else STATS_ALL
+
+
+@dataclass
+class PlotNumbers:
+    """What a stat set holds for plot's pages, by (point, observable). `why`: why it holds nothing ("" when read)."""
+    name: str
+    folder: Path
+    why: str = ""
+    measured: str = ""                                  # statistics.csv's time, as a page's line says it
+    lens: dict = field(default_factory=dict)            # set.json's lens: a page drawn otherwise names it
+    values: dict = field(default_factory=dict)          # (point, observable) → {metric: value}
+    loss: dict = field(default_factory=dict)            # (point, observable) → its loss there
+    place: dict = field(default_factory=dict)           # (point, observable) → its place on that observable's board
+    order: dict = field(default_factory=dict)           # observable → its points, best first
+    flagged: set = field(default_factory=set)           # the points the ensemble flags
+
+    def __bool__(self) -> bool:
+        return not self.why
+
+    def number(self, point: str, observable: str, what: str) -> float | None:
+        """A curve's number: a metric's value, `loss`, or `rank` (its place on the observable's board); None when the
+        set does not hold that point there."""
+        key = (point, observable)
+        if what == "rank":
+            return self.place.get(key)
+        if what == "loss":
+            return self.loss.get(key)
+        return self.values.get(key, {}).get(what)
+
+    def holds(self, point: str, observable: str) -> bool:
+        return (point, observable) in self.values or (point, observable) in self.loss
+
+
+def _plot_rows(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    with open(path, encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(line for line in handle if not line.startswith("#")))
+
+
+def _plot_number(text: str | None) -> float:
+    try:
+        return float(text) if text not in (None, "") else math.nan
+    except ValueError:
+        return math.nan
+
+
+#: statistics.csv's columns that are not numbers a page may show.
+_PLOT_TEXT = {"page", "cell", "object", "curve", "point", "run", "reference", "is_reference"}
+
+
+def numbers_for(errand, plot_set: str, statistics: Path, named: str = "") -> PlotNumbers:
+    """The numbers of the stat set `plot_set` reads (stat_set_of), from `statistics` (the Run's statistics/)."""
+    name = stat_set_of(errand, plot_set, named)
+    folder = Path(statistics) / name
+    table = folder / "statistics.csv"
+    if not table.is_file():
+        return PlotNumbers(name, folder, why=f"stat set {name} is not measured ({folder} has no statistics.csv)")
+    out = PlotNumbers(name, folder, measured=datetime.fromtimestamp(table.stat().st_mtime).strftime("%Y-%m-%d %H:%M"))
+    for row in _plot_rows(table):
+        observable = row.get("page") or (row.get("object") or "").lstrip("/")
+        out.values[(row["point"], observable)] = {k: _plot_number(v) for k, v in row.items() if k not in _PLOT_TEXT}
+    for row in _plot_rows(folder / "observables.csv"):
+        out.loss[(row["point"], row["observable"])] = _plot_number(row.get("loss"))
+    boards = folder / "observables"
+    for path in sorted(boards.rglob("*.csv")) if boards.is_dir() else ():
+        observable = path.relative_to(boards).with_suffix("").as_posix()
+        rows = _plot_rows(path)
+        out.order[observable] = [r["point"] for r in rows]
+        for r in rows:
+            out.place[(r["point"], observable)] = int(r["place"])
+    out.flagged = {r["point"] for r in _plot_rows(folder / "ensemble.csv") if r.get("flagged") == "True"}
+    described = folder / "set.json"
+    if described.is_file():
+        import json
+        out.lens = json.loads(described.read_text(encoding="utf-8")).get("lens") or {}
+    return out
+
+
+def named_of(errand) -> dict:
+    """{plot set: the stat set its `stats` key names} for the errand's [plot].sets that name one."""
+    from .sweep_sets import set_entries
+    sets = ((getattr(errand, "plot", None) or {}).get("sets")) if errand is not None else None
+    if not sets:
+        return {}
+    return {spec.name: spec.stats for spec in set_entries(sets, "[plot].sets") if spec.stats}
+
+
+def lens_note(numbers: PlotNumbers, page: dict) -> str:
+    """What follows a number on a page drawn otherwise than its stat set's lens (R42: "the entry names the lens"):
+    ` · <lens> lens` where the page's normalisation or window differs from the lens's, else ""."""
+    lens = numbers.lens
+    if not lens:
+        return ""
+    normalise = page.get("normalise", False) or False
+    window = "reference" if page.get("auto_range", True) else "full"
+    if (lens.get("normalise") or False) == normalise and lens.get("window", "reference") in (window, None):
+        return ""
+    return f" · {lens.get('name', 'its')} lens"

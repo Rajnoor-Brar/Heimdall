@@ -22,7 +22,7 @@ OLDER_DRAWINGS = ("root", "mpl", "yoda")
 
 
 #: A set table's own keys (V163); the rest are [plot] page keys, for its pages.
-SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", "look", "ranking")
+SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", "look", "ranking", "stats")
 
 
 #: The line styles a curve may take (Paint's, the deleted src/Apps/Paint/Page.hh), in the order a look's line axis
@@ -194,6 +194,7 @@ class SetSpec:
     look: object = None                         # {"colour": q, "line": q}, "palette", or None (automatic)
     ranking: dict = field(default_factory=dict) # [ranking] keys for this set's pages, over the errand's
     keys: dict = field(default_factory=dict)    # the [plot] page keys it sets for its pages
+    stats: str = ""                             # the stat set its pages read their numbers from (round 50 P1.1)
     where: str = ""                             # where it is written, for its errors
     held: dict = field(default_factory=dict)    # its `where`, a filter: the points it keeps, neither paged nor named
     page_groups: list = field(default_factory=list)  # `pages` as a list of filters: each makes its cells in turn
@@ -260,6 +261,9 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             spec.reference = _filter_shape(entry["reference"], f"{at}.reference") if "reference" in entry else None
             spec.look = _look_shape(entry["look"], f"{at}.look") if "look" in entry else None
             spec.ranking = dict(entry.get("ranking") or {})
+            spec.stats = entry.get("stats", "")
+            if not isinstance(spec.stats, str):
+                raise HeimdallError("a set's stats names one stat set: a string", where=f"{at}.stats")
             # a set is an entry of [plot].sets, a value and not a table of the tree: its ranking and page keys are checked here
             schema.check(spec.ranking, "ranking", f"{at}.ranking")
             spec.keys = {key: value for key, value in entry.items() if key not in SET_KEYS}

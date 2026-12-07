@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from . import derived, schema
+from . import derived, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
 from .plot_data import Member, rivet_analysis
@@ -249,6 +249,8 @@ def check_figures(errand, configuration) -> None:
                         continue                    # a document's shards are its members': a drawing matches them
                     chosen_points(errand, made + _shards(errand, configuration, made) if shard else made, selector,
                                   f"{errand.path}: {at}.sets")
+                if spec.stats:                                                      # round 50 P1.1: a declared stat set
+                    statstable.stat_set_named(errand, spec.stats, f"{errand.path}: {at}.sets.{spec.name}.stats")
                 if spec.axes:
                     check_set(named_by, spec, made, set(configuration.combine),
                               values=lambda p: derived.extended({**static, **p.choice}, built))

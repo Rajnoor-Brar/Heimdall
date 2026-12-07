@@ -1514,15 +1514,19 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
 
 
 def test_rank_legend_puts_each_curves_place_on_its_page(stage):
-    """Round 26 C.2: legend.metric = "rank": each curve's place on its page by its loss there, as its set ranks; the
-    reference's entry none. (The set's pages/<page>.csv board is gone with round 42: a stat set ranks points.)"""
+    """Round 26 C.2, V592: legend.metric = "rank": each curve's place on its observable's board in its stat set,
+    measured first (the stats stage before the plot stage, F1); the reference's entry none."""
     import csv
     errand, configuration, plans = stage
     shown = replace(errand, plot={**errand.plot, "legend": {"metric": "rank"}})
-    assert painted(shown, configuration, plans, [].append) == 0
+    assert measure.measure(errand, configuration, plans, [].append) == 0
+    assert plot.draw(shown, configuration, plans, [].append) == 0
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
-    places = [c["label"].rsplit("(rank ", 1)[1].rstrip(")") for c in page["curve"]]
-    assert sorted(places) == ["1", "2"]
+    places = {c["point"]: c["label"].rsplit("(rank ", 1)[1].rstrip(")") for c in page["curve"]}
+    board = plans[0].folders.statistics / "all" / "observables" / "photo_eic" / "d01-x01-y01.csv"   # over both cells
+    with open(board, encoding="utf-8", newline="") as handle:
+        rows = {r["point"]: r["place"] for r in csv.DictReader(l for l in handle if not l.startswith("#"))}
+    assert places and places == {point: rows[point] for point in places}
 
 
 @pytest.mark.parametrize("where", ["header", "corner"])

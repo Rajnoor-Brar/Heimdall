@@ -61,39 +61,52 @@ def _rows_with(page, metric: str) -> list[dict] | None:
     return statistics_of(page, None if metric in STATISTIC_COLUMNS else [metric])
 
 
-def _shown(value: float) -> str:
-    return "–" if value != value else f"{value:.3g}"
+def _shown(value: float | None) -> str:
+    return "–" if value is None or value != value else f"{value:.3g}"
 
 
-#: legend.metric's one value that is no metric: each curve's place on its page by its loss there (round 26 C.2).
+#: legend.metric's values that are no metric: each curve's place on its observable's board in its stat set (round 26
+#: C.2), and its loss there (round 50 P1.2).
 RANK = "rank"
+LOSS = "loss"
 
 
-def _page_ranks(page, errand) -> list[str]:
-    """Each row's place on `page` by its loss there, ranked as its set ranks (the errand's [ranking], the set's own over
-    it): the page's own leaderboard, stats.ranking.page_board; "–" for the reference and for a curve with no loss."""
-    from stats import ranking
-    table = ranking.overlaid(getattr(errand, "ranking", None), statstable.own_ranking(errand, page.set)) if errand else {}
-    rows = statistics_of(page, statstable.metric_names(getattr(errand, "stats", None), table)) or []
-    result = ranking.rank([r for r in rows if not r["is_reference"]], ranking.settings_of(table))
-    place = {r["point"]: str(r["place"]) for r in ranking.page_board(result, page.rel or page.name)}
-    return ["–" if r["is_reference"] else place.get(r["point"], "–") for r in rows]
-
-
-def _with_statistics(todo: list[Page], errand=None) -> None:
-    """legend.metric (V160): each curve's legend entry gains its number, from the statistics the engine wrote
-    (`_computed`), in the page document every backend draws from; "rank": its place on the page (`_page_ranks`)."""
+def _with_statistics(todo: list[Page], errand=None, say=print) -> None:
+    """legend.metric (V160, V592): each curve's legend entry gains its number, read from the stat set its plot set
+    reads (statstable.numbers_for: its point's row on the page's observable), in the page document every backend draws from: a
+    metric's value, its loss, or its place on that observable's board ("rank"). A curve whose point the set does not
+    hold shows "–", and the page's set says so once (F3); a page drawn in another lens than the set's names it after
+    its numbers. Nothing is measured here."""
     asked = [p for p in todo if p.metric and not p.document["page"].get("heatmap")]
+    named = statstable.named_of(errand)
+    read: dict = {}
+    short: dict = {}
     for page in asked:
-        rows = _rows_with(page, "chi2" if page.metric == RANK else page.metric)
-        if not rows:
-            continue
-        shown = _page_ranks(page, errand) if page.metric == RANK else [_shown(r[page.metric]) for r in rows]
-        page.plain = [c["label"] for c in page.document["curve"]]
-        for curve, row, number in zip(page.document["curve"], rows, shown):
-            if not row["is_reference"]:
-                curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {number})"
+        key = (page.numbers.parent if page.numbers else None, page.set)
+        if key not in read:
+            read[key] = (statstable.numbers_for(errand, page.set, key[0], named.get(page.set, ""))
+                         if key[0] is not None else None)
+        numbers = read[key]
+        observable = page.object.lstrip("/")
+        curves = page.document["curve"]
+        reference = 0 if not page.document.get("data") else None       # no data: the first curve is the reference
+        page.plain = [c["label"] for c in curves]
+        lens = statstable.lens_note(numbers, page.document["page"]) if numbers else ""
+        for i, curve in enumerate(curves):
+            if i == reference:
+                continue
+            point = curve.get("point", "")
+            value = numbers.number(point, observable, page.metric) if numbers else None
+            if value is None:
+                short.setdefault(key, set()).add(point or curve["label"])
+            number = str(int(value)) if page.metric == RANK and value is not None else _shown(value)
+            curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {number}{lens})"
         page.config.write_text(tomli_w.dumps(page.document), encoding="utf-8")
+    for (statistics, set_), points in short.items():
+        numbers = read[(statistics, set_)]
+        where = (f"not in stat set {numbers.name} (measured {numbers.measured})" if numbers
+                 else f"in no stat set: {numbers.why}" if numbers is not None else "in no stat set (the pages have none)")
+        say(f"plot: {set_ or 'compare'}: {len(points)} point(s) {where}: shown –")
 
 
 def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[Page]:
@@ -583,7 +596,7 @@ def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):
         if root is not None:
             statstable.write_fits(root / statstable.FITS, pages_)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until finished (a stop names them)
-    _with_statistics(todo, errand)                           # V160: a legend's numbers, before the page is drawn
+    _with_statistics(todo, errand, say)                      # V160, V592: a legend's numbers, from its stat set
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
     cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
     for page in todo:

@@ -1,0 +1,33 @@
+---
+id: live-plot-numbers
+summary: plot reads its numbers from a stat set: which set a plot set reads, the legend's numbers by (point, observable), "–" for a point the set lacks, the lens named
+affects: plots-statistics, plots-sets, plots-style
+issue: I-232
+code: framework/runner/statstable.py, framework/runner/plot.py, framework/runner/sweep_sets.py, framework/runner/plot_checks.py
+---
+
+# Plot reads its numbers from a stat set (live)
+
+## Now holds
+
+- **One way, stats → plot** (round 50 P1, R42 F1–F4): the stats stage runs first (A3) and writes `statistics/<set>/`; a plot page reads its curves' rows there by (point, observable) and measures nothing for its legend. The engine still measures what a page draws (its ratio, its fits).
+- **Which stat set a plot set reads** (`statstable.stat_set_of`): the one its `stats` key names, `[plot.sets.<X>] stats = "<set>"`, else the stat set of its own name, else `all`. A `stats` naming no declared set (`all` and each `[stats.sets.<name>]`) is refused at plan time, naming the declared ones with the nearest.
+- **What is read** (`statstable.numbers_for`): the set's `statistics.csv` (each metric's value, by `point` and `page`, the observable), `observables.csv` (each loss), `observables/<o>.csv` (each observable's board: a point's place), `ensemble.csv` (the points it flags) and `set.json`'s lens. A set not measured reads as nothing, with why.
+- **`legend.metric`:** a metric's value, `"loss"` (the point's loss on that observable) or `"rank"` (its place on that observable's board in the set), after each curve's entry. On a page with data every curve gets one; with none, the first curve is the reference and gets none.
+- **A point the set lacks** (a merged curve, a point measured since, a set not measured) shows "–", and the stage says one line a set: `plot: totality: 3 point(s) not in stat set all (measured 2026-12-07 14:02): shown –`. Never a number of the page's own beside the set's (F3).
+- **The lens:** a page whose normalisation or window is not its set's lens names it after its number, `(loss 0.5 · drawn lens)`.
+- **What a page shows is in its document** (F4): the labels with their numbers are written into the page document before it is drawn. A plot page has no drawing stamp (I-218), so every plot pass draws its pages again, and a `stats` pass alone draws none.
+
+## No longer holds
+
+- A page ranked itself for `legend.metric = "rank"` (`plot._page_ranks`, a `ranking.rank` call a page), and read its legend numbers from the engine's statistics of that page (`_rows_with` for the legend). A page's place and its set's could differ.
+
+## Decisions
+
+- **V592** A page reads its numbers from a stat set by (point, observable), never measuring them: it shows "–" and says so where the set lacks a point, and the numbers it shows are in its page document. Supersedes V160's remainder (a page's legend measured on what it draws). Gave up: a page measuring its own legend numbers, which could disagree with its set's in the last digit and in rank.
+
+## Stable pages need
+
+- `plots-statistics`: plot's numbers come from a stat set; which one; the "–" line.
+- `plots-sets`: a set's `stats` key.
+- `plots-style`: `legend.metric`'s `loss` and `rank` as the set's.

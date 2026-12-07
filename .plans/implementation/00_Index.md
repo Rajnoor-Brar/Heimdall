@@ -10,7 +10,7 @@ The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/
 | 21 records (built before 14; design plan 15) | I-203, I-197, I-184; the records audit's R1–R21 | L, in 8 phases | none | closed 2026-11-30 ([Notes](../Notes.md)); I-204 held |
 | 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) | not written |
 | 15 session and CLI | I-187, I-188, I-189, I-190, I-132, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 (I-197, I-184 and I-203 moved to round 21) | M | none | not written |
-| 16 ranking | I-192, I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none | not written |
+| 16 ranking | I-154, I-159, I-169, I-136's notes | M | none | not written; I-155, I-156, I-192 closed by round 42 |
 | 17 plot model | I-200's Paint parts, I-44, I-133, I-185, I-168 | L | none | not written; **to be rewritten without Paint** (round 24: I-162 closed as moot, I-195 and I-148 done; I-168's bars are round 26's) |
 | 18 packages | I-50, I-51, I-52 | L | none | not written |
 | 19 stack | I-55, I-56, I-58, I-59, I-60, I-61, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) | not written |
@@ -65,6 +65,19 @@ Rounds 36 and 37 closed 2026-12-02 (their record in [Notes](../Notes.md)); their
 
 The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there, and round 20 keeps I-75 alone.
 
+## Design plan 20's rounds (statistics decoupled, approved 2026-12-04)
+
+Each round is written when the one before it closes (design 20's R5); the design's round files keep the whole in view.
+
+| Round | Design | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| [40 legend names and quantity labels](40_legend/00_Plan.md) | [R40](../design_plans/20_stats/R40_legend.md) | M, 5 phases | none | built 2026-12-04 (`bb588d2`…`ebbc4e6`), to review |
+| 41 drawing and looks | [R41](../design_plans/20_stats/R41_drawing.md) | L, 6 phases | none known (no download, no rebuild) | closed 2026-12-05: built (`791b0e7`…`3044fe5`), reviewed (three defects, fixed by round 42's P0); its record in [Notes](../Notes.md#round-41-drawing-and-looks-2026-12-04-to-05-stages-3-to-5) |
+| 42 stats' numbers | [R42](../design_plans/20_stats/R42_stats.md) phases 1–4; round 41's defects (P0) | L, 7 phases | the packages (authorised if the dry solve moves nothing, X2) | closed 2026-12-06: built (`b49164b`…`e18812d`), reviewed (three defects, fixed by round 44's P0); its record in [Notes](../Notes.md#round-42-stats-numbers-2026-12-05-to-06-stages-3-to-5) |
+| 44 stats' views | [R42](../design_plans/20_stats/R42_stats.md) phase 5 and round 42's S-16; round 42's defects, rounds 42 and 47 closed (P0) | L, 7 phases | the packages (round 42's X2, on a clean dry solve) | closed 2026-12-08: built (`b8b87e8`…`5b3a3df`), quick-reviewed (no defect against the plan; its summary defect fixed by round 50's P0.1); its record in [Notes](../Notes.md#round-44-stats-views-2026-12-05-to-08-stages-3-to-5) |
+| [50 stats on the plot side](50_plot_side/00_Plan.md) | [R42](../design_plans/20_stats/R42_stats.md) phases 6–7 (Y3, called 48 then); round 44's summary defect, rounds 44 and 47 (Slurm watch) closed (P0) | L, 8 phases | the rewrite script's real run (Z1, asked at P6.3) | ordered built 2026-12-08; P0 done |
+| 43 documents | [R43](../design_plans/20_stats/R43_documents.md) | XL | Heimdall's own TeX Live's download | written at round 50's close |
+
 ## The concurrency audit's round
 
 | Round | Source | Size | Ask-first inside | Status |
@@ -76,3 +89,11 @@ The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there
 | Round | Source | Size | Ask-first inside | Status |
 |---|---|---|---|---|
 | [46 sites and shards](46_sites_shards/00_Plan.md) | [design 19](../design_plans/19_cluster/00_Plan.md) P2–P5, [design 22](../design_plans/22_shards/00_Plan.md) P0–P6 | XL, 14 phases | settled at its gate X1–X7: the identity change of combined points (22 item 1), the downloads and the image (19 gate 2), the key and `hpc`'s setup (19 gate 3), one push of `main` | written 2026-12-05; not ordered built; after round 45 |
+
+## The developer's requests
+
+| Round | Source | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| 47 watching a Slurm submission | [design 24](../design_plans/00_Index.md), approved 2026-12-07 | M, 7 phases | none | closed 2026-12-08: built (`282aa57`…`a54ea0c`), quick-reviewed (no defect); its record in [Notes](../Notes.md#round-47-watching-a-slurm-submission-2026-12-07-to-08-stages-3-to-5) |
+| 47 fills and hatching | the developer's request, 2026-12-05 (G1–G4) | S, 3 phases | none | closed 2026-12-06: built (`53ac04c`), reviewed (no defect); its record in [Notes](../Notes.md#round-47-fills-and-hatching-2026-12-05-to-06-stages-3-to-5) |
+| [49 plot inputs, chain scopes](49_plot_inputs/00_Plan.md) | [design 23](../design_plans/23_plot_inputs_scopes/00_Plan.md), approved 2026-12-07 | M, 5 phases | none | built 2026-12-07 (`666354a`…`81d224f`), waiting for review |

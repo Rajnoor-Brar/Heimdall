@@ -88,6 +88,15 @@ By hand on the lab PC: a run, `d`, close the terminal; `heimdall runs`, `watch` 
 ### I-76 Tests independent of their order · P2 · open
 Round 13 gave each xdist worker a scratch root of its own (`forge/scratch/xdist-<id>/`, `docs/live/suites.md`), and `-n 4` over `tests/runner -m 'not slow'` went from 17 and 32 failures to none in the round's two runs. Its review (2026-11-30) ran it four times: three passed (2978 passed, 2 skipped), one had 3 failures, `test_status.py::test_a_hub_names_itself_by_its_pid_and_says_who_it_is` among them (the other two names were lost to a `tail`). That test asserts its first hub takes `heimdall-watch-<pid>`, so a hub an earlier test in the same worker left open would break it; which test leaves one was not found. **Done when:** `-n 4` passes ten runs in a row.
 
+### I-235 `test_complete`'s two and `test_runs`' clean count a stale queue lock · P3 · open
+From round 44 (P6.2), failing at `f8ebf19` too: the scratch registry holds `.queue.1002.lock` (`runs.queue_lock`'s file, left by an earlier test), which `test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry` and `test_completion_writes_nothing_and_says_nothing_as_a_program` count as an entry and a write (`assert ['.queue.1002...ep-b306.json'] == ['20261206-17...ep-b306.json']`), and `test_runs`' `test_clean_removes_whole_ended_chains_and_keeps_the_going_and_the_named` once in a whole suite. **Done when:** the registry's listings skip the lock file, or the tests that write it remove it, and the three pass in the fast suite.
+
+### I-236 `test_gates_combine`'s seeds fail since round 46's `98d7866` (slow) · P2 · open
+From round 44 (P6.2, bisected: passes at `f8ebf19` and at its parent): `test_each_pdf_is_its_seeds_merged_and_drawn_as_one_curve` finds no `── combined: MSTW08lo` block in the run's lines. Round 46's to answer. **Done when:** it passes, or its expectation is changed with round 46's reason.
+
+### I-237 `test_plot_stage`'s draw-together and `test_draw_pool`'s stop fail in the whole suite only · P3 · open
+From round 44 (P6.2). `test_the_runs_of_a_run_toml_draw_together` reads `statistics/by_events/statistics.csv`, which a plot set no longer writes (round 42: stats sets apart, `stats-sets.md`): its assertion predates it (beside I-178's test). `test_draw_pool`'s `test_stop_at_one_slot_leaves_no_part_file` failed once in the suite (`DID NOT RAISE KeyboardInterrupt`) and passes alone: timing under load. **Done when:** the first reads a stat set's file, and the second passes in three whole suites running.
+
 ## Retirements
 
 ### I-25 Retire what is left for retired names · P2 · open
@@ -137,6 +146,9 @@ Measured 2026-11-15 at a load of 23–24, warm: `heimdall where` 324–341 ms, `
 ### I-211 Remove the moved commands' hidden aliases · P2 · held (2027-01-01)
 V487 keeps `heimdall stats …`, `heimdall library ACTION …`, `heimdall watch` and `heimdall stop` as hidden aliases until 2027-01-01 (`groups.MOVED`, `groups.FOLDED`, the `library` branch of `groups.ungrouped`, `groups.now`). **Done when:** on or after that date, each is refused naming its new spelling, as `groups.NEW` is; `runs.again` still reads a stored bare `stats` as `u-res stats`; `test_groups`' alias tests become refusal tests; `docs/live/command-groups.md` says so.
 
+### I-238 `heimdall run X --status` gets argparse's bare error · P3 · open
+From round 47 (Slurm watch, its quick review 2026-12-08): `run`'s removed `--status`, `--cancel`, `--sync`, `--probe` get "unrecognized arguments", naming neither `heimdall runs JOB|<A>/<E>/<R>` nor `heimdall utils sites --probe` (its P0 accepted argparse's errors, V587). Round 50's P2.1 asks the same of `--no-stat-bars`. **Done when:** a removed flag's error names its successor, by one table in `cli_parse`, or the developer keeps the bare error.
+
 ## Plot model
 
 ### I-41 Sets as the one grouping; retire `plot_points` · P2 · decided
@@ -170,9 +182,6 @@ Found by round 41 (P3.3). The schema's `[stats.landscape_map]` default (`viridis
 ### I-215 The documents' colours written in code, and their engine · P2 · held (round 43)
 From round 41 (P3.3, Postponed): `typeset.PREAMBLE`'s `\definecolor{hdink}…{hdband}` and `webpage.CSS`'s `--ink … --link` equal stats' and `[report]`'s defaults but read neither, so `[stats] colours.ink` recolours cells and bars, not a summary's body text (and its stamp, its TeX, does not move: round 41 P5.4's `NOT_IN_TEX`). Also round 43's: latexmk and lualatex for the summary (pdflatex three times today, one job), the documents' own look (`framework/documents/style.toml`), and `palettes.toml`'s `[report]` retired (W8). **Done when:** round 43 builds them (design 20's R43).
 
-### I-217 A landscape draws again on any colour change · P3 · decision
-Round 41's P5.2 named "`[stats] colours.ink` … never a landscape" and gave the landscape the uses `("colours", "page", "landscape")`; built by the uses, so an ink change draws every landscape again (`landscape.py` draws in ink). If a landscape should keep its look through a colour it does not read, its uses name the colour keys it reads, not the section. **Done when:** the developer decides, and `statstable`'s `USES` says it.
-
 ### I-218 Plot pages on per-job stamps; one drawing budget for the machine · P3 · idea
 Round 41's Postponed (R41 G7, G2). Plot pages are cleared and drawn whole each time, where stats' drawings keep what did not move (`stamps.json`); and `[plot] workers` bounds one command, not the machine (a budget across commands needs a daemon or a lock file). **Done when:** each is planned after round 42's close, or dropped.
 
@@ -194,8 +203,11 @@ From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, 
 ### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
 From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
 
-### I-232 A stat set's head-to-head and leaderboards name points, not their labels · P2 · open (round 48)
-From round 42 (P3.3): a stat set's row's `curve` is its point's name (`em_MSTW08lo`), where a page's was its legend label (`MSTW 2008 LO`). A label from the points' values, as a plot set's legend makes it, is round 48's. **Done when:** the summary, `rank` and the views show labels, the CSVs keep names.
+### I-232 A stat set's head-to-head and leaderboards name points, not their labels · P2 · open (round 50)
+From round 42 (P3.3): a stat set's row's `curve` is its point's name (`em_MSTW08lo`), where a page's was its legend label (`MSTW 2008 LO`). A label from the points' values, as a plot set's legend makes it, is round 50's (P1.4). **Done when:** the summary, `rank` and the views show labels, the CSVs keep names.
+
+### I-234 The summary's "Where it goes wrong" does not link the bar graphs · P3 · open (round 50)
+From round 44 (P5.3): R42 names the bar graphs there; the web page has them in their own section. Moot once round 50's P2 removes them. **Done when:** that section links the `strata` view (round 50's P2.2).
 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
@@ -255,6 +267,9 @@ It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row 
 ### I-88 The conda base's phase 3 · P3 · open
 Round 13's review: `recipes/devtools.txt` pins the four dev tools, not the nine packages they pull in (attrs, referencing, rpds-py and others; P6.1's log named 13 wheels), so another machine's dev venv may differ. **Done when:** physics compared against the old stack; a tracked multi-platform lock, the dev venv's whole set pinned with it; a bootstrap for Python < 3.11; ROOT's and Geant4's GL viewers opened once.
 
+### I-233 The live base lacks `vdt` and `cfitsio` · P2 · held
+From round 44 (P1.0): both are base libraries in the recipes since `5f6c3a9` (2026-12-02, ROOT 6.42), after the live base was made. The next `build_stack.py --base` adds them and moves the base hash (`e72f5fe16f62c76f` → `a64b33926b319128`, measured), so every source-built package rebuilds and every point reruns (ask first). **Done when:** the developer times it with ROOT 6.42's rebuild, and the base holds them.
+
 ## Roots and machine
 
 ### I-75 A `WorkDir` value · P2 · open
@@ -295,6 +310,9 @@ Round 38 P6.4: the probe's job asked for the work dir's 04:00:00, so it waited l
 
 ### I-226 The base's fetch has no retry · P3 · open
 Round 38 P6.3: job 173438 failed after 79 min on one cut stream from conda-forge (`stream error received`). Also round 38's postponed `build_stack.py --fetch-only`, built if a site's nodes cannot reach the network. **Done when:** `pixi install` is retried with backoff, said in the log.
+
+### I-239 `hpc`'s checkout not yet pulled to round 47 · P2 · held
+From rounds 47 and 48 (round 48's P3, 2026-12-07): `hpc`'s submission 179404 still had tasks pending, and its sync job's script (old code) calls `heimdall run … --sync`, which round 47 removed; pulled before it ends, it would fail. **Done when:** the submission has ended, `hpc` is pulled to `main`, and `heimdall runs` there reads a new submission.
 
 ## Ideas
 

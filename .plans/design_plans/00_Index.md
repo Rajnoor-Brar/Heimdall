@@ -11,6 +11,8 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 17 runs control | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 36 (and its small items) |
 | 18 command groups, archive | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 37 |
 | 19 clusters and sites | [19_cluster](19_cluster/00_Plan.md) | approved 2026-12-02; P5 appended and gate 3 answered 2026-12-05 | 38 (P1), 39 (a site's role), 46 (P2–P5, with 22) |
-| 20 statistics, decoupled | [20_stats](20_stats/00_Plan.md) | approved 2026-12-04; rounds 40, 41 built, 42 written | 40 legend, 41 drawing, 42 stats' numbers, 44 stats' views, 43 documents |
+| 20 statistics, decoupled | [20_stats](20_stats/00_Plan.md) | approved 2026-12-04; rounds 40, 41, 42, 44 built (42, 44 closed), 50 building | 40 legend, 41 drawing, 42 stats' numbers, 44 stats' views, 50 stats on the plot side, 43 documents |
 | 21 colour maps | [21_colormaps](21_colormaps/00_Plan.md) | approved and built 2026-12-03, review next | built in one session |
 | 22 shards | [22_shards](22_shards/00_Plan.md) | approved 2026-12-05 | 46 (P0–P6, with 19) |
+| 23 plot inputs, chain scopes, plotting's off switch | [23_plot_inputs_scopes](23_plot_inputs_scopes/00_Plan.md) | approved 2026-12-07 | [49](../implementation/49_plot_inputs/00_Plan.md) |
+| 24 watching a Slurm submission | left `.plans/` at round 50's P0.2; in git at that commit's parent | approved 2026-12-07, closed 2026-12-08 | 47 (Slurm watch; its record in [Notes](../Notes.md#round-47-watching-a-slurm-submission-2026-12-07-to-08-stages-3-to-5)) |

@@ -193,7 +193,9 @@ notes = """\
   `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's \
   numbers and bar graphs, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: \
   all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. \
-  `heimdall plot`, `stats` and `report` do not read it: each runs its own stage"""
+  `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: \
+  `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall plot` draws it \
+  later); stats alone off: leave `stats` out"""
 
 [errand.draw]
 type    = "list"
@@ -424,7 +426,7 @@ type         = "list"
 items        = "str"
 item_choices = ["pre", "points", "combine", "post", "stats", "plot", "report"]
 default_ok   = true
-doc          = "as [errand].stages, for this configuration"
+doc          = "as [errand].stages, for this configuration; without plot and stats, it draws and measures nothing"
 
 [cfg.draw]
 type       = "list"

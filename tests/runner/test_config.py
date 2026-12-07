@@ -315,7 +315,7 @@ def test_legend_metric_takes_the_registrys_metrics(tmp_path):
     from runner import schema
     choices = schema.keys("legend")["metric"]["choices"]
     assert choices[0] == "none" and {"chi2_ndf", "chi2_sigma", "log_yield_ratio"} <= set(choices) and "registry" not in choices
-    assert "none" not in schema.keys("figure")["metric"]["choices"]
+    assert "metric" not in schema.keys("figure")                  # round 50 P1.3: class = "metric" is refused, its key gone
     schema.check({"metric": "chi2_sigma"}, "legend", "t")
     with pytest.raises(HeimdallError) as caught:
         schema.check({"metric": "chi2_sigmaa"}, "legend", "t")

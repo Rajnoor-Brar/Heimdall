@@ -23,5 +23,6 @@ launch.sh --image core-conda --dev …                                   # binds
 - A point run inside records the image in provenance; the identity is the tools' binaries', as always.
 - **It is read-only.** Runs write only the work dir. A change of Heimdall is a new image, or `--dev`.
 - Keep images private: move them as files, never push to a registry.
+- On a site whose stack is an image, its Heimdall is a checkout bound over the image's, and a new tool is a new image: [updates](updates.md).
 
 Checks: `launch.sh --image <name> heimdall u-env where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall utils check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.

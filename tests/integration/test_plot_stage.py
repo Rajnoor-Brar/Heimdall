@@ -1017,6 +1017,7 @@ def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "all"
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert not (numbers / "bars").exists()
     (numbers / "bars").mkdir()
     (numbers / "bars" / "old.png").write_bytes(b"old")

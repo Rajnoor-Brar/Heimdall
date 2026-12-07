@@ -3,6 +3,7 @@ they use, the sets that select one of them; a kept document gains a new value's 
 
 from __future__ import annotations
 
+import re
 import tomllib
 
 from runner import identity, plotdoc, quantities, sweep, tools
@@ -61,3 +62,29 @@ def test_only_import_used_false_writes_the_config_s_whole_plot(scratch):
     _, doc, notes = written(scratch, "trim_whole", TAGS[:4], fresh=True, only_import_used=False)
     assert list(doc["plot"]["looks"]["ptref"]) == TAGS
     assert set(doc["plot"]["sets"]) == {"totality", "late", "early"} and notes == []
+
+
+
+def test_a_document_s_sets_check_with_a_fixed_quantity_it_keeps_no_table_for(scratch):
+    """A combined Run's document keeps no [quantities] table for a quantity fixed in its own table (a merged point's
+    choice is its varied quantities alone), yet names it in [axes].fixed: its own sets are checked all the same, not a
+    KeyError (static_values over a drawing)."""
+    from runner import plot_checks
+    data = raw(quantities__ptref=EIGHT, errand__cfgs__one__sweeps={"ptref": TAGS[:2]}, errand__name="trim_fixed",
+               quantities__beam={"values": [2212], "tags": ["p"], "fixed": "p", "key": {"pythia": "Beams:idA"}},
+               plot={"sets": [{"name": "late", "curves": {"ptref": ["pt28"]}}]})
+    errand = parse(data, scratch)
+    conf = errand.pick(None)
+    master = quantities.load_master(errand.assignment, errand.master_toml)
+    plans = [tools.plan_point(errand, conf, point, master) for point in sweep.points(errand, conf)]
+    for plan in plans:
+        plan.identity = identity.identity(plan)
+    plotdoc.path_of(plans[0].folders.results).unlink(missing_ok=True)
+    target, _ = plotdoc.write(errand, conf, plans)
+    text = target.read_text(encoding="utf-8")
+    table = re.search(r"\n\[quantities\.beam\]\n.*?(?=\n\[)", text, re.S)
+    target.write_text(text.replace(table.group(0), ""), encoding="utf-8")         # as a combined Run's document
+    doc = tomllib.loads(target.read_text(encoding="utf-8"))
+    assert doc["axes"]["fixed"]["beam"] and "beam" not in doc["quantities"]
+    drawn, configuration, _ = plotdoc.load(target)
+    plot_checks.check_figures(drawn, configuration)

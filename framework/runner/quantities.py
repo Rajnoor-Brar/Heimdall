@@ -163,9 +163,12 @@ def select(quantity, selector: Any, where: str) -> int:
 
 
 def static_values(errand, configuration) -> dict[str, int]:
-    """quantity → value index for every fixed value (each quantity's own, then the configuration's)."""
+    """quantity → value index for every fixed value (each quantity's own, then the configuration's). A drawing's (a
+    plot document's, no chain) leaves out a fixed quantity it keeps no [quantities] table for: one no point varies."""
     out = {}
     for name, selector in configuration.fixed.items():
+        if name not in errand.quantities and not hasattr(configuration, "chain"):
+            continue                                    # a configuration's is refused at load: config._configuration
         out[name] = select(errand.quantities[name], selector, f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'fixed.' + name)}")
     return out
 

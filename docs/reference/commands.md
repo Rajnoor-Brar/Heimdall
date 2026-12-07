@@ -15,7 +15,7 @@ plan and run a configuration
 
 | Argument | Meaning |
 |---|---|
-| `[config]` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot); none with --probe |
+| `[config]` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, runs only it |
 | `--plan` | say what it would do: the plan; run nothing |
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
@@ -32,14 +32,9 @@ plan and run a configuration
 | `--with direct\|slurm` | how its points run: direct (here) or slurm (as Slurm jobs, sbatch: a pre job, a point per array task, a finish job); default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |
 | `--here` | on a Slurm login node (machine.toml has [slurm]): run it on this node, not as Slurm jobs |
 | `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running; with slurm: submit without checking the previous submission's jobs (a site whose squeue fails), said and recorded in jobs.toml |
-| `--status` | with slurm: the latest submission, each point's state (sacct, squeue); the config may be a Run, <A>/<E>/<R> |
-| `--cancel` | with slurm: scancel the latest submission's jobs |
-| `--sync` | with slurm: send the latest submission's Run to the clients its [slurm] sync names (the sync job does it after the finish job) |
 | `--on SITE` | send the work dir's inputs to its twin on SITE ([sites.SITE]), then run it there |
 | `--via PROFILE` | with --on: reach the site by this ssh profile alone |
 | `--overwrite-twin` | with --on: send though a file changed on the twin |
-| `--probe` | with slurm: submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
-| `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, stats, plot, report (comma-separated; skip-unchanged, --rerun to run one again) |
@@ -96,7 +91,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 
 | Argument | Meaning |
 |---|---|
-| `[JOB]` | a job's block and, on a terminal, its keys: heimdall runs -i JOB (a job: N, pid:N or id:<tail>, as heimdall runs lists them) |
+| `[JOB]` | a job's block and, on a terminal, its keys: heimdall runs -i JOB (a job: N, pid:N or id:<tail>, as heimdall runs lists them); a Slurm submission's with its state, or <A>/<E>/<R> for a Run's latest submission |
 | `--5` | show the latest 5 jobs, including ended ones |
 | `--10` | show the latest 10 jobs, including ended ones |
 | `--20` | show the latest 20 jobs, including ended ones |
@@ -113,6 +108,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--prioritise JOB` | move a queued or held job to its queue's first place, behind its head: the jobs it passes are then behind it |
 | `--again JOB` | run a failed, stopped or lost run's own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
 | `--resume-queue JOB` | relaunch the lost jobs of this job's queue, in their places, each behind the one before it, each from its Run's config/: what was configured |
+| `--sync JOB` | send a Slurm submission's Run (a JOB, or <A>/<E>/<R> for its latest) to the clients its [slurm] sync names, as its sync job does after the finish job |
 | `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm) |
 | `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end, unless --force) |
 | `--clean` | remove ended runs from the registry, whole chains of attempts, older than a day (--older, --all, --state choose; --plan only lists): their entries, logs and asks, never records/ |
@@ -320,6 +316,8 @@ each ssh profile of a site tried: which answer, how fast, which is in use
 |---|---|
 | `[site]` | a site of machine.toml's [sites] |
 | `--via PROFILE` | reach the site by this ssh profile alone |
+| `--probe` | on a Slurm login node, or SITE's twin over ssh: one short job comparing what a node sees with the login node (paths, file systems, locks, the tools' hashes, the network) |
+| `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 
 ## `heimdall u-res stats`
 

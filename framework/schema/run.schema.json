@@ -7617,7 +7617,7 @@
      "type": "object"
     },
     "sync": {
-     "description": "the clients a Run is sent to when it ends: machine.toml's [clients.<name>]\n\ndesign 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall run <A>/<E>/<R> --with slurm --sync` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent",
+     "description": "the clients a Run is sent to when it ends: machine.toml's [clients.<name>]\n\ndesign 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall runs --sync <A>/<E>/<R>` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent",
      "type": "array",
      "items": {
       "type": "string"

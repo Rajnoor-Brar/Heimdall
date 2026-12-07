@@ -103,7 +103,7 @@ def parser() -> argparse.ArgumentParser:
                                           "it runs in this process: a sweep is one job and one entry in heimdall runs, "
                                           "its configurations in turn.")
     run.add_argument("config", nargs="?", help="configs/<folder>/<E>[.toml], ./path from the work dir, or a record "
-                                               "<A>/<E>/<R> (what it ran with: its snapshot); none with --probe")
+                                               "<A>/<E>/<R> (what it ran with: its snapshot)")
     run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")
     run.add_argument("--plan", action="store_true", help="say what it would do: the plan; run nothing")
     run.add_argument("--why", action="store_true",
@@ -147,19 +147,9 @@ def parser() -> argparse.ArgumentParser:
                      help="with --here on a login node: run beside the latest submission's jobs still pending or running; "
                           "with slurm: submit without checking the previous submission's jobs (a site whose squeue "
                           "fails), said and recorded in jobs.toml")
-    run.add_argument("--status", action="store_true", help="with slurm: the latest submission, each point's state "
-                                                           "(sacct, squeue); the config may be a Run, <A>/<E>/<R>")
-    run.add_argument("--cancel", action="store_true", help="with slurm: scancel the latest submission's jobs")
-    run.add_argument("--sync", action="store_true", help="with slurm: send the latest submission's Run to the clients its "
-                                                         "[slurm] sync names (the sync job does it after the finish job)")
     run.add_argument("--on", metavar="SITE", help="send the work dir's inputs to its twin on SITE ([sites.SITE]), then run it there")
     run.add_argument("--via", metavar="PROFILE", dest="profile", help="with --on: reach the site by this ssh profile alone")
     run.add_argument("--overwrite-twin", action="store_true", help="with --on: send though a file changed on the twin")
-    run.add_argument("--probe", action="store_true", help="with slurm: submit one short job that compares what a node "
-                                                          "sees with this login node (paths, file systems, locks, the "
-                                                          "tools' hashes, the network): a row a check; no errand")
-    run.add_argument("--probe-wait", type=float, default=15, metavar="MIN",
-                     help="with --probe: minutes its job may stay pending before it is cancelled (default 15)")
     run.add_argument("--mark", metavar="NAME",
                      help="mark each Run this job makes or resumes (over the one it has and its "
                           "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")
@@ -333,7 +323,8 @@ def parser() -> argparse.ArgumentParser:
                                  help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
                                       "the latest jobs, with --week or --month jobs of the last 7 or 28 days")
     listed.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
-                        help=f"a job's block and, on a terminal, its keys: heimdall runs -i JOB ({JOB_HELP})")
+                        help=f"a job's block and, on a terminal, its keys: heimdall runs -i JOB ({JOB_HELP}); a Slurm "
+                             "submission's with its state, or <A>/<E>/<R> for a Run's latest submission")
     run_limits = listed.add_mutually_exclusive_group()
     for limit in (5, 10, 20, 50):
         run_limits.add_argument(f"--{limit}", dest="limit", action="store_const", const=limit,
@@ -371,6 +362,9 @@ def parser() -> argparse.ArgumentParser:
     run_limits.add_argument("--resume-queue", metavar="JOB", type=job_ref,
                             help="relaunch the lost jobs of this job's queue, in their places, each behind the "
                                  "one before it, each from its Run's config/: what was configured")
+    run_limits.add_argument("--sync", metavar="JOB", type=job_ref,
+                            help="send a Slurm submission's Run (a JOB, or <A>/<E>/<R> for its latest) to the clients its "
+                                 "[slurm] sync names, as its sync job does after the finish job")
     run_limits.add_argument("-i", "--index", metavar="JOB", type=job_ref,
                             help="a job's block, and on a terminal a prompt of what "
                                  "to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm)")
@@ -512,6 +506,10 @@ def parser() -> argparse.ArgumentParser:
         each.add_argument("site", nargs="?" if each is reach else None, help="a site of machine.toml's [sites]")
         each.add_argument("--via", metavar="PROFILE", dest="profile", help="reach the site by this ssh profile alone")
     twin.add_argument("--overwrite", action="store_true", help="send though a file changed on the twin")
+    reach.add_argument("--probe", action="store_true", help="on a Slurm login node, or SITE's twin over ssh: one short job "
+                       "comparing what a node sees with the login node (paths, file systems, locks, the tools' hashes, the network)")
+    reach.add_argument("--probe-wait", type=float, metavar="MIN",
+                       help="with --probe: minutes its job may stay pending before it is cancelled (default 15)")
     twin.add_argument("rest", nargs="*", help="with do: the command, after --")
     fetch.add_argument("target", nargs="?", default="", metavar="A[/E[/R]]", help="what to fetch (default everything)")
     for flag, said in (("--library", "the library too, links kept as links"), ("--logs", "the Runs' logs/ too"),
@@ -649,7 +647,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force", "here",
+    **dict.fromkeys(("plan", "why", "show_config", "cancel", "probe", "probe_wait", "force", "here",
                      "no_wait", "hold", "restat", "redraw", "json", "working", "sync"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch", "on"),
                     ("a target: what this one command acts on", "type it on the command line")),

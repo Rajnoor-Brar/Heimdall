@@ -18,3 +18,6 @@ probes here; `heimdall sites SITE --probe` runs `heimdall sites --probe` in the 
 Blocked by: —
 
 ## Log
+- 2026-12-07: done. The new runs tests failed on the old runner (4 failed); the check passes, with test_sizes, test_docs,
+  test_runs and test_complete: 1096 passed. Off the plan: `heimdall utils sites --probe` (sites is a utils command),
+  the module `cluster_watch.py` (cli_runs.py's cap), named in the stable rank table's CLI row (allowed by the user).

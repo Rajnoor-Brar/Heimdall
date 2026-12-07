@@ -70,7 +70,7 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall]\njournal = "yes"\n', "is a switch: true or false"),
     ('[heimdall.run]\nset = ["errand.events=1"]\n', "heimdall run has no such option"),
     ('[heimdall.run]\nplan = true\n', "a mode"),
-    ('[heimdall.run]\ncancel = true\n', "a mode"),
+    ('[heimdall.run]\nforce = true\n', "a mode"),
     ('[heimdall.run]\nvia = "slurm"\n', r"\[run\] with"),
     ('[heimdall.watch]\nfile = "status.jsonl"\n', "a target"),
     ('[heimdall.run]\npoints = "1"\n', "a selection"),

@@ -1,4 +1,4 @@
-"""heimdall run --with slurm --probe (round 38 P5): what a node sees against the login node. Both sides run on this machine,
+"""heimdall utils sites --probe (round 38 P5, once heimdall run --with slurm --probe): what a node sees against the login node. Both sides run on this machine,
 in the test's scratch; the stub sbatch runs the job's script at once, as a real process in the background, so the
 lock and the token cross a process boundary. No network: $HEIMDALL_PROBE_HOSTS names a local file."""
 
@@ -152,20 +152,20 @@ def test_command_says_a_job_that_ended_without_its_report(site):
     assert raised.value.where.endswith("probe-78.log")
 
 
-def test_command_through_heimdall_cluster(site):
+def test_command_through_heimdall_utils_sites_probe(site):
     work, bin_ = site
     stub(bin_, "sbatch", 'echo 79\n')
     stub(bin_, "squeue", 'echo "PENDING|QOSMaxJobsPerUserLimit"\n')
     stub(bin_, "scancel", 'echo "scancel $*" >> "$STUBLOG"\n')
-    run = lambda *a: subprocess.run([str(HEIMDALL), "run", "--with", "slurm", *a], cwd=work, env=os.environ.copy(), capture_output=True,
+    run = lambda *a: subprocess.run([str(HEIMDALL), *a], cwd=work, env=os.environ.copy(), capture_output=True,
                                     text=True, encoding="utf-8", timeout=120)
-    done = run("--probe", "--probe-wait", "0")
+    done = run("utils", "sites", "--probe", "--probe-wait", "0")
     assert done.returncode == 2 and "still pending after 0 min (QOSMaxJobsPerUserLimit)" in done.stderr, done.stderr
     assert "probe: job 79" in done.stdout
-    done = run("P/c", "--probe")
-    assert done.returncode == 2 and "--probe takes no errand" in done.stderr
-    done = run()
-    assert done.returncode == 2 and "needs an errand file" in done.stderr
+    done = run("utils", "sites", "--probe-wait", "3")
+    assert done.returncode == 2 and "--probe-wait goes with --probe" in done.stderr
+    done = run("run", "--with", "slurm", "--probe")
+    assert done.returncode == 2 and "unrecognized arguments: --probe" in done.stderr
 
 
 def test_a_client_of_machine_toml_gets_a_reach_row_from_both_sides(site, scratch):

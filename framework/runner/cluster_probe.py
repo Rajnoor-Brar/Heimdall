@@ -1,4 +1,4 @@
-"""`heimdall run --with slurm --probe` (rank 4; audit A1, C6): what a job on a node sees, against the login node.
+"""`heimdall utils sites --probe` (rank 4; once heimdall run --with slurm --probe; audit A1, C6): what a job on a node sees, against the login node.
 
 It runs on a site before any stack exists, as `python -m runner.cluster_probe probe` (PYTHONPATH at Heimdall's
 framework/), so it imports the standard library, runner.paths and runner.errors alone (a test imports it in a fresh
@@ -280,7 +280,7 @@ def settings(work: Path) -> dict:
 def job_script(folder: Path, work: Path, keys: dict) -> str:
     """The probe's job: its directives; the [slurm] setup lines; this module's node side, by this Python."""
     q = shlex.quote
-    lines = ["#!/bin/bash", "# written by heimdall run --with slurm --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
+    lines = ["#!/bin/bash", "# written by heimdall utils sites --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
              f"#SBATCH --output={folder / 'probe-%j.log'}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
              f"#SBATCH --cpus-per-task={keys['cpus']}",
              *(f"#SBATCH {option}" for option in sbatch_options(keys)),

@@ -25,7 +25,7 @@ from pathlib import Path
 from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     plot_figures, serials, setup as setupmod, statstable)
-from . import cluster_probe, groups, house_render, house_status, record_snapshot, site, tools_packages
+from . import groups, house_render, house_status, record_snapshot, site, tools_packages
 from .config_imports import run_name
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
@@ -112,9 +112,6 @@ def cmd_run(args) -> int:
         raise HeimdallError(f"--{'via' if args.profile else 'overwrite-twin'} goes with --on", hint="heimdall run CONFIG --on SITE")
     if _to_slurm(args):
         return cmd_cluster(args)
-    for name in ("status", "cancel", "probe", "sync"):
-        if getattr(args, name, False):
-            raise HeimdallError(f"--{name} goes with slurm: it reads the Run's submissions", hint=f"heimdall run … --with slurm --{name}")
     if args.force and not (args.here and site.role() == "login"):
         raise HeimdallError("--force goes with --here on a login node, or with slurm: it runs or submits beside a live "
                             "submission", hint="leave --force out")
@@ -173,10 +170,10 @@ def _to_slurm(args) -> bool:
         raise HeimdallError(f"{where}heimdall run --with slurm submits its points, and takes no {option}",
                             hint=f"--here runs it on this {'login node' if said == 'login' else 'machine'}; or leave {option} out" if said != "--with"
                             else f"leave out --with slurm or {option}")
-    if said == "login" and not (args.status or args.cancel or args.probe or args.sync):
+    if said == "login":
         print("this is a Slurm login node ([slurm] in machine.toml): the points go to Slurm (heimdall run --with slurm); "
               "--here runs them on this node", file=sys.stderr)
-    elif said == "[run] with" and not (args.status or args.cancel or args.probe or args.sync):
+    elif said == "[run] with":
         print("[run] with is slurm: the points go to Slurm; --here runs them on this machine", file=sys.stderr)
     return True
 
@@ -188,18 +185,11 @@ CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a c
 def cmd_cluster(args) -> int:
     """`heimdall run --with slurm` (V114; once `heimdall cluster`): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
     run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
-    its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py),
-    found from the record without a plan."""
-    if args.probe:
-        if args.config:
-            raise HeimdallError("--probe takes no errand: it reads [slurm] from machine.toml and this work dir's "
-                                "heimdall.toml", hint="heimdall run --with slurm --probe")
-        return cluster_probe.probe(paths.work_root(), wait=args.probe_wait)
+    its jobs executing the Run as configured (runner/cluster.py). A submission is looked at, cancelled and synced by
+    heimdall runs, a site probed by heimdall utils sites --probe (round 47 P0)."""
     if not args.config:
         raise HeimdallError("heimdall run --with slurm needs an errand file",
-                            hint="heimdall run CONFIG [CONFIGURATION] --with slurm, or --probe")
-    if args.status or args.cancel or args.sync:
-        return _cluster_record(args)
+                            hint="heimdall run CONFIG [CONFIGURATION] --with slurm")
     errand = configmod.load(args.config, sets=args.overrides)
     keys = errand.runs(args.configuration)
     whole = replace(RunRequest.of(args), stages=None)     # planned as configured: every stage
@@ -236,36 +226,6 @@ def cmd_cluster(args) -> int:
             if each.id:
                 runs.finish(each.id, 2, f"not submitted: {error.message}")
             raise
-    return code
-
-
-def _cluster_record(args) -> int:
-    """`heimdall run … --with slurm --status`, `--cancel` or `--sync`: the latest submission, found from the record (no plan,
-    V510): a Run named `<A>/<E>/<R>` (or a path into it; `opened` has read its snapshot), its own; else each
-    configuration's of the errand file, by its key."""
-    act = clustermod.status if args.status else site.sync if args.sync else clustermod.cancel
-    run = getattr(args, "record", None) or record_snapshot.record_of(args.config, need_snapshot=False)
-    if run is not None:
-        found = {str(run.relative_to(records_root())): clustermod.submissions_of(run)}
-    else:
-        try:
-            errand = configmod.load(args.config, sets=args.overrides)
-            found = {}
-            for key in errand.runs(args.configuration):
-                each, configuration = configmod.for_configuration(errand, key)
-                found[f"{run_name(each, configuration)} · {key}"] = clustermod.submissions(each, configuration)
-        except HeimdallError as error:
-            raise HeimdallError(error.message, where=error.where,
-                                hint=f"{error.hint + '; or ' if error.hint else ''}name the Run instead: heimdall run "
-                                     f"<A>/<E>/<R> --with slurm --{'status' if args.status else 'sync' if args.sync else 'cancel'}") from error
-    code = 0
-    for number, (shown, folders) in enumerate(found.items(), 1):
-        if number > 1:
-            print()
-        if not folders:
-            print(f"{shown}: no submission" + (" to cancel" if args.cancel else ""))
-            continue
-        code = max(code, act(folders[-1]))
     return code
 
 

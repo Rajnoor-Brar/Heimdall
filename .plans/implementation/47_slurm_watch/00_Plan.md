@@ -59,3 +59,4 @@ marked `blocked` if it cannot pass, and the work goes on.
 ## Progress
 
 - 2026-12-07: planned.
+- 2026-12-07: P0 done (1096 passed in its check).

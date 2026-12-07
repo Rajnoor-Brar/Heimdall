@@ -428,7 +428,17 @@ def cmd_unify(args) -> int:
 
 
 def cmd_sites(args) -> int:
-    """`heimdall utils sites [<site>]`: each of a site's profiles tried, or every site's."""
+    """`heimdall utils sites [<site>]`: each of a site's profiles tried, or every site's. With --probe (round 47 P0, once
+    heimdall run --with slurm --probe): a node of this login node's Slurm probed, or of SITE's, in its twin over ssh."""
+    if args.probe_wait is not None and not args.probe:
+        raise HeimdallError("--probe-wait goes with --probe", hint="heimdall utils sites --probe --probe-wait MIN")
+    if args.probe and args.site:
+        wait = ["--probe-wait", f"{args.probe_wait:g}"] if args.probe_wait is not None else []
+        return site.twin_command(site.site(args.site), ["utils", "sites", "--probe", *wait], args.profile)
+    if args.probe:
+        from . import cluster_probe
+        from .paths import work_root
+        return cluster_probe.probe(work_root(), wait=15 if args.probe_wait is None else args.probe_wait)
     names = [args.site] if args.site else list(site.sites_settings()[1])
     if not names:
         raise HeimdallError("this machine knows no site", hint='[sites.<name>] ssh = ["<Host>"] in machine.toml')

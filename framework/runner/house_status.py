@@ -322,7 +322,6 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             timing += "\n    attempts: " + " · ".join(f"{n} " + paint(shown_word(s) + ("" if end is None else " " + (
                 "~" * guessed) + time.strftime("%m-%d %H:%M", time.localtime(end))), STATE_STYLE.get(shown_word(s), ""), color)
                 for n, ((a, s), (end, guessed)) in enumerate(zip(chained, ends), 1))
-        what = _config_name(e.config or "", e.work)
         shown = _shown_config(e.config or "", e.work)
         keys = [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k]
         serials, tags, folders = e.configuration_serials or {}, e.configuration_tags or {}, e.configuration_folders or {}
@@ -372,7 +371,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         tail = []
         if e.cluster:
             tail.append(f"    cluster jobs {', '.join(map(str, e.jobs or []))}: "
-                        + paint(f"heimdall run {what} {e.configuration or ''} --with slurm --status", "cyan", color)
+                        + paint(f"heimdall runs {'/'.join(Path(e.records[0]).parts[-3:]) if e.records else 'id:' + e.id}", "cyan", color)
                         + (" · " + paint(f"heimdall runs -s id:{e.id}", "cyan", color) if word in ("submitted", "on Slurm") else ""))
             if e.submission:
                 tail.append("    logs " + link(paint(f"{e.submission}/logs", "dim", color), e.host or runs.host(),

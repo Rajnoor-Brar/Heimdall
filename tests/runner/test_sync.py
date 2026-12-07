@@ -94,7 +94,7 @@ def test_the_sync_job_follows_the_finish_job_after_any(work):
     assert saved["jobs"]["sync"] == "103" and saved["sync"] == ["lab"]
     script = (folder / "sync.sbatch").read_text(encoding="utf-8")
     assert "--cpus-per-task=1" in script and "#SBATCH --time=00:30:00" in script
-    assert script.rstrip().endswith(f"{work.root / 'records' / 'P' / 'c' / RUN} --with slurm --sync")
+    assert script.rstrip().endswith(f"runs --sync {work.root / 'records' / 'P' / 'c' / RUN}")
 
 
 def test_no_sync_job_without_sync(scratch):
@@ -118,7 +118,7 @@ def test_sync_by_hand_sends_the_run_without_logs_then_sync_toml(work):
     library.mkdir(parents=True)
     (library / "x.txt").write_text("pooled\n", encoding="utf-8")
     (run / "points" / "pooled").symlink_to(Path("../../../library/k1"))
-    done = work.heimdall("run", str(run), "--with", "slurm", "--sync")
+    done = work.heimdall("runs", "--sync", str(run))
     assert done.returncode == 0, done.stdout + done.stderr
     sent = work.inbox() / "records" / "P" / "c" / RUN
     assert (sent / "points" / "a" / ".complete").is_file() and not (sent / "logs").exists()
@@ -129,7 +129,7 @@ def test_sync_by_hand_sends_the_run_without_logs_then_sync_toml(work):
     rsyncs = [c for c in work.calls() if c.startswith("rsync")]
     assert len(rsyncs) == 2 and f"--exclude=/hpc/t/records/P/c/{RUN}/logs/" in rsyncs[0]      # sync.toml last, alone
     assert tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8"))["synced"] == {"lab": "done"}
-    status = work.heimdall("run", "--with", "slurm", "P/c", "--status")
+    status = work.heimdall("runs", f"P/c/{RUN}")
     assert "synced to lab: done" in status.stdout
 
 
@@ -150,7 +150,7 @@ def test_a_failing_sync_is_tried_three_more_times_recorded_and_leaves_the_verdic
 def test_a_submission_with_no_client_says_so(scratch, monkeypatch):
     work = Site(scratch)
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
-    done = work.heimdall("run", str(work.root / "records" / "P" / "c" / RUN), "--with", "slurm", "--sync")
+    done = work.heimdall("runs", "--sync", f"P/c/{RUN}")
     assert done.returncode == 2 and "syncs to no client" in done.stderr
 
 

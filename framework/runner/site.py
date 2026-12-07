@@ -9,13 +9,13 @@ else `workstation`. On a login node the heavy commands go to Slurm by themselves
 A site's clients (design 19 P5, round 46 P9): machine.toml's
 `[clients.<name>]` (`ssh`, a Host of ~/.ssh/config; `inbox`, under the root its key is locked to on the client; `site`,
 this site's name there, else the host's short name), a work dir's `[slurm] sync = ["<client>", …]`, the sync job after
-the finish job, and `heimdall run <A>/<E>/<R> --with slurm --sync`, which sends again by hand.
+the finish job, and `heimdall runs --sync <A>/<E>/<R>` (or a JOB), which sends again by hand.
 
 The Run goes into `<inbox>/<site>/<work name>/` laid out as `retrieve` lays it out: `records/<A>/<E>/<R>/` without
 `logs/`, its `results/` and `reports/`, every link sent as the file it names (a pooled point's library link arrives as a
 real folder, X5), with `--partial`, no `--delete`, three tries 1, 4 and 16 minutes apart; then `sync.toml` beside the
 record, last: a reader trusts only a Run that `sync.toml` names. Each client's outcome goes into the submission's
-`jobs.toml` (`synced`), which `--status` prints. A failing sync never changes the Run's verdict.
+`jobs.toml` (`synced`), which `heimdall runs <A>/<E>/<R>` prints. A failing sync never changes the Run's verdict.
 """
 
 from __future__ import annotations
@@ -226,7 +226,7 @@ def _send(stage: Path, target: str, excludes: list[str], waits, sleep, out) -> s
 
 
 def sync(folder: Path, out=print, waits=WAITS, sleep=time.sleep) -> int:
-    """`--sync`: a submission's Run (`folder`, its cluster/<stamp>/) sent to each client its `jobs.toml` names. 0 when
+    """`heimdall runs --sync`: a submission's Run (`folder`, its cluster/<stamp>/) sent to each client its `jobs.toml` names. 0 when
     every client has it, else 1; the outcomes kept in `jobs.toml`'s `synced`."""
     record_file = folder / RECORD
     record = tomllib.loads(record_file.read_text(encoding="utf-8"))

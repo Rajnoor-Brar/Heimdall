@@ -407,7 +407,8 @@ def refusals(planned, args) -> None:
     errand, configuration = planned.errand, planned.configuration
     _need("sbatch")
     live_submission(planned, getattr(args, "force", False), "a second would run the same points in the same folders",
-                    hint=f"heimdall run {args.config} {configuration.key} --with slurm --status, or --cancel")
+                    hint=f"heimdall runs {tools_point.run_dir(errand, configuration).as_posix()}: where they are; "
+                         f"heimdall runs -s {tools_point.run_dir(errand, configuration).as_posix()} cancels them")
 
 
 def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: str = FORCE_HINT) -> None:
@@ -489,8 +490,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         q = shlex.quote
         run = records_root() / tools_point.run_dir(errand, configuration)
         text = script(directives(keys, name=f"{name}-sync", log=folder / "logs" / "sync-%j.log", cpus=1), keys,
-                      [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--with", "slurm",
-                       "--sync"], title=f"{run_name(errand, configuration)} · {configuration.key}: sync")
+                      [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "runs", "--sync", q(str(run))],
+                      title=f"{run_name(errand, configuration)} · {configuration.key}: sync")
         jobs["sync"] = (folder / "sync.sbatch", [])
         write_atomic(folder / "sync.sbatch", text)
 
@@ -549,11 +550,11 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     given = {"jobs": list(ids.values()), "submission": str(folder), "points": len(todo)}
     if entry is None or not runs.update(entry, **given):                 # V184
         runs.begin(runs.new_id(), {**entry_fields(planned), **given})
-    out(f"heimdall run {args.config} {configuration.key} --with slurm --status: where they are")
+    out(f"heimdall runs {tools_point.run_dir(errand, configuration).as_posix()}: where they are")
     return 0
 
 
-# ── --status and --cancel ───────────────────────────────────────────────────────────────────────
+# ── a submission's state and its cancelling: heimdall runs <A>/<E>/<R>, heimdall runs -s ───────────────────────────────────────────────────────────────────────
 
 _TASKS = re.compile(r"^(\d+)(?:_(\d+|\[[^\]]*\]))?$")
 

@@ -15,6 +15,7 @@ from pathlib import Path
 from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
+from .cluster_watch import submission_named, submission_of
 from .errors import HeimdallError
 from .events import connect
 from .paths import find_work
@@ -25,6 +26,9 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
     """`heimdall runs -s [JOB]` (once `heimdall stop`; V183): a running job of yours asked to stop, as s in its view does (its
     points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting). Without
     a JOB: your only running job in this work dir."""
+    if job and submission_named(job):                     # a Run: its latest submission's jobs scancelled
+        from .cluster import cancel
+        return cancel(submission_named(job)[0])
     if job:
         live = house_status.live_runs()
         entry = session_jobs.run_ref(job, live)[0]
@@ -109,7 +113,7 @@ def cmd_runs(args) -> int:
         raise HeimdallError("--older and --all are two ages: give one", hint="heimdall runs --clean --all")
     if args.job is not None:                                 # `heimdall runs JOB` is `heimdall runs -i JOB`
         acting = [name for name in ("limit", "days", "watch", "stop", "resume", "pause", "forget", "cancel", "dispatch",
-                                    "prioritise", "again", "resume_queue", "index", "jobs", "queue_slots", "merge")
+                                    "prioritise", "again", "resume_queue", "index", "jobs", "queue_slots", "merge", "sync")
                   if getattr(args, name) is not None] + (["clean"] if args.clean else [])
         if acting:
             raise HeimdallError(f"a JOB alone is heimdall runs -i JOB: not with --{acting[0].replace('_', '-')}",
@@ -119,6 +123,8 @@ def cmd_runs(args) -> int:
         return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session_queue.live(args))
     if args.stop is not None:
         return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
+    if args.sync is not None:                               # round 47 P0: once heimdall run … --with slurm --sync
+        return site.sync(submission_of(args.sync))
     if args.resume is not None:
         return resume_run(args.resume, args.queued_to, args.priority)
     if args.pause is not None:
@@ -335,7 +341,7 @@ def again_run(ref: str | int, after: str | None = None, priority: bool = False) 
     shown = f"[{number}]" if number else entry.id
     if entry.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: heimdall run --with slurm submits it again",
-                            hint="heimdall runs names its heimdall run … --with slurm --status")
+                            hint=f"its state: heimdall runs id:{entry.id}")
     if runs.paused(entry):
         raise HeimdallError(f"{shown} is paused, not finished: heimdall runs --resume {number or ''}".rstrip(),
                             hint="a pause continues from its records; --again is for a run that ended")
@@ -389,7 +395,7 @@ def resume_queue(ref: str | int) -> int:
         session_jobs.refuse_newer(e)
         if e.cluster:
             raise HeimdallError(f"{e.id} is a cluster submission: heimdall run --with slurm submits it again",
-                                hint="heimdall runs names its heimdall run … --with slurm --status")
+                                hint=f"its state: heimdall runs id:{e.id}")
     left = [f"…{e.id[-4:]} {state}" for e, state in states if e not in lost and state.word not in ("live", "queued", "held")]
     if left:
         print("left alone: " + ", ".join(left))
@@ -497,13 +503,21 @@ def read_key() -> str:
 
 def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_reader=None) -> int:
     """`heimdall runs -i N|ID`: the run's block; on a terminal (or with readers given) the keys that fit it (VERBS), one
-    read; one that changes something asks for its word typed, and anything else cancels."""
-    entry, state, number = session_jobs.run_ref(ref)
+    read; one that changes something asks for its word typed, and anything else cancels. A Slurm submission's block is
+    followed by its state (cluster.status); a Run, `<A>/<E>/<R>`, names its latest submission (round 47 P0)."""
+    from .cluster import status
+    named = submission_named(ref)
+    if named and named[1] is None:                          # a submission this machine's registry does not hold
+        return status(named[0])
+    entry, state, number = session_jobs.run_ref(f"id:{named[1].id}" if named else ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     color = house_status.wants_colour(sys.stdout, plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
     for line in house_status.runs_listing(runs.entries(), house_status.live_runs(), titles, color=color, width=width, only=entry):
         print(line)
+    if entry.cluster and entry.submission and Path(entry.submission, "jobs.toml").is_file():
+        print()
+        status(Path(entry.submission))
     session_jobs.refuse_newer(entry)
     row = {key: (verb, word, handler) for key, verb, word, handler in VERBS[prompt_state(entry, state, number)]}
     if key_reader is None and not tty:

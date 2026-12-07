@@ -298,7 +298,7 @@ def test_a_second_submission_waits_for_the_first(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     work.stub("squeue", "101_2|PENDING|0:00|(JobArrayTaskLimit)\n")
     done = work.heimdall("run", "--with", "slurm", "P/c")
-    assert done.returncode == 2 and "still has jobs pending or running" in done.stderr and "--cancel" in done.stderr
+    assert done.returncode == 2 and "still has jobs pending or running" in done.stderr and f"heimdall runs -s P/c/{RUN}" in done.stderr
     assert len(work.submissions()) == 1
 
 
@@ -380,8 +380,8 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
     assert work.heimdall("run", "P/c", "--points", "a", "--stages", "points", "--plain").returncode == 0
     work.stub("sacct", "101_2|FAILED|1:0|00:00:40\n")
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n102|PENDING|0:00|(Dependency)\n")
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
-    lines = done.stdout.splitlines()
+    done = work.heimdall("runs", f"P/c/{RUN}")
+    lines = _status(done)
     assert done.returncode == 0 and lines[0].endswith("(workers-3 101, finish 102)")
     assert [line.split() for line in lines[1:4]] == [["a", "complete"], ["b", "to", "run"], ["c", "to", "run"]]
     assert lines[4].split()[:4] == ["workers-3_2", "FAILED", "exit", "1:0"]
@@ -391,11 +391,41 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
     assert "1 of 3 point(s) complete" in lines[7]
 
 
+def _status(done) -> list[str]:
+    """A submission's status in `heimdall runs <Run>|JOB`: from its `submission` line on (a JOB's block comes first)."""
+    lines = done.stdout.splitlines()
+    return lines[next(n for n, line in enumerate(lines) if ": submission " in line):]
+
+
+def _entry() -> dict:
+    (entry,) = [json.loads(p.read_text(encoding="utf-8")) for p in Path(os.environ["HEIMDALL_RUNS"]).glob("*.json")]
+    return entry
+
+
+def test_run_keeps_to_running_its_slurm_side_commands_are_gone(work):
+    """Round 47 P0: heimdall run starts or carries out a run; a submission is looked at, cancelled and synced by
+    heimdall runs, a site probed by heimdall sites."""
+    for flag in ("--status", "--cancel", "--sync", "--probe"):
+        done = work.heimdall("run", "--with", "slurm", "P/c", flag)
+        assert done.returncode == 2 and f"unrecognized arguments: {flag}" in done.stderr, done.stderr
+
+
+def test_runs_shows_a_submission_by_its_job_or_its_run(work):
+    done = work.heimdall("run", "--with", "slurm", "P/c")
+    assert done.returncode == 0 and f"heimdall runs P/c/{RUN}: where they are" in done.stdout, done.stdout
+    work.stub("squeue", "101_3|RUNNING|1:02|node12\n")
+    by_job = work.heimdall("runs", f"id:{_entry()['id']}")
+    assert by_job.returncode == 0 and "on Slurm" in by_job.stdout, by_job.stdout + by_job.stderr
+    assert _status(by_job)[0].endswith("(workers-3 101, finish 102)")
+    by_run = work.heimdall("runs", f"P/c/{RUN}")
+    assert by_run.returncode == 0 and by_run.stdout == by_job.stdout, by_run.stdout + by_run.stderr
+
+
 def test_cancel_cancels_the_latest_submission(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--cancel")
+    done = work.heimdall("runs", "-s", f"P/c/{RUN}")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102"
-    (entry,) = [json.loads(p.read_text(encoding="utf-8")) for p in Path(os.environ["HEIMDALL_RUNS"]).glob("*.json")]
+    entry = _entry()
     assert entry["verdict"] == "cancelled" and entry.get("finished")              # V184
 
 
@@ -415,41 +445,32 @@ def test_finding_a_submission_after_its_errand_changed(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     [folder] = [p.parent for p in (work.root / "records" / "P" / "c").glob(f"*/cluster/*/{cluster.RECORD}")]
     _edit(config)
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
+    done = work.heimdall("runs", str(folder.parent.parent.relative_to(work.root / "records")))
     assert done.returncode == 0, done.stderr
     assert f"submission {folder.name} (workers-3 101, finish 102)" in done.stdout and "0 of 3 point(s) complete" in done.stdout
 
 
 def test_finding_a_submission_by_its_run(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
-    done = work.heimdall("run", "--with", "slurm", f"P/c/{RUN}", "--status")
+    done = work.heimdall("runs", f"P/c/{RUN}")
     assert done.returncode == 0 and f"P/c/{RUN} · three: submission" in done.stdout, done.stdout + done.stderr
-    done = work.heimdall("run", "--with", "slurm", str(work.root / "records" / "P" / "c" / RUN / "points"), "--status")
+    done = work.heimdall("runs", str(work.root / "records" / "P" / "c" / RUN / "points"))
     assert done.returncode == 0 and "(workers-3 101, finish 102)" in done.stdout, done.stdout + done.stderr
 
 
 def test_finding_none_says_no_submission(work):
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
-    assert done.returncode == 0 and done.stdout.strip() == "c · three: no submission", done.stdout + done.stderr
-    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0                # a --plan is no submission
-    assert work.heimdall("run", "--with", "slurm", "P/c", "--status").stdout.strip() == "c · three: no submission"
-
-
-def test_finding_an_errand_that_no_longer_loads_names_the_run(work):
-    assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
-    config = work.root / "configs" / "P" / "c.toml"
-    config.write_text(config.read_text(encoding="utf-8") + "\nnonsense = 1\n", encoding="utf-8")
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
-    assert done.returncode == 2 and "name the Run instead: heimdall run <A>/<E>/<R> --with slurm --status" in done.stderr
-    assert work.heimdall("run", "--with", "slurm", f"P/c/{RUN}", "--status").returncode == 0
+    done = work.heimdall("runs", f"P/c/{RUN}")
+    assert done.returncode == 2 and f"no Run P/c/{RUN}" in done.stderr, done.stdout + done.stderr
+    assert work.heimdall("run", "P/c", "--points", "a", "--stages", "points", "--plain").returncode == 0
+    done = work.heimdall("runs", f"P/c/{RUN}")
+    assert done.returncode == 2 and f"P/c/{RUN} has no Slurm submission" in done.stderr, done.stdout + done.stderr
 
 
 def test_status_counts_a_marker_of_another_identity_as_not_complete(work):
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
     (work.root / "records" / "P" / "c" / RUN / "points" / "b" / ".complete").write_text("another\n", encoding="utf-8")
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--status")
-    lines = done.stdout.splitlines()
+    lines = _status(work.heimdall("runs", f"P/c/{RUN}"))
     assert lines[1].split() == ["a", "complete"] and lines[2].split()[0] == "b" and "complete" not in lines[2]
     assert "1 of 3 point(s) complete" in lines[-1]
 
@@ -458,7 +479,7 @@ def test_cancel_finds_the_submission_after_its_errand_changed(work):
     config = _auto_serial(work)
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _edit(config)
-    done = work.heimdall("run", "--with", "slurm", "P/c", "--cancel")
+    done = work.heimdall("runs", "-s", f"id:{_entry()['id']}")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102", done.stdout + done.stderr
 
 
@@ -474,7 +495,7 @@ def test_a_submission_is_one_registry_entry_and_its_jobs_none(work):
                for s in ("workers-3.sbatch", "finish.sbatch"))
     work.stub("squeue", "101_3|RUNNING|1:02|node12\n")
     listed = work.heimdall("runs")
-    assert listed.stdout.startswith("current") and "on Slurm" in listed.stdout and "--with slurm --status" in listed.stdout
+    assert listed.stdout.startswith("current") and "on Slurm" in listed.stdout and f"heimdall runs P/c/{RUN}" in listed.stdout
 
 
 @pytest.mark.parametrize("given,expected", [("102_3", ("102", [3])), ("102_[3-5,7%2]", ("102", [3, 4, 5, 7])),
@@ -663,7 +684,6 @@ def test_run_with_in_heimdall_toml_sends_a_run_to_slurm_and_here_keeps_it(work):
 
 
 @pytest.mark.parametrize("argv, message", [
-    (["P/c", "--status"], "--status goes with slurm"),
     (["P/c", "--force"], "--force goes with --here on a login node, or with slurm"),
     (["P/c", "--with", "slurm", "--here"], "say opposite things"),
     (["P/c", "--with", "slurm", "--detach"], "takes no --detach"),

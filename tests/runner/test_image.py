@@ -217,7 +217,7 @@ def test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim(shi
         text = script.read_text(encoding="utf-8")
         assert "source " not in text and f"export HEIMDALL_IMAGE={sif}" in text, script.name
         assert text.rstrip().splitlines()[-1].startswith(f"exec {path} run "), script.name
-    status = shim(work, path, "run", "--with", "slurm", "P/c", "--status")
+    status = shim(work, path, "runs", "P/c/01_three")
     assert status.returncode == 0 and any(c.startswith("squeue") for c in work.calls()), status.stderr
 
 

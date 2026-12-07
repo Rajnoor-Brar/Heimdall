@@ -171,7 +171,7 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     if request.here and "points" in stages and site.role() == "login":
         cluster.live_submission(planned, request.force, "--here would run the same points beside them, with locks that "
                                 "do not meet across nodes (V516)",
-                                hint=f"heimdall run {request.config} {configuration.key} --with slurm --status; or --force",
+                                hint=f"heimdall runs {tools_point.run_dir(planned.errand, configuration).as_posix()}; or --force",
                                 force_hint="--force runs it here anyway")
     refuse_overwrites(planned, request, stages)
 

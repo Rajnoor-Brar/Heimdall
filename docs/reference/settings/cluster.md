@@ -185,7 +185,7 @@ The resource keys for the finish job only (the combined groups, the post tools a
 |---|---|---|
 | list of strings | `[]` | — |
 
-Design 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall run <A>/<E>/<R> --with slurm --sync` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent.
+Design 19 P5: with clients named, a sync job follows the finish job (`afterany`) and rsyncs the Run (records without `logs/`, results, reports) into each client's `<inbox>/<site>/<work name>/`, then `sync.toml` last; `heimdall runs --sync <A>/<E>/<R>` sends again by hand. A client machine.toml does not name is refused when the submission is planned; a failed sync never changes the Run's verdict. Empty: nothing is sent.
 
 ## `sync_job`
 

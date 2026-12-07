@@ -44,7 +44,7 @@ def refuse_unreachable(entry: runs.RunEntry | None, shown: str, hello: dict | No
         refuse_newer(entry)
     if entry is not None and entry.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
-                            hint="heimdall runs names its heimdall run … --with slurm --status")
+                            hint=f"its state: heimdall runs id:{entry.id}; heimdall runs -s id:{entry.id} cancels its jobs")
     pidns = (entry.pidns if entry is not None else None) or (hello or {}).get("pidns")
     if signal_it and other_namespace(pidns):
         pid = entry.pid if entry is not None and entry.pid else (hello or {}).get("pid")

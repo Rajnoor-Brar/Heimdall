@@ -20,7 +20,11 @@ STRATUM_WEIGHTS = ("peer", "points")
 COSTS = ("thresholds", "median", "mad", "minmax", "surprisal")
 
 
-AGGREGATE = ("rms", "fisher", "topsis", "promethee")
+AGGREGATE = ("rms", "fisher", "topsis", "promethee", "cct", "tippett")
+#: The aggregators that combine p-values (round 50 P4.3, V594): over the metrics with a null alone.
+P_AGGREGATES = ("cct", "tippett")
+#: The metrics with a null distribution (stats.aggregate.null_p): what surprisal and the p-value aggregators read.
+NULLS = ("chi2_ndf", "chi2_sigma", "tail_excess_sigma")
 
 
 CRITIC_MIN = 15          # observations CRITIC needs for a correlation matrix worth weighting by
@@ -112,6 +116,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     for key, choices in (("cost", COSTS), ("aggregate", AGGREGATE), ("weights_by", ("equal", "critic"))):
         if merged.get(key, choices[0]) not in choices:
             raise HeimdallError(f"[ranking].{key} is one of {', '.join(choices)}", hint=f"got {merged[key]!r}")
+    refuse_nulls(merged.get("aggregate", "rms"), weights, "[ranking].aggregate")
     aliased = "over_pages" in merged and "over_objects" not in merged
     if aliased:                                                       # X6: today's name, the chain's last step
         merged["over_objects"] = merged["over_pages"]
@@ -172,6 +177,15 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
                     by=(by,) if isinstance(by, str) else tuple(by), baseline=merged.get("baseline"),
                     head_to_head=merged.get("head_to_head"), detail=bool(merged.get("detail", False)), sources=where,
                     read_as={"over_pages": "over_objects"} if aliased else {})
+
+
+def refuse_nulls(aggregate: str, names, where: str) -> None:
+    """A p-value aggregator (P_AGGREGATES) over a metric with no null refused, naming those that have one (V594)."""
+    lacking = [n for n in names if n not in NULLS]
+    if aggregate in P_AGGREGATES and lacking:
+        raise HeimdallError(f"aggregate = \"{aggregate}\" combines p-values, and {', '.join(lacking)} "
+                            f"{'has' if len(lacking) == 1 else 'have'} no null distribution", where=where,
+                            hint=f"[ranking].metrics of those with one: {', '.join(NULLS)}")
 
 
 def gates_of(given) -> object:

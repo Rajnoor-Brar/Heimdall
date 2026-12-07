@@ -273,6 +273,52 @@ def test_fisher_orders_by_the_probability_and_is_pool_independent():
     assert any("fisher" in n for n in out.notes)
 
 
+def test_cct_counts_two_pages_that_say_the_same_once_where_fisher_counts_them_twice():
+    """Round 50 P4.3: the Cauchy combination of k copies of one p is that p; Fisher's Σ −2 ln p doubles. The order follows
+    the probability."""
+    one = [row("a", chi2_sigma=2.0)]
+    two = [row("a", chi2_sigma=2.0), row("a", page="q", chi2_sigma=2.0)]
+    cct = ranking.settings_of({"metrics": ["chi2_sigma"], "aggregate": "cct"})
+    p = ranking.null_p("chi2_sigma", 2.0, {})
+    assert ranking.rank(one, cct).points[0].loss == pytest.approx(-math.log(p), rel=1e-9)
+    assert ranking.rank(two, cct).points[0].loss == pytest.approx(-math.log(p), rel=1e-9)
+    fisher = ranking.settings_of({"metrics": ["chi2_ndf"], "aggregate": "fisher"})
+    f1 = ranking.rank([row("a", chi2_ndf=1.5)], fisher).points[0].loss
+    f2 = ranking.rank([row("a", chi2_ndf=1.5), row("a", page="q", chi2_ndf=1.5)], fisher).points[0].loss
+    assert f2 == pytest.approx(f1)                                  # fisher averages its pages: their sum doubles
+    out = ranking.rank([row("fit", chi2_sigma=0.0), row("poor", chi2_sigma=2.0), row("awful", chi2_sigma=5.0)], cct)
+    assert [q.point for q in out.points] == ["fit", "poor", "awful"] and any(n.startswith("cct:") for n in out.notes)
+
+
+def test_tippett_flags_one_bad_page_alone_that_the_rms_dilutes():
+    """Round 50 P4.3: a point bad on one page of ten (6σ) and a point off on all ten (4σ): Tippett puts the one
+    bad page last; the default RMS of costs puts the spread one last."""
+    spiky = [row("spiky", page=f"p{i}", chi2_sigma=6.0 if i == 0 else 0.0) for i in range(10)]
+    spread = [row("spread", page=f"p{i}", chi2_sigma=4.0) for i in range(10)]
+    tippett = ranking.settings_of({"metrics": ["chi2_sigma"], "aggregate": "tippett"})
+    rms = ranking.settings_of({"metrics": ["chi2_sigma"]})
+    assert [q.point for q in ranking.rank(spiky + spread, tippett).points] == ["spread", "spiky"]
+    assert [q.point for q in ranking.rank(spiky + spread, rms).points] == ["spiky", "spread"]
+    least = ranking.null_p("chi2_sigma", 6.0, {})
+    loss = {q.point: q.loss for q in ranking.rank(spiky, tippett).points}
+    assert loss["spiky"] == pytest.approx(-math.log(-math.expm1(10 * math.log1p(-least))), rel=1e-9)
+
+
+@pytest.mark.parametrize("aggregate", ["cct", "tippett"])
+def test_a_p_value_aggregate_over_a_metric_with_no_null_is_refused_naming_those_with_one(aggregate):
+    """Round 50 P4.3, V594: at plan time, in settings_of and in a file's [ranking] check."""
+    from runner import config_check
+    with pytest.raises(HeimdallError, match=f'aggregate = "{aggregate}" combines p-values, and log_yield_ratio has no null') as refused:
+        ranking.settings_of({"metrics": ["chi2_sigma", "log_yield_ratio"], "aggregate": aggregate})
+    assert refused.value.hint == "[ranking].metrics of those with one: chi2_ndf, chi2_sigma, tail_excess_sigma"
+    with pytest.raises(HeimdallError, match="have no null"):
+        ranking.settings_of({"aggregate": aggregate})                # the default metrics: most have none
+    with pytest.raises(HeimdallError, match="no null") as refused:
+        config_check.ranking_rules({"metrics": ["tilt"], "aggregate": aggregate}, "[ranking]")
+    assert refused.value.where == "[ranking].aggregate"
+    ranking.settings_of({"metrics": ["chi2_ndf", "tail_excess_sigma"], "aggregate": aggregate})
+
+
 def test_topsis_is_pool_dependent_and_says_so():
     rows = [row("a", chi2_ndf=1.0, log_yield_ratio=0.0), row("b", chi2_ndf=2.0, log_yield_ratio=0.1), row("c", chi2_ndf=3.0, log_yield_ratio=0.2)]
     st = ranking.settings_of({"metrics": ["chi2_ndf", "log_yield_ratio"], "aggregate": "topsis"})

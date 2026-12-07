@@ -1,6 +1,6 @@
 """The null distributions and the other aggregators (round 42 P4.4, S-12): χ² and a gate metric's p-value under a true
-curve (for `cost = "surprisal"` and `aggregate = "fisher"`), and `aggregate` = fisher, topsis or promethee in place of
-the chain's last step, each saying in its note what it costs."""
+curve (for `cost = "surprisal"` and the p-value aggregators), and `aggregate` = fisher, topsis, promethee, cct or tippett
+(round 50 P4.3) in place of the chain's last step, each saying in its note what it costs."""
 
 from __future__ import annotations
 
@@ -11,46 +11,17 @@ import numpy as np
 
 from runner.errors import HeimdallError
 
-from .settings import P_FLOOR
+from .settings import NULLS, P_FLOOR
 
 if TYPE_CHECKING:
     from .chain import Obs
     from .ranking import Ranking
 
-def _gammaincc(a: float, x: float) -> float:
-    """The regularised upper incomplete gamma Q(a, x): the chi-square survival function is Q(ν/2, χ²/2)."""
-    if x <= 0:
-        return 1.0
-    lg = math.lgamma(a)
-    if x < a + 1:                                         # series for P, then Q = 1 − P
-        term = total = 1.0 / a
-        n = a
-        for _ in range(1000):
-            n += 1
-            term *= x / n
-            total += term
-            if abs(term) < abs(total) * 1e-15:
-                break
-        return max(0.0, 1.0 - total * math.exp(-x + a * math.log(x) - lg))
-    b, c, d = x + 1 - a, 1e300, 1 / (x + 1 - a)          # Lentz's continued fraction
-    h = d
-    for i in range(1, 1000):
-        an = -i * (i - a)
-        b += 2
-        d = an * d + b
-        d = 1e-300 if abs(d) < 1e-300 else d
-        c = b + an / c
-        c = 1e-300 if abs(c) < 1e-300 else c
-        d = 1 / d
-        delta = d * c
-        h *= delta
-        if abs(delta - 1) < 1e-15:
-            break
-    return min(1.0, math.exp(-x + a * math.log(x) - lg) * h)
-
-
 def chi2_p(chi2: float, ndf: float) -> float:
-    return _gammaincc(ndf / 2.0, chi2 / 2.0)
+    """The chi-square survival function, Q(ν/2, χ²/2), the regularised upper incomplete gamma (scipy's; round 50 P4.3:
+    its own series and continued fraction before)."""
+    from scipy import special
+    return float(special.gammaincc(ndf / 2.0, chi2 / 2.0)) if chi2 > 0 else 1.0
 
 
 def null_p(name: str, value: float, row: dict) -> float:
@@ -66,11 +37,54 @@ def null_p(name: str, value: float, row: dict) -> float:
     if name == "tail_excess_sigma":
         return math.erfc(abs(value) / math.sqrt(2))
     raise HeimdallError(f"'{name}' has no null distribution, so no surprisal or Fisher p-value",
-                        hint="chi2_ndf, chi2_sigma and tail_excess_sigma have one; use cost = \"thresholds\" for the rest")
+                        hint=f"{', '.join(NULLS)} have one; use cost = \"thresholds\" for the rest")
+
+
+def cauchy(ps: list[float], weights: list[float]) -> float:
+    """The Cauchy combination (Liu and Xie 2020): T = Σ wᵢ tan((½ − pᵢ)π), Σ wᵢ = 1, its p ½ − arctan(T)/π. Valid
+    whatever the correlation between the p-values: k copies of one p combine to that p. A p under 1e-15 enters as
+    1/(pπ), and a T over 1e15 leaves as 1/(Tπ), where the tangent and the arctangent lose their digits."""
+    total = sum(weights)
+    if not ps or total <= 0:
+        return math.nan
+    t = sum(w / total * (1.0 / (p * math.pi) if p < 1e-15 else math.tan((0.5 - p) * math.pi)) for p, w in zip(ps, weights))
+    return 1.0 / (t * math.pi) if t > 1e15 else 0.5 - math.atan(t) / math.pi
+
+
+def tippett(ps: list[float]) -> float:
+    """Tippett's least p, Šidák-corrected for the K tests: 1 − (1 − p_min)^K."""
+    if not ps:
+        return math.nan
+    least = min(ps)
+    return -math.expm1(len(ps) * math.log1p(-least)) if least < 1.0 else 1.0
+
+
+P_NOTES = {
+    "cct": "cct: the Cauchy combination of each page's p-values under the null of each metric named, weighted by the page's "
+           "weight times the metric's; valid under any correlation, so two pages that say the same count once, not twice; "
+           "loss −ln p, a p under 1e-300 capped",
+    "tippett": "tippett: the least p-value over each page and metric named, Šidák-corrected for their number, "
+               "1 − (1 − p_min)^K; one bad page alone flags its point, whatever the rest; loss −ln p, a p under 1e-300 capped",
+}
 
 
 def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
     st = result.settings
+    if st.aggregate in P_NOTES:                           # round 50 P4.3, V594: over the metrics with a null alone
+        result.notes.append(P_NOTES[st.aggregate])
+        names = [n for n in st.metrics if n in NULLS]
+        for p in result.points:
+            ps, weights = [], []
+            for o in groups[(p.cell, p.point)]:
+                for name in names:
+                    v = o.row.get(name, math.nan)
+                    pv = null_p(name, v, o.row) if not math.isnan(v) else math.nan
+                    if not math.isnan(pv):
+                        ps.append(min(max(pv, P_FLOOR), 1.0))
+                        weights.append(o.weight * st.metrics[name])
+            combined = cauchy(ps, weights) if st.aggregate == "cct" else tippett(ps)
+            p.loss = -math.log(max(combined, P_FLOOR)) if ps else math.nan
+        return
     if st.aggregate == "fisher":
         result.notes.append("fisher: Σ −2 ln p over each page's χ² and tail p-values; needs chi2_ndf (with ndf) and optionally tail_excess_sigma; "
                             "a p-value under 1e-300 is capped, so hopeless fits tie")

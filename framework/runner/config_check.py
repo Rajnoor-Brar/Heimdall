@@ -150,6 +150,9 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
     trim = ranking.get("trim")
     if isinstance(trim, (int, float)) and not isinstance(trim, bool) and trim >= 0.5:
         raise HeimdallError("[ranking].trim is under 0.5", where=f"{where}.trim", hint=f"got {trim!r}; 0.2 trims a fifth off each end")
+    if given is not None:                       # cct and tippett over metrics with a null (V594); a set's own metrics at measure
+        from stats.settings import refuse_nulls
+        refuse_nulls(ranking.get("aggregate", "rms"), list(given), f"{where}.aggregate")
     gates = [n for n, m in metrics.REGISTRY.items() if m.gate is not None]
     for name in ranking.get("gates") if isinstance(ranking.get("gates"), list) else ():
         if name not in gates:

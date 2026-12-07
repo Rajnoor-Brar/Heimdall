@@ -957,9 +957,9 @@ The integrity gates, opt-in: false (none: a bad page is penalised through its co
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"rms"` | `"rms"`, `"fisher"`, `"topsis"`, `"promethee"` |
+| string | `"rms"` | `"rms"`, `"fisher"`, `"topsis"`, `"promethee"`, `"cct"`, `"tippett"` |
 
-How metrics and pages combine: RMS over categories (default), or Fisher's combined probability, TOPSIS, PROMETHEE.
+How metrics and pages combine: RMS over categories (default), or Fisher's combined probability, TOPSIS, PROMETHEE, the Cauchy combination (cct: safe under correlation) or Tippett's least p (Šidák-corrected); cct and tippett only over metrics with a null (chi2_ndf, chi2_sigma, tail_excess_sigma), refused otherwise.
 
 ## `trim`
 

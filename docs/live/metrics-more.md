@@ -1,9 +1,9 @@
 ---
 id: live-metrics-more
-summary: round 50's opt-in metrics (w1_shift, runs_z, bump_z, band_depth, pooled) and aggregates (cct, tippett over metrics with a null)
+summary: round 50's opt-in metrics (w1_shift, runs_z, bump_z, band_depth, pooled) and aggregates (cct, tippett over metrics with a null, V594)
 affects: ranking
 issue: none
-code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/runner/measure.py
+code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/runner/measure.py, framework/stats/aggregate.py, framework/stats/settings.py, framework/runner/config_check.py
 ---
 
 # More metrics and aggregates (live)
@@ -23,6 +23,15 @@ code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/ru
 - **`bump_z` counts a normalisation** (a curve high overall is one long bump) and is blind to a dip; `runs_z` is blind to a curve wholly on one side, which `log_yield_ratio` sees.
 - **`band_depth` is pooled** (`pool=True`, as `consensus_dev`): `stats.table.set_rows` gives it the set's points on the observable; no Run table holds it (`run_table.intrinsic`). Its value moves when a point is added. A set of fewer than 3 points leaves it empty and says so: `stats: <set>: band_depth rank(s) a point among the set's others, which needs 3 points; it has 1: left empty` (`measure.pooled_short`).
 
+- **`[ranking] aggregate = "cct"`** (round 50 P4.3): the Cauchy combination of each page's p-values under each named metric's null, `stats.aggregate.cauchy`, weighted by the page's weight times the metric's: valid under any correlation, so two pages that say the same count once (k copies of p combine to p). Loss −ln p.
+- **`aggregate = "tippett"`**: the least p over every page and metric, Šidák-corrected for their number, 1 − (1 − p_min)^K (`aggregate.tippett`): one bad page alone flags its point, which the RMS dilutes. Loss −ln p. Each says its note in the set's record (`optin`).
+- **Both only over metrics with a null** (`settings.NULLS`: `chi2_ndf`, `chi2_sigma`, `tail_excess_sigma`): a set whose `[ranking] metrics` name another, or name none (the default metrics, most without one), is refused by `settings.refuse_nulls` when its settings are read, and by `config_check.ranking_rules` when one file's `[ranking]` names both keys: `aggregate = "cct" combines p-values, and log_yield_ratio has no null distribution`, hint `[ranking].metrics of those with one: chi2_ndf, chi2_sigma, tail_excess_sigma`.
+- **The chi-square survival function is scipy's** `special.gammaincc` (`aggregate.chi2_p`), where its own series and continued fraction were: the two agree to 5e-15 over ν 1–500 and χ² 0.01–3000.
+
+## Decisions
+
+- **V594** `cct` and `tippett` aggregate only over metrics with a null, and a set naming another is refused rather than having it left out; `band_depth` is pooled, its value depending on the set's points. Gave up: combining a metric's threshold cost as if it were a p-value, which no null backs; `band_depth` against a fixed reference sample, which no set has.
+
 ## Stable pages need
 
-- `ranking`: the four metrics in its catalogue, `band_depth` among the pooled ones.
+- `ranking`: the four metrics in its catalogue, `band_depth` among the pooled ones; `cct` and `tippett` beside `fisher`, and V594.

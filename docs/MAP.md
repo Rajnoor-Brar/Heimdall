@@ -24,7 +24,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm] (once [cluster]), for running a job on Slurm (8 KB) ⟵ live: live-slurm-watch, live-sync
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (32 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (49 KB) ⟵ live: live-bars-end
+- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB) ⟵ live: live-bars-end
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (22 KB)
@@ -166,7 +166,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-landscape](live/landscape.md): the tuning landscape, retired into the duet view (round 44): its pair grid, sides and csv as they were, and where each went (6 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key (7 KB)
 - [live-looks](live/looks.md): the looks' vocabulary: look.toml's kinds and keys for every owner, the grammars in code, one checker of a style layer (5 KB)
-- [live-metrics-more](live/metrics-more.md): round 50's opt-in metrics (w1_shift, runs_z, bump_z, band_depth, pooled) and aggregates (cct, tippett over metrics with a null) (2 KB)
+- [live-metrics-more](live/metrics-more.md): round 50's opt-in metrics (w1_shift, runs_z, bump_z, band_depth, pooled) and aggregates (cct, tippett over metrics with a null, V594) (4 KB)
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (7 KB)
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (4 KB)
 - [live-parallel-paths](live/parallel-paths.md): the parallel view's lines straight, smooth or as field lines, [parallel] paths and field_fan; its words axes in their numbers' order (3 KB)

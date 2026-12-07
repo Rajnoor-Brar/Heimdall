@@ -56,3 +56,8 @@ and their answers that day (all four recommended):
   now, they would run the new code, and the sync job's script (old code) calls `heimdall run … --sync`, which round 47
   removed. Pull once it has ended. hpc's untracked files do not collide with HEAD.
 - 2026-12-07: P4 slow suite at 36c8c3b (round 47 and 48 both in it): 170 passed, 0 failed (27 min 22 s), alone.
+- 2026-12-07: `[clients.lab]` on param dropped, by the developer's choice: param reaches neither the lab PC
+  (172.19.7.227:22) nor hpc by ssh, so it cannot push. Its Runs come to the lab by `heimdall retrieve param`. The lab PC
+  lost its direct route to param the same day (both ports time out; hpc still reaches it): the lab's `~/.ssh/config`
+  gained `param-via-hpc` (ProxyJump hpc) and `[sites.param] ssh = ["param", "param-via-hpc"]`, both backed up first.
+  `heimdall site do param -- u-env where` answered through it in 18 s, and the site keeps that profile first.

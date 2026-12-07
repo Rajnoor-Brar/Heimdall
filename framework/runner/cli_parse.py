@@ -650,7 +650,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "cancel", "probe", "probe_wait", "force", "here",
                      "no_wait", "hold", "restat", "redraw", "json", "working", "sync"), ("a mode: what this one command does", "type it on the command line")),
-    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch", "on"),
+    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch", "on", "out"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",

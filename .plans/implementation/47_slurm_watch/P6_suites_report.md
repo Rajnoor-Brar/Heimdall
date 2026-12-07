@@ -22,3 +22,4 @@ Blocked by: P0–P5
     an earlier targeted run (Implementation_Notes).
 - Slow suite: not run. The other session's pytest was still running; one pytest session at a time.
 - hpc: not pulled, no push asked.
+- 2026-12-07 · Slow suite at 36c8c3b (round 48's commits on top): 170 passed, 4813 deselected, 0 failed (27 min 22 s), no other pytest running.

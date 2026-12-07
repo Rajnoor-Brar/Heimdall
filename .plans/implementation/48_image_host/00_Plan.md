@@ -55,3 +55,4 @@ and their answers that day (all four recommended):
 - 2026-12-07: P3 held. hpc's submission 179404 still has tasks 6–8 pending, and its finish and sync jobs: pulled
   now, they would run the new code, and the sync job's script (old code) calls `heimdall run … --sync`, which round 47
   removed. Pull once it has ended. hpc's untracked files do not collide with HEAD.
+- 2026-12-07: P4 slow suite at 36c8c3b (round 47 and 48 both in it): 170 passed, 0 failed (27 min 22 s), alone.

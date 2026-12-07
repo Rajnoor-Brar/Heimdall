@@ -68,3 +68,4 @@ marked `blocked` if it cannot pass, and the work goes on.
 - 2026-12-07: P6 fast suite at e1579ce: 8 failed, 4745 passed, 6 skipped. 7 carried (palettes ×4, mpl twelve colours,
   plot line styles, integration runs drawn together). 1 a shared-scratch collision (P6 Log). Slow suite held: another
   session is running pytest.
+- 2026-12-07: P6 slow suite, run in round 48 at 36c8c3b: 170 passed, 0 failed. hpc's pull waits for its running submission (round 48's plan).

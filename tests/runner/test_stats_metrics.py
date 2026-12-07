@@ -10,7 +10,7 @@ import pytest
 
 from runner import statstable
 from runner.errors import HeimdallError
-from stats import bins, metrics, presets
+from stats import bins, metrics, metrics_shape, presets
 
 N = 40
 RNG = np.random.default_rng(20261107)
@@ -465,3 +465,77 @@ def test_a_gate_is_a_level_and_a_gate_metric_is_scored_by_default_and_in_every_t
     assert metrics.REGISTRY["negative_share"].gate is None and metrics.REGISTRY["negative_share"].category == "quality"
     assert {"peak_bin_ratio", "yield_sign"} <= set(table.default_metrics())
     assert {"peak_bin_ratio", "yield_sign"} <= set(presets.ranking_metrics())
+
+
+# ── round 50 P4: the opt-in metrics of R42 § Phase 7 ─────────────────────────────────────────────────────────
+
+def opt_in(name, curve, **settings):
+    return metrics.REGISTRY[name](curve, **settings)
+
+
+def test_the_new_metrics_are_opt_in_and_each_says_what_it_is_blind_to():
+    """P4: none is in the default preset, so no set's numbers move; each has thresholds, their why and a blind spot."""
+    for name in ("w1_shift", "runs_z", "bump_z", "band_depth"):
+        m = metrics.REGISTRY[name]
+        assert name not in presets.ranking_metrics() and name not in presets.stats_metrics()
+        assert m.thresholds and "10⁴" in m.why or name == "band_depth"
+        assert "lind" in m.note, name
+    assert metrics.REGISTRY["band_depth"].pool and metrics.REGISTRY["band_depth"].polarity == "higher"
+
+
+def test_w1_shift_of_a_copy_moved_by_d_is_d_over_the_span():
+    """P4.1: a shape moved by whole bins, its CDF linear in each bin, reads its shift over the axis to 1e-9."""
+    edges = np.linspace(0.0, 8.0, N + 1)
+    shape = np.zeros(N)
+    shape[10:20] = np.exp(-np.arange(10) / 3)
+    for k in (1, 3, 7):
+        moved = bins.Curve(edges[:-1], edges[1:], np.roll(shape, k), shape * 0.01, shape, shape * 0.01)
+        assert opt_in("w1_shift", moved) == pytest.approx(k * 0.2 / 8.0, abs=1e-9)
+    assert opt_in("w1_shift", spectrum(scale=1.3)) == pytest.approx(0, abs=1e-12)          # blind to normalisation
+
+
+def test_runs_z_is_at_its_bound_for_alternating_signs_and_within_good_for_random_ones():
+    """P4.1: 40 alternating residuals reach R = N, z = (N − μ)/σ; 10⁴ draws of random signs are within good at p97."""
+    c = spectrum()
+    alternating = bins.Curve(c.lo, c.hi, c.ref_y * (1 + 0.01 * (-1.0) ** np.arange(N)), c.err, c.ref_y, c.ref_err)
+    mu, var = 2 * 20 * 20 / 40 + 1, (21 - 1) * (21 - 2) / 39
+    assert opt_in("runs_z", alternating) == pytest.approx((40 - mu) / math.sqrt(var), abs=1e-12)
+    rng = np.random.default_rng(20261208)
+    signs = rng.choice([-1.0, 1.0], size=(10_000, N))
+    z = np.array([opt_in("runs_z", bins.Curve(c.lo, c.hi, c.ref_y * (1 + 0.01 * s), c.err, c.ref_y, c.ref_err)) for s in signs])
+    good, bad = metrics.REGISTRY["runs_z"].thresholds
+    assert np.nanpercentile(np.abs(z), 97) <= good and np.nanmax(np.abs(z)) < bad
+    assert opt_in("runs_z", spectrum(tilt=0.6)) < -bad                                  # a tilt: two long runs
+    assert math.isnan(opt_in("runs_z", spectrum(scale=1.2)))                            # wholly above: a normalisation's
+
+
+def test_bump_z_puts_one_planted_bump_past_bad_and_the_same_curve_without_it_within_good():
+    """P4.1: a 10 % excess over three bins of a curve as noisy as its reference is past bad; without it, within good."""
+    global RNG
+    good, bad = metrics.REGISTRY["bump_z"].thresholds
+    for seed in range(5):
+        RNG = np.random.default_rng(seed)
+        c = spectrum(noise=True)
+        bumped = c.y.copy()
+        bumped[15:18] *= 1.10
+        assert opt_in("bump_z", c) <= good
+        assert opt_in("bump_z", bins.Curve(c.lo, c.hi, bumped, c.err, c.ref_y, c.ref_err)) > bad
+    assert opt_in("bump_z", spectrum(scale=0.8)) == -metrics_shape.Z_MOST           # no run above its expectation
+
+
+def test_band_depth_puts_a_planted_outlier_lowest_and_a_pool_too_small_is_left_empty_and_said():
+    """P4.2: among 20 true curves of one truth, one 30 % high in every bin reads 2/20, the least; under three curves NaN,
+    and the stage says why."""
+    from runner import measure
+    global RNG
+    RNG = np.random.default_rng(20261208)
+    pool = [spectrum(noise=True) for _ in range(19)]
+    c = pool[0]
+    pool.append(bins.Curve(c.lo, c.hi, c.ref_y * 1.3, c.err, c.ref_y, c.ref_err))
+    depth = [opt_in("band_depth", p, pool=pool) for p in pool]
+    assert int(np.argmin(depth)) == 19 and depth[19] == pytest.approx(2 / 20)
+    assert min(depth[:19]) > metrics.REGISTRY["band_depth"].thresholds[0]
+    assert math.isnan(opt_in("band_depth", c, pool=pool[:2]))
+    assert measure.pooled_short("best", ["chi2_ndf", "band_depth"], 1) == (
+        "stats: best: band_depth rank(s) a point among the set's others, which needs 3 points; it has 1: left empty")
+    assert measure.pooled_short("best", ["chi2_ndf"], 1) == "" and measure.pooled_short("best", ["band_depth"], 3) == ""

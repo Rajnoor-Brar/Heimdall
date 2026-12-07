@@ -177,6 +177,20 @@ def _wanted(errand, picked):
     return replace(errand, stats=stats)
 
 
+#: The fewest points a pooled metric ranks a point among (consensus_dev's median, band_depth's pairs).
+POOL_LEAST = 3
+
+
+def pooled_short(name: str, names, points: int) -> str:
+    """The line said of a set too small for the pooled metrics it names (round 50 P4.2): each is left empty, and why."""
+    from stats import metrics
+    pooled = [n for n in names if n in metrics.REGISTRY and metrics.REGISTRY[n].pool]
+    if not pooled or points >= POOL_LEAST:
+        return ""
+    return (f"stats: {name}: {', '.join(pooled)} rank(s) a point among the set's others, which needs {POOL_LEAST} points; "
+            f"it has {points}: left empty")
+
+
 def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop=None):
     """Every (point, observable, lens) the Run's stat sets read, measured into the store (its pass run now, before
     anything is listed: the sets read what it wrote), each lens's Run table written, then each set's numbers computed
@@ -227,6 +241,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
                              normalised=bool(lens.normalise), centres=lens.centres)
         for warning in cube.warnings:
             say(f"stats: {name}: {warning}")
+        if (short := pooled_short(name, names, len(points))):
+            say(short)
         keys = {f"{p}\t{o}": e.get("key", "") for p, o, e in entries}
         described = {"set": one.described(), "lens": lens.described(), "lens_key": lens.key, "points": points,
                      "references": cube.references, "counts": cube.counts(), "warnings": cube.warnings,

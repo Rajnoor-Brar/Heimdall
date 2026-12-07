@@ -20,6 +20,7 @@ from typing import Callable
 import numpy as np
 
 from .bins import Curve
+from .metrics_shape import band_depth, bump_z, runs_z, w1_shift
 
 EPS = 0.01        # the floor of the log ratio, as a fraction of the reference
 TAU = 0.10        # the model tolerance that sets how much a noisy bin counts in `log_dev_shrunk`
@@ -66,6 +67,8 @@ TITLES = {
     "n_eff": "effective events", "hole_fraction": "hole fraction", "log_roughness": "roughness of ln y",
     "smoothness_chi2": "smoothness χ²", "tail_nonlinearity": "tail non-linearity, 1 − R²", "tail_slope": "tail decay rate",
     "peak_bin_ratio": "largest bin ratio (decades)", "yield_sign": "page yield ≤ 0", "negative_share": "negative-weight share",
+    "w1_shift": "Wasserstein-1 shift, share of the axis", "runs_z": "sign runs (z)", "bump_z": "largest bump (z)",
+    "band_depth": "band depth among the set",
 }
 
 #: Which way a metric is better. How each is said is the metric's own (glyph, shown_name, phrase): a lower metric
@@ -666,6 +669,11 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("ad_distance", ad_distance, "similarity", thresholds=(0.0005, 0.02),
            why="a true curve reads 2e-5 at p97; the same tilt reads 0.011; a bin ×20, 0.067",
            note="the cumulative shapes, a gap in the tail weighted up"),
+    Metric("w1_shift", w1_shift, "similarity", thresholds=(0.002, 0.02),
+           why="10⁴ true curves (seed 20261208) read 0.0015 at p97, max 0.0026; 0.02 is the yield moved by 2 % of the axis, "
+               "a tilt of e^0.3 across the page",
+           note="Wasserstein-1 between the normalised shapes over the axis's span: how far the yield sits from the reference's. "
+                "Blind to normalisation and to a change of shape in place"),
     # 5. Trend
     Metric("tilt", tilt, "trend", thresholds=(0.03, 0.25),
            why="3 % across the page is inside the noise of a precise page, 25 % a trend nobody accepts",
@@ -685,6 +693,16 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("log_ratio_roughness", log_ratio_roughness, "defects", thresholds=(0.06, 0.40),
            why="a true curve reads 0.042 at p97; a bin ×20 reads 0.6, a hole 0.9",
            note="the RMS second difference of the log ratio: a spike or a hole, never a shift or a tilt"),
+    Metric("runs_z", runs_z, "defects", polarity="zero", thresholds=(2.5, 5.0),
+           why="|z| of 10⁴ true curves (seed 20261208) reads 2.1 at p97, max 4.0; a tilt of e^0.25 reads −5.4; 40 alternating "
+               "signs reach the bound, 6.1",
+           note="Wald–Wolfowitz runs of the residuals' signs as z: negative, stretches on one side; positive, signs that "
+                "alternate. Blind to the residuals' size and to a curve wholly on one side (NaN)"),
+    Metric("bump_z", bump_z, "defects", thresholds=(4.0, 10.0), floor=None,
+           why="10⁴ true curves (seed 20261208) read 3.5 at p97, max 6.9 (the reference's noise is not in the tail); "
+               "5 % over 5 bins reads 7.5, 10 % over 3 bins 12.6",
+           note="the largest excess over any run of bins, a Poisson tail Šidák-corrected for the runs, as z. Counts a "
+                "normalisation as one long bump; blind to a dip"),
     # 7. Monte Carlo quality, without a reference
     Metric("n_eff", n_eff, "quality", polarity="higher", scale="log", thresholds=(1000.0, 100.0), shown=True, needs_reference=False,
            why="a yield known to 3 % is worth 1000 equal-weight events, to 10 % 100",
@@ -706,6 +724,11 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("negative_share", negative_share, "quality", thresholds=(0.0, 0.25), needs_reference=False,
            why="ordinary Sherpa curves reach 0.36 at most, p99 0.18: a quarter negative is past bad, and not a gate",
            note="the share of the curve's |yield| in negative bins"),
+    Metric("band_depth", band_depth, "quality", polarity="higher", thresholds=(0.3, 0.1), needs_reference=False, pool=True,
+           why="among 20 true curves of one truth, 0.36 at p3 (median 0.41); a curve outside the rest in every bin reads "
+               "2/n, 0.1 among 20",
+           note="modified band depth among the set's points: the share of their pairs whose band holds the curve, bin by "
+                "bin. Pool-dependent: a point added moves every value; blind to how far outside an outlier is"),
     # 8. integrity: scored by default; with [ranking].gates, a page that fails one vetoes its point
     Metric("peak_bin_ratio", peak_bin_ratio, "integrity", thresholds=(1.0, 3.0), gate=3.0,
            why="ordinary curves reach 2.01 at most; a pathological one 10.7 at the median: 3 is a bin 1000× its reference",

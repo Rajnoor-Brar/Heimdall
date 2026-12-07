@@ -837,12 +837,14 @@ def test_the_base_gives_the_unprefixed_binutils(bs, tmp_path):
     assert tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]["binutils"] == "*"
 
 
-def test_madanalysis5_brings_six_into_the_base(bs, tmp_path):
-    """MadAnalysis5's madanalysis/enumeration imports six: hpc's base lacked it and the build stopped there (round 46
-    P12.0); the lab PC's and the image's had it only through another package."""
+def test_madanalysis5_brings_six_and_requests_into_the_base(bs, tmp_path):
+    """MadAnalysis5 imports six (madanalysis/enumeration) and requests (its update check, which a missing one breaks
+    with an UnboundLocalError): hpc's base lacked both and its build stopped at each (round 46 P12.0); the lab PC's
+    and the image's had them only through other packages."""
     import tomllib
     (order, _), packages, c = planned(bs, tmp_path, "packages=madanalysis5")
-    assert tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]["six"] == "*"
+    deps = tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]
+    assert deps["six"] == "*" and deps["requests"] == "*"
 
 
 def test_glibc_the_base_floor_is_written_only_when_given(bs, tmp_path):

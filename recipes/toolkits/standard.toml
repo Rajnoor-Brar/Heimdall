@@ -369,7 +369,7 @@ url     = "https://github.com/MadAnalysis/madanalysis5/archive/refs/tags/v{relea
 sha256  = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 kind    = "unpack"                                    # a Python tree, run in place: stack/madanalysis5/bin/ma5
 needs   = ["root", "fastjet", "delphes"]
-base    = ["six"]                                     # madanalysis/enumeration imports it (hpc's base had none, 2026-12-07)
+base    = ["six", "requests"]                         # madanalysis/enumeration and its update check import them (hpc's base had neither, 2026-12-07)
 probe   = "{install}/bin/ma5"
 # Made ready as MadGraph's `install MadAnalysis5` would: its version file, SampleAnalyzer compiled (zlib from
 # the base when there is one); its Delphes interface off, as MadGraph's installer has it (it wants a Delphes

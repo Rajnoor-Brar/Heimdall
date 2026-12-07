@@ -266,6 +266,13 @@ def test_shim_binds_a_checkout_over_the_images_heimdall_and_passes_its_revision(
     refused = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(work.root)},
                              capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert refused.returncode == 1 and "no Heimdall checkout" in refused.stderr
+    baked = path.parent.parent / "baked"                     # the checkout written in by --install-shim's --dev (param's)
+    assert subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(baked), "--dev", str(REPO)], capture_output=True,
+                          env={**os.environ, "APPTAINER_CONTAINER": str(path.parent.parent / "core.sif")}).returncode == 0
+    done = subprocess.run([str(baked / "heimdall"), "where"], cwd=work.root, env=work.env, capture_output=True, text=True,
+                          encoding="utf-8", timeout=300)
+    assert done.returncode == 0, done.stderr
+    assert f"--bind {REPO}:/opt/heimdall" in (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1]
 
 
 def test_shim_install_bakes_in_a_checkout(scratch):

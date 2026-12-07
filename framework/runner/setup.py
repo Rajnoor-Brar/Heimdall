@@ -33,6 +33,7 @@ import urllib.request
 from pathlib import Path
 
 from .errors import HeimdallError
+from .record import git_state
 from .paths import MARKER_FILE, STACK_VAR, find_work, forget_work, heimdall_root, is_work, himinbjorg, stack_dir, work_meta
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "work"
@@ -454,6 +455,17 @@ def _pth_problem(heimdall: Path) -> str:
     return "the venv has no heimdall.pth (recipes/pth.py writes it): `import heimdallkit` needs it"
 
 
+def _said_revision(state: dict) -> str:
+    """Heimdall's revision as `where` says it: an image's (its label, or the checkout's over it, round 48) named so."""
+    said = state.get("revision", "")[:12] or "(no git)"
+    if state.get("dirty"):
+        said += " (uncommitted changes)"
+    if state.get("image"):
+        said += (f" (the checkout {state['checkout']} over the image {state['image']})" if state.get("checkout")
+                 else f" (image {state['image']})")
+    return said
+
+
 def where(which: str | None = None, out=print, err=None) -> int:
     """Three lines (heimdall=…, work=…, machine=…), or one path for --heimdall / --work; 2 when the one asked for is
     not there."""
@@ -470,7 +482,7 @@ def where(which: str | None = None, out=print, err=None) -> int:
         out(str(work))
         return 0
     stack = os.environ.get(STACK_VAR, "")
-    out(f"heimdall={heimdall} {revision(heimdall)[:12] or '(uncommitted changes)'}" + (f" (stack: {stack})" if stack else ""))
+    out(f"heimdall={heimdall} {_said_revision(git_state(heimdall))}" + (f" (stack: {stack})" if stack else ""))
     out(f"work={work if work else '-'}")
     out(f"machine={himinbjorg()}" + (f" (stack: {stack_dir()})" if stack else ""))
     if problem := _pth_problem(heimdall):

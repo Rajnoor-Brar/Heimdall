@@ -140,6 +140,24 @@ def test_where_names_heimdall_and_the_work_dir(quiet):
     assert lines[0].startswith(f"heimdall={REPO} ") and lines[1] == f"work={WORK}"
 
 
+
+def test_where_in_an_image_names_its_revision_or_its_checkouts(monkeypatch, scratch, quiet):
+    """An image's Heimdall has no git: its revision is the image's label, or the checkout's over it (round 48); never
+    "(uncommitted changes)", which param's `where` said of both."""
+    from runner import record
+    out, lines = quiet
+    copy = scratch / "opt-heimdall"
+    copy.mkdir()
+    monkeypatch.setattr(setup, "heimdall_root", lambda: copy)
+    monkeypatch.setattr(record, "heimdall_root", lambda: copy)
+    monkeypatch.setattr(record, "inside", lambda: {"path": "/i/lab.sif", "labels": {"heimdall.revision": "1a4ff54d8e4c"}})
+    assert setup.where(out=out, err=lambda line: None) == 0
+    assert lines[0] == f"heimdall={copy} 1a4ff54d8e4c (image /i/lab.sif)"
+    monkeypatch.setenv("HEIMDALL_DEV", "/h/Heimdall")
+    monkeypatch.setenv("HEIMDALL_DEV_REVISION", "86b39960000000+dirty")
+    assert setup.where(out=out, err=lambda line: None) == 0
+    assert [l for l in lines if l.startswith("heimdall=")][-1] == f"heimdall={copy} 86b399600000 (uncommitted changes) (the checkout /h/Heimdall over the image /i/lab.sif)"
+
 def test_where_work_outside_a_work_dir_is_exit_2(monkeypatch, scratch, quiet):
     errors: list[str] = []
     monkeypatch.delenv("HEIMDALL_WORK")

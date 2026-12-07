@@ -37,7 +37,6 @@ if [ -z "$work" ]; then
     while [ "$d" != / ] && [ -n "$d" ]; do [ -f "$d/heimdall.toml" ] && { work=$d; break; }; d=$(dirname "$d"); done
 fi
 dev=${HEIMDALL_DEV-@DEV@}
-[ "$dev" = "@DEV@" ] && dev=""
 if [ -n "$dev" ] && [ ! -f "$dev/launch.sh" ]; then
     echo "heimdall: no Heimdall checkout in $dev (HEIMDALL_DEV, or the shim's --dev)" >&2; exit 1
 fi

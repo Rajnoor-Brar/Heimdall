@@ -161,3 +161,21 @@ def test_watch_names_a_submission_by_its_run_or_its_job(submission, monkeypatch)
     from runner import cli_runs
     assert cli_runs.watch_named("P/s/01_one") == 0 and cli_runs.watch_named(f"id:{run_id}") == 0
     assert followed == [(folder, run_id), (folder, run_id)]
+
+
+# ── heimdall log of a Run with a submission (P4) ──────────────────────────────────────────────────────────────
+
+def test_log_of_a_run_prints_its_latest_submissions_workers_then_its_own_run_log(submission, capsys):
+    """Its workers' files, each under its name, then run.jsonl (the finish job's); before the finish job, the workers'."""
+    from runner import cli_house, cli_parse
+    run, folder = submission
+    events(folder, "workers-2-301_1.jsonl", {"point": "", "k": "run", "state": "started", "points": 2},
+           started("a/shards/r1"), {"point": "a/shards/r1", "k": "point", "state": "done"})
+    assert cli_house.cmd_log(cli_parse.parse(["log", "P/s/01_one"])) == 0               # no run.jsonl yet: no refusal
+    before = capsys.readouterr().out
+    assert "── workers-2-301_1 ──" in before and "a, shard r1" in before, before
+    (run / "run.jsonl").write_text(json.dumps({"v": 1, "point": "", "tool": "", "t": 2000.0, "k": "say",
+                                               "msg": "the finish job's own"}) + "\n", encoding="utf-8")
+    assert cli_house.cmd_log(cli_parse.parse(["log", "P/s/01_one"])) == 0
+    after = capsys.readouterr().out
+    assert after.index("── workers-2-301_1 ──") < after.index("── run.jsonl ──") < after.index("the finish job's own")

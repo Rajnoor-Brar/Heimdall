@@ -14,3 +14,7 @@ Decisions made off the plan, each with its date, step, why and where.
 - **2026-12-07 · P0 · `cluster_watch.py` named in the stable rank table's CLI row** (the user allowed the one entry).
   `runner.md` sat at 11,999 bytes of its 12,000 cap, so a row of its own did not fit: the module joins the row of the
   `cli_*` modules it was cut from, and that row's `HANDLERS` gloss is shortened to make room. Nothing else changed there.
+- **2026-12-07 · P4 · Re-aimed from a point's log to the Run's.** The plan said `heimdall log <Run>/<point>` should find
+  a point's account in the workers' files. Read before building: `house_status.point_log` reads the point's own record
+  (`attempts.jsonl`, `logs/<point>/`), never the run log, so a point's log was whole all along. What P1 did change is
+  the Run's log, `heimdall log <Run>`, which became the finish job's alone: P4 prints the workers' files there.

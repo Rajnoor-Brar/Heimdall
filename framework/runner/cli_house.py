@@ -43,23 +43,16 @@ def cmd_log(args) -> int:
                                     hint=f"[run] log.runs keeps {paths.log_settings()['runs']} runs, the last counted"
                                          + (f"; --run 1 to {len(kept)}" if kept else ""))
             path = kept[-back]
-        if not path.is_file():
+        workers = [] if back is not None else _workers_logs(record_dir)   # a Slurm submission's (round 47 P4)
+        if not path.is_file() and not workers:
             raise HeimdallError("this record has no run.jsonl: it ran before Runs kept their own log", where=str(record_dir),
                            hint=f"heimdall log {args.target}/<point> shows a point's attempts and logs")
-        events, unread = fileio.read_lines(path)
         shown = PlainView(stream=sys.stdout, every=float("inf"))
-        if unread:
-            shown.say(house_status.unread_note(unread, path.name))
-        compacted = any(e.get("k") == "point" and "tools" in e for e in events)    # a clean run's (RunLog)
-        told: list = []
         try:
-            for event in events:
-                if compacted and event.get("k") == "point":
-                    shown.say(compact_line(event))
-                elif compacted and event.get("k") == "run" and event.get("state") == "finished":
-                    shown.say(f"{event.get('verdict', '')}")
-                else:
-                    show(shown, event, told)
+            for file in [*workers, *([path] if path.is_file() else [])]:
+                if workers:
+                    shown.say(f"── {file.stem if file in workers else file.name} ──")
+                _play(shown, file, run=file.stem if file in workers else None)
             shown.screen.drain(timeout=60.0)
         finally:
             shown.end()
@@ -70,6 +63,34 @@ def cmd_log(args) -> int:
     for line in house_status.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
         print(line)
     return 0
+
+
+def _workers_logs(record_dir: Path) -> list[Path]:
+    """The event files of the workers of a Run's latest Slurm submission, `cluster/<stamp>/events/*.jsonl` (round 47 P1):
+    a worker's account, which the Run's run.jsonl (the finish job's) does not hold."""
+    from .cluster import submissions_of
+    from .cluster_watch import EVENTS
+    folders = submissions_of(record_dir)
+    return sorted((folders[-1] / EVENTS).glob("*.jsonl")) if folders else []
+
+
+def _play(shown, path: Path, run: str | None = None) -> None:
+    """A run log printed as the plain view prints it (a compacted one a line a point); `run`: its events' run, so the
+    view keeps a worker's apart."""
+    events, unread = fileio.read_lines(path)
+    if unread:
+        shown.say(house_status.unread_note(unread, path.name))
+    compacted = any(e.get("k") == "point" and "tools" in e for e in events)    # a clean run's (RunLog)
+    told: list = []
+    for event in events:
+        if run is not None:
+            event["run"] = run
+        if compacted and event.get("k") == "point":
+            shown.say(compact_line(event))
+        elif compacted and event.get("k") == "run" and event.get("state") == "finished":
+            shown.say(f"{event.get('verdict', '')}")
+        else:
+            show(shown, event, told)
 
 
 def cmd_show(args) -> int:

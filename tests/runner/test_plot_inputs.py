@@ -219,3 +219,57 @@ def test_a_plans_yoda_is_its_products_assembly(work):
     assert [p.name for p in plot_data.sources_of(plan)] == ["jets.yoda", "dis.yoda"]
     assert plot_data.yoda_of(plan) == run_folders(errand, conf).pages / "inputs" / "A.yoda"   # not yet made: no product
     assert not plot_data.yoda_of(plan).exists()
+
+
+# ── P4: heimdall plot <target> -o DIR; ROOT members ──────────────────────────────────────────────────────────────────
+
+def documented(work, files=None):
+    from runner.stages import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, files or {"jets.yoda": JETS, "dis.yoda": DIS})
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    return errand, conf, target
+
+
+def test_export_writes_the_document_into_dir_with_absolute_products(work, scratch):
+    from runner import cli_plot
+    _, _, target = documented(work)
+    before = sorted(p.name for p in target.parent.iterdir())
+    out = cli_plot.exported([str(target.parent)], scratch / "one-off")
+    assert sorted(p.name for p in target.parent.iterdir()) == before            # nothing beside the document
+    text = (out / "plot.toml").read_text(encoding="utf-8")
+    assert f'"{target.parent}/points/A/jets.yoda"' in text and (out / cli_plot.EXPORTED).is_file()
+    _, _, members = plotdoc.load(out / "plot.toml")
+    assert plot_data.drawable(members)[0] == members                             # complete as its record says
+    assert plot_data.objects_of(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert cli_plot.exported([str(target.parent)], out) == out                  # again: the same folder
+
+
+def test_export_refuses_a_folder_it_did_not_write_and_several_documents(work, scratch, monkeypatch):
+    from runner import cli_plot
+    _, _, target = documented(work)
+    taken = scratch / "taken"
+    taken.mkdir()
+    (taken / "notes.txt").write_text("mine", encoding="utf-8")
+    with pytest.raises(HeimdallError, match="is not empty, and no earlier `plot -o` wrote it"):
+        cli_plot.exported([str(target.parent)], taken)
+    monkeypatch.setattr(cli_plot, "plot_documents", lambda targets: [target, target.parent.parent / "plot.toml"])
+    with pytest.raises(HeimdallError, match="-o draws one document"):
+        cli_plot.exported(["Demo/two"], scratch / "x")
+
+
+def test_plot_takes_o(work):
+    from runner import cli_parse
+    args = cli_parse.parser().parse_args(["plot", "./a", "-o", "out"])
+    assert args.out == "out"
+
+
+def test_a_root_member_is_read_as_yoda(scratch):
+    uproot = pytest.importorskip("uproot")
+    import numpy as np
+    path = scratch / "h.root"
+    with uproot.recreate(path) as file:
+        file["ANA/d01"] = (np.array([1.0, 2.0]), np.array([0.0, 1.0, 2.0]))
+    made = plot_data.assembled("A", [path], scratch / "pages")
+    assert made == scratch / "pages" / "inputs" / "A.yoda"
+    assert plot_data.objects_of(made) == ["/ANA/d01"]

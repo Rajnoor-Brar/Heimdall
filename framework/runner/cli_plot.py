@@ -93,6 +93,8 @@ def cmd_plot(args) -> int:
     `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
     `--points`: the members every set draws; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
     terminal, or with --detach, a job of its own."""
+    if getattr(args, "out", None):                          # a one-off (round 49 P4): drawn as the folder -o names
+        args.targets = [str(exported(args.targets, Path(args.out)))]
     keeping = "style" in kept_words(args)
     if keeping and not args.with_file:
         raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall plot <A>/<E> --with <A>/<E> --keep style")
@@ -138,6 +140,52 @@ def keep_styles(args) -> int:
     if left:
         print(f"{left} left: nothing drawn")
     return left
+
+
+#: The file `plot -o` leaves in its folder, naming the document it was drawn from (round 49 P4).
+EXPORTED = ".exported"
+
+
+def exported(targets: list[str], out: Path) -> Path:
+    """`heimdall plot <target> -o DIR` (round 49 P4, design 23): the one target's document written into DIR, each
+    member's and shard's products named by absolute path and its `complete` as its record says now, so DIR is drawn as
+    a folder holding a plot.toml (plotdoc._folders: its working files under .cache/<A>/plots/elsewhere/) and nothing
+    is written beside the target. DIR is new, empty, or one an earlier `-o` of the same document wrote (EXPORTED).
+    The folder: DIR, to draw."""
+    documents = plot_documents(targets)
+    if len(documents) != 1:
+        raise HeimdallError(f"-o draws one document, and {' '.join(targets)} names {len(documents)}",
+                            hint="name one Run <A>/<E>/<R>, or one folder holding a plot.toml")
+    source, out = documents[0].resolve(), out.expanduser().resolve()
+    mark = out / EXPORTED
+    if mark.is_file() and mark.read_text(encoding="utf-8").strip() != str(source):
+        raise HeimdallError(f"{out} holds the drawing of {mark.read_text(encoding='utf-8').strip()}", hint="name another folder")
+    if out.is_dir() and any(out.iterdir()) and not mark.is_file():
+        raise HeimdallError(f"{out} is not empty, and no earlier `plot -o` wrote it", hint="name a new or empty folder")
+    if out == source.parent:
+        raise HeimdallError("-o names the document's own folder", hint="leave -o out to draw it there")
+    data = tomllib.loads(source.read_text(encoding="utf-8"))
+    _, _, members = plotdoc.load(source)
+    drawn = {m.point.name: m for m in plot_data.drawable(members)[0]}
+    drawn.update({s.point.name: s for m in members for s in plot_data.drawable(m.shards)[0]})
+
+    def absolute(name: str, entry: dict) -> None:
+        for key in ("yoda", "yodas"):
+            if key in entry:
+                named = entry[key] if isinstance(entry[key], list) else [entry[key]]
+                said = [str(p if Path(p).is_absolute() else source.parent / p) for p in named]
+                entry[key] = said if key == "yodas" else said[0]
+        entry["complete"] = name in drawn
+        if name in drawn:
+            entry["identity"] = drawn[name].recorded or entry.get("identity", "")
+    for name, entry in data.get("members", {}).items():
+        absolute(name, entry)
+        for tag, shard in (entry.get("shards") or {}).items():
+            absolute(f"{name}/shards/{tag}", shard)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / plotdoc.FILE).write_text(plotdoc.dumps(data), encoding="utf-8")
+    mark.write_text(f"{source}\n", encoding="utf-8")
+    return out
 
 
 def plot_targets(args) -> list[Path]:

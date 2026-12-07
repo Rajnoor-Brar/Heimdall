@@ -286,10 +286,12 @@ def _counter(path: str) -> bool:
 def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None:
     """The one file a point's pages read (round 49): its one source as it is; several, `where`/inputs/<name>.yoda,
     every source's objects in order (the counters from the first alone), built once its sources are all on disk and
-    again when one changes (a stamp of their sizes and times). An object in two sources is refused, naming both."""
+    again when one changes (a stamp of their sizes and times); a ROOT file (a document's member, P4) is converted,
+    alone too (hepfiles.root_text). An object in two sources is refused, naming both."""
     if not sources:
         return None
-    if len(sources) == 1 or where is None:
+    roots = any(str(s).endswith(".root") for s in sources)     # a document's ROOT member (P4): converted
+    if (len(sources) == 1 and not roots) or where is None:
         return sources[0]
     target, stamp = where / "inputs" / f"{name}.yoda", where / "inputs" / f"{name}.stamp"
     if not all(s.is_file() for s in sources):
@@ -300,7 +302,8 @@ def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None
         seen: dict[str, Path] = {}
         out = []
         for source in sources:
-            for block in _BLOCK.finditer(hepfiles.yoda_text(source)):
+            text = hepfiles.root_text(source) if str(source).endswith(".root") else hepfiles.yoda_text(source)
+            for block in _BLOCK.finditer(text):
                 path = block.group(2)
                 if path in seen:
                     if _counter(path):

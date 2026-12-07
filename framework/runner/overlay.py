@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
-import json
 from pathlib import Path
 
 import tomli_w
@@ -15,6 +14,7 @@ from .errors import HeimdallError
 from .paths import cache_root, results_root
 from .plot import _computed, write_index
 from .plot_checks import page_settings
+from . import hepfiles
 from .hepfiles import base_path
 from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
 from .plot_figures import COUNTERS, Page, drawing_settings, mpl
@@ -27,67 +27,17 @@ def is_plot_file(path: str) -> bool:
     return path.endswith((".yoda", ".yoda.gz", ".root"))
 
 
-def _scatter(path: str, rows: list[tuple[float, float, float, float, float, float]]) -> str:
-    """A Scatter2D as YODA text: rows (x, x−, x+, y, y−, y+), every digit kept."""
-    body = "".join("\t".join(f"{v:.17g}" for v in row) + "\n" for row in rows)
-    return (f"BEGIN YODA_SCATTER2D_V3 {path}\nPath: {path}\nTitle: \nType: Scatter2D\n---\n"
-            f"# val1\terr1-\terr1+\tval2\terr2-\terr2+\n{body}END YODA_SCATTER2D_V3\n\n")
-
-
-def _rows(obj) -> list[tuple[float, float, float, float, float, float]] | None:
-    """A ROOT object's points as a Scatter2D's rows: a TH1's bins (its edges, contents and errors), a TGraph's points
-    (with their errors, when it has them); None for anything else."""
-    name = obj.classname
-    if name.startswith("TH1"):
-        edges, values, errors = obj.axis().edges(), obj.values(), obj.errors()
-        return [((lo + hi) / 2, (hi - lo) / 2, (hi - lo) / 2, float(y), float(e), float(e))
-                for lo, hi, y, e in zip(edges[:-1], edges[1:], values, errors)]
-    if name.startswith("TGraph"):
-        x, y = obj.values("x"), obj.values("y")
-        try:
-            xl, xh, yl, yh = obj.errors("low", "x"), obj.errors("high", "x"), obj.errors("low", "y"), obj.errors("high", "y")
-        except (AttributeError, TypeError, ValueError):
-            xl = xh = yl = yh = [0.0] * len(x)
-        return [tuple(float(v) for v in row) for row in zip(x, xl, xh, y, yl, yh)]
-    return None
-
-
 def _root_curves(path: Path, label: str | None, work: Path, tag: str) -> list[tuple[str, Path, dict[str, str | None]]]:
-    """The curves a ROOT file holds, read with uproot: one per point of a merged sweep (App_yd2rt's: its `paths` tree
-    has a point column), else one, of every TH1 and TGraph. Each curve's objects are written as Scatter2Ds into a
-    YODA file of the overlay's own (`work`/<tag>-<point>.yoda), so the engine reads them as any YODA:
-    (label, that file, {YODA path: None}). A ROOT file keeps no raw entries for min_entries here."""
-    import uproot
-    names: dict[str, str] = {}
-    with uproot.open(path) as file:
-        keys = {k.split(";")[0] for k in file.keys()}
-        if "paths" not in keys:                         # not App_yd2rt's: every 1D object, by its path
-            found = {"/" + k: _rows(file[k]) for k in keys
-                     if not k.startswith("RAW/") and "/RAW/" not in k and not k.endswith("__entries")
-                     and file[k].classname.startswith(("TH1", "TGraph"))}
-            curves = {"": found}
-        else:
-            table = file["paths"].arrays(library="np")
-            if "points.json" in keys:                    # a sweep: the legend is the swept values
-                try:
-                    for entry in json.loads(file["points.json"].member("fTitle"))["points"]:
-                        swept = [v["label"] for v in entry["values"].values() if v.get("swept")]
-                        names[entry["name"]] = ", ".join(swept) or entry["name"]
-                except (ValueError, KeyError, TypeError):
-                    pass
-            points = table["point"] if "point" in table else [""] * len(table["root_path"])
-            curves = {}
-            for point, rpath, ypath in zip(points, table["root_path"], table["yoda_path"]):
-                ypath, rpath = str(ypath), str(rpath)
-                if ypath.startswith(("/RAW/", "/TMP/")) or ypath in COUNTERS or ypath.endswith("]") or rpath not in keys:
-                    continue
-                curves.setdefault(str(point), {})[ypath] = _rows(file[rpath])
+    """The curves a ROOT file holds (hepfiles.root_curves): one per point of a merged sweep (App_yd2rt's), else one.
+    Each curve's objects are written as Scatter2Ds into a YODA file of the overlay's own (`work`/<tag>-<point>.yoda), so
+    the engine reads them as any YODA: (label, that file, {YODA path: None}). A ROOT file keeps no raw entries for
+    min_entries here."""
+    curves, names = hepfiles.root_curves(path)
     out = []
     for point, found in curves.items():
-        found = {p: rows for p, rows in found.items() if rows}
         target = work / f"{tag}-{point or 'all'}.yoda"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("".join(_scatter(p, rows) for p, rows in sorted(found.items())), encoding="utf-8")
+        target.write_text("".join(hepfiles.scatter_text(p, rows) for p, rows in sorted(found.items())), encoding="utf-8")
         shown = (label or path.stem) if point == "" else names.get(point, point)
         out.append((shown, target, {p: None for p in found}))
     return out

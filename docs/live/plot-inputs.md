@@ -1,9 +1,9 @@
 ---
 id: live-plot-inputs
 summary: every YODA product a point writes is drawn, assembled per point; plot_from names which; .yoda.gz read; yodas in the plot document
-affects: plots, plots-figures, plot-stage, errand-file, outputs
+affects: plots, plots-figures, plot-stage, errand-file, outputs, overlay, commands
 issue: none
-code: framework/runner/plot_data.py, framework/runner/plotdoc.py, framework/runner/plot_checks.py, framework/schema/run.toml
+code: framework/runner/plot_data.py, framework/runner/plotdoc.py, framework/runner/plot_checks.py, framework/schema/run.toml, framework/runner/cli_plot.py, framework/runner/hepfiles.py, framework/runner/overlay.py
 ---
 
 # Plot inputs (live)
@@ -16,6 +16,9 @@ code: framework/runner/plot_data.py, framework/runner/plotdoc.py, framework/runn
 - **`plot_from`** (`[errand]`, inherited, or a configuration's own): the products read, by output name, in its order (`plot_from = ["dis.yoda"]`). A name no point writes as a YODA product is refused at plan time (`plot_checks.check_plot_from`), naming the products the points have. A plot setting: in no identity, so changing it reruns nothing.
 - **`.yoda.gz` products** are read as they are, gzipped.
 - **The plot document:** a member (or shard) with one product keeps `yoda = "…"`, unchanged, so an existing document and its stamps stay as they are; one with several writes `yodas = [...]`, in order. `load` reads both. A member is complete when every product it names is on disk.
+- **`heimdall plot <target> -o DIR`** (round 49 P4, a one-off): the one target's document (a Run's, or a folder's `plot.toml`) written into `DIR/plot.toml` with each member's and shard's products by absolute path and its `complete` as its record says now (`cli_plot.exported`), then `DIR` drawn as a folder holding a plot document: pages, statistics and stamps in `DIR`, its working files under `.cache/<A>/plots/elsewhere/`, nothing written beside the target. `DIR` is new, empty, or one an earlier `-o` of the same document wrote (its `.exported` names the source); anything else, the document's own folder, or a target naming several documents is refused. Drawing `DIR` again later is `heimdall plot DIR`.
+- **A ROOT file as a member's product:** a document's `yoda`/`yodas` may name a `.root`; its TH1s and TGraphs are converted to Scatter2Ds in the member's assembled file (`hepfiles.root_text`, overlay's reader moved to `hepfiles.root_curves`, uproot imported there alone). A merged sweep's file (App_yd2rt's, a curve per point) is refused as a member, naming `heimdall u-res overlay`. A chain's `.root` products are never read for pages: its YODA is.
+- **The ROOT reader skips directories:** it lists a file's keys with their classes (`classnames()`), so a histogram in a directory (`ANA/d01`) is read as `/ANA/d01`; before, `overlay` failed on a directory key.
 
 ## Decisions
 
@@ -25,3 +28,4 @@ code: framework/runner/plot_data.py, framework/runner/plotdoc.py, framework/runn
 
 - `plots`, `plot-stage`: a point's products all read, assembled under `inputs/`; the duplicate refusal; `plot_from`.
 - `errand-file`, `outputs`: `plot_from`; `.yoda.gz` products drawn; a document's `yodas`.
+- `plots`, `overlay`, `commands`: `plot -o DIR`; a ROOT member.

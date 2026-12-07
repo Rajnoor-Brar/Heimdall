@@ -184,6 +184,7 @@ def parser() -> argparse.ArgumentParser:
                       help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set); "
                            "points=SEL, last, is a set of those points, in SEL's order, in the folder points/")
     draw.add_argument("--points", metavar="SEL", help=POINTS_HELP)
+    draw.add_argument("-o", "--out", metavar="DIR", help="draw the one target's document into DIR, not beside it (a one-off)")
     draw.add_argument("--plan", action="store_true",
                       help="say each set's page cells and their curves, from the complete points; draw nothing; "
                            "with --keep style: what would change, written nowhere")

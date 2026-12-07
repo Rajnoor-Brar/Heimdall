@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import re
 import time
+from pathlib import Path
 
-from . import jobqueue, runs
+from . import cluster_watch, jobqueue, runs
 from . import house_status
 from .errors import HeimdallError
 from .session_plan import job_form
@@ -109,6 +110,19 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
     by_pid = {hello.get("pid"): hello for _, hello in live}
     numbers = {id(e): n for n, (e, _) in enumerate(house_status.live_entries(entries, live), 1)}
     return entry, house_status._states([entry], by_pid)[0][1], numbers.get(id(entry))
+
+
+def submission_of(ref: str) -> Path:
+    """The submission folder a JOB or a Run names: refused for a job that is no Slurm submission, or one with no jobs yet."""
+    named = cluster_watch.submission_named(ref)
+    if named:
+        return named[0]
+    entry = run_ref(ref)[0]
+    if not entry.cluster:
+        raise HeimdallError(f"{entry.id} is no Slurm submission", hint="heimdall runs lists them: on Slurm")
+    if not entry.submission or not Path(entry.submission).is_dir():
+        raise HeimdallError(f"{entry.id} is a submission with no jobs yet")
+    return Path(entry.submission)
 
 
 def cancel_run(ref: str | int) -> int:

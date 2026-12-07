@@ -15,7 +15,7 @@ from pathlib import Path
 from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
-from .cluster_watch import progress_lines, submission_named, submission_of
+from .cluster_watch import progress_lines, submission_named
 from .errors import HeimdallError
 from .events import connect
 from .paths import find_work
@@ -124,7 +124,7 @@ def cmd_runs(args) -> int:
     if args.stop is not None:
         return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
     if args.sync is not None:                               # round 47 P0: once heimdall run … --with slurm --sync
-        return site.sync(submission_of(args.sync))
+        return site.sync(session_jobs.submission_of(args.sync))
     if args.resume is not None:
         return resume_run(args.resume, args.queued_to, args.priority)
     if args.pause is not None:
@@ -730,7 +730,7 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
         entry = named[1] if named else session_jobs.run_ref(job)[0]
         if named or entry.cluster:
             from . import cluster_watch
-            return cluster_watch.follow_submission(named[0] if named else submission_of(job), entry.id if entry else None,
+            return cluster_watch.follow_submission(named[0] if named else session_jobs.submission_of(job), entry.id if entry else None,
                                                    plain=plain)
         return watch_job(job_at(job, "watched")[1], plain, keyed)
     found = house_status.live_runs()

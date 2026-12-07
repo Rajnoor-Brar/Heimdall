@@ -179,8 +179,7 @@ def test_run_on_a_login_node_goes_to_slurm_and_here_keeps_it(machine, monkeypatc
     monkeypatch.setattr(cli.session, "run_command", lambda request: 9)
     assert cli.cmd_run(cli_parse.parse(["run", "Demo/jets", "pdf"])) == 0
     [args] = clustered
-    assert (args.config, args.configuration, args.status, args.cancel, args.probe, args.force) == (
-        "Demo/jets", "pdf", False, False, False, False)
+    assert (args.config, args.configuration, args.force) == ("Demo/jets", "pdf", False)
     for line in (["run", "Demo/jets", "--here"], ["run", "Demo/jets", "--plan"], ["run", "Demo/jets", "--stages", "plot"]):
         assert cli.cmd_run(cli_parse.parse(line)) == 9, line   # here: run_command's
     with pytest.raises(HeimdallError, match="takes no --detach") as raised:

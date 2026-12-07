@@ -82,6 +82,7 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
         # allocation (design 19 P2): from the plans' cores, a shard's (design 22 item 6)
         configuration.parallelism = execute.auto_parallelism(seeded)
     plot_checks.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
+    plot_checks.check_plot_from(errand, configuration, plans)   # … nor a plot_from naming no point's YODA (round 49)
     plot_checks.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)
     present = _present(request, errand, configuration, plans)
     return Planned(errand, configuration, plans, [p for p in present if p.point.index in chosen],

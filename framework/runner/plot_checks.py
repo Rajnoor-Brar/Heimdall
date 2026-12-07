@@ -390,6 +390,21 @@ def _shape(shape) -> str:
     return f"(pages: {', '.join(g[0] for g in pages_) or 'none'}; curves: {', '.join(g[0] for g in curves) or 'none'})"
 
 
+def check_plot_from(errand, configuration, plans) -> None:
+    """Round 49 at plan time: each output `plot_from` names is a YODA product some point writes, so a typo costs no
+    point run; refused naming the YODA products the points have."""
+    from .plot_data import is_yoda
+    if not configuration.plot_from:
+        return
+    written = list(dict.fromkeys(i.name for p in plans for i in p.interfaces.values()
+                                 if i.kind == "product" and not i.copy and is_yoda(i.path)))
+    for name in configuration.plot_from:
+        if name not in written:
+            raise HeimdallError(f"plot_from names '{name}', which no point writes as a YODA product",
+                                where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'plot_from')}",
+                                hint=f"the points' YODA products: {', '.join(written) or 'none'}")
+
+
 def check_texts(errand, plans) -> None:
     """V66 at plan time: every placeholder the errand file's texts cite ([plot] and its children, the
     quantities' labels) is one the points have, so a typo costs no point run. Whether a page text has one

@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -158,6 +158,14 @@ The stages `heimdall run` walks, always in this order: `pre` (the prelim tools),
 | list of strings | — | — |
 
 The sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` narrows one drawing. A configuration inherits it from `[errand]`.
+
+## `plot_from`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+The outputs a point's pages and statistics are read from, each a YODA product of the chain (`.yoda` or `.yoda.gz`) named as its `output` (`["jets.yoda"]`). Left out: every YODA product, in the chain's order, assembled into one file per point (round 49); an object in two of them is refused, naming both. A name no point writes is refused at plan time. A plot setting: never part of an identity. A configuration inherits it from `[errand]`.
 
 ## `description`
 
@@ -281,7 +289,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -420,6 +428,16 @@ As [errand].stages, for this configuration.
 - `"default"`: the layer below's value, as if left out
 
 As [errand].draw, for this configuration: the sets its Run draws.
+
+## `plot_from`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+As [errand].plot_from, for this configuration: the YODA products its pages and statistics read.
 
 ## `points`
 

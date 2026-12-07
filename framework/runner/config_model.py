@@ -304,6 +304,7 @@ class Configuration:
     serial_auto: bool = False                           # numbered, with no serial set: the runner numbers its folder (doc:errand-file)
     stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
     draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set
+    plot_from: list = field(default_factory=list)       # [errand].plot_from (round 49): the YODA products drawn, else all
     chosen: dict = field(default_factory=dict)          # an axis's value indices, from its points spec; absent: all
     library: object = False                             # [errand].library: pool the generation points (false, true, "fill_only", "existing_only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)

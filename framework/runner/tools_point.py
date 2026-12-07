@@ -115,6 +115,7 @@ class PointPlan:
     notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
     shards: list = field(default_factory=list)              # a merged point's shards, each a PointPlan (tools.plan_unit, design 22)
     tree: list = field(default_factory=list)                # … and its merges by level: mode, quantities, each merge's shards
+    plot_from: list = field(default_factory=list)           # its configuration's plot_from: the YODA products drawn (round 49)
 
 
 @dataclass(frozen=True)

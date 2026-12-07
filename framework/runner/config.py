@@ -491,7 +491,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         fixed=static_values,
         prelim=_inferred(groups, tools, keep, prelim, shared.quantities),     # from the chain
         origins=origins, cluster=layered.merged("slurm", shared.cluster), stages=frozenset(inherited("stages")),
-        draw=inherited("draw"), library=inherited("library", False),
+        draw=inherited("draw"), plot_from=list(inherited("plot_from", [])), library=inherited("library", False),
         inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
         prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes)
     check_selectors(configuration, shared.quantities, tools, f"{at}.chain")

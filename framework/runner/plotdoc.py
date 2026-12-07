@@ -34,7 +34,7 @@ from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity, count_name
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, config_name, records_root, results_root
-from .plot_data import Member, data_source, yoda_of
+from .plot_data import Member, assembled, data_source, sources_of, yoda_of
 from .plot_figures import DEFAULT
 from .plot_style import style_file
 from .sweep import SHARDS, Listed, Point
@@ -190,7 +190,7 @@ ORDER = ("source", "from", "axes", "quantities", "plot", "stats", "ranking", "me
 #: longer one gets a header of its own.
 INLINE_WIDTH = 100
 #: A member's keys in the order a document writes them: what it is first, its value indices after.
-MEMBER_ORDER = ("index", "identity", "complete", "planned", "events", "stage", "yoda", "choice", "values", "texts")
+MEMBER_ORDER = ("index", "identity", "complete", "planned", "events", "stage", "yoda", "yodas", "choice", "values", "texts")
 
 
 def _key(k: str) -> str:
@@ -344,7 +344,7 @@ def _member(plan) -> dict:
     inputs than its plan has now (a card changed, the stack rebuilt) is drawn as recorded (V158): its entry
     names the identity it ran with, and `planned`, the one it would run with now."""
     from .record import recorded_identity
-    yoda = yoda_of(plan)
+    sources = sources_of(plan)                    # its YODA products: `yoda` for one, `yodas` for several (round 49)
     planned = None
     if isinstance(plan, Member):
         identity = plan.identity or ""
@@ -358,7 +358,7 @@ def _member(plan) -> dict:
         texts = {k: v for step in plan.rendered.values() for k, v in step.texts.items()}
     point = plan.point
     entry = {"index": point.index, "choice": dict(point.choice), "values": dict(plan.values),
-             "identity": identity, "complete": bool(complete and yoda is not None and yoda.is_file())}
+             "identity": identity, "complete": bool(complete and sources and all(s.is_file() for s in sources))}
     if planned:
         entry["planned"] = planned
     events = getattr(plan, "events", 0) or _provenance_events(plan.folders, point.name)
@@ -366,9 +366,10 @@ def _member(plan) -> dict:
         entry["events"] = int(events)
     if point.stage:
         entry["stage"] = point.stage
-    if yoda is not None:
+    if sources:
         results = plan.folders.results
-        entry["yoda"] = str(yoda.relative_to(results)) if yoda.is_relative_to(results) else str(yoda)
+        said = [str(s.relative_to(results)) if s.is_relative_to(results) else str(s) for s in sources]
+        entry.update({"yoda": said[0]} if len(said) == 1 else {"yodas": said})
     if texts:
         entry["texts"] = texts
     shards = getattr(plan, "shards", None) or []                # design 22 P5: a set may draw one, <point>/<shard>
@@ -379,7 +380,7 @@ def _member(plan) -> dict:
 
 
 #: What a member's entry keeps of each of its shards: enough to draw one alone.
-SHARD_KEYS = ("identity", "complete", "planned", "events", "yoda", "choice")
+SHARD_KEYS = ("identity", "complete", "planned", "events", "yoda", "yodas", "choice")
 
 
 def _provenance_events(folders, name: str) -> int:
@@ -768,8 +769,8 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
         if gone:
             doc.left[name] = gone
             continue
-        yoda = entry.get("yoda")
-        yoda = (own.results / yoda if not Path(yoda).is_absolute() else Path(yoda)) if yoda else None
+        yodas = _yodas(entry, own)
+        yoda = assembled(name, yodas, (folders or own).pages)
         marker = own.points / name / ".complete"
         if own.record.is_dir():
             recorded = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
@@ -780,7 +781,8 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
                    **({"events": int(entry["events"])} if entry.get("events") else {})}
         members.append(Member(point, values, folders or own, yoda, dict(entry.get("texts", {})), context,
                               entry.get("identity", ""), recorded,
-                              _shard_members(name, entry, values, places, own, folders, dict(entry.get("texts", {})))))
+                              _shard_members(name, entry, values, places, own, folders, dict(entry.get("texts", {}))),
+                              yodas if len(yodas) > 1 else []))
     check_indices(path, quantities, members)
     with_derived(doc, members)
     return doc, configuration, members
@@ -795,8 +797,8 @@ def _shard_members(name: str, entry: dict, values: dict, places: dict, own, fold
         if any(isinstance(i, str) for i in choice.values()):
             continue
         full = f"{name}/{SHARDS}/{tag}"
-        yoda = shard.get("yoda")
-        yoda = (own.results / yoda if not Path(yoda).is_absolute() else Path(yoda)) if yoda else None
+        yodas = _yodas(shard, own)
+        yoda = assembled(full, yodas, (folders or own).pages)
         marker = own.points / full / ".complete"
         if own.record.is_dir():
             recorded = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
@@ -805,8 +807,15 @@ def _shard_members(name: str, entry: dict, values: dict, places: dict, own, fold
         context = {**({"planned": shard["planned"]} if shard.get("planned") else {}),
                    **({"events": int(shard["events"])} if shard.get("events") else {})}
         out.append(Member(Point(index=0, name=full, choice=choice), {**values, **choice}, folders or own, yoda, texts,
-                          context, shard.get("identity", ""), recorded))
+                          context, shard.get("identity", ""), recorded, yodas=yodas if len(yodas) > 1 else []))
     return out
+
+
+def _yodas(entry: dict, own) -> list[Path]:
+    """A member's (or shard's) YODA products as its entry names them: `yoda`, one, or `yodas`, several (round 49), each
+    under the document's results/ unless absolute."""
+    named = entry.get("yodas") or ([entry["yoda"]] if entry.get("yoda") else [])
+    return [own.results / y if not Path(y).is_absolute() else Path(y) for y in named]
 
 
 def _placed(values: dict, places: dict) -> dict:

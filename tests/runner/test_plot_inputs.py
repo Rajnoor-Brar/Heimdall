@@ -1,0 +1,221 @@
+"""Plot inputs (round 49, design 23 P1): every YODA product a point writes is read, assembled into one file per point
+under its pages' folder; `plot_from` names which, in order; `.yoda.gz` read as it is; an object in two products
+refused; the plot document's `yodas` for several, `yoda` for one as before. The Runs are written in the test's
+scratch, as the runner writes them; no generator runs."""
+
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from runner import config, paths, plot_data, plotdoc
+from runner.errors import HeimdallError
+from runner.tools_point import run_folders
+
+ERRAND = '''[errand]
+name = "two"
+assignment = "Demo"
+configuration = "one"
+events = 1000
+threads = 1
+
+[cfgs.one]
+serial = 1
+points = "pdf"
+chain  = [["make", "more"]]
+{extra}
+
+[tools.make]
+uses       = "gen"
+executable = "/bin/true"
+output     = "jets.yoda"
+consumes   = ["pdf"]
+
+[tools.more]
+uses       = "gen"
+executable = "/bin/true"
+output     = "{second}"
+
+[quantities.pdf]
+points = [{{ tag = "A", value = 1 }}, {{ tag = "B", value = 2 }}]
+'''
+
+GEN = """[tool]
+category = "custom"
+status   = "none"
+
+[card]
+style = "none"
+
+[command]
+argv = ["{exe}", "{partial:output}"]
+
+[outputs]
+products = ["yoda"]
+"""
+
+
+def scatter(path: str, y: float = 1.0) -> str:
+    return (f"BEGIN YODA_SCATTER2D_V3 {path}\nPath: {path}\nType: Scatter2D\n---\n"
+            f"# val1\terr1-\terr1+\tval2\terr2-\terr2+\n0.5\t0.5\t0.5\t{y}\t0.1\t0.1\nEND YODA_SCATTER2D_V3\n\n")
+
+
+def counter(path: str) -> str:
+    return f"BEGIN YODA_COUNTER_V2 {path}\nPath: {path}\nType: Counter\n---\n# sumW\tsumW2\tnumEntries\n1\t1\t1\nEND YODA_COUNTER_V2\n\n"
+
+
+@pytest.fixture
+def work(scratch, monkeypatch):
+    root = scratch / "w"
+    (root / "configs" / "Demo").mkdir(parents=True)
+    (root / "heimdall.toml").write_text('[work]\nname = "t"\n', encoding="utf-8")
+    (root / "tools" / "gen").mkdir(parents=True)
+    (root / "tools" / "gen" / "tool.toml").write_text(GEN, encoding="utf-8")
+    for var, value in (("HEIMDALL_WORK", root), ("HEIMDALL_RECORDS", root / "records"), ("HEIMDALL_CACHE", root / "cache"),
+                       ("HEIMDALL_RESULTS", root / "results")):
+        monkeypatch.setenv(var, str(value))
+    monkeypatch.delenv("HEIMDALL_CONFIGS", raising=False)
+    paths.reset()
+    yield root
+    paths.reset()
+
+
+def loaded(work: Path, extra: str = "", second: str = "dis.yoda"):
+    path = work / "configs" / "Demo" / "two.toml"
+    path.write_text(ERRAND.format(extra=extra, second=second), encoding="utf-8")
+    errand = config.load(str(path))
+    return errand, errand.pick(None)
+
+
+def recorded_run(errand, configuration, files: dict[str, str]) -> None:
+    """A Run's record: points A and B complete, each with the products `files` names (output name → text)."""
+    here = run_folders(errand, configuration)
+    here.record.mkdir(parents=True)
+    entries = [{"name": n, "index": i, "identity": f"id-{n}", "products": {f: f"points/{n}/{f}" for f in files}}
+               for i, n in enumerate(("A", "B"), 1)]
+    here.manifest.write_text(json.dumps({"format": 3, "points": entries}), encoding="utf-8")
+    for name in ("A", "B"):
+        (here.points / name).mkdir(parents=True, exist_ok=True)
+        (here.points / name / ".complete").write_text(f"id-{name}\n", encoding="utf-8")
+        (here.products / name).mkdir(parents=True, exist_ok=True)
+        for file, text in files.items():
+            target = here.products / name / file
+            if file.endswith(".gz"):
+                with gzip.open(target, "wt", encoding="utf-8") as handle:
+                    handle.write(text)
+            else:
+                target.write_text(text, encoding="utf-8")
+
+
+JETS = counter("/_EVTCOUNT") + scatter("/JETS/d01-x01-y01")
+DIS = counter("/_EVTCOUNT") + scatter("/DIS/d01-x01-y01")
+
+
+def test_two_products_assembled_into_one_file_with_both_analyses(work):
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda == run_folders(errand, conf).pages / "inputs" / "A.yoda"
+    assert [y.name for y in a.yodas] == ["jets.yoda", "dis.yoda"]
+    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert a.yoda.read_text(encoding="utf-8").count("BEGIN YODA_COUNTER_V2 /_EVTCOUNT") == 1    # the counters once, from the first
+    assert plot_data.drawable([a])[0] == [a]
+
+
+def test_one_product_is_read_as_it_is(work):
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS})
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda == run_folders(errand, conf).products / "A" / "jets.yoda" and a.yodas == []
+    assert not (run_folders(errand, conf).pages / "inputs").exists()
+
+
+def test_plot_from_names_the_products_read_and_their_order(work):
+    errand, conf = loaded(work, 'plot_from = ["dis.yoda"]')
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda == run_folders(errand, conf).products / "A" / "dis.yoda"
+    errand, conf = loaded(work, 'plot_from = ["dis.yoda", "jets.yoda"]')
+    (a, _) = plot_data.recorded(errand, conf)
+    assert plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01", "/JETS/d01-x01-y01"]
+
+
+def test_an_object_in_two_products_is_refused_naming_both(work):
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": JETS})
+    with pytest.raises(HeimdallError, match=r"'/JETS/d01-x01-y01' is in both jets.yoda and dis.yoda") as caught:
+        plot_data.recorded(errand, conf)
+    assert "plot_from" in caught.value.hint
+
+
+def test_a_gzipped_product_is_read(work):
+    errand, conf = loaded(work, second="dis.yoda.gz")
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda.gz": DIS})
+    (a, _) = plot_data.recorded(errand, conf)
+    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    errand, conf = loaded(work, 'plot_from = ["dis.yoda.gz"]', second="dis.yoda.gz")
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda.name == "dis.yoda.gz" and plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01"]
+
+
+def test_a_changed_product_assembles_again(work):
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    (a, _) = plot_data.recorded(errand, conf)
+    first = a.yoda.read_text(encoding="utf-8")
+    (run_folders(errand, conf).products / "A" / "dis.yoda").write_text(DIS + scatter("/DIS/d02-x01-y01"), encoding="utf-8")
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda.read_text(encoding="utf-8") != first and "/DIS/d02-x01-y01" in plot_data.objects_of(a.yoda)
+
+
+def test_the_document_says_yodas_for_several_and_yoda_for_one(work):
+    from runner.stages import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    text = target.read_text(encoding="utf-8")
+    assert 'yodas = ["points/A/jets.yoda", "points/A/dis.yoda"]' in text and "yoda =" not in text
+    _, _, members = plotdoc.load(target)
+    assert [y.name for y in members[0].yodas] == ["jets.yoda", "dis.yoda"]
+    assert plot_data.objects_of(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    errand, conf = loaded(work, 'plot_from = ["jets.yoda"]')
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    text = target.read_text(encoding="utf-8")
+    assert 'yoda = "points/A/jets.yoda"' in text and "yodas" not in text
+
+
+def test_a_member_missing_one_product_is_not_complete(work):
+    from runner.stages import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    (run_folders(errand, conf).products / "B" / "dis.yoda").unlink()
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    _, _, members = plotdoc.load(target)
+    assert plot_data.drawable(members)[0] == [members[0]]
+
+
+def test_plot_from_naming_no_product_is_refused_at_plan_time_and_is_in_no_identity(work):
+    from runner import session_plan
+    from runner.request import RunRequest
+    config_path = str(work / "configs" / "Demo" / "two.toml")
+    loaded(work)
+    plain = [p.identity for p in session_plan.build_plans(RunRequest(config=config_path), None).plans]
+    loaded(work, 'plot_from = ["dis.yoda"]')
+    assert [p.identity for p in session_plan.build_plans(RunRequest(config=config_path), None).plans] == plain
+    loaded(work, 'plot_from = ["dis.yod"]')
+    with pytest.raises(HeimdallError, match="plot_from names 'dis.yod', which no point writes") as caught:
+        session_plan.build_plans(RunRequest(config=config_path), None)
+    assert "jets.yoda, dis.yoda" in caught.value.hint
+
+
+def test_a_plans_yoda_is_its_products_assembly(work):
+    from runner import session_plan
+    from runner.request import RunRequest
+    errand, conf = loaded(work)
+    plan = session_plan.build_plans(RunRequest(config=str(work / "configs" / "Demo" / "two.toml")), None).plans[0]
+    assert [p.name for p in plot_data.sources_of(plan)] == ["jets.yoda", "dis.yoda"]
+    assert plot_data.yoda_of(plan) == run_folders(errand, conf).pages / "inputs" / "A.yoda"   # not yet made: no product
+    assert not plot_data.yoda_of(plan).exists()

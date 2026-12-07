@@ -28,6 +28,7 @@ errand.parallelism | integer or string | 1
 errand.library | true or false or string | true
 errand.stages | list of strings | ["pre", "points", "combine", "post", "plot", "stats"]
 errand.draw | list of strings | -
+errand.plot_from | list of strings | -
 errand.description | string | -
 errand.mark | string | -
 errand.sweep_runs | true or false or list of strings | false
@@ -58,6 +59,7 @@ cfgs.<name>.parallelism | integer or string | -
 cfgs.<name>.library | true or false or string | -
 cfgs.<name>.stages | list of strings | -
 cfgs.<name>.draw | list of strings | -
+cfgs.<name>.plot_from | list of strings | -
 cfgs.<name>.points | string or list or table | -
 cfgs.<name>.plot_points | list of strings | -
 cfgs.<name>.combine | list of strings or table | -

@@ -153,6 +153,7 @@ class Member:
     identity: str = ""                 # the identity points.json says it ran with …
     recorded: str | None = None        # … and the one its .complete holds (None: not complete)
     shards: list = field(default_factory=list)      # a merged point's shards (design 22), Members named <point>/shards/<tag>
+    yodas: list = field(default_factory=list)       # its YODA products when several (round 49); `yoda` is then their assembly
 
 
 def recorded(errand, configuration) -> list[Member]:
@@ -183,18 +184,20 @@ def recorded(errand, configuration) -> list[Member]:
         point = made.get(entry.get("name")) or (unit.point if unit else None)
         if point is None:                      # not a point this configuration makes (an edited snapshot)
             continue
-        yoda = next((manifest_path(here.results, p) for p in entry.get("products", {}).values()
-                     if str(p).endswith(".yoda")), None)
+        yodas = chosen([(n, manifest_path(here.results, p)) for n, p in entry.get("products", {}).items()],
+                       configuration.plot_from)
+        yoda = assembled(entry.get("name"), yodas, here.pages)
         texts = dict(entry.get("texts", {}))
         shards = []
         if unit is not None and entry.get("name") not in made:
             merged = True
             for shard in unit.shards:          # each complete by its own marker, its YODA under the point's shards/
-                at = here.products / shard.name / yoda.name if yoda else None
+                at = [here.products / shard.name / y.name for y in yodas]
                 done = marker(shard.name)
-                shards.append(Member(shard, {**static, **shard.choice}, here, at, texts, {}, done or "", done))
+                shards.append(Member(shard, {**static, **shard.choice}, here, assembled(shard.name, at, here.pages),
+                                     texts, {}, done or "", done, yodas=at if len(at) > 1 else []))
         out.append(Member(point, {**static, **point.choice}, here, yoda, texts, {}, entry.get("identity", ""),
-                          marker(point.name), shards))
+                          marker(point.name), shards, yodas=yodas if len(yodas) > 1 else []))
     if not configuration.combine or merged:
         return out
     combined = set(configuration.combine)                # post.plan_combined's groups, named as it names them
@@ -245,13 +248,80 @@ def drawable(members: list) -> tuple[list, list]:
     return drawn, other
 
 
+#: What a point's pages read (round 49): YODA, gzipped too.
+YODA_SUFFIXES = (".yoda", ".yoda.gz")
+_BLOCK = re.compile(r"^BEGIN (YODA_\w+) (\S+)\n.*?^END \1[^\n]*(?:\n|\Z)", re.M | re.S)
+
+
+def is_yoda(path) -> bool:
+    return str(path).endswith(YODA_SUFFIXES)
+
+
+def chosen(named: list[tuple[str, Path]], plot_from) -> list[Path]:
+    """The YODA products of `named` ((output name, path), in the chain's order) a point's pages read: every one, or with
+    `plot_from` those it names, in its order (a name a point does not write is left out: the plan refused a name no
+    point writes, session_plan.check_plot_from)."""
+    yodas = [(n, p) for n, p in named if is_yoda(p)]
+    if not plot_from:
+        return [p for _, p in yodas]
+    by_name = dict(yodas)
+    return [by_name[n] for n in plot_from if n in by_name]
+
+
+def sources_of(plan) -> list[Path]:
+    """A point's YODA products, the files its pages read (round 49): a Member's `yodas` (or its one `yoda`); a plan's
+    products that are not copies, in its interfaces' order, narrowed by its `plot_from`."""
+    if isinstance(plan, Member):
+        return list(plan.yodas) or ([plan.yoda] if plan.yoda is not None else [])
+    return chosen([(i.name, i.path) for i in plan.interfaces.values() if i.kind == "product" and not i.copy],
+                  getattr(plan, "plot_from", None))
+
+
+def _counter(path: str) -> bool:
+    """Rivet's run counters, which every Rivet of a point writes alike: /_XSEC, /_EVTCOUNT, their /RAW twins and
+    weight variations."""
+    return path.removeprefix("/RAW").split("[")[0].startswith("/_")
+
+
+def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None:
+    """The one file a point's pages read (round 49): its one source as it is; several, `where`/inputs/<name>.yoda,
+    every source's objects in order (the counters from the first alone), built once its sources are all on disk and
+    again when one changes (a stamp of their sizes and times). An object in two sources is refused, naming both."""
+    if not sources:
+        return None
+    if len(sources) == 1 or where is None:
+        return sources[0]
+    target, stamp = where / "inputs" / f"{name}.yoda", where / "inputs" / f"{name}.stamp"
+    if not all(s.is_file() for s in sources):
+        return target
+    digest = json.dumps([[str(s), s.stat().st_size, s.stat().st_mtime_ns] for s in sources])
+
+    def build():
+        seen: dict[str, Path] = {}
+        out = []
+        for source in sources:
+            for block in _BLOCK.finditer(hepfiles.yoda_text(source)):
+                path = block.group(2)
+                if path in seen:
+                    if _counter(path):
+                        continue
+                    raise HeimdallError(f"point '{name}': '{path}' is in both {seen[path].name} and {source.name}",
+                                        where=str(source), hint="name the one to draw in plot_from (doc:plots)")
+                seen[path] = source
+                out.append(block.group(0).rstrip("\n") + "\n\n")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("".join(out), encoding="utf-8")
+    _cached(target, stamp, digest, build)
+    return target
+
+
 def yoda_of(plan) -> Path | None:
+    """The file a point's pages read: a Member's `yoda` (its sources' assembly, made on load); a plan's sources
+    assembled under its pages' folder (round 49)."""
     if isinstance(plan, Member):
         return plan.yoda
-    for interface in plan.interfaces.values():
-        if interface.kind == "product" and not interface.copy and interface.path.suffix == ".yoda":
-            return interface.path
-    return None
+    folders = getattr(plan, "folders", None)
+    return assembled(plan.point.name, sources_of(plan), folders.pages if folders is not None else None)
 
 
 def shard_said(errand, plan) -> str:

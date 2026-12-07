@@ -206,6 +206,17 @@ notes = """\
   configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` \
   narrows one drawing"""
 
+[errand.plot_from]
+type    = "list"
+items   = "str"
+inherit = true
+doc     = "the YODA products the plot and stats stages read, by output name, in this order; left out, every one the chain writes"
+notes = """\
+  the outputs a point's pages and statistics are read from, each a YODA product of the chain (`.yoda` or \
+  `.yoda.gz`) named as its `output` (`[\"jets.yoda\"]`). Left out: every YODA product, in the chain's order, \
+  assembled into one file per point (round 49); an object in two of them is refused, naming both. A name no \
+  point writes is refused at plan time. A plot setting: never part of an identity"""
+
 [errand.description]
 type = "str"
 doc  = "what the errand is for"
@@ -416,6 +427,12 @@ type       = "list"
 items      = "str"
 default_ok = true
 doc        = "as [errand].draw, for this configuration: the sets its Run draws"
+
+[cfg.plot_from]
+type       = "list"
+items      = "str"
+default_ok = true
+doc        = "as [errand].plot_from, for this configuration: the YODA products its pages and statistics read"
 
 [cfg.points]
 type    = "str|list|table"

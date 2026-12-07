@@ -726,6 +726,12 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
             raise HeimdallError("no such status file", where=str(path), hint="a run writes one with heimdall run … --journal")
         return follow_file(path, plain=plain)
     if job:
+        named = submission_named(job)                   # a Slurm submission: its workers' files (round 47 P3)
+        entry = named[1] if named else session_jobs.run_ref(job)[0]
+        if named or entry.cluster:
+            from . import cluster_watch
+            return cluster_watch.follow_submission(named[0] if named else submission_of(job), entry.id if entry else None,
+                                                   plain=plain)
         return watch_job(job_at(job, "watched")[1], plain, keyed)
     found = house_status.live_runs()
     if not found:

@@ -1,10 +1,11 @@
 """A Slurm submission looked at from its login node (rank 5; round 47, design 24): the submission a JOB or a Run names
-(`heimdall runs JOB|<A>/<E>/<R>`, `-s`, `--sync`); a worker's own event file; a submission's progress."""
+(`heimdall runs JOB|<A>/<E>/<R>`, `-s`, `--sync`); a worker's own event file; a submission's progress; its watch."""
 
 from __future__ import annotations
 
 import json
 import os
+import time
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -177,3 +178,83 @@ def progress_lines(folder: Path, out=print) -> None:
         count = (f"{_count(r.done)}/{_count(r.total)}" + (f" {r.rate:.3g}/s" if r.rate else "")) if r.done is not None \
             else (r.phase or "starting")
         out(f"  {r.worker}  {r.unit}  {count}")
+
+
+# ── heimdall runs -w on a submission (round 47 P3) ─────────────────────────────────────────────────────────────
+
+#: Slurm's words of a job that has not ended (squeue, sacct).
+GOING = ("PENDING", "RUNNING", "CONFIGURING", "COMPLETING", "SUSPENDED", "REQUEUED", "RESIZING")
+
+
+def slurm_said(folder: Path) -> tuple[str, bool]:
+    """A submission's jobs as Slurm says (`cluster._states`, sacct under squeue): 'Slurm: 8 RUNNING, 2 PENDING', and
+    whether any has not ended. ('', True) where neither command is (a client reading a synced Run)."""
+    try:
+        ids = list(tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8")).get("jobs", {}).values())
+    except (OSError, tomllib.TOMLDecodeError):
+        return "", True
+    states = cluster._states(ids) if ids else {}
+    if not states:
+        return "", True
+    words: dict[str, int] = {}
+    for text in states.values():
+        word = text.split()[0] if text else "?"
+        words[word] = words.get(word, 0) + 1
+    return "Slurm: " + ", ".join(f"{n} {w}" for w, n in sorted(words.items(), key=lambda x: -x[1])), \
+        any(w in GOING for w in words)
+
+
+def follow_submission(folder: Path, entry_id: str | None, *, plain: bool = False, poll: float = 0.5,
+                      every: float = 60.0) -> int:
+    """`heimdall runs -w JOB|<A>/<E>/<R>` on a Slurm submission, from its login node (or any machine sharing its
+    file system): its workers' event files (`events/*.jsonl`, a file begun meanwhile too) into one view, each
+    worker's run kept apart by its file's name and only the first one's title said; every `every` seconds a line of
+    Slurm's word and the totals (`progress`). It leaves when the finish job has ended the entry (or, with no entry,
+    when Slurm has no job of it left), with a last line; Ctrl-C leaves it running."""
+    from .watch import show, view
+    shown, told = view(plain), []
+    offsets: dict[Path, int] = {}
+    titled = False
+    last = float("-inf")
+
+    def header(prefix: str = "") -> bool:
+        said, going = slurm_said(folder)
+        shown.say(prefix + " · ".join(p for p in (said, f"progress: {progress(folder).said()}") if p))
+        return going
+
+    try:
+        while True:
+            for file in sorted((folder / EVENTS).glob("*.jsonl")) if (folder / EVENTS).is_dir() else []:
+                try:
+                    with open(file, encoding="utf-8") as handle:
+                        handle.seek(offsets.get(file, 0))
+                        chunk = handle.read()
+                except OSError:
+                    continue
+                complete = chunk[:chunk.rfind("\n") + 1]
+                offsets[file] = offsets.get(file, 0) + len(complete.encode("utf-8"))
+                for line in complete.splitlines():
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    event["run"] = file.stem                    # a worker's run apart from the others'
+                    if event.get("k") == "run" and event.get("state") == "started":
+                        if titled:
+                            event["title"] = event["header"] = ""
+                        titled = True
+                    show(shown, event, told)
+            entry = runs.entry(entry_id) if entry_id else None
+            if entry is not None and entry.finished is not None:
+                header(f"ended: {entry.verdict or 'ended'} · ")
+                return 0
+            if time.monotonic() - last >= every:
+                last = time.monotonic()
+                if not header() and entry is None:
+                    return 0
+            time.sleep(poll)
+    except KeyboardInterrupt:
+        shown.say("left it; its jobs go on (heimdall runs -w again follows them)")
+        return 0
+    finally:
+        shown.end()

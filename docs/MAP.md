@@ -176,7 +176,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-shards](live/shards.md): design 22 as built: copies (once shards); mergers and a tool's [shard]; a point planned as its shards and merges, run shard by shard, merged by whoever ends the last (12 KB)
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sites](live/sites.md): design 19 as built: run --with slurm and [run] with, its workers, [slurm] (once [cluster]), $HIMINBJORG (once $HEIMDALL_MACHINE), the old names read and said (12 KB)
-- [live-slurm-watch](live/slurm-watch.md): round 47 (design 24) as built: heimdall run keeps to running; a Slurm submission looked at, cancelled and synced by heimdall runs, a site probed by heimdall utils sites --probe (6 KB)
+- [live-slurm-watch](live/slurm-watch.md): round 47 (design 24) as built: heimdall run keeps to running; a Slurm submission looked at, cancelled and synced by heimdall runs, a site probed by heimdall utils sites --probe (7 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)
 - [live-stats-analyses](live/stats-analyses.md): a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split (9 KB)

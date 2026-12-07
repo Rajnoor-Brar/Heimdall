@@ -62,3 +62,4 @@ marked `blocked` if it cannot pass, and the work goes on.
 - 2026-12-07: P0 done (1096 passed in its check).
 - 2026-12-07: P1 done (910 passed in its check).
 - 2026-12-07: P2 done (75 in its check; docs, sizes, runs 939).
+- 2026-12-07: P3 done.

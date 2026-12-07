@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -115,3 +117,47 @@ def test_runs_lists_a_submissions_shards_and_shows_its_progress_by_its_run(submi
     lines = shown.stdout.splitlines()
     at = lines.index("progress: 0/2 points · 1/6 shards · 420/1800 events · 4/s · ETA 05:45")
     assert lines[at + 1].split() == ["workers-2-301_1", "a/shards/r2", "120/300", "4/s"]
+
+
+# ── heimdall runs -w on a submission (P3) ───────────────────────────────────────────────────────────────────
+
+def test_watch_follows_every_workers_file_a_new_one_too_and_leaves_when_the_finish_job_ended_it(submission, capsys):
+    """Its workers' files read into one view, each worker's run kept apart (its file's name), a file begun while
+    following read too; a header with the totals; it leaves once the finish job has ended the entry."""
+    run, folder = submission
+    run_id = runs.new_id()
+    runs.begin(run_id, {"kind": "cluster", "config": str(run / "config"), "configuration": "one", "jobs": ["301", "302"],
+                        "submission": str(folder), "points": 2, "work": str(run.parents[3])})
+    begun = {"point": "", "k": "run", "state": "started", "points": 2, "title": "s · 01 · one"}
+    events(folder, "workers-2-301_1.jsonl", begun, started("a/shards/r1"))
+
+    def later() -> None:
+        time.sleep(1.0)
+        events(folder, "workers-2-301_2.jsonl", begun, started("b/shards/r1"),
+               {"point": "b/shards/r1", "k": "point", "state": "done", "res": str(run / "points" / "b" / "shards" / "r1")})
+        events(folder, "workers-2-301_1.jsonl", {"point": "a/shards/r1", "k": "point", "state": "done"})
+        done(run, "a/shards/r1", "b/shards/r1")
+        time.sleep(1.0)
+        runs.update(run_id, verdict="failed: 0 of 2 points complete", finished=time.time(), code=1)
+
+    writer = threading.Thread(target=later)
+    writer.start()
+    assert cluster_watch.follow_submission(folder, run_id, plain=True, poll=0.1, every=0.5) == 0
+    writer.join()
+    shown = capsys.readouterr().out
+    assert shown.count("s · 01 · one") == 1                                         # one title for its workers
+    assert "point" in shown and "b/shards/r1" in shown and "a/shards/r1" in shown, shown
+    assert "progress: 0/2 points · 0/6 shards" in shown                              # the first header
+    assert shown.rstrip().splitlines()[-1].startswith("ended: failed: 0 of 2 points complete · progress: 0/2 points · 2/6 shards")
+
+
+def test_watch_names_a_submission_by_its_run_or_its_job(submission, monkeypatch):
+    run, folder = submission
+    run_id = runs.new_id()
+    runs.begin(run_id, {"kind": "cluster", "config": str(run / "config"), "configuration": "one", "jobs": ["301", "302"],
+                        "submission": str(folder), "points": 2, "work": str(run.parents[3])})
+    followed = []
+    monkeypatch.setattr(cluster_watch, "follow_submission", lambda f, e, plain=False, **_: followed.append((f, e)) or 0)
+    from runner import cli_runs
+    assert cli_runs.watch_named("P/s/01_one") == 0 and cli_runs.watch_named(f"id:{run_id}") == 0
+    assert followed == [(folder, run_id), (folder, run_id)]

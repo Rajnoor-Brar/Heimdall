@@ -18,17 +18,17 @@ import numpy as np
 from . import chain, means, metrics, presets
 
 # Re-exported: callers read these as ranking.<name> (round 42 P4.4 cut ranking.py; each lives where its line says).
-from .settings import AGGREGATE, COSTS, KEYS, Settings, gates_of, overlaid, settings_of  # noqa: F401  the settings
-from .chain import Obs, costs, critic_weights, observations, page_weight, weight_of  # noqa: F401  the chain
+from .settings import Settings, overlaid, settings_of  # noqa: F401  the settings
+from .chain import costs, critic_weights, observations, page_weight  # noqa: F401  the chain
 from .aggregate import chi2_p, null_p  # noqa: F401  the nulls
 from .method import (BOARD_HEADERS, MARGINAL_HEADERS, SAME_AS_BEST, SOURCES, Choice, Method, pages_stage,  # noqa: F401
                      separated, stages)
 from .order import gated, ordered  # noqa: F401  the order
 from .aggregate import aggregated  # noqa: F401
-from .analyses.marginals import BROKEN, DELTA, Marginal, MarginalRow, is_broken, key_metrics, marginals, varied  # noqa: F401
+from .analyses.marginals import DELTA, Marginal, key_metrics, marginals, varied  # noqa: F401
 from .analyses.best_by_value import BEST_COLUMNS, best_by_value  # noqa: F401  the analyses (P5.1 their registry)
 from .analyses.observables import PAGE_COLUMNS, page_board, page_marginals, pages_of  # noqa: F401
-from .analyses.baseline import Baseline, BaselineRow, baseline, baseline_filter  # noqa: F401
+from .analyses.baseline import Baseline, baseline  # noqa: F401
 from .analyses.head_to_head import head_to_head, matched_pages  # noqa: F401
 
 

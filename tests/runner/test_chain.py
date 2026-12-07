@@ -1,23 +1,8 @@
-"""stats/chain.py (round 42 P4, S-10 to S-13, V551): the ranking as a chain of registry means over a stat set's cube,
-held to today's ranking (tests/runner/legacy_ranking.py, frozen at P3's end) to the last bit."""
+"""stats/chain.py (round 42 P4, S-10 to S-13, V551): the ranking as a chain of registry means over a stat set's cube.
+Round 42 held it to the ranking before it (a frozen copy, tests/runner/legacy_ranking.py) to the last bit; round 50 P4.4
+retired the copy, the chain's own tests holding its numbers since."""
 
 from __future__ import annotations
-
-import re
-from pathlib import Path
-
-import legacy_ranking
-
-FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
-
-
-def test_legacy_imports_and_the_framework_never_imports_it():
-    """P4.1: the frozen ranking loads with the live registry, and no framework file names it."""
-    assert callable(legacy_ranking.rank) and callable(legacy_ranking.settings_of)
-    named = [str(p.relative_to(FRAMEWORK)) for p in FRAMEWORK.rglob("*.py")
-             if re.search(r"\blegacy_ranking\b", p.read_text(encoding="utf-8"))]
-    assert not named, named
-
 
 # ── P4.2: the chain ───────────────────────────────────────────────────────────────────────────
 
@@ -50,32 +35,6 @@ def cube_rows(seed: int = 7, missing: float = 0.05) -> tuple[list[dict], dict]:
                 row[name] = math.nan if rng.random() < missing else v
             rows.append(row)
     return rows, values
-
-
-SETTINGS = [{}, {"weights_by": "critic"}, {"over_pages": "median"}, {"cost": "mad"}, {"gates": True, "veto_loss": 1.5},
-            {"weights": {"d02-*": 2.0, "d04-*": 0.5}}, {"metrics": {"chi2_sigma": 2.0, "log_dev_shrunk": 1.0, "tilt": 0.5}},
-            {"cost": "minmax", "dominated": True}]
-
-
-def same(a: float, b: float) -> bool:
-    return (a != a and b != b) or a == b
-
-
-@pytest.mark.parametrize("table", SETTINGS, ids=lambda t: ",".join(t) or "default")
-def test_the_default_chain_is_todays_ranking_to_the_last_bit(table):
-    """S-10's acceptance: on rows where pages and observables coincide, every loss, category, rank and marginal is
-    today's (legacy_ranking, frozen at P3's end), `==` on floats."""
-    rows, values = cube_rows()
-    old = legacy_ranking.rank(rows, legacy_ranking.settings_of(table), None, values)
-    new = chain.rank(rows, ranking.settings_of(table), None, values)
-    assert [p.point for p in new.points] == [p.point for p in old.points]
-    for a, b in zip(new.points, old.points):
-        assert same(a.loss, b.loss) and a.rank == b.rank and a.vetoed == b.vetoed, (a.point, a.loss, b.loss)
-        assert a.categories.keys() == b.categories.keys() and all(same(a.categories[k], b.categories[k]) for k in a.categories)
-        assert a.pages.keys() == b.pages.keys() and all(same(a.pages[k], b.pages[k]) for k in a.pages)
-    for m, n in zip(new.marginals, old.marginals):
-        assert [(r.value, r.effect, r.level) for r in m.rows] == [(r.value, r.effect, r.level) for r in n.rows] or all(
-            r.value == s.value and same(r.effect, s.effect) and same(r.level, s.level) for r, s in zip(m.rows, n.rows))
 
 
 def test_a_group_split_among_its_members_is_the_nested_mean_at_one_power():

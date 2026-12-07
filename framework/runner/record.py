@@ -471,6 +471,10 @@ def git_state(root: Path) -> dict:
     top = git("rev-parse", "--show-toplevel") if Path(root).is_dir() else ""
     if not top:                                # an image's Heimdall is a copy, no git: the revision it was built at (F3)
         held = inside() if Path(root).resolve() == heimdall_root().resolve() else None
+        if held and (given := os.environ.get("HEIMDALL_DEV_REVISION")):   # a checkout over it: read on the host (round 48)
+            revision, _, mark = given.partition("+")
+            return {"revision": revision, "dirty": mark == "dirty", "image": held["path"],
+                    "checkout": os.environ.get("HEIMDALL_DEV", "")}
         return {"revision": held["labels"]["heimdall.revision"], "dirty": False, "image": held["path"]} \
             if held and held["labels"].get("heimdall.revision") else {}
     revision = git("rev-parse", "--verify", "-q", "HEAD")

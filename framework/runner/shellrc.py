@@ -8,6 +8,10 @@ bash), it opens launch.sh's bash. The block sits between two marker lines: writt
 whole, the rest of the file left as it was. recipes/build_stack.py writes it at the end of a build (unless
 shell_rc = false) and loads this file by its path, so it uses the standard library only; `bifrost --shell
 install|remove` writes or removes it.
+
+On a host whose stack is an image's (param: no stack of its own, round 48), the block's `gjallarhorn` opens the
+image's gjallarhorn shell through the shim instead, and there is no `bifrost` (the image is read-only); the shim's
+`--install-shim DIR --shell` writes it, running this file as a script.
 """
 
 from __future__ import annotations
@@ -23,9 +27,11 @@ DEFAULT_MACHINE = "~/Himinbjorg"
 TITLES = r"""sed -n 's/^\["\(.*\)"\]$/\1/p'"""
 
 
-def block(shell: str, heimdall: Path, machine: Path) -> str:
+def block(shell: str, heimdall: Path, machine: Path, shim: Path | None = None) -> str:
     """The block for `shell` ("bash" or "zsh"): `gjallarhorn` and `bifrost` for the checkout `heimdall` and the
-    Himinbjorg `machine` (named in it only when it is not the default)."""
+    Himinbjorg `machine` (named in it only when it is not the default); with `shim`, an image host's (image_block)."""
+    if shim is not None:
+        return image_block(shell, machine, shim)
     machine = Path(machine).expanduser().resolve()
     own = machine != Path(DEFAULT_MACHINE).expanduser().resolve()
     registry = shlex.quote(str(machine / "workdirs.toml"))
@@ -51,6 +57,38 @@ def block(shell: str, heimdall: Path, machine: Path) -> str:
                   f"bifrost() {{ {env}{bifrost} \"$@\"; }}"]
     else:
         raise ValueError(f"no block for the shell {shell!r}")
+    return "\n".join([*lines, END]) + "\n"
+
+
+#: A title's folder in workdirs.toml: the `path` line under its ["<title>"] header ($1, the title).
+TITLE_PATH = ("awk -v t=\"[\\\"$1\\\"]\" '$0 == t {f = 1; next} /^\\[/ {f = 0} "
+              "f && /^path = / {sub(/^path = \"/, \"\"); sub(/\"$/, \"\"); print; exit}'")
+
+
+def image_block(shell: str, machine: Path, shim: Path) -> str:
+    """An image host's block: `gjallarhorn [title]` runs the shim's `--raw --gjallarhorn` (an interactive shell in the
+    image, Slurm's commands served while it is open) in the title's work dir, in a subshell so this shell stays where
+    it was; inside that shell, where ~/.bashrc is read again, it is the image's own gjallarhorn.sh."""
+    if shell not in ("bash", "zsh"):
+        raise ValueError(f"no block for the shell {shell!r}")
+    registry = shlex.quote(str(Path(machine).expanduser().resolve() / "workdirs.toml"))
+    run = f"{shlex.quote(str(shim))} --raw --gjallarhorn"
+    lines = [BEGIN,
+             "# Written by Heimdall (the shim's --install-shim --shell): this host's stack is an image's. `gjallarhorn`",
+             "# opens a shell in it; `gjallarhorn <title>` in that work dir (heimdall utils recognise --list shows them).",
+             "gjallarhorn() {",
+             '    if [ -n "${HIMINBJORG_IMAGE-}" ]; then source /opt/heimdall/gjallarhorn.sh "$@"; return; fi   # in the image',
+             f"    if [ $# -eq 0 ]; then {run}; return; fi",
+             f"    local where; where=$({TITLE_PATH} {registry} 2>/dev/null)",
+             "    [ -n \"$where\" ] || { echo \"gjallarhorn: no work dir titled '$1' (heimdall utils recognise --list)\" >&2; return 1; }",
+             f'    (cd "$where" && {run})',
+             "}"]
+    if shell == "bash":
+        lines += [f"_gjallarhorn_titles() {{ {TITLES} {registry} 2>/dev/null; }}",
+                  "complete -W '$(_gjallarhorn_titles)' gjallarhorn"]
+    else:
+        lines += [f"_gjallarhorn() {{ compadd -- ${{(f)\"$({TITLES} {registry} 2>/dev/null)\"}}; }}",
+                  "(( $+functions[compdef] )) && compdef _gjallarhorn gjallarhorn"]
     return "\n".join([*lines, END]) + "\n"
 
 
@@ -119,3 +157,11 @@ def remove(rc: Path) -> bool:
         before = before[:-1]
     _write(rc, before + old[start + len(found):])
     return True
+
+
+if __name__ == "__main__":                     # an image host's block, from the shim's --install-shim --shell
+    import sys
+    if len(sys.argv) != 4 or sys.argv[1] != "image":
+        sys.exit("usage: shellrc.py image MACHINE SHIM")
+    for name, file in rc_files(Path.home(), os.environ.get("SHELL", "")):
+        print(f"{file}: gjallarhorn {install(file, block(name, Path(), Path(sys.argv[2]), shim=Path(sys.argv[3])))}")

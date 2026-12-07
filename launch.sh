@@ -7,7 +7,8 @@
 #   ~/Github/Heimdall/launch.sh heimdall run Starter/starter one command in that environment
 #   ~/Github/Heimdall/launch.sh --image <name> [--dev] [--gjallarhorn [title] | command…]
 #                                                            the same in an Apptainer image (heimdall u-env image)
-#   apptainer run <image>.sif --install-shim <dir>          <dir>/heimdall: a host's heimdall through that image
+#   apptainer run <image>.sif --install-shim <dir> [--dev CHECKOUT] [--shell]
+#                                                            <dir>/heimdall: a host's heimdall through that image
 #
 # The environment (gjallarhorn.sh, env/heimdall_env.sh) is bash. In a bash already, `source gjallarhorn.sh` loads
 # it into that shell itself instead. On macOS this runs the base's bash, or Homebrew's (the system's is 3.2).
@@ -15,15 +16,33 @@
 set -euo pipefail
 # Inside an image (its %runscript): write the shim, a host's `heimdall` that runs this image (design 19 P3 step 5)
 if [ "${1-}" = --install-shim ]; then
-    [ $# -eq 2 ] || { echo "--install-shim takes a folder: apptainer run <image>.sif --install-shim ~/bin" >&2; exit 2; }
+    usage="--install-shim takes a folder: apptainer run <image>.sif --install-shim ~/bin [--dev CHECKOUT] [--shell]"
+    [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }
+    dir=$2 dev="" rc=0
+    shift 2
+    while [ $# -gt 0 ]; do                      # --dev: a checkout over the image's Heimdall (round 48)
+        case $1 in
+            --dev)   [ $# -ge 2 ] && [ -f "$2/launch.sh" ] || { echo "--dev: no Heimdall checkout in ${2-}" >&2; exit 2; }
+                     dev=$(cd "$2" && pwd); shift 2 ;;
+            --shell) rc=1; shift ;;
+            *)       echo "$usage" >&2; exit 2 ;;
+        esac
+    done
     sif=${APPTAINER_CONTAINER:-${SINGULARITY_CONTAINER:-}}
-    [ -n "$sif" ] || { echo "--install-shim is the image's: apptainer run <image>.sif --install-shim $2" >&2; exit 2; }
-    mkdir -p "$2"
+    [ -n "$sif" ] || { echo "--install-shim is the image's: apptainer run <image>.sif --install-shim $dir" >&2; exit 2; }
+    mkdir -p "$dir" && dir=$(cd "$dir" && pwd)
     revision=$(sed -n 's/.*"heimdall.revision": *"\([^"]*\)".*/\1/p' /.singularity.d/labels.json 2>/dev/null | head -1) || true
-    sed "s|@SIF@|$(readlink -f "$sif")|; s|@REVISION@|${revision:-unknown}|" \
-        "$(dirname "${BASH_SOURCE[0]}")/recipes/platforms/container/shim.sh" > "$2/heimdall"
-    chmod 755 "$2/heimdall"
-    echo "wrote $2/heimdall: heimdall through $sif (put $2 on PATH)"
+    sed "s|@SIF@|$(readlink -f "$sif")|; s|@REVISION@|${revision:-unknown}|; s|@DEV@|$dev|" \
+        "$(dirname "${BASH_SOURCE[0]}")/recipes/platforms/container/shim.sh" > "$dir/heimdall"
+    chmod 755 "$dir/heimdall"
+    echo "wrote $dir/heimdall: heimdall through $sif${dev:+, its Heimdall the checkout $dev} (put $dir on PATH)"
+    if [ "$rc" = 1 ]; then                      # gjallarhorn in ~/.bashrc, ~/.zshrc: an image host's (round 48)
+        state=${HIMINBJORG-}
+        { [ -z "$state" ] || [ "$state" = "${HIMINBJORG_IMAGE-}" ]; } && state=$HOME/Himinbjorg    # the host's root
+        py=python3
+        [ -x "${HIMINBJORG_IMAGE-}/base/.pixi/envs/default/bin/python" ] && py=$HIMINBJORG_IMAGE/base/.pixi/envs/default/bin/python
+        "$py" "$(dirname "${BASH_SOURCE[0]}")/framework/runner/shellrc.py" image "$state" "$dir/heimdall" || exit 1
+    fi
     exit 0
 fi
 shell=0 image="" dev=0 title=""

@@ -110,3 +110,43 @@ def test_launch_runs_a_command_whose_words_are_not_a_title(tmp_path):
     done = subprocess.run([str(REPO / "launch.sh"), "heimdall", "where", "--heimdall"], env=env, capture_output=True,
                           text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0 and done.stdout.strip() == str(REPO), done.stderr
+
+
+# ── an image host (round 48 P1) ────────────────────────────────────────────────────────────────────────────────
+
+def test_an_image_hosts_gjallarhorn_opens_the_images_shell_through_its_shim_in_the_titles_work_dir(tmp_path):
+    """A host whose stack is an image's (param): `gjallarhorn [title]` is the shim's `--raw --gjallarhorn`, run in the
+    title's work dir (workdirs.toml) and leaving this shell where it was; no bifrost (the image is read-only)."""
+    study = tmp_path / "Study"
+    study.mkdir()
+    machine = tmp_path / "Himinbjorg"
+    machine.mkdir()
+    (machine / "workdirs.toml").write_text(f'["Demo"]\npath = "{study}"\nrecognised = "2026-12-07"\n', encoding="utf-8")
+    shim = tmp_path / "bin" / "heimdall"
+    shim.parent.mkdir()
+    shim.write_text('#!/bin/bash\necho "shim $PWD $*"\n', encoding="utf-8")
+    shim.chmod(0o755)
+    for shell in ("bash", "zsh"):
+        block = shellrc.block(shell, REPO, machine, shim=shim)
+        assert "bifrost" not in block.replace("bifrost --shell", "")
+        if shell == "zsh" and not any((Path(d) / "zsh").exists() for d in os.environ["PATH"].split(os.pathsep)):
+            continue
+        rc = tmp_path / f"rc.{shell}"
+        rc.write_text(block, encoding="utf-8")
+        done = subprocess.run([shell, "-c", f"""cd {tmp_path}; source {rc}
+            gjallarhorn Demo; gjallarhorn; pwd; gjallarhorn Demi; echo "rc=$?"; typeset -f bifrost >/dev/null || echo none"""],
+            capture_output=True, text=True, encoding="utf-8", timeout=60, env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)})
+        assert done.stdout.splitlines() == [f"shim {study} --raw --gjallarhorn", f"shim {tmp_path} --raw --gjallarhorn",
+                                            str(tmp_path), "rc=1", "none"], (shell, done.stdout, done.stderr)
+        assert "no work dir titled 'Demi'" in done.stderr
+
+
+def test_an_image_hosts_block_is_written_by_the_shims_install(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {"PATH": os.environ["PATH"], "HOME": str(home), "SHELL": "/bin/bash", "APPTAINER_CONTAINER": str(tmp_path / "x.sif")}
+    done = subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(tmp_path / "bin"), "--shell"], env=env,
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert done.returncode == 0, done.stderr
+    shim = tmp_path / "bin" / "heimdall"
+    assert shellrc.status(home / ".bashrc", shellrc.block("bash", REPO, home / "Himinbjorg", shim=shim)) == "installed"

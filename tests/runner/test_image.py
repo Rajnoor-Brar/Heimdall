@@ -247,3 +247,47 @@ def test_revision_a_record_in_an_image_names_the_images_revision(scratch, monkey
     monkeypatch.setattr(record, "inside", lambda: {"path": "/i/core.sif", "labels": {"heimdall.revision": "0abc12"}})
     assert record.git_state(copy) == {"revision": "0abc12", "dirty": False, "image": "/i/core.sif"}
     assert record.git_state(scratch) == {}                             # another folder: no image's revision
+
+
+# ── a checkout over the image (round 48 P0) ─────────────────────────────────────────────────────────────────────
+
+def test_shim_binds_a_checkout_over_the_images_heimdall_and_passes_its_revision(shimmed):
+    """HEIMDALL_DEV (or --install-shim's --dev): that checkout runs as /opt/heimdall, on the image's stack and apps; the
+    image has no git, so the shim reads the checkout's revision on the host for the record."""
+    work, path, runtime, _ = shimmed
+    done = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(REPO)},
+                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert done.returncode == 0, done.stderr
+    call = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1].split()
+    assert f"{REPO}:/opt/heimdall" in [call[i + 1] for i, word in enumerate(call) if word == "--bind"]
+    passed = dict(line.split("=", 1) for line in (runtime / "env.txt").read_text(encoding="utf-8").splitlines())
+    head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    assert passed["HEIMDALL_DEV"] == str(REPO) and passed["HEIMDALL_DEV_REVISION"].split("+")[0] == head
+    refused = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(work.root)},
+                             capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert refused.returncode == 1 and "no Heimdall checkout" in refused.stderr
+
+
+def test_shim_install_bakes_in_a_checkout(scratch):
+    shims = scratch / "shims"
+    env = {**os.environ, "APPTAINER_CONTAINER": str(scratch / "x.sif")}
+    done = subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(shims), "--dev", str(REPO)], capture_output=True,
+                          text=True, env=env)
+    assert done.returncode == 0, done.stderr
+    assert f"dev=${{HEIMDALL_DEV-{REPO}}}" in (shims / "heimdall").read_text(encoding="utf-8")
+    bad = subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(shims), "--dev", str(scratch)], capture_output=True,
+                         text=True, env=env)
+    assert bad.returncode == 2 and "no Heimdall checkout" in bad.stderr
+
+
+def test_revision_a_record_in_an_image_over_a_checkout_names_the_checkouts(scratch, monkeypatch):
+    from runner import record
+    copy = scratch / "opt-heimdall"
+    copy.mkdir()
+    monkeypatch.setattr(record, "heimdall_root", lambda: copy)
+    monkeypatch.setattr(record, "inside", lambda: {"path": "/i/core.sif", "labels": {"heimdall.revision": "0abc12"}})
+    monkeypatch.setenv("HEIMDALL_DEV", "/home/u/Heimdall")
+    monkeypatch.setenv("HEIMDALL_DEV_REVISION", "f00d+dirty")
+    assert record.git_state(copy) == {"revision": "f00d", "dirty": True, "image": "/i/core.sif", "checkout": "/home/u/Heimdall"}
+    monkeypatch.setenv("HEIMDALL_DEV_REVISION", "f00d")
+    assert record.git_state(copy)["dirty"] is False

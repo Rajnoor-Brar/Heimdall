@@ -4,7 +4,7 @@
 # choices, bounds) are run.toml's [figure]; a figure's class names are this file's tables.
 #
 # [<class>] fields:
-#   plan      the `--plan` line: {name}, {over}, {x}, {y}, {metric}, {configurations} are the figure's
+#   plan      the `--plan` line: {name}, {over}, {x}, {y}, {view}, {stats}, {configurations} are the figure's
 #   pages_by  "sets" (its pages follow [plot].sets and split) or "plot_points" (its members are groups it makes:
 #             sets and split are refused)
 #   labels    "objects" (one per object), "configurations" (one per configuration it lists) or "none" (a refuses
@@ -75,10 +75,11 @@ own      = [{ keys = ["pages", "columns"], text = "{a_cls} figure draws pages: p
 needs    = [{ keys = ["pages"], text = "a sheet needs pages = [\"<cell>/<page>\", …]: globs of the pages it lays out", where = "pages", hint = "pages = [\"*/d02-x01-y01\"]: that object in every cell" }]
 objects  = { needed = false }
 
-[metric]
-plan     = "{metric} per curve: statistics/<set>/figures/<cell>/{name}/<object>"
+[view]
+plan     = "the stat set's view {view}: plots/<set>/{name}/"
 pages_by = "sets"
 labels   = "none"
-own      = [{ keys = ["metric", "sort"], text = "metric and sort are a metric figure's, not {a_cls} figure's", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
-needs    = [{ keys = ["metric"], text = "a metric figure needs metric = \"chi2_ndf\" | …", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
-refuses  = [{ keys = ["labels", "over", "op", "x", "y", "configurations", "curves.band", "ratio", "curves.normalise"], text = "a metric figure takes no {key}: its page is a number per point" }]
+only     = { keys = ["class", "name", "view", "stats"], text = "a view figure takes no {key}: it copies a stat set's view as the stats stage drew it", hint = "set it on the view: [stats.sets.<s>] views = [\"<view>\"], and its look in stats" }
+own      = [{ keys = ["view", "stats"], text = "view and stats are a view figure's, not {a_cls} figure's", where = "view", hint = "class = \"view\", view = \"leaderboard\"" }]
+needs    = [{ keys = ["view"], text = "a view figure needs view = \"<view>\": a view of its stat set", where = "view", hint = "class = \"view\", view = \"leaderboard\"" }]
+objects  = { needed = false }

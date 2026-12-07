@@ -314,6 +314,8 @@ def check_figure(table: dict, at: str) -> None:
     """A figure's class rules (framework/schema/figure_classes.toml), in its order: only, the other classes' own,
     refuses, pages_by, needs, values, objects, labels. Its keys' types and bounds are the walk's."""
     classes = schema.figure_classes()
+    if table.get("class", "defined") not in classes:          # the key walk refuses it (a gone class with its successor)
+        return
     cls = classes[table.get("class", "defined")]
     words = {"cls": cls.name, "a_cls": cls.article}
 

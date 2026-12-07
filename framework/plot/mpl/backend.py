@@ -352,18 +352,19 @@ class _Points:
 
 
 def _inputs(numbers, page):
-    """The page's curves, each {"label", "scatter", "look", "fill", "index", "band", "markers"}, in the document's
-    order; the reference ({"label", "scatter"}, or None); and the ratio pad's window (None without a pad): all the
+    """The page's curves, each {"label", "scatter", "look", "fill", "index", "layer", "band", "markers"}, in the
+    document's order (`layer`: its index, past every other curve's when the page's `highlight` holds it, round 50); the reference ({"label", "scatter"}, or None); and the ratio pad's window (None without a pad): all the
     engine's (voided, aligned, normalised, enveloped), as Paint computed them."""
     from plot.engine import ratio
 
     doc = page.document["page"]
     markers = bool(doc.get("markers"))
-    curves = []
+    curves, top = [], set(doc.get("highlight", ()))
     for index, (series, curve) in enumerate(zip(numbers.curves, page.document["curve"])):
         look = {k: v for k, v in curve.get("style", {}).items() if v != "default"}       # "default": the style's
         curves.append({"label": _text(curve["label"]), "scatter": _Points(series, series.band), "look": look,
-                       "fill": _fill_of(curve, page.style), "index": index, "band": series.band, "markers": markers})
+                       "fill": _fill_of(curve, page.style), "index": index, "band": series.band, "markers": markers,
+                       "layer": index + len(numbers.curves) if index in top else index})
 
     reference = None
     if numbers.data is not None and not page.overlay:
@@ -836,6 +837,10 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     given = _given(page.document.get("style", {}))
     sweep = _sweep_of(page.document, style)
     pens = _pens(curves, style, given, sweep)
+    if doc.get("highlight"):                                 # round 50: the rest at half their alpha
+        for c, pen in zip(curves, pens):
+            if c["index"] not in doc["highlight"]:
+                pen["alpha"] *= 0.5
 
     def shading(b):                                 # its colour as written, else its `from` curve's; its alpha by the rule
         name = b.get("colour") or pens[b["from"]]["own"]
@@ -895,7 +900,9 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
 
     if sweep:                                                # round 33 P7b.2: the curves in the colour bar
         handles = {k: h for k, h in handles.items() if not isinstance(k, int)}
-    labels = ([reference["label"]] if reference else []) + ([] if sweep else [c["label"] for c in curves]) \
+    listed = [curves[i] for i in doc["order"]] if doc.get("order") else curves     # round 50: the board's order
+    handles = _in_order(handles, [c["index"] for c in listed])
+    labels = ([reference["label"]] if reference else []) + ([] if sweep else [c["label"] for c in listed]) \
         + [_text(b["label"]) for b in between if b["label"]]
     for n, (h, text) in enumerate(_key(doc.get("legend_key", []) if style["legend"]["key"] else [], style, pens)):  # V538
         handles[("key", n)] = h
@@ -1340,7 +1347,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
               data["errors"], data_alpha)
     for c, pen in zip(curves, pens):
         k, s = c["index"], c["scatter"]
-        zorder = _curve_layer(k)
+        zorder = _curve_layer(c["layer"])
         edges = np.append(np.asarray(s.xMins(), dtype=float), max(s.xMaxs()))
         x, y = 0.5 * (edges[:-1] + edges[1:]), _r(s.yVals())
         down, up = np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))
@@ -1390,7 +1397,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
                              linewidth=0, alpha=data_alpha, zorder=LAYER["data"])
                 continue
             c, pen = drawn
-            zorder = _curve_layer(c["index"])
+            zorder = _curve_layer(c["layer"])
             if c["markers"]:
                 rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors != "none" else None, fmt=marker,
                              color=pen["color"], markersize=markersize, markerfacecolor=None if filled else "none",
@@ -1411,6 +1418,19 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
 def _line(pen: dict) -> dict:
     """A pen's line, as matplotlib's plot takes it: colour, alpha, style and width."""
     return {k: pen[k] for k in ("color", "alpha", "linestyle", "linewidth")}
+
+
+def _in_order(handles: dict, order: list[int]) -> dict:
+    """The legend's handles with the curves' (their int keys) in `order`, each in the place the first of them held."""
+    curves = [k for k in order if k in handles]
+    out, put = {}, False
+    for k, h in handles.items():
+        if not isinstance(k, int):
+            out[k] = h
+        elif not put:
+            out.update({c: handles[c] for c in curves})
+            put = True
+    return out
 
 
 def _curve_layer(index: int) -> float:

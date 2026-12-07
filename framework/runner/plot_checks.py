@@ -458,7 +458,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
                   child: dict | None = None, fill=lambda text: text, own_ranges: bool = False) -> tuple[dict, dict]:
     """A page's [page] table: labels from the analysis's .plot, its figure's own values (`child`), and the
     [plot] values, their placeholders filled (`fill`, V66). `own_ranges`: axes.x.range and axes.y.range from the
-    figure alone (a heat map's, a metric figure's). Returns it and the figure's values."""
+    figure alone (a heat map's). Returns it and the figure's values."""
     labels = labels_of(path)
     override = override_of(child)
 

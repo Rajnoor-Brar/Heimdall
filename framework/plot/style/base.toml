@@ -63,6 +63,9 @@ colour_by_after = 8          # "auto" colours a sweep of more curves than this
 colormap   = "viridis"       # the colours a value takes: a colour map (docs/reference/colormaps.md; _r reversed), or its stops
 colormap_range = [0.0, 1.0]  # the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end
 min_spread = false           # a sweep's colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log scale); false: its values' least to greatest
+order      = "document"      # document: the curves in their document's order | rank: in their stat set's order on the
+                             # page's observable (its board's places), the reference first (round 50, V592)
+highlight  = 0               # the first N curves of that board drawn last, at their alpha; the rest at curves.alpha × 0.5; 0 none
 
 [data]                       # the reference data
 colour      = "#000000"
@@ -154,6 +157,7 @@ key      = true              # a hidden quantity's key (round 40, V538): legend.
                              # colours or dashes; after the curves' entries, its label, then an entry per value by
                              # its colour or dash
 key_colour = "#000000"       # the key's dashes are drawn in this colour
+flag     = false             # ♦ after the entry of a point its stat set's ensemble analysis flags (round 50, Z2)
 
 [ratio]
 heights   = [5.0, 2.0]       # the main pad to the ratio pad (mkhtml's 6:3)

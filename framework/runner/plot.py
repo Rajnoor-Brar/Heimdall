@@ -51,14 +51,9 @@ METRIC_LABELS = {"area": "area", "abs_area": "$|\\Delta|$ area", "yield_weighted
 
 
 def metric_label(name: str) -> str:
-    """What a metric is called after a legend entry or on a metric figure's axis: METRIC_LABELS', else its registry title."""
+    """What a metric is called after a legend entry: METRIC_LABELS', else its registry title."""
     from stats.metrics import TITLES
     return METRIC_LABELS.get(name) or TITLES.get(name, name)
-
-
-def _rows_with(page, metric: str) -> list[dict] | None:
-    """A page's statistics rows, holding `metric` whether it is a base column or a registry metric."""
-    return statistics_of(page, None if metric in STATISTIC_COLUMNS else [metric])
 
 
 def _shown(value: float | None) -> str:
@@ -72,12 +67,14 @@ LOSS = "loss"
 
 
 def _with_statistics(todo: list[Page], errand=None, say=print) -> None:
-    """legend.metric (V160, V592): each curve's legend entry gains its number, read from the stat set its plot set
-    reads (statstable.numbers_for: its point's row on the page's observable), in the page document every backend draws from: a
-    metric's value, its loss, or its place on that observable's board ("rank"). A curve whose point the set does not
-    hold shows "–", and the page's set says so once (F3); a page drawn in another lens than the set's names it after
-    its numbers. Nothing is measured here."""
-    asked = [p for p in todo if p.metric and not p.document["page"].get("heatmap")]
+    """What a page shows from its stat set (V160, V592), read from the set its plot set reads (statstable.numbers_for)
+    into the page document every backend draws from; nothing is measured here. legend.metric: each curve's entry gains
+    its point's number on the page's observable, a metric's value, its loss or its place on that observable's board
+    ("rank"); a point the set does not hold shows "–", and the page's set says so once (F3); a page drawn in another
+    lens than the set's names it after its numbers. legend.flag: " ♦" after a point the set's ensemble flags.
+    curves.order "rank": the page's `order`, the curves by their board places (the reference first, a point off the
+    board last); curves.highlight N: the page's `highlight`, the first N of them. A page asking none is not written."""
+    asked = [p for p in todo if not p.document["page"].get("heatmap") and _asks(p)]
     named = statstable.named_of(errand)
     read: dict = {}
     short: dict = {}
@@ -91,16 +88,27 @@ def _with_statistics(todo: list[Page], errand=None, say=print) -> None:
         curves = page.document["curve"]
         reference = 0 if not page.document.get("data") else None       # no data: the first curve is the reference
         page.plain = [c["label"] for c in curves]
-        lens = statstable.lens_note(numbers, page.document["page"]) if numbers else ""
+        lens = statstable.lens_note(numbers, page.document["page"]) if numbers and page.metric else ""
+        looks = page.style or {}
+        flag = bool(looks.get("legend", {}).get("flag"))
         for i, curve in enumerate(curves):
             if i == reference:
                 continue
             point = curve.get("point", "")
-            value = numbers.number(point, observable, page.metric) if numbers else None
-            if value is None:
-                short.setdefault(key, set()).add(point or curve["label"])
-            number = str(int(value)) if page.metric == RANK and value is not None else _shown(value)
-            curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {number}{lens})"
+            if page.metric:
+                value = numbers.number(point, observable, page.metric) if numbers else None
+                if value is None:
+                    short.setdefault(key, set()).add(point or curve["label"])
+                number = str(int(value)) if page.metric == RANK and value is not None else _shown(value)
+                curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {number}{lens})"
+            if flag and numbers and point in numbers.flagged:
+                curve["label"] += " ♦"
+        board = _board(curves, reference, numbers, observable)
+        if looks.get("curves", {}).get("order") == RANK:
+            page.document["page"]["order"] = board
+        top = int(looks.get("curves", {}).get("highlight") or 0)
+        if top:
+            page.document["page"]["highlight"] = [i for i in board if i != reference][:top]
         page.config.write_text(tomli_w.dumps(page.document), encoding="utf-8")
     for (statistics, set_), points in short.items():
         numbers = read[(statistics, set_)]
@@ -109,57 +117,20 @@ def _with_statistics(todo: list[Page], errand=None, say=print) -> None:
         say(f"plot: {set_ or 'compare'}: {len(points)} point(s) {where}: shown –")
 
 
-def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[Page]:
-    """A metric figure's pages (V160): per cell and object its globs match among the drawn defined pages,
-    the page's curves (its own reference curve left out) as bins 1, 2, …, labelled by the curves' labels, y
-    their `metric` against the page's reference; `sort`: the smallest first. A Scatter2D per page, as a
-    scan figure's (derive.scatter), into .cache/…/statistic/<name>/; drawn into the page's
-    set's statistics/<set>/figures/<cell>/<name>/<object> (V164)."""
-    module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
-    where.mkdir(parents=True, exist_ok=True)
-    style, base = errand_style(errand), base_style()
-    made = []
-    for page in todo:
-        if page.overlay or page.document["page"].get("heatmap") or page.object.startswith("/statistic/"):
-            continue
-        if not any(_matches(page.object, glob) for glob in figure.objects):
-            continue
-        rows = [r for r in (_rows_with(page, figure.metric) or []) if not r["is_reference"]]
-        if figure.sort:
-            rows.sort(key=lambda r: (r[figure.metric] != r[figure.metric], r[figure.metric]))   # NaN last
-        if not rows:
-            continue
-        short = page.object.rsplit("/", 1)[-1]
-        rel = "/".join(part for part in (page.cell, figure.name, short) if part)
-        stem = f"{page.set}/{rel}".replace("/", "__")
-        path = f"/FIGURES/{figure.name}"
-        points = [(i + 1.0, 0.5, 0.5, r[figure.metric], r["area_err"] if figure.metric == "area" else 0.0)
-                  for i, r in enumerate(rows) if r[figure.metric] == r[figure.metric]]
-        if not points:
-            continue
-        kept = [r for r in rows if r[figure.metric] == r[figure.metric]]
-        (where / f"{stem}.yoda").write_text(module.scatter(path, points), encoding="utf-8")
-        reference = rows[0]["reference"]
-        compared = "" if figure.metric == "area" else f" against {reference}"
-        table = layered(layered({"axes": {"y": {"label": f"{metric_label(figure.metric)}{compared}"}, "x": {"label": ""}}},
-                                figure.table),
-                        {"ratio": {"show": False}, "curves": {"normalise": False, "void_empty": False, "min_entries": 0},
-                         "axes": {"auto_range": False}})
-        folder = page.numbers / "figures" if page.numbers else page.root
-        name = f"{page.set}/figures/{rel}" if page.set else f"figures/{rel}"
-        settings_page, override = page_settings(errand.plot, page.object, name, folder / rel, False, child=table,
-                                                own_ranges=True)    # [plot]'s ranges are for its own pages
-        settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
-        layer = merge_style(style, look_of(override))
-        document = {"page": settings_page, "style": layer,
-                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, "label": metric_label(figure.metric)}]}
-        config = where / f"{stem}.toml"
-        config.parent.mkdir(parents=True, exist_ok=True)
-        config.write_text(tomli_w.dumps(document), encoding="utf-8")
-        made.append(Page(name, config, folder / rel, cell=page.cell, object=f"/statistic/{figure.name}",
-                         document=document, overrides={k for k, v in override.items() if v != DEFAULT},
-                         style=style_of(layer, base=base), set=page.set, rel=rel, root=folder))
-    return made
+def _asks(page: Page) -> bool:
+    """Whether a page shows anything from its stat set: legend.metric, legend.flag, curves.order "rank", curves.highlight."""
+    looks = page.style or {}
+    return bool(page.metric or looks.get("legend", {}).get("flag") or looks.get("curves", {}).get("order") == RANK
+                or looks.get("curves", {}).get("highlight"))
+
+
+def _board(curves: list, reference, numbers, observable: str) -> list[int]:
+    """The curves' indices in their stat set's order on `observable`: the reference first, then by board place, a
+    point off the board (or every point, with no set) after them in document order."""
+    place = (lambda i: numbers.place.get((curves[i].get("point", ""), observable))) if numbers else (lambda i: None)
+    rest = [i for i in range(len(curves)) if i != reference]
+    on = sorted((i for i in rest if place(i) is not None), key=place)
+    return ([reference] if reference is not None else []) + on + [i for i in rest if place(i) is None]
 
 
 def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
@@ -228,7 +199,7 @@ def draw(errand, configuration, plans, say) -> int:
 @dataclass
 class Stage:
     """A drawing's stage listed (round 41 P4.2): its passes, run with another stage's in one pool.run (run_stages);
-    `then`, what follows them once they have run (plot's sheets, stats' metric figures), not on a stop; `failed`, what
+    `then`, what follows them once they have run (plot's sheets and view figures, stats' sets index), not on a stop; `failed`, what
     failed before any job was listed; `logs`, where its failures' logs go, when not the caller's (plot_data._LOGS)."""
     passes: list = field(default_factory=list)
     then: Callable[[], int] = lambda: 0
@@ -254,21 +225,27 @@ def listed(errand, configuration, plans, say, group: str = "plot") -> Stage:
         return Stage()
     return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say, group)],
                  lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"])
-                 + metric_figures(errand, todo, plans, say))
+                 + sum(view_figure(errand, figure, todo, say) for figure in by_class(errand)["view"]))
 
 
-def metric_figures(errand, todo: list, plans: list, say) -> int:
-    """The metric figures' pages (V160): from the numbers of the drawn pages, drawn into statistics/<set>/figures/
-    (round 42 P3.3: plot's, its pages' numbers the engine's; the stats stage reads no page). The cache folder keeps the
-    name `statistic`, as the pages' object `/statistic/<name>` does. The pages that failed."""
-    failed = 0
-    for figure in by_class(errand)["metric"] if todo else ():
-        drawn = metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
-        if drawn:
-            say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
-            failed += _draw(errand, drawn, f"{_errand_shown(errand)} · {figure.name}", say)
-        else:
-            say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
+def view_figure(errand, figure: Figure, todo: list[Page], say) -> int:
+    """A view figure (round 50, I4): in each plot set drawn, its stat set's view folder (`figure.stats`, else the set
+    the plot set reads), statistics/<set>/views/<view>/, copied byte for byte into plots/<plot set>/<name>/; never
+    drawn again. 1 when a set has not drawn that view."""
+    named = statstable.named_of(errand)
+    failed, done = 0, set()
+    for page in todo:
+        if page.root is None or page.numbers is None or page.root in done:
+            continue
+        done.add(page.root)
+        stat_set = figure.stats or statstable.stat_set_of(errand, page.set, named.get(page.set, ""))
+        source = page.numbers.parent / stat_set / "views" / figure.view
+        if not source.is_dir():
+            say(f"plot: view {figure.name} ({page.set}): stat set {stat_set} has no view {figure.view} ({source})")
+            failed = 1
+            continue
+        shutil.copytree(source, page.root / figure.name, dirs_exist_ok=True)
+        say(f"plot: view {figure.name} ({page.set}): {stat_set}'s {figure.view}")
     return failed
 
 
@@ -321,7 +298,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
                      f"documents in {here.pages}/<set>/")
     for figure in figures(errand):
         what = schema.figure_classes()[figure.kind].plan.format(
-            name=figure.name, over=", ".join(figure.over) or "?", y=figure.y, x=figure.x, metric=figure.metric,
+            name=figure.name, over=", ".join(figure.over) or "?", y=figure.y, x=figure.x, view=figure.view, stats=figure.stats,
             configurations=", ".join(figure.configurations) or "the swept configurations")
         objects = f", objects {', '.join(figure.objects)}" if figure.objects else ""
         lines.append(f"figure {figure.key} ({figure.kind}{objects}): {what}")

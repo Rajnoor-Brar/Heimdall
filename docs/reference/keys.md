@@ -161,9 +161,9 @@ plot.figures.<name>.class | string | "defined"
 plot.figures.<name>.type | string | -
 plot.figures.<name>.name | string | -
 plot.figures.<name>.objects | list of strings | -
-plot.figures.<name>.metric | string | -
+plot.figures.<name>.view | string | -
+plot.figures.<name>.stats | string | -
 plot.figures.<name>.weight | number | -
-plot.figures.<name>.sort | true or false | false
 plot.figures.<name>.op | string | -
 plot.figures.<name>.x | string | -
 plot.figures.<name>.y | string | -
@@ -316,6 +316,8 @@ plot.curves.colour_by_after | integer | 8
 plot.curves.colormap | string | "viridis"
 plot.curves.colormap_range | list | [0.0, 1.0]
 plot.curves.min_spread | true or false | false
+plot.curves.order | string | "document"
+plot.curves.highlight | integer | 0
 plot.data.colour | string | "#000000"
 plot.data.marker | string | "circle"
 plot.data.marker_size | number | 2.5
@@ -366,6 +368,7 @@ plot.legend.quantities_at | string | "top-left"
 plot.legend.data_marker | string | "special"
 plot.legend.key | true or false | true
 plot.legend.key_colour | string | "#000000"
+plot.legend.flag | true or false | false
 plot.ratio.heights | list | [5.0, 2.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]

@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`hatch_width`](#hatch_width) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`band_style`](#band_style) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range) · [`min_spread`](#min_spread)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`hatch_width`](#hatch_width) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`band_style`](#band_style) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range) · [`min_spread`](#min_spread) · [`order`](#order) · [`highlight`](#highlight)
 
 ## `palette`
 
@@ -294,6 +294,22 @@ The part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] lea
 | true or false | `false` | — |
 
 A sweep's colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log scale); false: its values' least to greatest.
+
+## `order`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"document"` | — |
+
+Document: the curves in their document's order | rank: in their stat set's order on the page's observable (its board's places), the reference first (round 50)
+
+## `highlight`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `0` | — |
+
+The first N curves of that board drawn last, at their alpha; the rest at curves.alpha × 0.5; 0 none.
 
 # `data`
 
@@ -627,7 +643,7 @@ Auto (the .plot's LogZ) | linear | log.
 
 # `legend`
 
-[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`header_gap`](#header_gap) · [`scale`](#scale-3) · [`quantities`](#quantities) · [`quantities_at`](#quantities_at) · [`data_marker`](#data_marker) · [`key`](#key) · [`key_colour`](#key_colour)
+[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`header_gap`](#header_gap) · [`scale`](#scale-3) · [`quantities`](#quantities) · [`quantities_at`](#quantities_at) · [`data_marker`](#data_marker) · [`key`](#key) · [`key_colour`](#key_colour) · [`flag`](#flag)
 
 ## `position`
 
@@ -724,6 +740,14 @@ A hidden quantity's key (round 40): legend.names hides a quantity a set's look c
 | string | `"#000000"` | — |
 
 The key's dashes are drawn in this colour.
+
+## `flag`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+♦ after the entry of a point its stat set's ensemble analysis flags (round 50, Z2)
 
 # `ratio`
 

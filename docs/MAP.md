@@ -27,7 +27,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
-- [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (21 KB)
+- [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (22 KB)
 - [settings-tools](reference/settings/tools.md): every key of a [tools.<name>] table, and each standard tool's own options (6 KB)
 
 ## reference
@@ -52,7 +52,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB) ⟵ live: live-stats-sets
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB) ⟵ live: live-axes, live-canonical, live-fills, live-fits, live-legend, live-pads, live-sweep-colours
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
-- [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-plot-inputs, live-stats-sets
+- [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-plot-inputs, live-plot-numbers, live-stats-sets
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-plot-numbers, live-quantity-labels, live-shards-views
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-parallel-paths, live-plot-numbers, live-plot-off, live-scales, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-store, live-views
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-fills, live-legend, live-looks, live-mpl-native, live-pads, live-parallel-paths, live-plot-numbers, live-quantity-labels, live-scales, live-sweep-colours, live-views, live-working
@@ -169,7 +169,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (4 KB)
 - [live-parallel-paths](live/parallel-paths.md): the parallel view's lines straight, smooth or as field lines, [parallel] paths and field_fan; its words axes in their numbers' order (3 KB)
 - [live-plot-inputs](live/plot-inputs.md): every YODA product a point writes is drawn, assembled per point; plot_from names which; .yoda.gz read; yodas in the plot document (5 KB)
-- [live-plot-numbers](live/plot-numbers.md): plot reads its numbers from a stat set: which set a plot set reads, the legend's numbers by (point, observable), "–" for a point the set lacks, the lens named (3 KB)
+- [live-plot-numbers](live/plot-numbers.md): plot reads its numbers from a stat set: which set, the legend's numbers by (point, observable), "–" where it lacks one, the lens; ♦, rank order, highlight; view figures (5 KB)
 - [live-plot-off](live/plot-off.md): plot and stats are on by default; how to leave them out per file, per configuration or per job, and what still happens (2 KB)
 - [live-quantity-labels](live/quantity-labels.md): a quantity's label, LaTeX shown wherever a reader sees the quantity; the vocabulary's labels; an axis's unit (4 KB)
 - [live-recipes-2026-12](live/recipes-2026-12.md): the recipes moved to the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt; iminuit a framework package (5 KB)

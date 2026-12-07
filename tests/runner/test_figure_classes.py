@@ -15,11 +15,10 @@ CASES = {
  "sheet takes only its keys": {"class": "sheet", "pages": ["*/d01"], "objects": O},
  "pages are a sheet's": {"objects": O, "pages": ["*/d01"]},
  "columns are a sheet's": {"class": "overlay", "objects": O, "labels": ["a"], "columns": 2},
- "metric needs metric": {"class": "metric", "objects": O},
- "metric is a metric figure's": {"class": "overlay", "objects": O, "labels": ["a"], "metric": "chi2_ndf"},
- "sort is a metric figure's": {"objects": O, "sort": "ascending"},
- "metric takes no ratio": {"class": "metric", "objects": O, "metric": "chi2_ndf", "ratio": {"show": True}},
- "metric takes no labels": {"class": "metric", "objects": O, "metric": "chi2_ndf", "labels": ["a"]},
+ "view needs view": {"class": "view"},
+ "view is a view figure's": {"class": "overlay", "objects": O, "labels": ["a"], "view": "leaderboard"},
+ "stats is a view figure's": {"objects": O, "stats": "all"},
+ "view takes only its keys": {"class": "view", "view": "leaderboard", "ratio": {"show": True}},
  "merged pages by plot_points": {"class": "merged", "objects": O, "over": ["q"], "split": ["q"]},
  "compare pages by plot_points": {"class": "compare", "objects": O, "sets": {"a": {}}},
  "x and y are a scan's": {"class": "overlay", "objects": O, "labels": ["a"], "x": "q"},
@@ -53,18 +52,17 @@ OK = {"defined": {"objects": O}, "overlay": {"class": "overlay", "objects": O, "
       "scan": {"class": "scan", "x": "q", "y": "sigma"}, "scan bin": {"class": "scan", "x": "q", "y": "bin:3", "objects": O},
       "compare": {"class": "compare", "objects": O, "configurations": ["a", "b"], "labels": ["x", "y"]},
       "sheet": {"class": "sheet", "pages": ["*/d01"], "columns": 2},
-      "metric": {"class": "metric", "objects": O, "metric": "chi2_ndf", "sort": "ascending"}}
+      "view": {"class": "view", "view": "leaderboard", "stats": "all", "name": "board"}}
 
 REFUSED = [
     ('sheet needs pages', 'a sheet needs pages = ["<cell>/<page>", …]: globs of the pages it lays out', '.pages', 'pages = ["*/d02-x01-y01"]: that object in every cell'),
     ('sheet takes only its keys', 'a sheet takes no objects: it lays out pages as their figures drew them', '.objects', 'set it on the figure whose pages the sheet shows'),
     ("pages are a sheet's", "a defined figure draws pages: pages and columns are a sheet's", '', 'class = "sheet"'),
     ("columns are a sheet's", "an overlay figure draws pages: pages and columns are a sheet's", '', 'class = "sheet"'),
-    ('metric needs metric', 'a metric figure needs metric = "chi2_ndf" | …', '.metric', 'class = "metric", metric = "chi2_ndf", objects = ["d01-*"]'),
-    ("metric is a metric figure's", "metric and sort are a metric figure's, not an overlay figure's", '.metric', 'class = "metric", metric = "chi2_ndf", objects = ["d01-*"]'),
-    ("sort is a metric figure's", "metric and sort are a metric figure's, not a defined figure's", '.metric', 'class = "metric", metric = "chi2_ndf", objects = ["d01-*"]'),
-    ('metric takes no ratio', 'a metric figure takes no ratio: its page is a number per point', '.ratio', None),
-    ('metric takes no labels', 'a metric figure takes no labels: its page is a number per point', '.labels', None),
+    ('view needs view', 'a view figure needs view = "<view>": a view of its stat set', '.view', 'class = "view", view = "leaderboard"'),
+    ("view is a view figure's", "view and stats are a view figure's, not an overlay figure's", '.view', 'class = "view", view = "leaderboard"'),
+    ("stats is a view figure's", "view and stats are a view figure's, not a defined figure's", '.view', 'class = "view", view = "leaderboard"'),
+    ('view takes only its keys', "a view figure takes no ratio: it copies a stat set's view as the stats stage drew it", '.ratio', 'set it on the view: [stats.sets.<s>] views = ["<view>"], and its look in stats'),
     ('merged pages by plot_points', "a merged figure pages by plot_points: split is a defined or overlay figure's (or [plot]'s)", '.split', "its members are groups the figure makes, not the run's points"),
     ('compare pages by plot_points', "a compare figure pages by plot_points: sets is a defined or overlay figure's (or [plot]'s)", '.sets', "its members are groups the figure makes, not the run's points"),
     ("x and y are a scan's", "x and y are a scan figure's", '', 'class = "scan", x = "<swept quantity>", y = "sigma"'),
@@ -95,7 +93,7 @@ REFUSED = [
 
 def test_the_shipped_file_holds_the_eight_classes_and_names_the_class_keys_choices():
     names = list(schema.figure_classes())
-    assert names == ["defined", "overlay", "merged", "compare", "derived", "scan", "sheet", "metric"]
+    assert names == ["defined", "overlay", "merged", "compare", "derived", "scan", "sheet", "view"]
     assert schema.keys("figure")["class"]["choices"] == names
 
 
@@ -126,7 +124,7 @@ def test_a_figure_that_keeps_its_class_rules_passes(case):
 
 def test_every_class_has_a_plan_line_naming_only_the_figures_fields():
     for cls in schema.figure_classes().values():
-        cls.plan.format(name="n", over="o", y="y", x="x", metric="m", configurations="c")
+        cls.plan.format(name="n", over="o", y="y", x="x", view="v", stats="s", configurations="c")
 
 
 def test_plan_says_what_each_figure_makes_by_its_class(scratch):
@@ -138,6 +136,14 @@ def test_plan_says_what_each_figure_makes_by_its_class(scratch):
     lines = plot._plan_outputs(errand, errand.configurations[errand.configuration or next(iter(errand.configurations))], [])
     assert "figure s (scan): sigma per point against pdf: plots/totality/<cell>/s" in lines
     assert "figure m (merged, objects d01-*): the points merged over pdf: plots/totality/<cell>/m/<object>" in lines
+
+
+def test_a_metric_figure_is_refused_naming_the_stats_view_that_took_its_place(scratch):
+    """Round 50 P1.3 (F2): class = "metric" is gone; a metric over a quantity's values is the stats view metric."""
+    from test_plot import validated
+    with pytest.raises(HeimdallError, match='class "metric" is gone; a metric over a quantity\'s values is the stats view metric') as refused:
+        validated(scratch, figures={"m": {"class": "metric", "objects": ["d01-*"], "metric": "chi2_ndf"}})
+    assert '+metric:<name>:<quantity>' in refused.value.message
 
 
 def test_a_plot_table_is_parsed_into_figures_once_and_a_new_table_anew(scratch, monkeypatch):
@@ -152,7 +158,7 @@ def test_a_plot_table_is_parsed_into_figures_once_and_a_new_table_anew(scratch, 
     plot_checks.validate(errand)
     configuration = next(iter(errand.configurations.values()))
     plot._plan_outputs(errand, configuration, [])
-    assert [f.key for f in plot_figures.by_class(errand)["scan"]] == ["s"] and plot_figures.by_class(errand)["metric"] == []
+    assert [f.key for f in plot_figures.by_class(errand)["scan"]] == ["s"] and plot_figures.by_class(errand)["view"] == []
     assert [f.key for f in plot_figures.figures(errand)] == ["s", "o"] and len(parsed) == 1
     errand.plot = {**errand.plot, "figures": {"o": errand.plot["figures"]["o"]}}     # a changed [plot] is a new table
     assert [f.key for f in plot_figures.figures(errand)] == ["o"] and len(parsed) == 2

@@ -134,6 +134,15 @@ CHANGED: dict[str, tuple] = {
 UNREAD: dict[str, str] = {
 }
 
+#: The keys the runner reads, not mpl: what they show comes from a page's stat set, written into its document (round 50
+#: P1.3), so a style alone draws nothing different. Each names the test that shows it; mpl's side (the document's
+#: `order` and `highlight`) is test_mpl_drawing's.
+BY_THE_RUNNER: dict[str, str] = {
+    "legend.flag": "test_plot_numbers.py::test_flag_marks_the_points_the_sets_ensemble_flags",
+    "curves.order": "test_plot_numbers.py::test_order_by_rank_and_highlight_write_the_boards_order_into_the_page",
+    "curves.highlight": "test_plot_numbers.py::test_order_by_rank_and_highlight_write_the_boards_order_into_the_page",
+}
+
 
 def leaves(table: dict, prefix: str = "") -> list[str]:
     out = []
@@ -223,15 +232,21 @@ def differs(a, b) -> bool:
 
 
 def test_every_key_has_a_changed_row():
-    assert sorted(set(KEYS) - set(CHANGED)) == [], "a base.toml key with no CHANGED row: say how it shows"
-    assert sorted(set(CHANGED) - set(KEYS)) == [], "a CHANGED row for a key base.toml no longer has"
+    assert sorted(set(KEYS) - set(CHANGED) - set(BY_THE_RUNNER)) == [], "a base.toml key with no CHANGED row: say how it shows"
+    assert sorted((set(CHANGED) | set(BY_THE_RUNNER)) - set(KEYS)) == [], "a row for a key base.toml no longer has"
+
+
+def test_each_key_the_runner_reads_names_a_test_that_shows_it():
+    for key, named in BY_THE_RUNNER.items():
+        module, test = named.split("::")
+        assert f"def {test}(" in (Path(__file__).parent / module).read_text(encoding="utf-8"), key
 
 
 def test_unread_names_only_real_keys():
     assert all(key in KEYS for key in UNREAD)
 
 
-@pytest.mark.parametrize("key", KEYS)
+@pytest.mark.parametrize("key", [k for k in KEYS if k not in BY_THE_RUNNER])
 def test_each_key_changes_what_mpl_draws(sources, key, request):
     if key in UNREAD:
         request.applymarker(pytest.mark.xfail(strict=True, reason=f"mpl reads {key} from {UNREAD[key]}"))

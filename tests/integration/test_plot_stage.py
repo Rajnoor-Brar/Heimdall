@@ -753,27 +753,25 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert not table.exists()
 
 
-def test_a_metric_figure_ranks_the_points(stage):
-    """A page per cell and object: the page's curves as bins, labelled, sorted by the number (best first)."""
-    import csv
+def test_a_view_figure_is_its_stat_sets_view_copied(stage):
+    """Round 50 P1.3 (I4): class = "view": the view folder of the stat set its plot set reads, copied byte for byte into
+    the plot set's folder under the figure's name, never drawn again; a view the set has not drawn fails, said."""
     errand, configuration, plans = stage
-    figure = {"class": "metric", "metric": "chi2_ndf", "objects": ["d01-*"], "sort": True}
-    ranked = replace(errand, plot={**errand.plot, "axes": {**errand.plot["axes"], "y": {"range": ["default", 1e9]}},   # the 1D pages'
-                                   "figures": {**errand.plot["figures"], "rank": figure}})
+    figures = {**errand.plot["figures"], "board": {"class": "view", "view": "leaderboard"}}
+    viewed = replace(errand, plot={**errand.plot, "figures": figures})
     said = []
-    assert painted(ranked, configuration, plans, said.append) == 0
-    assert "plot: metric rank, 2 page(s)" in said
-    page = tomllib.loads((plans[0].folders.pages / "statistic" / "rank" / "totality__em__rank__d01-x01-y01.toml")
-                         .read_text(encoding="utf-8"))
-    numbers = plans[0].folders.statistics / "totality"                 # plot's: its page set's folder (V164)
-    rows = [r for r in csv.DictReader(open(plans[0].folders.statistics / "all" / "statistics.csv", encoding="utf-8"))
-            if r["page"] == "photo_eic/d01-x01-y01" and r["point"].startswith("em_")]
-    best = sorted(rows, key=lambda r: float(r["chi2_ndf"]))                    # the page's numbers are the set's (V547)
-    labels = {"em_MSTW08lo": "MSTW 2008 LO", "em_NNPDF23lo": "NNPDF 2.3 LO"}
-    assert page["page"]["x_labels"] == [labels[r["point"]] for r in best] and page["page"]["markers"]      # as written: LaTeX
-    assert page["page"]["y_range"] == ["default", "default"]
-    assert (numbers / "figures" / "em" / "rank" / "d01-x01-y01.png").is_file()      # V164: with the numbers
-    assert not any("rank" in r["page"] for r in rows)                          # the table is the observables' own
+    assert measure.measure(errand, configuration, plans, said.append) == 0
+    assert plot.draw(viewed, configuration, plans, said.append) == 0, said
+    source = plans[0].folders.statistics / "all" / "views" / "leaderboard"
+    copied = plans[0].folders.plots / "totality" / "board"
+    assert sorted(p.name for p in copied.iterdir()) == sorted(p.name for p in source.iterdir()) and any(copied.iterdir())
+    assert all((copied / p.name).read_bytes() == p.read_bytes() for p in source.iterdir() if p.is_file())
+    assert "plot: view board (totality): all's leaderboard" in said
+    missing = replace(errand, plot={**errand.plot, "figures": {**errand.plot["figures"],
+                                                                "none": {"class": "view", "view": "nothing"}}})
+    said.clear()
+    assert plot.draw(missing, configuration, plans, said.append) == 1
+    assert any(line.startswith("plot: view none (totality): stat set all has no view nothing") for line in said)
 
 
 # ── V165: the plot document ─────────────────────────────────────────────────────────────────────

@@ -145,6 +145,8 @@ type = "list"
 "curves.fill_alpha"             = { kind = "alpha", min = 0, max = 1, range = true }
 "curves.colour_by"              = { kind = "colour_by" }
 "curves.colour_by_after"        = { kind = "int", min = 0 }
+"curves.order"                  = { kind = "choice", choices = ["document", "rank"] }
+"curves.highlight"              = { kind = "int", min = 0 }
 "curves.colormap"               = { kind = "colormap" }
 "curves.colormap_range"         = { kind = "unit_range" }
 "curves.min_spread"             = { kind = "spread" }
@@ -198,6 +200,7 @@ type = "list"
 "legend.data_marker"            = { kind = "choice", choices = ["special", "common"] }
 "legend.key"                    = { kind = "bool" }
 "legend.key_colour"             = { kind = "str" }
+"legend.flag"                   = { kind = "bool" }
 "ratio.heights"                 = { kind = "list", above = 0, says = "each height must be above 0" }
 "ratio.range"                   = { kind = "list" }
 "ratio.limits"                  = { kind = "list" }

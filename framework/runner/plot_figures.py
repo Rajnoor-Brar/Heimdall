@@ -116,7 +116,7 @@ class Page:
 class Figure:
     """A recipe for pages (V80): [plot.figures.<key>]."""
     key: str
-    kind: str                # its class: defined, overlay, merged, compare, derived, scan, sheet
+    kind: str                # its class: defined, overlay, merged, compare, derived, scan, sheet, view
     type: str                # what is drawn; "" from the objects
     name: str                # its pages' file stem (an overlay's; a defined figure's pages are the objects')
     objects: tuple           # globs
@@ -130,8 +130,8 @@ class Figure:
     y: str = ""              # … and the number it reads of each point
     table_pages: tuple = ()  # a sheet's page globs … (V89)
     columns: int = 0         # … and its columns
-    metric: str = ""         # a metric figure's number … (V160)
-    sort: bool = False       # … best first
+    view: str = ""           # a view figure's view … (round 50)
+    stats: str = ""          # … and its stat set ("": its plot set's)
     weight: float | None = None   # its pages' weight in a point's loss
 
 
@@ -177,7 +177,7 @@ def _parsed(errand, plot: dict) -> list[Figure]:
                           over=tuple(table.get("over", ())), configurations=tuple(table.get("configurations", ())),
                           op=table.get("op", ""), x=table.get("x", ""), y=table.get("y", ""),
                           table_pages=tuple(table.get("pages", ())), columns=table.get("columns", 0),
-                          metric=table.get("metric", ""), sort=bool(table.get("sort", False)), weight=table.get("weight")))
+                          view=table.get("view", ""), stats=table.get("stats", ""), weight=table.get("weight")))
     return out
 
 

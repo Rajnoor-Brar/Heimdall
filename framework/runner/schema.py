@@ -40,7 +40,7 @@ TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "output"
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
 FIGURE_OWN = ("class", "type", "name", "objects", "labels", "over", "configurations", "op", "x", "y", "pages", "columns",
-              "metric", "sort", "weight")
+              "view", "stats", "weight")
 
 
 def path(name: str = "run") -> Path:
@@ -423,6 +423,10 @@ def check_value(key: str, value, entry: dict, where: str) -> None:
     if entry.get("ordered") and isinstance(value, list) and len(value) == 2 and all(_is(item, "float") for item in value):
         if not value[0] < value[1]:
             raise HeimdallError(f"'{key}' minimum must be less than its maximum", where=where, hint=f"got {value!r}")
+    gone = entry.get("gone") or {}
+    for item in members:                         # a choice that was, refused with what took its place
+        if isinstance(item, str) and item in gone:
+            raise HeimdallError(gone[item], where=where)
     choices = entry.get("choices")
     if choices:
         for item in members:                     # a choice may be false (normalise = "area" | false, V68)

@@ -1249,3 +1249,25 @@ def test_working_draws_its_own_file_marked_and_leaves_the_page_byte_for_byte(scr
     assert made.computed.method["factors"] == pytest.approx([0.25, 0.2])
     again, _ = _saved(scratch, monkeypatch, "work_key", {"output": {"working": True}}, keys=keys, curves=zeroed)
     assert len(again) == 2
+
+
+def test_a_pages_order_lists_its_legend_and_its_highlight_draws_on_top_at_full_alpha(scratch, monkeypatch):
+    """Round 50 P1.3: the page's `order` lists the curves' legend entries (their colours stay their index's); its
+    `highlight` draws those curves over the rest, which are at half their alpha."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n) for n in ("MSTW", "NNLO")]
+    drawn(scratch, "ordered", curves, keys={"order": [1, 0], "highlight": [0]}, style={"legend": {"position": "top-right"}})
+    fig = seen[0]
+    legend = next(a for a in fig.axes[0].get_children() if type(a).__name__ == "Legend")
+    assert [t.get_text() for t in legend.get_texts()] == ["NNLO", "MSTW"]
+    lines = {round(l.get_zorder(), 6): l for l in fig.axes[0].get_lines() if l.get_xydata().size > 2}
+    top, under = lines[max(lines)], lines[min(lines)]
+    assert top.get_alpha() == pytest.approx(2 * under.get_alpha())
+
+
+def test_in_order_moves_only_the_curves_handles():
+    from plot.mpl import backend
+    handles = {"data": "d", 0: "a", 1: "b", 2: "c", ("fit", 0): "f"}
+    assert list(backend._in_order(handles, [2, 0, 1]).items()) == [("data", "d"), (2, "c"), (0, "a"), (1, "b"), (("fit", 0), "f")]

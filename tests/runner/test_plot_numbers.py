@@ -46,7 +46,7 @@ def measured(statistics: Path, name: str = "all", points=("p1", "p2"), lens=None
     return folder
 
 
-def page_of(tmp: Path, points, metric: str, set_: str = "totality", data: bool = True, normalise=False) -> Page:
+def page_of(tmp: Path, points, metric: str, set_: str = "totality", data: bool = True, normalise=False, style=None) -> Page:
     document = {"page": {"normalise": normalise, "auto_range": True},
                 "curve": [{"label": f"curve {p}", "point": p} for p in points]}
     if data:
@@ -54,7 +54,8 @@ def page_of(tmp: Path, points, metric: str, set_: str = "totality", data: bool =
     config = tmp / "pages" / set_ / "d01-x01-y01.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     return Page(f"{set_}/d01-x01-y01", config, tmp / "plots" / set_ / "d01-x01-y01", object="/" + OBSERVABLE,
-                document=document, metric=metric, set=set_, rel="d01-x01-y01", numbers=tmp / "statistics" / set_)
+                document=document, metric=metric, set=set_, rel="d01-x01-y01", numbers=tmp / "statistics" / set_,
+                style=style or {})
 
 
 # ── P1.1 which set a plot set reads ──────────────────────────────────────────────────────────────────
@@ -145,3 +146,34 @@ def test_a_plot_set_naming_its_stat_set_reads_it(scratch):
     page = page_of(scratch, ["p1"], "rank", set_="py8")
     plot._with_statistics([page], errand, print)
     assert page.document["curve"][0]["label"] == "curve p1 (rank 2)"                # beams' board, not all's
+
+
+# ── P1.3 the outlier mark, rank order, highlight ─────────────────────────────────────────────────────
+
+def test_flag_marks_the_points_the_sets_ensemble_flags(scratch):
+    errand, _ = errand_of(scratch)
+    measured(scratch / "statistics")                                  # p2 flagged
+    page = page_of(scratch, ["p1", "p2"], "", style={"legend": {"flag": True}})
+    plot._with_statistics([page], errand, print)
+    assert [c["label"] for c in page.document["curve"]] == ["curve p1", "curve p2 ♦"]
+
+
+def test_order_by_rank_and_highlight_write_the_boards_order_into_the_page(scratch):
+    errand, _ = errand_of(scratch)
+    measured(scratch / "statistics", points=("p2", "p1"))             # p2 first on the board
+    page = page_of(scratch, ["p1", "p3", "p2"], "", style={"curves": {"order": "rank", "highlight": 1}})
+    plot._with_statistics([page], errand, print)
+    assert page.document["page"]["order"] == [2, 0, 1] and page.document["page"]["highlight"] == [2]   # p3 off the board, last
+    written = tomllib.loads(page.config.read_text(encoding="utf-8"))
+    assert written["page"]["order"] == [2, 0, 1]
+    bare = page_of(scratch, ["p1", "p2"], "rank", data=False, style={"curves": {"order": "rank"}})
+    plot._with_statistics([bare], errand, print)
+    assert bare.document["page"]["order"] == [0, 1]                   # the reference first
+
+
+def test_a_page_asking_nothing_of_its_set_is_not_written(scratch):
+    errand, _ = errand_of(scratch)
+    measured(scratch / "statistics")
+    page = page_of(scratch, ["p1", "p2"], "", style={"legend": {"flag": False}, "curves": {"order": "document", "highlight": 0}})
+    plot._with_statistics([page], errand, print)
+    assert not page.config.exists() and "order" not in page.document["page"]

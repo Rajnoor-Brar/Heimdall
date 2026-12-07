@@ -1077,8 +1077,8 @@ doc         = "the x axis limits"
 notes = """\
   the x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end \
   (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page \
-  calculates. They only show: the statistics are taken over the calculated range. A heat map and a \
-  metric figure take them from their own figure alone; a heat map's are kept within its \
+  calculates. They only show: the statistics are taken over the calculated range. A heat map \
+  takes them from its own figure alone; a heat map's are kept within its \
   histogram and widened to whole bins, and a range that misses the histogram is refused"""
 
 [axes_x.gutter]
@@ -1608,7 +1608,8 @@ doc     = "the summary's per-metric sections, each after its category's: a metri
 type    = "str"
 choices = ["figure_classes"]           # figure_classes.toml's tables
 default = "defined"
-doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)"
+doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), view (a stat set's view, as the stats stage drew it)"
+gone    = { metric = "class \"metric\" is gone; a metric over a quantity's values is the stats view metric: [stats.sets.<s>] views = [\"+metric:<name>:<quantity>\"]" }
 notes = """\
   how the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its \
   curves the cell's points (and option variants). `overlay`: several objects of each point on one \
@@ -1618,7 +1619,10 @@ notes = """\
   other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics \
   add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The \
   run keeps its points apart; the figure alone merges them (`combine` merges them for the whole \
-  configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). \
+  configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a \
+  stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the \
+  stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a \
+  quantity's values is the stats view `metric`. \
   `compare`: the objects' pages across configurations, \
   `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and \
   `results/`). A curve per configuration and point (or combined group), \
@@ -1672,25 +1676,22 @@ notes = """\
   matched against the short name (`d04-x01-y01`), the option-free path or a variant's path. A glob \
   matching no object of the points is an error, at the plot stage"""
 
-[figure.metric]
-type    = "str"
-choices = ["registry"]
-doc     = "a metric figure's metric: a statistics table's, or one of the registry, a bin per point"
+[figure.view]
+type = "str"
+doc  = "a view figure's view: its id in the stat set's views/ (leaderboard, ranks, strata, …)"
 notes = """\
-  a metric figure's metric, as `statistics.csv` has it: per cell (or set) and object, a page \
-  whose x axis is the page's curves by their labels, a bin each, and y that metric of each against the \
-  page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its \
-  pages: `<cell>/<name>/<object>`"""
+  a view figure's: the folder `statistics/<set>/views/<view>/`, its files (each figure and its \
+  CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has \
+  not drawn is said, and the figure fails"""
+
+[figure.stats]
+type = "str"
+doc  = "a view figure's stat set (default: the one its plot set reads: its `stats`, its namesake, else all)"
 
 [figure.weight]
 type = "float"
 min  = 0
 doc  = "the weight of this figure's pages in a point's loss (default: 1, or [ranking].weights')"
-
-[figure.sort]
-type    = "bool"
-default = false
-doc     = "a metric figure's: its points best first (the smallest number), instead of in curve order"
 
 [figure.op]
 type    = "str"

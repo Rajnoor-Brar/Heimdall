@@ -65,3 +65,6 @@ marked `blocked` if it cannot pass, and the work goes on.
 - 2026-12-07: P3 done.
 - 2026-12-07: P4 done (re-aimed at the Run's log; Implementation_Notes).
 - 2026-12-07: P5 done (124 passed in its check).
+- 2026-12-07: P6 fast suite at e1579ce: 8 failed, 4745 passed, 6 skipped. 7 carried (palettes ×4, mpl twelve colours,
+  plot line styles, integration runs drawn together). 1 a shared-scratch collision (P6 Log). Slow suite held: another
+  session is running pytest.

@@ -43,8 +43,7 @@ threads = 1
 [cfgs.three]
 serial = 1
 points = "q"
-chain = ["make"]
-{'pre = ["prep"]' if pre else ''}
+chain = {'[{ before = ["prep"] }, "make"]' if pre else '["make"]'}
 {own}
 
 [tools.make]

@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`before`](#before) · [`after`](#after) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -247,21 +247,21 @@ A plain split: the point run as this many shards of events ÷ shards each, appen
 
 A plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended. A configuration inherits it from `[errand]`.
 
-## `pre`
+## `before`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list | — | — |
 
-The form of `tools` A configuration inherits it from `[errand]`.
+The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01. A configuration inherits it from `[errand]`.
 
-## `post`
+## `after`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list | — | — |
 
-The form of `tools` A configuration inherits it from `[errand]`.
+The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01. A configuration inherits it from `[errand]`.
 
 ## `generate_cards`
 
@@ -289,7 +289,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -485,7 +485,7 @@ A plain split: the point run as shards of this many events, ⌈events ÷ shard_e
 |---|---|---|
 | list | — | — |
 
-Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `"@<quantity>"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. `[errand]`'s when left out.
+Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `"@<quantity>"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. Its first entry may be `{ before = [...] }`, tools run once before every point (the pre stage), and its last `{ after = [...] }`, once after them (the post stage). `[errand]`'s when left out.
 
 ## `generate_cards`
 
@@ -495,21 +495,21 @@ Each entry is a tool table's name, or an array of names that run together as one
 
 Tool tables (names) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `"<name>:<product>"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`
 
-## `pre`
+## `before`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list | — | — |
 
-The form of `tools`
+The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same. Once `pre`, read until 2027-01-01.
 
-## `post`
+## `after`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list | — | — |
 
-The form of `tools`
+The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same. Once `post`, read until 2027-01-01.
 
 ## `fixed`
 

@@ -95,8 +95,7 @@ chain       = ["pythia_file", "delphes", "jets_reco"]
 serial      = 10
 description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post)"
 points      = "replica"
-chain       = [["pythia", "rivet"]]
-post        = ["merge"]
+chain       = [["pythia", "rivet"], { after = ["merge"] }]
 
 [tools.pythia]
 card        = "ep.cmnd"

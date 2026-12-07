@@ -39,8 +39,8 @@ errand.plot_points | list of strings | -
 errand.combine | list of strings or table | -
 errand.shards | integer | -
 errand.shard_events | integer | -
-errand.pre | list | -
-errand.post | list | -
+errand.before | list | -
+errand.after | list | -
 errand.generate_cards | list of strings | -
 errand.seed | string or integer | "identity"
 errand.commands | list | -
@@ -67,8 +67,8 @@ cfgs.<name>.shards | integer | -
 cfgs.<name>.shard_events | integer | -
 cfgs.<name>.chain | list | -
 cfgs.<name>.generate_cards | list of strings | -
-cfgs.<name>.pre | list | -
-cfgs.<name>.post | list | -
+cfgs.<name>.before | list | -
+cfgs.<name>.after | list | -
 cfgs.<name>.fixed | table | -
 cfgs.<name>.vars | table | -
 cfgs.<name>.data | table | -

@@ -98,8 +98,7 @@ fixed       = { energies = "18x275" }
 serial      = 10
 description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post), in one process"
 points      = "replica"
-chain       = ["inproc"]
-post        = ["merge"]
+chain       = ["inproc", { after = ["merge"] }]
 
 # No [prelim]: the events never leave the process.
 

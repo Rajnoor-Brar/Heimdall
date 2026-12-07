@@ -163,9 +163,11 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
         raise HeimdallError("--redraw draws stats' drawings again, and this job's stages have no stats",
                             hint="leave --redraw out, or name stats in --stages")
     if alone and stages == {"post"} and post_plan is None:
-        raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'post')}")
+        raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'chain')}",
+                            hint='the chain\'s last entry: { after = ["merge"] }')
     if alone and stages == {"pre"} and pre_plan is None:
-        raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'pre')}")
+        raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'chain')}",
+                            hint='the chain\'s first entry: { before = ["fetch"] }')
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
                        hint="run --stages pre first (heimdall run --with slurm's pre job does), or leave --stages out")

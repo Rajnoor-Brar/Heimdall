@@ -228,12 +228,12 @@
      "type": "integer",
      "minimum": 1
     },
-    "pre": {
-     "description": "tools run once, before every point\n\nthe form of `tools`",
+    "before": {
+     "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01",
      "type": "array"
     },
-    "post": {
-     "description": "tools run once, after every point\n\nthe form of `tools`",
+    "after": {
+     "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01",
      "type": "array"
     },
     "generate_cards": {
@@ -489,7 +489,7 @@
       "minimum": 1
      },
      "chain": {
-      "description": "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. `[errand]`'s when left out",
+      "description": "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. Its first entry may be `{ before = [...] }`, tools run once before every point (the pre stage), and its last `{ after = [...] }`, once after them (the post stage). `[errand]`'s when left out",
       "type": "array"
      },
      "generate_cards": {
@@ -499,12 +499,12 @@
        "type": "string"
       }
      },
-     "pre": {
-      "description": "tools run once, before every point\n\nthe form of `tools`",
+     "before": {
+      "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same. Once `pre`, read until 2027-01-01",
       "type": "array"
      },
-     "post": {
-      "description": "tools run once, after every point\n\nthe form of `tools`",
+     "after": {
+      "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same. Once `post`, read until 2027-01-01",
       "type": "array"
      },
      "fixed": {

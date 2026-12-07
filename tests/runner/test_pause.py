@@ -244,7 +244,7 @@ def test_a_force_pause_in_post_says_what_it_left(errand, capsys):
     script = marks.parent / "post.sh"
     script.write_text(POST.format(marks=marks), encoding="utf-8")
     script.chmod(0o755)
-    text = path.read_text(encoding="utf-8").replace('chain = ["x"]\n', 'chain = ["x"]\npost  = ["y"]\n', 1)
+    text = path.read_text(encoding="utf-8").replace('chain = ["x"]\n', 'chain = ["x", { after = ["y"] }]\n', 1)
     path.write_text(text + f'\n[tools.y]\nuses       = "exec"\nexecutable = "{script}"\n', encoding="utf-8")
     (marks / "go").touch()
 

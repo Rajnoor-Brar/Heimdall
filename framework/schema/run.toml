@@ -291,19 +291,23 @@ min   = 1
 inherit = true
 doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
 
-[errand.pre]
+[errand.before]
 type    = "list"
 inherit = true
-doc     = "tools run once, before every point"
+doc     = "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }"
 notes = """\
-  the form of `tools`"""
+  the pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A \
+  configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the \
+  same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01"""
 
-[errand.post]
+[errand.after]
 type    = "list"
 inherit = true
-doc     = "tools run once, after every point"
+doc     = "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }"
 notes = """\
-  the form of `tools`"""
+  the post stage's tools, run once after every point (doc:chains), a list in the chain's form. A \
+  configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the \
+  same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01"""
 
 [errand.generate_cards]
 type    = "list"
@@ -468,7 +472,7 @@ doc   = "a plain split: the point run as shards of this many events, ⌈events �
 
 [cfg.chain]
 type = "list"
-doc  = "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. `[errand]`'s when left out"
+doc  = "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. Its first entry may be `{ before = [...] }`, tools run once before every point (the pre stage), and its last `{ after = [...] }`, once after them (the post stage). `[errand]`'s when left out"
 
 [cfg.generate_cards]
 type  = "list"
@@ -481,17 +485,21 @@ notes = """\
   `process`). The chain's tools are always in the context file, which every tool finds through \
   `HEIMDALL_CONTEXT`"""
 
-[cfg.pre]
-type = "list"
-doc  = "tools run once, before every point"
+[cfg.before]
+type    = "list"
+doc     = "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }"
 notes = """\
-  the form of `tools`"""
+  the pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A \
+  configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the \
+  same. Once `pre`, read until 2027-01-01"""
 
-[cfg.post]
-type = "list"
-doc  = "tools run once, after every point"
+[cfg.after]
+type    = "list"
+doc     = "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }"
 notes = """\
-  the form of `tools`"""
+  the post stage's tools, run once after every point (doc:chains), a list in the chain's form. A \
+  configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the \
+  same. Once `post`, read until 2027-01-01"""
 
 [cfg.fixed]
 type = "table"

@@ -26,7 +26,7 @@ from .config_model import (
     COMBINE_MODES, SERIAL, _read_quantity, check_mark, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
-    apply_sets, check_selectors)
+    apply_sets, check_selectors, scoped)
 from .config_imports import (
     _clash, _folder_list, _form, _imported_files, _loaded, _own_folders, _own_of, _toml, _with_imports, _with_own,
     presets_of, with_vars)
@@ -200,6 +200,14 @@ def _retired(raw: dict, where: str) -> None:
         if isinstance(table.get("slurm"), dict) and "scheduler" in table["slurm"]:
             raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "
                                 "table of its own", where=f"{at}: [slurm] scheduler", hint="leave scheduler out")
+    stages = [(raw["errand"], f"{where}: [errand]")] if isinstance(raw.get("errand"), dict) else []
+    for table, at in stages + tables[1:]:                        # pre and post are before and after (round 49)
+        for old, new in (("pre", "before"), ("post", "after")):
+            if old in table:
+                if new in table:
+                    raise HeimdallError(f"both {old} and {new}: {old} is {new}'s old name", where=at, hint=f"keep {new}")
+                table[new] = table.pop(old)
+                say_retired(f"{old} = [...]", f"{new} = [...], or the chain's {{ {new} = [...] }} entry", at)
     for tag, table in raw.get("tools", {}).items():
         if isinstance(table, dict) and "shards" in table:
             if "copies" in table:
@@ -450,6 +458,13 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     if tools_entries is None:
         raise HeimdallError("a configuration needs chain = [...]", where=at,
                        hint="here, in the configuration it extends, or in [errand]")
+    tools_entries, before, after = scoped(tools_entries, f"{at}.chain")
+    for scope, entry in (("before", before), ("after", after)):
+        if entry is not None and scope in table and "chain" in table:
+            raise HeimdallError(f"both {scope} = [...] and the chain's {{ {scope} = [...] }} entry", where=at,
+                                hint="keep the chain's entry")
+    before = before if before is not None and "before" not in table else inherited("before", [])
+    after = after if after is not None and "after" not in table else inherited("after", [])
     local_static = layered.merged("fixed", {})
     for name in local_static:
         if name not in shared.quantities:
@@ -485,8 +500,8 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         vary=vary, chosen=chosen, plot_points=list(plot_points), combine=combine,
         shards=shards, shard_events=shard_events, shard_note=shard_note,
         chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
-        post=_groups(inherited("post", []), f"{at}.post", tools),
-        pre=_groups(inherited("pre", []), f"{at}.pre", tools),
+        post=_groups(after, f"{at}.after", tools),
+        pre=_groups(before, f"{at}.before", tools),
         generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
         fixed=static_values,
         prelim=_inferred(groups, tools, keep, prelim, shared.quantities),     # from the chain

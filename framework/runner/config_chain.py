@@ -112,6 +112,37 @@ def _as_list(value) -> list:
     return list(value) if isinstance(value, list) else [value]
 
 
+#: The chain's scoped entries (round 49, design 23 P2): its first `{ before = [...] }`, its last `{ after = [...] }`.
+SCOPES = {"before": "first", "after": "last"}
+
+
+def scoped(entries: list, where: str) -> tuple[list, list | None, list | None]:
+    """A chain's entries split into (its per-point entries, its `before` groups, its `after` groups): `{ before =
+    [...] }` only as its first entry and `{ after = [...] }` only as its last, each once, each a list in the chain's
+    own form. None for one it does not have."""
+    rest, found = list(entries), {}
+    for key, at in (("before", 0), ("after", -1)):
+        if rest and isinstance(rest[at], dict) and set(rest[at]) == {key}:
+            value = rest.pop(at)[key]
+            if not isinstance(value, list) or not value:
+                raise HeimdallError(f"{{ {key} = [...] }} holds the tools run once {key} every point, a list of them",
+                                    where=where, hint=f'{{ {key} = ["fetch"] }}')
+            found[key] = value
+    for entry in rest:
+        if isinstance(entry, dict):
+            keys = [k for k in entry if k in SCOPES]
+            if len(keys) == 1 and len(entry) == 1:
+                raise HeimdallError(f"a {{ {keys[0]} = [...] }} entry is the chain's {SCOPES[keys[0]]} entry: it runs once, "
+                                    f"{keys[0]} every point", where=where,
+                                    hint='chain = [{ before = ["fetch"] }, "pythia", { after = ["merge"] }]')
+            raise HeimdallError(f"a table in the chain holds before = [...] or after = [...] alone, got {entry!r}", where=where,
+                                hint='chain = [{ before = ["fetch"] }, "pythia", { after = ["merge"] }]')
+    if not rest:
+        raise HeimdallError("the chain has no tools for its points, only what runs once", where=where,
+                            hint='chain = [{ before = ["fetch"] }, "pythia", { after = ["merge"] }]')
+    return rest, found.get("before"), found.get("after")
+
+
 def _groups(entries: list, where: str, tools: dict) -> list[list[str]]:
     """`chain = [A, [B, C], D]` → [[A], [B, C], [D]] (doc:sweeps, C5)."""
     groups = []

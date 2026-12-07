@@ -389,6 +389,9 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
     assert lines[5].split() == ["workers-3_3", "RUNNING", "1:02", "node12"]
     assert lines[6].split() == ["finish", "PENDING", "(Dependency)"]
     assert "1 of 3 point(s) complete" in lines[7]
+    assert lines[8] == "progress: 1/3 points · 10/30 events"                      # round 47 P2: each unit's events
+    units = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))["units"]
+    assert units == {"a": 10, "b": 10, "c": 10}
 
 
 def _status(done) -> list[str]:
@@ -472,7 +475,8 @@ def test_status_counts_a_marker_of_another_identity_as_not_complete(work):
     (work.root / "records" / "P" / "c" / RUN / "points" / "b" / ".complete").write_text("another\n", encoding="utf-8")
     lines = _status(work.heimdall("runs", f"P/c/{RUN}"))
     assert lines[1].split() == ["a", "complete"] and lines[2].split()[0] == "b" and "complete" not in lines[2]
-    assert "1 of 3 point(s) complete" in lines[-1]
+    assert "1 of 3 point(s) complete" in lines[-2]
+    assert lines[-1] == "progress: 1/3 points · 10/30 events"                     # b's events are not counted done
 
 
 def test_cancel_finds_the_submission_after_its_errand_changed(work):

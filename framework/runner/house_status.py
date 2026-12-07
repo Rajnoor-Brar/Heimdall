@@ -346,9 +346,11 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
                        + (", " + tint(counts['stopped'], "stopped", "stopped") if counts.get("stopped") else ""))
         going, word, look = state.word == "live", state.word, shown_word(state)
         completed, total = e.points_completed, e.points_total
+        shards_done, shards_total = e.shards_completed, e.shards_total
         if e.cluster and e.submission and total is None and Path(e.submission).is_dir():   # audit C4: its markers
-            from .cluster import counts as marker_counts
-            completed, total = marker_counts(Path(e.submission))
+            from .cluster_watch import progress                   # its shards' too (round 47 P2); no event file read
+            seen = progress(Path(e.submission), running=False)
+            completed, total, shards_done, shards_total = seen.points, seen.points_total, seen.shards, seen.shards_total
         shown_state = state.text + (" (newer Heimdall)" if e.newer else "")
         parts = [paint(shown_state, STATE_STYLE.get(look, ""), color) if look in STATE_STYLE else shown_state]
         active = e.active_parallel_points
@@ -361,7 +363,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             parts.append(f"{step['name']} {count}")
         if not e.drawing:                                        # a plot or stats job has no points
             parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
-                         + (f" ({e.shards_completed or 0}/{e.shards_total} shards)" if e.shards_total else "")
+                         + (f" ({shards_done or 0}/{shards_total} shards)" if shards_total else "")
                          + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
                             if not e.counts and e.points_failed else ""))
         if counted:

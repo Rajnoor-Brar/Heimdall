@@ -15,7 +15,7 @@ from pathlib import Path
 from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
-from .cluster_watch import submission_named, submission_of
+from .cluster_watch import progress_lines, submission_named, submission_of
 from .errors import HeimdallError
 from .events import connect
 from .paths import find_work
@@ -508,7 +508,9 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     from .cluster import status
     named = submission_named(ref)
     if named and named[1] is None:                          # a submission this machine's registry does not hold
-        return status(named[0])
+        code = status(named[0])
+        progress_lines(named[0])
+        return code
     entry, state, number = session_jobs.run_ref(f"id:{named[1].id}" if named else ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     color = house_status.wants_colour(sys.stdout, plain)
@@ -518,6 +520,7 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     if entry.cluster and entry.submission and Path(entry.submission, "jobs.toml").is_file():
         print()
         status(Path(entry.submission))
+        progress_lines(Path(entry.submission))
     session_jobs.refuse_newer(entry)
     row = {key: (verb, word, handler) for key, verb, word, handler in VERBS[prompt_state(entry, state, number)]}
     if key_reader is None and not tty:

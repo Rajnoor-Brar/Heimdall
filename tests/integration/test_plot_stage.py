@@ -735,7 +735,7 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert {r["page"] for r in rows} == {"photo_eic/d01-x01-y01"}            # no data elsewhere: the ensemble's (K6)
     described = json.loads((table.parent / statstable.SET_JSON).read_text(encoding="utf-8"))
     assert described["references"]["photo_eic/d02-x01-y01"] == "ensemble" and "photo_eic/d02-x01-y01" in described["ensemble"]
-    assert d01[0]["curve"] == "em_MSTW08lo"                                   # a set's row names its point
+    assert d01[0]["point"] == "em_MSTW08lo" and d01[0]["curve"] == "MSTW 2008 LO, em"   # its point, by its label (round 50)
     assert all(float(r["yield_sign"]) == 0 and float(r["peak_bin_ratio"]) < 3 for r in d01)   # the gates, on a cross-section page
     bars = table.parent                                                          # V162: the table as bar graphs
     assert (bars / "bars" / "photo_eic" / "d01-x01-y01.png").is_file()        # one an observable
@@ -772,6 +772,22 @@ def test_a_view_figure_is_its_stat_sets_view_copied(stage):
     said.clear()
     assert plot.draw(missing, configuration, plans, said.append) == 1
     assert any(line.startswith("plot: view none (totality): stat set all has no view nothing") for line in said)
+
+
+def test_a_stat_sets_tables_name_each_point_by_its_label(stage):
+    """Round 50 P1.4: a stat set's rows and tables keep each point's name in `point` and name it by its label
+    beside it, the labels of the quantities that vary over the set (pdf and lepton here, in their order); a row's `curve` is it."""
+    import csv
+    errand, configuration, plans = stage
+    assert measure.measure(errand, configuration, plans, [].append) == 0
+    folder = plans[0].folders.statistics / "all"
+    with open(folder / "leaderboard.csv", encoding="utf-8", newline="") as handle:
+        board = list(csv.DictReader(l for l in handle if not l.startswith("#")))
+    assert list(board[0])[list(board[0]).index("point") + 1] == "label"
+    labels = {r["point"]: r["label"] for r in board}
+    assert labels["em_MSTW08lo"].startswith("MSTW 2008 LO") and labels["em_MSTW08lo"] != labels["ep_MSTW08lo"]
+    rows = [r for r in statstable.read(folder / "statistics.csv")]
+    assert {r["curve"] for r in rows if r["point"] == "em_MSTW08lo"} == {labels["em_MSTW08lo"]}
 
 
 # ── V165: the plot document ─────────────────────────────────────────────────────────────────────
@@ -1314,7 +1330,9 @@ def test_the_summary_is_scored_by_category(stage):
         assert "the engine's value, the median" in notes(shown)
         assert shown.base == (1.0 if ratio else 0.0)
     match, _ = sections["head-to-head"].items                                   # the one observable asked, and its "Made by"
-    assert match.headers == [p.point.name for p in plans] + ["loss ↓0"] and match.title.endswith("photo_eic/d01-x01-y01")
+    labels = {"em_MSTW08lo": "MSTW 2008 LO, em", "em_NNPDF23lo": "NNPDF 2.3 LO, em",                # round 50: by their labels
+              "ep_MSTW08lo": "MSTW 2008 LO, ep", "ep_NNPDF23lo": "NNPDF 2.3 LO, ep"}
+    assert match.headers == [labels[p.point.name] for p in plans] + ["loss ↓0"] and match.title.endswith("photo_eic/d01-x01-y01")
     assert float(match.rows[0].cells[1].text) == pytest.approx(-float(match.rows[1].cells[0].text))
 
 

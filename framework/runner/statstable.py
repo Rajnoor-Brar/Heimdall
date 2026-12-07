@@ -230,6 +230,24 @@ def point_values(numbers: Path) -> dict:
     return out
 
 
+def point_labels(errand, tags: dict) -> dict:
+    """Each point's label (round 50 P1.4), as a legend names a curve: the labels of the quantities that vary
+    over `tags` ({point: {quantity: tag}}), in the errand's quantity order, joined ", "; a point none varies over by
+    its name."""
+    from .values import label_of, tags as tags_of
+    quantities = getattr(errand, "quantities", None) or {}
+    varied = [q for q in quantities if len({chosen.get(q) for chosen in tags.values()}) > 1]
+    out = {}
+    for point, chosen in tags.items():
+        parts = []
+        for q in varied:
+            if q in chosen:
+                named = tags_of(quantities[q])
+                parts.append(label_of(quantities[q], named.index(chosen[q])) if chosen[q] in named else str(chosen[q]))
+        out[point] = ", ".join(parts) or point
+    return out
+
+
 def quantity_numbers(numbers: Path) -> dict:
     """Each quantity's values as numbers where the run's plot document gives them, {quantity: {tag: value}} (round 34:
     a landscape's axes); a value that is not a number is left out. {} when there is no document to read."""
@@ -424,6 +442,7 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups,
                                                  curves or {}),
                                  analyses)
+    results = registry.labelled(results, (described or {}).get("labels") or {})       # round 50: a point's label beside it
     chosen = views_chosen(results, left, values, views)
     ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left),
                                         views=view_choices(chosen))
@@ -480,10 +499,11 @@ def seed_of(stamp: str) -> int:
     return int(digits, 16) if digits else 0
 
 
-def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict, views=None) -> str:
+def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict, views=None, labels=None) -> str:
     """A stat set's numbers' stamp (V545's form, round 42 P3.3): its spec, its lens's key and each row's measurement
     key in place of the pages' stats.json (its own ranking is in its spec); the errand's [stats] but the drawing's keys,
-    best_n, [ranking], and the numbers' code; its `views` when it names them (they are its record's Views stage)."""
+    best_n, [ranking], and the numbers' code; its `views` when it names them (they are its record's Views stage); its
+    points' `labels` when given (round 50 P1.4: a quantity's label changed labels its tables again)."""
     stats = dict(getattr(errand, "stats", None) or {})
     from stats.analyses import REGISTRY
     body = {"form": FORM, "set": described, "lens": lens_key, "keys": keys, "analyses": list(REGISTRY),
@@ -492,6 +512,8 @@ def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict,
             "code": code_hash()}
     if views is not None:                          # a set naming none keeps the stamp it had
         body["views"] = list(views)
+    if labels:
+        body["labels"] = dict(labels)
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8"))
     return f"{FORM}:{digest.hexdigest()}"
 

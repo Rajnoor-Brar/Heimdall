@@ -40,7 +40,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                 artists.append(ax.text(*((end, at) if horizontal else (at, end)), CAP, ha="left" if horizontal else "center",
                                        va="center" if horizontal else "bottom", fontsize=7, color=look["colours"]["ink"]))
                 cut.append(name)
-            csv.append({rk: name, **({by: part} if by else {}), lk: x})
+            csv.append({**({"point": r["point"]} if rk != "point" and "point" in r else {}),       # a label's point (round 50)
+                        rk: name, **({by: part} if by else {}), lk: x})
             ends[name] = left + x
             if stacked:
                 start += x

@@ -231,6 +231,9 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
         over = dict(one.ranking)
         names = statstable.metric_names(stats, spec_ranking(errand, over))
         rows = set_rows(entries, names, logx=bool(lens.logx), normalised=bool(lens.normalise), centres=lens.centres)
+        labels = statstable.point_labels(errand, {p: run.tags.get(p, {}) for p in points})
+        for row in rows:                                         # round 50: a row's curve is its point's label
+            row["curve"] = labels.get(row["point"], row["point"])
         for row in rows if one.within else ():                   # a leaderboard a stratum (A9): the row's cell
             row["cell"] = spec.stratum(one, run.tags.get(row["point"], {}))
         cube = cubes.cube_of(entries, intrinsic(names), points=points, observables=list(weights),
@@ -245,9 +248,9 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
                                       for i, p in enumerate(points)
                                       if any(v == v for v in cube.ensemble_values[i, j].tolist())}
                                   for j, o in enumerate(cube.observables) if cube.references.get(o) == "ensemble"},
-                     "ensemble_out": cube.ensemble_out}
+                     "ensemble_out": cube.ensemble_out, "labels": labels}
         views = statstable.views_given(errand, one.views)       # [stats] landscape false: "-duet" (round 44)
-        stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys, views)
+        stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys, views, labels)
         shown = weights if one.objects or one.groups else {}  # the set's objects, else [ranking] weights' globs (A7)
         out.append(SetNumbers(name, statistics / name, rows, shown, names, over, stamp, described,
                               run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points},

@@ -168,6 +168,12 @@ def leaderboard_of(result) -> list[dict]:
              "shares": {metrics.CATEGORIES[k]: v for k, v in p.shares.items()}} for p in result.points]
 
 
+def labels_of(rows: list[dict]) -> dict:
+    """Each point's label (round 50 P1.4): its rows' `curve`, where a stat set writes the label; a point whose
+    curve is its own name is left out."""
+    return {r["point"]: r["curve"] for r in rows if r.get("point") and r.get("curve") and r["curve"] != r["point"]}
+
+
 def report_of(table: Table, flags: dict | None = None) -> dict:
     """One table's leaderboard, marginals (when its points' values are known), baseline (when set) and head to head (when
     asked), each with its "Made by" from the record, and the record itself, as plain data."""
@@ -175,7 +181,7 @@ def report_of(table: Table, flags: dict | None = None) -> dict:
     rows, st, values, result = ranked(table, flags)
     method = result.method
     out = {"run": table.run, "serial": table.serial, "set": table.set, "metrics": list(st.metrics), "flat": result.flat,
-           "leaderboard": leaderboard_of(result), "notes": list(result.notes), "method": method.as_dict(),
+           "labels": labels_of(rows), "leaderboard": leaderboard_of(result), "notes": list(result.notes), "method": method.as_dict(),
            "made_by": {"leaderboard": method.made_by("leaderboard"), "values": method.made_by("values", list(st.metrics))},
            "detail": st.detail}
     if values:
@@ -268,20 +274,21 @@ def lines_of(report: dict) -> list[str]:
     head = f"{report['run']}" + (f" (run {report['serial']})" if report["serial"] else "") + f" · {report['set']}"
     out = [head, f"metrics: {', '.join(report['metrics'])}", ""]
     board = report["leaderboard"]
+    named = lambda p: report.get("labels", {}).get(p, p)                     # noqa: E731  a point by its label (round 50)
     categories = list(dict.fromkeys(k for s in board for k in s["categories"]))
     cells = len({s["cell"] for s in board}) > 1
     short = any(0 < s["pages"] < s.get("of_pages", 0) for s in board)        # coverage any (A8): n of N, said where short
     headers = ["", "point", *(_header(h, ascii) for h in ranking.BOARD_HEADERS), *(_header((c, "↓0"), ascii) for c in categories),
                *(["observables"] if short else [])]
-    body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['cell']}" if cells else ""), s["point"], _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
+    body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['cell']}" if cells else ""), named(s["point"]), _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
              _num(s["worst"]), *(_num(s["categories"].get(p, math.nan)) for p in categories),
              *([observables(s["pages"], s.get("of_pages", 0))] if short else [])] for s in board]
     out += ["Leaderboard:", *_grid(headers, body, 2)]
-    out += [f"  vetoed: {s['point']}: {s['gate_reason']}" for s in board if s["vetoed"]]
+    out += [f"  vetoed: {named(s['point'])}: {s['gate_reason']}" for s in board if s["vetoed"]]
     out += _made(report["made_by"]["leaderboard"]) + [""]
     if report.get("detail"):
         names = [n for n in report["metrics"] if n in metrics.REGISTRY]
-        rows = [[s["point"], *(_num(s["values"].get(n, math.nan)) for n in names)] for s in board]
+        rows = [[named(s["point"]), *(_num(s["values"].get(n, math.nan)) for n in names)] for s in board]
         out += ["Metric values:", *_grid(["point", *(f"{n} {metrics.glyph(metrics.REGISTRY[n], ascii)}" for n in names)], rows)]
         out += _made(report["made_by"]["values"]) + [""]
     for m in report.get("marginals", []):
@@ -302,18 +309,20 @@ def lines_of(report: dict) -> list[str]:
     if "baseline" in report:
         b = report["baseline"]
         given = ", ".join(f"{k} = {v}" for k, v in b["filter"].items())
-        rows = [[r["point"] + (" (baseline)" if r["baseline"] else ""), r["partner"], _num(r["loss"]), _num(r["base"]), f"{r['delta']:+.3g}"]
+        rows = [[named(r["point"]) + (" (baseline)" if r["baseline"] else ""), named(r["partner"]), _num(r["loss"]), _num(r["base"]), f"{r['delta']:+.3g}"]
                 for r in b["rows"]]
         out += [f"Baseline {given} (negative: better):",
                 *_grid(["point", "against", loss, _header(("baseline", "↓0"), ascii), f"Δloss {down}"], rows, 2)]
-        out += [f"  unmatched: {u['point']} ({u['why']})" for u in b["unmatched"]] + _made(b["made_by"]) + [""]
+        out += [f"  unmatched: {named(u['point'])} ({u['why']})" for u in b["unmatched"]] + _made(b["made_by"]) + [""]
     if "head_to_head" in report:
         for match in report["head_to_head"]["pages"]:
             members = match["points"]
             diff = {(p["a"], p["b"]): p["loss"] for p in match["pairs"]}
             diff.update({(b_, a): -v for (a, b_), v in list(diff.items())})
-            rows = [[a, *("–" if a == b_ else f"{diff[(a, b_)]:+.3g}" for b_ in members), _num(match["losses"][a])] for a in members]
-            out += [f"Head to head: {match['page']} (the row's loss less the column's):", *_grid(["point", *members, loss], rows)]
+            rows = [[named(a), *("–" if a == b_ else f"{diff[(a, b_)]:+.3g}" for b_ in members), _num(match["losses"][a])]
+                    for a in members]
+            out += [f"Head to head: {match['page']} (the row's loss less the column's):",
+                    *_grid(["point", *map(named, members), loss], rows)]
         out += _made(report["head_to_head"]["made_by"]) + [""]
     if report.get("warning"):
         out += [report["warning"], ""]
@@ -382,9 +391,9 @@ def by_value_of(table: Table, flags: dict | None = None) -> dict:
     """One table's best points per quantity value (item 11): its sidecar's best_n ([stats] best_n when it was measured,
     else 5), from its ranking (stats.ranking.best_by_value)."""
     from stats import ranking
-    _, _, values, result = ranked(table, flags)
+    rows, _, values, result = ranked(table, flags)
     n = int((statstable.sidecar(table.csv) or {}).get("best_n") or 5)
-    return {"run": table.run, "serial": table.serial, "set": table.set, "best_n": n,
+    return {"run": table.run, "serial": table.serial, "set": table.set, "best_n": n, "labels": labels_of(rows),
             "rows": ranking.best_by_value(result, values, n) if values else []}
 
 
@@ -401,7 +410,8 @@ def _by_value(args, tables: list[Table], flags: dict) -> int:
             say("no quantity is varied among the ranked points (or their values are unknown)\n")
             continue
         for quantity in dict.fromkeys(r["quantity"] for r in f["rows"]):
-            rows = [[r["value"] if r["place"] == 1 else "", str(r["place"]), r["point"], _num(r["loss"]), str(r["rank"])]
+            rows = [[r["value"] if r["place"] == 1 else "", str(r["place"]), f["labels"].get(r["point"], r["point"]),
+                     _num(r["loss"]), str(r["rank"])]
                     for r in f["rows"] if r["quantity"] == quantity]
             say(f"By {quantity}:\n" + "\n".join(_grid([quantity, "", "point", loss, "rank"], rows, 3)) + "\n")
     return 0
@@ -411,9 +421,9 @@ def by_page_of(table: Table, page: str, flags: dict | None = None) -> dict:
     """One table's leaderboard of `page` (a page's whole name, else the pages whose name ends in it) and its marginals
     (item 12, stats.ranking.page_board and page_marginals)."""
     from stats import ranking
-    _, _, values, result = ranked(table, flags)
+    rows, _, values, result = ranked(table, flags)
     pages = [p for p in ranking.pages_of(result) if p == page or p.endswith("/" + page)]
-    return {"run": table.run, "serial": table.serial, "set": table.set,
+    return {"run": table.run, "serial": table.serial, "set": table.set, "labels": labels_of(rows),
             "pages": [{"page": p, "board": ranking.page_board(result, p),
                        "marginals": [{"quantity": m.quantity, "headline": m.headline,
                                       "values": [dataclasses.asdict(r) for r in m.rows]}
@@ -433,7 +443,8 @@ def _by_page(args, tables: list[Table], flags: dict) -> int:
     for f in found:
         for p in f["pages"]:
             say(f"{f['run']}" + (f" (run {f['serial']})" if f["serial"] else "") + f" · {f['set']} · {p['page']}: its points by their loss on it")
-            say("\n".join(_grid(["", "point", loss, "rank"], [[f"{r['place']}.", r["point"], _num(r["loss"]), str(r["rank"] or "–")]
+            say("\n".join(_grid(["", "point", loss, "rank"], [[f"{r['place']}.", f["labels"].get(r["point"], r["point"]), _num(r["loss"]),
+                                                                str(r["rank"] or "–")]
                                                               for r in p["board"]], 2)))
             say("\n".join(f"By {m['quantity']}: {m['headline']}" for m in p["marginals"]) + "\n")
     return 0

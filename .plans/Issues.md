@@ -203,9 +203,6 @@ From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, 
 ### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
 From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
 
-### I-232 A stat set's head-to-head and leaderboards name points, not their labels · P2 · open (round 50)
-From round 42 (P3.3): a stat set's row's `curve` is its point's name (`em_MSTW08lo`), where a page's was its legend label (`MSTW 2008 LO`). A label from the points' values, as a plot set's legend makes it, is round 50's (P1.4). **Done when:** the summary, `rank` and the views show labels, the CSVs keep names.
-
 ### I-234 The summary's "Where it goes wrong" does not link the bar graphs · P3 · open (round 50)
 From round 44 (P5.3): R42 names the bar graphs there; the web page has them in their own section. Moot once round 50's P2 removes them. **Done when:** that section links the `strata` view (round 50's P2.2).
 

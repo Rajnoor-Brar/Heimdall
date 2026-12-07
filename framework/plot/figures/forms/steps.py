@@ -61,7 +61,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                 a, b = number(by[lo, hi].get(band[0])), number(by[lo, hi].get(band[1]))
                 if a is not None and b is not None:
                     artists.append(ax.fill_between([lo, hi], [a, a], [b, b], color=colours[k], alpha=0.18, linewidth=0))
-        csv += [{**({sk: s} if sk else {}), lk: lo, hk: hi, vk: v,
+        point = {"point": mine[0]["point"]} if sk and sk != "point" and mine and "point" in mine[0] else {}  # its point (round 50)
+        csv += [{**point, **({sk: s} if sk else {}), lk: lo, hk: hi, vk: v,
                  **({ek: by[lo, hi].get(ek)} if ek else {})} for lo, hi, v in bins]
     given = encoding.get("thresholds") or ()
     lines = ([number(v) for v in dict.fromkeys(x for r in rows for x in (r.get(given) or ()))] if isinstance(given, str)

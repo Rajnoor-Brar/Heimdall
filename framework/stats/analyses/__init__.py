@@ -8,7 +8,7 @@ value empty). The functions they are made of moved here from stats/ranking.py (P
 from __future__ import annotations
 
 import dataclasses
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -203,6 +203,31 @@ def run(inputs: Inputs, narrowed=None) -> tuple[dict, dict]:
     """Each analysis chosen, run: ({id: Result}, {id: why it was left out})."""
     ids, left = chosen(inputs.settings, inputs.values, narrowed)
     return {i: REGISTRY[i].run(inputs) for i in ids}, left
+
+
+#: A point's column and its label's beside it (round 50 P1.4): a table naming a point names its label too.
+LABELLED = {"point": "label", "partner": "partner_label", "best_point": "best_label"}
+#: Head to head's points, `a` and `b`, labelled in its table alone (a quantity may be named so).
+PAIRED = (("observable", "a", "b"), {"a": "a_label", "b": "b_label"})
+
+
+def labelled(results: dict, labels: dict) -> dict:
+    """`results` with each table's point columns (LABELLED) followed by their labels, from `labels` {point: label}, a
+    point it lacks by its name. A table with no point column is as it was."""
+    out = {}
+    for id_, result in results.items():
+        tables = {}
+        for name, table in result.tables.items():
+            named = {**LABELLED, **(PAIRED[1] if table.columns[:3] == PAIRED[0] else {})}
+            pairs = [(c, named[c]) for c in table.columns if c in named and named[c] not in table.columns]
+            if not pairs:
+                tables[name] = table
+                continue
+            columns = tuple(x for c in table.columns for x in ((c, named[c]) if (c, named.get(c)) in pairs else (c,)))
+            rows = [{**r, **{to: labels.get(r.get(c), r.get(c)) for c, to in pairs}} for r in table.rows]
+            tables[name] = Table(columns, rows)
+        out[id_] = replace(result, tables=tables)
+    return out
 
 
 def write(folder: Path, results: dict) -> None:

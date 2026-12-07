@@ -1,9 +1,9 @@
 ---
 id: live-plot-numbers
 summary: plot reads its numbers from a stat set: which set, the legend's numbers by (point, observable), "–" where it lacks one, the lens; ♦, rank order, highlight; view figures
-affects: plots-statistics, plots-sets, plots-style, plots-figures
-issue: I-232
-code: framework/runner/statstable.py, framework/runner/plot.py, framework/runner/sweep_sets.py, framework/runner/plot_checks.py, framework/plot/mpl/backend.py, framework/schema/figure_classes.toml
+affects: plots-statistics, plots-sets, plots-style, plots-figures, ranking
+issue: none
+code: framework/runner/statstable.py, framework/runner/measure.py, framework/stats/analyses/__init__.py, framework/runner/rankcmd.py, framework/runner/plot.py, framework/runner/sweep_sets.py, framework/runner/plot_checks.py, framework/plot/mpl/backend.py, framework/schema/figure_classes.toml
 ---
 
 # Plot reads its numbers from a stat set (live)
@@ -22,6 +22,7 @@ code: framework/runner/statstable.py, framework/runner/plot.py, framework/runner
 - **A page asking nothing of its set** (no metric, no flag, document order, no highlight) is not written again: its bytes are those of before round 50 (the milestone: a real study's copy, 724 plot files, none different).
 - **`class = "view"`** (`view`, `stats`): the view folder `statistics/<set>/views/<view>/` of the set its plot set reads (or `stats`), copied byte for byte into `plots/<plot set>/<name>/` after the pages; never drawn by plot (I4). A view the set lacks is said, and fails.
 - **`class = "metric"` is refused** (F2) through `[figure.class]`'s `gone` in `run.toml`, naming the stats view `metric` that took its place. Its keys `metric` and `sort` are gone with it.
+- **A point by its label** (round 50 P1.4, closing I-232): the stats stage labels each point of a set as a legend would, the labels of the quantities that vary over the set (`statstable.point_labels`: in the errand's quantity order, joined ", "; a tag where a value has no label; a point none varies over by its name). The labels are in `set.json` and in the set's stamp, so a quantity's label changed measures its sets again. A row's `curve` in `statistics.csv` is its label, which the summary shows; every analysis table with a point column has its label right after it (`point` then `label`; `a_label`, `b_label`, `partner_label`, `best_label`, `stats.analyses.labelled`), the names unchanged. The views draw by `label` and write `point` first in their CSVs; `heimdall rank` shows labels (its `--json` keeps names, with `labels` beside them).
 - **What a page shows is in its document** (F4): the labels with their numbers are written into the page document before it is drawn. A plot page has no drawing stamp (I-218), so every plot pass draws its pages again, and a `stats` pass alone draws none.
 
 ## No longer holds
@@ -39,3 +40,4 @@ code: framework/runner/statstable.py, framework/runner/plot.py, framework/runner
 - `plots-sets`: a set's `stats` key.
 - `plots-style`: `legend.metric`'s `loss` and `rank` as the set's; `legend.flag`, `curves.order`, `curves.highlight`.
 - `plots-figures`: the view class; the metric class gone.
+- `ranking`: `rank` and the stat set's tables name a point by its label beside its name.

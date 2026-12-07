@@ -120,7 +120,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         colour = cmap(norm(v)) if ck and v is not None else look["colours"]["muted"]
         ms = marks.of(r, encoding)
         artists += ax.plot(*path(y, bow, paths), color=colour, linewidth=1.6 if ms else 0.8, alpha=0.9)
-        csv.append({**({encoding["row"]: r.get(encoding["row"])} if encoding.get("row") else {}),
+        csv.append({**({"point": r["point"]} if encoding.get("row") != "point" and "point" in r else {}),   # its point (round 50)
+                    **({encoding["row"]: r.get(encoding["row"])} if encoding.get("row") else {}),
                     **{c: r.get(c) for c in columns}})
     for k, c in enumerate(columns):
         artists.append(ax.axvline(k, color=look["colours"]["ink"], linewidth=0.8))

@@ -19,7 +19,7 @@ where       = ["S", "R", "E"]
 split       = "none"
 kind        = ""
 composition = "layer"
-forms       = [{ form = "bars", encoding = { row = "point", segment = "category", length = "part" } }]
+forms       = [{ form = "bars", encoding = { row = "label", segment = "category", length = "part" } }]
 doc         = "a bar a point, the top 25 and every vetoed, its loss stacked by its categories' shares; best ★, top N ○"
 
 [views.ranks]
@@ -75,7 +75,7 @@ where       = ["S", "E"]
 split       = "none"
 kind        = "loss"
 composition = "layer"
-forms       = [{ form = "axes", encoding = { row = "point", colour = "loss" } }]
+forms       = [{ form = "axes", encoding = { row = "label", colour = "loss" } }]
 doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top"
 
 [views.duet]
@@ -169,7 +169,7 @@ split       = "observable"
 kind        = ""
 composition = "layer"
 forms       = [{ form = "steps", table = "band", encoding = { low = "lo", high = "hi", value = "one", band = ["ratio_lo", "ratio_hi"] } },
-               { form = "steps", encoding = { low = "lo", high = "hi", value = "ratio", series = "point" } }]
+               { form = "steps", encoding = { low = "lo", high = "hi", value = "ratio", series = "label" } }]
 doc         = "each observable's flagged curves as ratios to the ensemble median, over the band (median ± MAD)"
 
 [views.pareto]
@@ -203,7 +203,7 @@ where       = ["H", "P"]
 split       = "observable"
 kind        = ""
 composition = "layer"
-forms       = [{ form = "bars", encoding = { row = "point", length = "loss" } }]
+forms       = [{ form = "bars", encoding = { row = "label", length = "loss" } }]
 doc         = "an observable's top N points by their loss on it, best first"
 
 [views.metric]

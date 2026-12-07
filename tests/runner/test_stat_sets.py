@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import measures, sweep
+from runner import measures, statstable, sweep
 from runner.errors import HeimdallError
 from stats import spec
 
@@ -88,3 +88,33 @@ def test_a_name_neither_stat_set_nor_plot_set_is_refused(scratch):
     errand, points = errand_of(scratch, {"sets": ["all", "sherpa"]})
     with pytest.raises(HeimdallError, match="no stat set and no plot set"):
         measures.stat_sets(errand, points, OBSERVABLES)
+
+
+# ── round 50 P1.4: a point by its label ──────────────────────────────────────────────────────
+
+def test_a_points_label_is_its_varied_quantities_labels(scratch):
+    errand, _ = errand_of(scratch)
+    tags = {"a": {"generator": "py8", "pdf": "pdf1"}, "b": {"generator": "sh3", "pdf": "pdf1"}}
+    assert statstable.point_labels(errand, tags) == {"a": "Pythia", "b": "Sherpa"}         # pdf does not vary
+    tags["b"]["pdf"] = "pdf2"
+    assert statstable.point_labels(errand, tags) == {"a": "Pythia, pdf1", "b": "Sherpa, pdf2"}   # a tag where no label
+    assert statstable.point_labels(errand, {"a": tags["a"]}) == {"a": "a"}                   # none varies: its name
+
+
+def test_a_tables_point_columns_are_followed_by_their_labels():
+    from stats import analyses
+    from stats.analyses import Result, Table
+    results = {"x": Result({"": Table(("point", "cell", "loss"), [{"point": "p1", "cell": "", "loss": 1.0},
+                                                                  {"point": "p9", "cell": "", "loss": 2.0}]),
+                            "h": Table(("observable", "a", "b"), [{"observable": "o", "a": "p1", "b": "p9"}]),
+                            "q": Table(("quantity",), [{"quantity": "pdf"}])})}
+    made = analyses.labelled(results, {"p1": "Pythia"})["x"].tables
+    assert made[""].columns == ("point", "label", "cell", "loss") and [r["label"] for r in made[""].rows] == ["Pythia", "p9"]
+    assert made["h"].columns == ("observable", "a", "a_label", "b", "b_label") and made["h"].rows[0]["a_label"] == "Pythia"
+    assert made["q"] is results["x"].tables["q"]
+
+
+def test_rank_shows_a_point_by_its_label():
+    from runner import rankcmd
+    rows = [{"point": "p1", "curve": "Pythia"}, {"point": "p2", "curve": "p2"}]
+    assert rankcmd.labels_of(rows) == {"p1": "Pythia"}

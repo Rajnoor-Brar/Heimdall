@@ -84,13 +84,14 @@ def _leaderboard(c: Context):
         for n in names:
             s = _f(mine.get(f"{n} share"))
             if loss is not None and s is not None:
-                rows.append({"point": r["point"], "category": n, "part": loss * s, "marks": marks.get(r["point"], "")})
+                rows.append({"point": r["point"], "label": r.get("label") or r["point"], "category": n, "part": loss * s,
+                             "marks": marks.get(r["point"], "")})
     yield Item("", {"": rows}, {"*": {"labels": {"part": "loss, by its categories' shares", **c.labels}}})
 
 
 def _ranks(c: Context):
     marks = point_marks(c)
-    rows = [{**r, "shown": f"{r['point']}  P(1) {_f(r['p_best']) or 0:.2f}", "marks": marks.get(r["point"], "")}
+    rows = [{**r, "shown": f"{r.get('label') or r['point']}  P(1) {_f(r['p_best']) or 0:.2f}", "marks": marks.get(r["point"], "")}
             for r in _kept((read(c.folder, "robustness") or []), marks)]
     yield Item("", {"": rows}, {"*": {"labels": {"rank_median": "rank over resamples: median, 16–84 %"}}})
 
@@ -112,11 +113,11 @@ def _marginals(c: Context):
 
 def _parallel(c: Context):
     board, values = (read(c.folder, "leaderboard") or []), read(c.folder, "values/quantities") or []
-    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "cell")]
+    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "label", "cell")]
     of = {(r["point"], r["cell"]): r for r in values}
     marks = point_marks(c)
-    rows = [{**{q: of.get((r["point"], r["cell"]), {}).get(q) for q in quantities}, "point": r["point"], "loss": r["loss"],
-             "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
+    rows = [{**{q: of.get((r["point"], r["cell"]), {}).get(q) for q in quantities}, "point": r["point"],
+             "label": r.get("label") or r["point"], "loss": r["loss"], "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
     orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
     look = c.look.get("parallel") or {}
     yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders,
@@ -260,7 +261,7 @@ def _pareto(c: Context):
     if x is None:
         return
     marks = point_marks(c)
-    rows = [{"point": r["point"], "x": r.get(x), "y": r.get(y), "front": r["front"], "first": r["front"] == "1",
+    rows = [{"point": r["point"], "label": r.get("label") or r["point"], "x": r.get(x), "y": r.get(y), "front": r["front"], "first": r["front"] == "1",
              "marks": marks.get(r["point"], "")} for r in fronts]
     yield Item("", {"": rows}, {"*": {"labels": {"x": CATEGORIES[x], "y": CATEGORIES[y], "front": "front"}}})
 
@@ -284,7 +285,7 @@ def _observable_bars(c: Context):
 def _metric(c: Context, metric: str, quantity: str):
     values, quantities = read(c.folder, "values") or [], read(c.folder, "values/quantities") or []
     of = {(r["point"], r["cell"]): r for r in quantities}
-    rest = [k for k in (quantities[0] if quantities else {}) if k not in ("point", "cell", quantity)]
+    rest = [k for k in (quantities[0] if quantities else {}) if k not in ("point", "label", "cell", quantity)]
     if not quantities or quantity not in quantities[0]:
         return
     rows = [{"value": of[r["point"], r["cell"]][quantity], "metric": r.get(metric),

@@ -205,7 +205,7 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     tools = sum(len(s.given) for s in plan.sections)
     say(f"report: {figures} figure(s)" + (f" ({books.data} with their data, a CSV each)" if books.data else "")
         + f", {books.copied} file(s) copied or written; "
-        f"{sum(len(s.parts) + len(s.bars) for s in plan.sections)} statistics part(s), {books.drawn} drawn"
+        f"{sum(len(s.parts) for s in plan.sections)} statistics part(s), {books.drawn} drawn"
         + (f"; {tools} tool configuration(s)" if tools else ""))
     text = _tex(plan, placed, method, out)
     key = _key(text, *(f"{rel}:{sha}" for rel, sha in sorted(books.shas.items())))

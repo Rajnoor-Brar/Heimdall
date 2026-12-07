@@ -32,8 +32,8 @@ summary = plugins.load(_here / "summary_model.py", "summary_model")
 document, webpage, typeset, layout = summary.document, summary.webpage, summary.typeset, summary.layout
 M = summary.M
 
-shown_value, latex_label, panels, default_names = (summary_tables.shown_value, summary_tables.latex_label,
-                                                   summary_tables.panels, summary_tables.default_names)
+shown_value, latex_label, default_names = (summary_tables.shown_value, summary_tables.latex_label,
+                                          summary_tables.default_names)
 COMPARED, rows_of, means_of, point_labels, distance = (summary_tables.COMPARED, summary_tables.rows_of,
                                                        summary_tables.means_of, summary_tables.point_labels,
                                                        summary_tables.distance)

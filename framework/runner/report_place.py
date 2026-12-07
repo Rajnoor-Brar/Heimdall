@@ -20,8 +20,7 @@ from . import plot_data, plotdoc, plugins, statstable
 from .errors import HeimdallError
 from .paths import heimdall_root
 from .report_plan import (
-    Bars, Drawing, Figure, Given, Part, Plan, Section, SetHead, _cell, _key, _typeset, cell_label, slug)
-from .report_sources import _matches, natural
+    Drawing, Figure, Given, Part, Plan, Section, SetHead, _key, _typeset, slug)
 
 
 # ── the build ──────────────────────────────────────────────────────────────────────────────────
@@ -266,7 +265,7 @@ def _ranked(csv_path: Path, rows: list[dict]):
     return ranking.rank(shown, st, side.get("page_weights"), dict(side.get("values") or {}))
 
 
-def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method: bool = False,
+def _part(build: _Build, drawer, part: Part, folder: Path, stem: str, say, method: bool = False,
           density: str = "normal") -> Typeset | None:
     """A source's statistics, the sections chosen, typeset (its facts, its items, its notes numbered at its end;
     `method`: those How the numbers are made gives left out); beside it its numbers, stats/<section>/<stem>__<set>.csv
@@ -275,17 +274,17 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         f"{part.source.address} · {part.set}" + (" · as this report measures it" if part.look else "")
     _measuring()
     rows = statstable.read(part.csv)
-    document, gone = chosen(bars.summary_model(rows, heading, _ranked(part.csv, rows), detail_of(part.keys)), part.keys)
+    document, gone = chosen(drawer.summary_model(rows, heading, _ranked(part.csv, rows), detail_of(part.keys)), part.keys)
     gone = [k for k in gone if not (part.optional and (k.startswith("category:") or k in ("marginals", "baseline", "head-to-head")))]
     if gone:
         say(f"report: {heading} has no {', '.join(gone)} (too few curves or page cells for them)")
     if not document.sections:
         return None
-    numbers = bars.document.note_numbers(document)
+    numbers = drawer.document.note_numbers(document)
     target = folder / f"{stem}__{slug(part.set)}"
     data = target.with_suffix(".csv")
     build.copy(part.csv, data)
-    page = build.write(target.with_suffix(".html"), bars.webpage.render(document, numbers, _scale(bars)))
+    page = build.write(target.with_suffix(".html"), drawer.webpage.render(document, numbers, _scale(drawer)))
     summary = part.csv.with_name("summary.html")
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
@@ -295,13 +294,13 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
                                 front=[f for f in document.front if f.key != "front-method"]) if method else document
-    lines = _typeset().document(shown, bars.document.note_numbers(shown), _typeset().measured(_scale(bars), density),
+    lines = _typeset().document(shown, drawer.document.note_numbers(shown), _typeset().measured(_scale(drawer), density),
                                 _layout().tex, TEXT_W)
     return Typeset(heading, "statistics" + (" · as this report measures it" if part.look and "measures" not in heading else ""),
                    lines, [data], page, notes={k: document.notes[k] for k in numbers}, refer=method, record=record)
 
 
-def _scale(bars):
+def _scale(drawer):
     """The report's statistics' look (W8), a document.Scale: stats' defaults (framework/stats/style.toml), their colours
     and maps the report's own, palettes.toml's [report], as before round 41."""
     from . import look
@@ -309,48 +308,7 @@ def _scale(bars):
     report, base = load_palettes().report, look.defaults("stats")
     colours = {key: report["grid" if key == "gridline" else key] for key in base["colours"]}
     maps = {"map": report["scale"], "ratio_map": report["ratio"]}
-    return bars.document.Scale({**base, "colours": colours, "summary": {**base["summary"], **maps}})
-
-
-def _raw_rows(path: Path) -> list[dict]:
-    """statistics.csv's rows as written: text, so a page's rows are copied as they are."""
-    with open(path, encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bool = False, density: str = "normal") -> Typeset:
-    """A source's pages' statistics, a table each (a row a curve, a column a statistic, each a small bar and its
-    value), from its statistics.csv; beside each, its rows: stats/<section>/<MM>_<source>/<NNN>_<page>.csv."""
-    from stats.reference import shown as read_as
-    rows = _raw_rows(item.csv)
-    pages: dict[str, list[dict]] = {}
-    for row in rows:
-        pages.setdefault(row["page"], []).append(row)
-    names = [n for n in sorted(pages, key=natural) if any(_matches(n, g) for g in item.pages)]
-    if not names:
-        raise HeimdallError(f"bars: {', '.join(item.pages)} names no page measured in {item.csv}",
-                       hint=f"its pages: {', '.join(list(sorted(pages, key=natural))[:6])} …" if pages else None)
-    _measuring()
-    typeset, tex = _typeset(), _layout().tex
-    st = _settings(item.csv)
-    shown = bars.panels([n for n in bars.metrics_on(rows, st)] or None)
-    where = folder / f"{number:02d}_{slug(item.source.folder.name)}"
-    lines, data = [], []
-    for k, name in enumerate(names, 1):
-        mine = pages[name]
-        title = name if not mine[0].get("cell") else \
-            ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)   # a stat set's: its observable (V549)
-        against = read_as(next((r.get("reference", "") for r in mine if r.get("reference")), ""))
-        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, typeset.measured(_scale(bars), density),
-                              tex, TEXT_W)
-        buffer = io.StringIO()
-        out = csv.DictWriter(buffer, fieldnames=list(mine[0]), lineterminator="\n")
-        out.writeheader()
-        out.writerows(mine)
-        data.append(build.write(where / f"{k:03d}_{slug(name)}.csv", buffer.getvalue()))
-    title = f"{item.source.address} · {item.set}" + (" · as this report measures it" if item.look else "")
-    notes = {"compared": bars.COMPARED, **{f"stat-{key}": bars.M.describe(key, st.thresholds.get(key)) for key, _ in shown}}
-    return Typeset(title, f"{len(names)} page(s), a table each", lines, data, notes=notes, refer=method)
+    return drawer.document.Scale({**base, "colours": colours, "summary": {**base["summary"], **maps}})
 
 
 #: A figure's data: each curve's bins as the run made them (before the page's normalisation), and the
@@ -472,7 +430,7 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
     """Every section's figures copied into figures/<NN>_<section>/, each with its data (a CSV, from its page
     document's YODAs), its statistics and bar tables typeset, their numbers into stats/<NN>_<section>/; each grid
     and part as the report shows it; and How the numbers are made, for the statistics shown."""
-    bars = statstable.summary()                          # the summary module: its model, document and web page
+    drawer = statstable.summary()                        # the summary module: its model, document and web page
     method = plan.method and plan.shows_numbers()
     yodas = _Yodas()
     figures = sum(1 for s in plan.sections for g in s.grids for f in g.figures if f.source is not None)
@@ -508,14 +466,11 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
                                 caption if "compare" in section.spec else "",
                                 title=" · ".join(part for part in (set_, caption) if part) or section.title))
         for k, part in enumerate(section.parts, 1):
-            shown = _part(build, bars, part, build.out / STATS / name, f"{k:02d}_{slug(part.source.folder.name)}", say, method,
+            shown = _part(build, drawer, part, build.out / STATS / name, f"{k:02d}_{slug(part.source.folder.name)}", say, method,
                            plan.look.density)
             if shown is not None:
                 shown.toc = f"{part.set} · statistics" if len(plan.sources) == 1 and not part.look else ""
                 grids.append(shown)
-        for k, item in enumerate(section.bars, 1):
-            grids.append(_bars(build, bars, item, build.out / STATS / name, k, method, plan.look.density))
-            grids[-1].toc = f"{item.set} · a table a page" if len(plan.sources) == 1 and not item.look else ""
         sources = list(dict.fromkeys(g.source.address for g in section.given))
         for item in section.given:
             mm = sources.index(item.source.address) + 1
@@ -523,7 +478,7 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
         placed.append((section, grids))
     build.data = data
     shown = [g for _, grids in placed for g in grids if isinstance(g, Typeset)]
-    return placed, _method(bars, shown, plan) if method and shown else None
+    return placed, _method(drawer, shown, plan) if method and shown else None
 
 
 @dataclass
@@ -543,7 +498,7 @@ def _ended(text: str) -> str:
     return text if text.rstrip().endswith((".", "?", "!", ".)")) else text.rstrip() + "."
 
 
-def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
+def _method(drawer, shown: list[Typeset], plan: Plan) -> Prose:
     """How the numbers are made, from the notes of the statistics shown: how a page is compared; each statistic
     shown, in the summary's order, its name, its formula set as display math and what it sums over and means, a
     paragraph each; how points are ranked, each leaderboard's record (a paragraph a stage, once for records alike); and how
@@ -553,14 +508,14 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
     for item in shown:
         notes.update({k: v for k, v in item.notes.items() if k not in notes})
     records = list(dict.fromkeys(item.record for item in shown if item.record))
-    registry = bars.M.REGISTRY
+    registry = drawer.M.REGISTRY
     used = sorted((k[5:] for k in notes if k.startswith("stat-") and k[5:] in registry),
-                  key=lambda n: (list(bars.M.CATEGORIES).index(registry[n].category), list(registry).index(n)))
-    asked = [p for p in bars.M.CATEGORIES if f"category-{p}" in notes]
+                  key=lambda n: (list(drawer.M.CATEGORIES).index(registry[n].category), list(registry).index(n)))
+    asked = [p for p in drawer.M.CATEGORIES if f"category-{p}" in notes]
     where = "below" if plan.context == "first" else "above"
-    lines = [rf"\hdNote{{What each number in the statistics and bar tables {where} is: how a page is compared with its "
+    lines = [rf"\hdNote{{What each number in the statistics {where} is: how a page is compared with its "
              r"reference, each metric's formula and what it says, and how points are ranked.}"]
-    page = [f"<p>What each number in the statistics and bar tables {where} is.</p>"]
+    page = [f"<p>What each number in the statistics {where} is.</p>"]
 
     def heading(title: str) -> None:
         lines.extend([r"\hdKeep{110bp}\phantomsection\addcontentsline{toc}{subsection}{" + tex(title) + "}",
@@ -572,16 +527,16 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
         page.extend(f"<p>{esc(_sentence(text))}</p>" for text in texts)
     if "compared" in notes:
         heading("How a page is compared")
-        paragraphs([bars.COMPARED])
+        paragraphs([drawer.COMPARED])
     if asked:
         heading("What each category asks")
         paragraphs([notes[f"category-{p}"] for p in asked])
     if used:
         heading("The metrics")
         for key in used:
-            title = bars.M.title_of(key)
+            title = drawer.M.title_of(key)
             rest = notes[f"stat-{key}"].removeprefix(f"{title}: ")
-            formula = bars.M.FORMULAS.get(key)
+            formula = drawer.M.FORMULAS.get(key)
             if formula:
                 lines.extend(typeset.definition(title, formula, _sentence(rest), tex))
                 page.append(f"<p><strong>{esc(title)}</strong>: {esc(_sentence(rest))}</p>")
@@ -607,7 +562,7 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
                     texts = texts[1:]
                 paragraphs([" ".join(_ended(text) for text in texts)])
                 lines.extend(typeset.display(latex) for latex, _ in formulas)
-                page.extend(bars.webpage.formula(plain) for _, plain in formulas)
+                page.extend(drawer.webpage.formula(plain) for _, plain in formulas)
     if "h2h" in notes:
         heading("Head to head")
         paragraphs([notes["h2h"]])

@@ -375,12 +375,6 @@ def test_a_table_past_bad_still_tells_its_worst_from_its_next():
     assert len(fills) > 5                                                        # not one dark block
 
 
-def test_the_panels_are_the_metrics_asked_else_the_defaults_each_by_its_title():
-    assert [t for _, t in drawer.panels(["chi2_ndf", "tilt"])] == ["χ²/ndf", "tilt, Δ ln ratio across the page"]
-    assert [n for n, _ in drawer.panels()] == ["chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt",
-                                             "pull_autocorr", "peak_pull2", "log_ratio_roughness", "peak_bin_ratio", "yield_sign"]
-
-
 def test_a_metric_off_or_without_numbers_has_no_section():
     rows = [{k: v for k, v in r.items() if k not in ("tilt", "pull_autocorr")} for r in worst_rows()]
     document = summary(rows, "", ranking.settings_of())
@@ -606,19 +600,6 @@ def test_a_made_by_sets_the_notes_symbols_as_maths_as_the_method_section_does():
     made = drawer.document.Text("x-made", "Made by", [("", "its value is 1 + (σ/σ_ref)², p97 3.0", "", False)], aside=True)
     (line,) = [l for l in drawer.typeset.text(made, {}, drawer.layout.tex) if "p97" in l]
     assert r"$\sigma_{\mathrm{ref}}$" in line and r"\_ref" not in line
-
-
-def test_a_page_s_table_sets_its_headers_at_one_size_small_enough_for_the_widest_word_and_breaks_after_a_hyphen():
-    first = worst_rows()[0]["page"]
-    rows = [r for r in worst_rows() if r["page"] == first]
-    shown = drawer.panels(None)
-    lines = drawer.typeset.bars(rows, "a page", "", shown, drawer.typeset.measured(SCALE, "normal"), drawer.layout.tex,
-                              drawer.typeset.TEXT_W)
-    head = next(line for line in lines if line.startswith(r"\textbf{curve} & "))
-    assert len(shown) == 11 and r"precision-\hspace{0pt}shrunk" in head
-    assert r"\hspace{0pt}Poisson" in head
-    sizes = re.findall(r"\\textbf\{\\hdSize\{([\d.]+)\}", head)
-    assert len(sizes) == len(shown) and len(set(sizes)) == 1                   # one size across the row
 
 
 def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_many_more_the_page_holds():

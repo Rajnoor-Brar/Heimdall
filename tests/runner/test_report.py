@@ -181,8 +181,10 @@ def test_a_marked_source_names_its_mark(trees):
 def test_the_default_report_is_the_headline_and_each_set_its_document_draws(trees):
     plan = report_plan.planned("P/validation/01_pdf", [])
     assert plan.name == "P/validation/01_pdf" and plan.out == trees / "reports" / "P" / "validation" / "01_pdf"
-    leaderboard, pages = plan.sections
-    assert leaderboard.title == "Leaderboard" and [p.keys for p in leaderboard.parts] == [report_sources.HEADLINE]
+    leaderboard, marginals, pages = plan.sections
+    tables = [k for k in report_sources.HEADLINE if k not in ("duet", "strata")]          # the views: grids, not parts
+    assert leaderboard.title == "Leaderboard" and [p.keys for p in leaderboard.parts] == [tables]
+    assert marginals.title == "Marginals" and [p.keys for p in marginals.parts] == [report_sources.MARGINALS]
     assert pages.title == "Pages: totality"
     assert [g.caption for g in pages.grids] == ["P/validation/01_pdf · totality · 18x275", "P/validation/01_pdf · totality · 27x920"]
     assert [f.page for f in pages.grids[0].figures] == ["18x275/d01-x01-y01", "18x275/d02-x01-y01", "18x275/d10-x01-y01"]
@@ -191,7 +193,7 @@ def test_the_default_report_is_the_headline_and_each_set_its_document_draws(tree
     assert whole.name == "P/validation" and whole.out == trees / "reports" / "P" / "validation"    # a run's: its folder
     folder(trees / "results", "03_few", "few", 1_000_000, draw=("totality", "few"))                  # few: drawn nowhere
     plan = report_plan.planned("P/validation/03_few", [])
-    assert [s.title for s in plan.sections] == ["Leaderboard", "Pages: totality"]
+    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "Pages: totality"]
     assert plan.left == ["Tools: no source has a record of its points' tools",
                          "Pages: few: no source has few drawn, or a page of it to draw"]          # nor a set few to draw
     assert "  left out: Pages: few: no source has few drawn, or a page of it to draw" in report_plan.listing(plan)
@@ -212,7 +214,8 @@ def test_a_pages_working_file_is_not_a_page(trees):
 def test_the_default_leaderboard_names_every_category_in_order():
     from stats import metrics
     assert [k.partition(":")[2] for k in report_sources.HEADLINE if k.startswith("category:")] == list(metrics.CATEGORIES)
-    assert report_sources.HEADLINE[:2] == ["leaderboard", "marginals"] and report_sources.HEADLINE[-2:] == ["baseline", "head-to-head"]
+    assert report_sources.HEADLINE[:3] == ["leaderboard", "duet", "strata"] and report_sources.HEADLINE[-2:] == ["baseline", "head-to-head"]
+    assert report_sources.MARGINALS == ["marginals"]
 
 
 def test_a_recipe_picks_pages_side_by_side_and_its_sources_can_be_replaced(trees):
@@ -254,16 +257,19 @@ def test_a_recipe_is_checked(trees):
     recipe(trees, "stat", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["chi2_ndf:rankin"]\n')
     with pytest.raises(HeimdallError, match="no part 'rankin' of chi2_ndf"):
         report_plan.planned("P/stat.toml", ["P/validation/01_pdf"])
+    recipe(trees, "view", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["strata:table"]\n')
+    with pytest.raises(HeimdallError, match="the view 'strata' has no parts"):     # a view by its id (round 50 P2.2)
+        report_plan.planned("P/view.toml", ["P/validation/01_pdf"])
     for old in ("top5", "scoreboard-cells", "head-to-head-2"):                 # names before the ranking: unknown sections
         recipe(trees, "old", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["%s"]\n' % old)
-        with pytest.raises(HeimdallError, match=f"no section '{old}'"):
+        with pytest.raises(HeimdallError, match=f"no section or view '{old}'"):
             report_plan.planned("P/old.toml", ["P/validation/01_pdf"])
     recipe(trees, "category", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["category:shap"]\n')
     with pytest.raises(HeimdallError, match="no category 'shap'") as error:
         report_plan.planned("P/category.toml", ["P/validation/01_pdf"])
     assert "accuracy" in str(error.value.hint)
     recipe(trees, "purpose", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["purpose:trend"]\n')
-    with pytest.raises(HeimdallError, match="no section 'purpose:trend'"):
+    with pytest.raises(HeimdallError, match="no section or view 'purpose:trend'"):
         report_plan.planned("P/purpose.toml", ["P/validation/01_pdf"])
     recipe(trees, "look", '[report]\n\n[[report.section]]\ntitle = "a"\npages = ["*"]\nplot = { normalize = "area" }\n')
     with pytest.raises(HeimdallError, match="normalize"):
@@ -314,7 +320,7 @@ def test_what_a_source_has_not_drawn_is_drawn_for_the_report(trees):
     assert area.measured == {"all": "its section's plot keys"}                    # numbers: a stat set's (V549)
     a, b, c, d, e = plan.sections
     assert [(f.page, f.file, f.why) for g in a.grids for f in g.figures] == [("*", None, "not drawn there")]
-    assert [p.csv for p in b.parts] == [None] and [(x.csv, x.look) for x in d.bars] == [(None, True)]
+    assert [p.csv for p in b.parts] == [None] and [(x.csv, x.keys) for x in d.views] == [(None, ["strata"])]
     assert c.waiting() and not e.waiting() and len(plan.drawn()) == 4                 # e: copied, as drawn there
     said = report_plan.listing(plan)
     assert "  drawn for the report: P/validation/03_few: pages of few (not drawn there); numbers of few (not measured there)" in said
@@ -386,7 +392,7 @@ def test_a_folder_reads_its_own_report_toml(trees):
     assert plan.title == "validation: pdf" and plan.out == trees / "reports" / "P" / "validation" / "01_pdf"
     assert report_plan.planned(str(where / report_sources.RECIPE), []).sources[0].address == "P/validation/01_pdf"   # named itself
     both = report_plan.planned("P/validation", [])                    # several: the default, not one folder's recipe
-    assert [s.title for s in both.sections] == ["Leaderboard", "Pages: totality"]               # Tools: no records
+    assert [s.title for s in both.sections] == ["Leaderboard", "Marginals", "Pages: totality"]               # Tools: no records
     recipe(trees, "weekly", '[report]\ntitle = "Weekly {configuration}"\n\n[[report.section]]\ntitle = "All"\npages = ["*"]\n')
     over = report_plan.planned("P/weekly.toml", ["P/validation/01_pdf"])            # a recipe over it: the recipe's
     assert [s.title for s in over.sections] == ["All"] and over.title == "Weekly pdf"
@@ -421,16 +427,18 @@ def test_a_run_tomls_report_lays_its_own_over_its_template(study):
     assert plan.title == "P · pdf" and plan.subtitle == "for the group"                  # its keys over the template's
     assert plan.out.parts[-3:] == ("P", "validation", "01_pdf")              # the template's output: a recipe's own
     plain = report_plan.planned("Demo/validation.toml", ["P/validation/01_pdf"])         # no [report]: the default
-    assert [s.title for s in plain.sections] == ["Leaderboard", "Pages: totality"]
+    assert [s.title for s in plain.sections] == ["Leaderboard", "Marginals", "Pages: totality"]
     with pytest.raises(HeimdallError, match="name the folders"):
         report_plan.planned("Demo/study.toml", [])
 
 
 def test_the_default_report_is_the_default_preset_s_sections_its_leaderboard_the_headline():
-    """framework/presets/default.toml lists the default report (G12): Tools, Leaderboard (HEADLINE), a set's pages."""
-    tools, head, pages = report_sources.preset_sections()
+    """framework/presets/default.toml lists the default report (G12): Tools, Leaderboard (HEADLINE), Marginals (round
+    50 P2.2), a set's pages."""
+    tools, head, marginals, pages = report_sources.preset_sections()
     assert tools == {"title": "Tools", "tools": ["*"], "optional": True}
     assert head == {"title": "Leaderboard", "stats": list(report_sources.HEADLINE), "optional": True}
+    assert marginals == {"title": "Marginals", "stats": list(report_sources.MARGINALS), "optional": True}
     assert pages == {"title": "Pages: {set}", "set": "*", "pages": ["*"], "optional": True}
 
 
@@ -507,6 +515,7 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
     assert report_sources.load_recipe(written)["section"] == [
         {"title": "Tools", "tools": ["*"], "optional": True},
         {"title": "Leaderboard", "set": "all", "stats": list(report_sources.HEADLINE), "optional": True},
+        {"title": "Marginals", "set": "all", "stats": list(report_sources.MARGINALS), "optional": True},
         {"title": "Pages: totality", "set": "totality", "pages": ["*"], "optional": True}]
     assert not list(where.glob("*.partial"))
 
@@ -524,7 +533,7 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
     with pytest.raises(HeimdallError, match="name it, <A>/<E>.toml"):
         cli_plot.cmd_report(cli_parse.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
     plan = report_plan.planned("P/weekly.toml", [])
-    assert [s.title for s in plan.sections] == ["Leaderboard", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
+    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
     assert report_sources.recipes("P") == ["P/weekly.toml"]
     assert "# accent   = \"#2a78d6\"" in (trees / "configs" / "P" / "weekly.toml").read_text(encoding="utf-8")
 
@@ -608,14 +617,14 @@ def test_a_point_without_a_record_is_said_and_an_older_record_read_from_its_card
 def test_the_default_report_begins_with_its_tools_and_tools_chooses_them(trees):
     recorded(trees)
     plan = report_plan.planned("P/validation/01_pdf", [])
-    assert [s.title for s in plan.sections] == ["Tools", "Leaderboard", "Pages: totality"]           # what was run first
+    assert [s.title for s in plan.sections] == ["Tools", "Leaderboard", "Marginals", "Pages: totality"]           # what was run first
     assert [g.tag for g in plan.sections[0].given] == ["pythia", "rivet", "sherpa"]
     assert "  1 Tools: tools of P/validation/01_pdf: pythia (2 point(s), 2 card line(s) alike, 2 varied key(s)), rivet (2 " \
            "point(s), 2 option(s) alike, 1 varied key(s)), sherpa (2 point(s), 3 card line(s) alike, a list of what varied)" \
            in report_plan.listing(plan)
     where = trees / "results" / "P" / "validation" / "01_pdf"
     (where / report_sources.RECIPE).write_text('[report]\ntools = []\n', encoding="utf-8")       # sections the default's
-    assert [s.title for s in report_plan.planned("P/validation/01_pdf", []).sections] == ["Leaderboard", "Pages: totality"]
+    assert [s.title for s in report_plan.planned("P/validation/01_pdf", []).sections] == ["Leaderboard", "Marginals", "Pages: totality"]
     (where / report_sources.RECIPE).write_text('[report]\ntools = ["sh*"]\n', encoding="utf-8")
     assert [g.tag for g in report_plan.planned("P/validation/01_pdf", []).sections[0].given] == ["sherpa"]
     recipe(trees, "bad", '[report]\n\n[[report.section]]\ntitle = "a"\npages = ["*"]\nhide = ["x"]\n')
@@ -695,7 +704,7 @@ def test_a_sets_sub_header_names_its_axes_and_what_is_fixed_and_a_cell_its_label
     assert report_plan.cell_label(source.doc, "NNPDF23_lo_py8") == "NNPDF 2.3 LO, Pythia 8.318"
     assert report_plan.cell_label(source.doc, "18x275") == "18x275"
     plan = report_plan.planned("P/validation/01_pdf", [])
-    first, second = plan.sections[1].grids
+    first, second = plan.sections[2].grids
     assert first.head.set == "totality" and first.head.address == "P/validation/01_pdf" and second.head is None
     assert first.head.facts == [("Pages", ["a page per object, every curve on it"]), ("Curves", ["pdf: PDF A, PDF B"])]
     assert (first.cell, second.cell) == ("18x275", "27x920")

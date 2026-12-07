@@ -25,7 +25,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm] (once [cluster]), for running a job on Slurm (8 KB) ⟵ live: live-slurm-watch, live-sync
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (32 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (49 KB) ⟵ live: live-bars-end
-- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
+- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (22 KB)
 - [settings-tools](reference/settings/tools.md): every key of a [tools.<name>] table, and each standard tool's own options (6 KB)
@@ -60,7 +60,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB) ⟵ live: live-plot-inputs, live-plot-off, live-stats-sets
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB) ⟵ live: live-chain-scopes
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-plot-numbers, live-stats-analyses, live-stats-chain, live-stats-sets, live-views
-- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
+- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-bars-end, live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-chain-scopes, live-cluster-hpc, live-concurrency, live-image-route, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites, live-slurm-watch, live-sync, live-twins
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB) ⟵ live: live-unused-quantities
@@ -151,7 +151,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## live
 
 - [live-axes](live/axes.md): tick labels on a pad's edge rest inside it; a grid per axis and pad in its own look; categorical and integer x axes (4 KB)
-- [live-bars-end](live/bars-end.md): the per-page bar graphs end (round 50 P2): a set's spread over its strata is its strata view; [stats] bars and --no-stat-bars refused; retired flags name their successors (3 KB)
+- [live-bars-end](live/bars-end.md): the per-page bar graphs end (round 50 P2): the strata view instead; [stats] bars, --no-stat-bars refused; a report's sections name a set's views (5 KB)
 - [live-canonical](live/canonical.md): round 32's canonical nine: split data errors, asymmetric errors, a label block, the y exponent, aligned titles, normalise rules, flow, Petroff palettes, file metadata (4 KB)
 - [live-chain-scopes](live/chain-scopes.md): pre and post written as the chain's { before } first entry and { after } last entry; [errand] before/after; pre/post read until 2027-01-01 (3 KB)
 - [live-cluster-hpc-proven](live/cluster-hpc-proven.md): what heimdall cluster proved on a real Slurm site (hpc): the site's facts, the stack built in jobs, the Demo's 4 points and finish, the probe's table (3 KB)

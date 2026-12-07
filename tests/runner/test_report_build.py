@@ -74,6 +74,9 @@ def page(path: Path, colour: str, png: bool) -> None:
         Image.new("RGB", (320, 240), colour).save(path.with_suffix(".png"))
 
 
+drawn = page                                    # where a test names a local `page`
+
+
 def source(results: Path, name: str, png: bool) -> Path:
     """A configuration's result folder: its document, its points, its totality pages (and their index) and numbers."""
     where = results / "P" / "validation" / name
@@ -135,6 +138,8 @@ def named(tex: Path) -> list[str]:
 def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path):
     numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all"
     (numbers / "summary.html").write_text("<p>a summary</p>\n", encoding="utf-8")
+    drawn(numbers / "views" / "strata" / "ZEUS" / "d01-x01-y01.pdf", "orange", png=True)      # the set's views (round 50 P2.2)
+    drawn(numbers / "views" / "marginals" / "marginals.pdf", "teal", png=True)
     plan, said = built("P/validation", [])
     out = trees / "reports" / "P" / "validation"
     assert plan.out == out and (out / "report.pdf").is_file() and (out / "index.html").is_file()
@@ -143,14 +148,16 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert sizes and all((round(float(w)), round(float(h))) == (595, 842) for w, h in sizes)
     files = named(out / "report.tex")
     assert len(files) >= 8 and all(not Path(f).is_absolute() and ".." not in f and (out / f).is_file() for f in files)
-    assert (out / "figures" / "02_Pages_totality" / "005_02_more_18x275_d01-x01-y01.png").is_file()    # rendered
-    assert not list(out.glob("report.aux")) and "8 figure(s)" in said[0]
+    assert (out / "figures" / "03_Pages_totality" / "005_02_more_18x275_d01-x01-y01.png").is_file()    # rendered
+    assert [p.name for p in (out / "figures" / "01_Leaderboard").glob("*.pdf")] == ["001_ZEUS_d01-x01-y01.pdf"]   # strata; no duet drawn
+    assert [p.name for p in (out / "figures" / "02_Marginals").glob("*.pdf")] == ["001_marginals.pdf"]
+    assert not list(out.glob("report.aux")) and "10 figure(s)" in said[0]          # 8 pages, a strata view and the marginals
     elsewhere = tmp_path / "lifted"
     shutil.copytree(out, elsewhere)
     subprocess.run(["pdflatex", "-interaction=batchmode", "-halt-on-error", "report.tex"], cwd=elsewhere, check=True,
                    capture_output=True)
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert "figures/02_Pages_totality/001_01_pdf_18x275_d01-x01-y01.png" in page and "P/validation/02_more" in page
+    assert "figures/03_Pages_totality/001_01_pdf_18x275_d01-x01-y01.png" in page and "P/validation/02_more" in page
     assert (out / "stats" / "summaries" / "P_validation_01_pdf__all.html").is_file()
     assert 'href="stats/summaries/P_validation_01_pdf__all.html"' in page
     body = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[1]
@@ -194,6 +201,9 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     order = {k.replace("category:", "category-"): i for i, k in enumerate(report_sources.HEADLINE)}
     keys = [s.key for s in headline.sections]
     assert keys[0] == "leaderboard" and keys == sorted(keys, key=order.__getitem__)    # the default report's order
+    strata = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "views" / "strata"
+    for observable in ("d01-x01-y01", "d02-x01-y01"):
+        drawn(strata / "ZEUS" / f"{observable}.pdf", "grey", png=True)
     recipe(trees, "numbers", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Leaderboard"\n'
                              'stats = ["chi2_ndf:ranking"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     _, said = built("P/numbers.toml", [])
@@ -203,15 +213,12 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     assert sorted(p.name for p in standings.iterdir()) == ["01_01_pdf__all.csv", "01_01_pdf__all.html"]
     assert (standings / "01_01_pdf__all.csv").read_bytes() == source.read_bytes()
     assert not list(out.rglob("stats/**/*.pdf")) and not list(out.rglob("stats/**/*.png"))
+    assert [p.name for p in (out / "figures" / "02_Bars").glob("*.pdf")] == ["001_ZEUS_d01-x01-y01.pdf"]   # bars: the strata view
     text = subprocess.run(["pdftotext", str(out / "report.pdf"), "-"], capture_output=True, text=True, encoding="utf-8").stdout
     assert "Head to head" not in text and "top five" not in text.lower() and "PDF B" in text and "Notes" in text.title()
     tex = (out / "report.tex").read_text(encoding="utf-8")
-    assert r"\includegraphics" not in tex and r"\begin{hdTable}" in tex and r"\begin{hdNotes}" in tex
-    bars = out / "stats" / "02_Bars" / "01_01_pdf"
-    assert sorted(p.name for p in bars.iterdir()) == ["001_18x275_d01-x01-y01.csv", "002_27x920_d01-x01-y01.csv"]
-    rows = list(csv.DictReader(open(bars / "001_18x275_d01-x01-y01.csv", encoding="utf-8")))
-    assert [r["curve"] for r in rows] == ["PDF A", "PDF B"] and rows[0]["chi2_ndf"] == "1.1"     # as the source wrote it
-    assert "18x275, d01-x01-y01" in tex and "against ZEUS" in tex
+    assert r"\begin{hdTable}" in tex and r"\begin{hdNotes}" in tex
+    assert not (out / "stats" / "02_Bars").exists()                              # no table a page (round 50 P2.2)
     # How the numbers are made: before the results, a paragraph a metric shown, its formula in display when it has one;
     # the parts keep only the notes on reading their own items
     body = tex.split(r"\begin{document}")[1]
@@ -231,27 +238,29 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     assert page.index('<section class="block" id="method"') < page.index('<section class="block" id="s01-001"')
 
 
-def test_a_stat_sets_bars_are_one_an_observable_titled_by_it(trees):
-    """Round 42 P3.4: a stat set's statistics.csv (format 4: `page` the observable, no cell, a row a point) is shown by a
-    bars section a table an observable, titled by its name, as a page's were by their cell and object."""
-    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
-    rows = [r for r in csv.DictReader(open(numbers, encoding="utf-8")) if r["cell"] == CELLS[0]]
-    for r in rows:
-        r.update(page="ZEUS/" + r["page"].rsplit("/", 1)[-1], cell="", curve=r["point"],
-                 reference="data:/somewhere/ZEUS_2010.yoda#/REF/ZEUS/" + r["page"].rsplit("/", 1)[-1])
-    with open(numbers, "w", encoding="utf-8", newline="") as handle:
-        out = csv.DictWriter(handle, fieldnames=statstable.STATISTIC_COLUMNS)
-        out.writeheader()
-        out.writerows(rows)
+def test_a_bars_section_shows_its_sets_strata_view_and_a_view_it_lacks_is_refused(trees):
+    """Round 50 P2.2 (V593): a bars section shows the strata view of its stat set, the observables its globs name; a set
+    without it, and a stats key naming a view the set did not draw, are refused naming the set's views."""
+    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all"
     recipe(trees, "observed", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
-    built("P/observed.toml", [])
-    out = trees / "reports" / "P" / "validation" / "01_pdf"
-    tables = out / "stats" / "01_Bars" / "01_01_pdf"
-    assert sorted(p.name for p in tables.iterdir()) == ["001_ZEUS_d01-x01-y01.csv"]
-    assert [r["curve"] for r in csv.DictReader(open(tables / "001_ZEUS_d01-x01-y01.csv", encoding="utf-8"))] == ["A", "B"]
-    tex = (out / "report.tex").read_text(encoding="utf-8")
-    assert "ZEUS/d01-x01-y01" in tex.replace(r"\allowbreak{}", "") and "ZEUS, d01-x01-y01" not in tex
-    assert "against data (ZEUS\\_2010.yoda)" in tex.replace(r"\allowbreak{}", "") and "somewhere" not in tex   # its identity, read
+    with pytest.raises(HeimdallError, match="all has no view 'strata' drawn") as refused:
+        report_plan.planned("P/observed.toml", [])
+    assert "heimdall stats draws them" in refused.value.hint
+    for observable in ("d01-x01-y01", "d02-x01-y01"):
+        page(numbers / "views" / "strata" / "ZEUS" / f"{observable}.pdf", "grey", png=True)
+    plan, _ = built("P/observed.toml", [])
+    (bars,) = plan.sections
+    assert [(g.caption, [f.page for f in g.figures]) for g in bars.grids] == [
+        ("P/validation/01_pdf · all · strata", ["ZEUS/d01-x01-y01"])] and not bars.parts
+    assert (trees / "reports" / "P" / "validation" / "01_pdf" / "figures" / "01_Bars" / "001_ZEUS_d01-x01-y01.pdf").is_file()
+    recipe(trees, "duet", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "D"\nstats = ["duet"]\n')
+    with pytest.raises(HeimdallError, match="all has no view 'duet' drawn") as refused:
+        report_plan.planned("P/duet.toml", [])
+    assert "its views: strata" in refused.value.hint
+    recipe(trees, "maybe", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "D"\n'
+                           'stats = ["duet", "leaderboard"]\noptional = true\n')
+    (shown,) = report_plan.planned("P/maybe.toml", []).sections                  # optional: passed over, its table kept
+    assert not shown.grids and [p.keys for p in shown.parts] == [["leaderboard"]]
 
 
 def test_what_no_section_holds_is_removed_and_own_files_are_copied(trees):
@@ -296,7 +305,7 @@ def test_a_folder_is_built_from_its_report_toml_and_a_runs_report_beside_it(tree
         ["001_01_pdf_18x275_d02-x01-y01.pdf", "002_01_pdf_27x920_d02-x01-y01.pdf"]
     mine = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
     built("P/validation", [])                                       # the run's, in the folder above: nested, apart
-    assert (out.parent / "report.pdf").is_file() and (out.parent / "figures" / "02_Pages_totality").is_dir()
+    assert (out.parent / "report.pdf").is_file() and (out.parent / "figures" / "03_Pages_totality").is_dir()
     assert {p: p.read_bytes() for p in out.rglob("*") if p.is_file()} == mine
 
 
@@ -430,7 +439,7 @@ def test_a_figure_has_its_curves_bins_beside_it(trees):
                         '[[curve]]\nyoda = "A.yoda"\npath = "/ZEUS/d01-x01-y01"\npoint = "A"\nlabel = "PDF A"\n\n'   # round 24's
                         '[[curve]]\nyoda = "B.yoda"\npath = "/ZEUS/d01-x01-y01"\npoint = "B"\nlabel = "PDF B"\n', encoding="utf-8")
     _, said = built("P/validation/01_pdf", [])
-    out = trees / "reports" / "P" / "validation" / "01_pdf" / "figures" / "02_Pages_totality"
+    out = trees / "reports" / "P" / "validation" / "01_pdf" / "figures" / "03_Pages_totality"
     rows = list(csv.reader(open(out / "001_01_pdf_18x275_d01-x01-y01.csv", encoding="utf-8")))
     assert rows == [list(report_place.FIGURE_COLUMNS), ["A", "PDF A", "1", "2", "10", "1", "1"], ["A", "PDF A", "2", "3", "20", "2", "3"],
                     ["B", "PDF B", "1", "2", "11", "1", "1"], ["B", "PDF B", "2", "3", "22", "2", "3"]]

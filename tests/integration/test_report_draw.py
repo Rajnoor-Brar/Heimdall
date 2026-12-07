@@ -95,11 +95,16 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert (drawn / "statistics" / "all" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
-    assert [s.title for s in plan.sections] == ["Leaderboard", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
+    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
     shown = sorted(p.relative_to(out / "figures").as_posix() for p in (out / "figures").rglob("*.pdf"))
-    assert len(shown) == 34 + 4 and "02_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
+    pages = [f for f in shown if "_Pages_" in f]
+    assert len(pages) == 34 + 4 and "03_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
+    views = [f for f in shown if "_Pages_" not in f]                       # the set's views (round 50 P2.2)
+    assert views[:2] == ["01_Leaderboard/001_leaderboard.pdf", "01_Leaderboard/002_lepton-pdf.pdf"]   # leaderboard, duet
+    assert any(f.startswith("01_Leaderboard/") and "photo_eic" in f for f in views)                     # strata
+    assert views[-1] == "02_Marginals/001_marginals.pdf" and len(views) == 4
     assert list((out / "stats" / "01_Leaderboard").glob("*.csv")) and not list((out / "stats").rglob("*.pdf"))   # typeset
-    rows = list(csv.reader(open(out / "figures" / "02_Pages_totality" / "001_one_em_d01-x01-y01.csv", encoding="utf-8")))
+    rows = list(csv.reader(open(out / "figures" / "03_Pages_totality" / "001_one_em_d01-x01-y01.csv", encoding="utf-8")))
     assert rows[0] == list(report_place.FIGURE_COLUMNS) and {r[0] for r in rows[1:]} >= {p.point.name for p in plans if p.point.name.startswith("em_")}
     words = text_of(out / "report.pdf")
     assert "Drawn for this report" in words and "Leaderboard" in words
@@ -132,8 +137,8 @@ def test_the_reports_drawings_are_the_same_bytes_at_one_worker_and_at_six(folder
 
 def test_a_sections_plot_keys_and_a_set_of_its_own_are_drawn_for_the_report(folder, scratch):
     """Drawn as PNG alone, the folder's pages are drawn again for the report (as PDFs); a section's plot = {…}
-    draws its pages and measures its numbers so (curves.normalise = "area": every area one), its bar graphs from those
-    numbers; a set the run never had is drawn from the section's own sets."""
+    draws its pages and measures its numbers so (curves.normalise = "area": every area one), its bars the strata view
+    of that measuring (round 50 P2.2); a set the run never had is drawn from the section's own sets."""
     errand, configuration, plans, address = folder
     here = plans[0].folders
     assert staged(errand, configuration, plans, lambda line: None) == 0       # pages as PNG, and their numbers
@@ -189,7 +194,8 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     for section, count in (("01_As_drawn", 2), ("02_Shapes", 2), ("05_Mine", 2)):
         assert len(list((out / "figures" / section).glob("*.pdf"))) == count, section
     assert all("d02-x01-y01" in p.name for p in (out / "figures" / "05_Mine").glob("*.pdf"))
-    assert list((out / "stats" / "03_Shape_numbers").glob("*.csv")) and list((out / "stats" / "04_Shape_bars").glob("*/*.csv"))
+    assert list((out / "stats" / "03_Shape_numbers").glob("*.csv")) and not (out / "stats" / "04_Shape_bars").exists()
+    assert list((out / "figures" / "04_Shape_bars").glob("*.pdf"))                 # the strata view, as the report measured it
     assert not (here.plots / "mine").exists()
     words = text_of(out / "report.pdf")
     assert "as this report measures it" in words and 'curves.normalise = "area"' in words

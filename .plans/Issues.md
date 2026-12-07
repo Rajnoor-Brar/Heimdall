@@ -200,9 +200,6 @@ From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, 
 ### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
 From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
 
-### I-234 The summary's "Where it goes wrong" does not link the bar graphs · P3 · open (round 50)
-From round 44 (P5.3): R42 names the bar graphs there; the web page has them in their own section. Moot once round 50's P2 removes them. **Done when:** that section links the `strata` view (round 50's P2.2).
-
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
 

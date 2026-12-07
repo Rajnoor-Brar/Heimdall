@@ -19,9 +19,15 @@ optional = true
 [[report.section]]
 # the statistics' headline, on the first set measured
 title    = "Leaderboard"
-stats    = ["leaderboard", "marginals", "category:compatibility", "category:normalisation", "category:accuracy",
+stats    = ["leaderboard", "duet", "strata", "category:compatibility", "category:normalisation", "category:accuracy",
             "category:similarity", "category:trend", "category:defects", "category:integrity", "category:quality",
             "baseline", "head-to-head"]
+optional = true
+
+[[report.section]]
+# the marginals: their view and tables, on the first set measured
+title    = "Marginals"
+stats    = ["marginals"]
 optional = true
 
 [[report.section]]

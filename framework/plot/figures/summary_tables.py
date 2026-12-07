@@ -40,11 +40,6 @@ def number_or_none(value):
     return value if math.isfinite(value) or math.isinf(value) else None
 
 
-def panels(names=None) -> list[tuple[str, str]]:
-    """A table's metric columns: the metrics `names` (the default metrics when None) as (name, title)."""
-    return [(n, M.title_of(n)) for n in (names if names is not None else default_names())]
-
-
 def default_names() -> list[str]:
     """The metrics scored by default: the default preset's [ranking] metrics."""
     from stats import presets

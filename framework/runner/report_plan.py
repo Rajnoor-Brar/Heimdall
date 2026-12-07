@@ -221,13 +221,13 @@ class Part:
 
 
 @dataclass
-class Bars:
-    """Bar graphs of a source's pages' numbers, drawn for the report from statistics.csv."""
+class Views:
+    """Views of a source's stat set its section shows (round 50 P2.2), waiting on the set measured for the report: its
+    grids are made once it is (`_view_grids`)."""
     source: Source
     set: str
-    pages: list[str]
-    csv: Path | None
-    look: bool = False
+    keys: list[str]
+    csv: Path | None             # None until the build measures it (P6)
 
 
 @dataclass
@@ -236,7 +236,7 @@ class Section:
     note: str = ""
     grids: list[Grid] = field(default_factory=list)
     parts: list[Part] = field(default_factory=list)
-    bars: list[Bars] = field(default_factory=list)
+    views: list[Views] = field(default_factory=list)     # views waiting on their set measured for the report
     given: list[Given] = field(default_factory=list)     # what its tools were given (A7)
     plot: dict = field(default_factory=dict)
     spec: dict = field(default_factory=dict)             # its recipe's table, its sources and where it is written:
@@ -250,7 +250,7 @@ class Section:
 
     def waiting(self) -> bool:
         """Whether it shows something not drawn yet: a figure with no file, numbers with no CSV."""
-        return any(f.file is None for g in self.grids for f in g.figures) or any(p.csv is None for p in [*self.parts, *self.bars])
+        return any(f.file is None for g in self.grids for f in g.figures) or any(p.csv is None for p in [*self.parts, *self.views])
 
 
 @dataclass
@@ -331,12 +331,12 @@ class Plan:
     context: str = "first"       # where what was run and how the numbers are made go: before the results, or "last"
 
     def shows_numbers(self) -> bool:
-        return any(s.parts or s.bars for s in self.sections)
+        return any(s.parts for s in self.sections)
 
     def drawn(self) -> list:
-        """What is still to be drawn or measured for the report: figures with no file, parts and bars with no CSV."""
+        """What is still to be drawn or measured for the report: figures with no file, parts and views with no CSV."""
         return [f for s in self.sections for g in s.grids for f in g.figures if f.file is None] + \
-               [p for s in self.sections for p in [*s.parts, *s.bars] if p.csv is None]
+               [p for s in self.sections for p in [*s.parts, *s.views] if p.csv is None]
 
     def pages(self) -> int:
         """About how many pages its figures take (the statistics' are counted when they are laid out)."""
@@ -619,6 +619,54 @@ def _numbers(spec: dict, found: list[Source], set_: str, where: str, drawings: l
     return out
 
 
+#: The view a `bars` section shows (round 50 P2.2, V593): a set's spread over its strata, which the per-page bar graphs
+#: drew before.
+STRATA = "strata"
+
+
+def view_ids() -> tuple[str, ...]:
+    from .config_check import view_ids as ids
+    return ids()
+
+
+def views_only(key: str) -> bool:
+    """Whether a section's `stats` key names a view alone (`duet`, `strata`), not a summary section; `leaderboard` and
+    `marginals` name both, so their view's figures and their tables are shown."""
+    from .config_check import SUMMARY
+    return key in view_ids() and key not in SUMMARY
+
+
+def _view_grids(source: Source, set_: str, keys: list[str], csv: Path, where: str, pages: list[str] | None = None,
+                optional: bool = False) -> list[Grid]:
+    """The views `keys` names of a source's stat set (round 50 P2.2, R42 F12), a grid each: its figures as drawn under
+    statistics/<set>/views/<view>/ (a PDF over its PNG), copied, each with its CSV beside it in the report as a page's.
+    A key naming a view alone that the set did not draw is refused, naming the set's views; `leaderboard` and
+    `marginals`, also tables, show their view only where it was drawn, and an optional section passes over a view
+    its set lacks (a duet needs two quantities varied). `pages`: a `bars` section's globs, the observables whose
+    figures it shows."""
+    folder = csv.parent / "views"
+    drawn = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+    grids = []
+    for key in (k for k in keys if k in view_ids()):
+        if key not in drawn:
+            if optional or (not views_only(key) and key != STRATA):
+                continue
+            raise HeimdallError(f"stats: {source.address}: {set_} has no view '{key}' drawn", where=where,
+                                hint=(did_you_mean(key, drawn) or "") + (f" its views: {', '.join(drawn)}" if drawn else
+                                     " it has none: heimdall stats draws them"))
+        shown: dict[str, Path] = {}
+        for p in sorted(((folder / key).rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))):
+            rel = p.relative_to(folder / key).with_suffix("").as_posix()
+            if pages is not None and not any(_matches(rel, g) or fnmatch.fnmatch(rel.rsplit("/", 1)[-1], g) for g in pages):
+                continue
+            if rel not in shown or p.suffix.lower() == ".pdf":
+                shown[rel] = p
+        if shown:
+            grids.append(Grid(f"{source.address} · {set_} · {key}", [Figure(None, set_, rel, path, rel.rsplit("/", 1)[-1])
+                                                                     for rel, path in shown.items()]))
+    return grids
+
+
 def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: list[Drawing]) -> tuple[Section | None, str]:
     """A recipe's section over its sources (`base`: where its files are): (None, why) when it is optional and none
     of them has what it shows."""
@@ -631,13 +679,23 @@ def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: lis
     elif "files" in spec:
         section.grids = _files_section(spec, base, at)
     elif "stats" in spec:
-        section.parts = [Part(s, set_, list(spec["stats"]), csv, look, bool(spec.get("optional"))) for s, csv in _numbers(spec, found, set_, f"{at}.stats", drawings)]
+        measured = _numbers(spec, found, set_, f"{at}.stats", drawings)
+        tables = [k for k in spec["stats"] if not views_only(k)]
+        section.grids = [g for s, csv in measured if csv is not None for g in _view_grids(s, set_, spec["stats"], csv, f"{at}.stats",
+                                                                                optional=bool(spec.get("optional")))]
+        section.views = [Views(s, set_, list(spec["stats"]), None) for s, csv in measured if csv is None
+                         and any(views_only(k) for k in spec["stats"])]
+        section.parts = [Part(s, set_, tables, csv, look, bool(spec.get("optional"))) for s, csv in measured] if tables else []
     elif "tools" in spec:
         section.given = [g for s in found for g in configured(s, list(spec["tools"]), list(spec.get("hide", [])), at,
                                                              spec.get("optional", False))]
-    else:
-        section.bars = [Bars(s, set_, list(spec["bars"]), csv, look) for s, csv in _numbers(spec, found, set_, f"{at}.bars", drawings)]
-    if spec.get("optional") and not (section.grids or section.parts or section.bars or section.given):
+    else:                                                   # bars: the strata view (round 50 P2.2, V593)
+        measured = _numbers(spec, found, set_, f"{at}.bars", drawings)
+        section.grids = [g for s, csv in measured if csv is not None
+                         for g in _view_grids(s, set_, [STRATA], csv, f"{at}.bars", list(spec["bars"]),
+                                             bool(spec.get("optional")))]
+        section.views = [Views(s, set_, [STRATA], None) for s, csv in measured if csv is None]
+    if spec.get("optional") and not (section.grids or section.parts or section.views or section.given):
         return None, f"{spec['title']}: " + ("no source has a record of its points' tools" if "tools" in spec else
                                              f"no source has {set_} drawn, or a page of it to draw" if "pages" in spec else
                                              f"no source has {set_} measured, or a page of it to measure")
@@ -762,10 +820,10 @@ def listing(plan: Plan) -> list[str]:
         if section.grids:
             what.append(f"{len(figures)} figure(s) in {sum(all(fig.file for fig in g.figures) for g in section.grids)} grid(s)"
                         + (f", the pages of {', '.join(drawn)} drawn for the report" if drawn else ""))
-        for kind, items in (("statistics", section.parts), ("bar graphs", section.bars)):
+        for kind, items in (("statistics", section.parts), ("views", section.views)):
             if not items:
                 continue
-            shown = ", ".join(items[0].keys if kind == "statistics" else items[0].pages)
+            shown = ", ".join(items[0].keys)
             if len(items) == 1:
                 what.append(f"{kind} of {items[0].source.address} · {items[0].set}: {shown}")
             else:
@@ -804,7 +862,7 @@ def starter(name: str, source: Source) -> str:
     shown = [s["set"] for s in sections if "pages" in s]
     for section in sections:
         if "stats" in section:
-            lines += ["[[report.section]]", 'title = "Leaderboard"', f'set   = "{section["set"]}"',
+            lines += ["[[report.section]]", f'title = "{section["title"]}"', f'set   = "{section["set"]}"',
                       "stats = [" + ", ".join(f'"{k}"' for k in section["stats"]) + "]", "optional = true", ""]
     for set_ in [*shown, *(s for s in source.sets() if s not in shown)]:
         pages = source.pages(set_)

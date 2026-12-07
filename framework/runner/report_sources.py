@@ -39,12 +39,15 @@ RECIPE = "report.toml"
 
 
 
-#: The default Leaderboard section: the leaderboard, the marginals, a section a category, then the baseline and the head to head
-#: when `[ranking]` has what they need (what has nothing to show is left out without a word). A test holds the categories to
-#: stats.metrics.CATEGORIES.
-HEADLINE = ["leaderboard", "marginals", *(f"category:{p}" for p in ("compatibility", "normalisation", "accuracy", "similarity",
-                                                                     "trend", "defects", "integrity", "quality")),
+#: The default Leaderboard section: the leaderboard (its view and table), the duet and strata views (round 50 P2.2), a
+#: section a category, then the baseline and the head to head when `[ranking]` has what they need (what has nothing to
+#: show is left out without a word). A test holds the categories to stats.metrics.CATEGORIES.
+HEADLINE = ["leaderboard", "duet", "strata", *(f"category:{p}" for p in ("compatibility", "normalisation", "accuracy",
+                                                                         "similarity", "trend", "defects", "integrity",
+                                                                         "quality")),
             "baseline", "head-to-head"]
+#: The default Marginals section (round 50 P2.2): the marginals' view and their tables.
+MARGINALS = ["marginals"]
 
 
 #: What a title or subtitle may name, filled in from its sources' plot documents.

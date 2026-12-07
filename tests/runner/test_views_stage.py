@@ -150,6 +150,18 @@ def test_a_sets_old_landscape_folder_is_removed_and_said(one):
 
 # ── P5.3: the summary laid out by its questions ────────────────────────────────────────────────────────────────────
 
+def test_where_it_goes_wrong_leads_with_the_strata_view(one):
+    """Round 50 P2.2: the per-page bar graphs gone, "Where it goes wrong" leads with the strata view, its
+    figures on the summary's web page under that heading, before the next question's."""
+    from plot.figures.summary_model import QUESTIONS
+    errand, groups, outcomes, folder, first = one
+    assert {key: parts for key, _, parts in QUESTIONS}["wrong"][0] == "view:strata"
+    assert "strata" in drew(first)
+    page = (folder / "summary.html").read_text(encoding="utf-8")
+    wrong, after = page.index("<h2>Where it goes wrong</h2>"), page.find("<h2>Trade-offs</h2>")
+    assert wrong < page.index('views/strata/') < (after if after > 0 else len(page))
+
+
 def test_the_summary_pdf_holds_its_questions_in_order_and_each_s_view(one):
     """The PDF's sections are the questions, in order; every view the set drew for the summary (S) is in it, by its
     title; the web page's own views (H) are on the web page alone, loaded lazily, each linked to its CSV."""

@@ -178,7 +178,8 @@ PARTS = ("ranking", "crossed", "table")
 
 
 def check_stats_key(key: str, at: str) -> None:
-    """One entry of a section's `stats`: `leaderboard`, `head-to-head`, `category:<name>`, or a metric with an optional part."""
+    """One entry of a section's `stats`: `leaderboard`, `head-to-head`, `category:<name>`, a metric with an optional
+    part, or a view's id (`strata`, `duet`: its figures, round 50 P2.2)."""
     from stats import metrics
     statistic, _, part = key.partition(":")
     if statistic == "area":
@@ -198,8 +199,19 @@ def check_stats_key(key: str, at: str) -> None:
             raise HeimdallError(f"stats: no part '{part}' of {statistic}", where=f"{at}.stats",
                                 hint=f"its parts: {', '.join(f'{statistic}:{p}' for p in PARTS)}")
         return
-    raise HeimdallError(f"stats: no section {key!r}", where=f"{at}.stats",
-                        hint=did_you_mean(statistic, [*SUMMARY, *metrics.REGISTRY]) or f"the sections: {', '.join(SUMMARY)}, category:<name>, <metric>")
+    if statistic in view_ids():                           # a view of the stat set (round 50 P2.2, R42 F12)
+        if part:
+            raise HeimdallError(f"stats: the view '{statistic}' has no parts", where=f"{at}.stats")
+        return
+    raise HeimdallError(f"stats: no section or view {key!r}", where=f"{at}.stats",
+                        hint=did_you_mean(statistic, [*SUMMARY, *metrics.REGISTRY, *view_ids()])
+                        or f"the sections: {', '.join(SUMMARY)}, category:<name>, <metric>; the views: {', '.join(view_ids())}")
+
+
+def view_ids() -> tuple[str, ...]:
+    """The views' ids a report's section may name in `stats` (schema/views.toml's catalogue)."""
+    from stats import views
+    return tuple(views.catalogue())
 
 
 #: An errand file's [report] says neither: each folder is its own report's source, built where results/ has it (V209).

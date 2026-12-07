@@ -24,15 +24,10 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
   notes' plain-text symbols (y_ref, Δx, log10 x) set as math.
 * **`display(formula)`**: a formula on its own line, after its prose: a text line's (the record's choices), a
   report's method paragraph's.
-* **`bars(rows, title, subtitle, panels, scale, tex, width)`**: a page's statistics as a table, a row a curve, a
-  column a statistic (`panels`: summary.panels(), (key, label) each), each a small bar and its value (the report's
-  bars section).
 """
 
 from __future__ import annotations
 
-import math
-import re
 import tomllib
 from pathlib import Path
 
@@ -530,69 +525,3 @@ def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | 
         lines += [r"\vspace{14pt}", r"\hdKicker{Contents}\par\vspace{4pt}", r"\hdContents", r"\vspace{10pt}"]
     lines += [*document(doc, numbers, scale, tex, width), r"\end{document}", ""]
     return "\n".join([lines[0], *unicode(lines[1:]), *lines[1:]])
-
-#: The smallest a narrow column's header is set, pt.
-HEAD_LEAST = 5.5
-
-
-def _narrow(names: list[str], inner: float, scale, tex) -> list[str]:
-    """Bold headers for columns `inner` bp wide: breakable after a hyphen and in a first word, all at one size, small enough
-    that the widest word of any fits (TeX hyphenates neither a word before a hyphen nor every word), down to HEAD_LEAST."""
-    widest = 1.1 * max((_width(w, scale) for n in names for w in re.split(r"(?<=-)|\s+", n) if w), default=0.0)  # bold
-    size = max(HEAD_LEAST, SIZE * inner / widest) if widest > inner else 0.0
-    small = f"\\hdSize{{{size:.1f}}}{{{size + 1.5:.1f}}}" if size else ""
-    return ["\\textbf{" + small + "\\hspace{0pt}" + tex(n).replace("-", "-\\hspace{0pt}") + "}" for n in names]
-
-
-def bars(rows: list[dict], title: str, subtitle: str, panels, scale, tex, width: float) -> list[str]:
-    """A page's statistics as a table: a row a curve (the reference's marked), a column a statistic, each a bar
-    from 0 (both ways when one is below it) as far as document.reach, and its value; a value missing is a dash."""
-    def number(value):
-        try:
-            value = float(value)
-        except (TypeError, ValueError):
-            return None
-        return value if math.isfinite(value) or math.isinf(value) else None
-
-    label_w = min(LABEL_MOST - 30, max([_width(str(r.get("curve", "")), scale) for r in rows] + [60.0])) + 2 * PAD
-    column = (width - label_w) / len(panels)
-    value_w = 38.0
-    track = max(14.0, column - value_w - 2 * PAD)
-    spec = f"@{{}}>{{\\raggedright\\arraybackslash}}p{{{label_w - 2 * PAD:.1f}bp}}" + \
-        "".join(f">{{\\raggedright\\arraybackslash}}p{{{column - 2 * PAD:.1f}bp}}" for _ in panels)
-    head = "\\textbf{curve} & " + " & ".join(_narrow([name for _, name in panels], column - 2 * PAD, scale, tex)) + "\\\\"
-    out = [f"\\hdKeep{{{36 + 3 * ROW + len(rows) * ROW * 1.2:.0f}bp}}", f"\\hdItem{{{tex(title)}}}"] + \
-        ([f"\\hdSub{{{tex(subtitle)}}}"] if subtitle else [])
-    out += [f"\\begin{{hdTable}}{{{spec}}}", "\\toprule", head, "\\midrule", "\\endfirsthead",
-            f"\\multicolumn{{{len(panels) + 1}}}{{@{{}}l}}{{\\hdContinued}}\\\\", "\\toprule", head, "\\midrule", "\\endhead",
-            "\\bottomrule", "\\endfoot"]
-    scales = {}
-    for key, _ in panels:
-        found = [v for v in (number(r.get(key)) for r in rows if not _true(r.get("is_reference"))) if v is not None and math.isfinite(v)]
-        scales[key] = (scale.reach(found) or 1.0, scale.absurd_from(found), any(v < 0 for v in found))
-    for row in rows:
-        label = tex(str(row.get("curve", "")))
-        if _true(row.get("is_reference")):
-            out.append(f"\\textit{{{label}}} & " + " & ".join("\\hdMuted{reference}" if k == 0 else "" for k in range(len(panels))) + "\\\\")
-            continue
-        cells = []
-        for key, _ in panels:
-            value = number(row.get(key))
-            if value is None:
-                cells.append("\\hdMuted{–}")
-                continue
-            span, absurd, both = scales[key]
-            if math.isinf(value):
-                cells.append("\\hdMuted{" + ("∞" if value > 0 else "−∞") + "}")
-                continue
-            drawn = min(span, max(-span if both else 0.0, value))
-            said = _shown(value) if drawn == value else (scale.CUT[0] + _shown(value) if drawn >= 0 else _shown(value) + scale.CUT[1])
-            colour = scale.colour_of(value, span, absurd)
-            cells.append(f"{_bar(value, span, track, both, colour)}\\hspace{{3bp}}{{\\hdSmall {tex(said)}}}")
-        out.append(label + " & " + " & ".join(cells) + "\\\\")
-    out.append("\\end{hdTable}")
-    return out
-
-
-def _true(value) -> bool:
-    return value is True or str(value).strip().lower() == "true"

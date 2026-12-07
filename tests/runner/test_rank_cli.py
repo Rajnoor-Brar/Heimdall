@@ -355,17 +355,70 @@ def test_the_marginals_say_each_values_best_loss_untrimmed(results, capsys):
     assert rankcmd._num(loss["hw7_a"]) in next(line for line in block if line.startswith("hw7")).split()
 
 
-def test_by_page_prints_one_pages_leaderboard_and_refuses_an_unknown_page(results, capsys):
-    """Round 26 C.2: `rank --by-page PAGE` (its name, or its last part): its points by their loss on it."""
+def test_by_observable_prints_one_observables_leaderboard_and_refuses_an_unknown_one(results, capsys):
+    """Round 26 C.2, round 50 P3.2: `rank --by-observable OBS` (its name, or its last part): its points by their loss
+    on it; `--by-page`, its name before, is refused naming it."""
     rows = [reference(), *(row(p, v) for p, v in {"py8_a": 3.0, "py8_b": 2.0}.items()),
             reference("p2"), *(row(p, v, "p2") for p, v in {"py8_a": 1.0, "py8_b": 5.0}.items())]
     make_run(results, "A/E/R1", rows, axes=AXES)
-    assert rankcmd.run(args("A/E/R1", by_page="p2")) == 0
+    assert rankcmd.run(args("A/E/R1", by_observable="p2")) == 0
     out = capsys.readouterr().out
     assert "· p2: its points by their loss on it" in out and "Leaderboard" not in out
     assert [line.split()[1] for line in out.splitlines() if line[:2] in ("1.", "2.")] == ["py8_a", "py8_b"]
-    with pytest.raises(HeimdallError, match="no page 'p9'"):
-        rankcmd.run(args("A/E/R1", by_page="p9"))
+    with pytest.raises(HeimdallError, match="no observable 'p9'"):
+        rankcmd.run(args("A/E/R1", by_observable="p9"))
+    assert cli_parse.parse(["rank", "A/E/R1", "--by-observable", "p2"]).by_observable == "p2"
+    with pytest.raises(HeimdallError, match="rank --by-page is gone .*--by-observable"):
+        cli_parse.parse(["rank", "A/E/R1", "--by-page", "p2"])
+
+
+def board_of(run, set_="totality"):
+    """The set's leaderboard.csv as the stats stage writes it, from the engine's own ranking of its statistics.csv."""
+    table = rankcmd.Table("", "", set_, run / "statistics" / set_ / "statistics.csv")
+    board = rankcmd.leaderboard_of(rankcmd.ranked(table)[3])
+    with open(table.csv.parent / "leaderboard.csv", "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["rank", "point", "cell", "loss", "worst_observable"])
+        writer.writerows([[i, s["point"], "", s["loss"], s.get("worst_page", "")] for i, s in enumerate(board, 1)])
+    return board
+
+
+def test_within_prints_the_sets_board_of_a_stratum_at_its_places_and_refuses_a_value_it_never_held(results, capsys):
+    """Round 50 P3.1: `rank --within Q=V …` reads the set's leaderboard.csv, the points holding those values at their
+    places in the set (never ranked again); over an errand's Runs, a block each; an unknown value or quantity refused."""
+    for name in ("A/E/R1", "A/E/R2"):
+        board_of(make_run(results, name, sweep_rows(), axes=AXES))
+    assert rankcmd.run(args("A/E/R1", within=["pdf=b"])) == 0
+    out = capsys.readouterr().out
+    assert "A/E/R1 · totality · within pdf=b: 2 of its 4 point(s)" in out
+    assert [line.split()[1:3] for line in out.splitlines() if line[:2] in ("1.", "2.")] == [["2", "py8_b"], ["4", "hw7_b"]]
+    assert rankcmd.run(args("A/E", within=["pdf=a,generator=hw7"], json=True)) == 0
+    found = json.loads(capsys.readouterr().out)["tables"]
+    assert [(f["run"], [r["point"] for r in f["board"]]) for f in found] == [("A/E/R1", ["hw7_a"]), ("A/E/R2", ["hw7_a"])]
+    with pytest.raises(HeimdallError, match="pdf=c: .* never held it") as refused:
+        rankcmd.run(args("A/E/R1", within=["pdf=c"]))
+    assert refused.value.hint == "its values of pdf: a, b"
+    with pytest.raises(HeimdallError, match="varies no quantity 'tune'"):
+        rankcmd.run(args("A/E/R1", within=["tune=x"]))
+    assert cli_parse.parse(["rank", "A/E/R1", "--within", "pdf=a", "generator=py8"]).within == ["pdf=a", "generator=py8"]
+
+
+def test_analysis_prints_an_analysis_tables_as_the_set_holds_them_and_refuses_one_it_lacks(results, capsys):
+    """Round 50 P3.1: `rank --analysis ID` prints `<id>.csv` and `<id>/**.csv` as written (`--json` the same rows); an
+    analysis the set lacks is refused naming those it holds."""
+    run = make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
+    folder = run / "statistics" / "totality"
+    (folder / "marginals.csv").write_text("quantity,value,n,best\npdf,a,2,1.0\npdf,b,2,2.0\n", encoding="utf-8")
+    (folder / "profiles").mkdir()
+    (folder / "profiles" / "pdf.csv").write_text("# colour range 0 to 2\nvalue,loss\na,1.5\n", encoding="utf-8")
+    assert rankcmd.run(args("A/E/R1", analysis="marginals")) == 0
+    out = capsys.readouterr().out
+    assert "A/E/R1 · totality · marginals.csv: 2 row(s)" in out and out.splitlines()[1].split() == ["quantity", "value", "n", "best"]
+    assert rankcmd.run(args("A/E/R1", analysis="profiles", json=True)) == 0
+    assert json.loads(capsys.readouterr().out)["tables"][0]["tables"] == [{"table": "profiles/pdf.csv", "rows": [{"value": "a", "loss": "1.5"}]}]
+    with pytest.raises(HeimdallError, match="has no analysis 'ensemble'") as refused:
+        rankcmd.run(args("A/E/R1", analysis="ensemble"))
+    assert refused.value.hint == "its analyses: marginals, profiles"
 
 
 def test_an_older_table_is_skipped_with_a_line_and_an_absolute_path_ranks(results, capsys):

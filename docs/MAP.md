@@ -17,7 +17,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## reference
 
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
-- [commands](reference/commands.md): every heimdall command and its arguments (30 KB) ⟵ live: live-bars-end, live-plot-inputs, live-sources, live-stamps, live-working
+- [commands](reference/commands.md): every heimdall command and its arguments (30 KB) ⟵ live: live-bars-end, live-plot-inputs, live-rank-reads, live-sources, live-stamps, live-working
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)
 
 ## reference/settings
@@ -59,7 +59,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-bars-end, live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-speed, live-views
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB) ⟵ live: live-plot-inputs, live-plot-off, live-stats-sets
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB) ⟵ live: live-chain-scopes
-- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-plot-numbers, live-stats-analyses, live-stats-chain, live-stats-sets, live-views
+- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-plot-numbers, live-rank-reads, live-stats-analyses, live-stats-chain, live-stats-sets, live-views
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-bars-end, live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-chain-scopes, live-cluster-hpc, live-concurrency, live-image-route, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites, live-slurm-watch, live-sync, live-twins
@@ -173,6 +173,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-plot-numbers](live/plot-numbers.md): plot reads its numbers from a stat set: which set, the legend's numbers by (point, observable), "–" where it lacks one, the lens; ♦, rank order, highlight; view figures (6 KB)
 - [live-plot-off](live/plot-off.md): plot and stats are on by default; how to leave them out per file, per configuration or per job, and what still happens (2 KB)
 - [live-quantity-labels](live/quantity-labels.md): a quantity's label, LaTeX shown wherever a reader sees the quantity; the vocabulary's labels; an axis's unit (4 KB)
+- [live-rank-reads](live/rank-reads.md): rank reads a set's tables as measured (round 50 P3): --within Q=V, a stratum's board at its places; --analysis ID, an analysis' tables; --by-page is --by-observable (2 KB)
 - [live-recipes-2026-12](live/recipes-2026-12.md): the recipes moved to the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt; iminuit a framework package (5 KB)
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)

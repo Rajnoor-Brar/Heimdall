@@ -167,7 +167,8 @@ RETIRED = {("run", "--status"): "run --status is gone (round 47): heimdall runs 
            ("run", "--probe"): "run --probe is gone (round 47): heimdall utils sites --probe probes this login node's Slurm",
            ("run", "--probe-wait"): "run --probe-wait is gone (round 47): heimdall utils sites --probe --probe-wait MIN",
            **{(c, "--no-stat-bars"): "--no-stat-bars is gone (round 50): a set's spread over its strata is the strata "
-              "view, statistics/<set>/views/strata/" for c in ("plot", "stats", "report")}}
+              "view, statistics/<set>/views/strata/" for c in ("plot", "stats", "report")},
+           ("rank", "--by-page"): "rank --by-page is gone (round 50): rank --by-observable OBS prints one observable's board"}
 
 
 def refuse_retired(command: str, rest: list[str]) -> None:

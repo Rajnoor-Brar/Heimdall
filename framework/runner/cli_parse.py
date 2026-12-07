@@ -237,8 +237,12 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("--method", action="store_true", help="each table's whole record of how its numbers were made, and no table")
     ranks.add_argument("--by-value", action="store_true", dest="by_value",
                        help="each varied quantity's values, each with its [stats] best_n best points by loss (best_by_value.csv), and no leaderboard")
-    ranks.add_argument("--by-page", metavar="PAGE", dest="by_page",
-                       help="one page's leaderboard (its points by their loss on it) and its marginals (\"<cell>/<object>\", or a page's name), and no other table")
+    ranks.add_argument("--by-observable", metavar="OBS", dest="by_observable",
+                       help="one observable's leaderboard (its points by their loss on it) and its marginals (its whole name, or its last part), and no other table")
+    ranks.add_argument("--within", metavar="Q=V", nargs="+",
+                       help="the set's leaderboard of the points with these values (quantity=value, each), their places as ranked, and no other table")
+    ranks.add_argument("--analysis", metavar="ID",
+                       help="one analysis' tables as the set holds them (marginals, ensemble, head_to_head, …), and no other table")
     ranks.add_argument("--json", action="store_true", help="the same numbers as JSON")
 
     overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files, with no errand file")

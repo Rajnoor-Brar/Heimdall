@@ -7,6 +7,7 @@ values); `<A>/<E>` names every Run under it, and `<A>/<E>/across` the errand's o
 
 from __future__ import annotations
 
+import csv
 import dataclasses
 import json
 import math
@@ -357,9 +358,14 @@ def plain(value):
 
 def run(args) -> int:
     """`heimdall u-res rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
-    [--detail] [--method] [--json]`; `<A>/<E>/across` is the errand's own statistics."""
+    [--detail] [--method] [--json]`; `<A>/<E>/across` is the errand's own statistics. `--within Q=V …` and `--analysis
+    ID` read a set's tables as measured, a block a (Run, set) in turn, over an errand's Runs too (round 50 P3.1)."""
     target, across = across_of(args.target)
     tables = tables_of(target, args.draw_sets, across)
+    if getattr(args, "within", None):
+        return _within(args, tables)
+    if getattr(args, "analysis", None):
+        return _analysis(args, tables)
     flags = flags_of(args)
     by_run = {t.run for t in tables}
     if len(by_run) > 1 and not across:                  # an errand's Runs: a row a Run
@@ -376,8 +382,8 @@ def run(args) -> int:
         return 0
     if getattr(args, "by_value", False):
         return _by_value(args, tables, flags)
-    if getattr(args, "by_page", None):
-        return _by_page(args, tables, flags)
+    if getattr(args, "by_observable", None):
+        return _by_observable(args, tables, flags)
     reports = [report_of(t, flags) for t in tables]
     if args.json:
         print(json.dumps(plain({"tables": reports}), indent=2, allow_nan=False, default=str))
@@ -417,34 +423,148 @@ def _by_value(args, tables: list[Table], flags: dict) -> int:
     return 0
 
 
-def by_page_of(table: Table, page: str, flags: dict | None = None) -> dict:
-    """One table's leaderboard of `page` (a page's whole name, else the pages whose name ends in it) and its marginals
-    (item 12, stats.ranking.page_board and page_marginals)."""
+def by_observable_of(table: Table, observable: str, flags: dict | None = None) -> dict:
+    """One table's leaderboard of `observable` (its whole name, else the observables whose name ends in it) and its
+    marginals (item 12, stats.ranking.page_board and page_marginals; round 50 P3.2: `--by-page` before)."""
     from stats import ranking
     rows, _, values, result = ranked(table, flags)
-    pages = [p for p in ranking.pages_of(result) if p == page or p.endswith("/" + page)]
+    found = [p for p in ranking.pages_of(result) if p == observable or p.endswith("/" + observable)]
     return {"run": table.run, "serial": table.serial, "set": table.set, "labels": labels_of(rows),
-            "pages": [{"page": p, "board": ranking.page_board(result, p),
-                       "marginals": [{"quantity": m.quantity, "headline": m.headline,
-                                      "values": [dataclasses.asdict(r) for r in m.rows]}
-                                     for m in ranking.page_marginals(result, p, values)]} for p in pages]}
+            "observables": [{"observable": p, "board": ranking.page_board(result, p),
+                             "marginals": [{"quantity": m.quantity, "headline": m.headline,
+                                            "values": [dataclasses.asdict(r) for r in m.rows]}
+                                           for m in ranking.page_marginals(result, p, values)]} for p in found]}
 
 
-def _by_page(args, tables: list[Table], flags: dict) -> int:
-    """`rank --by-page PAGE`: each matching page's leaderboard, then its marginals' headlines."""
-    found = [by_page_of(t, args.by_page, flags) for t in tables]
-    if not any(f["pages"] for f in found):
-        raise HeimdallError(f"rank --by-page: no page '{args.by_page}' in {args.target}",
-                            hint="a page's name as its statistics.csv's `page` column holds it, or its last part")
+def _by_observable(args, tables: list[Table], flags: dict) -> int:
+    """`rank --by-observable OBS`: each matching observable's leaderboard, then its marginals' headlines."""
+    found = [by_observable_of(t, args.by_observable, flags) for t in tables]
+    if not any(f["observables"] for f in found):
+        raise HeimdallError(f"rank --by-observable: no observable '{args.by_observable}' in {args.target}",
+                            hint="an observable's name as its statistics.csv's `page` column holds it, or its last part")
     if args.json:
         print(json.dumps(plain({"tables": found}), indent=2, allow_nan=False, default=str))
         return 0
     loss = _header(("loss", "↓0"), plain_terminal())
     for f in found:
-        for p in f["pages"]:
-            say(f"{f['run']}" + (f" (run {f['serial']})" if f["serial"] else "") + f" · {f['set']} · {p['page']}: its points by their loss on it")
+        for p in f["observables"]:
+            say(f"{_where(f)} · {p['observable']}: its points by their loss on it")
             say("\n".join(_grid(["", "point", loss, "rank"], [[f"{r['place']}.", f["labels"].get(r["point"], r["point"]), _num(r["loss"]),
                                                                 str(r["rank"] or "–")]
                                                               for r in p["board"]], 2)))
             say("\n".join(f"By {m['quantity']}: {m['headline']}" for m in p["marginals"]) + "\n")
     return 0
+
+
+def _where(found: dict) -> str:
+    """A block's heading: its Run (and serial) and its set."""
+    return f"{found['run']}" + (f" (run {found['serial']})" if found["serial"] else "") + f" · {found['set']}"
+
+
+def _rows(path: Path) -> list[dict]:
+    """A set's table as written, its `#` lines (a view's colour range) skipped."""
+    with open(path, encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(line for line in handle if not line.startswith("#")))
+
+
+def pairs_of(given: list[str]) -> dict:
+    """`--within`'s quantity=value pairs (each its own word, or comma-separated)."""
+    out = {}
+    for part in (p for word in given for p in word.split(",") if p.strip()):
+        key, _, value = part.partition("=")
+        if not key.strip() or not value.strip():
+            raise HeimdallError(f"rank --within: '{part}' is not quantity=value", hint="rank <run> --within pdf=NNPDF23lo jet_dr=dr04")
+        out[key.strip()] = value.strip()
+    return out
+
+
+def within_of(table: Table, pairs: dict) -> dict:
+    """The set's leaderboard (leaderboard.csv) of the points holding every value of `pairs`, each row as measured: its place
+    is the set's, never ranked again (round 50 P3.1). A quantity or value the set never held is refused, naming them."""
+    side = statstable.sidecar(table.csv) or {}
+    values = dict(side.get("values") or {}) or statstable.point_values(table.csv.parent)
+    held: dict = {}
+    for point in values.values():
+        for quantity, value in point.items():
+            held.setdefault(quantity, set()).add(str(value))
+    for quantity, value in pairs.items():
+        if quantity not in held:
+            raise HeimdallError(f"rank --within: {_where(vars(table))} varies no quantity '{quantity}'",
+                                hint=f"its quantities: {', '.join(sorted(held))}" if held else "its points' values are unknown")
+        if value not in held[quantity]:
+            raise HeimdallError(f"rank --within {quantity}={value}: {_where(vars(table))} never held it",
+                                hint=f"its values of {quantity}: {', '.join(sorted(held[quantity]))}")
+    board = table.csv.parent / "leaderboard.csv"
+    if not board.is_file():
+        raise HeimdallError(f"rank --within: {_where(vars(table))} has no leaderboard.csv",
+                            hint=f"heimdall u-res stats {table.run} measures it")
+    rows = _rows(board)
+    return {"run": table.run, "serial": table.serial, "set": table.set, "within": pairs, "of": len(rows),
+            "labels": labels_of(statstable.read(table.csv)),
+            "board": [r for r in rows if all(str(values.get(r["point"], {}).get(q)) == v for q, v in pairs.items())]}
+
+
+def _within(args, tables: list[Table]) -> int:
+    """`rank --within Q=V …`: each (Run, set)'s leaderboard of the points with those values, a block each."""
+    pairs = pairs_of(args.within)
+    found = [within_of(t, pairs) for t in tables]
+    if args.json:
+        print(json.dumps(plain({"tables": found}), indent=2, allow_nan=False, default=str))
+        return 0
+    loss = _header(("loss", "↓0"), plain_terminal())
+    shown = ", ".join(f"{q}={v}" for q, v in pairs.items())
+    for f in found:
+        say(f"{_where(f)} · within {shown}: {len(f['board'])} of its {f['of']} point(s), at their places in the set")
+        say("\n".join(_grid(["", "rank", "point", loss, "worst observable"],
+                            [[f"{i}.", r.get("rank", ""), f["labels"].get(r["point"], r["point"]), _num(_float(r.get("loss"))),
+                              (r.get("worst_observable") or "–").rsplit("/", 1)[-1]] for i, r in enumerate(f["board"], 1)], 3)) + "\n")
+    return 0
+
+
+def _float(text) -> float:
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return math.nan
+
+
+def analyses_in(folder: Path) -> list[str]:
+    """The analyses a set's folder holds, in the registry's order: `<id>.csv`, or a folder `<id>/` of tables."""
+    from stats.analyses import REGISTRY
+    return [i for i in REGISTRY if (folder / f"{i}.csv").is_file() or any((folder / i).rglob("*.csv"))]
+
+
+def analysis_of(table: Table, analysis: str) -> dict:
+    """One analysis' tables as the set holds them (`<id>.csv`, then `<id>/**.csv`), each by its path in the set's folder.
+    An analysis the set lacks is refused naming those it holds."""
+    folder = table.csv.parent
+    held = analyses_in(folder)
+    if analysis not in held:
+        raise HeimdallError(f"rank --analysis: {_where(vars(table))} has no analysis '{analysis}'",
+                            hint=f"its analyses: {', '.join(held)}" if held else f"it has none: heimdall u-res stats {table.run} measures them")
+    files = [p for p in [folder / f"{analysis}.csv"] if p.is_file()] + sorted((folder / analysis).rglob("*.csv"))
+    return {"run": table.run, "serial": table.serial, "set": table.set, "analysis": analysis,
+            "tables": [{"table": p.relative_to(folder).as_posix(), "rows": _rows(p)} for p in files]}
+
+
+def _analysis(args, tables: list[Table]) -> int:
+    """`rank --analysis ID`: each (Run, set)'s tables of that analysis, a grid each, its numbers to 3 figures."""
+    found = [analysis_of(t, args.analysis) for t in tables]
+    if args.json:
+        print(json.dumps(plain({"tables": found}), indent=2, allow_nan=False, default=str))
+        return 0
+    for f in found:
+        for t in f["tables"]:
+            say(f"{_where(f)} · {t['table']}: {len(t['rows'])} row(s)")
+            headers = list(t["rows"][0]) if t["rows"] else []
+            cells = [[_cell(r.get(h)) for h in headers] for r in t["rows"]]
+            say("\n".join(_grid(headers, cells, 1) if headers else ["(no row)"]) + "\n")
+    return 0
+
+
+def _cell(text) -> str:
+    """A table's cell as rank prints it: a number to 3 figures, a word as it is, nothing as –."""
+    if text in (None, ""):
+        return "–"
+    value = _float(text)
+    return text if value != value and text.lower() != "nan" else _num(value)

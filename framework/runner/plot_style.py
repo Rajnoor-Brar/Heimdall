@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import json
 import tomllib
 from pathlib import Path
 
@@ -265,6 +266,10 @@ def merge_style(*layers: dict, at: str = "") -> dict:
     return look.merge("plot", *layers, at=at)
 
 
+#: Where a page's style comes from, in order (style_of): what an error over the merged style names.
+STYLE_LAYERS = "the style: base.toml, then the house's style.toml, [plot].style_file, [plot]'s look keys, the figure's"
+
+
 def style_of(*layers: dict, base: dict | None = None) -> dict:
     """A page's whole style: base.toml with each layer over it, key by key, in this order (the house's style.toml,
     [plot].style_file, [plot]'s look keys, the figure's). What the mpl backend draws from (Page.style)
@@ -272,8 +277,15 @@ def style_of(*layers: dict, base: dict | None = None) -> dict:
     style = look.resolve("plot", *layers, base=base_style() if base is None else base, checked=False)   # checked where read
     output = style["output"]
     if (output["aspect"] != "auto") != (output["size"][1] == "auto"):
-        raise HeimdallError(f"the style's output.size = {output['size']!r} and output.aspect = {output['aspect']!r} do not agree",
-                            where="the style", hint='a number output.aspect takes output.size = [width, "auto"], and only it')
+        given = {key: any(look.DEFAULT != (layer.get("output") or {}).get(key, look.DEFAULT) for layer in layers)
+                 for key in ("size", "aspect")}
+        said = {key: f"output.{key} = {json.dumps(output[key])} ({'set by a style layer' if given[key] else 'base.toml default'})"
+                for key in given}
+        width = output["size"][0]
+        hint = (f'size = [{width}, "auto"] to keep aspect {output["aspect"]}, or aspect = "auto" to keep the height'
+                if output["aspect"] != "auto" else f'aspect = "auto" takes size = [width, height]: give a height, or aspect a number')
+        raise HeimdallError(f"the style's {said['size']} and {said['aspect']} do not agree", where=STYLE_LAYERS,
+                            hint=f"[output] in a style layer: {hint}")
     return style
 
 

@@ -245,3 +245,15 @@ def test_each_key_changes_what_mpl_draws(sources, key, request):
     before = draw(sources, needs, f"{safe}_base")
     after = draw(sources, {**needs, key: value}, f"{safe}_changed")
     assert differs(before, after), f"mpl draws the same page with {key} = {value!r}"
+
+
+def test_a_size_and_aspect_that_disagree_say_which_is_the_default_and_which_a_layer_set():
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError) as caught:
+        plot_style.style_of({"output": {"size": [4.67, 5.6]}})
+    text = str(caught.value)
+    assert "output.size = [4.67, 5.6] (set by a style layer)" in text and "output.aspect = 0.8 (base.toml default)" in text
+    assert 'size = [4.67, "auto"] to keep aspect 0.8, or aspect = "auto"' in caught.value.hint
+    with pytest.raises(HeimdallError) as caught:
+        plot_style.style_of({"output": {"aspect": "auto"}})
+    assert "(base.toml default)" in str(caught.value) and "aspect = \"auto\" (set by a style layer)" in str(caught.value)

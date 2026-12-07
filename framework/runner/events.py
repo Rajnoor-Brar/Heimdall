@@ -251,7 +251,7 @@ class RunLog:
 
     PROGRESS = 60.0
 
-    def __init__(self, path: Path, run: str | None = None, runs: int = 0, compact: bool = False):
+    def __init__(self, path: Path, run: str | None = None, runs: int = 0, compact: bool = False, rotate: bool = True):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path, self.run, self.compact = path, run, compact
         self._began: dict | None = None                 # the run's `run started`
@@ -259,7 +259,8 @@ class RunLog:
         self._exits: dict[str, list[dict]] = {}         # a point's tools' exits, until it ends
         self._clean = True                              # no point failed or stopped
         try:
-            kept_before(path, runs)
+            if rotate:                                  # a Slurm worker's own file is never moved (round 47 P1)
+                kept_before(path, runs)
         except OSError:
             pass
         self.handle = open(path, "a", encoding="utf-8")

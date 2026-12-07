@@ -18,7 +18,7 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
+    cluster_watch, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError
@@ -428,8 +428,10 @@ def _listeners(request, planned: Planned, bus, tally) -> list:
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
-    run_log = Writer(RunLog(tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
-                            runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"]), "runlog")
+    own = cluster_watch.worker_log()                    # a Slurm worker's: its own file, whole (round 47 P1)
+    run_log = Writer(RunLog(own or tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
+                            runs=paths.log_settings()["runs"], compact=own is None and paths.log_settings()["compact"],
+                            rotate=own is None), "runlog")
     journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
                      "journal") if plans and paths.keeping("journal") else None
     return [shown, tally, run_log, *([journal] if journal else [])]

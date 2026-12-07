@@ -4,6 +4,7 @@ shards another does not hold (D19), its parallelism from $SLURM_CPUS_PER_TASK, e
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -116,10 +117,15 @@ def errand(work: Path, cores: int = 1) -> None:
     (work / "configs" / "P" / "s.toml").write_text(ERRAND.format(script=work / "make.py", cores=cores), encoding="utf-8")
 
 
-def worker(work: Path, cpus: int = 1, sleep: float = 0.0) -> subprocess.Popen:
-    """A worker as its script runs it: no point named, HEIMDALL_SLURM_WORKER and the CPUs Slurm gave it."""
-    env = {**os.environ, cluster.WORKER_VAR: "1", "SLURM_CPUS_PER_TASK": str(cpus), "MAKE_SLEEP": str(sleep),
+def worker(work: Path, cpus: int = 1, sleep: float = 0.0, task: int | None = None,
+           submission: Path | None = None) -> subprocess.Popen:
+    """A worker as its script runs it: no point named, HEIMDALL_SLURM_WORKER (its label) and the CPUs Slurm gave it;
+    with `task`, array task `task` of job 301 of the submission `submission`."""
+    env = {**os.environ, cluster.WORKER_VAR: "workers-1", "SLURM_CPUS_PER_TASK": str(cpus), "MAKE_SLEEP": str(sleep),
            "HEIMDALL_CLUSTER_JOB": "s · one: workers-1"}
+    if task is not None:
+        env.update({"SLURM_JOB_ID": str(300 + task), "SLURM_ARRAY_JOB_ID": "301", "SLURM_ARRAY_TASK_ID": str(task),
+                    cluster.SUBMISSION_VAR: str(submission)})
     return subprocess.Popen([str(HEIMDALL), "run", "P/s", "--stages", "points", "--plain"], cwd=work, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                             start_new_session=True)
@@ -180,7 +186,8 @@ def test_mix_said_by_plan(work):
     (folder,) = (work / "records" / "P" / "s").glob("*/cluster/*")
     four = (folder / "workers-4.sbatch").read_text(encoding="utf-8")
     assert "#SBATCH --cpus-per-task=4" in four and "#SBATCH --signal=B:USR1@600" in four and "--array" not in four
-    assert f"export {cluster.WORKER_VAR}=1" in four and "exec " in four
+    assert f"export {cluster.WORKER_VAR}=workers-4" in four and f"export {cluster.SUBMISSION_VAR}={folder}" in four
+    assert "exec " in four
     lines = [line for line in done.stdout.splitlines() if line.startswith("  sbatch")]
     assert [line.split()[-1].rsplit("/", 1)[-1] for line in lines] == ["workers-4.sbatch", "workers-2.sbatch", "finish.sbatch"]
     assert "--dependency=afterany:<workers-4>:<workers-2>" in lines[2]
@@ -205,6 +212,26 @@ def test_worker_two_share_six_shards_none_twice_each_point_merged_once(work):
         assert len((record / "attempts.jsonl").read_text(encoding="utf-8").splitlines()) == 1   # merged once
         (result,) = (work / "results" / "P" / "s").glob(f"*/points/{name}")
         assert sorted((result / "x.txt").read_text(encoding="utf-8").split()) == [value] * 3
+
+
+def test_worker_each_keeps_its_own_events_beside_its_log_and_the_runs_log_is_left_alone(work):
+    """Round 47 P1: a worker's run log is <submission>/events/<label>-<job>_<task>.jsonl, never moved or cut; two
+    workers started together once moved each other's run.jsonl away, and past [log] runs deleted it."""
+    folder = work / "records" / "P" / "s" / "01_one" / "cluster" / "20261207-000000"
+    (folder / "logs").mkdir(parents=True)
+    first, second = worker(work, sleep=0.5, task=1, submission=folder), worker(work, sleep=0.5, task=2, submission=folder)
+    said = [p.communicate(timeout=300)[0] for p in (first, second)]
+    assert (first.returncode, second.returncode) == (0, 0), said
+    files = sorted((folder / "events").glob("*.jsonl"))
+    assert [f.name for f in files] == ["workers-1-301_1.jsonl", "workers-1-301_2.jsonl"]
+    ended = []
+    for file in files:
+        events = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+        assert [e["state"] for e in events if e["k"] == "run"] == ["started", "finished"], file.name
+        ended += [e["point"] for e in events if e["k"] == "point" and e["state"] == "done"]
+    assert len([p for p in ended if "/" in p]) == 6                                  # each shard's end, in one file
+    run = work / "records" / "P" / "s" / "01_one"
+    assert not (run / "run.jsonl").exists() and not (run / "log").exists()
 
 
 def test_worker_a_pause_ends_it_once_its_running_shards_end(work):

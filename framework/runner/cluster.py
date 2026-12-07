@@ -121,9 +121,10 @@ def loader() -> Path:
     return himinbjorg() / "stacks" / stack / "gjallarhorn.sh" if stack else heimdall_root() / "gjallarhorn.sh"
 
 
-def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: bool = False,
+def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: str = "",
            submission: Path | None = None) -> str:
-    """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run."""
+    """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run. A
+    worker's (`worker`, its label) exports its label and its submission, where it keeps its own events (round 47 P1)."""
     q = shlex.quote
     lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (V114). A job is an ordinary heimdall run.",
              *(f"#SBATCH {d}" for d in directive_list), ""]
@@ -139,7 +140,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
         command = ['"$runtime" exec --cleanenv', *(f"--bind {q(b)}" for b in dict.fromkeys(binds)),
                    f"--env HEIMDALL_WORK={q(str(work_root()))}", *(f"--env {var}={q(v)}" for var, v in roots.items()),
                    f"--env {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
-                   *([f"--env {WORKER_VAR}=1"] if worker else []),
+                   *([f"--env {WORKER_VAR}={q(worker)}"] if worker else []),
                    *([f"--env {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
     else:                                     # natively; or in the image this plan was made in, by its shim (V583)
@@ -150,7 +151,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                   f"export HEIMDALL_WORK={q(str(work_root()))}",
                   *(f"export {var}={q(os.environ[var])}" for var in ROOTS if os.environ.get(var)),
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
-                  *([f"export {WORKER_VAR}=1"] if worker else []),          # its shards as many at once as fit its CPUs
+                  *([f"export {WORKER_VAR}={q(worker)}"] if worker else []),   # its shards as many at once as fit its CPUs
                   *([f"export {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),   # the finish job ends its entry
                   f"cd {q(str(work_root()))}"]
         if shim:
@@ -475,7 +476,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
             text = script(directives(keys, name=f"{name}-{label}", log=log, cpus=size,
                                      array=f"1-{count}" if count > 1 else "") + extra + signal,
                           keys, heimdall_run(planned, args, "points", since=since),
-                          title=f"{run_name(errand, configuration)} · {configuration.key}: {label}", worker=True)
+                          title=f"{run_name(errand, configuration)} · {configuration.key}: {label}", worker=label,
+                          submission=folder)
             jobs[label] = (folder / f"{label}.sbatch", [])
             write_atomic(folder / f"{label}.sbatch", text)
     keys = job_settings(merged, "finish")
@@ -664,7 +666,7 @@ def ended(code: int) -> bool:
     `done` when every point is complete and the job exited 0, else `failed: k of n points complete`. Whether an entry
     was written; nothing outside a finish job."""
     folder = os.environ.get(SUBMISSION_VAR)
-    if not folder:
+    if not folder or os.environ.get(WORKER_VAR):            # a worker knows its submission too (round 47 P1)
         return False
     complete, total = counts(Path(folder))
     verdict = "done" if code == 0 and complete == total else f"failed: {complete} of {total} points complete"

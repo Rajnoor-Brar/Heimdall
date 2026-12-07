@@ -72,10 +72,16 @@ def test_verdict_a_cancelled_submission_stays_cancelled(run, monkeypatch):
     assert not cluster.ended(0) and runs.entry(run_id).verdict == "cancelled"
 
 
-def test_the_finish_script_names_its_submission_and_no_other_does():
+def test_the_finish_and_worker_scripts_name_their_submission_and_only_the_finish_job_ends_it(run, monkeypatch):
+    """Round 47 P1: a worker knows its submission (where its own events go); ending the entry stays the finish job's."""
     finish = cluster.script([], {}, ["heimdall", "run"], title="t: finish", submission=Path("/r/cluster/1"))
-    assert f"export {cluster.SUBMISSION_VAR}=/r/cluster/1" in finish
-    assert cluster.SUBMISSION_VAR not in cluster.script([], {}, ["heimdall", "run"], title="t: workers", worker=True)
+    assert f"export {cluster.SUBMISSION_VAR}=/r/cluster/1" in finish and cluster.WORKER_VAR not in finish
+    workers = cluster.script([], {}, ["heimdall", "run"], title="t: workers-8", worker="workers-8", submission=Path("/r/cluster/1"))
+    assert f"export {cluster.WORKER_VAR}=workers-8" in workers and f"export {cluster.SUBMISSION_VAR}=/r/cluster/1" in workers
+    run_id = entry(run)
+    monkeypatch.setenv(cluster.SUBMISSION_VAR, str(run / "cluster" / "20261206-120000"))
+    monkeypatch.setenv(cluster.WORKER_VAR, "workers-8")
+    assert not cluster.ended(0) and runs.entry(run_id).finished is None            # a worker's end ends nothing
 
 
 def heimdall(run: Path, *argv: str, path: str = "") -> subprocess.CompletedProcess:

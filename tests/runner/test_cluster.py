@@ -229,7 +229,7 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     for line in ("#SBATCH --array=1-2", "#SBATCH --cpus-per-task=3", "#SBATCH --time=00:10:00",
                  "#SBATCH --account=lab", "echo node", f"source {paths.heimdall_root() / 'gjallarhorn.sh'}",
                  f"export HIMINBJORG={paths.himinbjorg()}",
-                 f"export HEIMDALL_WORK={work.root}", f"export {cluster.WORKER_VAR}=1", "--stages points --plain"):
+                 f"export HEIMDALL_WORK={work.root}", f"export {cluster.WORKER_VAR}=workers-3", "--stages points --plain"):
         assert line in text, line
     assert "--points" not in text and text.index("echo node") < text.index("source ")   # the setup lines first
     assert f"export {cluster.WORKER_VAR}" not in (folder / "finish.sbatch").read_text(encoding="utf-8")

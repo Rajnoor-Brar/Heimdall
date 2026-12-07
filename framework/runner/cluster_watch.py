@@ -1,12 +1,16 @@
 """A Slurm submission looked at from its login node (rank 5; round 47, design 24): the submission a JOB or a Run names
-(`heimdall runs JOB|<A>/<E>/<R>`, `-s`, `--sync`)."""
+(`heimdall runs JOB|<A>/<E>/<R>`, `-s`, `--sync`); a worker's own event file."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-from . import paths, record_snapshot, runs, session_jobs
+from . import cluster, paths, record_snapshot, runs, session_jobs
 from .errors import HeimdallError
+
+#: A submission's folder of its workers' event files.
+EVENTS = "events"
 
 
 def submission_named(ref: str) -> tuple[Path, runs.RunEntry | None] | None:
@@ -37,3 +41,15 @@ def submission_of(ref: str) -> Path:
     if not entry.submission or not Path(entry.submission).is_dir():
         raise HeimdallError(f"{entry.id} is a submission with no jobs yet")
     return Path(entry.submission)
+
+
+def worker_log() -> Path | None:
+    """A Slurm worker's run log (round 47 P1): `<submission>/events/<label>-<job>_<task>.jsonl`, beside its Slurm log
+    (`logs/<label>-%A_%a.log`), named by the job and task Slurm gave it (by its pid outside Slurm). None for any other
+    run, whose log is the Run's run.jsonl."""
+    label, folder = os.environ.get(cluster.WORKER_VAR), os.environ.get(cluster.SUBMISSION_VAR)
+    if not label or not folder:
+        return None
+    job, task = os.environ.get("SLURM_ARRAY_JOB_ID"), os.environ.get("SLURM_ARRAY_TASK_ID")
+    name = f"{job}_{task}" if job and task else os.environ.get("SLURM_JOB_ID") or f"pid{os.getpid()}"
+    return Path(folder) / EVENTS / f"{'worker' if label == '1' else label}-{name}.jsonl"

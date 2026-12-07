@@ -442,8 +442,12 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
     refusals(planned, args)
     clients = site.checked(merged.get("sync"))   # a client machine.toml does not know: refused before writing
+    made = not base(planned).parent.exists()           # a dry run that makes its Run marks it (round 47 P5)
     folder = _stamp(base(planned))
     (folder / "logs").mkdir(parents=True)              # a dry run's folder has no record: never a submission
+    if dry and made:
+        write_atomic(base(planned).parent / tools_point.DRY, "a dry run of heimdall run --with slurm made this Run; "
+                     "the next run of its configuration takes it back\n")
     name = f"heimdall-{run_name(errand, configuration)}-{configuration.key}"
     jobs: dict[str, tuple[Path, list[str]]] = {}       # job → (its script, its sbatch line once known)
     asked: dict[str, tuple[int, str]] = {}             # job → its CPUs, and how they were reached

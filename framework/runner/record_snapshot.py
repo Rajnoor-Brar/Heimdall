@@ -128,7 +128,9 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
     wrote and the rest it was given) and each tool's final card and config as the tool reads them. A point whose
     identity is its folder's in `old` keeps that folder as it was. Every file by `write_atomic`."""
     from . import cards, serials
+    from .tools_point import DRY
     into.mkdir(parents=True, exist_ok=True)
+    (into.parent / DRY).unlink(missing_ok=True)       # a dry run's Run, taken back (round 47 P5)
     parts = serials.baseline_parts(errand, configuration)
     write_atomic(into / BASELINE, "# The Run's baseline: what every point is given before its own values.\n"
                  + _toml({"sha256": serials.digest(parts), "parts": parts}))

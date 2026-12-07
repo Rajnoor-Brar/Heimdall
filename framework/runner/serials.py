@@ -31,7 +31,7 @@ from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
 from .tools import resolve as resolve_path, sharded, units
-from .tools_point import label_of, name_of, run_folders, serials_taken
+from .tools_point import dry_run, label_of, name_of, run_folders, serials_taken
 from .tools_cards import executable_of, sha256_file
 from .tools_folders import folder_of
 
@@ -143,7 +143,9 @@ def choose(errand, configuration) -> None:
     sha = baseline(errand, configuration)
     order = _point_names(errand, configuration)
     names = set(order)
-    taken = sorted(serials_taken(errand, configuration))
+    every = sorted(serials_taken(errand, configuration))
+    dry = [n for n in every if dry_run(run_folders(errand, dataclasses.replace(configuration, serial=n)).record)]
+    taken = [n for n in every if n not in dry]          # a dry run's Run is no Run (round 47 P5)
     matching, bare, lines = [], [], []
     for number in taken:
         folder = run_folders(errand, dataclasses.replace(configuration, serial=number)).config
@@ -162,13 +164,14 @@ def choose(errand, configuration) -> None:
             configuration.serial_note = f"folder {number:02d}: made with this baseline"
             configuration.serial_lines = [*lines, f"serial: {name_of(configuration, number)} has this baseline: its complete points are skipped"]
             return
-        new = _new_number(taken, configuration.serial_mode)
+        new = dry[0] if dry else _new_number(taken, configuration.serial_mode)
         configuration.serial_offer = Offer(number, configuration, new, configuration.serial_mode,
                                            [n for n in order if n not in points], sorted(points - names))
     else:
-        new = _new_number(taken, configuration.serial_mode)
+        new = dry[0] if dry else _new_number(taken, configuration.serial_mode)
     configuration.serial = new
-    configuration.serial_note = (f"folder {new:02d}: new, by {configuration.serial_mode}" if taken
+    configuration.serial_note = (f"folder {new:02d}: a dry run's, taken back" if new in dry else
+                                 f"folder {new:02d}: new, by {configuration.serial_mode}" if taken
                                  else f"folder {new:02d}: the first")
     configuration.serial_lines = lines
 

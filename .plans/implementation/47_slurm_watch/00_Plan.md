@@ -64,3 +64,4 @@ marked `blocked` if it cannot pass, and the work goes on.
 - 2026-12-07: P2 done (75 in its check; docs, sizes, runs 939).
 - 2026-12-07: P3 done.
 - 2026-12-07: P4 done (re-aimed at the Run's log; Implementation_Notes).
+- 2026-12-07: P5 done (124 passed in its check).

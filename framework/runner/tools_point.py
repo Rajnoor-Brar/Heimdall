@@ -199,6 +199,17 @@ def run_dir(errand, configuration) -> Path:
     return Path(errand.assignment) / (configuration.run_folder or errand.name) / name_of(configuration, configuration.serial)
 
 
+#: A Run a dry run of a Slurm submission made (round 47 P5): its number is the next real configure's of its label.
+DRY = ".dry"
+
+
+def dry_run(record: Path) -> bool:
+    """A Run folder a dry run made and nothing real has used since: its mark, and no config/, points/, run.jsonl or
+    submission (a `jobs.toml`) in it."""
+    return ((record / DRY).is_file() and not (record / "config").exists() and not (record / "points").exists()
+            and not (record / "run.jsonl").exists() and not any(record.glob("cluster/*/jobs.toml")))
+
+
 def serials_taken(errand, configuration) -> set[int]:
     """The numbers of a configuration's folders on disk (name_pattern), in records/ and results/: where a
     configuration without a serial may already have run (doc:errand-file)."""

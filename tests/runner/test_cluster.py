@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, cli_parse, cluster, fileio, paths, record, record_snapshot, session_plan, sweep
+from runner import cli, cli_parse, cluster, fileio, paths, record, record_snapshot, session_plan, sweep, tools_point
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -441,6 +441,22 @@ def _auto_serial(work) -> Path:
 
 def _edit(config: Path) -> None:
     config.write_text(config.read_text(encoding="utf-8").replace("events = 10", "events = 20"), encoding="utf-8")
+
+
+def test_dry_runs_keep_no_serial_the_next_real_run_takes_their_run_back(work):
+    """Round 47 P5: a dry run of a configuration with no Run yet made one, and the real run after it took the next
+    number (a real study's work dir got two such Runs); now the dry Run is marked and taken back."""
+    _auto_serial(work)
+    for _ in range(2):
+        dry = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+        assert dry.returncode == 0 and "no recorded baseline" not in dry.stdout + dry.stderr, dry.stdout + dry.stderr
+    assert sorted(p.name for p in (work.root / "records" / "P" / "c").iterdir()) == [RUN]
+    assert (work.root / "records" / "P" / "c" / RUN / tools_point.DRY).is_file()
+    done = work.heimdall("run", "--with", "slurm", "P/c")
+    assert done.returncode == 0 and "no recorded baseline" not in done.stdout + done.stderr, done.stdout + done.stderr
+    assert sorted(p.name for p in (work.root / "records" / "P" / "c").iterdir()) == [RUN]
+    run = work.root / "records" / "P" / "c" / RUN
+    assert not (run / tools_point.DRY).exists() and (run / "config").is_dir() and len(work.submissions()) == 3
 
 
 def test_finding_a_submission_after_its_errand_changed(work):

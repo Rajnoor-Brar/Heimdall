@@ -188,3 +188,32 @@ def test_a_view_drawn_again_typesets_the_summary_again(one, monkeypatch):
     again = set(outcome.done) - outcome.kept
     assert drew(outcome) == {"correlations"} and "stats:s1:summary" in again
     assert not any(":bar:" in i for i in again)
+
+
+def test_a_failed_view_leaves_the_summary_typeset_saying_it_is_not_drawn(one, monkeypatch):
+    """Round 50 P0.1 (Z3): the summary follows its views and needs none. One failed, the summary is typeset all the same,
+    the view's figures said `(not drawn)` (an older file of it not set), the pass's one failure the view; the next pass
+    draws the view and typesets the summary again (its stamp named the view missing)."""
+    import shutil
+    from plot.figures import views
+    errand, groups, outcomes, folder, _ = one
+    real = views.draw_item
+
+    def broken(view, *args, **kwargs):
+        if view == "leaderboard":
+            raise RuntimeError("drawn wrong on purpose")
+        return real(view, *args, **kwargs)
+    monkeypatch.setattr(views, "draw_item", broken)
+    shutil.rmtree(folder / "views" / "leaderboard")              # drawn again (no file), and so failing
+    said, outcome = measured(errand, groups, outcomes)
+    assert list(outcome.failed) == ["stats:s1:view:leaderboard:leaderboard"] and not outcome.skipped
+    assert "stats:s1:summary" in set(outcome.done) - outcome.kept
+    tex = next(folder.parents[2].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    assert "\\par\\hdSub{(not drawn)}\\par" in tex and "leaderboard/leaderboard" not in tex
+    assert any("view leaderboard failed: RuntimeError: drawn wrong on purpose" in line for line in said)
+    monkeypatch.setattr(views, "draw_item", real)
+    said, outcome = measured(errand, groups, outcomes)
+    again = set(outcome.done) - outcome.kept
+    assert not outcome.failed and drew(outcome) == {"leaderboard"} and "stats:s1:summary" in again
+    tex = next(folder.parents[2].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    assert "\\par\\hdSub{(not drawn)}\\par" not in tex and "leaderboard/leaderboard" in tex

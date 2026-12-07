@@ -245,7 +245,7 @@ class _Pass:
         """Every ready job whose stamp is stored and whose files are there settled as kept, and what their `after`s add
         looked at too."""
         while not self._stopping:
-            kept = [job for job in self.graph.ready(self.outcome.done, self._settled() | {j.id for j in self.running.values()})
+            kept = [job for job in self._ready({j.id for j in self.running.values()})
                     if job.group in self.stamps and self.stamps[job.group].kept(job)]
             if not kept:
                 return
@@ -255,6 +255,12 @@ class _Pass:
                 self._say(job, "kept")
                 if job.after:
                     self.graph.add(job.after(None) or [])
+
+    def _ready(self, busy=()) -> list[Job]:
+        """The graph's ready jobs, each prepared from the outcome so far (Graph.prepared) before its stamp is read."""
+        settled = self._settled()
+        return [self.graph.prepared(job, self.outcome)
+                for job in self.graph.ready(self.outcome.done, settled | set(busy), settled)]
 
     def _start(self, job: Job):
         for path in job.writes:
@@ -288,7 +294,7 @@ class _Pass:
             if self._stopping or self.should_stop():
                 break
             self._keep()
-            ready = self.graph.ready(self.outcome.done, self._settled())
+            ready = self._ready()
             if not ready:
                 return
             job = ready[0]
@@ -310,7 +316,7 @@ class _Pass:
             self._keep()
             busy = set(j.id for j in self.running.values())
             try:
-                for job in self.graph.ready(self.outcome.done, self._settled() | busy)[:self.slots - len(self.running)]:
+                for job in self._ready(busy)[:self.slots - len(self.running)]:
                     self.running[self._start(job)] = job
             except BrokenProcessPool:                # it died before its futures said so: mended, `job` still ready
                 self._mend([])

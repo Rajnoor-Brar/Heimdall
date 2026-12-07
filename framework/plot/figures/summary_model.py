@@ -11,8 +11,9 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Callable
 
 from runner import plugins
 from runner.errors import HeimdallError
@@ -582,8 +583,10 @@ class Summary:
     target: Path
     formats: list
     look: dict
-    needs: tuple = ()                               # the view jobs whose figures the PDF sets (round 44 P5.3)
+    follows: tuple = ()                             # the view jobs whose figures the PDF sets (round 44 P5.3)
     drawn: tuple = ()                               # their stamps, in its own
+    printed: dict = field(default_factory=dict)     # a view job → the figures of it the PDF sets, from its working folder
+    retex: Callable[[set], str] | None = None       # summary.tex again, these figures said not drawn (round 50 P0.1)
 
 
 def summary_files(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
@@ -593,7 +596,8 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     the formats, then summary.tex in `work` (the set's working folder; a folder of its own when none is given), set in
     `look` (stats', resolved: its colours and maps, its [summary] density) by typeset.summary. Without pdflatex, the web
     page alone, and `say` says NO_TEX. None when the rows give nothing to say. `best_n`, `views` and `labels`:
-    summary_model's; the PDF's views are typeset once their jobs are done (Summary.needs), and its stamp holds theirs."""
+    summary_model's; the PDF's views are typeset once their jobs have settled (Summary.follows, an order: one failed, its
+    figures are said not drawn and the summary typeset all the same), and its stamp holds theirs."""
     model = summary_model(rows, heading, ranking, best_n=best_n, views=views, labels=labels)
     if not (model.sections or model.facts or model.notes or model.front):
         return None
@@ -602,6 +606,8 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     used = [e for e in views if f"view-{e['view'].replace(':', '-')}" in printed and "S" in e["where"] and e["printed"]]
     made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in used)),
                    tuple(dict.fromkeys(e["stamp"] for e in used)))
+    for e in used:
+        made.printed.setdefault(e["job"], []).append(e["printed"])
     target.parent.mkdir(parents=True, exist_ok=True)
     if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
@@ -614,11 +620,18 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
     made.source = work / "summary.tex"
-    for item in (i for section in model.sections for i in section.items if getattr(i, "printed", None)):
+    figures = [i for section in model.sections for i in section.items if getattr(i, "printed", None)]
+    for item in figures:
         # each figure from where pdflatex runs: the TeX, and so its stamp, the same wherever the run is
         item.printed = [(os.path.relpath(path, work), caption) for path, caption in item.printed]
-    made.source.write_text(typeset.summary(model, document.note_numbers(model), scale, layout.tex,
-                                           density=look["summary"]["density"]), encoding="utf-8")
+    made.printed = {job: [os.path.relpath(path, work) for path in paths] for job, paths in made.printed.items()}
+
+    def retex(missing: set) -> str:
+        for item in figures:
+            item.missing = {path for path, _ in item.printed if path in missing}
+        return typeset.summary(model, document.note_numbers(model), scale, layout.tex, density=look["summary"]["density"])
+    made.retex = retex
+    made.source.write_text(retex(set()), encoding="utf-8")
     return made
 
 
@@ -669,11 +682,24 @@ def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict |
             if old not in wanted:                      # a page beyond the new count, or of a format no longer made
                 old.unlink()
         return listed
-    stamp = (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats, what="summary",
-                      **({"views": list(summary.drawn)} if summary.drawn else {})) if stamped else "")
-    return [Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
-                writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
-                needs=summary.needs, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp)]   # first in its set: the longest
+
+    def stamp(missing=()) -> str:
+        return (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats,
+                         what="summary", **({"views": list(summary.drawn)} if summary.drawn else {}),
+                         **({"missing": list(missing)} if missing else {})) if stamped else "")
+
+    def prepare(outcome) -> Job:
+        """Its views settled: those not drawn this pass (failed, skipped, stopped) said `(not drawn)` in summary.tex and
+        named in its stamp, so the pass that draws them typesets it again (round 50 P0.1)."""
+        missing = [job for job in summary.follows if job not in outcome.done]
+        if missing and summary.retex is not None:
+            source.write_text(summary.retex({p for job in missing for p in summary.printed.get(job, ())}), encoding="utf-8")
+        return replace(typesetting, stamp=stamp(missing))
+    typesetting = Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
+                  writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
+                  follows=summary.follows, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp(),
+                  prepare=prepare if summary.follows else None)   # first in its set: the longest
+    return [typesetting]
 
 
 def summary_typeset(summary: Summary | None, outcome, group: str) -> list[Path]:

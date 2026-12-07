@@ -1,16 +1,18 @@
 """A pass's drawing jobs and their order (round 41, V542, doc:plot-backends).
 
 A `Job` is one thing drawn or typeset: a `py` job a function called in a worker (`Call`: a plugin file loaded there by
-path, or a dotted module), a `cmd` job one or more argv run in order. It names the jobs it `needs`, the files it
+path, or a dotted module), a `cmd` job one or more argv run in order. It names the jobs it `needs` (one failed, it
+is skipped) and those it `follows` (an order alone: it is ready once they settle, however; round 50 P0.1), the files it
 `writes`, its `group` (`plot:<set>`, `stats:<set>`, `report:<drawing>`: what is stamped whole) and its `cost` (a
 page's objects); a stats drawing its `stamp` and the `look` it was given (draw.stamps, V545). `after`, a callable kept in the parent and never pickled, adds jobs once it is done (a typeset
-summary's pages). A `Graph` refuses what cannot run: a duplicate id, a need that is no job, a cycle, two jobs writing
+summary's pages); `prepare`, likewise the parent's, is given the pass's outcome once the job is ready and returns the
+job to run (the summary, told which of its views were not drawn). A `Graph` refuses what cannot run: a duplicate id, a need that is no job, a cycle, two jobs writing
 one file. Its jobs are ready in the order listed by group, the costliest first within one.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -39,6 +41,8 @@ class Job:
     after: Callable[[object], list] | None = field(default=None, compare=False)
     stamp: str = ""                       # what it is drawn from (draw.stamps): kept when stored and its files are there
     look: dict | None = field(default=None, compare=False)   # the look it was given, its stamp's: kept beside it
+    follows: tuple[str, ...] = ()         # ready once these settle, done or not (an order, not a need)
+    prepare: Callable[[object], "Job"] | None = field(default=None, compare=False)
 
     def __post_init__(self):
         if self.kind == "py" and not isinstance(self.run, Call):
@@ -79,10 +83,10 @@ class Graph:
                 raise HeimdallError(f"drawing jobs: two jobs are {job.id!r}", hint="a job's id is its own")
             seen[job.id] = job
         for job in jobs:
-            missing = [n for n in job.needs if n not in seen]
+            missing = [n for n in (*job.needs, *job.follows) if n not in seen]
             if missing:
                 raise HeimdallError(f"drawing job {job.id!r} needs {', '.join(map(repr, missing))}, which is no job",
-                                    hint="a need names a job of the same graph")
+                                    hint="a need or a follow names a job of the same graph")
         writers: dict[Path, str] = {Path(w): j.id for j in self.jobs.values() for w in j.writes}
         for job in jobs:
             for path in map(Path, job.writes):
@@ -99,13 +103,26 @@ class Graph:
             self._order[job.id] = len(self._order)
             self.jobs[job.id] = job
 
-    def ready(self, done, running=()) -> list[Job]:
-        """The jobs not done nor running whose needs are all done: the earliest-listed group first, the costliest first
-        within one, ties as listed."""
+    def ready(self, done, running=(), settled=None) -> list[Job]:
+        """The jobs not done nor running whose needs are all done and whose follows have all settled (`settled`: done
+        when not given): the earliest-listed group first, the costliest first within one, ties as listed."""
         done, running = set(done), set(running)
+        settled = done if settled is None else set(settled)
         free = [j for j in self.jobs.values()
-                if j.id not in done and j.id not in running and all(n in done for n in j.needs)]
+                if j.id not in done and j.id not in running and all(n in done for n in j.needs)
+                and all(n in settled for n in j.follows)]
         return sorted(free, key=lambda j: (self._groups[j.group], -j.cost, self._order[j.id]))
+
+    def prepared(self, job: Job, outcome) -> Job:
+        """`job` as its `prepare` makes it from `outcome`, put in its place (once: the job returned prepares nothing)."""
+        if job.prepare is None:
+            return job
+        made = job.prepare(outcome)
+        if made.id != job.id:
+            raise HeimdallError(f"drawing job {job.id!r} prepared as {made.id!r}", hint="a job prepared keeps its id")
+        made = replace(made, prepare=None)
+        self.jobs[job.id] = made
+        return made
 
     def needing(self, job_id: str) -> list[str]:
         """Every job that needs `job_id`, directly or not, in listed order."""
@@ -121,14 +138,14 @@ class Graph:
 
 
 def _cycle(jobs: dict[str, Job]) -> list[str]:
-    """One cycle among the jobs' needs, as the ids round it, else []."""
+    """One cycle among the jobs' needs and follows, as the ids round it, else []."""
     state: dict[str, int] = {}                     # 1 on the path, 2 finished
     trail: list[str] = []
 
     def visit(node: str) -> list[str]:
         state[node] = 1
         trail.append(node)
-        for need in jobs[node].needs:
+        for need in (*jobs[node].needs, *jobs[node].follows):
             if state.get(need) == 1:
                 return trail[trail.index(need):] + [need]
             if need in jobs and not state.get(need):

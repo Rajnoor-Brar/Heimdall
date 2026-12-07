@@ -429,10 +429,14 @@ def definition(name: str, formula: str, text: str, tex) -> list[str]:
 
 def images(item, numbers: dict, tex) -> list[str]:
     """A view's figures the PDF sets (its `printed`), each the text's width at most, FIGURE_HEIGHT of its height, its
-    caption under it; a file not drawn (its job failed) is said, not typeset. An included PDF's file name and page are
-    kept out of the summary (pdfTeX's PTEX keys), so its bytes are the same wherever the set is."""
+    caption under it; a file not drawn (none there, or in `item.missing`: its job failed this pass) is said, not
+    typeset. An included PDF's file name and page are kept out of the summary (pdfTeX's PTEX keys), so its bytes are the
+    same wherever the set is."""
     out = [r"\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=14\fi", *_title(item, numbers, tex)]
     for path, caption in item.printed:
+        if path in getattr(item, "missing", ()):            # its job failed this pass: an older file is not set either
+            out += ["\\par\\hdSub{(not drawn)}\\par", *([f"\\hdSub{{{tex(caption)}}}"] if caption else [])]
+            continue
         shown = (f"\\includegraphics[width=\\linewidth,height={FIGURE_HEIGHT}\\textheight,keepaspectratio]"
                  f"{{{Path(path).as_posix()}}}")
         out += [f"\\par\\IfFileExists{{{Path(path).as_posix()}}}{{\\noindent{shown}}}{{\\hdSub{{(not drawn)}}}}\\par",

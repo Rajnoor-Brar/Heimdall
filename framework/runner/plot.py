@@ -1,4 +1,4 @@
-"""The plot stage: one page per `plot_points` cell and object, drawn by matplotlib (rank 4).
+"""The plot stage: one page per `plot_points` batch and object, drawn by matplotlib (rank 4).
 
 doc:plots. After the points, from the complete ones:
 
@@ -9,8 +9,8 @@ doc:plots. After the points, from the complete ones:
   a figure's own ([plot.figures.<figure>], V80); every text is LaTeX (V65), and may cite the points (V66):
   {cell}, {q:<quantity>} (a value's label), and what the tools' folders give ({opt:ETMIN}: Rivet's);
 * reference data are drawn only through the explicit [plot.data].map (L18);
-* one page document per page, .cache/…/plots/[<set>/]<cell>/<object>.toml, drawn by mpl to
-  results/…/plots/<set>/<cell>/<object>.<fmt> with the set's index.html beside them (V164);
+* one page document per page, .cache/…/plots/[<set>/]<batch>/<object>.toml, drawn by mpl to
+  results/…/plots/<set>/<batch>/<object>.<fmt> with the set's index.html beside them (V164);
 * the style is framework/plot/style/base.toml; a page's [style] holds only
   what is changed over it: Himinbjorg's style.toml, the work dir's style.toml, the
   [plot].style_file, then [plot]'s look keys, then its figure's, each checked against base.toml's
@@ -34,7 +34,7 @@ from .paths import heimdall_root, results_root
 from . import statstable
 from .statstable import STATISTIC_COLUMNS, statistics_of
 from .sweep import group_tag
-from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_entries
+from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_batches, set_entries
 from .plot_figures import (
     DEFAULT, FORMATS, Figure, Page, _matches, by_class, figures, formats_of, mpl)
 from .plot_style import base_style, chosen, errand_style, look_of, merge_style, palette_of, style_of
@@ -135,17 +135,17 @@ def _board(curves: list, reference, numbers, observable: str) -> list[int]:
 
 def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
     """V70: <where>/index.html, a set's pages: a section per
-    plot_points cell, each page shown by its PNG or SVG (an embedded PDF otherwise) and linked to every
-    format drawn. `pages`: (cell, name, output without extension), in order."""
+    plot_points batch, each page shown by its PNG or SVG (an embedded PDF otherwise) and linked to every
+    format drawn. `pages`: (batch, name, output without extension), in order."""
     def rel(path: Path) -> str:
         return html.escape(str(path.relative_to(where)) if path.is_relative_to(where) else str(path), quote=True)
 
-    body, cells = [], {}
-    for cell, name, output in pages:
-        cells.setdefault(cell, []).append((name, output))
-    for cell, members in cells.items():
-        if cell:
-            body.append(f"<h2>{html.escape(cell)}</h2>")
+    body, batches = [], {}
+    for batch, name, output in pages:
+        batches.setdefault(batch, []).append((name, output))
+    for batch, members in batches.items():
+        if batch:
+            body.append(f"<h2>{html.escape(batch)}</h2>")
         body.append('<div class="grid">')
         for name, output in members:
             made = [output.with_name(f"{output.name}.{f}") for f in FORMATS]
@@ -316,8 +316,8 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
 
 
 def plan_lines(errand, configuration, plans) -> list[str]:
-    """`heimdall plot … --plan` (V163): each set's page cells and their curves, from the points whose record is
-    complete, drawing nothing; with no sets, the plot_points cells. For writing sets against the real points."""
+    """`heimdall plot … --plan` (V163): each set's batches and their curves, from the points whose record is
+    complete, drawing nothing; with no sets, the plot_points batches. For writing sets against the real points."""
     complete = drawable(plans)[0]
     lines = [f"{_run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} point(s) complete"]
     settings = errand.plot or {}
@@ -349,17 +349,17 @@ def plan_lines(errand, configuration, plans) -> list[str]:
                              + "; ".join(m.point.name for m in picked))
                 continue
             palette = style_of(errand_style(errand), look_of(spec.keys)).get("curves", {}).get("palette", [])
-            cells, notes = set_cells(errand, complete, spec, palette_of(palette))
-            roles = cells[0].roles if cells else {}
+            batches, notes = set_batches(errand, complete, spec, palette_of(palette))
+            roles = batches[0].roles if batches else {}
             look = ", ".join(f"{role} by {q}" for role, q in roles.items())
             names = [*spec.held, *(spec.pages or {}), *(q for c in spec.curves for q in c), *(spec.reference or {})]
             derived_ = [q for q in dict.fromkeys(names) if getattr(errand.quantities.get(q), "derived_from", None)]
             made_from = " and ".join(f"{q} ({errand.quantities[q].derived_from}, part {settings['derived'][q].get('part', 0)})"
                                      for q in derived_)
-            lines.append(f"set {spec.name} ({at}): {len(cells)} page cell(s), {sum(len(c.members) for c in cells)} "
+            lines.append(f"set {spec.name} ({at}): {len(batches)} batch(es), {sum(len(c.members) for c in batches)} "
                          f"curve(s){extra}" + (f", from [plot.derived] {made_from}" if made_from else "")
                          + (f"; {look}" if look else ""))
-            for c in cells:
+            for c in batches:
                 labels = [_curve_label(errand, m, c.labelled)
                           + (f" (merges {', '.join(leaf.point.name for leaf in m.leaves)}; {m.entry.how})" if isinstance(m, Group) else "")
                           for m in c.members]
@@ -372,9 +372,9 @@ def plan_lines(errand, configuration, plans) -> list[str]:
         by: dict[str, list] = {}
         for m in complete:
             by.setdefault("_".join(group_tag(errand.quantities, g, m.point.choice) for g in page_groups), []).append(m)
-        lines.append(f"no sets: {len(by)} page cell(s) by plot_points ({', '.join(g[0] for g in page_groups) or 'none'})")
+        lines.append(f"no sets: {len(by)} batch(es) by plot_points ({', '.join(g[0] for g in page_groups) or 'none'})")
         for key, members in by.items():
-            lines.append(f"  {key or '(one cell)'}: {len(members)} curve(s): "
+            lines.append(f"  {key or '(one batch)'}: {len(members)} curve(s): "
                          + "; ".join(_curve_label(errand, m, curve_groups) for m in members))
     return lines
 
@@ -574,18 +574,18 @@ def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until finished (a stop names them)
     _with_statistics(todo, errand, say)                      # V160, V592: a legend's numbers, from its stat set
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
-    cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
+    batches: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a batch's, or a merged figure's in it)
     for page in todo:
-        cells.setdefault(page.name.rpartition("/")[0], []).append(page)
-    listed = mpl().jobs(cells, plot_figures.drawing_settings(errand.plot), group)
+        batches.setdefault(page.name.rpartition("/")[0], []).append(page)
+    listed = mpl().jobs(batches, plot_figures.drawing_settings(errand.plot), group)
 
     def finish(outcome) -> int:
-        failed = len(refused) + mpl().said_of(listed, outcome, len(cells), say, page_log)
+        failed = len(refused) + mpl().said_of(listed, outcome, len(batches), say, page_log)
         cut = {id(page) for job, page in listed if job.id in outcome.stopped}
         for (root, set_), pages_ in groups.items():
             drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
             if drawn:
-                write_index(root, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
+                write_index(root, f"{title} · {set_}" if set_ else title, [(p.batch, p.rel, p.output) for p in drawn])
             if not any(id(p) in cut for p in pages_):
                 say.cleared.discard(set_ or "")
         for root in {root.parent for root, set_ in groups if set_ and root is not None}:

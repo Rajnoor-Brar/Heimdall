@@ -84,7 +84,7 @@ def sheet_of(tmp_path, globs):
         output = root / "mpl" / "em" / name
         output.parent.mkdir(parents=True, exist_ok=True)
         output.with_suffix(".pdf").write_text("not a pdf", encoding="utf-8")          # pdfinfo cannot read it
-        pages.append(plot_figures.Page(f"totality/em/{name}", output.with_suffix(".toml"), output, cell="em",
+        pages.append(plot_figures.Page(f"totality/em/{name}", output.with_suffix(".toml"), output, batch="em",
                                        object=f"/A/{name}", set="totality", rel=f"em/{name}", root=root))
     return errand, figure, pages
 

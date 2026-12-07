@@ -1,4 +1,4 @@
-"""The pages (rank 4): one per `plot_points` cell and object, from the merged sweep, a figure's own cells and the
+"""The pages (rank 4): one per `plot_points` batch and object, from the merged sweep, a figure's own batches and the
 rest, the compared pages, the derived figures, a set's tables and the merged curves; titles and axis labels from
 the analysis's Rivet .plot file (one label source, v1's D9), under a figure's own ([plot.figures.<figure>], V80)."""
 
@@ -27,7 +27,7 @@ from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .sweep import SHARDS, group_key, group_labels, group_tag
-from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_cells, set_entries
+from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_batches, set_entries
 from .tools_cards import merge_files
 from .tools_point import label_of
 from .values import label_of as value_label
@@ -158,7 +158,7 @@ CONFIGURATION = "@configuration"
 
 
 def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
-    """A compare figure's pages (V83): its objects' pages, one per page cell of the configurations, whose
+    """A compare figure's pages (V83): its objects' pages, one per batch of the configurations, whose
     curves are every configuration's points (or combined groups), labelled by the configuration first.
     `sets`: (configuration, its complete plans) in the figure's order. Into
     records/<A>/<E>/compare/<name>/ and results/<A>/<E>/compare/<name>/."""
@@ -265,9 +265,9 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
         for spec in set_entries(wanted, f"{errand.path}: [plot].sets"):
             if not spec.merge or (table is settings and drawing not in (None, DEFAULT) and spec.name not in drawing):
                 continue
-            cells, _ = set_cells(errand, complete, spec)
-            for cell in cells:
-                for member in cell.members:
+            batches, _ = set_batches(errand, complete, spec)
+            for batch in batches:
+                for member in batch.members:
                     if isinstance(member, Group):
                         make(member)
     return stand
@@ -338,10 +338,10 @@ def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: lis
            set_name: str = "totality", standins: dict | None = None) -> list[Page]:
     """The pages of these figures from these members (a point, or a merged figure's stand-in), their YODAs
     `yodas` by name. `implicit`: [plot].objects's
-    pages too. `folder`: the figure's own, between the cell and the object. `grouped`: the members may be
+    pages too. `folder`: the figure's own, between the batch and the object. `grouped`: the members may be
     paged by `sets` and `split` (V159, V163); a merged, scan or compare figure's stand-ins page by plot_points.
     `notes`: what the sets say (an axis they page by themselves, a reference matching nothing). V164: a page is
-    drawn into <plots_dir>/<set>/<cell>/<object> (`set_name` with no [plot].sets: totality; "" none, a
+    drawn into <plots_dir>/<set>/<batch>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""
     p = _Paging(errand, complete, yodas, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
                 grouped, notes, set_name, standins or {}, labels_from or {})
@@ -349,7 +349,7 @@ def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: lis
     _claim(p, declared, pages_of, implicit)
     _texts(p)
     _check_types(p, declared)
-    made = [page for cell in _todo(p) for page in _object_pages(p, *cell)]
+    made = [page for batch in _todo(p) for page in _object_pages(p, *batch)]
     for figure in group(declared)["overlay"]:                      # V51: several objects of a point on one page
         made += _overlay_pages(p, figure)
     return made
@@ -402,7 +402,7 @@ def _claim(p: _Paging, declared: list, objects: list[str], implicit: bool) -> No
 
 
 def _texts(p: _Paging) -> None:
-    """Stages 3 and 4: the reference data, the members by their page cell, the style, and the texts each member's
+    """Stages 3 and 4: the reference data, the members by their batch, the style, and the texts each member's
     labels read."""
     # data.use = false (V44): the [plot.data] table stays but is not drawn; a ratio then divides by
     # each page's first curve, the first value of its curve axis. A figure may set it, and band, for its own
@@ -423,8 +423,8 @@ def _band_of(p: _Paging, override, keys=None) -> list:
     return list(chosen("curves.band", [], [], (override, keys or {}, p.settings)) or [])
 
 
-def _page_fill(p: _Paging, plans, cell: str | None = None):
-    texts = {q.point.name: p.known[q.point.name] if cell is None else {**p.known[q.point.name], "cell": cell} for q in plans}
+def _page_fill(p: _Paging, plans, batch: str | None = None):
+    texts = {q.point.name: p.known[q.point.name] if batch is None else {**p.known[q.point.name], "cell": batch} for q in plans}
     return filler(list(texts.values()), p.where)
 
 
@@ -432,8 +432,8 @@ def _curve_fill(p: _Paging, plan):
     return filler([p.known[plan.point.name]], p.where)
 
 
-def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, tuple, dict, dict]]:
-    """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
+def _batches(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, tuple, dict, dict]]:
+    """V159, V163, V164: the pages' batches, (set, key within it, members, {cell}'s text or None, the groups that
     tell their curves apart, the groups their entries name and whether those are blank (legend.names, V537), the
     set's page keys, each curve's look by point name): by plot_points (curves by the
     curve axes; the set `set_name`), or by [plot].sets; each cut by split. A V159 set's or a cut's curves are
@@ -464,7 +464,7 @@ def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list,
 
 
 def _set_cells(p: _Paging, override) -> list:
-    """The cells [plot].sets make, (set, key, members, text, labelled or None, keys, looks); None with no sets."""
+    """The batches [plot].sets make, (set, key, members, text, labelled or None, keys, looks); None with no sets."""
     wanted = chosen("sets", [], [], (override, p.settings)) if p.grouped else []
     if wanted in (DEFAULT, None) or not wanted:
         return None
@@ -473,8 +473,8 @@ def _set_cells(p: _Paging, override) -> list:
     for spec in set_entries(wanted, f"{p.where}.sets"):
         if drawing not in (None, DEFAULT) and spec.name not in drawing:
             continue
-        if spec.axes:                                 # V163: a cell per combination of its page axes
-            found, said = set_cells(p.errand, p.complete, spec, palette_of(merge_style({"curves": {"palette": p.palette}},
+        if spec.axes:                                 # V163: a batch per combination of its page axes
+            found, said = set_batches(p.errand, p.complete, spec, palette_of(merge_style({"curves": {"palette": p.palette}},
                                                                             look_of(spec.keys))["curves"]["palette"]),
                                     looked=set(p.settings.get("looks") or {}))
             if p.notes is not None:
@@ -509,7 +509,7 @@ def _place(p: _Paging, key, stem):
     return "/".join(part for part in (key, p.folder, stem) if part)
 
 
-def _written(p: _Paging, name, config, output, cell, object_, page, layer, folded, label_of, look_of, override, keys,
+def _written(p: _Paging, name, config, output, batch, object_, page, layer, folded, label_of, look_of, override, keys,
              here, place_, data_entry=None, data_of=None, overlay="", weight=None, between=()) -> Page:
     """A page's document from its curves (V170: one for the defined and the overlay pages): each curve's file,
     object, raw entries, label (`label_of`), look (`look_of`) and band; its data; written, and its Page."""
@@ -538,7 +538,7 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     _check_fills(name, document, whole)
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(tomli_w.dumps(document), encoding="utf-8")
-    return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
+    return Page(name=name, config=config, output=output, batch=batch, object=object_, document=document, weight=weight,
                 sources=[yodas[plan.point.name] for plan, _, _ in folded], variants=[full for _, full, _ in folded],
                 bands=[[(yodas[m.point.name], f) for m, f in ms] for _, _, ms in folded], data=data_of,
                 overrides={k for k, v in {**keys, **override}.items() if v != DEFAULT},
@@ -615,13 +615,13 @@ def _chosen_objects(p: _Paging, keys, path) -> bool:
 
 
 def _todo(p: _Paging) -> list:
-    """Stage 5: each page of an object, (its cell's seven parts, the object): [plot]'s cells for the objects no
-    figure pages by its own `sets` or `split`, and each such figure's own cells for its objects."""
+    """Stage 5: each page of an object, (its batch's seven parts, the object): [plot]'s batches for the objects no
+    figure pages by its own `sets` or `split`, and each such figure's own batches for its objects."""
     own = {o: f for o, f in p.claimed.items() if o in p.objects and ({"sets", "split"} & set(f.table))}
-    todo = [(*cell, path) for cell in _cells(p, {}) for path in p.objects
-            if path not in own and _chosen_objects(p, cell[6], path)]
-    todo += [(*cell, path) for path, f in own.items() for cell in _cells(p, override_of(f.table))
-             if _chosen_objects(p, cell[6], path)]
+    todo = [(*batch, path) for batch in _batches(p, {}) for path in p.objects
+            if path not in own and _chosen_objects(p, batch[6], path)]
+    todo += [(*batch, path) for path, f in own.items() for batch in _batches(p, override_of(f.table))
+             if _chosen_objects(p, batch[6], path)]
     return todo
 
 
@@ -640,8 +640,8 @@ def _reference(p: _Paging, override, here, short: str):
     return reference, p.data_file, {}
 
 
-def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, keys, looks, path) -> list[Page]:
-    """Stage 6: an object's page in a cell (a heat map's, a page per member and variant)."""
+def _object_pages(p: _Paging, set_, key, members, batch_text, labelled, legend, keys, looks, path) -> list[Page]:
+    """Stage 6: an object's page in a batch (a heat map's, a page per member and variant)."""
     errand, settings, variants = p.errand, p.settings, p.variants
     short = path.rsplit("/", 1)[-1]
     rel = _place(p, key, short)
@@ -658,7 +658,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, k
     line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
     named, blank = [g for g in legend[0] if not set(g) & set(band)], legend[1]     # what its entry names (V537)
     curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
-    fill = _page_fill(p, [plan for plan, _ in curves] or members, cell_text)
+    fill = _page_fill(p, [plan for plan, _ in curves] or members, batch_text)
     folded = _banded(curves, p.curve_groups, band, lambda q, f: variants[q.point.name][path].index(f))
     standins = p.standins
     folded = [(plan, full, members or ([(standins[f"{plan.point.name}__lo"], full), (standins[f"{plan.point.name}__hi"], full)]
@@ -688,7 +688,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, k
 
 
 def _overlay_pages(p: _Paging, figure) -> list[Page]:
-    """Stage 7: an overlay figure's pages (V51), several objects of a point on one page, one in each of its cells."""
+    """Stage 7: an overlay figure's pages (V51), several objects of a point on one page, one in each of its batches."""
     errand, settings, variants = p.errand, p.settings, p.variants
     name, table = figure.name, figure.table
     paths = []
@@ -703,7 +703,7 @@ def _overlay_pages(p: _Paging, figure) -> list[Page]:
         paths.append(found[0])
     labels = list(figure.labels) or [q.rsplit("/", 1)[-1] for q in paths]
     made = []
-    for set_, key, members, cell_text, _, (labelled, blank, _), keys, _ in _cells(p, override_of(table)):
+    for set_, key, members, batch_text, _, (labelled, blank, _), keys, _ in _batches(p, override_of(table)):
         rel = _place(p, key, name)
         full_name, config, output, root, numbers = _located(p, set_, rel)
         here = layered(settings, page_keys(keys))
@@ -718,7 +718,7 @@ def _overlay_pages(p: _Paging, figure) -> list[Page]:
         folded = _banded(curves, p.curve_groups, band, lambda q, f: f)    # V69, an overlay's own band
         envelope = f" ({', '.join(band)} envelope)" if band else ""
         page, override = page_settings(here, paths[0], full_name, output, False, child=table,
-                                       fill=_page_fill(p, [plan for plan, _ in curves] or members, cell_text))
+                                       fill=_page_fill(p, [plan for plan, _ in curves] or members, batch_text))
         if figure.type == "Scatter2D":
             page["markers"] = True                                       # V86
         layer = merge_style(p.style, look_of(keys), look_of(override))
@@ -741,7 +741,7 @@ def _metric_of(override: dict, settings: dict) -> str:
 
 
 def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path, numbers: Path, settings: dict,
-             override: dict, styles: tuple[dict, dict], cell: str, fill, set_name: str) -> Page:
+             override: dict, styles: tuple[dict, dict], batch: str, fill, set_name: str) -> Page:
     """A heat map page (V87): one member's 2D object, its .plot labels (ZLabel, LogZ too), its figure's
     and [plot]'s titles; no ratio, data, voiding or calculated range: axes.x.range
     and axes.y.range only from its own figure (a 1D page's y is not a heat map's). `styles`: the run's style layers
@@ -767,6 +767,6 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(tomli_w.dumps(document), encoding="utf-8")
     rel = name.split("/", 1)[1] if set_name else name
-    return Page(name, config, output, cell=cell, object=base_of(full), document=document, sources=[yoda_of(plan)],
+    return Page(name, config, output, batch=batch, object=base_of(full), document=document, sources=[yoda_of(plan)],
                 variants=[full], overrides={k for k, v in override.items() if v != DEFAULT},
                 style=style_of(layer, base=base), set=set_name, rel=rel, root=root, numbers=numbers)

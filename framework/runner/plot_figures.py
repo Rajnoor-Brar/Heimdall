@@ -86,10 +86,10 @@ COUNTERS = hepfiles.COUNTERS
 
 @dataclass
 class Page:
-    name: str            # "<set>/<cell>/<object>" (V164), unique in a drawing; "<cell>/<object>" with no set
+    name: str            # "<set>/<batch>/<object>" (V164), unique in a drawing; "<batch>/<object>" with no set
     config: Path         # its document, as written
     output: Path         # without extension: <root>/<rel>
-    cell: str = ""       # the cell within its set: the plot_points tags, a set's page axes' tags; "" with one
+    batch: str = ""      # the batch within its set: the plot_points tags, a set's page axes' tags; "" with one
     object: str = ""     # the YODA path without analysis options: what the page is of
     document: dict = field(default_factory=dict)    # its document: what the engine reads and mpl draws
     sources: list = field(default_factory=list)     # each curve's YODA …
@@ -104,7 +104,7 @@ class Page:
     metric: str = ""                                 # legend.metric: the number after each curve's entry (V160) …
     plain: list = field(default_factory=list)        # … and the curves' labels without it
     set: str = ""                                    # its set (V164): totality, a [plot].sets entry; "" none (compare)
-    rel: str = ""                                    # its name within its set: "<cell>/<object>"
+    rel: str = ""                                    # its name within its set: "<batch>/<object>"
     root: Path | None = None                         # its set's folder: <root>/<rel> (plots/<set>, compare/<name>)
     numbers: Path | None = None                      # its set's statistics folder (statistics/<set>)
     merged: dict = field(default_factory=dict)       # a set's merged curves on it: {curve name: the points it is made of}
@@ -188,7 +188,7 @@ def _matches(path: str, glob: str, fulls=()) -> bool:
 
 
 def mpl():
-    """What draws every page (round 24): framework/plot/mpl/backend.py, draw(cells, settings, say) -> failed pages.
+    """What draws every page (round 24): framework/plot/mpl/backend.py, draw(batches, settings, say) -> failed pages.
     Imported when first asked for, as matplotlib is heavy."""
     from plot.mpl import backend
     return backend

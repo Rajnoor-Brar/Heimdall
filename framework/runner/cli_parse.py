@@ -186,7 +186,7 @@ def parser() -> argparse.ArgumentParser:
     draw.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     draw.add_argument("-o", "--out", metavar="DIR", help="draw the one target's document into DIR, not beside it (a one-off)")
     draw.add_argument("--plan", action="store_true",
-                      help="say each set's page cells and their curves, from the complete points; draw nothing; "
+                      help="say each set's batches and their curves, from the complete points; draw nothing; "
                            "with --keep style: what would change, written nowhere")
     draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
     draw.add_argument("--restat", action="store_true", dest="restat",

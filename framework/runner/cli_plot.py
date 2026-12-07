@@ -91,7 +91,7 @@ def cmd_plot(args) -> int:
     """`heimdall plot AE|AER… [--with FILE] [--keep style] [--stages S]` (doc:plots): the plot stage of each plot
     document the targets name (plot_documents), from records alone (no tool planned, no program run).
     `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
-    `--points`: the members every set draws; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
+    `--points`: the members every set draws; `--plan`: the sets' batches (with --keep style: what would change), nothing drawn. On a
     terminal, or with --detach, a job of its own."""
     if getattr(args, "out", None):                          # a one-off (round 49 P4): drawn as the folder -o names
         args.targets = [str(exported(args.targets, Path(args.out)))]
@@ -364,7 +364,7 @@ def plot_here(args, say, voice) -> int:
             raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
         plot_checks.validate(doc)
         plot_checks.check_figures(doc, configuration)
-        if args.plan:                    # V163: the sets' cells, nothing drawn
+        if args.plan:                    # V163: the sets' batches, nothing drawn
             say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot_checks.check_texts(doc, members)

@@ -77,13 +77,13 @@ def _markers() -> dict:
     return tomllib.loads((heimdall_root() / "framework" / "plot" / "style" / "markers.toml").read_text(encoding="utf-8"))
 
 
-def draw(cells: dict, settings: dict, say, log=None) -> int:
-    """Every page of every cell, one pass of jobs through the command's pool (draw.pool, V542); returns how many were not
+def draw(batches: dict, settings: dict, say, log=None) -> int:
+    """Every page of every batch, one pass of jobs through the command's pool (draw.pool, V542); returns how many were not
     drawn. `log(name, traceback)`, the caller's, keeps a failed page's traceback and gives its path, or None (V204:
     `plot_data.page_log` while a drawing is under way)."""
     from draw import pool
     from draw.graph import Graph
-    listed = jobs(cells, settings)
+    listed = jobs(batches, settings)
     count = getattr(say, "count", None)                      # a progress.Reporter: each page settled, counted
     settled = []
 
@@ -94,7 +94,7 @@ def draw(cells: dict, settings: dict, say, log=None) -> int:
     settings = settings or {}
     outcome = pool.run(Graph(job for job, _ in listed), workers=int(settings.get("workers", 4)), say_done=said,   # Q25
                        tasks_per_child=int(settings.get("max_tasks_per_child", 100)), grace=float(settings.get("stop_grace", 10)))
-    return said_of(listed, outcome, len(cells), say, log)
+    return said_of(listed, outcome, len(batches), say, log)
 
 
 def said_of(listed, outcome, sets: int, say, log=None) -> int:
@@ -114,12 +114,12 @@ def said_of(listed, outcome, sets: int, say, log=None) -> int:
     return failed
 
 
-def jobs(cells: dict, settings: dict, group: str = "plot") -> list:
+def jobs(batches: dict, settings: dict, group: str = "plot") -> list:
     """Each page a `py` job (draw.graph.Job, V542) with its page: id `<group>:<name>`, group `<group>:<set>`, its cost
     its curves, its files its writes, drawn by `_drawn` in a worker."""
     from draw.graph import Call, Job
     out = []
-    for name, pages in cells.items():
+    for name, pages in batches.items():
         for page in pages:
             page.output.parent.mkdir(parents=True, exist_ok=True)
             out.append((Job(f"{group}:{page.name}", "py", Call(__name__, "_drawn", (page, settings)),

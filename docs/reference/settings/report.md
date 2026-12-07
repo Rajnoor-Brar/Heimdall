@@ -133,7 +133,7 @@ Where what was run (the tools sections) and How the numbers are made go: first, 
 
 ## `[[report.section]]`
 
-[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`cells`](#cells) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
+[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`batches`](#batches) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
 
 ### `title`
 
@@ -165,7 +165,7 @@ This section's own sources (as [report].from), kept when the command line names 
 |---|---|---|
 | list of strings | — | — |
 
-Globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per page cell, or per page with layout = "sources".
+Globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per batch, or per page with layout = "sources".
 
 ### `set`
 
@@ -175,13 +175,13 @@ Globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x275/d0*`, 
 
 The set whose pages or metrics it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; "*" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured.
 
-### `cells`
+### `batches`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list of strings | — | — |
 
-Globs of page cells (the folders in a set: `18x275`), to take only those; default: every one.
+Globs of batches (the folders in a set: `18x275`), to take only those; default: every one (round 50: cells, refused naming it)
 
 ### `layout`
 
@@ -189,7 +189,7 @@ Globs of page cells (the folders in a set: `18x275`), to take only those; defaul
 |---|---|---|
 | string | `"pages"` | `"pages"`, `"sources"` |
 
-Pages: each source's pages in turn, a grid per page cell; sources: side by side, a grid per page, a panel per source.
+Pages: each source's pages in turn, a grid per batch; sources: side by side, a grid per page, a panel per source.
 
 ### `columns`
 

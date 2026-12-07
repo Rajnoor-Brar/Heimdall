@@ -75,9 +75,9 @@ def together(where, **wanted):
 
 
 def cells(doc, members, table: dict) -> dict[str, list[str]]:
-    """A set's page cells as set_cells makes them: cell → its curves' point names."""
+    """A set's batches as set_batches makes them: batch → its curves' point names."""
     spec = sweep_sets.set_entries({"s": table}, "[plot.across]")[0]
-    return {c.key: [m.point.name for m in c.members] for c in sweep_sets.set_cells(doc, members, spec)[0]}
+    return {c.key: [m.point.name for m in c.members] for c in sweep_sets.set_batches(doc, members, spec)[0]}
 
 
 def test_unmarked_runs_are_as_they_were(scratch):

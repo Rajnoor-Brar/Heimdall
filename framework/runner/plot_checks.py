@@ -163,10 +163,10 @@ def endpoints(name: str, tables: tuple) -> list:
     return [next((r[i] for r in ranges if isinstance(r, list) and r[i] != DEFAULT), DEFAULT) for i in (0, 1)]
 
 
-def texts_of(errand, plan, cell: str) -> dict[str, str]:
+def texts_of(errand, plan, batch: str) -> dict[str, str]:
     """What a page text may cite at a point (V66): {cell}, {q:<quantity>} (the label of its value at the
     point, swept or static) and the texts the tools' folders give (rivet: {opt:NAME})."""
-    out = {"cell": cell}
+    out = {"cell": batch}
     for name, index in plan.values.items():
         if name in errand.quantities:
             out[f"q:{name}"] = label_of(errand.quantities[name], index)
@@ -345,7 +345,7 @@ def compared(errand, figure: Figure) -> list[Compared]:
             raise HeimdallError(f"a compare figure's configurations differ in their axes: {first.ref} {_shape(shapes[first.ref])}, "
                            f"{c.ref} {_shape(shapes[c.ref])}", where=at,
                            hint="compared configurations sweep the same quantities, with the same plot_points and combine")
-    for c in (c for c in out if not c.own):              # another run's page cells must be this run's
+    for c in (c for c in out if not c.own):              # another run's batches must be this run's
         for group in shapes[c.ref][0]:
             for name in (group if isinstance(group, Listed) else group[:1]):
                 mine, theirs = errand.quantities[name], c.errand.quantities[name]

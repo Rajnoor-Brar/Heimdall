@@ -51,7 +51,7 @@ class Obs:
 def weight_of(object_path: str, page: str, st: Settings, page_weights: dict | None) -> tuple[float, str, str]:
     """A page's weight, where it came from and what it beat: its figure's `weight`, else the first glob of
     `[ranking].weights` that matches the object's short name, its path or the page, else 1. A glob keyed by a page of
-    a plot set (`<cell>/d01*`) that matches none is read as keyed by the observable, its last part (X6, `bridged`)."""
+    a plot set (`<batch>/d01*`) that matches none is read as keyed by the observable, its last part (X6, `bridged`)."""
     short = object_path.rsplit("/", 1)[-1]
     glob = next((g for g in st.weights if fnmatch.fnmatch(short, g) or fnmatch.fnmatch(object_path, g) or fnmatch.fnmatch(page, g)), None)
     read = ""
@@ -67,7 +67,7 @@ def weight_of(object_path: str, page: str, st: Settings, page_weights: dict | No
 
 
 def bridged(glob: str) -> str:
-    """A `[ranking] weights` glob keyed by a plot set's page (`<cell>/<object>`) read as keyed by its observable: its last
+    """A `[ranking] weights` glob keyed by a plot set's page (`<batch>/<object>`) read as keyed by its observable: its last
     part (X6); "" for a glob with no `/`."""
     return glob.rsplit("/", 1)[1] if "/" in glob else ""
 

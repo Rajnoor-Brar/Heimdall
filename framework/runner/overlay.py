@@ -127,10 +127,10 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
         failed += 1
         say(f"plot: {name} failed: {why}")
     drawable = [p for p in todo if p.ranges]
-    cells: dict[str, list[Page]] = {}
+    batches: dict[str, list[Page]] = {}
     for page in drawable:
-        cells.setdefault(page.name.rpartition("/")[0], []).append(page)
-    failed += mpl().draw(cells, drawing_settings(settings), say) if cells else 0
+        batches.setdefault(page.name.rpartition("/")[0], []).append(page)
+    failed += mpl().draw(batches, drawing_settings(settings), say) if batches else 0
     drawn = [("", p.rel, p.output) for p in drawable
              if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in formats)]
     if drawn:

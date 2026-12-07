@@ -267,9 +267,9 @@ items   = "str"
 inherit = true
 doc     = "swept quantities whose grid makes the pages"
 notes = """\
-  the swept quantities whose values make the pages: each combination is a cell, with a page per object, \
+  the swept quantities whose values make the pages: each combination is a batch, with a page per object, \
   and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` \
-  chooses cells by hand instead"""
+  chooses batches by hand instead"""
 
 [errand.combine]
 type  = "list|table"
@@ -449,9 +449,9 @@ type  = "list"
 items = "str"
 doc   = "swept quantities whose grid makes the pages"
 notes = """\
-  the swept quantities whose values make the pages: each combination is a cell, with a page per object, \
+  the swept quantities whose values make the pages: each combination is a batch, with a page per object, \
   and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` \
-  chooses cells by hand instead"""
+  chooses batches by hand instead"""
 
 [cfg.combine]
 type  = "list|table"
@@ -771,15 +771,15 @@ type  = "list|table"
 items = "int|str|list|table"
 doc   = "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }"
 notes = """\
-  the pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them \
+  the pages' batches, instead of the `plot_points` grid. An entry is a selector, a list of them \
   (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a \
   point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), \
   `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its \
   curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), \
-  `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's \
-  name), `pages` (a filter whose quantities are the page axes: a cell per combination of \
-  their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, \
-  a cell made once), `curves` (a filter, or a list of them: \
+  `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a batch's \
+  name), `pages` (a filter whose quantities are the page axes: a batch per combination of \
+  their values among the set's points, `<set>/<batch>/<object>`; or a list of them, each making its batches in turn, \
+  a batch made once), `curves` (a filter, or a list of them: \
   the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", \
   band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the \
   points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; \
@@ -855,10 +855,10 @@ notes = """\
 page = true
 type = "int"
 min  = 1
-doc  = "at most this many points a page: each cell (or set) cut in order, <cell>-1, <cell>-2, …"
+doc  = "at most this many points a page: each batch (or set) cut in order, <batch>-1, <batch>-2, …"
 notes = """\
-  at most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in \
-  point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is \
+  at most this many points on a page: each batch (a `plot_points` batch, or a set) cut into pages in \
+  point order, `<batch>-<k>` (`part<k>` with no batch): 24 points, `split = 3`, 8 pages. A curve is \
   labelled by the quantities that differ on its page"""
 
 [plot.workers]
@@ -1019,7 +1019,7 @@ default_ok = true
 doc        = "the pages' formats"
 notes = """\
   `pdf`, `png`, `svg`, `eps`. A drawing writes \
-  `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, \
+  `plots/<set>/index.html`: a section per batch, each page by its PNG or SVG, \
   else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once"""
 
 [output.numbers]
@@ -1602,11 +1602,11 @@ default = "defined"
 doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), view (a stat set's view, as the stats stage drew it)"
 gone    = { metric = "class \"metric\" is gone; a metric over a quantity's values is the stats view metric: [stats.sets.<s>] views = [\"+metric:<name>:<quantity>\"]" }
 notes = """\
-  how the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its \
-  curves the cell's points (and option variants). `overlay`: several objects of each point on one \
-  page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, \
+  how the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its \
+  curves the batch's points (and option variants). `overlay`: several objects of each point on one \
+  page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, \
   when the page has several); a ratio divides by the first curve. `merged`: the objects' \
-  pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the \
+  pages, `<batch>/<name>/<object>`, with the points merged over the `over` axes: per value of the \
   other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics \
   add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The \
   run keeps its points apart; the figure alone merges them (`combine` merges them for the whole \
@@ -1615,7 +1615,7 @@ notes = """\
   stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a \
   quantity's values is the stats view `metric`. \
   `compare`: the objects' pages across configurations, \
-  `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and \
+  `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and \
   `results/`). A curve per configuration and point (or combined group), \
   labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The \
   configurations must have the same page and curve axes (checked at plan time); the figure is \
@@ -1628,11 +1628,11 @@ notes = """\
   Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA \
   (`.cache/…/derived/`, remade when the product or the figures change, by \
   `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: \
-  its pages `<cell>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or \
+  its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or \
   a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a \
   swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), \
   `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one \
-  object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a \
+  object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a \
   Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it \
   can be drawn as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the \
   quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet"""
@@ -1646,8 +1646,8 @@ notes = """\
   its y error, in the curve's colour (`data.marker`, `data.marker_size`), as the \
   data are drawn; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl \
   draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D \
-  object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, \
-  `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the \
+  object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the batch, \
+  `<batch>/<object>/<point>`, coloured by value with its scale on the right (labels from the \
   `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in `heat.map`. \
   A 1D object cannot be a HeatMap, a 2D \
   object neither a Hist1D nor a Scatter2D, nor in an overlay"""

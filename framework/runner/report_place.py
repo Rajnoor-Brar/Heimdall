@@ -458,7 +458,7 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
                 if hasattr(say, "count"):                    # a progress.Reporter: the figure placed
                     say.count("report", done)
             columns = grid.columns or (1 if len(files) == 1 else plan.look.columns)
-            caption = grid.cell if "pages" in section.spec else "" if "files" in section.spec else grid.caption
+            caption = grid.batch if "pages" in section.spec else "" if "files" in section.spec else grid.caption
             head, set_ = grid.head, grid.figures[0].set if "pages" in section.spec else ""
             grids.append(Placed(caption, files, [f.label for f in grid.figures], [""] * len(files), pngs,
                                 columns, _aspect(grid.figures[0].file), head=head,

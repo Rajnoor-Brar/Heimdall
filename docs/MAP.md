@@ -53,17 +53,17 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB) ⟵ live: live-axes, live-canonical, live-fills, live-fits, live-legend, live-pads, live-sweep-colours
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-plot-inputs, live-plot-numbers, live-stats-sets
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-plot-numbers, live-quantity-labels, live-shards-views
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-batch, live-legend, live-plot-numbers, live-quantity-labels, live-shards-views
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-bars-end, live-colormaps, live-drawing, live-landscape, live-looks, live-parallel-paths, live-plot-numbers, live-plot-off, live-scales, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-store, live-views
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-fills, live-legend, live-looks, live-mpl-native, live-pads, live-parallel-paths, live-plot-numbers, live-quantity-labels, live-scales, live-sweep-colours, live-views, live-working
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-bars-end, live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-speed, live-views
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB) ⟵ live: live-plot-inputs, live-plot-off, live-stats-sets
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB) ⟵ live: live-chain-scopes
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-metrics-more, live-plot-numbers, live-rank-reads, live-stats-analyses, live-stats-chain, live-stats-sets, live-views
-- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-bars-end, live-drawing
+- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-bars-end, live-batch, live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-chain-scopes, live-cluster-hpc, live-concurrency, live-image-route, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites, live-slurm-watch, live-sync, live-twins
-- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB) ⟵ live: live-unused-quantities
+- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB) ⟵ live: live-batch, live-unused-quantities
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB) ⟵ live: live-plot-off, live-watch-eta
 
@@ -143,7 +143,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/design
 
-- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (5 KB) ⟵ live: live-views-words
+- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (5 KB) ⟵ live: live-batch, live-views-words
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
@@ -152,6 +152,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [live-axes](live/axes.md): tick labels on a pad's edge rest inside it; a grid per axis and pad in its own look; categorical and integer x axes (4 KB)
 - [live-bars-end](live/bars-end.md): the per-page bar graphs end (round 50 P2): the strata view instead; [stats] bars, --no-stat-bars refused; a report's sections name a set's views (5 KB)
+- [live-batch](live/batch.md): a plot set's page folder is a batch, no longer a cell (round 50 P5, R42 Q1): code, messages, keys' docs; a report section's cells is batches; no path or stored name moves (3 KB)
 - [live-canonical](live/canonical.md): round 32's canonical nine: split data errors, asymmetric errors, a label block, the y exponent, aligned titles, normalise rules, flow, Petroff palettes, file metadata (4 KB)
 - [live-chain-scopes](live/chain-scopes.md): pre and post written as the chain's { before } first entry and { after } last entry; [errand] before/after; pre/post read until 2027-01-01 (3 KB)
 - [live-cluster-hpc-proven](live/cluster-hpc-proven.md): what heimdall cluster proved on a real Slurm site (hpc): the site's facts, the stack built in jobs, the Demo's 4 points and finish, the probe's table (3 KB)

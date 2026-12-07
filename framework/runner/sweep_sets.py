@@ -1,5 +1,5 @@
 """One job: a Run's page sets, `[plot].sets` read into pages (rank 1), V159, V163: each set's spec (`set_entries`,
-`SetSpec`) with its curve looks and colours and its merge entries (`MergeEntry`), and its cells (`set_cells`)."""
+`SetSpec`) with its curve looks and colours and its merge entries (`MergeEntry`), and its batches (`set_batches`)."""
 
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ def _merge_shape(merge, where: str) -> list[MergeEntry]:
 @dataclass
 class SetSpec:
     """One entry of [plot].sets. V159's: a folder of the points its selectors name, in their order. V163's
-    table: `pages`, a filter whose keys are the page axes (a page cell per combination of their values among
+    table: `pages`, a filter whose keys are the page axes (a batch per combination of their values among
     the set's points), and `curves`, a filter or a list of them (the union, in order); a filter is
     {quantity: what}, every combination of its quantities' values (an outer product). `pages = "none"` (or
     [] or {}: V178) is no page axis at all: a page per object, every curve on it."""
@@ -197,11 +197,11 @@ class SetSpec:
     stats: str = ""                             # the stat set its pages read their numbers from (round 50 P1.1)
     where: str = ""                             # where it is written, for its errors
     held: dict = field(default_factory=dict)    # its `where`, a filter: the points it keeps, neither paged nor named
-    page_groups: list = field(default_factory=list)  # `pages` as a list of filters: each makes its cells in turn
+    page_groups: list = field(default_factory=list)  # `pages` as a list of filters: each makes its batches in turn
 
     @property
     def axes(self) -> bool:
-        """It names its axes (V163): its pages are cells of them, an axis it does not name is paged."""
+        """It names its axes (V163): its pages are batches of them, an axis it does not name is paged."""
         return self.pages is not None or bool(self.curves) or bool(self.merge) or bool(self.held)
 
 
@@ -244,7 +244,7 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             selectors = entry.get("points", [])
             if not isinstance(selectors, list):
                 raise HeimdallError("a set's points are a list of selectors", where=f"{at}.points")
-            if isinstance(entry.get("pages"), list) and entry["pages"]:   # a list of filters, each its cells in turn
+            if isinstance(entry.get("pages"), list) and entry["pages"]:   # a list of filters, each its batches in turn
                 spec.page_groups = [_pages_shape(g, f"{at}.pages[{i}]") for i, g in enumerate(entry["pages"], 1)]
                 if {} in spec.page_groups:
                     raise HeimdallError("a list of pages is of filters: \"none\" is the set's pages alone", where=f"{at}.pages")
@@ -517,8 +517,8 @@ def resolve(errand, name: str, what, where: str) -> list[int]:
 
 
 @dataclass
-class Cell:
-    """A page cell of a set (V163): its folder under the set's ("" for one cell), its text ({cell}), its
+class Batch:
+    """A batch of a set (V163): its folder under the set's ("" for one batch), its text ({cell}), its
     members in curve order, the groups that label its curves, each curve's look ({point name: style}) and the
     set's look (role → quantity)."""
     key: str
@@ -532,7 +532,7 @@ class Cell:
 @dataclass
 class Group:
     """The curve a set's `merge` entry makes of `members` (set-merge): points equal on every axis it does not merge. It
-    stands in a page cell where a point does (`point`, `values`), with the merged quantity left out of both; `members` are
+    stands in a batch where a point does (`point`, `values`), with the merged quantity left out of both; `members` are
     the points (or the groups an earlier entry made) it is made of, `how` and `band` say how it is drawn."""
     point: Point
     values: dict
@@ -674,9 +674,9 @@ def legend_key(roles: dict, shown: list, members: list, looks: dict, quantities:
     return out
 
 
-def read_alike(said: list, name: str, cell: str, labelled: list, shown: list, members: list, roles: dict,
+def read_alike(said: list, name: str, batch: str, labelled: list, shown: list, members: list, roles: dict,
                quantities: dict, values=None) -> None:
-    """What the plot stage says (into `said`) of a cell whose legend.names leaves two curves the same entry (V538): for
+    """What the plot stage says (into `said`) of a batch whose legend.names leaves two curves the same entry (V538): for
     a quantity that alone tells them apart and carries no look (no role of the set, no style of its own), the first
     such pair, once per set and quantity."""
     values = values or values_of
@@ -692,7 +692,7 @@ def read_alike(said: list, name: str, cell: str, labelled: list, shown: list, me
         if bare and len(bare) == len(apart) and not any(s.startswith(f"set {name}: ") and f"hides {bare[0]}," in s
                                                         for s in said):
             a, b = (getattr(x, "point", x).name for x in (other, m))
-            said.append(f"set {name}: on {cell or name}, {a} and {b} read alike in the legend (legend.names hides "
+            said.append(f"set {name}: on {batch or name}, {a} and {b} read alike in the legend (legend.names hides "
                         f"{bare[0]}, which has no look): give {bare[0]} a look, or name it")
 
 
@@ -705,11 +705,11 @@ def value_order(quantity, index) -> tuple:
     return (0, quantity.values[index] if numbers else index)
 
 
-def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values_of, looked=(),
-              by_value: bool = False) -> tuple[list[Cell], list[str]]:
-    """A V163 set's page cells from these members (in point order), and what the plot stage says of them.
+def set_batches(errand, members: list, spec: SetSpec, palette=(), *, values=values_of, looked=(),
+                by_value: bool = False) -> tuple[list[Batch], list[str]]:
+    """A V163 set's batches from these members (in point order), and what the plot stage says of them.
     The members are those that match `points` (if any), `pages` and one of `curves` (none: every member);
-    a cell per combination of the page axes present, in the order written (\"all\": the quantity's); its
+    a batch per combination of the page axes present, in the order written (\"all\": the quantity's); its
     curves each curve filter in turn, by the order its values are written (its first key outermost), then
     point order; a member two filters match is drawn once; with no `curves`, point order, but a list of pages
     (`by_value`) sorts each page's curves by the axes that label them (`value_order`). A swept quantity neither
@@ -718,14 +718,14 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
     `look`'s colour axis takes `palette` by the value's place in the set (the same on every page), its line
     axis CURVE_LINES; with no look, two varying curve axes, one with at most 4 values: that one the line. A
     curves filter's styled value ({ tag, colour, line, width }) gives the curves it draws their look, over the set's."""
-    if len(spec.page_groups) > 1:                     # a list of pages: each filter's cells in turn, a cell made once
-        cells, notes = [], []
+    if len(spec.page_groups) > 1:                     # a list of pages: each filter's batches in turn, a batch made once
+        batches, notes = [], []
         for group in spec.page_groups:
-            found, said = set_cells(errand, members, replace(spec, pages=group, page_groups=[]), palette,
+            found, said = set_batches(errand, members, replace(spec, pages=group, page_groups=[]), palette,
                                     values=values, looked=looked, by_value=True)
-            cells += [c for c in found if c.key not in {k.key for k in cells}]
+            batches += [c for c in found if c.key not in {k.key for k in batches}]
             notes += [n for n in said if n not in notes]
-        return cells, notes
+        return batches, notes
     by_value = by_value or bool(spec.page_groups)    # a list of one filter, too
     where = spec.where
     picked = list(members)
@@ -795,17 +795,17 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
     def order_of(q, index):
         return pages_[q].index(index) if index in pages_.get(q, ()) else (len(pages_[q]) if q in pages_ else index)
 
-    cells: dict[tuple, list] = {}
+    batches: dict[tuple, list] = {}
     for m in picked:
-        cells.setdefault(tuple(values(m).get(q, -1) for q in page_axes), []).append(m)
-    keys = sorted(cells, key=lambda key: tuple(order_of(q, i) for q, i in zip(page_axes, key)))
+        batches.setdefault(tuple(values(m).get(q, -1) for q in page_axes), []).append(m)
+    keys = sorted(batches, key=lambda key: tuple(order_of(q, i) for q, i in zip(page_axes, key)))
     look = _look_of(errand, spec, curve_axes, picked, values, looked)
     slots = {role: look_slots(q, picked, values) for role, q in look.items()}
     out = []
     reference = {q: resolve(errand, q, what, f"{where}.reference") for q, what in (spec.reference or {}).items()}
     missed = []
     for key in keys:
-        mine = cells[key]
+        mine = batches[key]
         differ = [q for q in curve_axes if varies(q, mine)] or [q for q in curve_axes if varies(q, picked)] or curve_axes
         differ = derived_shown(quantities, differ, derived_named, lambda q: varies(q, mine))
         if by_value and not curves:                   # a pages list's page: its curves by the values that label them
@@ -832,25 +832,25 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
             style.update(own.get(getattr(m, "point", m).name, {}))       # a value's own look over the set's
             if style:
                 looks[getattr(m, "point", m).name] = style
-        out.append(Cell(name, text or spec.name, mine, [[q] for q in differ], looks, dict(look)))
+        out.append(Batch(name, text or spec.name, mine, [[q] for q in differ], looks, dict(look)))
     if missed:
-        notes.append(f"set {spec.name}: reference matches no curve on {len(missed)} of {len(keys)} page cell(s): "
+        notes.append(f"set {spec.name}: reference matches no curve on {len(missed)} of {len(keys)} batch(es): "
                      "their first curve is the reference")
     alike = []                                        # curves on one page with the same colour and line
-    for cell in out:
+    for batch in out:
         seen: dict[tuple, str] = {}
-        for m in cell.members:
-            got = cell.looks.get(getattr(m, "point", m).name, {})
+        for m in batch.members:
+            got = batch.looks.get(getattr(m, "point", m).name, {})
             key = (got.get("colour"), got.get("line", "solid"), got.get("width"))
             if got.get("colour") is None:
                 continue
             if key in seen:
-                alike.append((cell.key, seen[key], getattr(m, "point", m).name))
+                alike.append((batch.key, seen[key], getattr(m, "point", m).name))
             seen.setdefault(key, getattr(m, "point", m).name)
     if alike:
-        cell, a, b = alike[0]
+        batch, a, b = alike[0]
         notes.append(f"set {spec.name}: {len(alike)} curve(s) look like another on its page ({a} and {b}"
-                     + (f" on {cell}" if cell else "") + "): give them colours of their own, or the set a longer palette, "
+                     + (f" on {batch}" if batch else "") + "): give them colours of their own, or the set a longer palette, "
                      "style = { curves = { palette = [\"#rrggbb\", …] } }")
     return out, notes
 
@@ -906,8 +906,8 @@ def check_set(errand, spec: SetSpec, points: list, combined=(), *, values=values
                                 hint="a tag each: the curves are named by it")
         made[(entry.quantity, tag)] = k
     if isinstance(spec.look, dict):
-        cells, _ = set_cells(errand, points, spec, values=values)
-        picked = [m for c in cells for m in c.members]
+        batches, _ = set_batches(errand, points, spec, values=values)
+        picked = [m for c in batches for m in c.members]
         curve_axes = [q for flt in spec.curves for q in flt] + (list(present) if spec.pages == {} else []) \
             if spec.curves else [q for q in present if q not in (spec.pages or {})]
         for role, q in spec.look.items():

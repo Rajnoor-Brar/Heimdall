@@ -240,7 +240,7 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
 
 def ranking_bridges(errand, plot_sets: list, observables=()) -> list[str]:
     """X6's lines, each once for the errand's [ranking] and once a plot set's own: `over_pages` read as `over_objects`;
-    a `weights` glob keyed by a plot set's page (`<cell>/d01*`) that matches no observable, read as keyed by its last
+    a `weights` glob keyed by a plot set's page (`<batch>/d01*`) that matches no observable, read as keyed by its last
     part (stats.chain.bridged), where that matches one of `observables`."""
     import fnmatch
     from stats.chain import bridged
@@ -260,15 +260,15 @@ def ranking_bridges(errand, plot_sets: list, observables=()) -> list[str]:
 
 
 def set_members(errand, one, members: list) -> list:
-    """A stat set's points, in the Run's order: those its `where` keeps; with `like`, the plot set's own (its cells'
+    """A stat set's points, in the Run's order: those its `where` keeps; with `like`, the plot set's own (its batches'
     members, read by sweep_sets' resolver, never copied: F8)."""
-    from .sweep_sets import resolve, set_cells, set_entries, values_of
+    from .sweep_sets import resolve, set_batches, set_entries, values_of
     picked = list(members)
     if one.plot_set:
         table = plot_sets(errand)[one.plot_set]
         entry = set_entries({one.plot_set: table}, "[plot].sets")[0]
-        cells, _ = set_cells(errand, members, entry)
-        held = {id(m) for cell in cells for m in cell.members}
+        batches, _ = set_batches(errand, members, entry)
+        held = {id(m) for batch in batches for m in batch.members}
         picked = [m for m in picked if id(m) in held]
     for q, what in one.where.items():
         wanted = set(resolve(errand, q, what, f"[stats.sets.{one.name}].where.{q}"))

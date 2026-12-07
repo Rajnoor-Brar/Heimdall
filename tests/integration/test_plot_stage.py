@@ -118,7 +118,7 @@ def test_pages_are_plot_points_by_objects(stage):
     errand, configuration, plans = stage
     pages = plot_pages.pages(errand, configuration, plans)
     assert len(pages) == 2 * 17
-    assert {p.cell for p in pages} == {"em", "ep"} and {p.set for p in pages} == {"totality"}      # V164
+    assert {p.batch for p in pages} == {"em", "ep"} and {p.set for p in pages} == {"totality"}      # V164
     first = tomllib.loads(pages[0].config.read_text(encoding="utf-8"))
     assert [c["label"] for c in first["curve"]] == ["MSTW 2008 LO", "NNPDF 2.3 LO"]
     assert first["page"]["min_entries"] == 10 and first["page"]["range_pad"] == 1
@@ -611,7 +611,7 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
     errand, configuration, plans = stage
     sets = [[3, 1], "MSTW08lo", "all", {"name": "lo", "points": ["pdf=MSTW08lo"]}, "ep_*"]
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": sets}), configuration, plans)
-    assert {p.set for p in made} == {"set1", "MSTW08lo", "all", "lo", "ep_"} and {p.cell for p in made} == {""}
+    assert {p.set for p in made} == {"set1", "MSTW08lo", "all", "lo", "ep_"} and {p.batch for p in made} == {""}
     first = next(p for p in made if p.name == "set1/d01-x01-y01")
     assert [c["point"] for c in first.document["curve"]] == ["ep_MSTW08lo", "em_MSTW08lo"]
     assert [c["label"] for c in first.document["curve"]] == ["ep", "em"]               # the lepton differs, not the PDF
@@ -623,10 +623,10 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
 def test_split_cuts_each_cell_into_pages(stage):
     errand, configuration, plans = stage
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 1}), configuration, plans)
-    assert {p.cell for p in made} == {"em-1", "em-2", "ep-1", "ep-2"}
+    assert {p.batch for p in made} == {"em-1", "em-2", "ep-1", "ep-2"}
     assert all(len(p.document["curve"]) == 1 for p in made if p.object.endswith("d01-x01-y01"))
     whole = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 3, "sets": ["all"]}), configuration, plans)
-    assert {(p.set, p.cell) for p in whole} == {("all", "part1"), ("all", "part2")}
+    assert {(p.set, p.batch) for p in whole} == {("all", "part1"), ("all", "part2")}
 
 
 def test_a_set_that_names_no_point_is_refused_at_plan_time(stage):
@@ -658,7 +658,7 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
     order written; its objects alone, its page keys over [plot]'s, a figure's over the set's; its look."""
     errand, configuration, plans = stage
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF]}), configuration, plans)
-    assert {(p.set, p.cell) for p in made} == {("by_pdf", "MSTW08lo"), ("by_pdf", "NNPDF23lo")}
+    assert {(p.set, p.batch) for p in made} == {("by_pdf", "MSTW08lo"), ("by_pdf", "NNPDF23lo")}
     assert all(p.object.rsplit("/", 1)[-1].startswith(("d01-", "d04-")) for p in made)
     d01 = next(p for p in made if p.name == "by_pdf/NNPDF23lo/d01-x01-y01")
     assert [c["point"] for c in d01.document["curve"]] == ["ep_NNPDF23lo", "em_NNPDF23lo"]
@@ -680,9 +680,9 @@ def test_a_set_table_is_drawn_and_planned(stage, capsys):
     shown = replace(errand, plot={**errand.plot, "sets": sets})
     lines = plot.plan_lines(shown, configuration, plans)
     assert lines[0].endswith("4 of 4 point(s) complete")
-    assert "set by_pdf ([plot]): 2 page cell(s), 4 curve(s), objects d01-*, d04-*; line by lepton" in lines
+    assert "set by_pdf ([plot]): 2 batch(es), 4 curve(s), objects d01-*, d04-*; line by lepton" in lines
     assert "  by_pdf/MSTW08lo: 2 curve(s): ep; em" in lines
-    assert "set em_only ([plot]): 1 page cell(s), 2 curve(s), objects d01-*" in lines
+    assert "set em_only ([plot]): 1 batch(es), 2 curve(s), objects d01-*" in lines
     assert "  em_only: 2 curve(s): MSTW 2008 LO; NNPDF 2.3 LO" in lines
     assert "  note: set unnamed: pdf is named by neither pages nor curves and takes several values: a page each" in lines
     assert "  unnamed/NNPDF23lo: 1 curve(s): em" in lines
@@ -813,10 +813,11 @@ def test_a_run_draws_from_its_plot_document(stage):
     assert [m.point.name for m in members] == [p.point.name for p in plans] and kept.plot_points == ["lepton"]
     assert [p.document for p in plot_pages.pages(doc, kept, members)] == [p.document for p in plot_pages.pages(errand, configuration, plans)]
     recipe = tomllib.loads(target.with_name("report.toml").read_text(encoding="utf-8"))
-    given, standings, pages = recipe["report"]["section"]                                     # V218: what was run first
-    assert [s["title"] for s in (given, standings, pages)] == ["Tools", "Leaderboard", "Pages: totality"]
+    given, standings, marginals, pages = recipe["report"]["section"]                         # V218: what was run first
+    assert [s["title"] for s in (given, standings, marginals, pages)] == ["Tools", "Leaderboard", "Marginals", "Pages: totality"]
     assert standings["set"] == "all" and pages["set"] == "totality" and given["tools"] == ["*"]   # V210; the leaderboard a stat set's (V549)
-    assert all(s["optional"] for s in (standings, pages, given))
+    assert marginals["stats"] == ["marginals"] and marginals["set"] == "all"                    # round 50 P2.2
+    assert all(s["optional"] for s in (standings, marginals, pages, given))
 
 
 def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
@@ -1417,7 +1418,7 @@ def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "label": "Both PDFs",
                                                                                           "tag": "pdfs", "band": "minmax"}}}}
     pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
-    assert len(pages) == 2 * 17 and {p.cell for p in pages} == {"em", "ep"}
+    assert len(pages) == 2 * 17 and {p.batch for p in pages} == {"em", "ep"}
     document = tomllib.loads(next(p for p in pages if p.rel == "em/d02-x01-y01").config.read_text(encoding="utf-8"))
     (curve,) = document["curve"]
     assert curve["label"] == "Both PDFs" and curve["point"] == "em_pdfs"
@@ -1552,10 +1553,10 @@ def test_a_pages_fixed_quantities_are_shown_where_legend_quantities_says(stage, 
     assert all("quantities" not in p.document["page"] for p in plot_pages.pages(errand, configuration, plans))
     shown = replace(errand, plot={**errand.plot, "legend": {"quantities": where}})
     made = plot_pages.pages(shown, configuration, plans)
-    assert {p.cell: tuple(p.document["page"]["quantities"]) for p in made} == {"em": ("lepton = em",), "ep": ("lepton = ep",)}
+    assert {p.batch: tuple(p.document["page"]["quantities"]) for p in made} == {"em": ("lepton = em",), "ep": ("lepton = ep",)}
     seen, save = [], backend.save
     monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
-    page = next(p for p in made if p.cell == "ep" and p.object.endswith("d01-x01-y01"))
+    page = next(p for p in made if p.batch == "ep" and p.object.endswith("d01-x01-y01"))
     assert not plot._computed([page])
     page.output.parent.mkdir(parents=True, exist_ok=True)              # the stage's work, here by hand
     plot_figures.mpl()._page(page, {})
@@ -1576,7 +1577,7 @@ def test_a_sweeps_curves_are_coloured_by_its_value_past_colour_by_after_or_when_
     assert {json.dumps(p.document["page"].get("sweep"), sort_keys=True) for p in made} == {json.dumps(
         {"auto": True, "labels": ["MSTW 2008 LO", "NNPDF 2.3 LO"], "numeric": False, "quantity": "pdf", "values": [0.0, 1.0]}, sort_keys=True)}
     named = plot_pages.pages(styled(colour_by="lepton"), configuration, plans)
-    assert {(p.cell, tuple(p.document["page"]["sweep"]["values"])) for p in named} == {("em", (11.0, 11.0)), ("ep", (-11.0, -11.0))}
+    assert {(p.batch, tuple(p.document["page"]["sweep"]["values"])) for p in named} == {("em", (11.0, 11.0)), ("ep", (-11.0, -11.0))}
     assert all("sweep" not in p.document["page"] for p in plot_pages.pages(styled(colour_by=False, colour_by_after=1),
                                                                          configuration, plans))
     with pytest.raises(plot.HeimdallError, match="names no quantity"):
@@ -1671,7 +1672,7 @@ def test_legend_names_layer_a_sets_own_over_plots(stage):
     labels = {p.set: [c["label"] for c in p.document["curve"]] for p in made if p.object.endswith("d01-x01-y01")}
     assert labels == {"four": ["em", "em", "ep", "ep"], "own": ["MSTW 2008 LO", "NNPDF 2.3 LO"] * 2}
     totality = plot_pages.pages(replace(errand, plot={**errand.plot, "legend": {"names": []}}), configuration, plans)
-    assert {c["label"] for p in totality for c in p.document["curve"] if "label" in c and p.cell} == {""}
+    assert {c["label"] for p in totality for c in p.document["curve"] if "label" in c and p.batch} == {""}
 
 
 def test_a_hidden_quantity_with_a_look_gets_a_key(stage, monkeypatch):
@@ -1730,7 +1731,7 @@ def test_the_fixed_lines_name_a_quantity_by_its_label(stage):
         {("lepton = em",), ("lepton = ep",)}
     made = plot_pages.pages(_labelled(shown, lepton=r"$\ell$"), configuration, plans)
     assert {tuple(p.document["page"]["quantities"]) for p in made} == {(r"$\ell$ = em",), (r"$\ell$ = ep",)}
-    assert {p.cell for p in made} == {"em", "ep"}                         # folders keep the tags
+    assert {p.batch for p in made} == {"em", "ep"}                         # folders keep the tags
 
 
 def test_a_scan_figures_x_title_is_its_quantitys_label(scratch):

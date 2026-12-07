@@ -221,10 +221,19 @@ def view_ids() -> tuple[str, ...]:
 NOT_IN_A_RUN = ("from", "output")
 
 
+#: A report section's keys renamed (round 50 P5, R42 Q1): the old one refused, naming its successor, before the schema
+#: would call it unknown.
+RENAMED = {"cells": "batches"}
+
+
 def check_report(table, where: str, run_toml: bool = False) -> None:
     """[report], a report's recipe (V209): every key against schema/report.toml, each [[report.section]]
     titled and showing one item, its stats keys known and its plot keys checked as [plot]'s. An errand file's
     names neither from nor output: each of its folders is its report's source, and is built where it is."""
+    for number, section in enumerate(table.get("section", []) if isinstance(table, dict) else (), 1):
+        for old in (k for k in RENAMED if isinstance(section, dict) and k in section):
+            raise HeimdallError(f"a section's {old} is {RENAMED[old]} (round 50): a set's page folders are its batches",
+                                where=f"{where} section {number}.{old}", hint=f"{RENAMED[old]} = {section[old]!r}")
     schema.walk(table, "report", where)
     _report_rules(table, where, run_toml)
 

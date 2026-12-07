@@ -239,7 +239,7 @@ report.section.note | string | -
 report.section.from | list of strings | -
 report.section.pages | list of strings | -
 report.section.set | string | "totality"
-report.section.cells | list of strings | -
+report.section.batches | list of strings | -
 report.section.layout | string | "pages"
 report.section.columns | integer | -
 report.section.label | string | "folder"

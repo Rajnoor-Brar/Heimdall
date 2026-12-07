@@ -107,10 +107,10 @@ def test_a_set_naming_a_compound_names_all_its_fields(scratch):
     points = sweep.points(errand, errand.pick("all"))
     spec, = sweep_sets.set_entries({"few": {"pages": {"gen": "p1"}, "curves": {"mpi": "all"}}}, "w")
     sweep_sets.check_set(errand, spec, points)
-    cells, notes = sweep_sets.set_cells(errand, points, spec)
+    cells, notes = sweep_sets.set_batches(errand, points, spec)
     assert [c.key for c in cells] == ["p1"] and notes == []
     assert [m.name for m in cells[0].members] == ["p1_on", "p1_off"] and cells[0].labelled == [["mpi"]]
-    by_page, notes = sweep_sets.set_cells(errand, points, sweep_sets.set_entries({"m": {"curves": {"gen": "all"}}}, "w")[0])
+    by_page, notes = sweep_sets.set_batches(errand, points, sweep_sets.set_entries({"m": {"curves": {"gen": "all"}}}, "w")[0])
     assert [c.key for c in by_page] == ["on", "off"]                         # mpi left out: it pages, once
 
 

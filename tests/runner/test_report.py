@@ -227,7 +227,7 @@ from  = ["P/validation/01_pdf"]
 title  = "Side by side"
 from   = ["P/validation"]
 pages  = ["d1*"]
-cells  = ["18x275"]
+batches = ["18x275"]
 layout = "sources"
 
 [[report.section]]
@@ -700,14 +700,14 @@ def test_a_sets_sub_header_names_its_axes_and_what_is_fixed_and_a_cell_its_label
                                                          ("Curves", ["pdf: NNPDF 2.3, NNPDF 2.3 LO, CT18"]), fixed]
     assert report_plan.set_head(source, "pythia", {"sets": {"pythia": {"pages": {"generator": "py8"}, "curves": {"pdf": "!CT18"}}}}) \
         .facts[1] == ("Curves", ["pdf: all but CT18"])                       # a section's plot keys over the document's
-    assert report_plan.cell_label(source.doc, "py8") == "Pythia 8.318"
-    assert report_plan.cell_label(source.doc, "NNPDF23_lo_py8") == "NNPDF 2.3 LO, Pythia 8.318"
-    assert report_plan.cell_label(source.doc, "18x275") == "18x275"
+    assert report_plan.batch_label(source.doc, "py8") == "Pythia 8.318"
+    assert report_plan.batch_label(source.doc, "NNPDF23_lo_py8") == "NNPDF 2.3 LO, Pythia 8.318"
+    assert report_plan.batch_label(source.doc, "18x275") == "18x275"
     plan = report_plan.planned("P/validation/01_pdf", [])
     first, second = plan.sections[2].grids
     assert first.head.set == "totality" and first.head.address == "P/validation/01_pdf" and second.head is None
     assert first.head.facts == [("Pages", ["a page per object, every curve on it"]), ("Curves", ["pdf: PDF A, PDF B"])]
-    assert (first.cell, second.cell) == ("18x275", "27x920")
+    assert (first.batch, second.batch) == ("18x275", "27x920")
 
 
 def test_a_recipes_look_is_kept_and_checked(trees):
@@ -773,3 +773,13 @@ def test_what_was_run_comes_first_and_how_the_numbers_are_made_after_it(trees):
         report_plan.planned("P/bad.toml", ["P/validation/01_pdf"])
 
 
+
+
+def test_a_sections_cells_is_refused_naming_batches():
+    """Round 50 P5 (R42 Q1): a section's `cells`, the folders of a set's pages, is `batches`; the old key is refused
+    naming it, before the schema would call it unknown."""
+    from runner import config_check
+    with pytest.raises(HeimdallError, match="a section's cells is batches") as refused:
+        config_check.check_report({"section": [{"title": "T", "pages": ["d01*"], "cells": ["18x275"]}]}, "r.toml")
+    assert refused.value.where == "r.toml section 1.cells" and refused.value.hint == "batches = ['18x275']"
+    config_check.check_report({"section": [{"title": "T", "pages": ["d01*"], "batches": ["18x275"]}]}, "r.toml")

@@ -33,7 +33,7 @@ def cells_of(scratch, table: dict):
     errand, points = sweep_of(scratch)
     spec = spec_of(table)
     sweep_sets.check_set(errand, spec, points)
-    cells, notes = sweep_sets.set_cells(errand, points, spec)
+    cells, notes = sweep_sets.set_batches(errand, points, spec)
     return errand, cells, notes
 
 
@@ -137,7 +137,7 @@ def test_two_entries_of_one_quantity_need_a_tag_each_and_may_have_them(scratch):
     errand, points = sweep_of(scratch)
     spec = spec_of({"pages": "none", "curves": {"gen": "py"}, "merge": [{"pdf": ["a", "b"], "tag": "ab"}, {"pdf": ["c", "d"], "tag": "cd"}]})
     sweep_sets.check_set(errand, spec, points)
-    cells, _ = sweep_sets.set_cells(errand, points, spec)
+    cells, _ = sweep_sets.set_batches(errand, points, spec)
     assert names(cells[0]) == ["py_ab", "py_cd"]
 
 
@@ -153,7 +153,7 @@ def test_plan_lists_each_merged_curve_with_the_points_it_is_made_of(scratch):
         yoda.write_text("", encoding="utf-8")
         members.append(plot_data.Member(p, {**p.choice}, here, yoda, {}, {}, p.name, p.name))
     text = "\n".join(plot.plan_lines(errand, configuration, members))
-    assert "set m ([plot]): 1 page cell(s), 6 curve(s)" in text
+    assert "set m ([plot]): 1 batch(es), 6 curve(s)" in text
     assert "A and B (merges py_a, py_b; linear)" in text and "A and B (merges hw_a, hw_b; linear)" in text
     assert text.count("merges") == 2 and "py_c" not in text.split("merges")[0]
 
@@ -174,5 +174,5 @@ def test_a_point_without_a_paged_quantity_is_a_page_after_its_values(scratch):
     errand, points = sweep_of(scratch)
     lacking = dataclasses.replace(points[0], choice={q: i for q, i in points[0].choice.items() if q != "pdf"})
     spec = spec_of({"pages": {"pdf": "all"}, "curves": {"gen": "all"}})
-    cells, _ = sweep_sets.set_cells(errand, [lacking, *points[1:]], spec)       # a listed row may leave pdf out
+    cells, _ = sweep_sets.set_batches(errand, [lacking, *points[1:]], spec)       # a listed row may leave pdf out
     assert names(cells[-1]) == [lacking.name] and len(cells) == 5

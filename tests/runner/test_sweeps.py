@@ -270,7 +270,7 @@ def four(scratch):
 def cells_of(errand, points, entry, palette=("#a", "#b", "#c", "#d", "#e", "#f")):
     spec, = sweep_sets.set_entries([entry], "w")
     sweep_sets.check_set(errand, spec, points)
-    return sweep_sets.set_cells(errand, points, spec, list(palette))
+    return sweep_sets.set_batches(errand, points, spec, list(palette))
 
 
 def test_a_set_table_is_a_product_of_page_axes_and_of_curve_axes(scratch):
@@ -344,7 +344,7 @@ def test_a_reference_is_moved_first_and_a_look_is_chosen(scratch):
                      'give them colours of their own, or the set a longer palette, style = { curves = { palette = ["#rrggbb", …] } }']
     assert cells_of(errand, points, {**entry, "look": "palette"})[0][0].looks == {}
     missed = {**entry, "reference": {"generator": "sh3", "pdf": "pdf2"}, "look": "palette"}   # each there, not together
-    assert cells_of(errand, points, missed)[1] == ["set set2: reference matches no curve on 1 of 1 page cell(s): "
+    assert cells_of(errand, points, missed)[1] == ["set set2: reference matches no curve on 1 of 1 batch(es): "
                                                  "their first curve is the reference"]
 
 
@@ -490,7 +490,7 @@ def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list
     derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}"}, "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
     doc, _, members = plotdoc.load(a_document(derived, energies=energies, bare=False))
     spec = sweep_sets.set_entries({"s": table}, "[plot.sets]")[0]
-    found, said = sweep_sets.set_cells(doc, members, spec)
+    found, said = sweep_sets.set_batches(doc, members, spec)
     return {c.key: ([m.point.name for m in c.members], [g[0] for g in c.labelled]) for c in found}, said
 
 

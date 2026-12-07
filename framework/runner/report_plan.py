@@ -184,7 +184,7 @@ class Figure:
     """One drawn page (or a file of the recipe's) in a grid: copied from where it is, or drawn for the report."""
     source: Source | None
     set: str
-    page: str                    # its name in the set ([<cell>/]<object>), or the file's
+    page: str                    # its name in the set ([<batch>/]<object>), or the file's
     file: Path | None            # what is shown; None: to be drawn for the report (P6), its pages' globs as page
     label: str = ""              # a side-by-side panel's
     why: str = ""                # why it is drawn for the report
@@ -206,7 +206,7 @@ class Grid:
     figures: list[Figure]
     columns: int | None = None
     head: SetHead | None = None   # the set's sub-header, over the first grid of a source's set
-    cell: str = ""                # its page cell as labels (Pythia 8.318), its caption once the head says the rest
+    batch: str = ""               # its batch as labels (Pythia 8.318), its caption once the head says the rest
 
 
 @dataclass
@@ -343,7 +343,7 @@ class Plan:
         return 1 + sum(math.ceil(len(g.figures) / PER_PAGE) for s in self.sections for g in s.grids)
 
 
-def _cell(name: str) -> str:
+def _batch(name: str) -> str:
     return name.rsplit("/", 1)[0] if "/" in name else ""
 
 
@@ -440,14 +440,14 @@ def _ignored(doc) -> list[str]:
     return lines
 
 
-def cell_label(doc, cell: str) -> str:
-    """A page cell (its page axes' tags joined by _: `py8_27x920`) as their labels (`Pythia 8.318, 27.5x920 GeV`):
-    the longest tag that starts it first; a cell no tag reads is itself."""
+def batch_label(doc, batch: str) -> str:
+    """A batch (its page axes' tags joined by _: `py8_27x920`) as their labels (`Pythia 8.318, 27.5x920 GeV`):
+    the longest tag that starts it first; a batch no tag reads is itself."""
     known: dict[str, str] = {}
     for quantity in doc.quantities.values():
         for index in range(len(quantity.values)):
             known.setdefault(tag_of(quantity, index), label_of(quantity, index))
-    out, rest = [], cell
+    out, rest = [], batch
     while rest:
         for tag in sorted(known, key=len, reverse=True):
             if rest == tag or rest.startswith(tag + "_"):
@@ -455,7 +455,7 @@ def cell_label(doc, cell: str) -> str:
                 rest = rest[len(tag) + 1:]
                 break
         else:
-            return cell
+            return batch
     return ", ".join(out)
 
 
@@ -487,7 +487,7 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
     when it has not drawn the set, drew it as PNG alone, or the section has plot keys: until the build draws them
     a grid waits, a figure with no file each."""
     set_, globs = section.get("set", "totality"), section["pages"]
-    cells, look = section.get("cells"), dict(section.get("plot") or {})
+    batches, look = section.get("batches"), dict(section.get("plot") or {})
     shown: list[Source] = []
     chosen: dict[str, dict[str, Path]] = {}
     waiting: dict[str, str] = {}
@@ -514,7 +514,7 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
                     raise HeimdallError(f"{source.address}: {set_}, drawn for the report, has no page", where=where,
                                    hint=f"its points give it none; the drawing's log: {drawing.logs}")
         names = [n for n in drawn if any(_matches(n, g) for g in globs)
-                 and (cells is None or any(fnmatch.fnmatchcase(_cell(n), c) for c in cells))]
+                 and (batches is None or any(fnmatch.fnmatchcase(_batch(n), c) for c in batches))]
         if not names:
             raise HeimdallError(f"pages: {', '.join(globs)} names no page drawn in "
                            f"{f'{root}/plots' if root else f'{source.address}/plots'}/{set_}/", where=f"{where}.pages",
@@ -541,24 +541,24 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
             if absent:
                 raise HeimdallError(f"{absent[0]} has no page {name} in plots/{set_}/", where=f"{where}.pages",
                                hint="draw it there, or leave that source out of the section's from")
-            cell = cell_label(found[0].doc, _cell(name))
+            batch = batch_label(found[0].doc, _batch(name))
             grids.append(Grid(f"{set_} · {name}", [Figure(s, set_, name, chosen[s.address][name], named[s.address]) for s in found],
                               section.get("columns") or (3 if len(found) >= 3 else None), head if not grids else None,
-                              ", ".join(part for part in (cell, name.rsplit("/", 1)[-1]) if part)))
+                              ", ".join(part for part in (batch, name.rsplit("/", 1)[-1]) if part)))
         return grids
     for source in found:
         if source.address in waiting:
             grids.append(Grid(f"{source.address} · {set_}", [Figure(source, set_, ", ".join(globs), None, "", waiting[source.address])],
                               section.get("columns")))
             continue
-        by_cell: dict[str, list[str]] = {}
+        by_batch: dict[str, list[str]] = {}
         for name in chosen[source.address]:
-            by_cell.setdefault(_cell(name), []).append(name)
+            by_batch.setdefault(_batch(name), []).append(name)
         head = set_head(source, set_, look)
-        for k, (cell, names) in enumerate(by_cell.items()):
-            caption = " · ".join(part for part in (source.address, set_, cell) if part)
+        for k, (batch, names) in enumerate(by_batch.items()):
+            caption = " · ".join(part for part in (source.address, set_, batch) if part)
             grids.append(Grid(caption, [Figure(source, set_, n, chosen[source.address][n], n.rsplit("/", 1)[-1]) for n in names],
-                              section.get("columns"), head if k == 0 else None, cell_label(source.doc, cell) if cell else ""))
+                              section.get("columns"), head if k == 0 else None, batch_label(source.doc, batch) if batch else ""))
     return grids
 
 
@@ -844,7 +844,7 @@ def listing(plan: Plan) -> list[str]:
 
 
 def starter(name: str, source: Source) -> str:
-    """`--init`: the default report's sections as a recipe, each set's cells and pages listed, and the sets
+    """`--init`: the default report's sections as a recipe, each set's batches and pages listed, and the sets
     drawn that its document does not draw by default as sections commented out (V207)."""
     lines = [f"# configs/{name}: a report, `heimdall u-res report {name} <source>` (doc:reports; its keys doc:reports).",
              "# The sources on the command line replace `from`; each [[report.section]] shows one of pages, compare,",
@@ -866,11 +866,11 @@ def starter(name: str, source: Source) -> str:
                       "stats = [" + ", ".join(f'"{k}"' for k in section["stats"]) + "]", "optional = true", ""]
     for set_ in [*shown, *(s for s in source.sets() if s not in shown)]:
         pages = source.pages(set_)
-        cells = sorted({_cell(n) for n in pages}, key=natural)
+        batches = sorted({_batch(n) for n in pages}, key=natural)
         objects = sorted({n.rsplit("/", 1)[-1] for n in pages}, key=natural)
         mark = "" if set_ in shown else "# "
-        lines += [f"# {set_}: {len(pages)} page(s)" + (f" in {len(cells)} cell(s): {', '.join(cells[:8])}"
-                                                        f"{' …' if len(cells) > 8 else ''}" if any(cells) else ""),
+        lines += [f"# {set_}: {len(pages)} page(s)" + (f" in {len(batches)} batch(es): {', '.join(batches[:8])}"
+                                                        f"{' …' if len(batches) > 8 else ''}" if any(batches) else ""),
                   f"#   {', '.join(objects[:12])}{' …' if len(objects) > 12 else ''}",
                   *(mark + line for line in ("[[report.section]]", f'title = "{set_}"', f'set   = "{set_}"', 'pages = ["*"]',
                                              "optional = true")), ""]

@@ -221,7 +221,7 @@ The configuration's points, one expression: a quantity's name is all its values 
 |---|---|---|
 | list of strings | — | — |
 
-The swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead. A configuration inherits it from `[errand]`.
+The swept quantities whose values make the pages: each combination is a batch, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses batches by hand instead. A configuration inherits it from `[errand]`.
 
 ## `combine`
 
@@ -453,7 +453,7 @@ The configuration's points, one expression: a quantity's name is all its values 
 |---|---|---|
 | list of strings | — | — |
 
-The swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead.
+The swept quantities whose values make the pages: each combination is a batch, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses batches by hand instead.
 
 ## `combine`
 

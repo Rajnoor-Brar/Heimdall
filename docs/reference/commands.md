@@ -56,7 +56,7 @@ draw Runs' pages from their plot documents
 | `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set); points=SEL, last, is a set of those points, in SEL's order, in the folder points/ |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `-o, --out DIR` | draw the one target's document into DIR, not beside it (a one-off) |
-| `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
+| `--plan` | say each set's batches and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: stats, plot, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |

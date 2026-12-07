@@ -366,7 +366,7 @@ def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
     doc, configuration, members = plotdoc.load(target)
     lines = plot.plan_lines(doc, configuration, members)
     head = next((line for line in lines if line.startswith("set by_beam")), str(lines))     # all of them, when it is not
-    assert head.startswith("set by_beam ([plot]): 4 page cell(s), 8 curve(s), from [plot.derived] beam_e (energies, part 1) "
+    assert head.startswith("set by_beam ([plot]): 4 batch(es), 8 curve(s), from [plot.derived] beam_e (energies, part 1) "
                            "and beam_p (energies, part 0)")
     assert "  by_beam/e18: 2 curve(s): E_p = 100; E_p = 275" in lines      # a list of pages: curves by value
     assert "  by_beam/p100: 2 curve(s): E_e = 5; E_e = 18" in lines

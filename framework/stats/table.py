@@ -71,7 +71,7 @@ def statistics_of(page, names=None) -> list[dict] | None:
         number = {k: (float("nan") if numbers.get(k) is None else numbers[k])
                   for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2")}
         label = page.plain[len(rows)] if len(page.plain) > len(rows) else curve["label"]
-        rows.append({"page": page.rel or page.name, "cell": page.cell, "object": page.object, "curve": label,
+        rows.append({"page": page.rel or page.name, "cell": page.batch, "object": page.object, "curve": label,
                      "point": curve.get("point", ""), "reference": reference,
                      "is_reference": bool(numbers.get("reference")), "bins": numbers.get("bins", 0), **number,
                      **dict.fromkeys(REGISTRY_COLUMNS[:4], float("nan")), "ndf": numbers.get("ndf", 0),

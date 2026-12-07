@@ -28,12 +28,12 @@ labels   = "none"
 refuses  = [{ keys = ["labels", "name"], text = "a defined figure takes no {key}", hint = "its pages are the objects' own, named and labelled as the analysis has them; class = \"overlay\" draws several objects on one page" }]
 
 [overlay]
-plan     = "a page per cell: <cell>/{name}"
+plan     = "a page per batch: <batch>/{name}"
 pages_by = "sets"
 labels   = "objects"
 
 [merged]
-plan     = "the points merged over {over}: plots/totality/<cell>/{name}/<object>"
+plan     = "the points merged over {over}: plots/totality/<batch>/{name}/<object>"
 pages_by = "plot_points"
 labels   = "none"
 own      = [{ keys = ["over"], text = "{a_cls} figure merges nothing: over is a merged figure's", where = "over", truthy = true, hint = "class = \"merged\", over = [\"replica\"]: the points merged over replica" }]
@@ -57,7 +57,7 @@ refuses  = [{ keys = ["labels"], text = "a derived figure takes no labels", hint
 objects  = { count = 2, by = "op", prefix = "projection", prefix_count = 1, text = "op = \"{op}\" takes {wanted} {objects}, not {n}" }
 
 [scan]
-plan     = "{y} per point against {x}: plots/totality/<cell>/{name}"
+plan     = "{y} per point against {x}: plots/totality/<batch>/{name}"
 pages_by = "plot_points"
 labels   = "none"
 own      = [{ keys = ["x", "y"], text = "x and y are a scan figure's", where = "", hint = "class = \"scan\", x = \"<swept quantity>\", y = \"sigma\"" }]
@@ -72,7 +72,7 @@ pages_by = "sets"
 labels   = "none"
 only     = { keys = ["class", "name", "pages", "columns"], text = "a sheet takes no {key}: it lays out pages as their figures drew them", hint = "set it on the figure whose pages the sheet shows" }
 own      = [{ keys = ["pages", "columns"], text = "{a_cls} figure draws pages: pages and columns are a sheet's", where = "", hint = "class = \"sheet\"" }]
-needs    = [{ keys = ["pages"], text = "a sheet needs pages = [\"<cell>/<page>\", …]: globs of the pages it lays out", where = "pages", hint = "pages = [\"*/d02-x01-y01\"]: that object in every cell" }]
+needs    = [{ keys = ["pages"], text = "a sheet needs pages = [\"<batch>/<page>\", …]: globs of the pages it lays out", where = "pages", hint = "pages = [\"*/d02-x01-y01\"]: that object in every batch" }]
 objects  = { needed = false }
 
 [view]

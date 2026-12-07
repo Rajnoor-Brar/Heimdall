@@ -541,7 +541,7 @@ def _axes(inherited, at: str, quantities: dict, compound: dict, fixed: dict) -> 
     for name in plot_points:
         if name not in swept:
             raise HeimdallError(f"plot_points names '{name}', which is not swept here", where=f"{at}.plot_points",
-                           hint="pages are cells of the grid of swept quantities (docs/stable/guide/sweeps.md)")
+                           hint="pages are batches: each a combination of the swept quantities (docs/stable/guide/sweeps.md)")
         for entry in (e for e in vary if isinstance(e, Listed) and name in e):     # V154
             if missing := [n for n, row in enumerate(entry.rows, start=1) if name not in row]:
                 raise HeimdallError(f"plot_points names '{name}', which listed point {missing[0]} leaves out",

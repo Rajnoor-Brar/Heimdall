@@ -327,10 +327,11 @@ def _files(path: Path, suffix: str) -> list[str]:
 
 
 def drawing(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    """A plot target: an Errand `<A>/<E>`, or its Runs of records/ and results/ alike; a path, a folder."""
+    """A plot target: an Errand `<A>/<E>` or its Runs, of records/ and results/ alike, by the Errand's name (its folder,
+    not its errand file's: `zeus/sherpa`, from `configs/zeus/sh_errand.toml`); a path, a folder."""
     if _is_path(current):
         return [], "dirs"
-    return errand(current, typed, command, drawing=True)
+    return _levels([name for root in (_records(), _results()) for depth in (2, 3) for name in _tree(root, depth)], current)
 
 
 def result(current: str, typed: list[str], command: str) -> tuple[list[str], str]:

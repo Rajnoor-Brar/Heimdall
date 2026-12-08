@@ -103,6 +103,15 @@ def test_an_errand_is_a_config_and_after_its_slash_a_run_of_records(tree):
     assert "Demo/library" not in ask("run", "Demo/")[0] and "Demo/jets/library" not in ask("run", "Demo/jets/")[0]
 
 
+def test_a_drawing_takes_errands_by_their_folders_not_their_errand_files(tree, monkeypatch):
+    """`plot` reads <A>/<E> in records/ and results/, an Errand by its name: an errand file of another name is no
+    target, and an Errand of results/ alone is one."""
+    (results_root() / "Demo" / "only_drawn" / "01_x").mkdir(parents=True)
+    monkeypatch.setattr("runner.complete._configs", lambda: ["Demo/errand_file"])
+    assert ask("plot", "Demo/") == (["Demo/jets", "Demo/jets/", "Demo/only_drawn", "Demo/only_drawn/"], "nospace")
+    assert ask("plot", "") == (["Demo/", "Generators/"], "nospace")
+
+
 def test_a_drawing_takes_the_runs_of_records_and_of_results_alike(tree):
     assert ask("plot", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second", "Demo/jets/03_results_only"], "plain")
     assert "Demo/jets/03_results_only" not in ask("run", "Demo/jets/")[0]

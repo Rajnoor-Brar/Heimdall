@@ -90,7 +90,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
 - [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (3 KB) ⟵ live: live-chain-scopes, live-cluster-hpc-proven, live-cluster-hpc, live-concurrency, live-image-route, live-site-role, live-sites, live-slurm-watch, live-sync, live-twins
-- [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (5 KB) ⟵ live: live-image-route
+- [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (5 KB) ⟵ live: live-image-route, live-plot-completion
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, what it can and cannot do (2 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB) ⟵ live: live-recipes-2026-12
@@ -171,6 +171,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (7 KB)
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (4 KB)
 - [live-parallel-paths](live/parallel-paths.md): the parallel view's lines straight, smooth or as field lines, [parallel] paths and field_fan; its words axes in their numbers' order (3 KB)
+- [live-plot-completion](live/plot-completion.md): heimdall plot completes an Errand by its folder in records/ and results/ (zeus/sherpa), never by its errand file's name, as stats and rank already did (1 KB)
 - [live-plot-inputs](live/plot-inputs.md): every YODA product a point writes is drawn, assembled per point; plot_from names which; .yoda.gz read; yodas in the plot document (5 KB)
 - [live-plot-numbers](live/plot-numbers.md): plot reads its numbers from a stat set: which set, the legend's numbers by (point, observable), "–" where it lacks one, the lens; ♦, rank order, highlight; view figures (6 KB)
 - [live-plot-off](live/plot-off.md): plot and stats are on by default; how to leave them out per file, per configuration or per job, and what still happens (2 KB)

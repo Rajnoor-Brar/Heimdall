@@ -383,3 +383,18 @@ def test_no_form_holds_a_size_of_its_own():
     found = [f"{p.name}:{n}" for p in sorted(forms.glob("*.py")) for n, line in enumerate(p.read_text().splitlines(), 1)
              if re.search(r"fontsize=\d|figsize=\(\d", line)]
     assert not found
+
+
+def test_a_grids_column_group_names_never_overlap(look):
+    """Group names are measured when drawn and each set on the lowest level it overlaps none on."""
+    rows = [{"r": "a", "c": f"m{k}", "v": float(k)} for k in range(6)]
+    groups = {"a long group name over one": ["m0"], "another long name": ["m1"], "short": ["m2", "m3"], "last": ["m4", "m5"]}
+    fig, ax = axes(look)
+    d = forms.draw("grid", ax, rows, {"row": "r", "column": "c", "colour": "v", "column_order": [f"m{k}" for k in range(6)],
+                                      "column_groups": groups}, look)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    levels = next(a for a in d.artists if type(a).__name__ == "Levels")
+    boxes = [t.get_window_extent(renderer) for t in levels.texts]
+    assert len({round(b.y0) for b in boxes}) > 1
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1:])

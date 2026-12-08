@@ -235,3 +235,27 @@ def test_parallel_orders_its_words_by_their_numbers_and_reads_its_look():
     catalogue = views.catalogue()
     assert drawer.look_of(catalogue["parallel"], look)["parallel"] == {"paths": "field", "field_fan": 1.2}
     assert "parallel" not in drawer.look_of(catalogue["duet"], look)
+
+
+def test_strata_rows_are_the_values_labels_and_its_columns_the_metrics_symbols(context, ranked_set):
+    """A slice's row is its value's own label (the quantity's before it unless the label says `x = v`); a quantity
+    the plot document leaves out (a compound quantity's later field) is no row; a metric's column is its symbol."""
+    import dataclasses
+    from stats.metrics import symbol
+    tags = {r["value"] for r in drawer.read(ranked_set[0], "slices/" + MANY[0]) or () if r["quantity"] == "pdf"}
+    named = dataclasses.replace(context, values={"pdf": {t: f"set {t}" for t in tags}, "tune": {}})
+    item = next(i for i in drawer.items(views.catalogue()["strata"], named) if i.name == MANY[0])
+    slices = item.adding["*"]["row_order"]
+    assert {f"PDF: set {t}" for t in tags} <= set(slices) and not any(s.startswith("generator") for s in slices)
+    assert {"PDF", "tune"} == set(item.adding["*"]["row_groups"])
+    labels = item.adding["*"]["labels"]
+    first = item.adding["*"]["column_order"][0]
+    assert labels[first] == symbol(first) and labels["slice"] == "" and symbol("chi2_ndf") == r"$\chi^2/n_\mathrm{df}$"
+    p = dataclasses.replace(context, values={"tune": {"t1": "$p_T$ = 3 GeV"}})
+    assert drawer.slice_label(p, "tune", "t1") == "$p_T$ = 3 GeV" and drawer.slice_label(p, "tune", "t2") == "tune: t2"
+
+
+def test_a_metric_not_named_is_said_by_its_tokens():
+    from stats.metrics import symbol
+    assert symbol("tail_chi2_sigma") == r"tail $\chi^2$ ($\sigma$)" and symbol("bump_z") == "bump $z$"
+

@@ -28,6 +28,8 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 
 - **A key redraws only its views:** `[layout]` is in every view's stamp (`views.WHOLE`), so a change to it redraws them all; the defaults draw what the constants drew, byte for byte.
 
+- **Strata** names a slice by its value's own label (`[quantities.<q>].points[].label`), the quantity's label before it unless the value's says `x = v`; a rule between quantities; a metric's column by its symbol (`stats.metrics.symbol`: `SYMBOLS`, else its id's tokens by `TOKENS`); category names above, each on the lowest level it overlaps none on, measured when drawn.
+
 ## Decisions
 
 - **D1 The layout is look** (round 52, design 26): sizes and spacing are keys of stats' look, not constants in the forms.

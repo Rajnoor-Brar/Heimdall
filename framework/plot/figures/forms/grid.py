@@ -2,7 +2,8 @@
 has the pair. Encoding: `row`, `column`, `colour` (the number), `text` (what a cell prints; else its number), `kind`;
 options `row_order` and `column_order` (an order given, as a clustering's: the form orders nothing), `row_values` and
 `column_values` (the cells it holds beyond its rows', ordered as its own: a facet's panels alike), `column_groups`
-({group: [columns]}, drawn apart with their names above), `log`, `mark_cells` (a row's marks on its cell, not its
+({group: [columns]}, drawn apart with their names above, each on the lowest level it overlaps no other on),
+`row_groups` ({group: [rows]}, a rule between them), `log`, `mark_cells` (a row's marks on its cell, not its
 row's label).
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
@@ -94,12 +95,20 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ax.set_ylim(ye[0], ye[-1])
     ax.set_xlabel(label(encoding, c))
     ax.set_ylabel(label(encoding, r))
-    for k, (group, members) in enumerate((encoding.get("column_groups") or {}).items()):
+    names = []
+    for group, members in (encoding.get("column_groups") or {}).items():
         at = [xs.index(m) for m in members if m in xs]
-        if at:                                            # names staggered on two levels, neighbours never overlapping
+        if at:
             ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
-            ax.text((min(at) + max(at)) / 2, 1.01 + 0.06 * (k % 2), label(encoding, group),
-                    transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=look["layout"]["text"]["cell"])
+            names.append(((min(at) + max(at)) / 2, label(encoding, group)))
+    if names:
+        levels = ax.add_artist(_Levels(ax, names, look["layout"]["text"]["cell"]))
+        levels.set_clip_on(False)                         # outside the axes: the layout makes room for it
+        artists.append(levels)
+    for members in list((encoding.get("row_groups") or {}).values())[1:]:
+        at = [ys.index(m) for m in members if m in ys]
+        if at:                                            # a rule where a group of rows begins
+            ax.axhline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
     went = {}
     if encoding.get("mark_cells"):
         at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)
@@ -114,6 +123,48 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
            for i, y in enumerate(ys)]
     return Drawn(artists, went, (r, *xs), csv, shown, mesh, [shown.said] if shown.said else [],
                  {"hatched": hatched, "shape": (len(ys), len(xs))})
+
+
+class _Levels:
+    """Column groups' names above a grid, each on the lowest level it overlaps no other on, measured when drawn (the
+    axes' final size is known only then): an artist of its own, its extent its names' for the layout."""
+
+    def __new__(cls, ax, names: list, size: float):
+        from matplotlib.artist import Artist
+        from matplotlib.text import Text
+
+        class Levels(Artist):
+            def __init__(self):
+                super().__init__()
+                self.texts = [Text(x, 1.01, name, transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                                   fontsize=size) for x, name in names]
+                for t in self.texts:
+                    t.set_figure(ax.figure)
+
+            def _place(self, renderer):
+                ends: list[float] = []                    # each level's right end, in pixels
+                for t in self.texts:
+                    t.set_y(1.01)
+                    box = t.get_window_extent(renderer)
+                    level = next((n for n, end in enumerate(ends) if end + 4 <= box.x0), len(ends))
+                    ends[level:level + 1] = [box.x1]
+                    t.set_y(1.01 + level * 1.2 * box.height / max(ax.get_window_extent(renderer).height, 1.0))
+
+            def draw(self, renderer):
+                self._place(renderer)
+                for t in self.texts:
+                    t.draw(renderer)
+
+            def get_window_extent(self, renderer=None):
+                from matplotlib.transforms import Bbox
+                renderer = renderer or ax.figure.canvas.get_renderer()
+                self._place(renderer)
+                return Bbox.union([t.get_window_extent(renderer) for t in self.texts])
+
+            def get_tightbbox(self, renderer=None):
+                return self.get_window_extent(renderer)
+
+        return Levels()
 
 
 def _first(rows: list, column: str, value) -> dict:

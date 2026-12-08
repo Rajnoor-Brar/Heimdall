@@ -71,6 +71,29 @@ TITLES = {
     "band_depth": "band depth among the set",
 }
 
+#: Each metric's short name where room is small (a grid's column, a panel's title), as mathtext; a metric not here
+#: is said by its id's tokens (`symbol`).
+SYMBOLS = {
+    "chi2_ndf": r"$\chi^2/n_\mathrm{df}$", "chi2_sigma": r"$\chi^2$ ($\sigma$)", "poisson_dev": "Poisson dev.",
+    "tail_excess_sigma": r"tail excess ($\sigma$)", "log_yield_ratio": r"$|\ln Y/Y_\mathrm{ref}|$",
+    "yield_ratio": r"$Y/Y_\mathrm{ref}$", "mean_bin_ratio": r"$\langle r\rangle$",
+    "log_dev_shrunk": r"$\langle|\ln r|\rangle$ shrunk", "log_dev_l4": r"$L_4\,|\ln r|$",
+    "mean_abs_ratio_dev": r"$\langle|r-1|\rangle$", "yield_weighted_abs_dev": r"$\Sigma|\Delta|/Y_\mathrm{ref}$",
+    "js_divergence": "JS div.", "ad_distance": "AD distance", "pull_autocorr": "pull autocorr.",
+    "peak_pull2": "peak pull$^2$", "log_ratio_roughness": r"$\ln r$ roughness", "log_roughness": r"$\ln y$ roughness",
+    "n_eff": r"$N_\mathrm{eff}$", "peak_bin_ratio": r"peak $\log_{10} r$", "w1_shift": r"$W_1$ shift",
+    "smoothness_chi2": r"smoothness $\chi^2$", "consensus_dev": "consensus dev.",
+}
+#: A metric id's tokens as they are said, where `symbol` spells an id that SYMBOLS does not name.
+TOKENS = {"chi2": r"$\chi^2$", "sigma": r"($\sigma$)", "z": "$z$", "ndf": r"$n_\mathrm{df}$", "log": "ln", "dev": "dev.",
+          "l4": "$L_4$", "pull2": "pull$^2$", "w1": "$W_1$", "eff": "eff."}
+
+
+def symbol(name: str) -> str:
+    """A metric's short name: SYMBOLS', else its id's tokens each as TOKENS says it (else as it is), space-joined."""
+    return SYMBOLS.get(name) or " ".join(TOKENS.get(t, t) for t in name.split("_"))
+
+
 #: Which way a metric is better. How each is said is the metric's own (glyph, shown_name, phrase): a lower metric
 #: with a floor of 0 is said apart from one without.
 POLARITIES = ("lower", "higher", "one", "zero", "descriptor")

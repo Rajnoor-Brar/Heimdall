@@ -30,11 +30,13 @@ class Item:
 
 @dataclass
 class Context:
-    """What a view reads beside its tables: the set's folder, `best_n`, the quantities' labels and the look."""
+    """What a view reads beside its tables: the set's folder, `best_n`, the quantities' labels, the look and the
+    quantities' values' labels ({quantity: {tag: label}}, a compound quantity's later fields left out)."""
     folder: Path
     best_n: int = 5
     labels: dict = field(default_factory=dict)
     look: dict = field(default_factory=dict)
+    values: dict = field(default_factory=dict)
 
 
 def read(folder: Path, name: str) -> list[dict] | None:
@@ -204,8 +206,15 @@ def _sensitivity(c: Context):
                 "top": {"labels": {**named, "share": "the set's"}}})
 
 
+def slice_label(c: Context, quantity: str, tag: str) -> str:
+    """A slice's row: its value's own label, the quantity's label before it unless the value's says what it sets
+    (`x = v`); a value with no label of its own is said by its tag."""
+    said = (c.values.get(quantity) or {}).get(tag) or tag
+    return said if "=" in said else f"{c.labels.get(quantity, quantity)}: {said}"
+
+
 def _strata(c: Context):
-    from stats.metrics import CATEGORIES, REGISTRY
+    from stats.metrics import CATEGORIES, REGISTRY, symbol
     worst = {r["observable"] for r in read(c.folder, "slices/worst") or ()}
     for path in sorted((c.folder / "slices").rglob("*.csv")):
         o = path.relative_to(c.folder / "slices").with_suffix("").as_posix()
@@ -217,14 +226,19 @@ def _strata(c: Context):
         groups: dict = {}
         for m in order:
             groups.setdefault(CATEGORIES.get(REGISTRY[m].category, "") if m in REGISTRY else "", []).append(m)
-        rows = []
+        rows, quantities = [], {}
         for r in table:
-            slice_ = f"{c.labels.get(r['quantity'], r['quantity'])} {r['value']}"
+            if c.values and r["quantity"] not in c.values:
+                continue                                  # a compound quantity's later field, in a set measured before
+            slice_ = slice_label(c, r["quantity"], r["value"])
+            quantities.setdefault(c.labels.get(r["quantity"], r["quantity"]), []).append(slice_)
             rows += [{"slice": slice_, "metric": m, "cost": r[f"{m} cost"], "raw": f"{_f(r[m]):.3g}" if _f(r[m]) is not None else ""}
                      for m in order]
             rows.append({"slice": slice_, "metric": "loss", "cost": r["loss"], "raw": f"{_f(r['loss']):.3g}"})
         yield Item(o, {"": rows}, {"*": {"column_order": [*order, "loss"], "column_groups": groups,
-                                         "row_order": list(dict.fromkeys(x["slice"] for x in rows))}},
+                                         "row_order": list(dict.fromkeys(x["slice"] for x in rows)),
+                                         "row_groups": quantities,
+                                         "labels": {"slice": "", "metric": "", **{m: symbol(m) for m in order}}}},
                    where=("S", "H", "R", "P") if o in worst else ("H", "R", "P"))
 
 
@@ -465,13 +479,13 @@ def view_named(name: str):
     return views._metric(name, "views") if name.startswith(f"{views.DECLARED}:") else views.catalogue()[name]
 
 
-def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look: dict, labels: dict, best_n: int, *,
-              writes) -> list[Path]:
+def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look: dict, labels: dict, best_n: int,
+              values: dict | None = None, *, writes) -> list[Path]:
     """One item of a view as a drawing job (draw.pool): its figures composed from the set's tables in `folder`, each
     of their files written as the job's partial one, `writes`, in the order `files_of` lists them."""
     from plot.figures.forms.compose import compose
     view = view_named(name)
-    c = Context(Path(folder), best_n, labels, look)
+    c = Context(Path(folder), best_n, labels, look, values or {})
     item = next(i for i in items(view, c) if i.name == item_name)
     outs = compose(spec_of(view, item), item.tables, drawn_look(look))
     paths, done = files_of(view, item_name, [o.name for o in outs], Path(folder), formats), []

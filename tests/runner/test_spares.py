@@ -375,3 +375,22 @@ def test_status_counts_the_spares_within_the_shards(scratch, monkeypatch):
     _, _, plans = spared(scratch)
     monkeypatch.setattr(house_status, "state_of", lambda s: ("complete", ""))
     assert house_status.shards_said(plans) == "; 1 points (5 shards, 2 spare): 5 shards done"
+
+
+@pytest.mark.parametrize("ok, stopped, cause, state", [(False, True, "spare", "spare"), (False, False, "make", "failed")])
+def test_a_points_end_says_its_state_whatever_its_tools_repeated(scratch, ok, stopped, cause, state):
+    from runner import execute
+    _, _, (point,) = spared(scratch)
+    events = []
+
+    class Heard:
+        def emit(self, name, tool, message):
+            events.append(message)
+            return message
+
+    tools = {"make": execute.ToolResult("make", 0 if stopped else 1, 1.0)}
+    tools["make"].repeats = {"warn": {"a warning": 4}}
+    execute._finished(point.shards[3], execute.PointResult(ok, stopped=stopped, cause=cause, message="m", tools=tools),
+                      Heard())
+    (ended,) = [e for e in events if e.get("k") == "point"]
+    assert ended["state"] == state and ended["repeats"] == {"warn": {"make": {"a warning": 4}}}

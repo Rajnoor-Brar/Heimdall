@@ -746,8 +746,8 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
         bus.emit(plan.point.name, "", {"k": "note", "msg": f"   its attempt could not be recorded: {error}"})
     repeats: dict = {}
     for tag, tool in result.tools.items():                 # the messages said once, counted (doc:events)
-        for level, said in tool.repeats.items():
-            repeats.setdefault(level, {})[tag] = said
+        for level, counted in tool.repeats.items():
+            repeats.setdefault(level, {})[tag] = counted
     bus.emit(plan.point.name, "", {"k": "point", "state": "done" if result.ok else said, "cause": result.cause,
                                    "msg": result.message, "res": str(plan.res), **({"repeats": repeats} if repeats else {}),
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})

@@ -346,11 +346,12 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
                        + (", " + tint(counts['stopped'], "stopped", "stopped") if counts.get("stopped") else ""))
         going, word, look = state.word == "live", state.word, shown_word(state)
         completed, total = e.points_completed, e.points_total
-        shards_done, shards_total = e.shards_completed, e.shards_total
+        shards_done, shards_total, spares = e.shards_completed, e.shards_total, 0
         if e.cluster and e.submission and total is None and Path(e.submission).is_dir():   # audit C4: its markers
             from .cluster_watch import progress                   # its shards' too (round 47 P2); no event file read
             seen = progress(Path(e.submission), running=False)
             completed, total, shards_done, shards_total = seen.points, seen.points_total, seen.shards, seen.shards_total
+            spares = seen.spares                                   # V592: beside the shards it merges
         shown_state = state.text + (" (newer Heimdall)" if e.newer else "")
         parts = [paint(shown_state, STATE_STYLE.get(look, ""), color) if look in STATE_STYLE else shown_state]
         active = e.active_parallel_points
@@ -363,7 +364,8 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             parts.append(f"{step['name']} {count}")
         if not e.drawing:                                        # a plot or stats job has no points
             parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
-                         + (f" ({shards_done or 0}/{shards_total} shards)" if shards_total else "")
+                         + (f" ({shards_done or 0}/{shards_total} shards" + (f", +{spares} spare" if spares else "") + ")"
+                            if shards_total else "")
                          + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
                             if not e.counts and e.points_failed else ""))
         if counted:
@@ -742,7 +744,8 @@ def shards_said(points: list) -> str:
     if not shards:
         return ""
     done = sum(state_of(s)[0] == "complete" for s in shards)
-    return f"; {len(points)} points ({len(shards)} shards): {done} shards done"
+    spares = sum(len(plan.shards) - plan.quorum for plan in points if getattr(plan, "quorum", 0))      # V592
+    return f"; {len(points)} points ({len(shards)} shards{f', {spares} spare' if spares else ''}): {done} shards done"
 
 
 def _stage_rows(stages: list, found: list) -> list[dict]:

@@ -459,7 +459,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         jobs["pre"] = (folder / "pre.sbatch", [])
         write_atomic(folder / "pre.sbatch", text)
     every = shards_of(planned.plans)
-    units = [u for u in every if rerun or not is_complete(u)]
+    spared = {p.point.name for p in planned.plans if p.quorum and not rerun and is_complete(p)}   # its spares run no more
+    units = [u for u in every if rerun or not (is_complete(u) or u.point.name.split("/shards/")[0] in spared)]
     said: list[str] = []
     if units:
         keys = job_settings(merged, "points")
@@ -520,6 +521,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
               "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
               "units": {u.point.name: int(u.events or 0) for u in every},     # each shard's events: its progress (round 47 P2)
+              "spares": [s.point.name for p in planned.plans if p.quorum for s in p.shards[p.quorum:]],   # V592
               "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}, "sync": clients}
 
     def keep(state: str) -> None:                      # written before the first sbatch, after each: the guard reads it

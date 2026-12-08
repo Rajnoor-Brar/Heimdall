@@ -287,3 +287,91 @@ def test_quorum_a_point_merged_runs_none_of_its_spares_again(split):
     assert again.returncode == 0, again.stdout + again.stderr
     assert (split / "made.log").read_text(encoding="utf-8").split() == before
 
+
+# ── P4: another process merged it (a Slurm worker's case) ────────────────────────────────────────
+
+@pytest.mark.slow
+def test_worker_a_shard_another_process_merged_without_stops_as_a_spare(split):
+    """Run A holds shards 1 and 2, hung; run B (another process, as another worker) runs 3, 4 and 5 and merges the
+    point on them. A sees the point's marker within SPARE_POLL and stops its two as spares."""
+    from runner.quorum import SPARE_POLL
+    errand = split / "configs" / "P" / "s.toml"
+    errand.write_text(errand.read_text(encoding="utf-8").replace("parallelism = 5", "parallelism = 2"), encoding="utf-8")
+    for shard in ("shard1", "shard2"):
+        (split / f"slow_{shard}").write_text("", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}
+    first = subprocess.Popen([str(HEIMDALL), "run", "P/s", "--plain", "--stages", "points"], cwd=split, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    try:
+        log = split / "made.log"
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline and not (log.exists() and {"shard1", "shard2"} <= set(log.read_text().split())):
+            time.sleep(0.2)
+        errand.write_text(errand.read_text(encoding="utf-8").replace("parallelism = 2", "parallelism = 5"), encoding="utf-8")
+        second = go(split)
+        assert second.returncode == 0, second.stdout + second.stderr
+        merged = json.loads((records_of(split) / "merge.json").read_text(encoding="utf-8"))
+        assert merged["used"] == ["shard3", "shard4", "shard5"]
+        began = time.monotonic()
+        out, _ = first.communicate(timeout=SPARE_POLL + 60)
+        assert time.monotonic() - began < SPARE_POLL + 30
+    finally:
+        if first.poll() is None:
+            first.kill()
+    assert first.returncode == 0, out
+    for shard in ("shard1", "shard2"):
+        assert attempt(split, shard)["cause"] == "spare"
+
+
+def test_worker_unwanted_asks_at_most_every_poll_and_holds_once_true(scratch, monkeypatch):
+    from runner import quorum
+    _, _, (point,) = spared(scratch)
+    _, _, (plain,) = merged_plans(raw(errand__cfgs__one__shards=3), scratch)
+    complete = []
+    monkeypatch.setattr(quorum, "is_complete", lambda plan: plan is point and bool(complete))
+    monkeypatch.setattr(quorum, "SPARE_POLL", 3600.0)
+    clock = [1000.0]
+    monkeypatch.setattr(quorum.time, "monotonic", lambda: clock[0])
+    ask = quorum.unwanted(point, rerun=False)
+    assert ask() is False                                    # asked at once
+    complete.append(True)
+    assert ask() is False                                    # not asked again within the poll
+    clock[0] += 3600.0
+    assert ask() is True and ask() is True
+    assert quorum.unwanted(plain, rerun=False) is None       # no spares: never asked
+
+
+def test_worker_a_point_stop_turns_spare_and_says_its_cause():
+    from runner.stopping import PointStop, Stopper, cause_of
+    asked = [False]
+    stop = PointStop(Stopper(), unwanted=lambda: asked[0])
+    assert not stop.requested and cause_of(stop, "make") == "make"
+    asked[0] = True
+    assert stop.requested and stop.halted and stop.spared and cause_of(stop, "make") == "spare"
+    assert not stop.run.requested                            # the run goes on
+    assert cause_of(Stopper(), "make") == "make"
+
+
+def test_progress_counts_the_merged_shards_and_says_the_spares(scratch):
+    import tomli_w
+    from runner import cluster, cluster_watch
+    run = scratch / "run"
+    folder = run / "cluster" / "20261208-000000"
+    folder.mkdir(parents=True)
+    units = {f"a/shards/shard{k}": 2 for k in range(1, 6)}
+    (folder / cluster.RECORD).write_text(tomli_w.dumps({"units": units, "spares": ["a/shards/shard4", "a/shards/shard5"],
+                                                        "points": ["a"]}), encoding="utf-8")
+    for k in (1, 3, 4, 5):
+        (run / "points" / "a" / "shards" / f"shard{k}").mkdir(parents=True)
+        (run / "points" / "a" / "shards" / f"shard{k}" / ".complete").write_text("x\n", encoding="utf-8")
+    seen = cluster_watch.progress(folder, running=False)
+    assert (seen.shards, seen.shards_total, seen.spares) == (3, 3, 2)
+    assert (seen.events, seen.events_total) == (6, 6)
+    assert "3/3 shards (+2 spare)" in seen.said()
+
+
+def test_status_counts_the_spares_within_the_shards(scratch, monkeypatch):
+    from runner import house_status
+    _, _, plans = spared(scratch)
+    monkeypatch.setattr(house_status, "state_of", lambda s: ("complete", ""))
+    assert house_status.shards_said(plans) == "; 1 points (5 shards, 2 spare): 5 shards done"

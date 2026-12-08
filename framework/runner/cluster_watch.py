@@ -70,6 +70,7 @@ class Progress:
     points_total: int
     shards: int = 0
     shards_total: int = 0
+    spares: int = 0                                  # spare shards (V592), beside shards_total: not needed to merge
     events: int = 0
     events_total: int = 0
     rate: float = 0.0
@@ -84,7 +85,7 @@ class Progress:
         from .watch import _count, clock
         parts = [f"{self.points}/{self.points_total} points"]
         if self.shards_total:
-            parts.append(f"{self.shards}/{self.shards_total} shards")
+            parts.append(f"{self.shards}/{self.shards_total} shards" + (f" (+{self.spares} spare)" if self.spares else ""))
         if self.events_total:
             parts.append(f"{_count(self.events)}/{_count(self.events_total)} events")
         if self.rate > 0:
@@ -139,9 +140,10 @@ def progress(folder: Path, running: bool = True) -> Progress:
     run = folder.parent.parent
     points, total = cluster.counts(folder)
     try:
-        units = tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8")).get("units") or {}
+        recorded = tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
-        units = {}
+        recorded = {}
+    units, spares = recorded.get("units") or {}, set(recorded.get("spares") or [])
     seen = Progress(points, total)
     if not units:
         return seen
@@ -150,9 +152,16 @@ def progress(folder: Path, running: bool = True) -> Progress:
                 if (cluster.recorded_complete(run, unit, given[unit]) if unit in given else unit_complete(run, unit))}
     seen.running = [r for r in running_units(folder) if r.unit in units and r.unit not in complete] if running else []
     shards = [unit for unit in units if "/shards/" in unit]
-    seen.shards, seen.shards_total = sum(unit in complete for unit in shards), len(shards)
-    seen.events_total = sum(int(n) for n in units.values())
-    seen.events = sum(int(units[unit]) for unit in complete) + sum(r.done or 0 for r in seen.running)
+    needed: dict[str, int] = {}                     # a point's shards it merges: with spares (V592), all but its spares
+    done: dict[str, int] = {}
+    for unit in shards:
+        point = unit.split("/shards/")[0]
+        needed[point] = needed.get(point, 0) + (unit not in spares)
+        done[point] = done.get(point, 0) + (unit in complete)
+    seen.shards, seen.shards_total = sum(min(done[p], needed[p]) for p in needed), len(shards) - len(spares)
+    seen.spares = len(spares)
+    seen.events_total = sum(int(n) for unit, n in units.items() if unit not in spares)
+    seen.events = min(seen.events_total, sum(int(units[unit]) for unit in complete) + sum(r.done or 0 for r in seen.running))
     seen.rate = sum(r.rate for r in seen.running if r.done is not None)
     return seen
 

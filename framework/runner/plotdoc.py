@@ -373,6 +373,8 @@ def _member(plan) -> dict:
     if texts:
         entry["texts"] = texts
     shards = getattr(plan, "shards", None) or []                # design 22 P5: a set may draw one, <point>/<shard>
+    if getattr(plan, "quorum", 0) and complete:                 # spares (V592): the shards its curve holds, as run
+        entry["merged_shards"] = _provenance(plan.folders, point.name).get("shards_merged", [])
     if shards:
         entry["shards"] = {shard.point.name.rsplit("/", 1)[1]: {k: v for k, v in _member(shard).items() if k in SHARD_KEYS}
                            for shard in shards}
@@ -383,16 +385,21 @@ def _member(plan) -> dict:
 SHARD_KEYS = ("identity", "complete", "planned", "events", "yoda", "yodas", "choice")
 
 
-def _provenance_events(folders, name: str) -> int:
-    """The events a point ran with, as its provenance says (0 when none)."""
+def _provenance(folders, name: str) -> dict:
+    """A point's provenance.json, {} when it has none."""
     import json
     path = folders.points / name / "provenance.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return 0
+        return {}
     check_format(data, path)
-    value = data.get("events", 0)
+    return data if isinstance(data, dict) else {}
+
+
+def _provenance_events(folders, name: str) -> int:
+    """The events a point ran with, as its provenance says (0 when none)."""
+    value = _provenance(folders, name).get("events", 0)
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 

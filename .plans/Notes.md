@@ -79,6 +79,17 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 
 ## Rounds
 
+### Round 50's P8, after the handover, 2026-12-08 (stage 3, on the developer's order)
+- **Commits:** `e4921f5` (cell → stratum in the stats engine; `stats.table` format 5), `20c5380` (ruff clean over framework/), `4157d45` (I-240), `b64d9aa` (the crystallise).
+- **The crystallise** (`b64d9aa`, CRYSTAL.toml at `4157d45`): every live doc merged into its stable owner and deleted. New pages: guide `sites`, `slurm`, `metrics`, `rank`; decisions `cluster`, `stat-sets` (split from `statistics` at the page cap). 104 decision notes into their areas, 47 shortened to the row cap; V160, V162, V35, V31, V247, V492, V504 marked superseded. The code's `doc:live-*` and `docs/live/` citations now name stable pages. Nothing was dropped as untrue; detail cut for the page cap is in the code it names, and the card checks' cache got a section of its own in `caches`. Round 44's "each in its live doc" choices are now in `decisions/stat-sets.md`.
+- **Your work dirs' stat sets are format 4 until measured again:** each is refused saying `--restat` when read. Run on your order, per Run: `heimdall u-res stats <A>/<E>/<R> --restat` (the first work dir has 138 such Runs; the second none).
+- **Findings, yours to settle:**
+  - `docs/rules/code.md` says an old form is refused "with no rename table"; round 50's Z1 built rename tables that name the new form (`config_check.RENAMED`, `plot_figures.RENAMED`, `groups.RETIRED`). One of them changes.
+  - "stratum" now names both a stat set's `within` strata and the marginals' peer groups (`[ranking] stratum_weights`, older). The glossary gives both; the settings key is not renamed.
+  - `statstable.tables`/`write_set`, the plot-set page path, is reached by tests only since round 50's P1.
+  - The sites and slurm pages describe workers, the mix and `spread` as tested against an emulated Slurm only; one real site ran a job a point.
+- **Not done:** the scratch copy for a restat was gone; the rename script's real run was dropped, its dry run finding no old form.
+
 ### Round 44, stats' views, 2026-12-05 to 08 (stages 3 to 5)
 - **Source:** design plan 20's R42, phase 5 and round 42's S-16 (Y1–Y6), with round 42's review defects as its P0; on the developer's order. Its files were never committed: kept as `forge/scratch/round50/closed/44_views.tar.gz` on the build machine.
 - **Commits** (`f8ebf19`..`5b3a3df`, rounds 45 and 46's between them): P0 `b8b87e8` `fc7057c` `b797847` `b198a7b` `cb584d7` `fe11a87`; P1 `77a04ea` `01c59c0` `bf77cee` `f229880` `7c2e3b3` `43ff8d8` `8f10725` `2967d8d` (fixes `5142c3b`, `07a7773`, `34749aa`); P2 `6d8e477` `78c34dd` `800c9be` (`a899c40`); P3 `f5189e8` `0004573` `7a0434e` `e0b65f7` `cec0df3`; P4 `4cc9b9d` `ea8562a`; P5 `044c8b8` `efb8917` `fb0538d` `8dbd0c0` `962ada9`; P6 `6d8ef68` `99aa0cd` `0bc5c20` `5b3a3df`; after the hand-over, on the developer's order, `d80e6ef` (`[parallel] paths`) and `10317b6`.

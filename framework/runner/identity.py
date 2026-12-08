@@ -38,6 +38,8 @@ def identity_parts(plan: PointPlan) -> dict:
     if plan.shards:                      # a merged point (design 22, gate item 1): its shards in order and its merge tree
         parts["shards"] = [s.identity for s in plan.shards]
         parts["tree"] = [{k: v for k, v in level.items()} for level in plan.tree]
+        if plan.quorum:                  # spares (V592): how many beside the merged; which merged is recorded, not hashed
+            parts["spares"] = len(plan.shards) - plan.quorum
     return parts
 
 

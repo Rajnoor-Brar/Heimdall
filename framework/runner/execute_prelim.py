@@ -245,6 +245,8 @@ def merge_record(plan) -> tuple[dict, str]:
     from .hepfiles import xsec
     out = {"format": MERGE_FORMAT, "point": plan.point.name, "events": plan.events, "tree": plan.tree, "shards": [],
            "merges": []}
+    if plan.quorum:                                     # spares (V592): the first `quorum` complete were merged
+        out.update(quorum=plan.quorum, used=list(plan.used))
     failed = []
     counted: dict[str, float | None] = {}               # a path's count, read once
     def count(path, reader):
@@ -270,7 +272,9 @@ def merge_record(plan) -> tuple[dict, str]:
                 failed.append(f"{merge['tag']} merged {made:g} events of {sum(got):g} in its {len(got)} inputs")
     for shard in plan.shards:
         products = [i.path for i in shard.interfaces.values() if i.kind == "product" and not i.copy]
-        out["shards"].append({"tag": shard.point.name.rsplit("/", 1)[1], "identity": shard.identity, "events": shard.events,
+        tag = shard.point.name.rsplit("/", 1)[1]
+        out["shards"].append({"tag": tag, **({"merged": tag in plan.used} if plan.quorum else {}),
+                              "identity": shard.identity, "events": shard.events,
                               "seed": shard.seed, "library": shard.library,
                               "count": next((counted.get(str(p)) for p in products if str(p) in counted), None),
                               "xsec_pb": next((x for p in products if (x := xsec(p)) is not None), None)})

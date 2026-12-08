@@ -115,6 +115,8 @@ class PointPlan:
     notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
     shards: list = field(default_factory=list)              # a merged point's shards, each a PointPlan (tools.plan_unit, design 22)
     tree: list = field(default_factory=list)                # … and its merges by level: mode, quantities, each merge's shards
+    quorum: int = 0                                         # … with spares (V592): how many it merges, the first complete
+    used: list = field(default_factory=list)                # … and, once chosen (quorum.merged_for), their tags
     plot_from: list = field(default_factory=list)           # its configuration's plot_from: the YODA products drawn (round 49)
 
 

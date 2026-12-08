@@ -577,7 +577,7 @@ def plan_unit(errand, configuration, unit: Unit, master: dict, pre=None, key=Non
                 step.identity_parts.setdefault("replica", []).append(k)
         shards.append(plan)
     merged = _merged(errand, configuration, unit, shards, once, master)
-    merged.shards = shards
+    merged.shards, merged.quorum = shards, unit.quorum
     return merged
 
 
@@ -655,12 +655,12 @@ def _merged(errand, configuration, unit: Unit, shards: list, once: list[list[str
     inference = None if configuration.inference is None else {
         "keep": {**configuration.inference["keep"], **{t: False for t, kept in keep.items() if not kept}},
         "base": configuration.inference["base"]}
-    merged_conf = replace(configuration, chain=chain, pre=[], post=[], combine={}, shards=0, shard_events=0,
+    merged_conf = replace(configuration, chain=chain, pre=[], post=[], combine={}, shards=0, shard_events=0, spares=0,
                           generate_cards=[], inference=inference, vary=[])
     merged_conf = replace(merged_conf, prelim=chain_prelim(merged_conf, chain, merged_errand.tools, errand.quantities))
     append = "append" in combined.values()
     stack_parts = len({tuple(m.choice.get(q) for q in combined if combined[q] == "stack") for m in unit.members}) or 1
-    total = sum(s.events for s in shards) // (stack_parts if "stack" in combined.values() else 1)
+    total = sum(s.events for s in shards[:unit.quorum or None]) // (stack_parts if "stack" in combined.values() else 1)
     probe = replace(unit.point, choice={**unit.shards[0].choice, **unit.point.choice})
     plan = plan_point(merged_errand, merged_conf, probe, master, events=total if append else first.events,
                             merging=merging)

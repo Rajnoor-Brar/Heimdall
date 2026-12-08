@@ -535,6 +535,9 @@ def provenance(plan: PointPlan, errand, configuration, started: str, finished: s
         "values": {name: {"index": index, "tag": _tag(errand, name, index), "value": errand.quantities[name].values[index]}
                    for name, index in plan.values.items()},
         "identity": plan.identity, "seed": plan.seed, "threads": plan.threads, "events": plan.events,
+        **({"shards_merged": plan.used, "spares": [s.point.name.rsplit("/", 1)[1] for s in plan.shards
+                                                   if s.point.name.rsplit("/", 1)[1] not in plan.used]}
+           if plan.quorum else {}),                                   # with spares: which merged (V592)
         "tools": tools,
         "host": socket.gethostname(), "platform": platform.platform(), "user": os.environ.get("USER", ""),
         "git": {"heimdall": git_state(heimdall_root()),                # two repos (doc:layout)

@@ -57,3 +57,233 @@ def test_shards_each_spare_is_seeded_as_a_shard(scratch):
                                       errand__cfgs__one__spares=2), scratch)
     assert [s.rendered["pythia"].identity_parts.get("replica") for s in point.shards] == [None, [2], [3], [4], [5]]
     assert len({s.seed for s in point.shards}) == 5
+
+
+# ── P2: identity, the merges for a set, --plan ───────────────────────────────────────────────────
+
+def spared(scratch, **changes):
+    """A point of 3 shards of 4 events and 2 spares, planned as session_plan plans it."""
+    return merged_plans(raw(**{"errand__event_count": 12, "errand__cfgs__one__shard_events": 4,
+                               "errand__cfgs__one__spares": 2, **changes}), scratch)
+
+
+def test_identity_without_spares_is_as_it_was(scratch):
+    """Taken at 8cca4b2, before this round touched identity: a split's, a combine's and a plain point's."""
+    from test_shards_plan import replicas, unsharded
+    _, _, (split,) = merged_plans(raw(errand__cfgs__one__shards=3), scratch)
+    _, _, combined = merged_plans(replicas(), scratch)
+    assert split.identity == "56fb0bad055dac0e8b17b1237d95ec4013ec5c78f212dd37fca5b789c60bc2f6"
+    assert [s.identity[:16] for s in split.shards] == ["083673e74b4ef7c4", "25cf2dfbe7eb764e", "a13c252f917fb657"]
+    assert combined[0].identity == "e363e95fe8e3301a990c6400c8d9d005cd5282a6ae96282012d078232ccdfee7"
+    assert unsharded(raw(), scratch, 0, 10) == "b124d78a640ca1049593ac4f26d76fe82495e2abc6633dde361e70a5695a4143"
+    assert "spares" not in __import__("runner.identity", fromlist=["x"]).identity_parts(split) and split.quorum == 0
+
+
+def test_identity_with_spares_holds_every_shard_and_their_count(scratch):
+    from runner.identity import identity_parts
+    _, _, (point,) = spared(scratch)
+    _, _, (plain,) = merged_plans(raw(errand__event_count=12, errand__cfgs__one__shard_events=4), scratch)
+    parts = identity_parts(point)
+    assert parts["spares"] == 2 and len(parts["shards"]) == 5 and point.quorum == 3
+    assert point.events == 12                                             # the merged point holds the N's events
+    assert [s.identity for s in point.shards[:3]] == [s.identity for s in plain.shards]
+    assert point.identity != plain.identity
+
+
+def test_merges_for_a_set_read_only_its_shards_and_keep_the_identity(scratch):
+    from runner.quorum import merged_for
+    _, _, (point,) = spared(scratch)
+    used = [point.shards[k] for k in (0, 2, 4)]
+    chosen = merged_for(point, used)
+    merge = chosen.rendered["rivet.append"]
+    assert merge.argv[4:] == [str(s.res / "jets.yoda") for s in used]
+    (source,) = [i for i in merge.inputs if i.kind == "points"]
+    assert source.paths == [s.res / "jets.yoda" for s in used] and source.names == ["shard1", "shard3", "shard5"]
+    assert chosen.used == ["shard1", "shard3", "shard5"] and chosen.identity == point.identity
+    assert chosen.tree == point.tree and point.rendered["rivet.append"].argv[4:] == [
+        str(s.res / "jets.yoda") for s in point.shards]                   # the plan itself untouched
+
+
+def test_merges_for_every_shard_are_the_plans_own(scratch):
+    from runner.quorum import merged_for
+    _, _, (point,) = merged_plans(raw(errand__cfgs__one__shards=3), scratch)
+    assert merged_for(point, point.shards).rendered["rivet.append"].argv == point.rendered["rivet.append"].argv
+
+
+def test_plan_text_says_the_quorum_and_marks_the_spares(scratch, capsys):
+    from runner.session_plan import print_plan
+    errand, conf, plans = spared(scratch)
+    print_plan(errand, conf, plans)
+    out = capsys.readouterr().out
+    assert "12 events, 5 shards (append shard), 3 of them merged: the first 3 complete of 5 (2 spare)" in out
+    assert "  shard shard4" in out and "(spare: library " in out.split("  shard shard4", 1)[1].split("\n", 1)[0]
+    assert "spare" not in out.split("  shard shard3", 1)[1].split("\n", 1)[0]
+
+
+# ── P3: the quorum, run directly ─────────────────────────────────────────────────────────────────
+# A real `heimdall run` of a split with spares: a producer of events that writes its shard's tag, sleeps until killed
+# where the test leaves a `slow_<shard>` file (a real hang, not a flag) and fails where it leaves `fail_<shard>`.
+
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+from runner import paths
+from support import HEIMDALL
+from test_shards_run import CAT, CAT_TOML
+
+SLOW = '''#!/usr/bin/env python3
+import json, os, sys, time
+args = [a for a in sys.argv[1:] if a]
+out = args[-1]
+shard = out.split("/shards/")[1].split("/")[0]
+work = os.environ["HEIMDALL_WORK"]
+open(os.path.join(work, "made.log"), "a").write(shard + "\\n")
+if os.path.exists(os.path.join(work, "fail_" + shard)):
+    sys.exit(3)
+if os.path.exists(os.path.join(work, "slow_" + shard)):
+    time.sleep(600)
+open(out, "w").write(shard + "\\n")
+json.dump({"events": 2}, open(out.replace(".partial", "") + ".json", "w"))
+'''
+SPLIT_GEN = '''[tool]
+category        = "custom"
+config_file     = true
+status          = "none"
+produces_events = true
+
+[card]
+style = "none"
+
+[command]
+argv = ["{exe}", "{config}", "{seed}", "{arguments}"]
+
+[outputs]
+event_count = "json:events"
+
+[shard]
+handler = "cat"
+append  = {}
+'''
+SPLIT_ERRAND = '''[errand]
+name = "s"
+assignment = "P"
+configuration = "one"
+events = 6
+threads = 1
+parallelism = 5
+library = false
+
+[cfgs.one]
+points       = { q = "all" }
+shard_events = 2
+spares       = 2
+chain        = ["make"]
+
+[tools.make]
+uses        = "gen"
+executable  = "WORK/make.py"
+arguments   = ["{partial:output}"]
+consumes    = ["q"]
+output      = "x.txt"
+
+[quantities.q]
+points = [{ tag = "a", value = 1 }]
+'''
+
+
+@pytest.fixture
+def split(scratch, monkeypatch):
+    """A work dir of the test's own: a split of 3 shards of 2 events and 2 spares, its producer the SLOW script."""
+    root = scratch / "w"
+    (root / "configs" / "P").mkdir(parents=True)
+    (root / "heimdall.toml").write_text('[work]\nname = "t"\n', encoding="utf-8")
+    for name, text, script in (("gen", SPLIT_GEN, None), ("cat", CAT_TOML, CAT)):
+        (root / "tools" / name).mkdir(parents=True)
+        (root / "tools" / name / "tool.toml").write_text(text, encoding="utf-8")
+        if script:
+            (root / "tools" / name / "cat.py").write_text(script, encoding="utf-8")
+            (root / "tools" / name / "cat.py").chmod(0o755)
+    (root / "make.py").write_text(SLOW, encoding="utf-8")
+    (root / "make.py").chmod(0o755)
+    (root / "configs" / "P" / "s.toml").write_text(SPLIT_ERRAND.replace("WORK", str(root)), encoding="utf-8")
+    for var, value in (("HEIMDALL_WORK", root), ("HEIMDALL_RECORDS", root / "records"), ("HEIMDALL_CACHE", root / "cache"),
+                       ("HEIMDALL_RESULTS", root / "results")):
+        monkeypatch.setenv(var, str(value))
+    paths.reset()
+    yield root
+    paths.reset()
+
+
+def go(work: Path, *more: str) -> subprocess.CompletedProcess:
+    return subprocess.run([str(HEIMDALL), "run", "P/s", "--plain", "--stages", "points", *more], cwd=work,
+                          capture_output=True, text=True, encoding="utf-8", timeout=300,
+                          env={k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"})
+
+
+def records_of(work: Path) -> Path:
+    (found,) = (work / "records").glob("P/s/*/points/a")
+    return found
+
+
+def attempt(work: Path, shard: str) -> dict:
+    return json.loads((records_of(work) / "shards" / shard / "attempts.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+
+
+def test_quorum_the_first_three_merge_and_the_hung_spares_stop(split):
+    for shard in ("shard4", "shard5"):
+        (split / f"slow_{shard}").write_text("", encoding="utf-8")
+    began = time.monotonic()
+    done = go(split)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert time.monotonic() - began < 120                                  # not the sleepers' 600 s
+    record = records_of(split)
+    merged = json.loads((record / "merge.json").read_text(encoding="utf-8"))
+    assert (merged["quorum"], merged["used"]) == (3, ["shard1", "shard2", "shard3"]) and merged["count"] == 6.0
+    assert [s["merged"] for s in merged["shards"]] == [True, True, True, False, False]
+    provenance = json.loads((record / "provenance.json").read_text(encoding="utf-8"))
+    assert (provenance["shards_merged"], provenance["spares"]) == (["shard1", "shard2", "shard3"], ["shard4", "shard5"])
+    results = next((split / "results").glob("P/s/*/points/a"))
+    assert sorted((results / "x.txt").read_text(encoding="utf-8").split()) == ["shard1", "shard2", "shard3"]
+    for shard in ("shard4", "shard5"):
+        said = attempt(split, shard)
+        assert (said["verdict"], said["cause"]) == ("stopped", "spare"), said
+        assert not (record / "shards" / shard / ".complete").exists()
+
+
+def test_quorum_a_hung_shard_is_passed_over_for_a_spare(split):
+    (split / "slow_shard2").write_text("", encoding="utf-8")
+    done = go(split)
+    assert done.returncode == 0, done.stdout + done.stderr
+    merged = json.loads((records_of(split) / "merge.json").read_text(encoding="utf-8"))
+    assert len(merged["used"]) == 3 and "shard2" not in merged["used"] and merged["count"] == 6.0
+    assert attempt(split, "shard2")["cause"] == "spare"
+
+
+def test_quorum_failures_the_spares_cover_merge_and_more_fail_the_point(split):
+    for shard in ("shard1", "shard3"):
+        (split / f"fail_{shard}").write_text("", encoding="utf-8")
+    done = go(split)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert json.loads((records_of(split) / "merge.json").read_text(encoding="utf-8"))["used"] == ["shard2", "shard4", "shard5"]
+    for name in ("records", "results"):
+        for found in (split / name).glob("P"):
+            import shutil
+            shutil.rmtree(found)
+    for shard in ("shard1", "shard2", "shard3"):
+        (split / f"fail_{shard}").write_text("", encoding="utf-8")
+    failed = go(split)
+    assert failed.returncode != 0 and not (records_of(split) / ".complete").exists()
+
+
+def test_quorum_a_point_merged_runs_none_of_its_spares_again(split):
+    (split / "slow_shard5").write_text("", encoding="utf-8")
+    assert go(split).returncode == 0
+    before = (split / "made.log").read_text(encoding="utf-8").split()
+    (split / "slow_shard5").unlink()
+    again = go(split)
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert (split / "made.log").read_text(encoding="utf-8").split() == before
+

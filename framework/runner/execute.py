@@ -55,7 +55,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import formats, hepfiles, library
+from . import formats, hepfiles, library, quorum
 from .errors import HeimdallError
 from .paths import keeping, log_settings, portable, usable_cores
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
@@ -65,6 +65,7 @@ from .status import Reader, ToolState, stall_context, stalled
 from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE
 from .tools_point import PointPlan, Step, demand
+from .quorum import SPARE
 from .stopping import REQUEUED, PointStop, Stopper, cause_of
 from .execute_prelim import COMMANDS_FILE, HISTORY, MERGE_RECORD, diagnose, full_of, merge_record, prepare, read_count, report_of
 
@@ -129,10 +130,16 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
 
     A point made of shards (design 22 P4) runs as its shards, each a unit as a point is: the thread that completes
     its last shard merges it (`merge_ready`), and a point whose shards were all complete merges as a unit of its own.
-    The counts are of points: one merged is done, one whose shard or merge failed has failed."""
+    The counts are of points: one merged is done, one whose shard or merge failed has failed. With spares (V592), see
+    quorum: a point merges on its quorum, its other shards stop as spares, and a failed shard may leave it possible."""
     bus = _bus(bus)
     todo: list[tuple[PointPlan, PointPlan | None]] = []         # (the unit, the merged point a shard is of)
     for plan in plans:
+        if (merge := quorum.settled(plan, rerun)) is not None:    # merged without its spares, or its quorum complete
+            for unit in [*plan.shards, *([] if merge else [plan])]:
+                _skipped(bus, unit)
+            todo += [(plan, None)] if merge else []
+            continue
         left = [s for s in plan.shards if stale(s, rerun)]
         for shard in plan.shards:
             if shard not in left:
@@ -148,6 +155,7 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
 
     done = 0
     failed: set[str] = set()
+    lost, merged_now = Counter(), set()                  # spares: a point's shards failed, and points merged, this run
     stopped = False
     error: BaseException | None = None
     with ThreadPoolExecutor(max_workers=max(Stopper.CEILING, configuration.parallelism),
@@ -162,8 +170,11 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                     each[future][2].shed = True
             while todo and len(running) < stopper.cap(configuration.parallelism) and not stopper.halted and error is None:
                 unit, point = todo.pop(0)
+                if point is not None and point.point.name in merged_now:
+                    _skipped(bus, unit, SPARE)          # a spare of a point merged in this run
+                    continue
                 twins = shared[unit.library] > 1 if unit.library else False
-                own = PointStop(stopper)
+                own = PointStop(stopper, quorum.unwanted(point, rerun) if point is not None else None)
                 future = pool.submit(_run_unit, unit, point, errand, configuration, merging, bus=bus, stopper=own,
                                      logs=logs, wait=wait_held or twins, twins=twins, rerun=rerun)
                 each[future] = (unit, point, own)
@@ -181,10 +192,15 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                 if own.requeued and not result.ok:       # rerun from its start, after the points running now
                     todo.insert(0, (unit, point))
                     continue
+                if result.cause == "spare":              # its point merged without it: neither stopped nor failed
+                    continue
                 stopped |= result.stopped or bool(merged and merged.stopped)
                 name = (point or unit).point.name
-                if not result.ok and not result.stopped and not result.held:
+                if not result.ok and not result.stopped and not result.held and not quorum.survives(point, lost):
                     failed.add(name)
+                if merged is not None and merged.ok and point is not None and point.quorum:
+                    merged_now.add(name)                 # its shards still running are spares now
+                    quorum.spare_out(name, [each[f] for f in running])
                 if point is None:
                     done += result.ok
                 elif merged is not None:
@@ -196,8 +212,9 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     return done, len(failed), stopped or stopper.halted
 
 
-def _skipped(bus, plan: PointPlan) -> None:
+def _skipped(bus, plan: PointPlan, said: str = "") -> None:
     bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index,
+                                   **({"msg": said} if said else {}),
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
 
 
@@ -220,28 +237,29 @@ def _run_unit(unit: PointPlan, point: PointPlan | None, errand, configuration, m
               logs: bool, wait: bool, twins: bool, rerun: bool):
     """One unit: a point, a merged point's merges, or a shard and then, if it was its point's last, the point's merges
     (X4). Returns (the unit's result, the merge's or None)."""
-    result = run_point(unit, errand, configuration, bus=bus, stopper=stopper, logs=logs, wait=wait, twins=twins,
-                       rerun=rerun)
+    result = run_point(quorum.chosen(unit) if unit.shards else unit, errand, configuration, bus=bus, stopper=stopper,
+                       logs=logs, wait=wait, twins=twins, rerun=rerun)
     if point is None or not (result.ok or result.held):
         return result, None
-    return result, merge_ready(point, errand, configuration, bus=bus, stopper=stopper, logs=logs, rerun=rerun,
-                               merging=merging)
+    return result, merge_ready(point, errand, configuration, bus=bus, stopper=getattr(stopper, "run", stopper), logs=logs,
+                               rerun=rerun, merging=merging)
 
 
 def merge_ready(point: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None, logs: bool = False,
                 rerun: bool = False, merging: _Merging | None = None) -> PointResult | None:
-    """A merged point's merges and what runs once, if its shards are all complete and it is not (design 22 P4, X4):
-    under its lock taken without waiting (another holding it merges it), its completeness read again there. None when
-    there is nothing to merge yet, or nothing left to; else run_point's result. A worker and the finish job's sweep
-    (`merge_left`) call it too."""
+    """A merged point's merges and what runs once, if its shards are all complete (with spares, its quorum's count:
+    the first complete, quorum.chosen) and it is not (design 22 P4, X4, V592): under its lock taken without waiting
+    (another holding it merges it), its completeness read again there. None when there is nothing to merge yet, or
+    nothing left to; else run_point's result. A worker and the finish job's sweep (`merge_left`) call it too."""
     stopper = stopper or Stopper()
-    if stopper.halted or not all(is_complete(s) for s in point.shards):
+    if stopper.halted or not quorum.ready(point):
         return None
     if rerun and merging is not None and not merging.claim(point):
         return None
     if not rerun and not stale(point, False):
         return None
-    return run_point(point, errand, configuration, bus=bus, stopper=stopper, logs=logs, wait=False, rerun=rerun)
+    return run_point(quorum.chosen(point), errand, configuration, bus=bus, stopper=stopper, logs=logs, wait=False,
+                     rerun=rerun)
 
 
 def merge_left(plans: list[PointPlan], errand, configuration, *, bus=None, stopper: Stopper | None = None,
@@ -426,7 +444,9 @@ def run_group(plan: PointPlan, group: list[Step], *, bus, stopper: Stopper,
                     failed_at = clock
                     break
         if failure is None and stopper.requested:
-            failure, failed_at = ("", "stopped", REQUEUED if getattr(stopper, "requeued", False) else "stopped by the user"), clock
+            said = SPARE if getattr(stopper, "spare", False) is True else REQUEUED if getattr(stopper, "requeued", False) \
+                else "stopped by the user"
+            failure, failed_at = ("", "stopped", said), clock
             for entry in alive:
                 _signal(entry, signal.SIGINT)
             interrupted = True
@@ -717,7 +737,7 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
     """A point ended: its attempt recorded (V200), then said."""
     verdict = "ok" if result.ok else "stopped" if result.stopped else "failed"
     blamed, cause = blame(result)
-    said = "requeued" if result.stopped and result.cause == "requeued" else verdict      # V484
+    said = result.cause if result.stopped and result.cause in ("requeued", "spare") else verdict      # V484, V592
     try:
         append_attempt(plan, {"started": started, "finished": now(), "identity": plan.identity, "cards": card_hashes(plan),
                               "verdict": verdict, "cause": cause, "blamed": blamed, "message": result.message,
@@ -740,7 +760,7 @@ def blame(result: PointResult) -> tuple[str, str]:
     if result.ok:
         return "", ""
     if result.stopped:
-        return "", "requeued" if result.cause == "requeued" else "stopped"
+        return "", result.cause if result.cause in ("requeued", "spare") else "stopped"
     if result.cause in ("prelim", "card", "changed"):
         return "", result.cause
     tag = result.cause

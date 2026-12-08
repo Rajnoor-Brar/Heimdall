@@ -48,7 +48,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-command-groups
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB) ⟵ live: live-plot-inputs
 - [overlay](stable/guide/overlay.md): heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file (1 KB) ⟵ live: live-plot-inputs, live-sources
-- [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
+- [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB) ⟵ live: live-batch
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB) ⟵ live: live-stats-sets
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB) ⟵ live: live-axes, live-canonical, live-fills, live-fits, live-legend, live-pads, live-sweep-colours
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
@@ -57,7 +57,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-bars-end, live-colormaps, live-drawing, live-landscape, live-looks, live-parallel-paths, live-plot-numbers, live-plot-off, live-scales, live-stamps, live-stats-analyses, live-stats-chain, live-stats-forms, live-stats-sets, live-stats-store, live-views
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-fills, live-legend, live-looks, live-mpl-native, live-pads, live-parallel-paths, live-plot-numbers, live-quantity-labels, live-scales, live-sweep-colours, live-views, live-working
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-bars-end, live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-speed, live-views
-- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB) ⟵ live: live-plot-inputs, live-plot-off, live-stats-sets
+- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB) ⟵ live: live-batch, live-plot-inputs, live-plot-off, live-stats-sets
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB) ⟵ live: live-chain-scopes
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-metrics-more, live-plot-numbers, live-rank-reads, live-stats-analyses, live-stats-chain, live-stats-forms, live-stats-sets, live-views
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-bars-end, live-batch, live-drawing
@@ -133,7 +133,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [decisions-drawing](stable/design/decisions/drawing.md): why pages are drawn as they are: the backends there were, Paint and its retirement, one drawer and one style, the engine's port (4 KB) ⟵ live: live-fills
 - [decisions-errand-file](stable/design/decisions/errand-file.md): why an errand file is read as it is: forms, imports, vars, defaults, paths (9 KB)
 - [decisions-identity](stable/design/decisions/identity.md): why identity, seeds and skipping work as they do (5 KB)
-- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (9 KB)
+- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (9 KB) ⟵ live: live-batch
 - [decisions-quantities](stable/design/decisions/quantities.md): why sweeps, quantities and points work as they do (2 KB)
 - [decisions-reports](stable/design/decisions/reports.md): why heimdall u-res report works as it does (3 KB)
 - [decisions-run](stable/design/decisions/run.md): why a run plans and records as it does: records, logs, serials, stages, the command line (10 KB)

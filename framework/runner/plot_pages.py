@@ -424,7 +424,7 @@ def _band_of(p: _Paging, override, keys=None) -> list:
 
 
 def _page_fill(p: _Paging, plans, batch: str | None = None):
-    texts = {q.point.name: p.known[q.point.name] if batch is None else {**p.known[q.point.name], "cell": batch} for q in plans}
+    texts = {q.point.name: p.known[q.point.name] if batch is None else {**p.known[q.point.name], "batch": batch} for q in plans}
     return filler(list(texts.values()), p.where)
 
 
@@ -433,7 +433,7 @@ def _curve_fill(p: _Paging, plan):
 
 
 def _batches(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, tuple, dict, dict]]:
-    """V159, V163, V164: the pages' batches, (set, key within it, members, {cell}'s text or None, the groups that
+    """V159, V163, V164: the pages' batches, (set, key within it, members, {batch}'s text or None, the groups that
     tell their curves apart, the groups their entries name and whether those are blank (legend.names, V537), the
     set's page keys, each curve's look by point name): by plot_points (curves by the
     curve axes; the set `set_name`), or by [plot].sets; each cut by split. A V159 set's or a cut's curves are

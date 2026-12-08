@@ -535,12 +535,23 @@ def test_mpl_takes_the_page_and_its_text_from_the_style():
 
 
 def test_a_page_text_cites_the_points():
-    """V66: {cell}, {q:…} and a folder's texts are filled before the text is read as LaTeX."""
-    fill = plot_checks.filler([{"cell": "18x275", "opt:ETMIN": "17"}] * 2, "here")
-    shown = plot_checks.page_settings({"legend": {"header": "$E_T > {opt:ETMIN}$ GeV"}, "titles": {"top_center": "{cell}"}},
+    """V66: {batch}, {q:…} and a folder's texts are filled before the text is read as LaTeX."""
+    fill = plot_checks.filler([{"batch": "18x275", "opt:ETMIN": "17"}] * 2, "here")
+    shown = plot_checks.page_settings({"legend": {"header": "$E_T > {opt:ETMIN}$ GeV"}, "titles": {"top_center": "{batch}"}},
                                "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), True, fill=fill)[0]
     assert shown["legend_header"] == "$E_T > 17$ GeV" and shown["titles"]["top_center"] == "18x275"
     assert fill(r"$\mathrm{d}\sigma/\mathrm{d}E_T$") == r"$\mathrm{d}\sigma/\mathrm{d}E_T$"   # LaTeX groups untouched
+
+
+def test_cell_is_refused_naming_batch_where_a_text_is_read_and_where_it_is_filled(scratch):
+    from helpers import plan
+    """Round 50: {cell} is {batch}; an errand file citing it is refused at plan time, an old Run's document when drawn."""
+    errand, _, p = plan(raw(plot={"titles": {"top_center": "{cell}"}}), scratch)
+    with pytest.raises(HeimdallError) as caught:
+        plot_checks.check_texts(errand, [p])
+    assert "cites {cell}, which is {batch} (round 50)" in str(caught.value) and "stats_forms.py" in caught.value.hint
+    with pytest.raises(HeimdallError, match=r"which is \{batch\}"):
+        plot_checks.filler([{"batch": "18x275"}], "here")("{cell}")
 
 
 def test_a_page_text_that_differs_between_its_curves_is_refused():
@@ -643,7 +654,7 @@ def test_stats_bars_is_refused_naming_the_strata_view(scratch):
 def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
     """V66: a typo is refused at plan time, with what the points have."""
     from helpers import plan
-    errand, _, p = plan(raw(static={"pdf": "MSTW08lo"}, plot={"titles": {"top_center": "{opt:ETMIN} {q:pdf}"}, "figures": {"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["{cell}"]}}}), scratch)
+    errand, _, p = plan(raw(static={"pdf": "MSTW08lo"}, plot={"titles": {"top_center": "{opt:ETMIN} {q:pdf}"}, "figures": {"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["{batch}"]}}}), scratch)
     plot_checks.check_texts(errand, [p])
     errand, _, p = plan(raw(plot={"legend": {"header": "{opt:ETMN}"}}), scratch)
     with pytest.raises(HeimdallError, match=r"cites \{opt:ETMN\}") as error:
@@ -1037,9 +1048,9 @@ def two_curves(scratch, edges_b=(0.0, 1.0, 2.0, 3.0)):
 
 def test_fill_between_finds_its_two_curves_on_each_page(scratch):
     errand, folded, yodas = two_curves(scratch)
-    entries = [{"from": {"pdf": "NNPDF23lo"}, "to": {"pdf": "MSTW08lo"}, "colour": "#888888", "alpha": 0.2, "label": "{cell} PDFs"},
+    entries = [{"from": {"pdf": "NNPDF23lo"}, "to": {"pdf": "MSTW08lo"}, "colour": "#888888", "alpha": 0.2, "label": "{batch} PDFs"},
                {"from": {"pdf": "MSTW*"}, "to": {"pdf": ["NNPDF23lo"]}}]
-    resolved = plot_style.fill_between_of(errand, entries, folded, yodas, "em/d01", fill=lambda text: text.replace("{cell}", "em"))
+    resolved = plot_style.fill_between_of(errand, entries, folded, yodas, "em/d01", fill=lambda text: text.replace("{batch}", "em"))
     assert resolved == [{"from": 1, "to": 0, "colour": "#888888", "alpha": 0.2, "label": "em PDFs"}, {"from": 0, "to": 1}]
     assert plot_style.fill_between_of(errand, "default", folded, yodas, "em/d01") == []
 

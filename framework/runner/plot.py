@@ -7,7 +7,7 @@ doc:plots. After the points, from the complete ones:
 * each page's numbers are the engine's (plot.engine), read from the points' YODA files;
 * titles and axis labels come from the analysis's Rivet .plot file (one label source, v1's D9), under
   a figure's own ([plot.figures.<figure>], V80); every text is LaTeX (V65), and may cite the points (V66):
-  {cell}, {q:<quantity>} (a value's label), and what the tools' folders give ({opt:ETMIN}: Rivet's);
+  {batch}, {q:<quantity>} (a value's label), and what the tools' folders give ({opt:ETMIN}: Rivet's);
 * reference data are drawn only through the explicit [plot.data].map (L18);
 * one page document per page, .cache/…/plots/[<set>/]<batch>/<object>.toml, drawn by mpl to
   results/…/plots/<set>/<batch>/<object>.<fmt> with the set's index.html beside them (V164);

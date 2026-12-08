@@ -518,7 +518,7 @@ def resolve(errand, name: str, what, where: str) -> list[int]:
 
 @dataclass
 class Batch:
-    """A batch of a set (V163): its folder under the set's ("" for one batch), its text ({cell}), its
+    """A batch of a set (V163): its folder under the set's ("" for one batch), its text ({batch}), its
     members in curve order, the groups that label its curves, each curve's look ({point name: style}) and the
     set's look (role → quantity)."""
     key: str

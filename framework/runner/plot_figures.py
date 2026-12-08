@@ -40,7 +40,9 @@ RIGHT_SLOTS = TITLE_SLOTS[3:]
 DEFAULT = schema.DEFAULT  # "keep it as it is" (V55): a child's is its parent's; [plot]'s sets nothing
 
 
-PLACEHOLDER = re.compile(r"\{(cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaTeX group never has the colon
+PLACEHOLDER = re.compile(r"\{(batch|cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaTeX group never has the colon
+#: A placeholder renamed (round 50): cited, it is refused naming its successor (plot_checks.refuse_renamed).
+RENAMED = {"cell": "batch"}
 
 
 #: `heimdall plot --working` (round 35 P7d.2): true inside the command, which draws each page's working file too.

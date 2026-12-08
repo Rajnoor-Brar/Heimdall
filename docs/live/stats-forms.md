@@ -20,6 +20,7 @@ code: framework/runner/config.py, framework/runner/config_check.py, framework/ru
   | `[stats] bars` | `config._retired` (P2.1) | the strata view |
   | `[plot.figures.<f>] class = "metric"` | the figure classes (P1.3) | a stat set's `+metric:` view |
   | a report section's `cells` | `config_check.check_report` (P5) | `batches` |
+  | `{cell}` in a page text | `plot_checks.refuse_renamed`, at plan time and as a document is drawn | `{batch}` |
 
 - **A page-keyed glob** is one that matches no observable by its name, its last part or its YODA path, while its own last part matches one: a glob on an object's path (`/ATLAS_…/d03*`) still weighs it, and passes. `chain.weight_of` no longer reads a glob by its last part, so such a glob weighs nothing.
 - **The record's mean over a point's observables** is named `over_objects` (`method.pages_stage`), the key it is set by; `Settings.over_pages` and `Settings.read_as` are gone, as is a stat set's `bridged` (set.json no longer holds it).

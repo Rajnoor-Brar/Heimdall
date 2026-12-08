@@ -10,7 +10,7 @@ from . import derived, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
 from .plot_data import Member, rivet_analysis
-from .plot_figures import DEFAULT, Figure, PLACEHOLDER, by_class, figures, formats_of
+from .plot_figures import DEFAULT, Figure, PLACEHOLDER, RENAMED, by_class, figures, formats_of
 from .plot_style import (check_fill_between, check_style, check_titles, chosen, errand_style, look_of, native_slot,
                          titles_of)
 from .sweep import Listed, axes, group_key, group_labels, label_of, split_axes, tag_of
@@ -164,9 +164,9 @@ def endpoints(name: str, tables: tuple) -> list:
 
 
 def texts_of(errand, plan, batch: str) -> dict[str, str]:
-    """What a page text may cite at a point (V66): {cell}, {q:<quantity>} (the label of its value at the
+    """What a page text may cite at a point (V66): {batch} (its batch's text), {q:<quantity>} (the label of its value at the
     point, swept or static) and the texts the tools' folders give (rivet: {opt:NAME})."""
-    out = {"cell": batch}
+    out = {"batch": batch}
     for name, index in plan.values.items():
         if name in errand.quantities:
             out[f"q:{name}"] = label_of(errand.quantities[name], index)
@@ -427,11 +427,20 @@ def check_texts(errand, plans) -> None:
     walk(errand.plot, "[plot]")
     for name, quantity in errand.quantities.items():
         walk(quantity.labels, f"[quantities.{name}].labels")
-    known = {"cell"} | {k for plan in plans for k in texts_of(errand, plan, "")}
+    known = {"batch"} | {k for plan in plans for k in texts_of(errand, plan, "")}
     for key, at in cited:
+        refuse_renamed(key, f"{errand.path}: {at}")
         if key not in known:
             raise HeimdallError(f"a page text cites {{{key}}}, which is nothing the points have", where=f"{errand.path}: {at}",
                            hint=did_you_mean(key, sorted(known)) or f"they have: {', '.join('{' + k + '}' for k in sorted(known))}")
+
+
+def refuse_renamed(key: str, where: str) -> None:
+    """A placeholder renamed (`RENAMED`: {cell} is {batch}, round 50) refused naming its successor and the script."""
+    if key in RENAMED:
+        raise HeimdallError(f"a page text cites {{{key}}}, which is {{{RENAMED[key]}}} (round 50): a set's page folders are "
+                            "its batches", where=where,
+                            hint=f"write {{{RENAMED[key]}}} (forge/rewrites/stats_forms.py rewrites it)")
 
 
 def filler(known: list[dict[str, str]], where: str):
@@ -440,6 +449,7 @@ def filler(known: list[dict[str, str]], where: str):
     def fill(text: str) -> str:
         def one(match):
             key = match.group(1)
+            refuse_renamed(key, where)
             values = {k.get(key) for k in known}
             if None in values:
                 cited = sorted({k for d in known for k in d})

@@ -307,7 +307,9 @@ def run_of(errand, complete: list, yodas: dict) -> Run:
     figure's objects too), its tags, its cache folder, and the data map ([plot.data].map, its file found once; a
     `rivet:<Analysis>` value that analysis's /REF/<Analysis>/<object>). `[stats] reference` other than "data" turns
     the data off: the set's lens's fallback, else its ensemble, is then the reference."""
-    from .plot_data import data_source, rivet_analysis, rivet_reference
+    from . import formats
+    from .paths import cache_root
+    from .plot_data import data_source, hepdata_record, hepdata_value, rivet_analysis, rivet_reference
     table = (errand.plot or {}).get("data") or {}
     reference = (getattr(errand, "stats", None) or {}).get("reference", "data")
     mapped = (table.get("map") or {}) if reference == "data" and table.get("use", True) is not False else {}
@@ -321,6 +323,11 @@ def run_of(errand, complete: list, yodas: dict) -> Run:
             if analysis not in found:
                 found[analysis] = rivet_reference(analysis, f"[plot.data].map.{short}")
             return str(found[analysis]), f"/REF/{analysis}/{short}"
+        if record := hepdata_value(value):                  # round 51 P3.2: a HEPData record's table
+            if record[0] not in found:
+                found[record[0]] = formats.as_yoda(hepdata_record(record[0], errand, f"[plot.data].map.{short}"),
+                                                   cache_root() / "datasets")
+            return str(found[record[0]]), f"/REF/{record[0]}/{record[1]}"
         if "" not in found:
             found[""] = data_source(table["file"], errand)
         return str(found[""]), value

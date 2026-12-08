@@ -9,7 +9,7 @@ from pathlib import Path
 from . import derived, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
-from .plot_data import Member, rivet_analysis
+from .plot_data import Member, hepdata_value, rivet_analysis
 from .plot_figures import DEFAULT, Figure, PLACEHOLDER, RENAMED, by_class, figures, formats_of
 from .plot_style import (check_fill_between, check_style, check_titles, chosen, errand_style, look_of, native_slot,
                          titles_of)
@@ -55,10 +55,10 @@ def validate(errand) -> None:
         if isinstance(figure, dict):
             check_pads(figure.get("pads"), f"{where}.figures.{name}.pads")
             check_fits(figure.get("fits"), f"{where}.figures.{name}.fits")
-    rivet = [v for v in (data.get("map") or {}).values() if rivet_analysis(v)]
-    if data.get("map") and "file" not in data and len(rivet) < len(data["map"]):    # a rivet: value names its file
+    named = [v for v in (data.get("map") or {}).values() if rivet_analysis(v) or hepdata_value(v)]
+    if data.get("map") and "file" not in data and len(named) < len(data["map"]):    # a rivet: or hepdata: value names its file
         raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data",
-                            hint='a map value "rivet:<Analysis>" needs none: Rivet\'s own reference data')
+                            hint='a map value "rivet:<Analysis>" or "hepdata:<record>/<object>" needs none')
 
 
 PAD_KEYS = ("reference", "curves", "kind", "range", "height", "label")

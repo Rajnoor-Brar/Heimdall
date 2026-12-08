@@ -1796,10 +1796,12 @@ notes = """\
 
 [data.file]
 type = "str"
-doc  = "a YODA under datasets/, or rivet:<Analysis>"
+doc  = "a file plot reads under datasets/, or rivet:<Analysis>"
 notes = """\
   `rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, \
-  `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)"""
+  `.yoda`, `.yoda.gz` or `.yoda.h5`); otherwise a path under `datasets/` (not in git): a YODA file, or a \
+  table (`.csv`, `.tsv`), a ROOT file or a HEPData submission (an archive, a `.yaml`, a folder), read \
+  through its conversion in `.cache/datasets/` (doc:live-formats)"""
 
 [data.legend]
 type    = "str"
@@ -1815,8 +1817,10 @@ notes = """\
   MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. \
   A value `\"rivet:<Analysis>\"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference \
   file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the \
-  analysis and Rivet's version. A file without a map, or a map without a file (unless every value is \
-  `rivet:`), is an error."""
+  analysis and Rivet's version. A value `\"hepdata:<record>/<object>\"` is `/REF/<record>/<object>` in \
+  `datasets/hepdata/<record>.zip` (or that folder; `heimdall utils hepdata <record>` fetches it); the page \
+  document records the record and the archive's sha256. A file without a map, or a map without a file \
+  (unless every value is `rivet:` or `hepdata:`), is an error."""
 
 # ── [slurm]: heimdall run --with slurm, a configuration as Slurm jobs (V114; [cluster] until 2027-01-01) ─────────
 # Also Himinbjorg's machine.toml [slurm] and a work dir's heimdall.toml [slurm] (the defaults, in

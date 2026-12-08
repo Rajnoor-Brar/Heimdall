@@ -123,6 +123,31 @@ def rivet_analysis(value) -> str | None:
     return value[len(RIVET_PREFIX):] if isinstance(value, str) and value.startswith(RIVET_PREFIX) else None
 
 
+#: A reference named as a HEPData record's table (round 51 P3.2): "hepdata:<record>/<object>", a map value.
+HEPDATA_PREFIX = "hepdata:"
+
+
+def hepdata_value(value) -> tuple[str, str] | None:
+    """The (record, object) a "hepdata:<record>/<object>" value names, else None."""
+    if not (isinstance(value, str) and value.startswith(HEPDATA_PREFIX)):
+        return None
+    record, _, obj = value[len(HEPDATA_PREFIX):].partition("/")
+    return (record, obj) if record and obj else None
+
+
+def hepdata_record(record: str, errand, where: str = "") -> Path:
+    """A record's submission under datasets/hepdata/ (R4): <record>.zip (or another archive's ending), else the folder
+    <record>/. Missing: refused, `heimdall utils hepdata <record>` the hint."""
+    places = [resolve(f"hepdata/{record}{end}", "data", assignment=errand.assignment, where=where)
+              for end in formats.HEPDATA_ENDINGS if end != ".yaml"]
+    places.append(resolve(f"hepdata/{record}", "data", assignment=errand.assignment, where=where))
+    found = next((p for p in places if p.is_file() or formats.is_hepdata(p) and p.is_dir()), None)
+    if found is None:
+        raise HeimdallError(f"no HEPData record {record} in datasets/hepdata/", where=where,
+                            hint=f"heimdall utils hepdata {record} fetches it")
+    return found
+
+
 def data_source(name: str, errand, *, convert: bool = True) -> Path:
     """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (`rivet_reference`), which every
     installation has; anything else is under datasets/, a foreign file (a table, a ROOT file; round 51 P2.3) read
@@ -131,7 +156,7 @@ def data_source(name: str, errand, *, convert: bool = True) -> Path:
     if rivet_analysis(name):
         return rivet_reference(rivet_analysis(name), f"{errand.path}: [plot.data].file")
     source = resolve(name, "data", assignment=errand.assignment, where=f"{errand.path}: [plot.data].file")
-    if not source.is_file():
+    if not source.is_file() and not (source.is_dir() and formats.is_hepdata(source)):
         from .paths import dataset_listed
         raise HeimdallError("the reference data file does not exist", where=str(source),
                        hint="datasets.toml lists it: `heimdall utils setup .` fetches it" if dataset_listed(source) else

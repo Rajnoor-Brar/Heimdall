@@ -2348,7 +2348,7 @@
        "default": true
       },
       "file": {
-       "description": "a YODA under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)",
+       "description": "a file plot reads under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda`, `.yoda.gz` or `.yoda.h5`); otherwise a path under `datasets/` (not in git): a YODA file, or a table (`.csv`, `.tsv`), a ROOT file or a HEPData submission (an archive, a `.yaml`, a folder), read through its conversion in `.cache/datasets/` (doc:live-formats)",
        "type": "string"
       },
       "legend": {
@@ -5197,7 +5197,7 @@
             "default": true
            },
            "file": {
-            "description": "a YODA under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)",
+            "description": "a file plot reads under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda`, `.yoda.gz` or `.yoda.h5`); otherwise a path under `datasets/` (not in git): a YODA file, or a table (`.csv`, `.tsv`), a ROOT file or a HEPData submission (an archive, a `.yaml`, a folder), read through its conversion in `.cache/datasets/` (doc:live-formats)",
             "type": "string"
            },
            "legend": {

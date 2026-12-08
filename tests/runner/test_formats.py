@@ -328,3 +328,37 @@ def test_a_hepdata_archive_is_converted_as_reference_data(scratch):
     folder = _submission(scratch / "ins1v2")
     made = formats.as_yoda(folder, scratch / "cache")
     assert list(yoda.read(str(made))) == ["/REF/ins1v2/d01-x01-y01", "/REF/ins1v2/d09-x01-y01"]
+
+
+# ── P3.2: hepdata: map values ─────────────────────────────────────────────────────────────────────────────────
+
+def test_a_hepdata_value_names_its_record_and_object():
+    from runner import plot_data
+    assert plot_data.hepdata_value("hepdata:ins1v2/d01-x01-y01") == ("ins1v2", "d01-x01-y01")
+    assert plot_data.hepdata_value("hepdata:ins1v2") is None and plot_data.hepdata_value("/REF/A/d01") is None
+
+
+def test_a_hepdata_record_is_found_under_datasets_or_refused_with_the_fetch(scratch, monkeypatch):
+    from types import SimpleNamespace
+
+    from runner import paths, plot_data
+    from runner.errors import HeimdallError
+    monkeypatch.setattr(paths, "datasets_root", lambda: scratch / "datasets")
+    errand = SimpleNamespace(path=scratch / "e.toml", assignment="")
+    with pytest.raises(HeimdallError, match="no HEPData record ins1v2") as refused:
+        plot_data.hepdata_record("ins1v2", errand)
+    assert refused.value.hint == "heimdall utils hepdata ins1v2 fetches it"
+    folder = _submission(scratch / "datasets" / "hepdata" / "ins1v2")
+    assert plot_data.hepdata_record("ins1v2", errand) == folder
+    (scratch / "datasets" / "hepdata" / "ins1v2.zip").write_bytes(b"PK")
+    assert plot_data.hepdata_record("ins1v2", errand).name == "ins1v2.zip"        # the archive first
+
+
+def test_a_map_of_hepdata_values_needs_no_file(scratch):
+    from helpers import parse, raw
+    from runner import plot_checks
+    from runner.errors import HeimdallError
+    plot_checks.validate(parse(raw(plot={"data": {"map": {"d01-x01-y01": "hepdata:ins1v2/d01-x01-y01"}}}), scratch))
+    with pytest.raises(HeimdallError, match="a map but no file"):
+        plot_checks.validate(parse(raw(plot={"data": {"map": {"d01": "hepdata:ins1v2/d01", "d02": "/REF/X/d02"}}}),
+                                   scratch))

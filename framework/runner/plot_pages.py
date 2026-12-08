@@ -14,14 +14,15 @@ import tomli_w
 from . import hepfiles, plot_style, plugins, schema
 from .errors import HeimdallError
 from .labels import canonical, labels_of
-from .paths import heimdall_root
+from . import formats
+from .paths import cache_root, heimdall_root
 from .quantities import quantity_label
 from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, data_source, drawable, objects_of, point_yodas, raws_of, rivet_analysis, rivet_reference,
-    rivet_version, shard_said, yoda_of)
+    Member, _cached, _sha, base_of, data_source, drawable, hepdata_record, hepdata_value, objects_of, point_yodas, raws_of,
+    rivet_analysis, rivet_reference, rivet_version, shard_said, yoda_of)
 from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
@@ -323,7 +324,8 @@ class _Paging:
     claimed: dict = field(default_factory=dict)        # an object → the declared defined figure that takes its pages
     data: dict = field(default_factory=dict)
     data_file: Path | None = None                     # the reference data's file, found once, when a page draws it
-    rivet: dict = field(default_factory=dict)          # a `rivet:` map value's analysis → its file, found once
+    rivet: dict = field(default_factory=dict)          # a `rivet:` map value's analysis → its file, a `hepdata:`
+                                                       # value's record → (its conversion, its sha256), found once
     by_page: dict = field(default_factory=dict)
     style: dict = field(default_factory=dict)
     base: dict = field(default_factory=dict)
@@ -635,6 +637,14 @@ def _reference(p: _Paging, override, here, short: str):
         if analysis not in p.rivet:
             p.rivet[analysis] = rivet_reference(analysis, f"{p.where}.data.map.{short}")
         return f"/REF/{analysis}/{short}", p.rivet[analysis], {"analysis": analysis, "version": rivet_version()}
+    if found := hepdata_value(reference):                  # round 51 P3.2: a HEPData record's table
+        record, obj = found
+        if record not in p.rivet:
+            source = hepdata_record(record, p.errand, f"{p.where}.data.map.{short}")
+            p.rivet[record] = (formats.as_yoda(source, cache_root() / "datasets"),
+                               _sha(source) if source.is_file() else "")
+        drawn_file, sha = p.rivet[record]
+        return f"/REF/{record}/{obj}", drawn_file, {"record": record, **({"sha256": sha} if sha else {})}
     if reference and p.data_file is None:
         p.data_file = data_source(p.data["file"], p.errand)
     return reference, p.data_file, {}

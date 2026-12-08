@@ -71,8 +71,7 @@ TITLES = {
     "band_depth": "band depth among the set",
 }
 
-#: Each metric's short name where room is small (a grid's column, a panel's title), as mathtext; a metric not here
-#: is said by its id's tokens (`symbol`).
+#: Each metric's short name where room is small (a grid's column, a title), as mathtext; else its id's tokens (`symbol`).
 SYMBOLS = {
     "chi2_ndf": r"$\chi^2/n_\mathrm{df}$", "chi2_sigma": r"$\chi^2$ ($\sigma$)", "poisson_dev": "Poisson dev.",
     "tail_excess_sigma": r"tail excess ($\sigma$)", "log_yield_ratio": r"$|\ln Y/Y_\mathrm{ref}|$",

@@ -235,7 +235,7 @@ def test_the_summary_writes_its_page_whatever_the_formats(scratch):
 def test_the_sets_index_links_each_sets_statistics(scratch):
     from runner import plot
     run = scratch / "indexed"
-    for folder in ("plots/totality", "plots/pdfs", "statistics/totality"):
+    for folder in ("plots/totality", "plots/pdfs", "statistics/totality/numbers"):   # round 53: a set's numbers/
         (run / folder).mkdir(parents=True, exist_ok=True)
     for page in ("plots/totality/index.html", "plots/pdfs/index.html", "statistics/totality/summary.html"):
         (run / page).write_text("<html></html>", encoding="utf-8")

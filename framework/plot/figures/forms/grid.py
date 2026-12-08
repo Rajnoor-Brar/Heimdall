@@ -71,7 +71,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     xe, xc, xlog = _axis(xs, is_numeric(xs) and not encoding.get("column_order"))
     ye, yc, ylog = _axis(ys, is_numeric(ys) and not encoding.get("row_order"))
     mesh = ax.pcolormesh(xe, ye, np.ma.masked_invalid(values), cmap=cmap, norm=norm, edgecolors=look["colours"]["surface"],
-                         linewidths=0.3)
+                         linewidths=look["layout"]["line"]["seam"])
     artists, hatched = [mesh], []
     for i in range(len(ys)):
         for j in range(len(xs)):
@@ -118,7 +118,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for group, members in (encoding.get("column_groups") or {}).items():
         at = [xs.index(m) for m in members if m in xs]
         if at:
-            ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
+            ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=look["layout"]["line"]["rule"])
             names.append(((min(at) + max(at)) / 2, label(encoding, group)))
     if names:
         levels = ax.add_artist(_Levels(ax, names, look["layout"]["text"]["cell"]))
@@ -127,7 +127,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for members in list((encoding.get("row_groups") or {}).values())[1:]:
         at = [ys.index(m) for m in members if m in ys]
         if at:                                            # a rule where a group of rows begins
-            ax.axhline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
+            ax.axhline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=look["layout"]["line"]["rule"])
     went = {}
     if encoding.get("mark_cells"):
         at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)

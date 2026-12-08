@@ -259,6 +259,9 @@ def check(owner: str, layer: dict, where: str, defaults: dict, at: str = "") -> 
         if not at and key == colormaps.MAPS:        # the layer's own colour maps (plan 21)
             colormaps.check_user(value, where)
             continue
+        if not at and key == VIEW and owner == "stats" and isinstance(value, dict):   # a view's own [layout] keys
+            _check_views(value, where, defaults)
+            continue
         if key in defaults and value == DEFAULT:   # set nothing: the layer below, at last the defaults, decides
             continue
         if key not in defaults:
@@ -274,6 +277,31 @@ def check(owner: str, layer: dict, where: str, defaults: dict, at: str = "") -> 
         if not (isinstance(mine, dict) and isinstance(value, dict)):
             raise HeimdallError(f"style '{name}' must be {'a table' if isinstance(mine, dict) else 'a value'}", where=where)
         check(owner, value, where, mine, name)
+
+
+#: stats' table of a view's own [layout] keys, [view.<view>] (the developer's, 2026-12-09): `layout_of` lays them over.
+VIEW = "view"
+
+
+def _check_views(layer: dict, where: str, defaults: dict) -> None:
+    """[view.<view>]: each a view of the catalogue, each holding [layout]'s keys alone."""
+    from stats import views
+    known = list(views.catalogue())
+    for name, keys in layer.items():
+        if name not in known:
+            raise HeimdallError(f"the style has no view '{name}' for [{VIEW}.{name}]", where=where,
+                                hint=did_you_mean(name, known) or f"the views: {', '.join(known)}")
+        if not isinstance(keys, dict):
+            raise HeimdallError(f"style '{VIEW}.{name}' must be a table of [layout]'s keys", where=where)
+        check("stats", keys, where, defaults.get("layout", {}), "layout")
+
+
+def layout_of(look: dict, view_id: str) -> dict:
+    """A view's [layout]: stats' [layout] with its own [view.<view>] over it (a declared view's, `metric:<m>:<q>`, its
+    family's, `metric`, then its own)."""
+    own = look.get(VIEW, {})
+    return merge("stats", look.get("layout", {}), own.get(view_id.partition(":")[0], {}) if ":" in view_id else {},
+                 own.get(view_id, {}), at="layout")
 
 
 # ── an owner's look: its defaults with the layers over them ──────────────────────────────────────

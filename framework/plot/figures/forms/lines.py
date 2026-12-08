@@ -35,7 +35,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         x, y = [place(r[xk]) for r in mine], [number(r[yk]) for r in mine]
         dash, marker = style(k)
         least, ends = encoding.get("mark_least"), encoding.get("mark_ends")
-        size = look["layout"]["marker_size"] * (0.5 if ends else 1.0)
+        size = look["layout"]["marker"]["tiny"] if ends else look["layout"]["marker_size"]
         line, = ax.plot(x, y, linestyle=dash, marker=None if least else marker, markersize=size,
                         color=colours[k], linewidth=look["layout"]["line_width"],
                         label=None if s is None else label(encoding, str(s)))
@@ -45,7 +45,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             if ends:
                 picked.add(max(range(len(y)), key=y.__getitem__))
             artists += ax.plot([x[i] for i in sorted(picked)], [y[i] for i in sorted(picked)], linestyle="none",
-                               marker=marker, color=colours[k], markersize=look["layout"]["marker_size"] + 1.0)
+                               marker=marker, color=colours[k], markersize=look["layout"]["marker"]["extreme"])
         dashes[s] = dash
         if band:
             lo = [number(r.get(band[0])) for r in mine]
@@ -57,7 +57,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     if not numeric:
         ax.set_xticks(range(len(xs_all)), [label(encoding, str(v)) for v in xs_all])
     if encoding.get("grid"):
-        ax.grid(True, linewidth=0.4, alpha=0.35)
+        ax.grid(True, linewidth=look["layout"]["line"]["faint"], alpha=0.35)
         ax.set_axisbelow(True)
     for which in ("x", "y"):
         if encoding.get(f"log_{which}"):

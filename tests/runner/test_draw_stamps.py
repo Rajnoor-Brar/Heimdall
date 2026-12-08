@@ -10,6 +10,7 @@ import pytest
 
 from runner import look, measure, progress, statstable
 from runner.paths import heimdall_root
+from runner.errors import HeimdallError
 
 from test_statstable import NUMBERS, page_with_numbers, stamp_errand
 from test_stats_graph import SETS, numbered, three_sets
@@ -195,6 +196,30 @@ def test_drawing_a_landscape_map_redraws_the_duets_alone_and_says_the_bridge(one
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_a_views_own_layout_key_redraws_that_view_alone(one, monkeypatch):
+    """[view.<view>] (the developer's, 2026-12-09): a [layout] key set for the duet alone draws the duet again, and the
+    summary that sets it, no other view."""
+    from runner import plot_style
+    errand, groups, outcomes, folder = one
+    monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"view": {"duet": {"text": {"cell": 5.0}}}}}])
+    _, outcome = measured(errand, groups, outcomes)
+    drawn = {i.split(":")[3] for i in set(outcome.done) - outcome.kept if ":view:" in i}
+    assert drawn == {"duet"} and redrawn(outcome) - {"page"} == {"view", "summary"}
+
+
+def test_a_views_own_layout_names_a_view_and_layout_keys():
+    """[view.<view>] names a view of the catalogue and holds [layout]'s keys alone, each checked as [layout]'s."""
+    base = look.defaults("stats")
+    look.check("stats", {"view": {"duet": {"marker": {"best": 10.0}}}}, "here", base)
+    with pytest.raises(HeimdallError, match="no view 'dute'"):
+        look.check("stats", {"view": {"dute": {"text": {"cell": 5.0}}}}, "here", base)
+    with pytest.raises(HeimdallError, match="no key 'layout.colour'"):
+        look.check("stats", {"view": {"duet": {"colour": 1}}}, "here", base)
+    with pytest.raises(HeimdallError, match="must be 0 or more"):
+        look.check("stats", {"view": {"duet": {"line": {"rule": -1.0}}}}, "here", base)
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_a_density_retypesets_the_summary_alone(one):
     errand, groups, outcomes, folder = one
     errand.stats["summary"] = {"density": "compact"}
@@ -298,7 +323,11 @@ CHANGED = {
     "layout.text.label": 7.5, "layout.text.tick": 6.0, "layout.text.legend": 6.0, "layout.text.note": 6.0,
     "layout.text.least": 4.5, "layout.bar_gap": 0.1, "layout.page": "letter", "layout.page_margin": 1.0,
     "layout.text.cell_marked": 5.0, "duet.mark_scale": 0.9, "profile.gridlines": False, "parallel.split": False, "layout.row_gap": 0.2,
-    "consensus.legend_at": "inside", "duet.gridlines": False,                                            # 2026-12-09
+    "consensus.legend_at": "inside", "duet.gridlines": False, "layout.text.figure": 15.0,                 # 2026-12-09
+    "layout.marker.dot": 3.0, "layout.marker.point": 4.0, "layout.marker.sample": 2.5, "layout.marker.node": 5.0,
+    "layout.marker.tiny": 1.0, "layout.marker.extreme": 5.0, "layout.marker.best": 12.0, "layout.marker.top_point": 8.0,
+    "layout.marker.vetoed": 4.0, "layout.marker.flagged": 6.0, "layout.line.bold": 2.5, "layout.line.emphasis": 2.0,
+    "layout.line.rule": 1.0, "layout.line.faint": 0.5, "layout.line.seam": 0.4, "layout.line.edge": 1.2,
 }
 #: The errand's own look keys of stats, and what each sets.
 ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}

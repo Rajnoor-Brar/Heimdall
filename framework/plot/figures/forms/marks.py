@@ -35,10 +35,11 @@ def place(ax, at: list[tuple[float, float, tuple[str, ...]]], look: dict, keys: 
     """Each (x, y, marks) marked on `ax`, `scale` times each mark's area: the artists (each labelled by NAMES), and
     {mark: the keys (`keys`, else the indices) it went to}."""
     ink, muted, surface = (look["colours"][k] for k in ("ink", "muted", "surface"))
-    style = {"best": dict(marker="*", s=220, color=surface, edgecolors=ink, linewidths=1.0, zorder=6),
-             "top": dict(marker="o", s=90, facecolors="none", edgecolors=ink, linewidths=1.0, zorder=5),
-             "vetoed": dict(marker="x", s=14, color=muted, linewidths=0.8, zorder=4),
-             "flagged": dict(marker="D", s=30, facecolors="none", edgecolors=ink, linewidths=0.9, zorder=5)}
+    size, edge = look["layout"]["marker"], look["layout"]["line"]["edge"]     # a mark's width across, pt: its area squared
+    style = {"best": dict(marker="*", s=size["best"] ** 2, color=surface, edgecolors=ink, linewidths=edge, zorder=6),
+             "top": dict(marker="o", s=size["top_point"] ** 2, facecolors="none", edgecolors=ink, linewidths=edge, zorder=5),
+             "vetoed": dict(marker="x", s=size["vetoed"] ** 2, color=muted, linewidths=look["layout"]["line"]["rule"], zorder=4),
+             "flagged": dict(marker="D", s=size["flagged"] ** 2, facecolors="none", edgecolors=ink, linewidths=edge, zorder=5)}
     artists, went = [], {}
     keys = list(range(len(at))) if keys is None else keys
     for m in MARKS:

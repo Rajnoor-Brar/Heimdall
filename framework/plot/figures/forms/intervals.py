@@ -26,11 +26,11 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         for r in (r for r in rows if not sk or r.get(sk) == s):
             c, a, b = number(r.get(ck)), number(r.get(lo)), number(r.get(hi))
             if lo2 and hi2 and None not in (number(r.get(lo2)), number(r.get(hi2))):
-                artists += ax.plot([number(r[lo2]), number(r[hi2])], [y, y], color=muted, linewidth=0.8)
+                artists += ax.plot([number(r[lo2]), number(r[hi2])], [y, y], color=muted, linewidth=look["layout"]["line"]["rule"])
             if a is not None and b is not None:
-                artists += ax.plot([a, b], [y, y], color=ink, linewidth=2.2, solid_capstyle="butt")
+                artists += ax.plot([a, b], [y, y], color=ink, linewidth=look["layout"]["line"]["bold"], solid_capstyle="butt")
             if c is not None:
-                artists += ax.plot([c], [y], "o", color=ink, markersize=3.5)
+                artists += ax.plot([c], [y], "o", color=ink, markersize=look["layout"]["marker"]["dot"])
                 at.append((c, y, marks.of(r, encoding)))
                 keys.append(r.get(rk))
             ticks.append(y)
@@ -40,12 +40,12 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     placed, went = marks.place(ax, [m for m in at if m[2]], look, [k for k, m in zip(keys, at) if m[2]])
     artists += placed
     if (ref := encoding.get("reference")) is not None:
-        artists.append(ax.axvline(float(ref), color=muted, linewidth=0.8, linestyle="--"))
+        artists.append(ax.axvline(float(ref), color=muted, linewidth=look["layout"]["line"]["rule"], linestyle="--"))
     if said := encoding.get("legend"):
         from matplotlib.lines import Line2D
-        parts = {"dot": Line2D([], [], color=ink, marker="o", markersize=3.5, linestyle="none"),
-                 "bold": Line2D([], [], color=ink, linewidth=2.2, solid_capstyle="butt"),
-                 "thin": Line2D([], [], color=muted, linewidth=0.8)}
+        parts = {"dot": Line2D([], [], color=ink, marker="o", markersize=look["layout"]["marker"]["dot"], linestyle="none"),
+                 "bold": Line2D([], [], color=ink, linewidth=look["layout"]["line"]["bold"], solid_capstyle="butt"),
+                 "thin": Line2D([], [], color=muted, linewidth=look["layout"]["line"]["rule"])}
         handles = [parts[k] for k in ("dot", "bold", "thin") if said.get(k)] + list(placed)
         ax.legend(handles, [said[k] for k in ("dot", "bold", "thin") if said.get(k)] + [(said.get("marks") or {}).get(a.get_label(), a.get_label()) for a in placed],
                   fontsize=look["layout"]["text"]["legend"], frameon=False)

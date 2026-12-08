@@ -55,6 +55,29 @@ least  = 5.0                  # the smallest a label shrinks to before it is cut
 cell = 6.0                    # a grid cell's number, a column group's name
 cell_marked = 4.5             # a marked cell's number, at its bottom left
 mark = 7.0                    # a bar's cut mark
+figure = 14.0                 # a tile's own number (a set's headline figures)
+
+[layout.marker]               # pt: a marker's width across (a scatter's area its square)
+dot       = 3.5               # a row's dot: intervals (the marginals), dots
+point     = 3.5               # a scatter's point (pareto)
+sample    = 2.0               # a sampled point under a contour
+node      = 4.5               # a value's marker on a parallel axis
+tiny      = 1.5               # a profile line's markers
+extreme   = 4.0               # a line's marked least (and greatest) value: the duets' and profiles' sides
+best      = 14.8              # the best point's star
+top_point = 9.5               # a top point's ring
+vetoed    = 3.7               # a vetoed point's cross
+flagged   = 5.5               # a flagged point's diamond
+
+[layout.line]                 # pt: a line's width (layout.line_width: a series' line)
+bold     = 2.2                # a dot's inner range (the marginals' 16–84%)
+emphasis = 1.6                # a marked point's line in parallel
+rule     = 0.8                # a reference, threshold or axis line, a thin range, an error bar, a tree's branches
+faint    = 0.4                # a light grid, a table's guide lines
+seam     = 0.3                # between a grid's cells
+edge     = 1.0                # a mark's outline
+
+[view]                        # a view's own [layout] keys over the ones above, e.g. [view.duet.text] cell = 5 (the developer's, 2026-12-09)
 
 [landscape]
 map = "viridis_r"             # the loss's colour map

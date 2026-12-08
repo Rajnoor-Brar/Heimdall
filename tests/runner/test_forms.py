@@ -375,13 +375,14 @@ def test_compose_layer_and_concat(look):
 
 
 def test_no_form_holds_a_size_of_its_own():
-    """Every text size and figure size a form or composition uses is the look's `[layout]` (round 52 P1.1): no
-    `fontsize=<number>` or `figsize=(<number>` literal in the forms' files."""
+    """Every text, marker, line and figure size a form or composition uses is the look's `[layout]` (round 52 P1.1;
+    markers and lines the developer's, 2026-12-09): no literal size in the forms' files, a width of 0 (no edge) aside."""
     import re
     from pathlib import Path
     forms = Path(__file__).resolve().parents[2] / "framework" / "plot" / "figures" / "forms"
-    found = [f"{p.name}:{n}" for p in sorted(forms.glob("*.py")) for n, line in enumerate(p.read_text().splitlines(), 1)
-             if re.search(r"fontsize=\d|figsize=\(\d", line)]
+    found = [f"{p.name}:{n}" for p in sorted(forms.glob("*.py")) for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+             if re.search(r"fontsize=\d|figsize=\(\d|markersize=\d|\bs=\d|linewidths?=(?!0\b)\d|elinewidth=\d|"
+                          r"marker_size\"\] [*+]", line)]
     assert not found
 
 

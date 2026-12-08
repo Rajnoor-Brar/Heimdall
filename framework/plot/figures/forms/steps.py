@@ -64,7 +64,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             at = [a for a in at if a[3] is not None]
             if at:
                 artists.append(ax.errorbar([(a[0] + a[1]) / 2 for a in at], [a[2] for a in at], yerr=[a[3] for a in at],
-                                           fmt="none", ecolor=colours[k], elinewidth=0.8))
+                                           fmt="none", ecolor=colours[k], elinewidth=look["layout"]["line"]["rule"]))
         if band:
             for lo, hi, _ in bins:
                 a, b = number(by[lo, hi].get(band[0])), number(by[lo, hi].get(band[1]))
@@ -82,7 +82,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for k, t in enumerate(lines):
         if t is None:
             continue
-        artists.append((ax.axvline if vertical else ax.axhline)(t, color=look["colours"]["muted"], linewidth=0.8,
+        artists.append((ax.axvline if vertical else ax.axhline)(t, color=look["colours"]["muted"], linewidth=look["layout"]["line"]["rule"],
                                                                  linestyle="--"))
         if k < len(named):                                   # its name up the line from its foot, the lower's left of it
             right = t >= max(v for v in lines if v is not None) and len([v for v in lines if v is not None]) > 1
@@ -120,7 +120,7 @@ def styled(ax, kind, rows, lk, hk, vk, look, artists) -> None:
     """A panel in its `look`: "mpl" a light grid and ticks out; "root" ticks in on all four sides (minor too), no grid,
     and the statistics box: entries, mean and RMS of the bins' middles weighted by their values."""
     if kind == "mpl":
-        ax.grid(True, linewidth=0.4, alpha=0.35)
+        ax.grid(True, linewidth=look["layout"]["line"]["faint"], alpha=0.35)
         ax.set_axisbelow(True)
         ax.tick_params(direction="out")
     elif kind == "root":

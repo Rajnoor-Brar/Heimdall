@@ -248,6 +248,23 @@ type = "list"
 "layout.page"         = { kind = "choice", choices = ["a4", "letter", "figure"] }
 "layout.page_margin"  = { kind = "inches", min = 0, says = "must be 0 or more" }
 "layout.text.cell_marked" = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.figure"  = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.marker.dot" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.point" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.sample" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.node" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.tiny" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.extreme" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.best" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.top_point" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.vetoed" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.marker.flagged" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.bold" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.emphasis" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.rule" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.faint" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.seam" = { kind = "length", min = 0, says = "must be 0 or more" }
+"layout.line.edge" = { kind = "length", min = 0, says = "must be 0 or more" }
 "duet.gridlines"      = { kind = "bool" }
 "duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
 "profile.gridlines"   = { kind = "bool" }

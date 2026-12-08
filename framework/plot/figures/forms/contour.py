@@ -61,13 +61,13 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     if encoding.get("lines") and best is not None and best > 0:
         at = [f * best for f in LINES if shown.lo < f * best < shown.hi]
         if at:
-            line = (ax.contour(xs, ys, lined, levels=at, colors=look["colours"]["ink"], linewidths=0.8)
+            line = (ax.contour(xs, ys, lined, levels=at, colors=look["colours"]["ink"], linewidths=look["layout"]["line"]["rule"])
                     if xs is not None else ax.tricontour(tri, [h[2] for h in sampled], levels=at,
-                                                         colors=look["colours"]["ink"], linewidths=0.8))
+                                                         colors=look["colours"]["ink"], linewidths=look["layout"]["line"]["rule"]))
             artists.append(line)
             notes.append(f"lines at {', '.join(f'{f:g}×' for f in LINES if shown.lo < f * best < shown.hi)} the best, "
                          f"{best:.4g}")
-    artists.append(ax.scatter([h[0] for h in have], [h[1] for h in have], s=4, color=look["colours"]["ink"], zorder=3))
+    artists.append(ax.scatter([h[0] for h in have], [h[1] for h in have], s=look["layout"]["marker"]["sample"] ** 2, color=look["colours"]["ink"], zorder=3))
     placed, went = marks.place(ax, [(h[0], h[1], marks.of(h[3], encoding)) for h in have], look,
                                [h[3].get(encoding.get("key", xk)) for h in have])
     artists += placed

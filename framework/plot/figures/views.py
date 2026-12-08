@@ -555,6 +555,9 @@ def look_of(view, look: dict) -> dict:
     kinds = {k: scale.get("kind", {}).get(k, {}) for k in dict.fromkeys(("value", view.kind or "value"))}
     out = {section: {k: look[section][k] for k in keys if k in look.get(section, {})} for section, keys in READS.items()}
     out.update({section: look[section] for section in WHOLE if section in look})
+    if "layout" in look:                                # its own [view.<view>] over [layout]: only its stamp changes
+        from runner.look import layout_of
+        out["layout"] = layout_of(look, view.id)
     if view.id in DUETS and "map" in look.get("landscape", {}):  # its loss map the landscape's, as drawn (drawn_look)
         kinds["loss"] = {k: v for k, v in kinds.get("loss", {}).items() if k != "map"}
         out["landscape"] = {"map": look["landscape"]["map"]}

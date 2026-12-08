@@ -129,27 +129,27 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         v = number(r.get(ck)) if ck else None
         colour = cmap(norm(v)) if ck and v is not None else look["colours"]["muted"]
         ms = marks.of(r, encoding)
-        artists += ax.plot(*path(y, bow, paths), color=colour, linewidth=1.6 if ms else 0.8, alpha=0.9)
+        artists += ax.plot(*path(y, bow, paths), color=colour, linewidth=look["layout"]["line"]["emphasis"] if ms else look["layout"]["line"]["rule"], alpha=0.9)
     for r in rows:                                          # what each row is, drawn as a line or not
         csv.append({**({"point": r["point"]} if encoding.get("row") != "point" and "point" in r else {}),   # its point (round 50)
                     **({encoding["row"]: r.get(encoding["row"])} if encoding.get("row") else {}),
                     **{c: r.get(c) for c in columns}})
     ink, nodes, words, table = look["colours"]["ink"], encoding.get("nodes", "axes"), encoding.get("words") or {}, {}
     for k, c in enumerate(columns):
-        artists.append(ax.axvline(k, color=ink, linewidth=0.8))
+        artists.append(ax.axvline(k, color=ink, linewidth=look["layout"]["line"]["rule"]))
         s = each[c]
         if s[0] == "words" and nodes in ("table", "markers"):   # a marker a value, its name in the table's row
             for w in s[1] if nodes == "table" else ():
                 table.setdefault(round(at(w, s), 9), {})[c] = (words.get(c) or {}).get(str(w)) or label(encoding, str(w))
             artists += ax.plot([k] * len(s[1]), [at(w, s) for w in s[1]], "o", color=ink, zorder=3,
-                               markersize=look["layout"]["marker_size"] + 1.5)
+                               markersize=look["layout"]["marker"]["node"])
             continue
         if s[0] == "words":
             shown_at = s[1] if len(s[1]) <= WORDS else [s[1][0], s[1][-1]]
             ticks = [(at(w, s), (words.get(c) or {}).get(str(w)) or label(encoding, str(w))) for w in shown_at]
             if not drawn_lines:                             # the nodes alone: each a marker, named beside it
                 artists += ax.plot([k] * len(s[1]), [at(w, s) for w in s[1]], "o", color=ink, zorder=3,
-                                   markersize=look["layout"]["marker_size"] + 1.5)
+                                   markersize=look["layout"]["marker"]["node"])
         else:
             ticks = [(at(s[1], s), f"{s[1]:.4g}"), (at(s[2], s), f"{s[2]:.4g}")]
         for y, text in ticks:
@@ -164,7 +164,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     if table:
         named = [c for c in columns if any(c in row for row in table.values())]
         for level in table:
-            artists.append(ax.axhline(level, color=look["colours"]["muted"], linewidth=0.4, linestyle=":", zorder=0))
+            artists.append(ax.axhline(level, color=look["colours"]["muted"], linewidth=look["layout"]["line"]["faint"], linestyle=":", zorder=0))
         held = ax.add_artist(_Table(ax, [label(encoding, c) for c in named],
                                     {level: [row.get(c, "") for c in named] for level, row in table.items()},
                                     look["layout"]["text"]["note"], ink))

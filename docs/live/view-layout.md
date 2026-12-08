@@ -1,6 +1,6 @@
 ---
 id: live-view-layout
-summary: the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (P1–P5 done)
+summary: the stats views' sizes, text, markers and lines as look keys, [stats.layout] and a view's own [stats.view.<view>] in a house style.toml; round 52 (P1–P5 done)
 affects: plots-style, stats-views
 issue: none
 code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, framework/plot/figures/views.py
@@ -36,7 +36,15 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 | `text.legend`, `text.note` | 6.5, 6.5 pt | a legend's entries; words beside marks, a table's cells |
 | `text.least` | 5 pt | the smallest a row label shrinks to before it is cut |
 | `text.cell`, `text.mark` | 6, 7 pt | a grid cell's number, a bar's mark |
+| `text.figure` | 14 pt | a tile's own number |
+| `marker.dot`, `marker.point`, `marker.sample` | 3.5, 3.5, 2 pt | a row's dot (intervals, dots), a scatter's point, a sample under a contour; a marker's width across (a scatter's area its square) |
+| `marker.node`, `marker.tiny`, `marker.extreme` | 4.5, 1.5, 4 pt | a value on a parallel axis; a profile line's markers; a line's marked least (and greatest) value |
+| `marker.best`, `marker.top_point`, `marker.vetoed`, `marker.flagged` | 14.8, 9.5, 3.7, 5.5 pt | the marks: ★, ○, ×, ◇ |
+| `line.bold`, `line.emphasis`, `line.rule` | 2.2, 1.6, 0.8 pt | an inner range; a marked point's line in parallel; a reference, threshold, axis or tree line, a thin range, an error bar |
+| `line.faint`, `line.seam`, `line.edge` | 0.4, 0.3, 1 pt | a light grid and guide lines; between a grid's cells; a mark's outline |
 
+- **Every size is a key** (the developer's, 2026-12-09): a form holds no text, marker or line size of its own (`test_forms`' `test_no_form_holds_a_size_of_its_own`).
+- **A view's own sizes** (`[view.<view>]`, the developer's, 2026-12-09): any of `[layout]`'s keys for one view, over `[layout]`, e.g. `[view.duet.text] cell = 5` or `[view.pareto.marker] point = 4` in a house style.toml's `[stats]`; a declared view (`metric:<m>:<q>`) takes its family's (`[view.metric]`) then its own. The view must be of the catalogue and each key `[layout]`'s (`runner.look.layout_of`); only that view's stamp moves, so it alone is drawn again (and the summary setting it).
 - **Text measured, nothing clipped** (`plot/figures/forms/fit.py`): every text of a view takes its size from `[layout.text]`. Once a figure is drawn, a labelled panel (row labels that are words) keeps `plot_share` of its width: the figure widens up to `width_most`; then its labels wrap on words (`wrap` lines, the figure taller by `row` a line added, so rows never overlap), shrink to `text.least`, and last are cut with "…" (never inside a `$…$` formula: the cut drops a half formula whole), said in the CSV header (`N label(s) cut …`). Then every drawn text is checked against the figure's edges: one past it is `<view>: text clipped: "<text>"` in the view's CSV header, said once by the stats stage.
 - **A key redraws only its views:** `[layout]` is in every view's stamp (`views.WHOLE`), so a change to it redraws them all; P1's defaults drew what the constants drew, byte for byte; P2's text sizes and fitting change every view.
 

@@ -46,9 +46,9 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         place(root)
     for p, cs in children.items():
         xs = [x[c] for c in cs]
-        artists += ax.plot([min(xs), max(xs)], [y[p], y[p]], color=ink, linewidth=0.9)
+        artists += ax.plot([min(xs), max(xs)], [y[p], y[p]], color=ink, linewidth=look["layout"]["line"]["rule"])
         for c in cs:
-            artists += ax.plot([x[c], x[c]], [y[c], y[p]], color=ink, linewidth=0.9)
+            artists += ax.plot([x[c], x[c]], [y[c], y[p]], color=ink, linewidth=look["layout"]["line"]["rule"])
     names = encoding.get("names") or {}
     ax.set_xticks(range(len(order)), [label(encoding, str(names.get(leaf, leaf))) for leaf in order], rotation=90)
     ax.set_ylabel(label(encoding, hk))

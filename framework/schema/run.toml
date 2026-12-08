@@ -1580,12 +1580,12 @@ doc     = "add a column marking a point that another beats on every category"
 
 [ranking.head_to_head]
 type = "str"
-doc  = "the pages the summary plays as matches, each pair of curves: \"<cell>/<object>\" (a page cell's object, its short name), or \"all\" for every page; default: none"
+doc  = "the pages the summary plays as matches, each pair of curves: \"<stratum>/<object>\" (an object of a stratum, by its short name; a set with no `within` has the stratum \"\", so \"/<object>\"), or \"all\" for every page; default: none"
 
 [ranking.detail]
 type    = "bool"
 default = false
-doc     = "the summary's per-metric sections, each after its category's: a metric's ranking, its page cells against its curves and its object table (a report section naming a metric draws that metric's alone)"
+doc     = "the summary's per-metric sections, each after its category's: a metric's ranking, its strata against its curves and its object table (a report section naming a metric draws that metric's alone)"
 
 # ── [plot.figures.<figure>]: a recipe for pages ─────────────────────────────────────────────
 # A figure takes every [plot] key marked `page = true`, meaning the same for its pages ("default":

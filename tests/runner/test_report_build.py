@@ -90,7 +90,7 @@ def source(results: Path, name: str, png: bool) -> Path:
         page(where / "plots" / "totality" / cell / f"{obj}.pdf", ("lightblue", "khaki", "salmon", "plum")[n], png)
         for k, (curve, point) in enumerate((("PDF A", "A"), ("PDF B", "B"))):
             off = 0.1 * (k + 1) * (n + 1)
-            rows.append({"page": f"{cell}/{obj}", "cell": cell, "object": f"/ZEUS/{obj}", "curve": curve, "point": point,
+            rows.append({"page": f"{cell}/{obj}", "stratum": cell, "object": f"/ZEUS/{obj}", "curve": curve, "point": point,
                          "reference": "ZEUS", "is_reference": False, "bins": 10, "area": 1.0 + off, "area_err": 0.1,
                          "ref_area": 1.0, "cmp_area": 1.0 + off, "abs_area": off, "yield_weighted_abs_dev": off, "yield_ratio": 1.0 + off,
                          "mean_bin_ratio": 1.0 + off, "mean_abs_ratio_dev": off, "chi2": 9.0 * (1 + off), "ndf": 9, "chi2_ndf": 1.0 + off})
@@ -245,7 +245,7 @@ def test_a_bars_section_shows_its_sets_strata_view_and_a_view_it_lacks_is_refuse
     recipe(trees, "observed", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     with pytest.raises(HeimdallError, match="all has no view 'strata' drawn") as refused:
         report_plan.planned("P/observed.toml", [])
-    assert "heimdall stats draws them" in refused.value.hint
+    assert "heimdall u-res stats draws them" in refused.value.hint
     for observable in ("d01-x01-y01", "d02-x01-y01"):
         page(numbers / "views" / "strata" / "ZEUS" / f"{observable}.pdf", "grey", png=True)
     plan, _ = built("P/observed.toml", [])

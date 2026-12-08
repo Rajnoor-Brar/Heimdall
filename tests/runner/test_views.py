@@ -194,7 +194,7 @@ def test_values_bins_hold_every_points_median_and_the_thresholds(ranked_set):
         assert sum(b["count"] for b in mine) == len(have) and len(mine) in (1, analyses.values_tables.BINS)
         assert (mine[0]["good"], mine[0]["bad"]) == (ranked.settings.thresholds_of(name) or (None, None))
     quantities = results["values"].tables["quantities"]
-    assert quantities.columns == ("point", "cell", "generator", "pdf", "tune")
+    assert quantities.columns == ("point", "stratum", "generator", "pdf", "tune")
 
 
 def test_values_bins_go_log_past_a_factor_100():

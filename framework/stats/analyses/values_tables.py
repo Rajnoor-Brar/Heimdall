@@ -15,12 +15,12 @@ BIN_COLUMNS = ("metric", "lo", "hi", "count", "good", "bad", "log")
 
 
 def quantities(i) -> tuple[tuple, list]:
-    """(columns, rows): a point's cell and its value of each varied quantity."""
+    """(columns, rows): a point's stratum and its value of each varied quantity."""
     from .marginals import varied
     names = list(varied(i.values, {p.point for p in i.ranked.points}))
-    rows = [{"point": p.point, "cell": p.cell, **{q: i.values.get(p.point, {}).get(q) for q in names}}
+    rows = [{"point": p.point, "stratum": p.stratum, **{q: i.values.get(p.point, {}).get(q) for q in names}}
             for p in i.ranked.points]
-    return ("point", "cell", *names), rows
+    return ("point", "stratum", *names), rows
 
 
 def edges(values: list[float]) -> tuple[list[float], bool]:

@@ -67,7 +67,7 @@ def test_all_and_a_set_no_plot_set_has_are_measured_and_ranked(staged):
     statistics = plans[0].folders.statistics
     rows = statstable.read(statistics / "sherpa" / "statistics.csv")
     assert {r["point"] for r in rows} == {p.point.name for p in plans if "sh3" in p.point.name}
-    assert {r["page"] for r in rows} == {"ana/d01-x01-y01", "ana/d02-x01-y01"} and all(r["cell"] == "" for r in rows)
+    assert {r["page"] for r in rows} == {"ana/d01-x01-y01", "ana/d02-x01-y01"} and all(r["stratum"] == "" for r in rows)
     assert len(statstable.read(statistics / "all" / "statistics.csv")) == 8
     assert (statistics / "sherpa" / statstable.SET_JSON).is_file() and (statistics / "sherpa" / statstable.BEST).is_file()
     assert (statistics / "all" / statstable.OBSERVABLES / "ana" / "d01-x01-y01.csv").is_file()

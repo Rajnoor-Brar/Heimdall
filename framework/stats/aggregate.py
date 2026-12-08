@@ -75,7 +75,7 @@ def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
         names = [n for n in st.metrics if n in NULLS]
         for p in result.points:
             ps, weights = [], []
-            for o in groups[(p.cell, p.point)]:
+            for o in groups[(p.stratum, p.point)]:
                 for name in names:
                     v = o.row.get(name, math.nan)
                     pv = null_p(name, v, o.row) if not math.isnan(v) else math.nan
@@ -90,7 +90,7 @@ def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
                             "a p-value under 1e-300 is capped, so hopeless fits tie")
         for p in result.points:
             terms, weights = [], []
-            for o in groups[(p.cell, p.point)]:
+            for o in groups[(p.stratum, p.point)]:
                 x = 0.0
                 for name in ("chi2_ndf", "tail_excess_sigma"):
                     if name in st.metrics or name == "chi2_ndf":
@@ -104,17 +104,17 @@ def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
             p.loss = float(np.average(terms, weights=weights)) if terms else math.nan
         return
     if st.aggregate == "topsis":
-        result.notes.append("topsis: 1 − closeness to the best and worst page loss among the cell's points; pool-dependent: adding "
+        result.notes.append("topsis: 1 − closeness to the best and worst page loss among the stratum's points; pool-dependent: adding "
                             "a curve changes the others' losses (rank reversal)")
         pages: dict = {}
         for o in obs:
-            pages.setdefault((o.cell, o.page), []).append(o)
+            pages.setdefault((o.stratum, o.page), []).append(o)
         best = {k: min((o.loss for o in v if not math.isnan(o.loss)), default=math.nan) for k, v in pages.items()}
         worst = {k: max((o.loss for o in v if not math.isnan(o.loss)), default=math.nan) for k, v in pages.items()}
         for p in result.points:
             dp = dm = 0.0
-            for o in groups[(p.cell, p.point)]:
-                k = (o.cell, o.page)
+            for o in groups[(p.stratum, p.point)]:
+                k = (o.stratum, o.page)
                 span = worst[k] - best[k]
                 if math.isnan(o.loss) or not span > 0:
                     continue
@@ -127,7 +127,7 @@ def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
     names = list(st.metrics)
     pages = {}
     for o in obs:
-        pages.setdefault((o.cell, o.page), []).append(o)
+        pages.setdefault((o.stratum, o.page), []).append(o)
     flows: dict = {}
     total_w = sum(result.weights[n] for n in names) or 1.0
     for key, group in pages.items():
@@ -146,6 +146,6 @@ def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
                     phi += result.weights[n] / total_w * (psi(cb - ca) - psi(ca - cb))
             flows[id(a)] = phi / max(len(group) - 1, 1)
     for p in result.points:
-        vals = [(1 - flows[id(o)]) / 2 for o in groups[(p.cell, p.point)] if id(o) in flows]
-        w = [o.weight for o in groups[(p.cell, p.point)] if id(o) in flows]
+        vals = [(1 - flows[id(o)]) / 2 for o in groups[(p.stratum, p.point)] if id(o) in flows]
+        w = [o.weight for o in groups[(p.stratum, p.point)] if id(o) in flows]
         p.loss = float(np.average(vals, weights=w)) if vals else math.nan

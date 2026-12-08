@@ -32,7 +32,7 @@ def test_its_rows_are_the_stores_with_its_intrinsic_metrics(run, scratch):
         assert row["chi2"] == entry["chi2"] and row["compared"] == entry["compared"] and row["reference"] == entry["reference"]
         assert not math.isnan(row["log_dev_shrunk"])
     assert "consensus_dev" not in rows[0] and metrics.REGISTRY["consensus_dev"].pool
-    assert {"page", "cell"}.isdisjoint(rows[0])
+    assert {"page", "stratum"}.isdisjoint(rows[0])
 
 
 def test_it_is_rewritten_only_on_a_change(run, scratch):

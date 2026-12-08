@@ -196,7 +196,7 @@ def parser() -> argparse.ArgumentParser:
                       help="also draw each page's working file, <page>.working.<fmt>: what the engine did, marked "
                            "(the page itself unchanged)")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
-                      help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+                      help="the summary plays this page's curves pairwise (\"<stratum>/<object>\", an observable, or all), over [ranking].head_to_head")
     add_keep(draw)
     draw.add_argument("--detach", action="store_true",
                       help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
@@ -215,7 +215,7 @@ def parser() -> argparse.ArgumentParser:
     measuring.add_argument("--redraw", action="store_true", help="draws every stats drawing again; measures nothing whose inputs are unchanged")
     measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
     measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
-                           help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+                           help="the summary plays this page's curves pairwise (\"<stratum>/<object>\", an observable, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
                            help="measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it)")
     add_keep(measuring)
@@ -232,7 +232,7 @@ def parser() -> argparse.ArgumentParser:
                        help="deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own")
     ranks.add_argument("--trim", metavar="ALPHA", type=float, help="the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim")
     ranks.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
-                       help="play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+                       help="play this page's curves pairwise (\"<stratum>/<object>\", an observable, or all), over [ranking].head_to_head")
     ranks.add_argument("--detail", action="store_true", help="each point's metric values too ([ranking].detail)")
     ranks.add_argument("--method", action="store_true", help="each table's whole record of how its numbers were made, and no table")
     ranks.add_argument("--by-value", action="store_true", dest="by_value",
@@ -273,7 +273,7 @@ def parser() -> argparse.ArgumentParser:
     reported.add_argument("-o", "--output", metavar="DIR", help="build into DIR (default: its recipe's [report].output, "
                                                                 "else reports/<A>/<E>/<R>/ as results/ has its sources)")
     reported.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
-                          help="its statistics play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all)")
+                          help="its statistics play this page's curves pairwise (\"<stratum>/<object>\", an observable, or all)")
 
     listing = commands.add_parser("ls", help="every config and its configurations")
     listing.add_argument("assignment", nargs="?", help="only this assignment's errand files")
@@ -655,7 +655,7 @@ NOT_PREFERENCES = {
                     ("a selection: a part of the run, chosen when it is run",
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
-    "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
+    "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<stratum>/<object>\" or \"all\""),
     "via": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),

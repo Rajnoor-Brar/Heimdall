@@ -65,24 +65,24 @@ def _made(item, lines: list[str]) -> list:
 
 
 def _shown_points(rows: list[dict], ranked) -> tuple[list, bool]:
-    """The ranked points these rows hold, in the engine's order, and whether they are banded by cell (the engine ranks a cell
-    apart, and there are two cells or more)."""
-    held = {(r["point"], r.get("cell") or "") for r in rows}             # a point is its name in its cell
-    shown = [s for s in ranked.points if (s.point, s.cell) in held]
-    return shown, not ranked.flat and len({s.cell for s in shown}) > 1 and all(s.cell for s in shown)
+    """The ranked points these rows hold, in the engine's order, and whether they are banded by stratum (the engine ranks a stratum
+    apart, and there are two strata or more)."""
+    held = {(r["point"], r.get("stratum") or "") for r in rows}             # a point is its name in its stratum
+    shown = [s for s in ranked.points if (s.point, s.stratum) in held]
+    return shown, not ranked.flat and len({s.stratum for s in shown}) > 1 and all(s.stratum for s in shown)
 
 
 def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
-    """A row a point in the engine's order: a band a cell when banded; a rule (a band) over the vetoed; past the first CUT_AT
+    """A row a point in the engine's order: a band a stratum when banded; a rule (a band) over the vetoed; past the first CUT_AT
     passing points, rows the web page alone holds, and in the PDF a band that says how many."""
-    out, cell, rule, passing, at = [], None, False, 0, None
+    out, stratum, rule, passing, at = [], None, False, 0, None
     for s in shown:
-        if banded and s.cell != cell:
-            cell, rule = s.cell, False
-            out.append(document.Row(cell, band=True))
+        if banded and s.stratum != stratum:
+            stratum, rule = s.stratum, False
+            out.append(document.Row(stratum, band=True))
         if s.vetoed and not rule:
             rule = True
-            out.append(document.Row(f"{cell} · vetoed" if banded else "vetoed", band=True))
+            out.append(document.Row(f"{stratum} · vetoed" if banded else "vetoed", band=True))
         only = ""
         if not s.vetoed:
             passing += 1
@@ -109,7 +109,7 @@ def _cost_cell(v: float, top: float) -> tuple:
 
 
 def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) -> list:
-    """The leaderboard: a row a point in the engine's order (flat, or banded by cell), its rank (none when vetoed), its value of
+    """The leaderboard: a row a point in the engine's order (flat, or banded by stratum), its rank (none when vetoed), its value of
     each varied quantity, its loss, its worst page and that page's loss, a column a category, its n_eff, and its gate when a
     point is vetoed; then the metric values: each point's median of each metric on, in the same order. Each with its "Made by"."""
     rows = rows_of(rows)
@@ -163,7 +163,7 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
 def _category_sections(rows: list[dict], names: list[str], st, notes: dict, ranked, detail=()) -> list:
     """A section a category with a metric on: what it asks and each metric (its polarity, what it is, its thresholds), one
     ranking of the points by the category's cost (the vetoed last and marked). After it, a section a metric of `detail` (every
-    one with `[ranking].detail`): its ranking, its page cells against its curves, and its table."""
+    one with `[ranking].detail`): its ranking, its strata against its curves, and its table."""
     sections = []
     rows_ = rows_of(rows)
     points = point_labels(rows_)
@@ -194,7 +194,7 @@ def _category_sections(rows: list[dict], names: list[str], st, notes: dict, rank
 
 
 def _detail(rows: list[dict], key: str, notes: dict, st, ranked):
-    """A metric's own section: its ranking, its page cells against its curves and its table, each with its "Made by"; None
+    """A metric's own section: its ranking, its strata against its curves and its table, each with its "Made by"; None
     when it has no number."""
     made = ranked.method.made_by("detail", [key])
     drawn = []
@@ -221,7 +221,7 @@ def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
             out = S.head_to_head(rows, name, st)
         except HeimdallError:                               # a page with no loss on it
             continue
-        parts = _parts(rows)                                # a page holds one cell's points: their labels alone
+        parts = _parts(rows)                                # a page holds one stratum's points: their labels alone
         losses = out["losses"]
         biggest = max([abs(p["loss"]) for p in out["pairs"] if math.isfinite(p["loss"])] + [1e-12])
         diff = {(p["a"], p["b"]): p["loss"] for p in out["pairs"]}
@@ -336,10 +336,10 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
             return ("–", SURFACE, MUTED)
         f = min(abs(v) / biggest, 1.0) if math.isfinite(v) else 1.0
         return (_shown_delta(v), _toward(f, v < 0), "white" if f > 0.55 else INK)
-    by_cell = list(dict.fromkeys(r.cell for r in result.rows))
-    banded = len(by_cell) > 1 and all(by_cell)
-    ordered = [r for c in by_cell for r in sorted((r for r in result.rows if r.cell == c), key=lambda r: r.delta)]
-    labels = [(f"{parts[r.point][1]}" if banded and r.point in parts else f"{r.cell} · {r.point}" if r.cell else r.point)
+    by_stratum = list(dict.fromkeys(r.stratum for r in result.rows))
+    banded = len(by_stratum) > 1 and all(by_stratum)
+    ordered = [r for c in by_stratum for r in sorted((r for r in result.rows if r.stratum == c), key=lambda r: r.delta)]
+    labels = [(f"{parts[r.point][1]}" if banded and r.point in parts else f"{r.stratum} · {r.point}" if r.stratum else r.point)
               + (" (baseline)" if r.is_baseline else "") for r in ordered]
     styled = [[(shown_value(r.loss), SURFACE, INK), (shown_value(r.base), SURFACE, INK), delta(r.delta)] +
               [delta(r.objects.get(o)) for o in objects] for r in ordered]
@@ -349,7 +349,7 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
                          "Negative (blue): better than the baseline.")
     table = _table("baseline", f"Baseline: {given}\nΔ against the baseline point; negative is better", labels,
                    [f"loss {LOSS}", f"baseline {LOSS}", f"Δloss {LOWER}"] + [o.replace("-x01-y01", "") for o in objects],
-                   styled, ("legend", "baseline"), groups=[r.cell for r in ordered] if banded else None)
+                   styled, ("legend", "baseline"), groups=[r.stratum for r in ordered] if banded else None)
     if result.unmatched:
         notes["unmatched"] = "Unmatched: points with no baseline partner, so no Δ: " + "; ".join(
             f"{c + ' · ' if c else ''}{p} ({why})" for c, p, why in result.unmatched) + "."
@@ -363,20 +363,20 @@ def _many(n: int, one: str, more: str = "") -> str:
 
 def facts_of(rows: list[dict]) -> list[str]:
     """What a summary holds (V197), each term said as it is first met: its points, the pages they are drawn on (the objects
-    and the cells), and what each curve is compared with."""
+    and the strata), and what each curve is compared with."""
     rows = rows_of(rows)
-    points, cells = point_labels(rows), {r.get("cell") or "" for r in rows}
+    points, strata = point_labels(rows), {r.get("stratum") or "" for r in rows}
     pages: dict = {}
     for r in rows:
         pages.setdefault(r["page"], []).append(r)
     with_data = sum(1 for rs in pages.values() if not any(r["is_reference"] for r in rs))
     references = sorted({latex_label(str(r["reference"])) for r in rows})
     objects = {r["object"] for r in rows}
-    cells.discard("")
+    strata.discard("")
     n = len(points)
     drawn = _many(len(objects), "observable") + " (objects)"
-    if cells:
-        drawn += (" in each of " if len(pages) == len(objects) * len(cells) else " across ") + _many(len(cells), "page group") + " (cells)"
+    if strata:
+        drawn += (" in each of " if len(pages) == len(objects) * len(strata) else " across ") + _many(len(strata), "page group") + " (strata)"
     against = (f"the reference, {', '.join(references)}," if len(references) <= 2 else "its page's reference")
     where = f"on all {_many(len(pages), 'page')}" if with_data == len(pages) else \
         (f"on {with_data} of the {len(pages)} pages; the other {len(pages) - with_data} "
@@ -396,7 +396,7 @@ def _worked(rows: list[dict], names: list[str], st, ranked) -> str:
         return ""
     points = point_labels(rows)
     for r in rows:
-        if r["point"] != best.point or (r.get("cell") or "") != best.cell or r["is_reference"]:
+        if r["point"] != best.point or (r.get("stratum") or "") != best.stratum or r["is_reference"]:
             continue
         for n in names:
             v, given = number_or_none(r.get(n)), st.thresholds_of(n)
@@ -531,7 +531,7 @@ def _questions(views, tables: dict) -> list:
 
 def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5, views=(), labels=None):
     """The summary as a document (V196): its facts, reading key and record up front (V197), then the leaderboard and the metric
-    values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, page cells
+    values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, strata
     against curves and table), the baseline, and the head to head for the pages `[ranking].head_to_head` names; under every table
     its "Made by", from the record. `ranking`: the stats.ranking.Ranking of these rows (ranked here with the defaults when None:
     no marginals then, having no values). `detail`: the metrics whose own section follows their category's, as

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 #: page_board's columns, a page's csv's (design 16 item 12).
-PAGE_COLUMNS = ("place", "point", "cell", "loss", "rank")
+PAGE_COLUMNS = ("place", "point", "stratum", "loss", "rank")
 
 
 def page_board(ranked: "Ranking", page: str) -> list[dict]:
@@ -23,7 +23,7 @@ def page_board(ranked: "Ranking", page: str) -> list[dict]:
     (None: vetoed). Nothing new is computed."""
     found = sorted(((p.pages[page], p) for p in ranked.points if page in p.pages and p.pages[page] == p.pages[page]),
                    key=lambda t: (t[0], t[1].rank if t[1].rank is not None else math.inf))
-    return [{"place": place, "point": p.point, "cell": p.cell, "loss": loss, "rank": p.rank}
+    return [{"place": place, "point": p.point, "stratum": p.stratum, "loss": loss, "rank": p.rank}
             for place, (loss, p) in enumerate(found, 1)]
 
 

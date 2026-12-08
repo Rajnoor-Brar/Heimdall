@@ -64,7 +64,7 @@ complete = {complete}
 events = {events}
 """
 
-COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "is_reference", "bins", "area", "area_err", "ref_area",
+COLUMNS = ("page", "stratum", "object", "curve", "point", "reference", "is_reference", "bins", "area", "area_err", "ref_area",
            "cmp_area", "abs_area", "rel_abs_area", "area_ratio", "ratio_mean", "ratio_dev", "chi2", "ndf", "chi2_ndf")
 
 
@@ -91,7 +91,7 @@ def folder(results, name: str, label: str, events: int, complete: bool = True, c
             page.write_bytes(b"%PDF a page")
             page.with_suffix(".png").write_bytes(b"\x89PNG a page")
             for curve, point in (("PDF A", "A"), ("PDF B", "B")):
-                rows.append({"page": f"{cell}/{obj}", "cell": cell, "object": f"/ZEUS/{obj}", "curve": curve, "point": point,
+                rows.append({"page": f"{cell}/{obj}", "stratum": cell, "object": f"/ZEUS/{obj}", "curve": curve, "point": point,
                              "reference": "ZEUS", "is_reference": False, "bins": 10, "area": 1.0, "area_err": 0.1,
                              "ref_area": 1.0, "cmp_area": 1.0, "abs_area": 0.1, "rel_abs_area": 0.1, "area_ratio": 1.0,
                              "ratio_mean": 1.0, "ratio_dev": 0.1, "chi2": 9.0, "ndf": 9, "chi2_ndf": 1.0})

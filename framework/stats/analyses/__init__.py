@@ -70,12 +70,12 @@ def _float(v):
     return "" if v is None else ("%.10g" % v) if isinstance(v, float) else v
 
 
-LEADERBOARD_COLUMNS = ("rank", "point", "cell", "loss", "worst_observable", "worst_loss", "vetoed", "failed_observables",
+LEADERBOARD_COLUMNS = ("rank", "point", "stratum", "loss", "worst_observable", "worst_loss", "vetoed", "failed_observables",
                        "gate", "observables", "of", "dominated")
 
 
 def _leaderboard(i: Inputs) -> Result:
-    rows = [{"rank": p.rank, "point": p.point, "cell": p.cell, "loss": p.loss, "worst_observable": p.worst_page,
+    rows = [{"rank": p.rank, "point": p.point, "stratum": p.stratum, "loss": p.loss, "worst_observable": p.worst_page,
              "worst_loss": p.worst_loss, "vetoed": p.vetoed, "failed_observables": p.failed_pages, "gate": p.gate_reason,
              "observables": p.n_pages, "of": p.of_pages, "dominated": p.dominated} for p in i.ranked.points]
     return Result({"": Table(LEADERBOARD_COLUMNS, rows)})
@@ -84,10 +84,10 @@ def _leaderboard(i: Inputs) -> Result:
 def _values(i: Inputs) -> Result:
     names = list(dict.fromkeys(n for p in i.ranked.points for n in p.values))
     debiased = list(dict.fromkeys(n for p in i.ranked.points for n in p.debiased))
-    rows = [{"point": p.point, "cell": p.cell, **p.values, **{f"{n} debiased": v for n, v in p.debiased.items()}}
+    rows = [{"point": p.point, "stratum": p.stratum, **p.values, **{f"{n} debiased": v for n, v in p.debiased.items()}}
             for p in i.ranked.points]
     from .values_tables import BIN_COLUMNS, BINS, bins, quantities
-    return Result({"": Table(("point", "cell", *names, *(f"{n} debiased" for n in debiased)), rows),
+    return Result({"": Table(("point", "stratum", *names, *(f"{n} debiased" for n in debiased)), rows),
                    "quantities": Table(*quantities(i)), "bins": Table(BIN_COLUMNS, bins(i))},
                   (("bins", f"{BINS} equal bins over each ranking metric's point values, in log past a factor 100"),))
 
@@ -118,18 +118,18 @@ def _best_by_value(i: Inputs) -> Result:
     return Result({"": Table(BEST_COLUMNS, best_by_value(i.ranked, i.values, i.best_n))})
 
 
-OBSERVABLE_COLUMNS = ("point", "cell", "observable", "loss")
+OBSERVABLE_COLUMNS = ("point", "stratum", "observable", "loss")
 
 
 def _observables(i: Inputs) -> Result:
     from .observables import PAGE_COLUMNS, page_board, pages_of
-    every = [{"point": p.point, "cell": p.cell, "observable": o, "loss": loss}
+    every = [{"point": p.point, "stratum": p.stratum, "observable": o, "loss": loss}
              for p in i.ranked.points for o, loss in p.pages.items()]
     return Result({"": Table(OBSERVABLE_COLUMNS, every),
                    **{page: Table(PAGE_COLUMNS, page_board(i.ranked, page)) for page in pages_of(i.ranked)}})
 
 
-BASELINE_COLUMNS = ("cell", "point", "partner", "loss", "base", "delta", "is_baseline")
+BASELINE_COLUMNS = ("stratum", "point", "partner", "loss", "base", "delta", "is_baseline")
 
 
 def _baseline(i: Inputs) -> Result:

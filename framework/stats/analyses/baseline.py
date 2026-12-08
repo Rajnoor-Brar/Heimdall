@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class BaselineRow:
-    cell: str
+    stratum: str
     point: str
     partner: str                                    # the baseline point it is taken against
     loss: float
@@ -29,7 +29,7 @@ class BaselineRow:
 class Baseline:
     filter: dict
     rows: list = field(default_factory=list)
-    unmatched: list = field(default_factory=list)   # (cell, point, why): never dropped quietly
+    unmatched: list = field(default_factory=list)   # (stratum, point, why): never dropped quietly
 
 
 def baseline_filter(given, values: dict) -> dict:
@@ -60,16 +60,16 @@ def baseline(result: Ranking, values: dict, given=None) -> Baseline:
     out = Baseline(wanted)
     for ps in result.points:
         if ps.point not in values:
-            out.unmatched.append((ps.cell, ps.point, "not a point of the sweep (a merged curve), or its values were not recorded"))
+            out.unmatched.append((ps.stratum, ps.point, "not a point of the sweep (a merged curve), or its values were not recorded"))
             continue
         mine = {k: str(v) for k, v in values[ps.point].items()}
         partners = by_values.get(frozenset({**mine, **wanted}.items()), [])
-        partner = next((q for q in partners if q.cell == ps.cell), partners[0] if partners else None)
+        partner = next((q for q in partners if q.stratum == ps.stratum), partners[0] if partners else None)
         if partner is None:
-            out.unmatched.append((ps.cell, ps.point, "no point equal to it but for " + ", ".join(f"{k} = {v}" for k, v in wanted.items())))
+            out.unmatched.append((ps.stratum, ps.point, "no point equal to it but for " + ", ".join(f"{k} = {v}" for k, v in wanted.items())))
             continue
         if ps.loss != ps.loss or partner.loss != partner.loss:
-            out.unmatched.append((ps.cell, ps.point, f"it or its baseline {partner.point} has no loss"))
+            out.unmatched.append((ps.stratum, ps.point, f"it or its baseline {partner.point} has no loss"))
             continue
         objects = {}
         for page, loss in ps.pages.items():
@@ -77,6 +77,6 @@ def baseline(result: Ranking, values: dict, given=None) -> Baseline:
             other = next((v for k, v in partner.pages.items() if k.rsplit("/", 1)[-1] == name), None)
             if other is not None:
                 objects[name] = loss - other
-        out.rows.append(BaselineRow(ps.cell, ps.point, partner.point, ps.loss, partner.loss, ps.loss - partner.loss, objects,
+        out.rows.append(BaselineRow(ps.stratum, ps.point, partner.point, ps.loss, partner.loss, ps.loss - partner.loss, objects,
                                     partner is ps or all(mine.get(k) == v for k, v in wanted.items())))
     return out

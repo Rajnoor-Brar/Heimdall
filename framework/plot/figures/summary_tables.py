@@ -1,4 +1,4 @@
-"""The summary's tables (V174): a metric each, its ranking, its page cells against its curves, and how each table's cells
+"""The summary's tables (V174): a metric each, its ranking, its strata against its curves, and how each table's cells
 are shaded, and the numbers' helpers the summary's other files share (round 50: from bars_page.py, gone with the
 per-page bar graphs). summary_model.py loads it.
 """
@@ -52,13 +52,13 @@ INK, MUTED, SURFACE, SERIES = document.INK, document.MUTED, document.SURFACE, do
 COMPARED = ("Each page as drawn (after voiding, alignment and normalisation), over its x span (after auto-range and the gutters), against its "
             "reference: the page's data, else its first curve. Compared bins: the reference's bins that the curve "
             "covers exactly, its own bins summed onto them.")
-TABLE_NOTE = ("A row per point (its label, under its page cell's band), a column per object; median: the point's value, "
+TABLE_NOTE = ("A row per point (its label, under its stratum's band), a column per object; median: the point's value, "
               "the median of the row's numbers (the engine's, as its ranking shows). ref: the page's reference curve itself (compared with nothing); –: no number (no bins "
               "compared, or not on that page).")
-RANKING_NOTE = ("Per point (its page cell · its label), its {name}: the engine's value, the median over the pages where "
+RANKING_NOTE = ("Per point (its stratum · its label), its {name}: the engine's value, the median over the pages where "
                 "it was compared (their number in brackets), {order}.")
-CROSSED_NOTE = ("Page cells against curves: each entry a point's median over the pages where it was compared "
-                "(its ranking's number), its page cell one way and its curve the other; rms: the root mean square of the "
+CROSSED_NOTE = ("Strata against curves: each entry a point's median over the pages where it was compared "
+                "(its ranking's number), its stratum one way and its curve the other; rms: the root mean square of the "
                 "row's, the column's, or all the entries; bold: the best in its row, closest to agreement; –: no "
                 "such point, or no number.")
 
@@ -137,10 +137,10 @@ def _mean(values: list[float], rule: str, st=None) -> float | None:
 
 
 def point_labels(rows: list[dict]) -> dict[str, str]:
-    """Each point's name in the summary: its page cell · its label, in curve order."""
+    """Each point's name in the summary: its stratum · its label, in curve order."""
     points = {}
     for r in rows:
-        points.setdefault(r["point"], f"{r['cell']} · {latex_label(r['curve'])}" if r.get("cell") else latex_label(r["curve"]))
+        points.setdefault(r["point"], f"{r['stratum']} · {latex_label(r['curve'])}" if r.get("stratum") else latex_label(r["curve"]))
     return points
 
 
@@ -179,7 +179,7 @@ def _table(key: str, title: str, labels: list[str], headers: list[str], cells: l
            tail: int = 0, bold: frozenset = frozenset(), groups: list | None = None, pinned: frozenset = frozenset()):
     """A table of the summary's document: `title`'s first line its title, the rest its subtitle; each cell (text,
     background, ink[, bold, align]); the rows in `bold` with their labels bold, those in `pinned` (a mean) last
-    however the page sorts the table. With `groups` (each row's page cell, V197), a band names each group above its
+    however the page sorts the table. With `groups` (each row's stratum, V197), a band names each group above its
     rows."""
     head, _, rest = title.partition("\n")
     rows, current = [], None
@@ -192,24 +192,24 @@ def _table(key: str, title: str, labels: list[str], headers: list[str], cells: l
 
 
 def _parts(rows: list[dict]) -> dict[str, tuple[str, str]]:
-    """Each point's page cell and its curve's label."""
+    """Each point's stratum and its curve's label."""
     parts = {}
     for r in rows:
-        parts.setdefault(r["point"], (r.get("cell") or "", latex_label(r["curve"])))
+        parts.setdefault(r["point"], (r.get("stratum") or "", latex_label(r["curve"])))
     return parts
 
 
 def _grouped(order: list[str], parts: dict) -> bool:
-    """Whether rows of these points are grouped under their cells' bands (V197): when they span two cells or
+    """Whether rows of these points are grouped under their strata's bands (V197): when they span two strata or
     more."""
     return len({parts[p][0] for p in order}) > 1 and all(parts[p][0] for p in order)
 
 
 def _by_cell(order: list[str], parts: dict) -> list[str]:
-    """The points with each cell's together, the cells in the order they first come, each cell's points in
+    """The points with each stratum's together, the strata in the order they first come, each stratum's points in
     theirs."""
-    cells = list(dict.fromkeys(parts[p][0] for p in order))
-    return sorted(order, key=lambda p: cells.index(parts[p][0]))
+    strata = list(dict.fromkeys(parts[p][0] for p in order))
+    return sorted(order, key=lambda p: strata.index(parts[p][0]))
 
 
 def _notes_of(name: str, st, notes: dict) -> None:
@@ -245,26 +245,26 @@ def _ranking(rows: list[dict], key: str, notes: dict, st, ranked=None):
 
 
 def _crossed(rows: list[dict], key: str, notes: dict, st, ranked=None):
-    """A metric's page cells against its curves (V198): each entry that point's mean over its pages (as its
-    ranking's), the longer list down the rows, a mean column and a mean row, each row's best bold. None with one cell,
-    when no curve is in two cells, or when a cell repeats a label."""
+    """A metric's strata against its curves (V198): each entry that point's mean over its pages (as its
+    ranking's), the longer list down the rows, a mean column and a mean row, each row's best bold. None with one stratum,
+    when no curve is in two strata, or when a stratum repeats a label."""
     rule = _rule(key)
     rows = rows_of(rows)
     parts, means = _parts(rows), means_of(rows, key, st, ranked)
-    cells = list(dict.fromkeys(c for c, _ in parts.values()))
+    strata = list(dict.fromkeys(c for c, _ in parts.values()))
     curves = list(dict.fromkeys(v for _, v in parts.values()))
-    if len(cells) < 2 or len(curves) < 2 or not all(cells) or len(set(parts.values())) < len(parts):
+    if len(strata) < 2 or len(curves) < 2 or not all(strata) or len(set(parts.values())) < len(parts):
         return None
     if not any(sum(1 for _, v in parts.values() if v == curve) > 1 for curve in curves):
-        return None                                     # no curve in two cells: nothing crosses
+        return None                                     # no curve in two strata: nothing crosses
     grid_ = {parts[p]: means[p][0] for p in parts if p in means and means[p][0] is not None}
     found = [v for v in grid_.values() if rule != "ratio" or v > 0]
     if not found:
         return None
-    down, across = (cells, curves) if len(cells) >= len(curves) else (curves, cells)
+    down, across = (strata, curves) if len(strata) >= len(curves) else (curves, strata)
 
     def entry(r, c):
-        return grid_.get((r, c) if down is cells else (c, r))
+        return grid_.get((r, c) if down is strata else (c, r))
     row_means = {r: _mean([v for c in across if (v := entry(r, c)) is not None], rule, st) for r in down}
     column_means = {c: _mean([v for r in down if (v := entry(r, c)) is not None], rule, st) for c in across}
     overall = _mean(found, rule, st)
@@ -287,7 +287,7 @@ def _crossed(rows: list[dict], key: str, notes: dict, st, ranked=None):
     notes["crossed"] = CROSSED_NOTE
     _notes_of(key, st, notes)
     notes["compared"] = COMPARED
-    way = "page cells against curves" if down is cells else "curves against page cells"
+    way = "strata against curves" if down is strata else "curves against strata"
     return _table(f"{key}-crossed", f"{M.title_of(key)}: {way}\n{SHADING[rule]} Bold: the best in its row.", list(down) + ["rms"],
                   list(across) + ["rms"], styled, ("legend", "crossed", f"stat-{key}", "compared"), tail=1,
                   bold=frozenset({len(down)}), pinned=frozenset({len(down)}))
@@ -300,7 +300,7 @@ def _natural(objects) -> list[str]:
 
 
 def _table_of(rows: list[dict], key: str, notes: dict, st, ranked=None):
-    """A metric's table (V174): a row per point (in curve order, its page cell before its label) and a column per
+    """A metric's table (V174): a row per point (in curve order, its stratum before its label) and a column per
     object, each cell the point's number on that object's page, then its mean; the reference curve's cell says "ref", a
     missing one "–". Shaded by its rule, its text white on dark. None when no point has a number."""
     rule = _rule(key)

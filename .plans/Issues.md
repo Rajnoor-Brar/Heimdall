@@ -206,9 +206,6 @@ Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table i
 ### I-240 `test_the_runs_of_a_run_toml_draw_together` finds no `statistics/by_events/` · P3 · open
 From round 50 (P5's check), failing at `3eb2cfe` too, before the round: an errand file's Runs drawn together into the errand's own folder, its plot set `by_events` drawn (`plots/by_events/em/d01-x01-y01.png` is there), and `statistics/by_events/statistics.csv` asserted. Since round 42 a plot set is not measured: a stat set of its name is, when declared. **Done when:** the test asserts what the stats stage of an across folder writes now (`statistics/all/`, or a declared stat set), or the stage measures what the test asks, and it passes.
 
-### I-241 `head_to_head`'s `"<cell>/<object>"` names a page cell that a stat set's rows no longer have · P3 · open
-From round 50 (P5). `[ranking] head_to_head`, `--head-to-head` (plot, stats, report, rank) and `stats.analyses.head_to_head` match a row whose `page` is the value, or whose `cell/<object's last part>` is. In a stat set (round 42) a row's `cell` is its stratum under `within`, else empty, and its `page` is the observable: the docs' "a page cell's object" predates that. **Done when:** the key's doc and help say what it matches now (an observable; `<stratum>/<object>` under `within`), or the match is changed and said.
-
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

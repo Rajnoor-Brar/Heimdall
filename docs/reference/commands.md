@@ -61,7 +61,7 @@ draw Runs' pages from their plot documents
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |
-| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
+| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here |
 
@@ -331,7 +331,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
-| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
+| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it) |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
@@ -346,7 +346,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 | `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
 | `--baseline q=tag` | deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own |
 | `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |
-| `--head-to-head PAGE\|all` | play this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
+| `--head-to-head PAGE\|all` | play this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
 | `--detail` | each point's metric values too ([ranking].detail) |
 | `--method` | each table's whole record of how its numbers were made, and no table |
 | `--by-value` | each varied quantity's values, each with its [stats] best_n best points by loss (best_by_value.csv), and no leaderboard |
@@ -366,7 +366,7 @@ a quick report of Runs' pages and numbers, built only when asked into reports/, 
 | `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: stats, plot, report (comma-separated) |
 | `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
-| `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |
+| `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<stratum>/<object>", an observable, or all) |
 
 ## `heimdall u-res overlay`
 

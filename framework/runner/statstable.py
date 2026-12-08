@@ -3,7 +3,7 @@ keeps what needs the runner: the views and the summary (rank 4).
 
 plot.py measures (the engine writes each page's <page>.toml.stats.json) and calls these; the report reads a source's
 statistics.csv with `read` and lays out its summary's sections itself. A page is plot's `Page`: its config,
-document, curves' plain labels, name, cell, object and set.
+document, curves' plain labels, name, batch, object and set.
 """
 
 from __future__ import annotations
@@ -679,7 +679,7 @@ def _plot_number(text: str | None) -> float:
 
 
 #: statistics.csv's columns that are not numbers a page may show.
-_PLOT_TEXT = {"page", "cell", "object", "curve", "point", "run", "reference", "is_reference"}
+_PLOT_TEXT = {"page", "stratum", "object", "curve", "point", "run", "reference", "is_reference"}
 
 
 def numbers_for(errand, plot_set: str, statistics: Path, named: str = "") -> PlotNumbers:

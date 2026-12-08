@@ -77,10 +77,10 @@ def _leaderboard(c: Context):
     board, cats = (read(c.folder, "leaderboard") or []), (read(c.folder, "categories") or [])
     marks = point_marks(c)
     names = [k for k in (cats[0] if cats else {}) if f"{k} share" in cats[0]]
-    share = {(r["point"], r["cell"]): r for r in cats or ()}
+    share = {(r["point"], r["stratum"]): r for r in cats or ()}
     rows = []
     for r in _kept(board, marks):
-        loss, mine = _f(r["loss"]), share.get((r["point"], r["cell"]), {})
+        loss, mine = _f(r["loss"]), share.get((r["point"], r["stratum"]), {})
         for n in names:
             s = _f(mine.get(f"{n} share"))
             if loss is not None and s is not None:
@@ -113,10 +113,10 @@ def _marginals(c: Context):
 
 def _parallel(c: Context):
     board, values = (read(c.folder, "leaderboard") or []), read(c.folder, "values/quantities") or []
-    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "label", "cell")]
-    of = {(r["point"], r["cell"]): r for r in values}
+    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "label", "stratum")]
+    of = {(r["point"], r["stratum"]): r for r in values}
     marks = point_marks(c)
-    rows = [{**{q: of.get((r["point"], r["cell"]), {}).get(q) for q in quantities}, "point": r["point"],
+    rows = [{**{q: of.get((r["point"], r["stratum"]), {}).get(q) for q in quantities}, "point": r["point"],
              "label": r.get("label") or r["point"], "loss": r["loss"], "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
     orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
     look = c.look.get("parallel") or {}
@@ -284,13 +284,13 @@ def _observable_bars(c: Context):
 
 def _metric(c: Context, metric: str, quantity: str):
     values, quantities = read(c.folder, "values") or [], read(c.folder, "values/quantities") or []
-    of = {(r["point"], r["cell"]): r for r in quantities}
-    rest = [k for k in (quantities[0] if quantities else {}) if k not in ("point", "label", "cell", quantity)]
+    of = {(r["point"], r["stratum"]): r for r in quantities}
+    rest = [k for k in (quantities[0] if quantities else {}) if k not in ("point", "label", "stratum", quantity)]
     if not quantities or quantity not in quantities[0]:
         return
-    rows = [{"value": of[r["point"], r["cell"]][quantity], "metric": r.get(metric),
-             "stratum": ", ".join(f"{c.labels.get(k, k)} {of[r['point'], r['cell']][k]}" for k in rest) or "all"}
-            for r in values if (r["point"], r["cell"]) in of]
+    rows = [{"value": of[r["point"], r["stratum"]][quantity], "metric": r.get(metric),
+             "stratum": ", ".join(f"{c.labels.get(k, k)} {of[r['point'], r['stratum']][k]}" for k in rest) or "all"}
+            for r in values if (r["point"], r["stratum"]) in of]
     yield Item("", {"": rows}, {"*": {"labels": {"value": c.labels.get(quantity, quantity), "metric": metric}}})
 
 

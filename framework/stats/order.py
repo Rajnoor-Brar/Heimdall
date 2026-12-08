@@ -55,7 +55,7 @@ def gated(result: Ranking, obs: list[Obs], groups: dict) -> tuple:
         stage.append(Choice(f"gate {name}", level, "registry", f"a page fails at {name} ≥ {level:g} (or +inf); a missing value never fails"))
     if st.veto_loss is not None:
         stage.append(Choice("veto_loss", st.veto_loss, st.source("veto_loss"), "a page whose loss is above it fails as a gate's does"))
-    by_point = {(p.cell, p.point): p for p in result.points}
+    by_point = {(p.stratum, p.point): p for p in result.points}
     for key, group in groups.items():
         p = by_point[key]
         failed: set = set()
@@ -71,28 +71,28 @@ def gated(result: Ranking, obs: list[Obs], groups: dict) -> tuple:
         p.failed_pages, p.vetoed, p.gate_reason = len(failed), bool(failed), "; ".join(reasons)
     for p in result.points:
         if p.vetoed:
-            stage.append(Choice(f"vetoed {p.cell + '/' if len(result.cells) > 1 else ''}{p.point}", p.failed_pages, "table", p.gate_reason))
+            stage.append(Choice(f"vetoed {p.stratum + '/' if len(result.strata) > 1 else ''}{p.point}", p.failed_pages, "table", p.gate_reason))
     return tuple(stage)
 
 
-def _boards(cells: list) -> tuple[bool, str]:
-    """One leaderboard, or one a cell: a row's `cell` is its point's stratum when the set declares `within` (A9), and
-    strata are never ranked together, whatever their observables (no rule judges two cells alike by their objects)."""
-    if len(cells) <= 1:
+def _boards(strata: list) -> tuple[bool, str]:
+    """One leaderboard, or one a stratum: a row's `stratum` is its point's when the set declares `within` (A9), and
+    strata are never ranked together, whatever their observables (no rule judges two strata alike by their objects)."""
+    if len(strata) <= 1:
         return True, "one leaderboard"
-    return False, f"a leaderboard each of {len(cells)} strata ({', '.join(c or '–' for c in cells)}): a point ranked in its own"
+    return False, f"a leaderboard each of {len(strata)} strata ({', '.join(c or '–' for c in strata)}): a point ranked in its own"
 
 
 def ordered(result: Ranking, obs: list[Obs]) -> tuple:
     """Put the points in rank order and number the passing ones; the record's Order stage. The key: passing points with a
     loss, then those with no scored page, then the vetoed (fewer failed pages first); then the loss (NaN last), then the
     name. Losses equal to three significant figures share a rank: 1, 2, 2, 4."""
-    result.flat, why = _boards(result.cells)
+    result.flat, why = _boards(result.strata)
 
     def key(p: PointLoss):
         group = 2 if p.vetoed else 1 if p.loss != p.loss else 0
         return (group, p.failed_pages if p.vetoed else 0, math.inf if p.loss != p.loss else p.loss, p.point)
-    bands = [result.points] if result.flat else [[p for p in result.points if p.cell == c] for c in result.cells]
+    bands = [result.points] if result.flat else [[p for p in result.points if p.stratum == c] for c in result.strata]
     ordered = []
     for band in bands:
         band = sorted(band, key=key)
@@ -122,7 +122,7 @@ def _short(result: Ranking) -> tuple:
     short = [p for p in result.points if 0 < p.n_pages < p.of_pages]
     if not short:
         return ()
-    named = [f"{p.cell + '/' if len(result.cells) > 1 else ''}{p.point} ({p.n_pages} of {p.of_pages})" for p in short]
+    named = [f"{p.stratum + '/' if len(result.strata) > 1 else ''}{p.point} ({p.n_pages} of {p.of_pages})" for p in short]
     return (Choice("short of observables", named, "table",
                    "Coverage any: each is ranked over the observables it has, its loss their mean; a loss over fewer "
                    "observables is not the others' over all, so it is marked in the leaderboard (observables n of N).",

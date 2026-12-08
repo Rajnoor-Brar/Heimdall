@@ -108,12 +108,12 @@ def test_a_points_label_is_its_varied_quantities_labels(scratch):
 def test_a_tables_point_columns_are_followed_by_their_labels():
     from stats import analyses
     from stats.analyses import Result, Table
-    results = {"x": Result({"": Table(("point", "cell", "loss"), [{"point": "p1", "cell": "", "loss": 1.0},
-                                                                  {"point": "p9", "cell": "", "loss": 2.0}]),
+    results = {"x": Result({"": Table(("point", "stratum", "loss"), [{"point": "p1", "stratum": "", "loss": 1.0},
+                                                                  {"point": "p9", "stratum": "", "loss": 2.0}]),
                             "h": Table(("observable", "a", "b"), [{"observable": "o", "a": "p1", "b": "p9"}]),
                             "q": Table(("quantity",), [{"quantity": "pdf"}])})}
     made = analyses.labelled(results, {"p1": "Pythia"})["x"].tables
-    assert made[""].columns == ("point", "label", "cell", "loss") and [r["label"] for r in made[""].rows] == ["Pythia", "p9"]
+    assert made[""].columns == ("point", "label", "stratum", "loss") and [r["label"] for r in made[""].rows] == ["Pythia", "p9"]
     assert made["h"].columns == ("observable", "a", "a_label", "b", "b_label") and made["h"].rows[0]["a_label"] == "Pythia"
     assert made["q"] is results["x"].tables["q"]
 

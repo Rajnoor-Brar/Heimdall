@@ -18,7 +18,7 @@ from .table import _whole
 
 
 RUN_FORMAT = 4
-#: A Run table's columns before its metrics: no page, no cell (a number belongs to (point, observable, lens)).
+#: A Run table's columns before its metrics: no page, no stratum (a number belongs to (point, observable, lens)).
 RUN_COLUMNS = ("point", "observable", "reference", "reference_sha", "bins", "left_out", "area", "area_err", "ref_area",
                "cmp_area", "abs_area", "chi2", "ratio_area", "ratio_sum", "ratio_width", "ndf", "compared")
 RUN_TEXT = ("point", "observable", "reference", "reference_sha")

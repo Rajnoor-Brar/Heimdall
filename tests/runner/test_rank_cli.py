@@ -18,7 +18,7 @@ from stats import table
 
 def row(point, loss, page="p1", obj="run/pt/jet", **values):
     base = {name: 0.0 for name in ("log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2")}
-    return {"cell": "c", "page": page, "object": obj, "point": point, "curve": point, "is_reference": False, "ndf": 10, "bins": 10,
+    return {"stratum": "c", "page": page, "object": obj, "point": point, "curve": point, "is_reference": False, "ndf": 10, "bins": 10,
             **base, "chi2_ndf": loss, **values}
 
 
@@ -378,7 +378,7 @@ def board_of(run, set_="totality"):
     board = rankcmd.leaderboard_of(rankcmd.ranked(table)[3])
     with open(table.csv.parent / "leaderboard.csv", "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["rank", "point", "cell", "loss", "worst_observable"])
+        writer.writerow(["rank", "point", "stratum", "loss", "worst_observable"])
         writer.writerows([[i, s["point"], "", s["loss"], s.get("worst_page", "")] for i, s in enumerate(board, 1)])
     return board
 

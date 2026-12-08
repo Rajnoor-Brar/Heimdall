@@ -138,7 +138,7 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
     target = tmp_path / "statistics.csv"
     statstable.write_statistics([page], target)
     side = json.loads((tmp_path / "statistics.json").read_text(encoding="utf-8"))
-    assert side["format"] == 4 == statstable.FORMAT and statstable.format_of(target) == 4
+    assert side["format"] == 5 == statstable.FORMAT and statstable.format_of(target) == 5
     assert side["columns"] == list(statstable.read(target)[0])
     assert set(side["metrics"]) == {"chi2_ndf", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev",
                                     "chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt",
@@ -151,7 +151,7 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
 
 
 def test_a_table_of_another_format_is_refused(tmp_path):
-    """Format 4 alone (round 42): a csv with no sidecar (format 1), or a sidecar of format 2 or 3, is refused, saying how to measure it again."""
+    """Format 5 alone (round 50 P8, `stratum`): a csv with no sidecar (format 1), or a sidecar of format 2, 3 or 4, is refused, saying how to measure it again."""
     old = tmp_path / "statistics.csv"
     old.write_text(",".join(statstable.STATISTIC_COLUMNS) + "\n"
                    + "d01,em,/A/d01,NNPDF,p1,Data,False,9,1.0,0.1,2.0,1.0,1.0,0.5,0.5,0.4,0.3,20.0,9,2.2\n", encoding="utf-8")
@@ -161,7 +161,7 @@ def test_a_table_of_another_format_is_refused(tmp_path):
             (tmp_path / "statistics.json").write_text(json.dumps(side), encoding="utf-8")
         for read in (statstable.sidecar, statstable.read):
             with pytest.raises(HeimdallError, match=f"statistics.json is format {side['format'] if side else 1}; "
-                                                    "this Heimdall reads format 4") as caught:
+                                                    "this Heimdall reads format 5") as caught:
                 read(old)
             assert caught.value.hint == "heimdall u-res stats <AER> --restat measures it again"
     assert statstable.columns_for(["log_yield_ratio", "chi2_ndf", "log_yield_ratio"]) == [*statstable.STATISTIC_COLUMNS, "log_yield_ratio"]
@@ -428,15 +428,15 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     [stats] best_n for `rank --by-value`; the summary's Best by value section, a table a quantity."""
     from stats import ranking
     statstable.write_best(tmp_path / statstable.BEST, [{"quantity": "pdf", "value": "a", "place": 1, "point": "py8_a",
-                                                        "cell": "c", "loss": 0.25, "rank": 1}])
-    assert (tmp_path / statstable.BEST).read_text(encoding="utf-8") == "quantity,value,place,point,cell,loss,rank\npdf,a,1,py8_a,c,0.25,1\n"
+                                                        "stratum": "c", "loss": 0.25, "rank": 1}])
+    assert (tmp_path / statstable.BEST).read_text(encoding="utf-8") == "quantity,value,place,point,stratum,loss,rank\npdf,a,1,py8_a,c,0.25,1\n"
     statstable.write_best(tmp_path / statstable.BEST, [])
     assert not (tmp_path / statstable.BEST).exists()
     pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
     numbers = tmp_path / "statistics" / "totality"
     statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, best_n=2)
     assert statstable.sidecar(numbers / "statistics.csv")["best_n"] == 2
-    base = {"cell": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    base = {"stratum": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
     rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0), ("hw7_a", 4.0))]
     values = {"py8_a": {"generator": "py8", "pdf": "a"}, "py8_b": {"generator": "py8", "pdf": "b"},
               "hw7_a": {"generator": "hw7", "pdf": "a"}}
@@ -453,7 +453,7 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     first); the summary's Pages section: a table a row a page (every page on the web page), the leaderboards of the
     pages where the leader does worst."""
     from stats import ranking
-    base = {"cell": "c", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    base = {"stratum": "c", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
     rows = [{**base, "page": page, "point": p, "curve": p, "chi2_ndf": v}
             for page, losses in (("c/d01", {"a": 1.0, "b": 2.0}), ("c/d02", {"a": 9.0, "b": 3.0}))
             for p, v in losses.items()]
@@ -464,7 +464,7 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     statstable.write_pages(folder, ranked)
     assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.csv")) == ["c/d01.csv", "c/d02.csv"]
     lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
-    assert lines[0] == "place,point,cell,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
+    assert lines[0] == "place,point,stratum,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
     model = statstable.summary().summary_model(rows, "h", ranked, best_n=1)
     section = next(s for s in model.sections if s.key == "wrong")         # Where it goes wrong (round 44 P5.3)
     table = section.items[0]

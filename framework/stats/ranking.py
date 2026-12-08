@@ -1,6 +1,6 @@
 """One job: a stat set's rows in, each point's loss and rank out (round 42: the chain). No files, no drawing.
 
-A row is a point's on one observable (stats/table.py's set rows), with the metric columns; its `cell` is its point's
+A row is a point's on one observable (stats/table.py's set rows), with the metric columns; its `stratum` is its point's
 stratum when the set ranks `within`, a leaderboard each. Each observation's loss is the chain's (stats/chain.py: cost →
 over_metrics → over_categories), a point's the `over_objects` mean of its observables' (rms by default), each weighted.
 Then the gates, the order and the ties (stats/order.py), or another aggregator (stats/aggregate.py); the marginals and
@@ -34,7 +34,7 @@ from .analyses.head_to_head import head_to_head, matched_pages  # noqa: F401
 
 @dataclass(kw_only=True)
 class PointLoss:
-    cell: str
+    stratum: str
     point: str
     loss: float = math.nan                            # NaN: no scored page
     rank: int | None = None                           # None: vetoed, or no loss
@@ -57,8 +57,8 @@ class PointLoss:
 class Ranking:
     settings: Settings
     points: list                                      # PointLoss, in rank order
-    cells: list                                       # the cells, in the rows' order
-    flat: bool                                        # one order over every cell, else an order a cell
+    strata: list                                       # the strata, in the rows' order
+    flat: bool                                        # one order over every stratum, else an order a stratum
     method: Method
     weights: dict                                     # the metric weights used (CRITIC's when weights_by = "critic")
     notes: list = field(default_factory=list)
@@ -66,9 +66,9 @@ class Ranking:
     baseline: object = None                           # Baseline, when settings.baseline is set and `values` given
     values: dict = field(default_factory=dict)        # {point: {quantity: value}}, as given: the leaderboard's quantity columns
 
-    def of(self, cell: str | None = None) -> list[PointLoss]:
-        """A cell's points in order; every point when `cell` is None."""
-        return [p for p in self.points if cell is None or p.cell == cell]
+    def of(self, stratum: str | None = None) -> list[PointLoss]:
+        """A stratum's points in order; every point when `stratum` is None."""
+        return [p for p in self.points if stratum is None or p.stratum == stratum]
 
 
 #: The metrics a point's `values` tell: those scored by default and those shown.
@@ -92,12 +92,12 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
             o.weight *= factor.get(o.page, 1.0)
     groups: dict = {}
     for o in obs:
-        groups.setdefault((o.cell, o.point), []).append(o)
+        groups.setdefault((o.stratum, o.point), []).append(o)
     shown = dict.fromkeys((*TOLD, *st.metrics, *(n for r in rows[:1] for n in r if n in metrics.REGISTRY)))
     out = []
-    for (cell, point), group in groups.items():
+    for (stratum, point), group in groups.items():
         good = [o for o in group if not math.isnan(o.loss)]
-        ps = PointLoss(cell=cell, point=point, n_pages=len(good), pages={o.page: o.loss for o in good},
+        ps = PointLoss(stratum=stratum, point=point, n_pages=len(good), pages={o.page: o.loss for o in good},
                        values={name: median([o.row.get(name, math.nan) for o in group]) for name in shown})
         if st.debias:
             ps.debiased = chain.debiased(ps.values)
@@ -114,10 +114,10 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
         out.append(ps)
     held: dict = {}
     for o in obs:
-        held.setdefault(o.cell, set()).add(o.page)
+        held.setdefault(o.stratum, set()).add(o.page)
     for ps in out:
-        ps.of_pages = len(held.get(ps.cell, ()))
-    result = Ranking(settings=st, points=out, cells=list(dict.fromkeys(r["cell"] for r in rows)), flat=True, method=Method(),
+        ps.of_pages = len(held.get(ps.stratum, ()))
+    result = Ranking(settings=st, points=out, strata=list(dict.fromkeys(r["stratum"] for r in rows)), flat=True, method=Method(),
                      weights=used, values=dict(values or {}))
     if st.aggregate != "rms":
         aggregated(result, obs, groups)

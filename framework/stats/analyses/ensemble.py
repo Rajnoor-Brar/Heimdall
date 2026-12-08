@@ -1,5 +1,5 @@
 """`ensemble` (round 44 P1.6, S-16): how central each point's curves sit among the set's, by modified band depth
-(López-Pintado and Romo, J = 2), a board (cell) apart.
+(López-Pintado and Romo, J = 2), a board (stratum) apart.
 
 On an observable, a point's depth is the mean over its bins of the share of the board's pairs of curves whose band, at
 that bin, holds its value: by ranks, [C(n, 2) − C(a, 2) − C(c, 2)] / C(n, 2), with n the curves that have the bin, a
@@ -15,9 +15,9 @@ import math
 
 from ..cube import ENSEMBLE_MIN, MAD_NORMAL
 
-COLUMNS = ("point", "cell", "depth", "flagged", "observables")
+COLUMNS = ("point", "stratum", "depth", "flagged", "observables")
 BAND = ("lo", "hi", "median", "mad", "curves", "ratio_lo", "ratio_hi")
-CURVES = ("point", "cell", "flagged", "lo", "hi", "y", "ratio")
+CURVES = ("point", "stratum", "flagged", "lo", "hi", "y", "ratio")
 FLAGGED = 5                                          # the percentile under which a point is flagged
 
 
@@ -77,33 +77,33 @@ def flagged(depth: dict) -> set:
 def run(i):
     import numpy as np
     from . import Result, Table
-    cell = {p.point: p.cell for p in i.ranked.points}
+    stratum = {p.point: p.stratum for p in i.ranked.points}
     observables = list(i.curves)
-    per: dict = {}                                       # (point, cell) → {observable: depth}
+    per: dict = {}                                       # (point, stratum) → {observable: depth}
     tables = {}
     for o in observables:
         boards: dict = {}
         for p, bins in i.curves[o].items():
-            if p in cell:
-                boards.setdefault(cell[p], {})[p] = {(lo, hi): y for lo, hi, y in bins}
+            if p in stratum:
+                boards.setdefault(stratum[p], {})[p] = {(lo, hi): y for lo, hi, y in bins}
         for c, curves in boards.items():
             for p, d in depths(curves).items():
                 per.setdefault((p, c), {})[o] = d
         tables[o] = Table(BAND, band({p: {(lo, hi): y for lo, hi, y in bins} for p, bins in i.curves[o].items()}))
     medians = {k: float(np.median(list(v.values()))) for k, v in per.items()}
     marked = set()
-    for c in dict.fromkeys(cell.values()):
+    for c in dict.fromkeys(stratum.values()):
         marked |= flagged({k: d for k, d in medians.items() if k[1] == c})
-    rows = [{"point": p.point, "cell": p.cell, "depth": medians.get((p.point, p.cell)),
-             "flagged": (p.point, p.cell) in marked if (p.point, p.cell) in medians else None,
-             "observables": len(per.get((p.point, p.cell), {})), **per.get((p.point, p.cell), {})}
+    rows = [{"point": p.point, "stratum": p.stratum, "depth": medians.get((p.point, p.stratum)),
+             "flagged": (p.point, p.stratum) in marked if (p.point, p.stratum) in medians else None,
+             "observables": len(per.get((p.point, p.stratum), {})), **per.get((p.point, p.stratum), {})}
             for p in i.ranked.points]
     for o in observables:
         medians_of = {(b["lo"], b["hi"]): b["median"] for b in tables[o].rows}
         tables[f"{o}.curves"] = Table(CURVES, [
-            {"point": p, "cell": cell[p], "flagged": (p, cell[p]) in marked, "lo": lo, "hi": hi, "y": y,
+            {"point": p, "stratum": stratum[p], "flagged": (p, stratum[p]) in marked, "lo": lo, "hi": hi, "y": y,
              "ratio": y / medians_of[lo, hi] if medians_of.get((lo, hi)) and y is not None else None}
-            for p, bins in i.curves[o].items() if p in cell for lo, hi, y in bins])
+            for p, bins in i.curves[o].items() if p in stratum for lo, hi, y in bins])
     shown = [o for o in observables if any(o in v for v in per.values())]
     choices = (("flagged", f"under the {FLAGGED}th percentile of the board's depths, at least the least deep: "
                            + (", ".join(sorted(p for p, _ in marked)) or "none")),) if marked else ()

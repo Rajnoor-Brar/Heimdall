@@ -349,13 +349,13 @@ def test_pareto_dominated_is_the_old_pairwise_rule_on_random_boards():
     from stats.analyses import pareto
     draw = random.Random(3)
     for _ in range(200):
-        points = [SimpleNamespace(point=f"p{k}", cell=draw.choice("xy"), dominated=None,
+        points = [SimpleNamespace(point=f"p{k}", stratum=draw.choice("xy"), dominated=None,
                                   categories={c: draw.choice([0.0, 1.0, 2.0, math.nan]) for c in "abc" if draw.random() < 0.8})
                   for k in range(draw.randint(1, 9))]
 
         def old(p):
             mine = p.categories
-            return any(q is not p and q.cell == p.cell and q.categories and all(
+            return any(q is not p and q.stratum == p.stratum and q.categories and all(
                 q.categories.get(k, math.inf) <= v for k, v in mine.items()) and any(
                 q.categories.get(k, math.inf) < v for k, v in mine.items()) for q in points) if mine else None
         want = [old(p) for p in points]
@@ -371,7 +371,7 @@ def test_pareto_runs_on_a_set_and_over_its_groups():
     fronts = {r["point"]: r["front"] for r in result.tables[""].rows}
     assert {p.point for p in ranked.points if p.dominated is False} == {p for p, f in fronts.items() if f == 1}
     by_group = result.tables["groups"].rows
-    assert {r["front"] for r in by_group} >= {1} and set(by_group[0]) == {"point", "cell", "front", "first", "rest"}
+    assert {r["front"] for r in by_group} >= {1} and set(by_group[0]) == {"point", "stratum", "front", "first", "rest"}
     p = ranked.points[0]
     assert math.isclose(by_group[0]["first"], (sum(p.pages[o] ** 2 for o in OBSERVABLES[:2]) / 2) ** 0.5, rel_tol=1e-12)
     assert "groups" in dict(result.choices)
@@ -409,7 +409,7 @@ def test_ensemble_a_planted_outlier_is_the_least_deep_and_flagged():
               for o in ("a/d01", "a/d02")}
     for o in curves:
         curves[o]["odd"] = [(lo, hi, 3.0) for lo, hi in bins]
-    points = [SimpleNamespace(point=p, cell="") for p in curves["a/d01"]]
+    points = [SimpleNamespace(point=p, stratum="") for p in curves["a/d01"]]
     i = SimpleNamespace(curves=curves, ranked=SimpleNamespace(points=points))
     result = ensemble.run(i)
     rows = {r["point"]: r for r in result.tables[""].rows}

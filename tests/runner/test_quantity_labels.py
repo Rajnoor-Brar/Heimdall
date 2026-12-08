@@ -106,7 +106,7 @@ def test_identity_a_label_moves_no_point(scratch):
 def test_sites_the_summarys_best_by_value_names_a_quantity_by_its_label():
     from stats import ranking
     from runner import statstable
-    base = {"cell": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    base = {"stratum": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
     rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0))]
     values = {"py8_a": {"pdf": "a"}, "py8_b": {"pdf": "b"}}
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)

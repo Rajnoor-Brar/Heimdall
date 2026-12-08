@@ -17,8 +17,7 @@ code: framework/runner/sweep_sets.py, framework/runner/plot_pages.py, framework/
 
 ## Kept as cell
 
-- **A stored name:** the `cell` column of a stat set's tables (`statistics.csv`, `leaderboard.csv`, `best_by_value.csv`, `observables/`, `robustness.csv`, `stats.table.STATISTIC_COLUMNS`), and the rows' `"cell"` key that writes it. In a stat set it is the point's stratum when the set ranks `within` (`spec.stratum`), else empty: not a batch. The ranking's `PointLoss.cell`, `Obs.cell`, `Ranking.cells` and the analyses' `(point, cell)` keys follow that column.
-- **`head_to_head`'s `"<cell>/<object>"`**: it matches a row's `cell` and object, the stored column above.
+- A stat set's `cell` column is its `stratum` since P8.1 ([stratum](stratum.md)).
 - **A grid's cell:** a table's (`document.Cell`, `typeset`, `webpage`, `forms/table.py`), a heat map's and a view's (`forms/grid.py`, `contour.py`, `backend.LAYER["cells"]`, `[duet] cell`), the layout's and the report's panel cells, the terminal's (`watch`, `house_render`, `rankcmd._grid`), a CSV's.
 
 ## Stable pages need

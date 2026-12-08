@@ -37,7 +37,7 @@ from .settings import CRITIC_MIN, P_FLOOR, Settings
 
 @dataclass
 class Obs:
-    cell: str
+    stratum: str
     page: str
     object: str
     point: str
@@ -71,14 +71,14 @@ def observations(rows: list[dict], st: Settings, page_weights: dict | None = Non
     (a page against its first curve ranks the curves against a generator, not the data)."""
     by_page: dict = {}
     for row in rows:
-        by_page.setdefault((row["cell"], row["page"]), []).append(row)
+        by_page.setdefault((row["stratum"], row["page"]), []).append(row)
     against_curve = {key for key, group in by_page.items() if any(r.get("is_reference") for r in group)}
     keep = [k for k in by_page if k not in against_curve] or list(by_page)
     out = []
     for key in keep:
         for row in by_page[key]:
             if not row.get("is_reference"):
-                out.append(Obs(row["cell"], row["page"], row.get("object", ""), row["point"], row,
+                out.append(Obs(row["stratum"], row["page"], row.get("object", ""), row["point"], row,
                                page_weight(row.get("object", ""), row["page"], st, page_weights)))
     return out
 
@@ -179,7 +179,7 @@ def fill(obs: list, st, cost_column, critic) -> dict:
     names = list(st.metrics)
     pools: dict = {}
     for o in obs:
-        pools.setdefault((o.cell, o.page), []).append(o)
+        pools.setdefault((o.stratum, o.page), []).append(o)
     for group in pools.values():
         for name in names:
             for o, c in zip(group, cost_column(name, group, st)):

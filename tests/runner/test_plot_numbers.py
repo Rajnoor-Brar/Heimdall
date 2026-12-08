@@ -31,15 +31,15 @@ def measured(statistics: Path, name: str = "all", points=("p1", "p2"), lens=None
     ensemble.csv, set.json."""
     import json
     folder = statistics / name
-    table(folder / "statistics.csv", ["page", "cell", "object", "curve", "point", "reference", "is_reference", "chi2_ndf"],
-          [{"page": OBSERVABLE, "cell": "", "object": "/" + OBSERVABLE, "curve": p, "point": p, "reference": "data:x",
+    table(folder / "statistics.csv", ["page", "stratum", "object", "curve", "point", "reference", "is_reference", "chi2_ndf"],
+          [{"page": OBSERVABLE, "stratum": "", "object": "/" + OBSERVABLE, "curve": p, "point": p, "reference": "data:x",
             "is_reference": "False", "chi2_ndf": 1.23456 * (i + 1)} for i, p in enumerate(points)])
-    table(folder / "observables.csv", ["point", "cell", "observable", "loss"],
-          [{"point": p, "cell": "", "observable": OBSERVABLE, "loss": 0.5 * (i + 1)} for i, p in enumerate(points)])
-    table(folder / "observables" / f"{OBSERVABLE}.csv", ["place", "point", "cell", "loss", "rank"],
-          [{"place": i + 1, "point": p, "cell": "", "loss": 0.5 * (i + 1), "rank": i + 1} for i, p in enumerate(points)])
-    table(folder / "ensemble.csv", ["point", "cell", "depth", "flagged", "observables"],
-          [{"point": p, "cell": "", "depth": 0.4, "flagged": str(i == len(points) - 1), "observables": 1}
+    table(folder / "observables.csv", ["point", "stratum", "observable", "loss"],
+          [{"point": p, "stratum": "", "observable": OBSERVABLE, "loss": 0.5 * (i + 1)} for i, p in enumerate(points)])
+    table(folder / "observables" / f"{OBSERVABLE}.csv", ["place", "point", "stratum", "loss", "rank"],
+          [{"place": i + 1, "point": p, "stratum": "", "loss": 0.5 * (i + 1), "rank": i + 1} for i, p in enumerate(points)])
+    table(folder / "ensemble.csv", ["point", "stratum", "depth", "flagged", "observables"],
+          [{"point": p, "stratum": "", "depth": 0.4, "flagged": str(i == len(points) - 1), "observables": 1}
            for i, p in enumerate(points)])
     (folder / "set.json").write_text(json.dumps({"lens": lens or {"name": "drawn", "normalise": False,
                                                                    "window": "reference"}}), encoding="utf-8")

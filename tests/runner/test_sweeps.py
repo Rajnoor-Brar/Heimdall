@@ -76,7 +76,7 @@ def test_a_sum_s_points_rank_by_pdf_with_a_marginal_a_value_over_the_points_that
     points = sweep.points(errand, errand.pick(None))
     values = {p.name: {q: errand.quantities[q].tags[i] for q, i in p.choice.items()} for p in points}
     loss = {p.name: 1.0 + 0.5 * "abcgh".index(p.name[0]) + 0.1 * p.index for p in points}
-    ranked = [ranking.PointLoss(cell="c", point=name, loss=value) for name, value in loss.items()]
+    ranked = [ranking.PointLoss(stratum="c", point=name, loss=value) for name, value in loss.items()]
     settings = ranking.settings_of({"metrics": ["chi2_ndf"], "by": ["pdf"], "trim": 0.0})
     (pdf,) = ranking.marginals(ranked, values, settings)[0]
     rows = {r.value: r for r in pdf.rows}
@@ -278,28 +278,28 @@ def test_a_set_table_is_a_product_of_page_axes_and_of_curve_axes(scratch):
     the counts in their written order, outermost; labelled by both, the pdf coloured and the count dashed;
     a palette shorter than the colour axis is said."""
     errand, points = four(scratch)
-    cells, notes = cells_of(errand, points, SET1, palette=list("abcde"))
-    assert [c.key for c in cells] == ["py8_10x20", "py8_15x60", "sh3_10x20", "sh3_15x60"] and notes == []
-    assert cells[0].text == "Pythia, 10x20"
-    names = [m.name for m in cells[0].members]
+    strata, notes = cells_of(errand, points, SET1, palette=list("abcde"))
+    assert [c.key for c in strata] == ["py8_10x20", "py8_15x60", "sh3_10x20", "sh3_15x60"] and notes == []
+    assert strata[0].text == "Pythia, 10x20"
+    names = [m.name for m in strata[0].members]
     assert len(names) == 15 and names[:6] == [f"py8_10x20_10M_pdf{i}" for i in range(1, 6)] + ["py8_10x20_100M_pdf1"]
-    assert names[-1] == "py8_10x20_100k_pdf5" and cells[0].labelled == [["events"], ["pdf"]]
-    assert cells[0].roles == {"colour": "pdf", "line": "events"}
+    assert names[-1] == "py8_10x20_100k_pdf5" and strata[0].labelled == [["events"], ["pdf"]]
+    assert strata[0].roles == {"colour": "pdf", "line": "events"}
     assert notes == [] and cells_of(errand, points, SET1, palette=["#a", "#b"])[1] == [
         "set set1: 36 curve(s) look like another on its page (py8_10x20_10M_pdf1 and py8_10x20_10M_pdf3 on py8_10x20): "
         'give them colours of their own, or the set a longer palette, style = { curves = { palette = ["#rrggbb", …] } }']
-    looks = cells[3].looks                          # the same value, the same look, on every page
+    looks = strata[3].looks                          # the same value, the same look, on every page
     assert looks["sh3_15x60_100M_pdf4"] == {"colour": "d", "line": "dashed"} == \
-        {k: v for k, v in cells[0].looks["py8_10x20_100M_pdf4"].items()}
+        {k: v for k, v in strata[0].looks["py8_10x20_100M_pdf4"].items()}
 
 
 def test_a_list_of_curve_tables_is_their_union_in_order(scratch):
     """set2: py8 × {pdf1, pdf2, pdf5}, then sh3 × {pdf1, pdf3, pdf4}: 6 curves, not 2 × 5. energies, which
     neither names and which takes 3 values, pages too, and the stage is told."""
     errand, points = four(scratch)
-    cells, notes = cells_of(errand, points, SET2)
-    assert [c.key for c in cells][:4] == ["10M_10x20", "10M_15x60", "10M_18x275", "100M_10x20"] and len(cells) == 9
-    assert [m.name for m in cells[0].members] == ["py8_10x20_10M_pdf1", "py8_10x20_10M_pdf2", "py8_10x20_10M_pdf5",
+    strata, notes = cells_of(errand, points, SET2)
+    assert [c.key for c in strata][:4] == ["10M_10x20", "10M_15x60", "10M_18x275", "100M_10x20"] and len(strata) == 9
+    assert [m.name for m in strata[0].members] == ["py8_10x20_10M_pdf1", "py8_10x20_10M_pdf2", "py8_10x20_10M_pdf5",
                                                   "sh3_10x20_10M_pdf1", "sh3_10x20_10M_pdf3", "sh3_10x20_10M_pdf4"]
     assert notes == ["set set2: energies is named by neither pages nor curves and takes several values: a page each"]
     fixed = {**SET2, "pages": {"events": "all", "energies": "18x275"}}
@@ -311,35 +311,35 @@ def test_pages_none_puts_every_curve_on_one_page(scratch, none):
     """V178: pages = "none" (or [] or {}): no page axis, a page per object holding every curve; what the curves
     leave out (energies, events) joins the curves, where without pages it would page, said."""
     errand, points = four(scratch)
-    cells, notes = cells_of(errand, points, {**SET2, "pages": none})
-    (cell,) = cells
-    assert cell.key == "" and notes == [] and len(cell.members) == 6 * 3 * 3
-    assert cell.labelled == [["generator"], ["pdf"], ["energies"], ["events"]]
-    assert {m.name for m in cell.members} == {m.name for c in cells_of(errand, points, SET2)[0] for m in c.members}
+    strata, notes = cells_of(errand, points, {**SET2, "pages": none})
+    (stratum,) = strata
+    assert stratum.key == "" and notes == [] and len(stratum.members) == 6 * 3 * 3
+    assert stratum.labelled == [["generator"], ["pdf"], ["energies"], ["events"]]
+    assert {m.name for m in stratum.members} == {m.name for c in cells_of(errand, points, SET2)[0] for m in c.members}
     only = {"pages": none, "curves": {"generator": "all", "pdf": "pdf1", "events": "10M", "energies": "10x20"}}
-    (cell,), notes = cells_of(errand, points, only)
-    assert [m.name for m in cell.members] == ["py8_10x20_10M_pdf1", "sh3_10x20_10M_pdf1"] and notes == []
+    (stratum,), notes = cells_of(errand, points, only)
+    assert [m.name for m in stratum.members] == ["py8_10x20_10M_pdf1", "sh3_10x20_10M_pdf1"] and notes == []
 
 
 def test_a_filter_takes_globs_exclusions_and_numbers(scratch):
     errand, points = four(scratch)
     entry = {"pages": {"generator": "py8", "energies": "10x20"}, "curves": {"events": 100_000, "pdf": ["!pdf2", "!pdf4"]}}
-    (cell,), _ = cells_of(errand, points, entry)
-    assert [m.name for m in cell.members] == [f"py8_10x20_100k_pdf{i}" for i in (1, 3, 5)]
-    assert cell.labelled == [["pdf"]] and cell.roles == {}       # one axis varies: the palette in turn
+    (stratum,), _ = cells_of(errand, points, entry)
+    assert [m.name for m in stratum.members] == [f"py8_10x20_100k_pdf{i}" for i in (1, 3, 5)]
+    assert stratum.labelled == [["pdf"]] and stratum.roles == {}       # one axis varies: the palette in turn
     globbed = {"pages": {"energies": "1*x*0", "generator": "py8"}, "curves": {"events": "10*", "pdf": "pdf1"}}
-    cells, _ = cells_of(errand, points, globbed)
-    assert [c.key for c in cells] == ["10x20_py8", "15x60_py8"]
-    assert [m.name for m in cells[0].members] == ["py8_10x20_10M_pdf1", "py8_10x20_100M_pdf1", "py8_10x20_100k_pdf1"]
+    strata, _ = cells_of(errand, points, globbed)
+    assert [c.key for c in strata] == ["10x20_py8", "15x60_py8"]
+    assert [m.name for m in strata[0].members] == ["py8_10x20_10M_pdf1", "py8_10x20_100M_pdf1", "py8_10x20_100k_pdf1"]
 
 
 def test_a_reference_is_moved_first_and_a_look_is_chosen(scratch):
     errand, points = four(scratch)
     entry = {**SET2, "pages": {"events": "10M", "energies": "10x20"}, "reference": {"generator": "sh3", "pdf": "pdf3"},
              "look": {"colour": "generator"}}
-    (cell,), notes = cells_of(errand, points, entry)
-    assert cell.members[0].name == "sh3_10x20_10M_pdf3"
-    assert cell.looks["sh3_10x20_10M_pdf3"] == {"colour": "#b"} and cell.looks["py8_10x20_10M_pdf5"] == {"colour": "#a"}
+    (stratum,), notes = cells_of(errand, points, entry)
+    assert stratum.members[0].name == "sh3_10x20_10M_pdf3"
+    assert stratum.looks["sh3_10x20_10M_pdf3"] == {"colour": "#b"} and stratum.looks["py8_10x20_10M_pdf5"] == {"colour": "#a"}
     assert notes == ["set set2: 4 curve(s) look like another on its page (py8_10x20_10M_pdf1 and py8_10x20_10M_pdf2 on 10M_10x20): "
                      'give them colours of their own, or the set a longer palette, style = { curves = { palette = ["#rrggbb", …] } }']
     assert cells_of(errand, points, {**entry, "look": "palette"})[0][0].looks == {}
@@ -356,20 +356,20 @@ def test_a_curves_value_may_carry_its_own_look(scratch):
     entry = {"pages": {"events": "10M", "energies": "10x20"},
              "curves": [{"generator": "py8", "pdf": [{"tag": "pdf1", "color": "#d62728", "line": "dashed"}, "pdf2"]},
                         {"generator": "sh3", "pdf": ["pdf1", {"tag": "pdf*", "width": 2}]}]}
-    (cell,), _ = cells_of(errand, points, entry)
-    assert [m.name for m in cell.members] == ["py8_10x20_10M_pdf1", "py8_10x20_10M_pdf2"] + \
+    (stratum,), _ = cells_of(errand, points, entry)
+    assert [m.name for m in stratum.members] == ["py8_10x20_10M_pdf1", "py8_10x20_10M_pdf2"] + \
         [f"sh3_10x20_10M_pdf{i}" for i in range(1, 6)]
-    assert cell.roles == {"colour": "pdf", "line": "generator"}
-    assert cell.looks["py8_10x20_10M_pdf1"] == {"colour": "#d62728", "line": "dashed"}
-    assert cell.looks["py8_10x20_10M_pdf2"] == {"colour": "#b", "line": "solid"}
-    assert cell.looks["sh3_10x20_10M_pdf1"] == {"colour": "#a", "line": "dashed", "width": 2}
+    assert stratum.roles == {"colour": "pdf", "line": "generator"}
+    assert stratum.looks["py8_10x20_10M_pdf1"] == {"colour": "#d62728", "line": "dashed"}
+    assert stratum.looks["py8_10x20_10M_pdf2"] == {"colour": "#b", "line": "solid"}
+    assert stratum.looks["sh3_10x20_10M_pdf1"] == {"colour": "#a", "line": "dashed", "width": 2}
     listed = {"pages": {"generator": "sh3", "events": "10M", "energies": "10x20"},
               "curves": {"pdf": {"all": True, "colors": ["#" + i * 6 for i in "12345"], "lines": ["dotted"] * 5}}}
-    (cell,), _ = cells_of(errand, points, listed)
-    assert [cell.looks[m.name] for m in cell.members] == [{"colour": "#" + i * 6, "line": "dotted"} for i in "12345"]
+    (stratum,), _ = cells_of(errand, points, listed)
+    assert [stratum.looks[m.name] for m in stratum.members] == [{"colour": "#" + i * 6, "line": "dotted"} for i in "12345"]
     picked = {**listed, "curves": {"pdf": {"tags": ["pdf4", "pdf2"], "colours": ["#444444", "#222222"]}}}
-    (cell,), _ = cells_of(errand, points, picked)
-    assert {m.name: cell.looks[m.name]["colour"] for m in cell.members} == {"sh3_10x20_10M_pdf4": "#444444", "sh3_10x20_10M_pdf2": "#222222"}
+    (stratum,), _ = cells_of(errand, points, picked)
+    assert {m.name: stratum.looks[m.name]["colour"] for m in stratum.members} == {"sh3_10x20_10M_pdf4": "#444444", "sh3_10x20_10M_pdf2": "#222222"}
     for bad, message in ((({"pages": {"pdf": [{"tag": "pdf1", "colour": "#000000"}]}}), "a curves filter's"),
                          ({"curves": {"pdf": {"all": True, "colours": ["#111111", "#222222"]}}}, r"pdf: 2 colours for 5 values"),
                          ({"curves": {"pdf": {"all": True, "shades": ["#111111"]}}}, "values with their looks are"),
@@ -384,8 +384,8 @@ def test_a_curves_value_may_carry_its_own_fill(scratch):
     errand, points = four(scratch)
     entry = {"pages": {"events": "10M", "energies": "10x20", "generator": "py8"},
              "curves": {"pdf": [{"tag": "pdf1", "fill": "zero", "fill_alpha": 0.15, "fill_colour": "#99c2e0"}, "pdf2"]}}
-    (cell,), _ = cells_of(errand, points, entry)
-    assert cell.looks["py8_10x20_10M_pdf1"] == {"fill": "zero", "fill_alpha": 0.15, "fill_colour": "#99c2e0"}
+    (stratum,), _ = cells_of(errand, points, entry)
+    assert stratum.looks["py8_10x20_10M_pdf1"] == {"fill": "zero", "fill_alpha": 0.15, "fill_colour": "#99c2e0"}
     for look, message in (({"fill": "under"}, "style fill = 'under' is not one"), ({"fill_alpha": 1.5}, "fill_alpha = 1.5 is not one"),
                           ({"fill_colour": True}, "fill_colour = True is not one")):
         with pytest.raises(HeimdallError, match=message):
@@ -441,8 +441,8 @@ def test_totality_curves_the_axis_closest_to_five(scratch):
         {"pages": {"pdf": "all"}, "curves": {"generator": "all"}}
     alone = parse_at(raw(errand__cfgs__one__sweeps=[]), scratch / "t4.toml")
     assert sweep_sets.totality(alone.pick(None), sweep.points(alone, alone.pick(None))) == {"points": ["all"]}
-    cells, notes = cells_of(errand, points, {"name": "totality", **sweep_sets.totality(conf, points)})
-    assert len(cells) == 2 * 3 * 3 and all(len(c.members) == 5 for c in cells) and notes == []
+    strata, notes = cells_of(errand, points, {"name": "totality", **sweep_sets.totality(conf, points)})
+    assert len(strata) == 2 * 3 * 3 and all(len(c.members) == 5 for c in strata) and notes == []
 
 
 def test_sets_may_be_named_tables(scratch):
@@ -483,8 +483,8 @@ def test_stats_is_a_section_and_a_gate(scratch):
 
 
 def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list[str]]:
-    """A set's cells on a plot document with [plot.derived] beam_p (energies' part 0) and beam_e (its part 1):
-    cell → (its curves' point names, the axes that label them), and what the stage says."""
+    """A set's strata on a plot document with [plot.derived] beam_p (energies' part 0) and beam_e (its part 1):
+    stratum → (its curves' point names, the axes that label them), and what the stage says."""
     from runner import plotdoc
     from test_derived_axes import a_document
     derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}"}, "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
@@ -495,25 +495,25 @@ def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list
 
 
 def test_a_derived_axis_pages_and_its_source_does_not_page_by_itself():
-    cells, said = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}, "curves": {"beam_p": "all"}})
-    assert list(cells) == ["e5_MSTW08lo", "e10_MSTW08lo", "e18_MSTW08lo", "e27.5_MSTW08lo"]       # no page by energies
-    assert all(len(points) == 1 and labels == ["beam_p"] for points, labels in cells.values())
+    strata, said = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}, "curves": {"beam_p": "all"}})
+    assert list(strata) == ["e5_MSTW08lo", "e10_MSTW08lo", "e18_MSTW08lo", "e27.5_MSTW08lo"]       # no page by energies
+    assert all(len(points) == 1 and labels == ["beam_p"] for points, labels in strata.values())
     assert not any("energies" in line for line in said)
 
 
 def test_a_page_s_curves_read_by_the_derived_axis_that_varies_on_it():
     rows = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 18]}, {"tag": "5x100", "value": [100, 5]}]
-    cells, _ = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}}, energies=rows)      # curves left out
-    assert cells["e18_MSTW08lo"] == (["18x275_MSTW08lo", "18x100_MSTW08lo"], ["beam_p"])      # E_p varies there, not energies
-    assert cells["e5_MSTW08lo"][1] == ["energies"]                                            # one curve: as before
+    strata, _ = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}}, energies=rows)      # curves left out
+    assert strata["e18_MSTW08lo"] == (["18x275_MSTW08lo", "18x100_MSTW08lo"], ["beam_p"])      # E_p varies there, not energies
+    assert strata["e5_MSTW08lo"][1] == ["energies"]                                            # one curve: as before
     explicit, _ = derived_cells({"pages": {"energies": "all"}}, energies=rows)                 # no derived axis named
     assert explicit["18x275"][1] == ["pdf"]
 
 
 def test_where_keeps_its_points_and_neither_pages_nor_names():
-    cells, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": {"beam_e": "all"}, "curves": {"beam_p": "all"}})
-    assert list(cells) == ["e5", "e10", "e18", "e27.5"]                       # no pdf in a cell's name
-    assert all(points == [p for p in points if p.endswith("_MSTW08lo")] and len(points) == 1 for points, _ in cells.values())
+    strata, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": {"beam_e": "all"}, "curves": {"beam_p": "all"}})
+    assert list(strata) == ["e5", "e10", "e18", "e27.5"]                       # no pdf in a stratum's name
+    assert all(points == [p for p in points if p.endswith("_MSTW08lo")] and len(points) == 1 for points, _ in strata.values())
     assert not said
     alone, _ = derived_cells({"where": {"pdf": "NNPDF23lo"}})                  # where alone: its points, curves by what varies
     assert list(alone) == [""] and alone[""][0] == [f"{t}_NNPDF23lo" for t in ("5x41", "10x100", "18x275", "27x920")]
@@ -538,15 +538,15 @@ GRID = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 
 
 
 def test_a_pages_list_makes_each_filters_cells_in_turn_labelled_by_what_varies():
-    cells, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}, energies=GRID)
-    assert list(cells) == ["e18", "e5", "p275", "p100"] and not said
-    assert cells["e18"] == (["18x100_MSTW08lo", "18x275_MSTW08lo"], ["beam_p"])      # curves left out: by what varies,
-    assert cells["p100"] == (["5x100_MSTW08lo", "18x100_MSTW08lo"], ["beam_e"])      # in its values' order, not the points'
+    strata, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}, energies=GRID)
+    assert list(strata) == ["e18", "e5", "p275", "p100"] and not said
+    assert strata["e18"] == (["18x100_MSTW08lo", "18x275_MSTW08lo"], ["beam_p"])      # curves left out: by what varies,
+    assert strata["p100"] == (["5x100_MSTW08lo", "18x100_MSTW08lo"], ["beam_e"])      # in its values' order, not the points'
     one, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": {"beam_e": "all"}}, energies=GRID)
     assert one["e18"][0] == ["18x275_MSTW08lo", "18x100_MSTW08lo"]                  # a filter of pages: point order, as before
     listed, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}]}, energies=GRID)
     assert listed["e18"][0] == ["18x100_MSTW08lo", "18x275_MSTW08lo"]               # a list of one filter: by value
     twice, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_e": "e5"}]}, energies=GRID)
-    assert list(twice) == ["e18", "e5"]                                              # a cell is made once
+    assert list(twice) == ["e18", "e5"]                                              # a stratum is made once
     with pytest.raises(HeimdallError, match="a list of pages is of filters"):
         sweep_sets.set_entries({"s": {"pages": [{"beam_e": "all"}, "none"]}}, "[plot.sets]")

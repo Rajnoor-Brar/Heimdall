@@ -60,7 +60,7 @@ class Settings:
     bootstrap: int = 200                               # robustness' resamples of the observables (round 44)
     by: tuple = ()
     baseline: object = None
-    head_to_head: str | None = None                    # "<cell>/<object>" or "all": the pages the summary plays as matches
+    head_to_head: str | None = None                    # "<stratum>/<object>" or "all": the pages the summary plays as matches
     detail: bool = False                               # the summary's per-metric sections, after their category's
     sources: dict = field(default_factory=dict)        # key → "default", "[ranking]", "set <name>" or "--<flag>"
 

@@ -8,7 +8,7 @@ portrait pages (summary_of). Up front, the reading key and the whole record of h
 leaderboard, a row a point in the engine's order (its rank, its quantities, its loss, its worst page, a column a category,
 its n_eff, its gate when vetoed: unnumbered and last) and each point's metric values; the marginals; a section per category
 that has a metric on (what it asks, a ranking by its cost), and with `[ranking].detail` after it a section for each of its
-metrics (a ranking, its page cells against its curves and a table, a row per point and a column per object); the baseline;
+metrics (a ranking, its strata against its curves and a table, a row per point and a column per object); the baseline;
 a head-to-head section only for the pages `[ranking].head_to_head` names. Under every table, its "Made by": the record's
 sentences that shaped it; a presenter states no rule of its own. statistics/<set>/summary.pdf holds every page; a PNG or
 SVG is a file a page in statistics/<set>/summary/, numbered in the PDF's order (summary_01.png, …). Each page ends with its

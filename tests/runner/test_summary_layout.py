@@ -46,7 +46,7 @@ def worst_rows() -> list[dict]:
                 obj = f"/ZEUS_2012_I1116258/d{k:02d}-x01-y01"
                 for shower in ("on", "off"):
                     area = draw.uniform(0.5, 2.0)
-                    rows.append({"page": f"{cell}/d{k:02d}", "cell": cell, "object": obj,
+                    rows.append({"page": f"{cell}/d{k:02d}", "stratum": cell, "object": obj,
                                  "curve": f"lepton QED shower {shower}", "point": f"{cell}_{shower}",
                                  "reference": "ZEUS 2012", "is_reference": False, "bins": 10, "area": area,
                                  "area_err": 0.01, "ref_area": 1.0, "cmp_area": area, "abs_area": draw.uniform(0.05, 0.4),
@@ -63,7 +63,7 @@ def worst_rows() -> list[dict]:
 
 def one_board(rows: list[dict]) -> list[dict]:
     """`rows` as a stat set's are (round 42): no cell, a page its observable; its 76 points on one leaderboard."""
-    return [dict(r, cell="", page=r["object"].rsplit("/", 1)[-1]) for r in rows]
+    return [dict(r, stratum="", page=r["object"].rsplit("/", 1)[-1]) for r in rows]
 
 
 #: Every metric the fixture has a column for: the defaults, chi2_ndf and the old columns.
@@ -86,16 +86,16 @@ def test_the_facts_say_each_term_as_it_is_met_and_the_pages_without_data():
                                 "3 observables (objects). Every page was measured.",
                                 "Each curve is compared with the reference, R, on 2 of the 3 pages; the other 1 has no data, "
                                 "and is compared with its first curve."]
-    uneven = [{**r, "cell": cell, "page": f"{cell}/{r['page']}", "point": f"{cell}{r['point']}", "is_reference": False}
+    uneven = [{**r, "stratum": cell, "page": f"{cell}/{r['page']}", "point": f"{cell}{r['point']}", "is_reference": False}
               for cell, rs in (("x", one), ("y", one[:1])) for r in rs]
-    assert drawer.facts_of(uneven)[0].endswith("drawn on 4 pages: 3 observables (objects) across 2 page groups (cells). "
+    assert drawer.facts_of(uneven)[0].endswith("drawn on 4 pages: 3 observables (objects) across 2 page groups (strata). "
                                            "Every page was measured.")
 
 
 def test_the_facts_come_first_and_every_note_is_numbered_once_in_the_order_first_named(worst):
     document = worst
     assert document.facts == ["76 points, each a run of the generator with one choice of settings. They are drawn on 456 pages: "
-                              "12 observables (objects) in each of 38 page groups (cells). Every page was measured.",
+                              "12 observables (objects) in each of 38 page groups (strata). Every page was measured.",
                               "Each curve is compared with the reference, ZEUS 2012, on all 456 pages."]
     assert [t.title for t in document.front] == ["Reading key", "How the numbers are made"]
     numbers = model.note_numbers(document)
@@ -112,14 +112,14 @@ def test_rows_in_curve_order_are_grouped_under_their_cells():
     assert len(bands) == 38 and bands[0] == "NNPDF23lo_lpdfon"
     assert {r.label for r in table.rows if not r.band} == {"lepton QED shower on", "lepton QED shower off"}
     standings = items["leaderboard"]                     # a cell a stratum: a band each, whatever their objects (A9)
-    cells = {r["cell"] for r in worst_rows()}
+    cells = {r["stratum"] for r in worst_rows()}
     assert len([r for r in standings.rows if r.band and r.label in cells]) == 38
     assert "lepton QED shower on" in [r.label for r in standings.rows]
     flat = next(i for s in summary(one_board(worst_rows()), "", ALL).sections for i in s.items if i.key == "leaderboard")
     assert not any(r.band and r.label in cells for r in flat.rows) and len([r for r in flat.rows if not r.band]) == 76
     at = standings.headers.index("worst page (highest loss)")
     assert all(c.cells[at].align == "left" for c in standings.rows if not c.band)    # the worst page's name
-    one = summary([dict(r, cell="") for r in worst_rows() if r["cell"] == "NNPDF23lo_lpdfon"], "", ALL)
+    one = summary([dict(r, stratum="") for r in worst_rows() if r["stratum"] == "NNPDF23lo_lpdfon"], "", ALL)
     assert not any(r.band and r.label in cells for s in one.sections for i in s.items if isinstance(i, model.Table) for r in i.rows)
 
 
@@ -158,15 +158,15 @@ def test_cells_against_curves_hold_each_points_median_the_longer_list_down():
 
 
 def test_cells_against_curves_turn_and_leave_gaps_and_are_left_out_when_nothing_crosses():
-    rows = [r for r in worst_rows() if r["cell"] in ("NNPDF23lo_lpdfon", "MSTW08lo_lpdfon")]
-    many = [dict(r, curve=f"curve {k}", point=f"{r['cell']}_{k}") for r in rows for k in range(5)]
-    many = [r for r in many if not (r["cell"] == "MSTW08lo_lpdfon" and r["curve"] == "curve 4")]
+    rows = [r for r in worst_rows() if r["stratum"] in ("NNPDF23lo_lpdfon", "MSTW08lo_lpdfon")]
+    many = [dict(r, curve=f"curve {k}", point=f"{r['stratum']}_{k}") for r in rows for k in range(5)]
+    many = [r for r in many if not (r["stratum"] == "MSTW08lo_lpdfon" and r["curve"] == "curve 4")]
     crossed = next(i for s in summary(many, "", ALL).sections for i in s.items if i.key == "chi2_ndf-crossed")
     assert crossed.headers == ["NNPDF23lo_lpdfon", "MSTW08lo_lpdfon", "rms"]  # 5 curves down, 2 cells across
     assert [r.label for r in crossed.rows] == [f"curve {k}" for k in range(5)] + ["rms"]
     assert crossed.rows[4].cells[1].text == "–" and crossed.rows[4].cells[0].text != "–"   # no such point
-    one_cell = [r for r in worst_rows() if r["cell"] == "NNPDF23lo_lpdfon"]
-    alone = [dict(r, curve=f"{r['cell']} {r['curve']}") for r in worst_rows()[:96]]     # no curve in two cells
+    one_cell = [r for r in worst_rows() if r["stratum"] == "NNPDF23lo_lpdfon"]
+    alone = [dict(r, curve=f"{r['stratum']} {r['curve']}") for r in worst_rows()[:96]]     # no curve in two cells
     for case in (one_cell, alone):
         assert not any(i.key.endswith("-crossed") for s in summary(case, "", ALL).sections for i in s.items)
 
@@ -226,7 +226,7 @@ def test_the_page_escapes_its_text_and_reads_mathtext():
 
 
 def test_the_summary_writes_its_page_whatever_the_formats(scratch):
-    rows = [r for r in worst_rows() if r["cell"] in ("NNPDF23lo_lpdfon", "NNPDF23lo_lpdfoff")]
+    rows = [r for r in worst_rows() if r["stratum"] in ("NNPDF23lo_lpdfon", "NNPDF23lo_lpdfoff")]
     made = drawer.summary_of(rows, scratch / "html" / "summary", ["png"], "a · b", ranking.rank(rows, ALL), look=LOOK)
     assert scratch / "html" / "summary.html" in made and not (scratch / "html" / "summary.pdf").exists()
     assert "<title>Statistics: a · b</title>" in (scratch / "html" / "summary.html").read_text(encoding="utf-8")
@@ -624,7 +624,7 @@ def test_under_each_marginal_its_key_metrics_the_median_of_each_points_median_ov
     given = {("a1", 1): 0.1, ("a1", 2): 0.3, ("a2", 1): 0.5, ("a2", 2): 0.9, ("b1", 1): 2.0, ("b1", 2): 4.0}
     rows = []
     for (point, page), tilt in given.items():
-        rows.append({"page": f"c/d0{page}", "cell": "c", "object": f"/A/d0{page}-x01-y01", "curve": point, "point": point,
+        rows.append({"page": f"c/d0{page}", "stratum": "c", "object": f"/A/d0{page}-x01-y01", "curve": point, "point": point,
                      "reference": "data", "is_reference": False, "bins": 10, "tilt": tilt, "log_yield_ratio": 1.0 + tilt})
     values = {"a1": {"pdf": "a", "gen": "x"}, "a2": {"pdf": "a", "gen": "y"}, "b1": {"pdf": "b", "gen": "x"}}
     document = summary(rows, "", ranking.settings_of({"metrics": ["tilt", "log_yield_ratio"]}), values)

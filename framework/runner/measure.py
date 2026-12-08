@@ -234,8 +234,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
         labels = statstable.point_labels(errand, {p: run.tags.get(p, {}) for p in points})
         for row in rows:                                         # round 50: a row's curve is its point's label
             row["curve"] = labels.get(row["point"], row["point"])
-        for row in rows if one.within else ():                   # a leaderboard a stratum (A9): the row's cell
-            row["cell"] = spec.stratum(one, run.tags.get(row["point"], {}))
+        for row in rows if one.within else ():                   # a leaderboard a stratum (A9): the row's stratum
+            row["stratum"] = spec.stratum(one, run.tags.get(row["point"], {}))
         cube = cubes.cube_of(entries, intrinsic(names), points=points, observables=list(weights),
                              point_values=run.tags, weights=weights, logx=bool(lens.logx),
                              normalised=bool(lens.normalise), centres=lens.centres)
@@ -322,17 +322,22 @@ def owned(errand) -> set[str]:
     return {ALL, *(tables if isinstance(tables, (dict, list)) else ())}
 
 
+#: The table format round 42 wrote first: a folder older is a plot set's measuring from before it.
+ROUND_42 = 4
+
+
 def stale(statistics: Path, names: set[str]) -> list[tuple[Path, int]]:
-    """Each statistics/<folder>/ of a format older than stats.table.FORMAT (round 42's 4) that no stat set of `names`
-    owns, and is not the Run tables' `table/` (V555), with its format: a plot set's measuring from before round 42."""
-    from stats.table import FORMAT, format_of
+    """Each statistics/<folder>/ of a format older than round 42's (ROUND_42) that no stat set of `names` owns, and is
+    not the Run tables' `table/` (V555), with its format: a plot set's measuring from before round 42. A stat set's
+    folder of a later format but older than stats.table.FORMAT is its set's, measured again as its stamp moves."""
+    from stats.table import format_of
     out = []
     for folder in sorted(p for p in statistics.iterdir() if p.is_dir()) if statistics.is_dir() else ():
         if folder.name in names or folder.name == "table":
             continue
         if (folder / "statistics.csv").is_file() or (folder / "statistics.json").is_file():
             found = format_of(folder / "statistics.csv")
-            if found < FORMAT:
+            if found < ROUND_42:
                 out.append((folder, found))
     return out
 

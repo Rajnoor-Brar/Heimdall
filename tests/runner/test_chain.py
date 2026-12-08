@@ -19,7 +19,7 @@ PDFS, TUNES, GENERATORS = ("a", "b", "c"), ("t1", "t2"), ("py8", "sh3")
 
 
 def cube_rows(seed: int = 7, missing: float = 0.05) -> tuple[list[dict], dict]:
-    """A set's rows (format 4: `page` the observable, no cell, a row a point and observable) of 12 points × 5
+    """A set's rows (format 4: `page` the observable, no stratum, a row a point and observable) of 12 points × 5
     observables, every metric of the default preset and the gates drawn about their thresholds, a few missing; and the
     points' values (pdf × tune × generator)."""
     rng = np.random.default_rng(seed)
@@ -28,7 +28,7 @@ def cube_rows(seed: int = 7, missing: float = 0.05) -> tuple[list[dict], dict]:
     rows = []
     for o in OBSERVABLES:
         for point in values:
-            row = {"page": o, "cell": "", "object": "/" + o, "curve": point, "point": point, "reference": "data:x#/REF/" + o,
+            row = {"page": o, "stratum": "", "object": "/" + o, "curve": point, "point": point, "reference": "data:x#/REF/" + o,
                    "is_reference": False, "ndf": 10}
             for name in names:
                 good, bad = metrics.REGISTRY[name].thresholds or (0.0, 1.0)
@@ -184,17 +184,17 @@ def test_coverage_any_ranks_a_point_over_what_it_has_and_marks_it():
 
 
 def test_within_gives_a_leaderboard_a_stratum_each_point_once():
-    """A9, I2: a set's `within` makes a row's cell its point's stratum; a board each, its ranks from 1, a point in one."""
+    """A9, I2: a set's `within` makes a row's stratum its point's stratum; a board each, its ranks from 1, a point in one."""
     rows, values = cube_rows(missing=0.0)
     one = spec.StatSet("w", within=("generator",))
     for r in rows:
-        r["cell"] = spec.stratum(one, values[r["point"]])
+        r["stratum"] = spec.stratum(one, values[r["point"]])
     out = chain.rank(rows, ranking.settings_of({}), None, values)
-    assert not out.flat and out.cells == ["generator=py8", "generator=sh3"]
-    for cell in out.cells:
-        mine = [p for p in out.points if p.cell == cell]
+    assert not out.flat and out.strata == ["generator=py8", "generator=sh3"]
+    for stratum in out.strata:
+        mine = [p for p in out.points if p.stratum == stratum]
         assert len(mine) == 6 and sorted(p.rank for p in mine)[0] == 1
-        assert {values[p.point]["generator"] for p in mine} == {cell.split("=")[1]}
+        assert {values[p.point]["generator"] for p in mine} == {stratum.split("=")[1]}
     assert len({p.point for p in out.points}) == len(out.points) == 12
     [boards] = [c for c in out.method.as_dict()["order"] if c["name"] == "boards"]
     assert boards["value"] == "a stratum each" and "generator=py8" in boards["note"]
@@ -202,10 +202,10 @@ def test_within_gives_a_leaderboard_a_stratum_each_point_once():
 
 
 def test_two_cells_are_never_one_board_whatever_their_objects():
-    """No rule judges two cells alike by their objects' names and references; `_flat` is gone."""
+    """No rule judges two strata alike by their objects' names and references; `_flat` is gone."""
     rows, values = cube_rows(missing=0.0)
     for r in rows:
-        r["cell"] = "x" if r["point"].endswith("t1") else "y"     # the same observables, the same references
+        r["stratum"] = "x" if r["point"].endswith("t1") else "y"     # the same observables, the same references
     out = chain.rank(rows, ranking.settings_of({}), None, values)
     assert not out.flat and not hasattr(ranking, "_flat")
 
@@ -226,7 +226,7 @@ def ranked_as(one) -> object:
     """A built cube's rows ranked as the stage ranks set `one` (runner/measure.py, statstable.set_tables)."""
     rows, values = cube_rows(missing=0.0)
     for r in rows if one.within else ():
-        r["cell"] = spec.stratum(one, values[r["point"]])
+        r["stratum"] = spec.stratum(one, values[r["point"]])
     weights = spec.group_weights(one, OBSERVABLES)
     sources = {k: f"set {one.name}" for k in one.ranking}
     return chain.rank(rows, ranking.settings_of(dict(one.ranking), None, sources),
@@ -241,7 +241,7 @@ def test_every_set_key_that_moves_a_number_moves_the_record(key):
     base, one = spec.StatSet("S"), spec.StatSet("S", **{key: value})
     if where == "record":
         before, after = ranked_as(base), ranked_as(one)
-        moved = [(p.point, p.loss, p.rank, p.cell) for p in after.points] != [(p.point, p.loss, p.rank, p.cell) for p in before.points]
+        moved = [(p.point, p.loss, p.rank, p.stratum) for p in after.points] != [(p.point, p.loss, p.rank, p.stratum) for p in before.points]
         was, now = before.method.as_dict(), after.method.as_dict()
         assert moved and now != was, key
         changed = [c for stage in now for c in now[stage] if c not in was[stage]]

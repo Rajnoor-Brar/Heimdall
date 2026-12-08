@@ -212,7 +212,7 @@ def test_incomplete_points_are_not_drawn(stage):
 
 
 def test_draw_writes_every_page(stage):
-    """Round 24 P3.3: a set's pages are plots/<set>/<cell>/<object>, its index.html beside them, with no backend's
+    """Round 24 P3.3: a set's pages are plots/<set>/<batch>/<object>, its index.html beside them, with no backend's
     folder; an older drawing's root/ and mpl/ there are left as they are."""
     errand, configuration, plans = stage
     totality = plans[0].folders.plots / "totality"
@@ -502,7 +502,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
 
 
 def test_a_pages_output_is_its_sets_folder_and_name(stage):
-    """V164, round 24 P3.3: a page is drawn to plots/<set>/<cell>/<object>, its document's output the same."""
+    """V164, round 24 P3.3: a page is drawn to plots/<set>/<batch>/<object>, its document's output the same."""
     errand, configuration, plans = stage
     page = plot_pages.pages(errand, configuration, plans)[0]
     plots = plans[0].folders.plots / "totality"
@@ -654,7 +654,7 @@ BY_PDF = {"name": "by_pdf", "pages": {"pdf": "all"}, "curves": {"lepton": ["ep",
 
 
 def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
-    """A set table's pages are <set>/<cell>/<object>, a cell per value of its page axes, its curves in the
+    """A set table's pages are <set>/<batch>/<object>, a batch per value of its page axes, its curves in the
     order written; its objects alone, its page keys over [plot]'s, a figure's over the set's; its look."""
     errand, configuration, plans = stage
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF]}), configuration, plans)
@@ -671,7 +671,7 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
 
 
 def test_a_set_table_is_drawn_and_planned(stage, capsys):
-    """Drawn into plots/<set>/<cell>/ (V164), its statistics `all`'s, no plot set's (V549); `heimdall plot …
+    """Drawn into plots/<set>/<batch>/ (V164), its statistics `all`'s, no plot set's (V549); `heimdall plot …
     --plan` says each cell's curves, drawing nothing."""
     import csv
     errand, configuration, plans = stage
@@ -1503,7 +1503,7 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
     pages, plots = plans[0].folders.pages, plans[0].folders.plots
 
     def document(path, folders: tuple) -> str:
-        """The page document, its set's folders out of each path and name: a cell's page is <set>/<cell>/, a
+        """The page document, its set's folders out of each path and name: a batch's page is <set>/<batch>/, a
         cell-less set's <set>/."""
         import re
         text = path.read_text(encoding="utf-8")

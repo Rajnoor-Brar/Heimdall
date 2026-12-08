@@ -1,13 +1,13 @@
 """The statistics table: a page's numbers as rows, a set's statistics.csv and its statistics.json written and read back.
 
-Format 2. The columns of `STATISTIC_COLUMNS` come first, in their old order: the engine's totals, and the five metrics among
+Format `FORMAT` (5 since round 50 P8: `stratum`, where `cell` was). The columns of `STATISTIC_COLUMNS` come first, in their old order: the engine's totals, and the five metrics among
 them (`REGISTRY_COLUMNS`) computed as every metric is; the metrics asked for
 (by default the five of `metrics.REGISTRY` that are `default`) follow, those not already among the old columns, computed from
-the `measured` bins of the page's stats.json. `statistics.json` beside the csv holds `format = 2`, the columns, and for each
+the `measured` bins of the page's stats.json. `statistics.json` beside the csv holds `format`, the columns, and for each
 metric on its category, direction, thresholds and note. A csv with no sidecar is format 1: the old columns, read as before.
 
 This module imports only the standard library at module level (the runner imports it); numpy is loaded when a metric is
-computed. A page is plot's `Page`, used by duck type: its config, document, plain labels, name, rel, cell and object.
+computed. A page is plot's `Page`, used by duck type: its config, document, plain labels, name, rel, batch and object.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ import os
 import threading
 from pathlib import Path
 
-FORMAT = 4
-STATISTIC_COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "is_reference", "bins", "area", "area_err",
+FORMAT = 5
+STATISTIC_COLUMNS = ("page", "stratum", "object", "curve", "point", "reference", "is_reference", "bins", "area", "area_err",
                      "ref_area", "cmp_area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio",
                      "mean_abs_ratio_dev", "chi2", "ndf",
                      "chi2_ndf")
@@ -32,7 +32,7 @@ REGISTRY_COLUMNS = ("yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "
 LEGEND_COLUMNS = ("area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev",
                   "chi2", "chi2_ndf")
 #: The columns that hold text, and the counts; every other one is a number ("" in the file: NaN).
-TEXT = ("page", "cell", "object", "curve", "point", "run", "reference")
+TEXT = ("page", "stratum", "object", "curve", "point", "run", "reference")
 COUNTS = ("bins", "ndf")
 SIDECAR = "statistics.json"
 
@@ -71,7 +71,7 @@ def statistics_of(page, names=None) -> list[dict] | None:
         number = {k: (float("nan") if numbers.get(k) is None else numbers[k])
                   for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2")}
         label = page.plain[len(rows)] if len(page.plain) > len(rows) else curve["label"]
-        rows.append({"page": page.rel or page.name, "cell": page.batch, "object": page.object, "curve": label,
+        rows.append({"page": page.rel or page.name, "stratum": page.batch, "object": page.object, "curve": label,
                      "point": curve.get("point", ""), "reference": reference,
                      "is_reference": bool(numbers.get("reference")), "bins": numbers.get("bins", 0), **number,
                      **dict.fromkeys(REGISTRY_COLUMNS[:4], float("nan")), "ndf": numbers.get("ndf", 0),
@@ -157,7 +157,7 @@ def write_statistics(todo: list, target: Path, names=None, *, ranking: dict | No
 def set_rows(entries, names=None, *, logx: bool = False, normalised: bool = False, centres: str = "mid") -> list[dict]:
     """A stat set's rows (round 42 P3.3, V549), in STATISTIC_COLUMNS then the extra metrics of `names`: one per (point,
     observable) of `entries` [(point, observable, entry)] whose entry has measured bins; `page` and `object` the
-    observable (`/<path>`), no cell, `curve` and `point` the point, `reference` its identity. Every metric from the
+    observable (`/<path>`), no stratum, `curve` and `point` the point, `reference` its identity. Every metric from the
     measured bins; a pooled one (consensus_dev) pooled over the set's points on that observable, as a page's curves
     were."""
     import numpy as np
@@ -173,7 +173,7 @@ def set_rows(entries, names=None, *, logx: bool = False, normalised: bool = Fals
                                         dtype=float).reshape(-1, 6)[:, k] for k in range(6)),
                              logx=logx, normalised=normalised) for _, e in held]
         for (point, entry), curve in zip(held, curves):
-            row = {"page": observable, "cell": "", "object": "/" + observable, "curve": point, "point": point,
+            row = {"page": observable, "stratum": "", "object": "/" + observable, "curve": point, "point": point,
                    "reference": entry.get("reference", ""), "is_reference": False, "bins": entry.get("bins", 0),
                    **{k: (math.nan if entry.get(k) is None else entry[k])
                       for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2")},

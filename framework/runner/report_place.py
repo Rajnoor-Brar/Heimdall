@@ -192,7 +192,7 @@ def detail_of(keys: list[str]) -> list[str]:
 
 def chosen(document, keys: list[str]):
     """The summary's sections that `keys` name, in their order: `leaderboard`, `head-to-head`, `category:<name>` (a whole
-    category's section), or a metric (`chi2_ndf`: its ranking, page cells against curves and table; `:ranking`, `:crossed`,
+    category's section), or a metric (`chi2_ndf`: its ranking, strata against curves and table; `:ranking`, `:crossed`,
     `:table` for one). Its facts and notes stay (only the notes its items name are numbered). (The document, the keys it has
     no part for.)"""
     by_key = {s.key: s for s in document.sections}
@@ -277,7 +277,7 @@ def _part(build: _Build, drawer, part: Part, folder: Path, stem: str, say, metho
     document, gone = chosen(drawer.summary_model(rows, heading, _ranked(part.csv, rows), detail_of(part.keys)), part.keys)
     gone = [k for k in gone if not (part.optional and (k.startswith("category:") or k in ("marginals", "baseline", "head-to-head")))]
     if gone:
-        say(f"report: {heading} has no {', '.join(gone)} (too few curves or page cells for them)")
+        say(f"report: {heading} has no {', '.join(gone)} (too few curves or strata for them)")
     if not document.sections:
         return None
     numbers = drawer.document.note_numbers(document)

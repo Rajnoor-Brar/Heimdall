@@ -16,7 +16,7 @@ import dataclasses
 
 from .rankstats import kendall_b
 
-COLUMNS = ("point", "cell", "rank", "rank_median", "rank_16", "rank_84", "p_best", "resamples")
+COLUMNS = ("point", "stratum", "rank", "rank_median", "rank_16", "rank_84", "p_best", "resamples")
 CHAIN_COLUMNS = ("alternative", "changed", "tau_b", "points", "moved")
 STEPS = ("over_metrics", "over_categories", "over_objects")
 MEANS = ("linear", "max")
@@ -24,8 +24,8 @@ MOVED = 3                                            # the points named per alte
 
 
 def ranks_of(ranked) -> dict:
-    """{(cell, point): rank} of the points ranked."""
-    return {(p.cell, p.point): p.rank for p in ranked.points if p.rank is not None}
+    """{(stratum, point): rank} of the points ranked."""
+    return {(p.stratum, p.point): p.rank for p in ranked.points if p.rank is not None}
 
 
 def resampled(rows: list[dict], drawn: list[str], page_weights: dict | None) -> tuple[list[dict], dict | None]:
@@ -44,7 +44,7 @@ def resampled(rows: list[dict], drawn: list[str], page_weights: dict | None) -> 
 
 
 def bootstrap(rows: list[dict], settings, page_weights, b: int, seed: int) -> dict:
-    """{(cell, point): [its rank on each resample that ranks it]}."""
+    """{(stratum, point): [its rank on each resample that ranks it]}."""
     import numpy as np
     from .. import chain
     pages = list(dict.fromkeys(r["page"] for r in rows))
@@ -101,9 +101,9 @@ def run(i):
     drawn = bootstrap(i.rows, st, i.page_weights, b, i.seed)
     rows = []
     for p in i.ranked.points:
-        got = drawn.get((p.cell, p.point), [])
+        got = drawn.get((p.stratum, p.point), [])
         q = np.percentile(got, [50, 16, 84]) if got else (None, None, None)
-        rows.append({"point": p.point, "cell": p.cell, "rank": p.rank,
+        rows.append({"point": p.point, "stratum": p.stratum, "rank": p.rank,
                      **dict(zip(("rank_median", "rank_16", "rank_84"), (None if v is None else float(v) for v in q))),
                      "p_best": sum(r == 1 for r in got) / b, "resamples": len(got)})
     chains = []

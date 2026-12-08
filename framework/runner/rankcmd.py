@@ -161,7 +161,7 @@ def observables(n: int, of: int) -> str:
 def leaderboard_of(result) -> list[dict]:
     """The ranking's points in its order: `rank` is None for a vetoed point and one with no loss."""
     from stats import metrics
-    return [{"cell": p.cell, "rank": p.rank, "point": p.point, "loss": p.loss, "worst_page": p.worst_page,
+    return [{"stratum": p.stratum, "rank": p.rank, "point": p.point, "loss": p.loss, "worst_page": p.worst_page,
              "worst": p.worst_loss, "vetoed": p.vetoed, "failed_pages": p.failed_pages, "gate_reason": p.gate_reason,
              "dominated": p.dominated, "pages": p.n_pages, "of_pages": p.of_pages,
              "values": {k: v if math.isfinite(v) else None for k, v in p.values.items()},     # NaN: no page had a number
@@ -195,8 +195,8 @@ def report_of(table: Table, flags: dict | None = None) -> dict:
                             for m in result.marginals]
         if result.baseline is not None:
             b = result.baseline
-            out["baseline"] = {"filter": b.filter, "unmatched": [{"cell": c, "point": p, "why": w} for c, p, w in b.unmatched],
-                               "rows": [{"cell": r.cell, "point": r.point, "partner": r.partner, "loss": r.loss, "base": r.base,
+            out["baseline"] = {"filter": b.filter, "unmatched": [{"stratum": c, "point": p, "why": w} for c, p, w in b.unmatched],
+                               "rows": [{"stratum": r.stratum, "point": r.point, "partner": r.partner, "loss": r.loss, "base": r.base,
                                          "delta": r.delta, "baseline": r.is_baseline, "objects": r.objects} for r in b.rows],
                                "made_by": method.made_by("baseline")}
     pages = ranking.matched_pages(rows, st.head_to_head)
@@ -277,11 +277,11 @@ def lines_of(report: dict) -> list[str]:
     board = report["leaderboard"]
     named = lambda p: report.get("labels", {}).get(p, p)                     # noqa: E731  a point by its label (round 50)
     categories = list(dict.fromkeys(k for s in board for k in s["categories"]))
-    cells = len({s["cell"] for s in board}) > 1
+    strata = len({s["stratum"] for s in board}) > 1
     short = any(0 < s["pages"] < s.get("of_pages", 0) for s in board)        # coverage any (A8): n of N, said where short
     headers = ["", "point", *(_header(h, ascii) for h in ranking.BOARD_HEADERS), *(_header((c, "↓0"), ascii) for c in categories),
                *(["observables"] if short else [])]
-    body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['cell']}" if cells else ""), named(s["point"]), _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
+    body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['stratum']}" if strata else ""), named(s["point"]), _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
              _num(s["worst"]), *(_num(s["categories"].get(p, math.nan)) for p in categories),
              *([observables(s["pages"], s.get("of_pages", 0))] if short else [])] for s in board]
     out += ["Leaderboard:", *_grid(headers, body, 2)]

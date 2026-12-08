@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Choice:
-    name: str                                         # what was chosen: "cost", "gate peak_bin_ratio", "cells"
+    name: str                                         # what was chosen: "cost", "gate peak_bin_ratio", "boards"
     value: object                                     # JSON-safe: str, number, bool, list or dict of those
     source: str                                       # "registry", "default", "[ranking]", "set <name>", "--<flag>", "table"
     note: str = ""                                    # the sentence a reader needs beside it
@@ -168,7 +168,7 @@ OPTIN_NOTES = {
     "weights_by": "equal: the metric weights as given; critic: learned from the metrics' correlations, so pool-dependent",
     "baseline": "the point every loss is also shown against; it moves no rank",
     "head_to_head": "the pages the summary plays as matches; it moves no rank",
-    "detail": "each metric's ranking, page cells against curves and object table, after its category; it moves no rank",
+    "detail": "each metric's ranking, strata against curves and object table, after its category; it moves no rank",
 }
 
 

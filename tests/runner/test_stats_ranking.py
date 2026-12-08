@@ -15,10 +15,10 @@ from stats import metrics, presets, ranking
 NAN = float("nan")
 
 
-def row(point, page="p", cell="c", obj="run/pt/jet", ndf=10, reference=False, **values):
+def row(point, page="p", stratum="c", obj="run/pt/jet", ndf=10, reference=False, **values):
     base = {name: 0.0 for name in ("log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2")}
     base["chi2_ndf"] = 1.0
-    return {"cell": cell, "page": page, "object": obj, "point": point, "curve": point, "is_reference": reference,
+    return {"stratum": stratum, "page": page, "object": obj, "point": point, "curve": point, "is_reference": reference,
             "ndf": ndf, **base, **values}
 
 
@@ -113,8 +113,8 @@ def test_a_pool_normalisation_changes_when_a_curve_is_added_and_says_so():
 
 
 def test_points_of_different_cells_are_scored_apart():
-    rows = [row("a", cell="x", chi2_ndf=1.0), row("a", cell="y", chi2_ndf=3.0)]
-    out = {(p.cell, p.point): p.loss for p in ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]})).points}
+    rows = [row("a", stratum="x", chi2_ndf=1.0), row("a", stratum="y", chi2_ndf=3.0)]
+    out = {(p.stratum, p.point): p.loss for p in ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]})).points}
     assert out == {("x", "a"): 0.0, ("y", "a"): pytest.approx(1.0)}
 
 
@@ -368,8 +368,8 @@ def sweep_rows(losses: dict, drop=()):
         if (g, p) in drop:
             continue
         name = f"{g}_{p}"
-        rows.append(row(name, page="c/d01-x01-y01", cell="c", obj="run/pt/d01-x01-y01", chi2_ndf=1.0 + 2.0 * (2 ** loss - 1)))
-        rows.append(row(name, page="c/d02-x01-y01", cell="c", obj="run/pt/d02-x01-y01", chi2_ndf=1.0 + 2.0 * (2 ** (2 * loss) - 1)))
+        rows.append(row(name, page="c/d01-x01-y01", stratum="c", obj="run/pt/d01-x01-y01", chi2_ndf=1.0 + 2.0 * (2 ** loss - 1)))
+        rows.append(row(name, page="c/d02-x01-y01", stratum="c", obj="run/pt/d02-x01-y01", chi2_ndf=1.0 + 2.0 * (2 ** (2 * loss) - 1)))
         axes[name] = {"generator": g, "pdf": p}
     return rows, axes
 
@@ -403,7 +403,7 @@ def test_a_marginal_counts_a_stratum_without_another_value_as_unmatched_and_a_wh
     assert (by["generator"]["py8"].n, by["generator"]["py8"].unmatched) == (1, 1) and by["generator"]["py8"].mark == "one peer group"
     assert (by["pdf"]["A"].unmatched, by["pdf"]["B"].unmatched) == (1, 0)
     together = {"x1": {"generator": "py8", "pdf": "A"}, "x2": {"generator": "sh3", "pdf": "B"}}      # varied only together
-    points = [ranking.PointLoss(cell="c", point="x1", loss=1.0), ranking.PointLoss(cell="c", point="x2", loss=2.0)]
+    points = [ranking.PointLoss(stratum="c", point="x1", loss=1.0), ranking.PointLoss(stratum="c", point="x2", loss=2.0)]
     found, _ = ranking.marginals(points, together, ONE)
     (gen,) = [m for m in found if m.quantity == "generator"]
     assert all(r.n == 0 and r.mark == "no peer group holds another value" for r in gen.rows)
@@ -424,7 +424,7 @@ def test_an_axis_that_is_not_varied_is_refused_and_by_chooses_the_axes():
 
 def test_a_point_with_no_axes_never_enters_a_marginal():
     rows, axes = sweep_rows(BALANCED)
-    rows += [row("merged", page="c/d01-x01-y01", cell="c", obj="run/pt/d01-x01-y01", chi2_ndf=99.0)]
+    rows += [row("merged", page="c/d01-x01-y01", stratum="c", obj="run/pt/d01-x01-y01", chi2_ndf=99.0)]
     by = {m.quantity: m for m in ranking.rank(rows, ONE, values=axes).marginals}
     assert sum(r.n for r in by["generator"].rows) == 4
 
@@ -432,8 +432,8 @@ def test_a_point_with_no_axes_never_enters_a_marginal():
 # ── gated, matched marginals on built designs (losses given) ────────────────────────────────────
 
 def design(losses: dict, vetoed=()) -> tuple[list, dict]:
-    """PointLosses from {(a, b): loss}, a point a cell of two quantities, and their values."""
-    points = [ranking.PointLoss(cell="c", point=f"{a}_{b}", loss=loss, vetoed=(a, b) in vetoed) for (a, b), loss in losses.items()]
+    """PointLosses from {(a, b): loss}, a point a stratum of two quantities, and their values."""
+    points = [ranking.PointLoss(stratum="c", point=f"{a}_{b}", loss=loss, vetoed=(a, b) in vetoed) for (a, b), loss in losses.items()]
     return points, {f"{a}_{b}": {"pdf": a, "gen": b} for a, b in losses}
 
 
@@ -492,7 +492,7 @@ def test_a_broken_point_is_out_of_the_marginals_with_gates_off_and_said():
         for a in ("a", "b"):
             broken = g.startswith("k")
             loss = 12 * math.exp(rng.gauss(0, 1.0)) if broken else (0.01 + base) * (1.3 if a == "b" else 1.0) - 0.01
-            points.append(ranking.PointLoss(cell="c", point=f"{a}_{g}", loss=loss,
+            points.append(ranking.PointLoss(stratum="c", point=f"{a}_{g}", loss=loss,
                                             categories={"integrity": 2.0 if broken else 0.1, "accuracy": 1.0}))
             values[f"{a}_{g}"] = {"pdf": a, "gen": g}
     found, stage = ranking.marginals(points, values, ONE)
@@ -598,12 +598,12 @@ def test_three_points_on_two_pages_lose_what_the_hinge_and_the_rms_give_by_hand(
 
 # ── the gates and the order ─────────────────────────────────────────────────────────────────────
 
-def gated(point, loss_chi2=1.0, pages=1, failed=0, failure="peak_bin_ratio", cell="c"):
+def gated(point, loss_chi2=1.0, pages=1, failed=0, failure="peak_bin_ratio", stratum="c"):
     """A point on `pages` pages, its chi2_ndf on each; `failed` of them fail the gate `failure`."""
     out = []
     for i in range(pages):
         bad = i < failed
-        out.append(row(point, page=f"p{i}", cell=cell, chi2_ndf=loss_chi2, peak_bin_ratio=4.0 if bad and failure == "peak_bin_ratio" else 0.0,
+        out.append(row(point, page=f"p{i}", stratum=stratum, chi2_ndf=loss_chi2, peak_bin_ratio=4.0 if bad and failure == "peak_bin_ratio" else 0.0,
                        yield_sign=1.0 if bad and failure == "yield_sign" else 0.0))
     return out
 
@@ -736,8 +736,8 @@ def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
 
 
 def test_cells_are_strata_an_order_each_whatever_their_pages():
-    """A cell is a stratum of the set's `within` (round 42 A9): never ranked with another, even of the same pages."""
-    same = [row("a", cell="x", chi2_ndf=3.0), row("b", cell="y", chi2_ndf=1.0)]
+    """A stratum of the set's `within` (round 42 A9) is never ranked with another, even of the same pages."""
+    same = [row("a", stratum="x", chi2_ndf=3.0), row("b", stratum="y", chi2_ndf=1.0)]
     out = ranking.rank(same, ranking.settings_of(CHI2))
     assert not out.flat and [(p.point, p.rank) for p in out.points] == [("a", 1), ("b", 1)]
     assert out.method.lines("order")[-1].startswith("boards: a stratum each (table).")
@@ -827,18 +827,18 @@ def test_the_pages_stage_names_each_weight_and_its_source_and_the_pages_left_out
 # ── property 9: no setting moves a number the record does not name ──────────────────────────────────────
 
 def record_table():
-    """Two cells of the same three objects (one order), a point a value of `a` × `b` in each, every default and gate column
+    """Two strata of the same three objects (one order), a point a value of `a` × `b` in each, every default and gate column
     drawn from a seeded stream; one point fails a gate on one page."""
     import random
     draw = random.Random(9)
     rows, values = [], {}
-    for cell in ("c1", "c2"):
+    for stratum in ("c1", "c2"):
         for a in ("a1", "a2"):
             for b in ("b1", "b2"):
-                point = f"{cell}_{a}_{b}"
-                values[point] = {"c": cell, "a": a, "b": b}
+                point = f"{stratum}_{a}_{b}"
+                values[point] = {"c": stratum, "a": a, "b": b}
                 for k in (1, 2, 3):
-                    rows.append(row(point, page=f"{cell}/d0{k}-x01-y01", cell=cell, obj=f"run/pt/d0{k}-x01-y01",
+                    rows.append(row(point, page=f"{stratum}/d0{k}-x01-y01", stratum=stratum, obj=f"run/pt/d0{k}-x01-y01",
                                     chi2_ndf=draw.uniform(0.5, 6.0), chi2_sigma=draw.uniform(-1.0, 6.0),
                                     poisson_dev=draw.uniform(0.5, 6.0), log_yield_ratio=draw.uniform(0.0, 0.4),
                                     log_dev_shrunk=draw.uniform(0.0, 0.4), log_dev_l4=draw.uniform(0.0, 0.6),
@@ -874,7 +874,7 @@ def ranked_with(table=None, flags=None, sources=None, page_weights=None):
 def numbers_of(result) -> str:
     """Every number of a Ranking, its marginals and its baseline, as one comparable text (NaN as nan)."""
     import dataclasses
-    points = [(p.cell, p.point, p.rank, p.loss, p.vetoed, p.failed_pages, p.gate_reason, p.worst_page, p.worst_loss,
+    points = [(p.stratum, p.point, p.rank, p.loss, p.vetoed, p.failed_pages, p.gate_reason, p.worst_page, p.worst_loss,
                sorted(p.categories.items()), sorted(p.pages.items()), sorted(p.values.items()), p.dominated) for p in result.points]
     marginals = [(m.quantity, [dataclasses.astuple(r) for r in m.rows]) for m in result.marginals]
     base = None if result.baseline is None else [dataclasses.asdict(r) for r in result.baseline.rows]

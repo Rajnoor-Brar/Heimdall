@@ -1,4 +1,4 @@
-"""`pareto` (round 44 P1.5, S-16): the points' non-dominated fronts, a board (cell) apart, by repeated non-dominated
+"""`pareto` (round 44 P1.5, S-16): the points' non-dominated fronts, a board (stratum) apart, by repeated non-dominated
 sorting: front 1 is the points no other point dominates, front 2 those only front 1's dominate, and so on.
 
 q dominates p when q is no worse on each of p's costs and better on one; a cost q lacks counts as infinite. Over the
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-COLUMNS = ("point", "cell", "front")
+COLUMNS = ("point", "stratum", "front")
 
 
 def dominance(costs: list[dict]):
@@ -48,11 +48,11 @@ def fronts(costs: list[dict]) -> list:
 
 
 def by_board(points: list, costs: list[dict]) -> list:
-    """`fronts` a board (cell) apart, in `points`' order."""
+    """`fronts` a board (stratum) apart, in `points`' order."""
     out: list = [None] * len(points)
     boards: dict = {}
     for k, p in enumerate(points):
-        boards.setdefault(p.cell, []).append(k)
+        boards.setdefault(p.stratum, []).append(k)
     for ks in boards.values():
         for k, f in zip(ks, fronts([costs[k] for k in ks])):
             out[k] = f
@@ -73,7 +73,7 @@ def group_losses(i, members: list) -> dict:
     for p in i.ranked.points:
         have = [o for o in members if o in p.pages and p.pages[o] == p.pages[o]]
         if have:
-            out[p.point, p.cell] = means.evaluate(i.settings.over_objects, [p.pages[o] for o in have],
+            out[p.point, p.stratum] = means.evaluate(i.settings.over_objects, [p.pages[o] for o in have],
                                                   [weights.get(o, 1.0) for o in have])
     return out
 
@@ -82,14 +82,14 @@ def run(i):
     from . import Result, Table
     points = i.ranked.points
     axes = list(dict.fromkeys(k for p in points for k in p.categories))
-    rows = [{"point": p.point, "cell": p.cell, "front": f, **p.categories}
+    rows = [{"point": p.point, "stratum": p.stratum, "front": f, **p.categories}
             for p, f in zip(points, by_board(points, [p.categories for p in points]))]
     tables = {"": Table((*COLUMNS, *axes), rows)}
     choices = []
     if i.groups:
         losses = {g: group_losses(i, members) for g, members in i.groups.items()}
-        costs = [{g: losses[g][p.point, p.cell] for g in i.groups if (p.point, p.cell) in losses[g]} for p in points]
-        tables["groups"] = Table((*COLUMNS, *i.groups), [{"point": p.point, "cell": p.cell, "front": f, **c}
+        costs = [{g: losses[g][p.point, p.stratum] for g in i.groups if (p.point, p.stratum) in losses[g]} for p in points]
+        tables["groups"] = Table((*COLUMNS, *i.groups), [{"point": p.point, "stratum": p.stratum, "front": f, **c}
                                                          for p, f, c in zip(points, by_board(points, costs), costs)])
         choices.append(("groups", f"fronts over the groups' losses too ({', '.join(i.groups)}), each by over_objects = "
                                   f"{i.settings.over_objects}"))

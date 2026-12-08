@@ -26,7 +26,7 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 | `bar_pad` | 0.05 | the space between a colour bar and its panel, a share of the axes |
 | `plot_share` | 0.5 | a labelled panel's plotting area, at least this share of the figure's width |
 | `width_most` | 5.77 in | the widest a figure grows to keep `plot_share` (the page less its margins) |
-| `wrap` | 2 | a row label's lines at most, broken at words, before it shrinks |
+| `wrap` | 3 | a row label's lines at most, broken at words, before it shrinks |
 | `page` | `"a4"` | a view PDF's page: `a4`, `letter` (the figure top-centred on the sheet as drawn, a larger figure's page larger) or `figure` (the figure's own size); the PNGs stay the figure's size |
 | `page_margin` | 1.25 in | the sheet's margin around a view PDF's figure |
 | `text.cell_marked` | 4.5 pt | a marked grid cell's number, at the cell's bottom left |
@@ -37,7 +37,7 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 | `text.least` | 5 pt | the smallest a row label shrinks to before it is cut |
 | `text.cell`, `text.mark` | 6, 7 pt | a grid cell's number, a bar's mark |
 
-- **Text measured, nothing clipped** (`plot/figures/forms/fit.py`): every text of a view takes its size from `[layout.text]`. Once a figure is drawn, a labelled panel (row labels that are words) keeps `plot_share` of its width: the figure widens up to `width_most`; then its labels wrap on words (`wrap` lines, the figure taller by `row` a line added, so rows never overlap), shrink to `text.least`, and last are cut with "…", said in the CSV header (`N label(s) cut …`). Then every drawn text is checked against the figure's edges: one past it is `<view>: text clipped: "<text>"` in the view's CSV header, said once by the stats stage.
+- **Text measured, nothing clipped** (`plot/figures/forms/fit.py`): every text of a view takes its size from `[layout.text]`. Once a figure is drawn, a labelled panel (row labels that are words) keeps `plot_share` of its width: the figure widens up to `width_most`; then its labels wrap on words (`wrap` lines, the figure taller by `row` a line added, so rows never overlap), shrink to `text.least`, and last are cut with "…" (never inside a `$…$` formula: the cut drops a half formula whole), said in the CSV header (`N label(s) cut …`). Then every drawn text is checked against the figure's edges: one past it is `<view>: text clipped: "<text>"` in the view's CSV header, said once by the stats stage.
 - **A key redraws only its views:** `[layout]` is in every view's stamp (`views.WHOLE`), so a change to it redraws them all; P1's defaults drew what the constants drew, byte for byte; P2's text sizes and fitting change every view.
 
 - **One file a view, many pages** (the developer's, 2026-12-08): a view of several pages writes one `<view>.pdf` holding every page, a PNG a page (`<item>[-<page>].png`, for the web page and the report) and one `<view>.csv`, a `page` column first naming each row's page when there are several. File names have dashes where view and item names have colons. One drawing job a view (`<set>:view:<view>:<view>`); the summary's PDF sets each page from the view's PDF (`\includegraphics[page=N]`).

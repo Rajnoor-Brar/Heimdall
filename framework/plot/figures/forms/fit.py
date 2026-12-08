@@ -67,6 +67,14 @@ def _wrapped(text: str, lines: int) -> str:
         width += 1
 
 
+def _shorter(line: str) -> str:
+    """`line` two characters shorter, a mathtext span ($…$) it would cut into dropped whole: never half a formula."""
+    out = line[:-2]
+    if out.count("$") % 2:                                  # inside a span: back to before its opening $
+        out = out[:out.rfind("$")]
+    return out.rstrip()
+
+
 def fit(out, look: dict) -> None:
     """A drawn figure's labelled panels kept at `plot_share` of its width (the module's rules), said in `out.notes`."""
     fig = out.figure
@@ -115,7 +123,7 @@ def fit(out, look: dict) -> None:
         m = max(range(len(lines)), key=lambda i: len(lines[i]))
         if len(lines[m]) <= 4:
             break
-        lines[m] = lines[m][:-2].rstrip()
+        lines[m] = _shorter(lines[m])
         shown[ax][k] = "\n".join(lines) + ELLIPSIS
         cut.add((id(ax), k))
         share = apply()

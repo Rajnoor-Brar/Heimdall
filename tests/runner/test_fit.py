@@ -63,3 +63,11 @@ def test_a_text_past_the_edge_is_found_and_one_inside_is_not(look):
     assert fit.clipped(fig) == []
     fig.text(0.9, 0.5, "this runs well past the right edge")
     assert fit.clipped(fig) == ['text clipped: "this runs well past the right edge"']
+
+
+def test_a_cut_never_leaves_half_a_formula():
+    from plot.figures.forms.fit import _shorter
+    line = r"NNPDF 4.0 LO, $\hat{p}_{T}^{\mathrm{min}}$"
+    out = _shorter(line)
+    assert out == "NNPDF 4.0 LO," and out.count("$") % 2 == 0            # the span dropped whole (round 52)
+    assert _shorter("abcdef") == "abcd"

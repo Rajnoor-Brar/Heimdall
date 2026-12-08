@@ -294,7 +294,7 @@ CHANGED = {
     "layout.figure_width": 8.0, "layout.panel": 2.6, "layout.row": 0.2, "layout.frame": 1.5, "layout.words": 1.1,      # round 52
     "layout.side_ratio": 2.5, "layout.print_most": 10, "layout.cell_room": [20.0, 9.0], "layout.line_width": 1.0,
     "layout.marker_size": 2.5, "layout.bar_pad": 0.08, "layout.text.cell": 6.5, "layout.text.mark": 7.5,
-    "layout.plot_share": 0.55, "layout.width_most": 8.0, "layout.wrap": 3, "layout.text.title": 8.5,      # round 52 P2
+    "layout.plot_share": 0.55, "layout.width_most": 8.0, "layout.wrap": 4, "layout.text.title": 8.5,      # round 52 P2
     "layout.text.label": 7.5, "layout.text.tick": 6.0, "layout.text.legend": 6.0, "layout.text.note": 6.0,
     "layout.text.least": 4.5, "layout.bar_gap": 0.1, "layout.page": "letter", "layout.page_margin": 1.0,
     "layout.text.cell_marked": 5.0, "duet.mark_scale": 0.9, "profile.gridlines": False, "parallel.split": False, "layout.row_gap": 0.2,

@@ -101,7 +101,7 @@ def test_a_point_in_two_batches_of_a_plot_set_is_once_in_all(staged):
     """C7: a plot set drawing MSTW08lo in two curve batches made it two rows of one point; a stat set is points, once each."""
     plot_sets = {"sets": {"twice": {"pages": {"generator": "all"}, "curves": [{"pdf": "MSTW08lo"}, {"pdf": ["MSTW08lo", "NNPDF23lo"]}]}}}
     errand, plans = staged({"sets": {"twice": {"like": "plot:twice"}}}, plot_sets)
-    said = run_stage(errand, plans)
+    run_stage(errand, plans)
     statistics = plans[0].folders.statistics
     for name in ("all", "twice"):
         rows = statstable.read(statistics / name / "statistics.csv")

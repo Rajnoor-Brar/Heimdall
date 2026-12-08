@@ -32,15 +32,14 @@ from . import plot_figures, plugins, progress, schema
 from .errors import HeimdallError
 from .paths import heimdall_root, results_root
 from . import statstable
-from .statstable import STATISTIC_COLUMNS, statistics_of
 from .sweep import group_tag
 from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_batches, set_entries
 from .plot_figures import (
-    DEFAULT, FORMATS, Figure, Page, _matches, by_class, figures, formats_of, mpl)
-from .plot_style import base_style, chosen, errand_style, look_of, merge_style, palette_of, style_of
+    DEFAULT, FORMATS, Figure, Page, by_class, figures, formats_of, mpl)
+from .plot_style import chosen, errand_style, look_of, palette_of, style_of
 from .plot_data import _LOGS, drawable, logs_of, page_log, recorded, say_left
-from .plot_checks import _curve_label, _errand_shown, axes_of, compared, page_settings
-from .plot_pages import compare_pages, layered, pages
+from .plot_checks import _curve_label, _errand_shown, axes_of, compared
+from .plot_pages import compare_pages, pages
 
 
 # ── page statistics (V160): the engine's numbers, before the page is drawn ──────────────────────────────

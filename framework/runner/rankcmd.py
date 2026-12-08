@@ -75,13 +75,13 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     found = []
     for folder in folders:
         shown = str(folder.relative_to(results_root())) if folder.is_relative_to(results_root()) else str(folder)
-        for csv in sorted((folder / "statistics").glob("*/statistics.csv")):
-            if wanted is not None and csv.parent.name not in wanted:
+        for table in sorted((folder / "statistics").glob("*/statistics.csv")):
+            if wanted is not None and table.parent.name not in wanted:
                 continue
-            if (old := statstable.format_of(csv)) < statstable.FORMAT:   # V555: a plot set's, from before round 42
-                print(older_line(shown, csv, old), file=sys.stderr)
+            if (old := statstable.format_of(table)) < statstable.FORMAT:   # V555: a plot set's, from before round 42
+                print(older_line(shown, table, old), file=sys.stderr)
                 continue
-            found.append(Table(shown, _serial(folder), csv.parent.name, csv))
+            found.append(Table(shown, _serial(folder), table.parent.name, table))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
                             hint="heimdall u-res stats <run> measures them")

@@ -47,7 +47,14 @@ def compose(spec: dict, tables: dict, look: dict) -> list[Out]:
         raise HeimdallError("a view cannot link its panels: `link` is the explorer's", hint="compose it with facets or concat")
     if kind not in COMPOSITIONS:
         raise HeimdallError(f"no composition '{kind}'", hint=f"the compositions: {', '.join(COMPOSITIONS)}")
-    return globals()[f"_{kind}"](spec, tables, look)
+    import matplotlib
+    from .fit import clipped, fit, texts
+    with matplotlib.rc_context(texts(look)):                # every text its [layout.text] size (round 52 P2.1)
+        outs = globals()[f"_{kind}"](spec, tables, look)
+        for out in outs:
+            fit(out, look)                                  # a labelled panel keeps its share (P2.2)
+            out.notes += clipped(out.figure)                # what still runs past the edge, said (P2.3)
+    return outs
 
 
 def _rows(form: dict, tables: dict) -> list:
@@ -208,7 +215,7 @@ def _facets(spec, tables, look):
                     _hide_shared(ax, "top")
             titled = form["encoding"].get("title")
             ax.set_title(str(subset[0].get(titled, "")) if titled and subset else
-                         ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["page"]["small"])
+                         ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["layout"]["text"]["title"])
         outs.append(_finish(Out(f"page-{page + 1}" if len(cells) > per else "", fig, drawn), look, form["encoding"]))
     return outs
 
@@ -256,6 +263,6 @@ def _split(spec, tables, look):
         fig = figure(look, (look["layout"]["figure_width"], look["layout"]["panel"] * 1.6))
         ax = fig.subplot_mosaic([["main"]])["main"]
         d = draw(form["form"], ax, [r for r in rows if r.get(by) == item], form["encoding"], look)
-        ax.set_title(f"{label(form['encoding'], by)} {item}", fontsize=look["page"]["small"])
+        ax.set_title(f"{label(form['encoding'], by)} {item}", fontsize=look["layout"]["text"]["title"])
         outs.append(_finish(Out(str(item), fig, {str(item): d}), look, form["encoding"]))
     return outs

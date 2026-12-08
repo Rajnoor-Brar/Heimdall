@@ -133,7 +133,7 @@ def _parallel(c: Context):
 def table_width(c: Context, words: dict, orders: dict) -> float:
     """The inches the parallel view's node table takes beside its axes: each column its widest text (its header, its
     values' labels, mathtext's commands left out) at the look's small size, and a gap; the figure widens by it."""
-    small = (c.look.get("page") or {}).get("small", 7.0)
+    small = c.look["layout"]["text"]["note"]
     seen = lambda text: len(re.sub(r"\\[A-Za-z]+|[${}^_]", "", text))       # noqa: E731
     return sum((max([seen(c.labels.get(q, q)), *(seen(words[q].get(w, w)) for w in orders.get(q) or ())]) * 0.6 + 1.2)
                * small / 72 for q in words if orders.get(q) and not all(_f(w) is not None for w in orders[q]))
@@ -362,7 +362,20 @@ def spec_of(view, item: Item) -> dict:
 def draw_view(view, c: Context) -> list[tuple[Item, object]]:
     """Each of a view's items composed: (item, Out) a figure, its colour scale by the view's kind."""
     from plot.figures.forms.compose import compose
-    return [(item, o) for item in items(view, c) for o in compose(spec_of(view, item), item.tables, drawn_look(c.look))]
+    return [(item, o) for item in items(view, c) for o in clips_said(view, compose(spec_of(view, item), item.tables,
+                                                                                 drawn_look(c.look)))]
+
+
+def clips_said(view, outs: list) -> list:
+    """A view's figures, each clipped text's note named by the view (`<view>: text clipped: "…"`, round 52 P2.3) in its
+    CSV header and said once on stderr."""
+    from runner.errors import say_once
+    for o in outs:
+        o.notes = [f"{view.id}: {n}" if n.startswith("text clipped") else n for n in o.notes]
+        for n in o.notes:
+            if ": text clipped" in n:
+                say_once(n, n)
+    return outs
 
 
 def csv_of(o) -> str:
@@ -504,7 +517,7 @@ def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look:
     view = view_named(name)
     c = Context(Path(folder), best_n, labels, look, values or {})
     item = next(i for i in items(view, c) if i.name == item_name)
-    outs = compose(spec_of(view, item), item.tables, drawn_look(look))
+    outs = clips_said(view, compose(spec_of(view, item), item.tables, drawn_look(look)))
     paths, done = files_of(view, item_name, [o.name for o in outs], Path(folder), formats), []
     per = len(formats_of(formats)) + 1
     for k, o in enumerate(outs):

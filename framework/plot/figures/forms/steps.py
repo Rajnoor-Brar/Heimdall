@@ -88,6 +88,6 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         ax.set_yscale("log")
     ax.set_ylabel(label(encoding, vk))
     if sk and len(series) > 1:
-        ax.legend(fontsize=look["page"]["small"], frameon=False)
+        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = (*((sk,) if sk else ()), lk, hk, vk, *((ek,) if ek else ()))
     return Drawn(artists, {}, columns, csv, None, None, notes, {"edges": edges})

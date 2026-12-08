@@ -242,6 +242,15 @@ type = "list"
 "layout.line_width"   = { kind = "length", above = 0, says = "must be above 0" }
 "layout.marker_size"  = { kind = "length", min = 0 }
 "layout.bar_pad"      = { kind = "fraction", min = 0 }
+"layout.plot_share"   = { kind = "fraction", above = 0, says = "must be above 0" }
+"layout.width_most"   = { kind = "inches", above = 0, says = "must be above 0" }
+"layout.wrap"         = { kind = "int", min = 1 }
+"layout.text.title"   = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.label"   = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.tick"    = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.legend"  = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.note"    = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.least"   = { kind = "text_size", above = 0, says = "must be above 0" }
 "layout.text.cell"    = { kind = "text_size", above = 0, says = "must be above 0" }
 "layout.text.mark"    = { kind = "text_size", above = 0, says = "must be above 0" }
 "landscape.map"       = { kind = "colormap" }

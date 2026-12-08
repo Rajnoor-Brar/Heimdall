@@ -51,7 +51,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         if encoding.get(f"log_{which}"):
             getattr(ax, f"set_{which}scale")("log")
     if ck and len(classes) > 1:
-        ax.legend(fontsize=look["page"]["small"], frameon=False)
+        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = tuple(c for c in (xk, yk, ck, xe, ye, jk) if c)
     return Drawn(artists, went, columns, [{c: r.get(c) for c in columns} for r in have], None, None, [],
                  {"joined": [(number(r[xk]), number(r[yk])) for r in joined]})

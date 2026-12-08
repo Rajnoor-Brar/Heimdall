@@ -143,7 +143,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         else:
             ticks = [(0, f"{s[1]:.4g}"), (1, f"{s[2]:.4g}")]
         for y, text in ticks:
-            artists.append(ax.text(k, y, f" {text}", fontsize=look["page"]["small"], va="center", ha="left"))
+            artists.append(ax.text(k, y, f" {text}", fontsize=look["layout"]["text"]["note"], va="center", ha="left"))
     ax.set_xticks(range(len(columns)), [label(encoding, c) for c in columns])
     ax.set_yticks([])
     ax.set_ylim(-0.05, 1.05)
@@ -157,7 +157,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             artists.append(ax.axhline(level, color=look["colours"]["muted"], linewidth=0.4, linestyle=":", zorder=0))
         held = ax.add_artist(_Table(ax, [label(encoding, c) for c in named],
                                     {level: [row.get(c, "") for c in named] for level, row in table.items()},
-                                    look["page"]["small"], ink))
+                                    look["layout"]["text"]["note"], ink))
         held.set_clip_on(False)                             # left of the axes: the layout makes room for it
         artists.append(held)
     mappable = None

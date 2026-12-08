@@ -57,7 +57,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         for a in artists:
             if hasattr(a, "patches"):
                 handles.setdefault(a.get_label(), a)
-        ax.legend(list(handles.values()), [label(encoding, n) for n in handles], fontsize=look["page"]["small"],
+        ax.legend(list(handles.values()), [label(encoding, n) for n in handles], fontsize=look["layout"]["text"]["legend"],
                   frameon=False, ncols=min(len(handles), 4), loc="lower center", bbox_to_anchor=(0.5, 1.0))
     went = {}
     for n in names:

@@ -50,7 +50,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         t = ax.table(cellText=text, cellColours=colours, colLabels=[label(encoding, c) for c in columns],
                      loc="upper center", cellLoc="left", edges="horizontal")
         t.auto_set_font_size(False)
-        t.set_fontsize(look["page"]["small"])
+        t.set_fontsize(look["layout"]["text"]["note"])
         artists.append(t)
     went = {}
     for row in shown:

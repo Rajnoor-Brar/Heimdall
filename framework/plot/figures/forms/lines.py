@@ -51,7 +51,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ax.set_xlabel(label(encoding, xk))
     ax.set_ylabel(label(encoding, yk))
     if sk and len(series) > 1:
-        ax.legend(fontsize=look["page"]["small"], frameon=False)
+        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = (*((sk,) if sk else ()), xk, yk, *(tuple(band) if band else ()))
     return Drawn(artists, {}, columns, csv, None, None, [], {"dashes": dashes})
 

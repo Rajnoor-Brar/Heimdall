@@ -14,7 +14,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     across = min(encoding.get("across", ACROSS), max(len(rows), 1))
     lines = max(math.ceil(len(rows) / across), 1)
     ink, muted = look["colours"]["ink"], look["colours"]["muted"]
-    body, small = look["page"]["body"], look["page"]["small"]
+    body, small = look["page"]["body"], look["layout"]["text"]["note"]
     ax.set_axis_off()
     artists, places = [], []
     for k, r in enumerate(rows):

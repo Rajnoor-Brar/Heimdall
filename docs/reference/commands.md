@@ -374,7 +374,7 @@ overlay any YODA/ROOT files, with no errand file
 
 | Argument | Meaning |
 |---|---|
-| `FILE…` | YODA (.yoda, .yoda.gz) or ROOT files |
+| `FILE…` | YODA or other files plot reads (.yoda, .yoda.gz or .root) |
 | `-o, --output OUTPUT` | where the pages go (default results/plots/<first file>) |
 | `--labels LABELS` | legend labels, comma-separated, one per file |
 | `--objects GLOB…` | only these YODA paths |

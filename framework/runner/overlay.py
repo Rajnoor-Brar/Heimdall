@@ -14,7 +14,7 @@ from .errors import HeimdallError
 from .paths import cache_root, results_root
 from .plot import _computed, write_index
 from .plot_checks import page_settings
-from . import hepfiles
+from . import formats, hepfiles
 from .hepfiles import base_path
 from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
 from .plot_figures import Page, drawing_settings, mpl
@@ -24,7 +24,7 @@ from .plot_style import base_style, house_style, merge_style, style_file, style_
 # ── heimdall u-res overlay FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
 
 def is_plot_file(path: str) -> bool:
-    return path.endswith((".yoda", ".yoda.gz", ".root"))
+    return formats.readable(path)
 
 
 def _root_curves(path: Path, label: str | None, work: Path, tag: str) -> list[tuple[str, Path, dict[str, str | None]]]:
@@ -90,7 +90,7 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     curves: list[tuple[str, Path, dict]] = []                   # in the order given
     for i, p in enumerate(paths):
         label = labels[i] if labels else None
-        if p.name.endswith((".yoda", ".yoda.gz")):
+        if formats.is_yoda(p):
             raws = raws_of(p)
             curves.append((label or p.name.split(".")[0], p, {o: "/RAW" + o if "/RAW" + o in raws else None
                                                               for o in objects_of(p)}))

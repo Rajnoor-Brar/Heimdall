@@ -13,6 +13,7 @@ from . import (
     groups, house, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record_snapshot,
     runs, runs_recorder, session_plan, session_queue, statstable, tools_packages, tools_point)
 from . import config as configmod
+from .formats import readable, said
 from . import stages as stagesmod
 from .cli_parse import heimdall_flags
 from .errors import HeimdallError
@@ -35,8 +36,8 @@ def cmd_overlay(args) -> int:
     """`heimdall u-res overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
     bad = [f for f in args.files if not overlay.is_plot_file(f)]
     if bad:
-        raise HeimdallError(f"{bad[0]} is not a YODA or ROOT file", hint="heimdall u-res overlay takes files ending .yoda, .yoda.gz "
-                                                                   "or .root; a configuration's pages: heimdall plot CONFIG")
+        raise HeimdallError(f"{bad[0]} is not a file plot reads", hint=f"heimdall u-res overlay takes files ending {said()}; "
+                                                                       "a configuration's pages: heimdall plot CONFIG")
     formats = [f.strip() for f in args.formats.split(",") if f.strip()]
     wrong = [f for f in formats if f not in plot_figures.FORMATS]
     if wrong:
@@ -487,7 +488,7 @@ def plot_documents(targets: list[str], *, plan: bool = False) -> list[Path]:
 
 def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     name = given.rstrip("/")
-    if name.endswith((".yoda", ".yoda.gz", ".root")):
+    if readable(name):
         raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
                             hint=f"heimdall u-res overlay {given} … draws files together")
     if name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():

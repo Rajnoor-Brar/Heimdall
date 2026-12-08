@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 import functools
 
-from . import groups, paths, runs, session_jobs, session_plan
+from . import formats, groups, paths, runs, session_jobs, session_plan
 from . import config as configmod
 from . import stages as stagesmod
 from .errors import HeimdallError, did_you_mean
@@ -246,7 +246,7 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("--json", action="store_true", help="the same numbers as JSON")
 
     overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files, with no errand file")
-    overlay.add_argument("files", nargs="+", metavar="FILE", help="YODA (.yoda, .yoda.gz) or ROOT files")
+    overlay.add_argument("files", nargs="+", metavar="FILE", help=f"YODA or other files plot reads ({formats.said()})")
     overlay.add_argument("-o", "--output", help="where the pages go (default results/plots/<first file>)")
     overlay.add_argument("--labels", help="legend labels, comma-separated, one per file")
     overlay.add_argument("--objects", nargs="+", default=[], metavar="GLOB", help="only these YODA paths")

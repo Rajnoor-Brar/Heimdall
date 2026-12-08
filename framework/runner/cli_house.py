@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import fileio, house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan, site
+from . import fileio, formats, house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan, site
 from . import config as configmod
 from .cli_runs import compact_line
 from .errors import HeimdallError
@@ -384,7 +384,7 @@ def same_contents(a: Path, b: Path) -> str:
     if hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(b.read_bytes()).digest():
         return "identical"
     try:
-        if a.name.endswith((".yoda", ".yoda.gz")):
+        if formats.is_yoda(a):
             import yoda
 
             def table(path):

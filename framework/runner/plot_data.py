@@ -13,7 +13,7 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import hepfiles, plugins, tools
+from . import formats, hepfiles, plugins, tools
 from .errors import HeimdallError
 from .plot_figures import by_class
 from .paths import heimdall_root, log_settings, resolve
@@ -248,13 +248,13 @@ def drawable(members: list) -> tuple[list, list]:
     return drawn, other
 
 
-#: What a point's pages read (round 49): YODA, gzipped too.
-YODA_SUFFIXES = (".yoda", ".yoda.gz")
+#: What a point's pages read (round 49): the files YODA reads as they are (doc:live-formats).
+YODA_SUFFIXES = formats.YODA_ENDINGS
 _BLOCK = re.compile(r"^BEGIN (YODA_\w+) (\S+)\n.*?^END \1[^\n]*(?:\n|\Z)", re.M | re.S)
 
 
 def is_yoda(path) -> bool:
-    return str(path).endswith(YODA_SUFFIXES)
+    return formats.is_yoda(path)
 
 
 def chosen(named: list[tuple[str, Path]], plot_from) -> list[Path]:
@@ -290,7 +290,7 @@ def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None
     alone too (hepfiles.root_text). An object in two sources is refused, naming both."""
     if not sources:
         return None
-    roots = any(str(s).endswith(".root") for s in sources)     # a document's ROOT member (P4): converted
+    roots = any(formats.kind(s) == "foreign" for s in sources)   # a document's ROOT member (P4): converted
     if (len(sources) == 1 and not roots) or where is None:
         return sources[0]
     target, stamp = where / "inputs" / f"{name}.yoda", where / "inputs" / f"{name}.stamp"

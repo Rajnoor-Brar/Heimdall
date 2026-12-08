@@ -23,7 +23,7 @@ import os
 import tomllib
 from pathlib import Path
 
-from . import groups
+from . import formats, groups
 from .errors import HeimdallError
 
 #: What a command's own argv is, where its parser says only "the rest" (`heimdall u-env stack …`).
@@ -85,7 +85,7 @@ NAMES: list[str] = []
 CD_DIRS = ("configs", "modules", "results", "records", "logs")
 
 #: The files a path kind completes by their name.
-PATTERNS = {"errand": "*.toml", "provenance": "provenance.json", "data": "@(*.yoda|*.yoda.gz|*.root)"}
+PATTERNS = {"errand": "*.toml", "provenance": "provenance.json", "data": formats.glob()}
 
 
 def answer(parser: argparse.ArgumentParser, argv: list[str]) -> int:

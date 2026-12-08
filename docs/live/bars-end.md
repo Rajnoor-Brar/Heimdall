@@ -11,7 +11,7 @@ code: framework/runner/statstable.py, framework/runner/measure.py, framework/run
 ## Now holds
 
 - **No bar graph a page** (round 50 P2.1, R42 A12): a stats pass draws a set's views and its summary, nothing under `statistics/<set>/bars/`. A set's spread over its strata is its `strata` view, `statistics/<set>/views/strata/`.
-- **A set's `bars/` of before** is removed by the set's next drawing, said once: `stats: <set>: bars/ removed: a set's spread over its strata is the strata view, views/strata/ (round 50)`. `heimdall stats --plan` says it would be. The set's numbers are kept; nothing is measured again for it.
+- **A set's `bars/` of before** is removed by the set's next drawing, said once: `stats: <set>: bars/ removed: a set's spread over its strata is the strata view, views/strata/ (round 50)`. `heimdall u-res stats --plan` says it would be. The set's numbers are kept; nothing is measured again for it.
 - **The summary keeps its bars in TeX** (round 41): drawn from its tables, as before. `plot/figures/summary.py` lists the summary's jobs (the old `bars.py`'s summary half); `summary_tables.py` holds the numbers' helpers that `bars_page.py` held (`shown_value`, `latex_label`, `default_names`). `statstable.summary()` loads it once a process.
 - **The end line** counts summaries: `stats: statistics of 18 row(s), 3 set(s), 3 summary(ies) → …`. A set whose numbers are unchanged draws again `N view(s) and the summary`, no bar graph.
 - **`[stats] bars` is refused**, true or false, by `config._retired`: `[stats] bars is gone (round 50): a set's spread over its strata is the strata view, statistics/<set>/views/strata/`. The key left `run.toml`.

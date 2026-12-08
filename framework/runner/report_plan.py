@@ -653,7 +653,7 @@ def _view_grids(source: Source, set_: str, keys: list[str], csv: Path, where: st
                 continue
             raise HeimdallError(f"stats: {source.address}: {set_} has no view '{key}' drawn", where=where,
                                 hint=(did_you_mean(key, drawn) or "") + (f" its views: {', '.join(drawn)}" if drawn else
-                                     " it has none: heimdall stats draws them"))
+                                     " it has none: heimdall u-res stats draws them"))
         shown: dict[str, Path] = {}
         for p in sorted(((folder / key).rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))):
             rel = p.relative_to(folder / key).with_suffix("").as_posix()

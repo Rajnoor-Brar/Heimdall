@@ -40,6 +40,8 @@ bar_pad     = 0.05            # the colour bar's gap from its axes, a fraction o
 plot_share  = 0.5             # a labelled panel's plotting area, at least this fraction of the figure's width
 width_most  = 7.8             # the widest a figure grows to keep plot_share: the page's width less its margins
 wrap        = 2               # a label's lines at most, wrapped on a word boundary, before it shrinks
+bar_gap     = 0.08            # between a main panel and the panels on its sides
+row_gap     = 0.12            # between a striped figure's rows of panels
 
 [layout.text]                 # pt
 title  = 8.0                  # a panel's title
@@ -78,12 +80,15 @@ min_spread = false
 map        = "viridis"
 
 [duet]
-cell = "mean"                # a duet's cell: its stratum's mean, best or worst loss
+cell   = "mean"              # a duet's cell: its stratum's mean, best or worst loss
+aspect = 1.0                 # a duet's cell, its width to its height: 1 square, above 1 wider
 
 [parallel]
 paths     = "field"           # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)
 field_fan = 0.6               # field's widest bundle, in the space between two neighbouring values; above 1 past them
 box       = false             # a frame around the axes
+nodes_sorted  = true        # a quantity's values up its axis by their marginal loss (the marginals' order, the best lowest, as the loss axis); false: as their names sort (dr02 below dr16)
+loss_inversed = false       # the loss axis drawn downward, the best on top, and sorted values with it
 nodes     = "table"           # where a value is named: "table" (a marker on its axis, the values a row holds in a table to the left) or "axes" (beside its axis)
 
 [summary]

@@ -1,6 +1,6 @@
 ---
 id: live-view-layout
-summary: the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52
+summary: the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (P1–P3 done)
 affects: plots-style, stats-views
 issue: none
 code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, framework/plot/figures/views.py
@@ -27,6 +27,8 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 | `plot_share` | 0.5 | a labelled panel's plotting area, at least this share of the figure's width |
 | `width_most` | 7.8 in | the widest a figure grows to keep `plot_share` (the page less its margins) |
 | `wrap` | 2 | a row label's lines at most, broken at words, before it shrinks |
+| `bar_gap` | 0.08 in | between a `sides` composition's main panel and its sides |
+| `row_gap` | 0.12 in | between a striped figure's rows of panels |
 | `text.title`, `text.label`, `text.tick` | 8, 7, 6.5 pt | a panel's title, an axis's label, tick and row labels |
 | `text.legend`, `text.note` | 6.5, 6.5 pt | a legend's entries; words beside marks, a table's cells |
 | `text.least` | 5 pt | the smallest a row label shrinks to before it is cut |
@@ -35,8 +37,11 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 - **Text measured, nothing clipped** (`plot/figures/forms/fit.py`): every text of a view takes its size from `[layout.text]`. Once a figure is drawn, a labelled panel (row labels that are words) keeps `plot_share` of its width: the figure widens up to `width_most`; then its labels wrap on words (`wrap` lines, the figure taller by `row` a line added, so rows never overlap), shrink to `text.least`, and last are cut with "…", said in the CSV header (`N label(s) cut …`). Then every drawn text is checked against the figure's edges: one past it is `<view>: text clipped: "<text>"` in the view's CSV header, said once by the stats stage.
 - **A key redraws only its views:** `[layout]` is in every view's stamp (`views.WHOLE`), so a change to it redraws them all; P1's defaults drew what the constants drew, byte for byte; P2's text sizes and fitting change every view.
 
+- **One file a view, many pages** (the developer's, 2026-12-08): a view of several pages writes one `<view>.pdf` holding every page, a PNG a page (`<item>[-<page>].png`, for the web page and the report) and one `<view>.csv`, a `page` column first naming each row's page when there are several. File names have dashes where view and item names have colons. One drawing job a view (`<set>:view:<view>:<view>`); the summary's PDF sets each page from the view's PDF (`\includegraphics[page=N]`).
+- **Duet** (`[duet]`): a pair a page, titled `<q> × <r>`, its subtitle what a cell and a side are, one legend above the top side; the sides' profiles in ink (`lines`' `ink`: best solid, mean dashed, worst dotted), each line bare but for a marker at its lowest value (`mark_least`, the developer's); its cells `aspect` wide to their height (1, square); `bar_gap` between the grid and its sides. With three quantities or more varied, **`views/duet/overview.pdf`** (+ `.png`): every pair's grid small, as a triangle, one colour scale; the summary's. `duet_overview` is no longer a view.
+- **Duet matrix**: a facets composition with `strip = true`; each row of panels' fixed values (`<q> = v · …`) in a strip above it, the columns' over the top row alone, wrapped to a panel's width; `row_gap` between rows; cells at `[duet] aspect`.
 - **Strata** names a slice by its value's own label (`[quantities.<q>].points[].label`), the quantity's label before it unless the value's says `x = v`; a rule between quantities; a metric's column by its symbol (`stats.metrics.symbol`: `SYMBOLS`, else its id's tokens by `TOKENS`); category names above, each on the lowest level it overlaps none on, measured when drawn.
-- **Parallel** by default (`[parallel]`): `paths = "field"`, `box = false` (no frame), `nodes = "table"` (a marker each value on its axis, the values a height holds in a table left of the axes, a column an axis; the figure widens by it). `nodes = "axes"` names each value beside its axis, as before.
+- **Parallel** by default (`[parallel]`): `paths = "field"`, `box = false` (no frame), `nodes = "table"` (a marker each value on its axis, the values a height holds in a table left of the axes, a column an axis; the figure widens by it). `nodes = "axes"` names each value beside its axis, as before. `nodes_sorted = true` (the developer's, 2026-12-08): a quantity's values up its axis in the marginals' order (their matched effect, else their level), the best lowest, so the loss falls from the top on every axis as on the loss axis beside them; `false`, as their names sort (dr02 below dr16). `loss_inversed = true` draws the loss axis downward, the best on top, and the sorted values with it (`axes`' `inverted`).
 
 ## Decisions
 

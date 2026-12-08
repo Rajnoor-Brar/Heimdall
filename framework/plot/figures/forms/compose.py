@@ -4,10 +4,14 @@ of `tables`, default "") and returns its figures, `Out`s, each with what its for
 constrained layout.
 
 - `layer`: `forms` drawn in order on one axes.
-- `sides`: a `main` form and forms on its edges (`top`, `bottom` share its x; `left`, `right` its y).
+- `sides`: a `main` form and forms on its edges (`top`, `bottom` share its x; `left`, `right` its y), `layout.bar_gap`
+  between them; the sides' legends one above the figure, under the spec's `title`, `subtitle` its title; a grid main
+  whose encoding holds `aspect` its cells that wide to their height.
 - `facets`: `form` a panel per stratum of `by` (one quantity: panels in a near-square grid; two: rows × columns; more:
   duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it; a panel's title its
-  strata, or its first row's value of the encoding's `title` column.
+  strata, or its first row's value of the encoding's `title` column. With `strip = true` and the encoding's `strip_row`
+  and `strip_column` columns (round 52 P3.3): a row's text named once in a strip above it, a column's over the top
+  row's panels alone, no panel's own title; `layout.row_gap` between the rows; a grid's `aspect` its cells' shape.
 - `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y),
   its table the form's `table` with {x} and {y} filled when it names them.
 - `concat`: `panels` side by side (`columns` a row), nothing shared.
@@ -21,6 +25,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import textwrap
 from dataclasses import dataclass, field
 
 from . import colour_bar, colour_scale, draw, figure, is_numeric, label, ordered
@@ -139,7 +144,10 @@ def _sides(spec, tables, look):
     ratio = size["side_ratio"]
     above = "top" in spec or "bottom" in spec                       # the main then ratio/(ratio+1) of the height
     main = tall(spec["main"], tables, size["panel"] * (1.65 if above else 2.2), look)
+    if aspect := spec["main"]["encoding"].get("aspect"):           # the cells' shape (round 52 P3.1)
+        main = _aspect_height(spec, tables, look, aspect)
     fig = figure(look, (size["figure_width"], spec.get("height") or (main * (ratio + 1) / ratio if above else main)))
+    fig.get_layout_engine().set(w_pad=size["bar_gap"] / 2, h_pad=size["bar_gap"] / 2, wspace=0, hspace=0)
     axs = fig.subplot_mosaic(mosaic, width_ratios=[ratio if "main" in [r[k] for r in mosaic] else 1.0   # the main's
                                                    for k in range(len(mosaic[0]))],                     # column and row
                              height_ratios=[ratio if "main" in row else 1.0 for row in mosaic])        # to a side's 1
@@ -149,7 +157,40 @@ def _sides(spec, tables, look):
     for e in edges:
         drawn[e] = draw(spec[e]["form"], axs[e], _rows(spec[e], tables), spec[e]["encoding"], look)
         _hide_shared(axs[e], e)
+    _one_legend(fig, [axs[e] for e in edges] or [axs["main"]], spec, look)
     return [_finish(Out("", fig, drawn), look, spec["main"]["encoding"])]
+
+
+def _aspect_height(spec: dict, tables: dict, look: dict, aspect: float) -> float:
+    """A sides' main panel's height for its grid's cells `aspect` wide to their height: the width the main is given
+    (side_ratio of the columns, less a frame's margins) over its columns, times its rows; its column words' room."""
+    size, e = look["layout"], spec["main"]["encoding"]
+    rows = _rows(spec["main"], tables)
+    across = len(dict.fromkeys(r.get(e.get("column")) for r in rows)) or 1
+    down = len(dict.fromkeys(r.get(e.get("row")) for r in rows)) or 1
+    columns = 1 + ("left" in spec) + ("right" in spec)
+    wide = (size["figure_width"] - size["frame"]) * size["side_ratio"] / (size["side_ratio"] + columns - 1) * 0.8
+    words = not is_numeric([r.get(e.get("column")) for r in rows])
+    return wide / across / aspect * down + size["frame"] / 2 + (size["words"] if words else 0.0)
+
+
+def _one_legend(fig, axes: list, spec: dict, look: dict) -> None:
+    """The legends of `axes` as one above them, on the uppermost (each label once, in the order met), the spec's
+    `subtitle` its title, the spec's `title` the figure's; nothing when neither a legend nor a title is there."""
+    handles: dict = {}
+    for ax in axes:
+        if (legend := ax.get_legend()) is not None:
+            for h, t in zip(legend.legend_handles, legend.get_texts()):
+                handles.setdefault(t.get_text(), h)
+            legend.remove()
+    text = look["layout"]["text"]
+    if spec.get("title"):
+        fig.suptitle(spec["title"], fontsize=text["title"])
+    if handles or spec.get("subtitle"):                 # on the uppermost axes, so the layout makes room under the title
+        top = min(axes or fig.axes, key=lambda ax: -ax.get_position().y1)
+        top.legend(list(handles.values()), list(handles), loc="lower center", bbox_to_anchor=(0.5, 1.0),
+                   ncols=max(len(handles), 1), frameon=False, fontsize=text["legend"], title=spec.get("subtitle"),
+                   title_fontsize=text["note"])
 
 
 def strata(rows: list, by: list[str]) -> tuple[list, list]:
@@ -199,8 +240,12 @@ def _facets(spec, tables, look):
         n_across = len(across) if down != [()] else math.ceil(math.sqrt(len(mine)))
         n_across = min(n_across, len(mine)) or 1
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
-        fig = figure(look, (look["layout"]["figure_width"], facet_height(form, tables, look) * len(grid)))
-        axs = fig.subplot_mosaic(grid)
+        striped = bool(spec.get("strip")) and down != [()] and form["encoding"].get("strip_row")
+        if striped:
+            fig, axs = _striped(grid, mine, rows, form, by, tables, look, n_across)
+        else:
+            fig = figure(look, (look["layout"]["figure_width"], facet_height(form, tables, look) * len(grid)))
+            axs = fig.subplot_mosaic(grid)
         drawn, encoding = {}, aligned(form, rows)
         for k, (d, a) in enumerate(mine):
             key = dict(zip(by, (*d, *a)))
@@ -214,10 +259,48 @@ def _facets(spec, tables, look):
                 if k + n_across < len(mine):
                     _hide_shared(ax, "top")
             titled = form["encoding"].get("title")
+            if striped:
+                if k < n_across and subset:                 # the top row's panels name their columns, wrapped to one
+                    size = look["layout"]["text"]["label"]
+                    room = (look["layout"]["figure_width"] - look["layout"]["frame"]) / n_across * 72 / (size * 0.55)
+                    ax.set_title(textwrap.fill(str(subset[0].get(form["encoding"]["strip_column"], "")),
+                                               max(int(room), 8), break_long_words=False), fontsize=size)
+                continue
             ax.set_title(str(subset[0].get(titled, "")) if titled and subset else
                          ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["layout"]["text"]["title"])
         outs.append(_finish(Out(f"page-{page + 1}" if len(cells) > per else "", fig, drawn), look, form["encoding"]))
     return outs
+
+
+def _striped(grid: list, mine: list, rows: list, form: dict, by: list, tables: dict, look: dict, n_across: int):
+    """A striped facets page's figure and axes: a strip row (an axes without a frame, its row's text) above each row
+    of panels, `layout.row_gap` between the rows, a panel's height its cells' at the grid's `aspect` (else a facet
+    row's height)."""
+    size, e = look["layout"], form["encoding"]
+    panel = facet_height(form, tables, look)
+    if (aspect := e.get("aspect")) and form["form"] == "grid":
+        across = len(dict.fromkeys(r.get(e["column"]) for r in rows)) or 1
+        down = len(dict.fromkeys(r.get(e["row"]) for r in rows)) or 1
+        wide = (size["figure_width"] - size["frame"]) / n_across * 0.85
+        words = not is_numeric([r.get(e["column"]) for r in rows])
+        panel = wide / across / aspect * down + (size["words"] if words else 0.0) + size["frame"] / 4
+    strip = size["text"]["label"] / 72 * 1.9
+    mosaic, ratios = [], []
+    for k, row in enumerate(grid):
+        mosaic += [[f"s{k}"] * len(row), row]
+        ratios += [strip, panel]
+    fig = figure(look, (size["figure_width"], sum(ratios) + size["row_gap"] * len(grid)))
+    fig.get_layout_engine().set(h_pad=size["row_gap"] / 2)
+    axs = fig.subplot_mosaic(mosaic, height_ratios=ratios)
+    for k in range(len(grid)):
+        d, c = mine[k * n_across]
+        key = dict(zip(by, (*d, *c)))
+        first = next((r for r in rows if all(r.get(q) == v for q, v in key.items())), {})
+        ax = axs.pop(f"s{k}")
+        ax.set_axis_off()
+        ax.text(0.5, 0.5, str(first.get(e["strip_row"], "")), ha="center", va="center", transform=ax.transAxes,
+                fontsize=size["text"]["label"], color=look["colours"]["ink"])
+    return fig, axs
 
 
 def _repeat(spec, tables, look):

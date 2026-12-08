@@ -490,7 +490,7 @@ def _pages(rows: list[dict], ranked, best_n: int) -> list:
 QUESTIONS = (
     ("leaderboard", "Who is best", ("view:leaderboard", "tables:leaderboard", "view:ranks", "view:distribution")),
     ("marginals", "Marginals", ("view:marginals", "view:forest", "view:rank_spread", "tables:marginals", "view:parallel",
-                                "view:profile", "view:duet_overview", "view:duet", "view:duet_matrix",
+                                "view:profile", "view:duet", "view:duet_matrix",
                                 "view:sensitivity", "tables:best-by-value", "view:duet_slices", "view:metric")),
     ("wrong", "Where it goes wrong", ("view:strata", "view:consensus", "tables:pages", "view:observable_bars")),
     ("tradeoffs", "Trade-offs", ("view:pareto", "view:correlations")),
@@ -506,7 +506,7 @@ def _view_images(views, name: str) -> list:
         web = [e for e in views if e["view"] == view and {"S", "H"} & set(e["where"])]
         if not web:
             continue
-        printed = [(e["printed"], e["caption"]) for e in web if "S" in e["where"] and e["printed"]]
+        printed = [(e["printed"], e["caption"], e.get("page", 1)) for e in web if "S" in e["where"] and e["printed"]]
         out.append(document.Images(f"view-{view.replace(':', '-')}", web[0]["title"],
                                    [(e["path"], e["caption"], e["csv"], "S" not in e["where"]) for e in web],
                                    only="" if printed else "html", printed=printed))
@@ -606,7 +606,8 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in used)),
                    tuple(dict.fromkeys(e["stamp"] for e in used)))
     for e in used:
-        made.printed.setdefault(e["job"], []).append(e["printed"])
+        if e["printed"] not in made.printed.get(e["job"], []):      # a view's PDF once, however many of its pages
+            made.printed.setdefault(e["job"], []).append(e["printed"])
     target.parent.mkdir(parents=True, exist_ok=True)
     if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
@@ -622,12 +623,12 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     figures = [i for section in model.sections for i in section.items if getattr(i, "printed", None)]
     for item in figures:
         # each figure from where pdflatex runs: the TeX, and so its stamp, the same wherever the run is
-        item.printed = [(os.path.relpath(path, work), caption) for path, caption in item.printed]
+        item.printed = [(os.path.relpath(path, work), caption, page) for path, caption, page in item.printed]
     made.printed = {job: [os.path.relpath(path, work) for path in paths] for job, paths in made.printed.items()}
 
     def retex(missing: set) -> str:
         for item in figures:
-            item.missing = {path for path, _ in item.printed if path in missing}
+            item.missing = {path for path, _, _ in item.printed if path in missing}
         return typeset.summary(model, document.note_numbers(model), scale, layout.tex, density=look["summary"]["density"])
     made.retex = retex
     made.source.write_text(retex(set()), encoding="utf-8")

@@ -568,10 +568,10 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
 
 
 def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> tuple[list, list]:
-    """A set's views as drawing jobs (round 44 P5.1), a job an item (a file a `split`'s), drawn by
-    plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
+    """A set's views as drawing jobs (round 44 P5.1), a job a view (round 52: its pages a PNG each, one PDF, one CSV),
+    drawn by plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
     slice of `look` (views.look_of) and stamped (`stamped`) by it, its colour maps' stops, the drawing code, its view's
-    entry, the quantities' labels and its item's tables: a look key draws again only the views that read it, and a new
+    entry, the quantities' labels and its items' tables: a look key draws again only the views that read it, and a new
     point only the views whose tables moved. Its numbers' stamp is not in it. (the jobs, each figure as the summary
     shows it: views.shown's, with its job's id and stamp)"""
     from draw.graph import Call, Job
@@ -580,7 +580,7 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
     from plot.figures import views as drawer
 
     from . import colormaps
-    numbers, out, shown = made.numbers, [], []
+    numbers, out, shown, best_n = made.numbers, [], [], made.best_n
     labels, values = quantity_labels(numbers), value_labels(numbers)
     for view, why in made.views:
         if why:
@@ -590,21 +590,25 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
         kinds = drawer.drawn_look(given)["scale"]["kind"]
         stops = {k: colormaps.stops(v.get("map") or kinds["value"]["map"], where=f"[stats.scale.kind.{k}] map")
                  for k, v in kinds.items()}
-        for item, figures in drawer.listing(view, c):
-            rows = sum(len(t) for t in item.tables.values())
-            what = {"view": view.id, "entry": view.composition, "title": view.title, "item": item.name,
-                    "adding": item.adding, "composing": item.composing, "labels": labels, "values": values,
-                    "tables": stamp_of(tables=item.tables)}
-            job_id = f"{group}:view:{view.id}:{item.name or view.id}"
-            out.append(Job(job_id, "py",
-                           Call("plot.figures.views", "draw_item",
-                                (view.id, numbers, item.name, list(formats), given, labels, made.best_n, values)),
-                           writes=tuple(drawer.files_of(view, item.name, figures, numbers, formats)), group=group,
-                           label="view", cost=float(max(rows, 1)), look=given,
-                           stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
-                                          what=what) if stamped else ""))
-            shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}
-                      for entry in drawer.shown(view, item, figures, formats, labels, numbers)]
+        pages = drawer.listing(view, c)
+        if not pages:
+            continue
+        names = list(dict.fromkeys(item.name for item, _ in pages))
+        held = {item.name: item for item, _ in pages}
+        rows = sum(len(t) for item in held.values() for t in item.tables.values())
+        what = {"view": view.id, "entry": view.composition, "title": view.title, "labels": labels, "values": values,
+                "items": [{"item": n, "adding": held[n].adding, "composing": held[n].composing,
+                           "tables": stamp_of(tables=held[n].tables)} for n in names]}
+        job_id = f"{group}:view:{view.id}:{view.id}"
+        out.append(Job(job_id, "py",
+                       Call("plot.figures.views", "draw_item",
+                            (view.id, numbers, list(formats), given, labels, best_n, values)),
+                       writes=tuple(drawer.files_of(view, pages, numbers, formats)), group=group,
+                       label="view", cost=float(max(rows, 1)), look=given,
+                       stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
+                                      what=what) if stamped else ""))
+        shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}
+                  for entry in drawer.shown(view, pages, formats, labels, numbers)]
     return out, shown
 
 

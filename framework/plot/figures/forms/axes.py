@@ -1,6 +1,7 @@
 """`axes` (parallel coordinates): a polyline per row across k axes, each axis its own scale. Encoding: `axes` (the
 columns, in order), `colour` (a number coloured on its kind's scale), `kind`, `row` (a row's name, in the CSV); options
-`orders` ({column: its words in order}: the form orders none), `paths`, `fan`, `box` (a frame around it, default
+`orders` ({column: its words in order}: the form orders none), `inverted` (the columns whose axis runs downward: its
+first word, or its least number, on top), `paths`, `fan`, `box` (a frame around it, default
 true), `nodes` and `words` ({column: {word: its label}}). Each axis spans its values' least to
 greatest (words: equal slots), drawn 0 to 1: a number axis' ends labelled, a words axis' every word (up to `WORDS`,
 else its ends). A row with a mark is drawn thicker; with a loss or a cost, the least drawn last, on top. Brushing is
@@ -91,20 +92,22 @@ def path(y: list, bow: list, paths: str):
 
 
 def at(value, scale) -> float | None:
-    """Where `value` sits on its axis, 0 to 1."""
+    """Where `value` sits on its axis, 0 to 1 (1 to 0 on an inverted one, its scale ending "inverted")."""
+    flip = (lambda y: 1.0 - y) if scale[-1] == "inverted" else (lambda y: y)       # noqa: E731
     if scale[0] == "words":
         names = scale[1]
-        return names.index(value) / max(len(names) - 1, 1) if value in names else None
+        return flip(names.index(value) / max(len(names) - 1, 1)) if value in names else None
     x = number(value)
     if x is None:
         return None
     lo, hi = scale[1], scale[2]
-    return 0.5 if hi == lo else (x - lo) / (hi - lo)
+    return 0.5 if hi == lo else flip((x - lo) / (hi - lo))
 
 
 def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     columns = list(encoding["axes"])
     each = scales(rows, columns, encoding.get("orders"))
+    each.update({c: (*each[c], "inverted") for c in encoding.get("inverted") or () if c in each})
     paths, fan = encoding.get("paths", "straight"), float(encoding.get("fan", 0.6))
     if paths not in PATHS:
         raise ValueError(f"axes: paths is one of {', '.join(PATHS)}, not {paths!r}")
@@ -141,7 +144,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             shown_at = s[1] if len(s[1]) <= WORDS else [s[1][0], s[1][-1]]
             ticks = [(at(w, s), label(encoding, str(w))) for w in shown_at]
         else:
-            ticks = [(0, f"{s[1]:.4g}"), (1, f"{s[2]:.4g}")]
+            ticks = [(at(s[1], s), f"{s[1]:.4g}"), (at(s[2], s), f"{s[2]:.4g}")]
         for y, text in ticks:
             artists.append(ax.text(k, y, f" {text}", fontsize=look["layout"]["text"]["note"], va="center", ha="left"))
     ax.set_xticks(range(len(columns)), [label(encoding, c) for c in columns])

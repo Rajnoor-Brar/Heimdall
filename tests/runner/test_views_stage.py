@@ -74,7 +74,7 @@ def test_a_look_key_draws_again_only_the_views_reading_it_and_measures_nothing(o
     assert "look changed: scale.kind.correlation.map" in said[0]
     layer["duet"] = {"cell": "best"}
     _, outcome = measured(errand, groups, outcomes)
-    assert drew(outcome) <= {"duet", "duet_overview"}
+    assert drew(outcome) <= {"duet", "duet_matrix"}              # [duet] aspect is the matrix's too (round 52)
 
 
 def test_a_view_whose_tables_moved_is_drawn_again_alone(one):

@@ -1,6 +1,8 @@
 """`lines`: series over an ordered axis. Encoding: `x`, `y`, `series` (a line each, told apart by its dash and its
 marker, never by colour alone), `band` ([low, high] columns: a shaded band about each line); options `log_x`, `log_y`,
-`along` ("x"; "y": the ordered axis is y, as on a figure's right edge). A series' points are joined in the ordered
+`along` ("x"; "y": the ordered axis is y, as on a figure's right edge), `ink` (every series in ink, told apart by its
+dash and marker alone: the first solid, the second dashed, the third dotted), `mark_least` (a series' marker at its
+least value alone, the rest of the line bare). A series' points are joined in the ordered
 axis' order (numbers ascending, words as they come)."""
 
 from __future__ import annotations
@@ -24,17 +26,22 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     xs_all = ordered([r.get(xk) for r in rows])
     numeric = is_numeric(xs_all)
     place = (lambda v: float(v)) if numeric else (lambda v: xs_all.index(v))
-    colours = palette(len(series), look)
+    colours = [look["colours"]["ink"]] * len(series) if encoding.get("ink") else palette(len(series), look)
     artists, csv, dashes = [], [], {}
     for k, s in enumerate(series):
         mine = sorted((r for r in rows if (not sk or r.get(sk) == s) and r.get(xk) in xs_all and number(r.get(yk)) is not None),
                       key=lambda r: place(r.get(xk)))
         x, y = [place(r[xk]) for r in mine], [number(r[yk]) for r in mine]
         dash, marker = style(k)
-        line, = ax.plot(x, y, linestyle=dash, marker=marker, markersize=look["layout"]["marker_size"], color=colours[k],
-                        linewidth=look["layout"]["line_width"],
+        least = encoding.get("mark_least")
+        line, = ax.plot(x, y, linestyle=dash, marker=None if least else marker, markersize=look["layout"]["marker_size"],
+                        color=colours[k], linewidth=look["layout"]["line_width"],
                         label=None if s is None else label(encoding, str(s)))
         artists.append(line)
+        if least and y:                                    # the line's lowest value marked, and nothing else on it
+            low = min(range(len(y)), key=y.__getitem__)
+            artists += ax.plot([x[low]], [y[low]], linestyle="none", marker=marker, color=colours[k],
+                               markersize=look["layout"]["marker_size"] + 1.0)
         dashes[s] = dash
         if band:
             lo = [number(r.get(band[0])) for r in mine]

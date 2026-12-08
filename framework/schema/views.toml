@@ -69,14 +69,14 @@ doc         = "forest and rank_spread on shared rows"
 
 [views.parallel]
 title       = "Every point across the quantities and its loss"
-reads       = ["leaderboard", "values"]
+reads       = ["leaderboard", "values", "marginals"]
 on          = "varied >= 3"
 where       = ["S", "E"]
 split       = "none"
 kind        = "loss"
 composition = "layer"
 forms       = [{ form = "axes", encoding = { row = "label", colour = "loss" } }]
-doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top"
+doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top; a quantity's values up its axis by their marginal loss, the worst on top as on the loss axis ([parallel] nodes_sorted, loss_inversed)"
 
 [views.duet]
 title       = "Two quantities together: each stratum's loss"
@@ -89,7 +89,7 @@ composition = "sides"
 main        = { form = "grid", encoding = { colour = "loss", mark_cells = true } }
 top         = { form = "lines", table = "top", encoding = { y = "loss", series = "of" } }
 right       = { form = "lines", table = "right", encoding = { x = "loss", series = "of", along = "y" } }
-doc         = "a pair's heat grid, a cell its stratum's loss ([duet] cell: mean, best or worst), each value's best, mean and worst at the sides"
+doc         = "a pair's heat grid, a cell its stratum's loss ([duet] cell: mean, best or worst), each value's best, mean and worst at the sides; with three quantities or more varied, overview: every pair's grid small, as a triangle, one colour scale (overview.pdf, the summary's)"
 
 [views.duet_matrix]
 title       = "Two quantities in each stratum of the rest"
@@ -102,17 +102,6 @@ composition = "facets"
 by          = ["panel_row", "panel_column"]
 form        = { form = "grid", encoding = { colour = "loss", title = "panel", mark_cells = true } }
 doc         = "a panel per stratum of the other quantities, laid out by duets' split; one colour scale; the web page alone past 12 panels"
-
-[views.duet_overview]
-title       = "Every pair at once"
-reads       = ["duets"]
-on          = "varied >= 3"
-where       = ["S"]
-split       = "none"
-kind        = "loss"
-composition = "repeat"
-form        = { form = "grid", table = "{x}|{y}", encoding = { colour = "loss", mark_cells = true } }
-doc         = "each pair's duet grid small, as a triangle, one colour scale"
 
 [views.profile]
 title       = "One quantity: its values' best, mean and worst loss"

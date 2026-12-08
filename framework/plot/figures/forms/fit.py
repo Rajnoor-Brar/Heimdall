@@ -1,6 +1,7 @@
 """Text measured, nothing clipped (round 52 P2, doc:live-view-layout). `texts(look)`: the rc sizes every form's text
 takes from `[layout.text]` while a figure is composed. `fit(out, look)`: once a figure is drawn, a labelled panel
-keeps `layout.plot_share` of the figure's width: the figure widens up to `layout.width_most`, then its row labels wrap
+keeps `layout.plot_share` of the figure's width (of its
+column's, in a figure of several): the figure widens up to `layout.width_most`, then its row labels wrap
 on word boundaries (`layout.wrap` lines at most), shrink down to `text.least`, and are cut with "…", each said in the
 figure's notes. `clipped(fig)`: every text that runs past the figure's edge, a note the stats stage says."""
 
@@ -46,9 +47,9 @@ def _share(fig, axes: list) -> float:
         fig.draw_without_rendering()
     renderer, edge = fig.canvas.get_renderer(), fig.bbox
     shares = []
-    for ax in axes:
-        tight = ax.get_tightbbox(renderer)
-        over = max(0.0, edge.x0 - tight.x0) + max(0.0, tight.x1 - edge.x1)
+    for ax in axes:                                         # what its row labels run past the left edge
+        lefts = [t.get_window_extent(renderer).x0 for t in ax.get_yticklabels() if t.get_visible() and t.get_text()]
+        over = max(0.0, edge.x0 - min(lefts)) if lefts else 0.0
         shares.append(max(0.0, ax.bbox.width - over) / edge.width)
     return min(shares)
 
@@ -73,7 +74,10 @@ def fit(out, look: dict) -> None:
     if not axes:
         return
     size, least = look["layout"], look["layout"]["text"]["least"]
-    share, wanted = _share(fig, axes), size["plot_share"]
+    share = _share(fig, axes)
+    panels = [ax for ax in fig.axes if ax.get_label() != "<colorbar>" and not hasattr(ax, "_colorbar")]
+    columns = len({round(ax.get_position().x0, 2) for ax in panels}) or 1
+    wanted = size["plot_share"] / columns                   # a figure of several columns: each column its share
     if share >= wanted:
         return
     w, h = fig.get_size_inches()

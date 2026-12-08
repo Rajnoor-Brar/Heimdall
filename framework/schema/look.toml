@@ -245,6 +245,8 @@ type = "list"
 "layout.plot_share"   = { kind = "fraction", above = 0, says = "must be above 0" }
 "layout.width_most"   = { kind = "inches", above = 0, says = "must be above 0" }
 "layout.wrap"         = { kind = "int", min = 1 }
+"layout.bar_gap"      = { kind = "inches", min = 0, says = "must be 0 or more" }
+"layout.row_gap"      = { kind = "inches", min = 0, says = "must be 0 or more" }
 "layout.text.title"   = { kind = "text_size", above = 0, says = "must be above 0" }
 "layout.text.label"   = { kind = "text_size", above = 0, says = "must be above 0" }
 "layout.text.tick"    = { kind = "text_size", above = 0, says = "must be above 0" }
@@ -266,10 +268,13 @@ type = "list"
 "scale.kind.correlation.map" = { kind = "colormap" }
 "scale.kind.value.map" = { kind = "colormap" }
 "duet.cell"           = { kind = "choice", choices = ["mean", "best", "worst"] }
+"duet.aspect"         = { kind = "number", above = 0, says = "must be above 0" }
 "parallel.paths"      = { kind = "choice", choices = ["straight", "smooth", "field"] }
 "parallel.field_fan"  = { kind = "number", min = 0, says = "must be 0 or more" }
 "parallel.box"        = { kind = "bool" }
 "parallel.nodes"      = { kind = "choice", choices = ["table", "axes"] }
+"parallel.nodes_sorted"  = { kind = "bool" }
+"parallel.loss_inversed" = { kind = "bool" }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }
 "summary.ratio_map"   = { kind = "colormap" }

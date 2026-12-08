@@ -26,6 +26,7 @@ class Item:
     adding: dict = field(default_factory=dict)       # slot ("main", "top", "right", "form", "forms" or "*") → keys
     composing: dict = field(default_factory=dict)    # keys laid into the composition: `pairs`
     where: tuple = ()                                # () the view's own
+    alone: bool = False                              # its pages a PDF of their own, <item>.pdf (duet's overview)
 
 
 @dataclass
@@ -121,13 +122,22 @@ def _parallel(c: Context):
     marks = point_marks(c)
     rows = [{**{q: of.get((r["point"], r["stratum"]), {}).get(q) for q in quantities}, "point": r["point"],
              "label": r.get("label") or r["point"], "loss": r["loss"], "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
-    orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
     look = c.look.get("parallel") or {}
+    orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
+    inverted = bool(look.get("loss_inversed", False))
+    if look.get("nodes_sorted", True):          # the marginals' order up each axis (the developer's, 2026-12-08): the
+        marginal: dict = {}                     # best lowest, as on the loss axis; both turned over by loss_inversed
+        for r in read(c.folder, "marginals") or []:
+            marginal.setdefault(r["quantity"], []).append(r["value"])
+        orders = {q: [*(v for v in marginal.get(q, []) if v in words), *(v for v in words if v not in marginal.get(q, []))]
+                  for q, words in orders.items()}
+        if inverted:                            # the best on top, as the loss axis then
+            orders = {q: words[::-1] for q, words in orders.items()}
     words, table = {q: c.values.get(q) or {} for q in quantities}, look.get("nodes", "table") == "table"
     yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders,
                                       "paths": look.get("paths", "field"), "fan": look.get("field_fan", 0.6),
                                       "box": look.get("box", False), "nodes": look.get("nodes", "table"),
-                                      "words": words}}, {"wider": table_width(c, words, orders) if table else 0.0})
+                                      "words": words, "inverted": ["loss"] if inverted else []}}, {"wider": table_width(c, words, orders) if table else 0.0})
 
 
 def table_width(c: Context, words: dict, orders: dict) -> float:
@@ -169,16 +179,36 @@ def _duet_cells(c: Context, q: str, r: str) -> tuple[list, list, list]:
     return cells, top, right
 
 
+#: The duet overview's one figure (round 52, the developer's): every pair's grid small, as a triangle, one colour scale.
+OVERVIEW = {"composition": "repeat", "form": {"form": "grid", "table": "{x}|{y}",
+                                              "encoding": {"colour": "loss", "mark_cells": True, "kind": "loss"}}}
+
+
 def _duet(c: Context):
+    """A pair a page, views/duet/<q>-<r>: its title the pair, its subtitle what a cell and a side are, its cells
+    [duet] aspect, its sides in ink (round 52 P3.1); with three quantities or more varied, every pair at once as one
+    more, views/duet/overview (its own PDF, overview.pdf; the summary's, S, alone)."""
+    duet = c.look.get("duet") or {}
+    overview, names = {}, []
     for q, r in pairs(c):
         cells, top, right = _duet_cells(c, q, r)
+        subtitle = (f"a cell: the {duet.get('cell', 'mean')} loss of its points · the sides: each value's best, "
+                    "mean and worst loss")
         yield Item(f"{q}-{r}", {"": cells, "top": top, "right": right},
-                   {"main": {"row": r, "column": q}, "top": {"x": q}, "right": {"y": r}, "*": {"labels": c.labels}})
+                   {"main": {"row": r, "column": q, "aspect": duet.get("aspect", 1.0)}, "top": {"x": q, "ink": True, "mark_least": True},
+                    "right": {"y": r, "ink": True, "mark_least": True}, "*": {"labels": c.labels}},
+                   {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle})
+        overview[f"{q}|{r}"] = overview[f"{r}|{q}"] = cells
+        names += [n for n in (q, r) if n not in names]
+    if len(names) >= 3:
+        yield Item("overview", overview, {}, {**OVERVIEW, "form": {**OVERVIEW["form"], "encoding": {
+            **OVERVIEW["form"]["encoding"], "labels": c.labels}}, "pairs": names}, where=("S",), alone=True)
 
 
-def _panel(row: dict, c: Context) -> str:
-    return ", ".join(f"{c.labels.get(k.split(' ', 1)[1], k.split(' ', 1)[1])} {v}" for k, v in row.items()
-                     if k.startswith(("row ", "column ")))
+def _panel(row: dict, c: Context, sides=("row ", "column ")) -> str:
+    """A panel's fixed values, `<q> = v`, of its `sides` (a matrix's "row …" and "column …" columns)."""
+    return " · ".join(f"{c.labels.get(k.split(' ', 1)[1], k.split(' ', 1)[1])} = {v}" for k, v in row.items()
+                      if k.startswith(sides))
 
 
 #: A duet matrix's most panels in the summary's PDF: past them, the web page alone (views.toml's doc).
@@ -187,18 +217,13 @@ PDF_PANELS = 12
 
 def _duet_matrix(c: Context):
     for q, r in pairs(c):
-        rows = [{**row, "panel": _panel(row, c)} for row in (read(c.folder, f"duets/{q}-{r}.matrix") or [])]
+        rows = [{**row, "panel": _panel(row, c), "strip": _panel(row, c, ("row ",)), "head": _panel(row, c, ("column ",))}
+                for row in (read(c.folder, f"duets/{q}-{r}.matrix") or [])]
         many = len({row["panel"] for row in rows}) > PDF_PANELS
-        yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels}}, where=("H",) if many else ())
-
-
-def _duet_overview(c: Context):
-    tables, names = {}, []
-    for q, r in pairs(c):
-        cells = _duet_cells(c, q, r)[0]
-        tables[f"{q}|{r}"] = tables[f"{r}|{q}"] = cells
-        names += [n for n in (q, r) if n not in names]
-    yield Item("", tables, {"*": {"labels": c.labels}}, {"pairs": names})
+        yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels, "strip_row": "strip",
+                                                  "strip_column": "head",
+                                                  "aspect": (c.look.get("duet") or {}).get("aspect", 1.0)}},
+                   {"strip": True}, where=("H",) if many else ())
 
 
 def _profile(c: Context):
@@ -329,7 +354,7 @@ def _distribution(c: Context):
 
 PREPARE = {"leaderboard": _leaderboard, "ranks": _ranks, "forest": _marginals, "rank_spread": _marginals,
            "marginals": _marginals, "parallel": _parallel, "duet": _duet, "duet_matrix": _duet_matrix,
-           "duet_overview": _duet_overview, "profile": _profile, "sensitivity": _sensitivity, "strata": _strata,
+           "profile": _profile, "sensitivity": _sensitivity, "strata": _strata,
            "correlations": _correlations, "consensus": _consensus, "pareto": _pareto, "duet_slices": _duet_slices,
            "observable_bars": _observable_bars, "distribution": _distribution}
 
@@ -378,13 +403,37 @@ def clips_said(view, outs: list) -> list:
     return outs
 
 
-def csv_of(o) -> str:
-    """What a figure drew, as one CSV: a row a drawn row, its panel first; its colour ranges and notes in its header."""
-    from plot.figures.forms import csv_text, range_line
-    columns = ["panel", *dict.fromkeys(str(k) for d in o.drawn.values() for k in d.columns)]
-    rows = [{"panel": name, **{str(k): v for k, v in row.items()}} for name, d in o.drawn.items() for row in d.rows]
-    header = list(dict.fromkeys(line for d in o.drawn.values() for line in range_line(d))) + o.notes
+def csv_of(o, page: str | None = None) -> str:
+    """What a figure drew, as one CSV: a row a drawn row, its panel first (its page before it, `page` given); its colour
+    ranges and notes in its header."""
+    from plot.figures.forms import csv_text
+    columns, rows, header = _csv_parts(o, page)
     return csv_text(columns, rows, header)
+
+
+def _csv_parts(o, page: str | None) -> tuple[list, list, list]:
+    from plot.figures.forms import range_line
+    first = ["page", "panel"] if page is not None else ["panel"]
+    columns = [*first, *dict.fromkeys(str(k) for d in o.drawn.values() for k in d.columns)]
+    rows = [{**({"page": page} if page is not None else {}), "panel": name, **{str(k): v for k, v in row.items()}}
+            for name, d in o.drawn.items() for row in d.rows]
+    header = list(dict.fromkeys(line for d in o.drawn.values() for line in range_line(d))) + o.notes
+    return columns, rows, header
+
+
+def pages_csv(named: list[tuple[str, object]]) -> str:
+    """A view's pages' figures as its one CSV (round 52, the developer's): one figure as csv_of; several, a `page` column
+    first naming each row's page, every page's header lines (each page's notes after its name)."""
+    from plot.figures.forms import csv_text
+    if len(named) == 1:
+        return csv_of(named[0][1])
+    columns, rows, header = [], [], []
+    for page, o in named:
+        c, r, h = _csv_parts(o, page)
+        columns += [x for x in c if x not in columns]
+        rows += r
+        header += [line if line.startswith("colour range") else f"{page}: {line}" for line in h]
+    return csv_text(columns, rows, list(dict.fromkeys(header)))
 
 
 def formats_of(formats: list[str]) -> list[str]:
@@ -392,32 +441,52 @@ def formats_of(formats: list[str]) -> list[str]:
     return [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
 
 
-def stem_of(view, item_name: str, figure_name: str, out: Path) -> Path:
-    """A figure's path without its suffix: views/<view>/<item>[-<page>] beside the set's numbers folder `out`
-    (stats.folders; Path() for the path under the set); a declared view's colons as dashes
-    (views/metric-<metric>-<quantity>/)."""
+def page_name(view, item_name: str, figure_name: str) -> str:
+    """A page's name in its view's folder: its item's and figure's, else the view's own; colons as dashes, as the
+    view's folder and its one PDF and CSV are named."""
+    return ("-".join(n for n in (item_name, figure_name) if n) or view.id).replace(":", "-")
+
+
+def folder_of(view, out: Path) -> Path:
+    """A view's folder, views/<view>/ beside the set's numbers folder `out` (stats.folders; Path() for the path under
+    the set); a declared view's colons as dashes (views/metric-<metric>-<quantity>/)."""
     from stats import folders
-    return folders.views_of(out) / view.id.replace(":", "-") / ("-".join(n for n in (item_name, figure_name) if n) or view.id)
+    return folders.views_of(out) / view.id.replace(":", "-")
 
 
-def files_of(view, item_name: str, figures: list[str], out: Path, formats: list[str]) -> list[Path]:
-    """An item's files: each figure's image a format, then its CSV."""
-    return [stem.with_name(f"{stem.name}.{suffix}") for stem in (stem_of(view, item_name, f, out) for f in figures)
-            for suffix in (*formats_of(formats), "csv")]
+def stem_of(view, item_name: str, figure_name: str, out: Path) -> Path:
+    """A page's image path without its suffix: views/<view>/<item>[-<page>]."""
+    return folder_of(view, out) / page_name(view, item_name, figure_name)
 
 
-def listing(view, c: Context) -> list[tuple[Item, list[str]]]:
-    """A view's items and the figures each makes (compose.names), nothing drawn: what its jobs write."""
+def pdf_of(view, item, out: Path) -> Path:
+    """The PDF a page of `item` is in: its own, <item>.pdf, when it stands alone; else the view's one, <view>.pdf."""
+    name = item.name if item.alone else view.id.replace(":", "-")
+    return folder_of(view, out) / f"{name}.pdf"
+
+
+def files_of(view, pages: list[tuple], out: Path, formats: list[str]) -> list[Path]:
+    """A view's files, `pages` its (item, figure name) in order: each page's image a format but PDF, then each PDF
+    (the view's one holding its pages, an alone item's its own), then the view's one CSV."""
+    drawn = formats_of(formats)
+    images = [stem.with_name(f"{stem.name}.{f}") for stem in (stem_of(view, i.name, f, out) for i, f in pages)
+              for f in drawn if f != "pdf"]
+    pdfs = list(dict.fromkeys(pdf_of(view, i, out) for i, _ in pages)) if "pdf" in drawn else []
+    return [*images, *pdfs, folder_of(view, out) / f"{view.id.replace(':', '-')}.csv"]
+
+
+def listing(view, c: Context) -> list[tuple]:
+    """A view's pages, (item, figure name) in order (compose.names), nothing drawn: what its job writes."""
     from plot.figures.forms.compose import names
-    return [(item, names(spec_of(view, item), item.tables)) for item in items(view, c)]
+    return [(item, name) for item in items(view, c) for name in names(spec_of(view, item), item.tables)]
 
 
 #: Views whose preparer reads [duet]: the rest's stamps leave it out.
-DUET = ("duet", "duet_overview")
+DUET = ("duet", "duet_matrix")
 
 #: The duet family, the landscapes' heirs (round 44 P5.2): their loss map is [stats] landscape_map's, else stats'
 #: style.toml's [landscape] map, over [scale.kind.loss] map.
-DUETS = ("duet", "duet_matrix", "duet_overview", "duet_slices")
+DUETS = ("duet", "duet_matrix", "duet_slices")
 
 
 #: The look's leaves the forms read (plot/figures/forms): a view's stamp holds these and no other of [colours], [page].
@@ -457,49 +526,79 @@ def drawn_look(look: dict) -> dict:
 
 
 def write(view, drawn: list, out: Path, formats: list[str], look: dict) -> list[Path]:
-    """Each figure saved as views/<view>/<item>[-<page>].<fmt>, its CSV beside it; the paths written."""
-    written = []
-    for item, o in drawn:
-        written += _save(o, files_of(view, item.name, [o.name], out, formats), look)
-    return written
+    """A view's figures (draw_view's (item, Out)s) saved as its files (files_of); the paths written."""
+    pages = [(item, o.name) for item, o in drawn]
+    return _save(view, drawn, files_of(view, pages, out, formats), out, look)
 
 
-def _save(o, paths: list[Path], look: dict, partials: list[Path] | None = None) -> list[Path]:
-    """A figure at `paths` (its images, then its CSV), each written as its partial when given."""
-    from plot.figures.forms import save
-    for path, written in zip(paths, partials or paths):
-        Path(written).parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix == ".csv":
-            Path(written).write_text(csv_of(o), encoding="utf-8")
-        else:
-            save(o.figure, written, look)
+def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[Path] | None = None) -> list[Path]:
+    """A view's figures, `drawn` an iterable of (item, Out) drawn as it is read, at `paths` (files_of's order), each
+    written as its partial when given: an image a page and every page in its PDF as each is drawn (and then let go),
+    the one CSV last."""
+    import contextlib
+
+    import matplotlib
+    from matplotlib.backends.backend_pdf import PdfPages
+
+    from plot.figures.forms import RC, UNDATED, save
+    target = dict(zip(paths, partials or paths))
+    for path in target.values():
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    images: dict = {}                                   # a page's stem (an item's name may hold a folder) → its images
+    for p in paths:
+        if p.suffix not in (".pdf", ".csv"):
+            images.setdefault(p.parent / p.stem, []).append(p)
+    named = []
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(matplotlib.rc_context(RC))
+        books = {p: stack.enter_context(PdfPages(target[p], metadata=UNDATED["pdf"])) for p in paths if p.suffix == ".pdf"}
+        for item, o in drawn:
+            page = page_name(view, item.name, o.name)
+            for path in images.get(stem_of(view, item.name, o.name, out), ()):
+                save(o.figure, target[path], look)
+            book = books.get(pdf_of(view, item, out))
+            if book is not None:
+                book.savefig(o.figure, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"])
+            o.figure.clear()                                # its CSV kept, the figure let go
+            named.append((page, o))
+    csv = next(p for p in paths if p.suffix == ".csv")
+    Path(target[csv]).write_text(pages_csv(named), encoding="utf-8")
     return paths
 
 
 def caption_of(view, item_name: str, labels: dict) -> str:
     """An item's caption on the summary: a pair's quantities "x × y", a quantity's label, an observable's or a matrix's
     name; "" for a view of one item."""
+    if item_name == "overview" and view.split == "pair":
+        return "every pair"
     if view.split == "pair":
         return " × ".join(labels.get(q, q) for q in item_name.split("-", 1))
     return labels.get(item_name, item_name) if view.split == "quantity" else item_name
 
 
-def shown(view, item: Item, figures: list[str], formats: list[str], labels: dict, out: Path) -> list[dict]:
-    """An item's figures as the summary shows them (round 44 P5.3), `out` the set's numbers: each its image and CSV
-    under the set (`path`,
-    `csv`), its caption, where it goes (the item's, else its view's) and the file the PDF sets (`printed`: its PDF, else
-    its PNG, absolute; None when neither is drawn)."""
+def shown(view, pages: list[tuple], formats: list[str], labels: dict, out: Path) -> list[dict]:
+    """A view's pages as the summary shows them (round 44 P5.3), `out` the set's numbers: each its image and the view's
+    CSV under the set (`path`, `csv`), its caption, where it goes (the item's, else its view's), the file the PDF sets
+    (`printed`: its PDF, else its PNG, absolute; None when neither is drawn) and its page there (`page`, from 1)."""
     from stats import folders
     drawn = formats_of(formats)
-    image = next((f for f in ("png", "svg", "pdf") if f in drawn), None)
-    printed = next((f for f in ("pdf", "png") if f in drawn), None)
-    out_ = []
-    for name in figures:
+    image = next((f for f in ("png", "svg") if f in drawn), None)
+    csv = (folder_of(view, Path()) / f"{view.id.replace(':', '-')}.csv").as_posix()
+    out_, count = [], {}
+    for item, name in pages:
         stem = stem_of(view, item.name, name, Path())
+        pdf = pdf_of(view, item, Path())
+        count[pdf] = count.get(pdf, 0) + 1
+        if "pdf" in drawn:
+            printed, page = str(folders.summary_of(out) / pdf), count[pdf]
+        elif image == "png":
+            printed, page = str(folders.summary_of(out) / f"{stem.as_posix()}.png"), 1
+        else:
+            printed, page = None, 1
         out_.append({"view": view.id, "title": view.title, "doc": view.doc, "where": tuple(item.where or view.where),
-                     "path": f"{stem.as_posix()}.{image}", "csv": f"{stem.as_posix()}.csv",
+                     "path": f"{stem.as_posix()}.{image}" if image else pdf.as_posix(), "csv": csv,
                      "caption": " · ".join(t for t in (caption_of(view, item.name, labels), name) if t),
-                     "printed": str(folders.summary_of(out) / f"{stem.as_posix()}.{printed}") if printed else None})
+                     "printed": printed, "page": page})
     return out_
 
 
@@ -509,17 +608,15 @@ def view_named(name: str):
     return views._metric(name, "views") if name.startswith(f"{views.DECLARED}:") else views.catalogue()[name]
 
 
-def draw_item(name: str, folder: Path, item_name: str, formats: list[str], look: dict, labels: dict, best_n: int,
+def draw_item(name: str, folder: Path, formats: list[str], look: dict, labels: dict, best_n: int,
               values: dict | None = None, *, writes) -> list[Path]:
-    """One item of a view as a drawing job (draw.pool): its figures composed from the set's tables in `folder`, each
-    of their files written as the job's partial one, `writes`, in the order `files_of` lists them."""
+    """A view as one drawing job (draw.pool): every page of its items composed from the set's tables in `folder`, its
+    files (files_of) written as the job's partial ones, `writes`, in that order."""
     from plot.figures.forms.compose import compose
     view = view_named(name)
     c = Context(Path(folder), best_n, labels, look, values or {})
-    item = next(i for i in items(view, c) if i.name == item_name)
-    outs = clips_said(view, compose(spec_of(view, item), item.tables, drawn_look(look)))
-    paths, done = files_of(view, item_name, [o.name for o in outs], Path(folder), formats), []
-    per = len(formats_of(formats)) + 1
-    for k, o in enumerate(outs):
-        done += _save(o, paths[k * per:(k + 1) * per], look, list(writes)[k * per:(k + 1) * per])
-    return done
+    made = items(view, c)
+    paths = files_of(view, listing(view, c), Path(folder), formats)
+    drawn = ((item, o) for item in made
+             for o in clips_said(view, compose(spec_of(view, item), item.tables, drawn_look(look))))
+    return _save(view, drawn, paths, Path(folder), look, list(writes))

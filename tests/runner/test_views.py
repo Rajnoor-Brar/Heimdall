@@ -141,10 +141,19 @@ def test_the_leaderboard_stacks_each_points_categories_and_marks_the_best(contex
 
 def test_a_duet_is_its_pairs_grid_with_each_values_sections(context, ranked_set):
     drawn = drawer.draw_view(views.catalogue()["duet"], context)
-    assert [i.name for i, _ in drawn] == ["generator-pdf", "generator-tune", "pdf-tune"]
+    assert [i.name for i, _ in drawn] == ["generator-pdf", "generator-tune", "pdf-tune", "overview"]   # three varied
+    *drawn, (overview, whole) = drawn               # every pair at once, its own PDF, the summary's (round 52)
+    assert overview.alone and overview.where == ("S",) and len(whole.drawn) == 3
     shape = {i.name: o.drawn["main"].extra["shape"] for i, o in drawn}
     assert shape == {"generator-pdf": (3, 2), "generator-tune": (2, 2), "pdf-tune": (2, 3)}
     for _, o in drawn:
+        assert o.figure.get_suptitle() in ("generator × PDF", "generator × tune", "PDF × tune")
+        ink = context.look["colours"]["ink"]
+        top = next(a for a in o.figure.axes if a.get_label() == "top")
+        lines = [line for line in top.lines if line.get_linestyle() != "None"]
+        assert {line.get_linestyle() for line in lines} == {"-", "--", ":"} and all(
+            line.get_color() == ink and line.get_marker() in ("None", None, "") for line in lines)  # in ink, bare
+        assert sum(1 for a in o.figure.axes if a.get_legend()) == 1           # one legend, above
         assert {r["of"] for r in o.drawn["top"].rows} == {"best", "mean", "worst"}
         ax = {a.get_label(): a for a in o.figure.axes}
         assert ax["main"].get_xticklabels() and ax["top"].get_xlabel() == ax["right"].get_ylabel() == ""   # shared: the
@@ -181,7 +190,7 @@ def test_a_views_files_are_named_by_its_items_a_declared_ones_colons_dashes(cont
     paths = drawer.write(view, drawer.draw_view(view, context), tmp_path / "numbers", ["png"], context.look)   # views
     # beside the set's numbers/ (round 53)
     assert sorted(p.relative_to(tmp_path).as_posix() for p in paths) == [
-        "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.csv", "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.png"]
+        "views/metric-chi2_ndf-pdf/metric-chi2_ndf-pdf.csv", "views/metric-chi2_ndf-pdf/metric-chi2_ndf-pdf.png"]
 
 
 # ── the analyses' tables the views read ──────────────────────────────────────────────────────────────────────────────

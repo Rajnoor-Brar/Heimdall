@@ -117,7 +117,7 @@ def test_a_view_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeypatch)
     said = []
     made, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     made.finish(pool.run(Graph(made.jobs), workers=1, stamps=made.stamps))
-    assert [line for line in said if "failed" in line] == ["stats: s1: view a-b failed: RuntimeError: no duet today"], said
+    assert [line for line in said if "failed" in line] == ["stats: s1: view duet failed: RuntimeError: no duet today"], said
     assert (tmp_path / "run" / "statistics" / "s1" / "summary.html").is_file()
 
 

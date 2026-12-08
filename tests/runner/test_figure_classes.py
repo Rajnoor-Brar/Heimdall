@@ -55,7 +55,7 @@ OK = {"defined": {"objects": O}, "overlay": {"class": "overlay", "objects": O, "
       "view": {"class": "view", "view": "leaderboard", "stats": "all", "name": "board"}}
 
 REFUSED = [
-    ('sheet needs pages', 'a sheet needs pages = ["<cell>/<page>", …]: globs of the pages it lays out', '.pages', 'pages = ["*/d02-x01-y01"]: that object in every cell'),
+    ('sheet needs pages', 'a sheet needs pages = ["<batch>/<page>", …]: globs of the pages it lays out', '.pages', 'pages = ["*/d02-x01-y01"]: that object in every batch'),
     ('sheet takes only its keys', 'a sheet takes no objects: it lays out pages as their figures drew them', '.objects', 'set it on the figure whose pages the sheet shows'),
     ("pages are a sheet's", "a defined figure draws pages: pages and columns are a sheet's", '', 'class = "sheet"'),
     ("columns are a sheet's", "an overlay figure draws pages: pages and columns are a sheet's", '', 'class = "sheet"'),
@@ -134,8 +134,8 @@ def test_plan_says_what_each_figure_makes_by_its_class(scratch):
     errand = validated(scratch, figures={"s": {"class": "scan", "x": "pdf", "y": "sigma"},
                                          "m": {"class": "merged", "over": ["pdf"], "objects": ["d01-*"]}})
     lines = plot._plan_outputs(errand, errand.configurations[errand.configuration or next(iter(errand.configurations))], [])
-    assert "figure s (scan): sigma per point against pdf: plots/totality/<cell>/s" in lines
-    assert "figure m (merged, objects d01-*): the points merged over pdf: plots/totality/<cell>/m/<object>" in lines
+    assert "figure s (scan): sigma per point against pdf: plots/totality/<batch>/s" in lines
+    assert "figure m (merged, objects d01-*): the points merged over pdf: plots/totality/<batch>/m/<object>" in lines
 
 
 def test_a_metric_figure_is_refused_naming_the_stats_view_that_took_its_place(scratch):

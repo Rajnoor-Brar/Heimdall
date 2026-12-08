@@ -162,3 +162,47 @@ def table_objects(path) -> list:
                 b.setErr((-down, up), source)
         out.append(estimate)
     return out
+
+
+# ── Converted once (round 51 P2.2) ────────────────────────────────────────────────────────────────────────────
+
+def foreign_text(path) -> str:
+    """A foreign file's objects as YODA text: a table's Estimate1Ds (table_objects); a ROOT file's curve
+    (hepfiles.root_text)."""
+    path = Path(path)
+    if ending(path) in (".csv", ".tsv"):
+        import io
+
+        import yoda
+        out = io.StringIO()
+        yoda.writeYODA(table_objects(path), out)
+        return out.getvalue()
+    from . import hepfiles
+    return hepfiles.root_text(path)
+
+
+def as_yoda(path, folder) -> Path:
+    """The file YODA reads for `path`: a `yoda` kind as it is; a `foreign` one converted to
+    `folder`/<name>.<sha16>.yoda (sha16 of its full path, so two files of one name never meet), stamped by the
+    source's size and mtime beside it and converted again once either changes (R3)."""
+    import hashlib
+    path = Path(path).resolve()
+    if is_yoda(path):
+        return path
+    if kind(path) is None:
+        from .errors import HeimdallError
+        raise HeimdallError(f"{path.name} is no file plot reads", where=str(path), hint=f"plot reads {said()}")
+    key = hashlib.sha256(str(path).encode()).hexdigest()[:16]
+    target = Path(folder) / f"{path.name.split('.')[0]}.{key}.yoda"
+    stamp = target.with_suffix(".stamp")
+    held = path.stat()
+    digest = f"{held.st_size} {held.st_mtime_ns}"
+    if target.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == digest:
+        return target
+    text = foreign_text(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(".partial")
+    partial.write_text(text, encoding="utf-8")
+    partial.replace(target)
+    stamp.write_text(digest, encoding="utf-8")
+    return target

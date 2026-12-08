@@ -124,3 +124,36 @@ def test_a_table_that_cannot_be_read_is_refused_naming_its_line(scratch, text, s
 
 def test_a_table_is_foreign():
     assert formats.kind("a.csv") == formats.kind("a.tsv") == "foreign"
+
+
+# ── P2.2: converted once ───────────────────────────────────────────────────────────────────────────────────────
+
+def test_a_yoda_file_is_read_as_it_is(scratch):
+    path = scratch / "a.yoda"
+    path.write_text("", encoding="utf-8")
+    assert formats.as_yoda(path, scratch / "cache") == path.resolve()
+    assert not (scratch / "cache").exists()
+
+
+def test_a_table_is_converted_once_and_again_when_it_changes(scratch):
+    import os
+
+    import yoda
+    path = _table(scratch, "nnlo.csv", "xlow,xhigh,y,err_stat\n0,1,2,0.5\n")
+    made = formats.as_yoda(path, scratch / "cache")
+    assert made.parent == scratch / "cache" and made.name.startswith("nnlo.") and made.suffix == ".yoda"
+    [e] = yoda.read(str(made)).values()
+    assert e.path() == "/nnlo" and e.bin(1).val() == 2 and e.bin(1).hasSource("stat")
+    before = made.stat().st_mtime_ns
+    assert formats.as_yoda(path, scratch / "cache") == made and made.stat().st_mtime_ns == before
+    path.write_text("xlow,xhigh,y,err_stat\n0,1,7,0.5\n", encoding="utf-8")
+    os.utime(path, ns=(before + 10**9, before + 10**9))
+    assert formats.as_yoda(path, scratch / "cache") == made
+    assert next(iter(yoda.read(str(made)).values())).bin(1).val() == 7
+
+
+def test_two_tables_of_one_name_do_not_meet(scratch):
+    (scratch / "x").mkdir(), (scratch / "y").mkdir()
+    a = formats.as_yoda(_table(scratch / "x", "t.csv", "xlow,xhigh,y\n0,1,1\n"), scratch / "cache")
+    b = formats.as_yoda(_table(scratch / "y", "t.csv", "xlow,xhigh,y\n0,1,2\n"), scratch / "cache")
+    assert a != b

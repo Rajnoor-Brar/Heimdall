@@ -39,6 +39,7 @@ errand.plot_points | list of strings | -
 errand.combine | list of strings or table | -
 errand.shards | integer | -
 errand.shard_events | integer | -
+errand.spares | integer | -
 errand.before | list | -
 errand.after | list | -
 errand.generate_cards | list of strings | -
@@ -65,6 +66,7 @@ cfgs.<name>.plot_points | list of strings | -
 cfgs.<name>.combine | list of strings or table | -
 cfgs.<name>.shards | integer | -
 cfgs.<name>.shard_events | integer | -
+cfgs.<name>.spares | integer | -
 cfgs.<name>.chain | list | -
 cfgs.<name>.generate_cards | list of strings | -
 cfgs.<name>.before | list | -

@@ -475,6 +475,7 @@ class Unit:
     events: list[int | None] = field(default_factory=list)
     index: list[int] = field(default_factory=list)
     members: list[Point] = field(default_factory=list)     # the sweep's point each shard is, in shard order
+    quorum: int = 0                                         # with spares (V592): the shards merged, the first complete; 0: all
 
 
 def sharded(configuration) -> bool:
@@ -529,6 +530,9 @@ def units(errand, configuration, points: list[Point]) -> list[Unit]:
                     and q in member.choice and not errand.quantities[q].silent]      # in the sweep's order, as a name
             sizes = shard_sizes(_events_of(errand, configuration, member), 0 if configuration.shard_events
                                 else configuration.shards, configuration.shard_events)
+            if sizes and configuration.spares:          # spares (V592): more of the one size, after the split's
+                unit.quorum = len(sizes)
+                sizes = sizes + [sizes[0]] * configuration.spares
             if sizes:                                   # a plain split: shard k of its own size
                 shares = list(enumerate(sizes, start=1))
             elif appended:                              # events ÷ the appended shards of one stacked component

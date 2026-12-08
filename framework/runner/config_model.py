@@ -289,6 +289,7 @@ class Configuration:
     combine: dict = field(default_factory=dict)         # combined quantity → its mode, "append" or "stack" (V35, design 22)
     shards: int = 0                                     # a plain split (design 22 item 9): its shards, 0 for none
     shard_events: int = 0                               # … and their size, 0 when events ÷ shards sizes them
+    spares: int = 0                                     # … and its spare shards (V592): the first `shards` complete merged
     shard_note: str = ""                                # what --plan says of the split: shards set aside
     parallelism: int = 1                                # points run at once (V36); never in an identity
     parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's

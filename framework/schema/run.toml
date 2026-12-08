@@ -293,6 +293,16 @@ min   = 1
 inherit = true
 doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
 
+[errand.spares]
+type  = "int"
+min   = 0
+inherit = true
+doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V592)"
+notes = """\
+  `events` stays what the merged point holds: `shard_events = 500_000` and `spares = 5` at 10M events run 25 shards \
+  and merge the first 20 complete, so a slow or stuck seed holds nothing. The shards must be of one size. Which \
+  were merged is recorded in merge.json; the dropped ones are chosen by run time, so compare once with `spares = 0`"""
+
 [errand.before]
 type    = "list"
 inherit = true
@@ -471,6 +481,11 @@ doc   = "a plain split: the point run as this many shards of events ÷ shards ea
 type  = "int"
 min   = 1
 doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
+
+[cfg.spares]
+type  = "int"
+min   = 0
+doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V592)"
 
 [cfg.chain]
 type = "list"

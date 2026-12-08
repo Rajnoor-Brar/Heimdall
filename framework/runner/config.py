@@ -449,7 +449,24 @@ def _combine_modes(given, at: str) -> dict[str, str]:
     return dict(given)
 
 
-def _split(events, shards, shard_events, at: str) -> tuple[int, int, int, str]:
+def _split(events, shards, shard_events, spares, at: str) -> tuple[int, int, int, int, str]:
+    """A plain split and its spares (V592): (events, shards, shard_events, spares, what --plan says). Spares need a
+    split of shards of one size: the first N complete are merged, whichever they are, so each must hold as many."""
+    events, shards, shard_events, note = _split_sizes(events, shards, shard_events, at)
+    spares = int(spares or 0)
+    if spares and not shards:
+        raise HeimdallError("spares need a plain split (shards or shard_events)", where=f"{at}.spares",
+                            hint=f"shard_events = <a size> with spares = {spares}: that many more shards of the size")
+    if spares and events % (shard_events or shards):
+        how = f"shards of {shard_events:,}" if shard_events else f"{shards} shards"
+        even = (events // shard_events) * shard_events if shard_events else (events // shards) * shards
+        raise HeimdallError(f"spares need shards of one size: {events:,} events in {how} are not", where=f"{at}.spares",
+                            hint=f"events = {even or shards:,} splits evenly; the first shards complete are merged, "
+                                 "whichever they are")
+    return events, shards, shard_events, spares, note
+
+
+def _split_sizes(events, shards, shard_events, at: str) -> tuple[int, int, int, str]:
     """A plain split (design 22 gate item 9): (events, shards, shard_events, what --plan says). With shard_events the
     shard size wins: ⌈events ÷ S⌉ shards, `shards` set aside when it disagrees; with shards alone, events ÷ N each;
     with both and no events, events = N × S."""
@@ -499,7 +516,8 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     for _, layer in chain:
         if "slurm" in layer:
             _cluster_rules(layer["slurm"], f"{at}.slurm")
-    events, shards, shard_events, shard_note = _split(inherited("events"), inherited("shards"), inherited("shard_events"), at)
+    events, shards, shard_events, spares, shard_note = _split(inherited("events"), inherited("shards"),
+                                                              inherited("shard_events"), inherited("spares"), at)
     if mark := inherited("mark", ""):                                # "": none, over [errand]'s
         check_mark(mark, f"{where}: {origins['mark']}.mark")
     serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
@@ -522,7 +540,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
                                                  or any("threads" in getattr(e, "names", ()) for e in vary))
             and any(type(v) is int and v == 0 for v in shared.quantities["threads"].values)),
         vary=vary, chosen=chosen, plot_points=list(plot_points), combine=combine,
-        shards=shards, shard_events=shard_events, shard_note=shard_note,
+        shards=shards, shard_events=shard_events, spares=spares, shard_note=shard_note,
         chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
         post=_groups(after, f"{at}.after", tools),
         pre=_groups(before, f"{at}.before", tools),

@@ -694,8 +694,9 @@ def test_a_set_table_is_drawn_and_planned(stage, capsys):
     assert (plots / "em_only" / "d01-x01-y01.png").is_file() and (plots / "index.html").is_file()
     assert not (plots / "totality").exists()                          # a drawing of sets draws them alone
     statistics = plans[0].folders.statistics                          # V549: no plot set is measured; `all` is
-    assert sorted(p.name for p in statistics.iterdir()) == ["all", "table"]
-    rows = list(csv.DictReader(open(statistics / "all" / "statistics.csv", encoding="utf-8")))
+    names = {p.name for p in statistics.iterdir()}                     # round 53: all's flat while it is the only set
+    assert "all" not in names and {"numbers", "table"} <= names
+    rows = list(csv.DictReader(open(statistics / "numbers" / "statistics.csv", encoding="utf-8")))
     assert {r["page"] for r in rows} == {"photo_eic/d01-x01-y01"} and len(rows) == 4
 
 
@@ -718,7 +719,7 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     said = []
     shown = replace(errand, plot={**errand.plot, "legend": {"metric": "chi2_ndf"}})
     assert painted(shown, configuration, plans, said.append) == 0
-    table = plans[0].folders.statistics / "all" / "statistics.csv"            # V549: the implicit set `all`
+    table = plans[0].folders.statistics / "numbers" / "statistics.csv"            # V549: the implicit set `all`
     assert any(line.startswith("stats: statistics of") and str(table.parent) in line for line in said)
     stamp = table.parent / statstable.STAMP                                   # what the numbers were made from, written last
     assert statstable.stamp_form(stamp.read_text(encoding="utf-8").strip())             # 3:<sha256> (round 42 P3.3)
@@ -737,8 +738,8 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert described["references"]["photo_eic/d02-x01-y01"] == "ensemble" and "photo_eic/d02-x01-y01" in described["ensemble"]
     assert d01[0]["point"] == "em_MSTW08lo" and d01[0]["curve"] == "MSTW 2008 LO, em"   # its point, by its label (round 50)
     assert all(float(r["yield_sign"]) == 0 and float(r["peak_bin_ratio"]) < 3 for r in d01)   # the gates, on a cross-section page
-    folder = table.parent
-    assert not (folder / "bars").exists()                                        # round 50: no per-page bar graphs
+    folder = table.parent.parent                                                  # round 53: the summary beside numbers/
+    assert not (table.parent / "bars").exists() and not (folder / "bars").exists()                                        # round 50: no per-page bar graphs
     assert not list(folder.glob("summary*.png"))                                 # the summary's PNGs: in summary/
     shown = sorted(p.name for p in (folder / "summary").iterdir())               # a page each, numbered in order (V196)
     assert shown == [f"summary_{n:02d}.png" for n in range(1, len(shown) + 1)] and len(shown) >= 1 + 6   # a section a page at least: the front, the standings, five categories
@@ -762,7 +763,7 @@ def test_a_view_figure_is_its_stat_sets_view_copied(stage):
     said = []
     assert measure.measure(errand, configuration, plans, said.append) == 0
     assert plot.draw(viewed, configuration, plans, said.append) == 0, said
-    source = plans[0].folders.statistics / "all" / "views" / "leaderboard"
+    source = plans[0].folders.statistics / "views" / "leaderboard"
     copied = plans[0].folders.plots / "totality" / "board"
     assert sorted(p.name for p in copied.iterdir()) == sorted(p.name for p in source.iterdir()) and any(copied.iterdir())
     assert all((copied / p.name).read_bytes() == p.read_bytes() for p in source.iterdir() if p.is_file())
@@ -780,7 +781,7 @@ def test_a_stat_sets_tables_name_each_point_by_its_label(stage):
     import csv
     errand, configuration, plans = stage
     assert measure.measure(errand, configuration, plans, [].append) == 0
-    folder = plans[0].folders.statistics / "all"
+    folder = plans[0].folders.statistics / "numbers"
     with open(folder / "leaderboard.csv", encoding="utf-8", newline="") as handle:
         board = list(csv.DictReader(l for l in handle if not l.startswith("#")))
     assert list(board[0])[list(board[0]).index("point") + 1] == "label"
@@ -846,7 +847,7 @@ def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
     assert plot_data.drawable(members)[0] == members and not members[0].folders.record.exists()
     assert painted(doc, kept, members, lambda line: None) == 0
     assert (away / "plots" / "totality" / "em" / "d01-x01-y01.png").is_file()
-    assert (away / "statistics" / "all" / "statistics.csv").is_file()
+    assert (away / "statistics" / "numbers" / "statistics.csv").is_file()
 
 
 def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
@@ -881,7 +882,7 @@ def test_statistics_alone_draw_no_page(stage):
     errand, configuration, plans = stage
     said = []
     assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
-    numbers = plans[0].folders.statistics / "all"
+    numbers = plans[0].folders.statistics / "numbers"
     rows = list(csv.DictReader(open(numbers / "statistics.csv", encoding="utf-8")))
     assert len(rows) == 4 and any(line.startswith("stats: statistics of 4 row(s)") for line in said)
     assert not plans[0].folders.plots.exists()
@@ -899,7 +900,7 @@ def test_the_stats_stage_measures_with_the_engine(stage):
     errand, configuration, plans = stage
     said = []
     assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
-    rows = statstable.read(plans[0].folders.statistics / "all" / "statistics.csv")
+    rows = statstable.read(plans[0].folders.statistics / "numbers" / "statistics.csv")
     lens = Lens.of(errand.stats, errand.plot)
     run = measures.Run({}, plans[0].folders.cache)
     reader = load.Reader()
@@ -922,7 +923,7 @@ def test_a_stats_table_measures_otherwise_than_the_pages_draw(stage):
     assert staged(shown, configuration, plans, said.append) == 0, said
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["normalise"] is False and "data" in page                 # the drawn page: [plot]'s
-    rows = list(csv.DictReader(open(plans[0].folders.statistics / "all" / "statistics.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(plans[0].folders.statistics / "numbers" / "statistics.csv", encoding="utf-8")))
     assert {r["page"].rsplit("/", 1)[-1] for r in rows} == {"d01-x01-y01", "d02-x01-y01"}
     first = rows[0]["reference"]
     assert first not in ("", "ensemble") and all(r["reference"] == first for r in rows)   # one point, each observable
@@ -944,7 +945,7 @@ def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(sta
                 if f.is_file()}
     before = sums()
     assert staged(errand, configuration, plans, lambda line: None, names=("stats",)) == 0
-    assert (plans[0].folders.statistics / "all" / "statistics.csv").is_file() and sums() == before
+    assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and sums() == before
 
 
 def test_heimdall_stats_measures_a_runs_document(stage, capsys):
@@ -958,7 +959,7 @@ def test_heimdall_stats_measures_a_runs_document(stage, capsys):
     assert "set all: 4 point(s), lens drawn (0 of 4 point(s) measured): measured (never measured)" in capsys.readouterr().out
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert "stats: statistics of 4 row(s), 1 set(s)" in capsys.readouterr().out    # 4 points × d01, the one with data (K6)
-    assert (plans[0].folders.statistics / "all" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
+    assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
     assert "set all: 4 point(s), lens drawn (4 of 4 point(s) measured): kept (measured " in capsys.readouterr().out
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan", "--redraw"])) == 0
@@ -991,10 +992,10 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
         return capsys.readouterr().out
 
     before = sums()
-    assert {"all/statistics.csv", f"all/{statstable.STAMP}", "all/summary.html"} <= set(before)
+    assert {"numbers/statistics.csv", f"numbers/{statstable.STAMP}", "summary.html"} <= set(before)
     plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "a title alone"}}, {})
     out = heimdall_plot()
-    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "all" / statstable.STAMP).stat().st_mtime))
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "numbers" / statstable.STAMP).stat().st_mtime))
     assert f"stats: all: unchanged since {when}: kept" in out and "stats: statistics of" not in out
     assert sums() == before                                                   # kept byte for byte
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
@@ -1004,10 +1005,10 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
         assert "stats: statistics of" in out and "unchanged since" not in out, forced
     other = "mini_27x920_ep_NNLO.yoda" if "MSTW" in plans[0].point.name else "mini_27x920_ep_MSTW.yoda"
     shutil.copy(LEGACY / other, plot_data.yoda_of(plans[0]))                      # a member's numbers changed
-    stamp = (numbers / "all" / statstable.STAMP).read_text(encoding="utf-8")
+    stamp = (numbers / "numbers" / statstable.STAMP).read_text(encoding="utf-8")
     out = heimdall_plot()
     assert "stats: statistics of" in out and "unchanged since" not in out
-    assert (numbers / "all" / statstable.STAMP).read_text(encoding="utf-8") != stamp
+    assert (numbers / "numbers" / statstable.STAMP).read_text(encoding="utf-8") != stamp
 
 
 @pytest.mark.report
@@ -1017,7 +1018,7 @@ def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
     from runner import cli_parse, cli_plot
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
-    folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "all"
+    folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "numbers"
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert not (numbers / "bars").exists()
     (numbers / "bars").mkdir()
@@ -1041,8 +1042,8 @@ def test_a_torn_statistics_pair_is_measured_again(stage, capsys, monkeypatch, sc
     assert staged(errand, configuration, plans, lambda line: None) == 0
     numbers = plans[0].folders.statistics
     elsewhere = scratch / "linked-totality"
-    shutil.move(numbers / "all", elsewhere)
-    (numbers / "all").symlink_to(elsewhere)
+    shutil.move(numbers / "numbers", elsewhere)                       # round 53: all's numbers/ the linked folder
+    (numbers / "numbers").symlink_to(elsewhere)
     real = table.write_statistics
 
     def torn(todo, target, *args, **kwargs):
@@ -1086,7 +1087,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality").rglob("*.png")) == pages   # every page drawn
-    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "all" / "statistics.csv").stat().st_mtime))
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "numbers" / "statistics.csv").stat().st_mtime))
     assert f"stats: kept as measured {when} (heimdall u-res stats measures again)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])        # the legend's number, as before
@@ -1151,7 +1152,7 @@ def test_the_runs_of_a_run_toml_draw_together(stage):
     assert [c["label"] for c in page["curve"]] == ["10 events", "20 events"]
     assert (plans[0].folders.results.parent / "plots" / "by_events" / "em" / "d01-x01-y01.png").is_file()
     statistics = plans[0].folders.results.parent / "statistics"            # a stat set is measured, not a plot set (V549)
-    assert (statistics / "all" / "statistics.csv").is_file() and not (statistics / "by_events").exists()
+    assert (statistics / "numbers" / "statistics.csv").is_file() and not (statistics / "by_events").exists()
 
 
 def test_the_runs_together_by_their_marks(stage):
@@ -1221,14 +1222,14 @@ def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage
                         lambda *a, **k: real(*a, **k).replace("\\end{document}", "\\nosuchmacro\n\\end{document}"))
     shown = replace(errand, ranking={"metrics": ["chi2_ndf"]}, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["png"]}})
     assert painted(shown, configuration, plans, lines.append) == 1
-    numbers = plans[0].folders.statistics / "all"
+    numbers = plans[0].folders.statistics / "numbers"                  # round 53: the summary beside numbers/
     said = [line for line in lines if "summary.pdf failed" in line]
     assert said and said[0].startswith("stats: all: summary.pdf failed: ! Undefined control sequence. (log: ")
     log = Path(said[0].rpartition("(log: ")[2].rstrip(")"))
     assert log.is_file() and log.with_suffix(".tex").is_file()
     assert log.parent.parts[-3:] == ("stats", "all", "summary")              # the set's working folder, in the Run's cache
-    assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file()
-    assert not (numbers / statstable.STAMP).exists() and not (numbers / "summary").exists()
+    assert (numbers / "statistics.csv").is_file() and (numbers.parent / "summary.html").is_file()
+    assert not (numbers / statstable.STAMP).exists() and not (numbers.parent / "summary").exists()
 
 def streams(pdf: Path) -> list[bytes]:
     """A PDF's bytes and each of its Flate streams inflated: pdflatex packs its link annotations into object streams."""
@@ -1259,14 +1260,14 @@ def test_the_summary_is_scored_by_category(stage):
     scored = {"metrics": names, "veto_loss": 5.0, "head_to_head": "photo_eic/d01-x01-y01", "detail": True}
     shown = replace(errand, ranking=scored, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["pdf", "png"]}})
     assert painted(shown, configuration, plans, lambda line: None) == 0
-    numbers = plans[0].folders.statistics / "all"
-    info = subprocess.run(["pdfinfo", "-f", "1", "-l", "999", str(numbers / "summary.pdf")], capture_output=True,
+    numbers = plans[0].folders.statistics / "numbers"                  # round 53: the summary beside numbers/
+    info = subprocess.run(["pdfinfo", "-f", "1", "-l", "999", str(numbers.parent / "summary.pdf")], capture_output=True,
                           text=True, encoding="utf-8", check=True).stdout
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+) pts", info, re.M)
     assert len(sizes) == count and {(float(w), float(h)) for w, h in sizes} == {(595.276, 841.89)}   # A4, every page
-    assert len(list((numbers / "summary").glob("summary_*.png"))) == count
-    assert "<h2>Head to head</h2>" in (numbers / "summary.html").read_text(encoding="utf-8")   # V199: the same, a page
+    assert len(list((numbers.parent / "summary").glob("summary_*.png"))) == count
+    assert "<h2>Head to head</h2>" in (numbers.parent / "summary.html").read_text(encoding="utf-8")   # V199: the same, a page
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["ranking"] == scored and set(names) <= set(side["columns"])        # the table says how it was scored
     drawer = plugins.load(plot.heimdall_root() / "framework" / "plot" / "figures" / "summary.py", "summary")
@@ -1274,11 +1275,11 @@ def test_the_summary_is_scored_by_category(stage):
     rows = statstable.read(numbers / "statistics.csv")                         # the set's rows: a point and an observable each
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
     document = drawer.summary_model(rows, statstable.heading_of(numbers), ranking.rank(drawer.rows_of(rows), st))
-    text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
+    text = subprocess.run(["pdftotext", "-layout", str(numbers.parent / "summary.pdf"), "-"], capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout                     # not the locale's: a run may leave it ASCII                                   # set by pdflatex: its text is text
     letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
     assert all(letters(section.title.split(",")[0]) in letters(text) for section in document.sections)
-    assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers / "summary.pdf"))
+    assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers.parent / "summary.pdf"))
     assert document.heading.endswith(" · all")
     assert document.facts[0].startswith("4 points, each a run of the generator with one choice of settings. ") \
         and "1 observable (objects)" in document.facts[0]                     # V197: up front; d01 alone has data (K6)
@@ -1359,7 +1360,7 @@ def test_a_fill_is_drawn_and_changes_no_statistic(stage):
     measured, and the set's statistics, are what they were without it, byte for byte."""
     import hashlib
     errand, configuration, plans = stage
-    numbers = plans[0].folders.statistics / "all"
+    numbers = plans[0].folders.statistics / "numbers"
 
     def measured() -> dict:
         found = [*numbers.glob("statistics.*"), *plans[0].folders.pages.rglob("*.stats.json")]
@@ -1469,7 +1470,7 @@ def test_a_merged_curve_is_plots_and_no_row_of_a_stat_set(stage):
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "tag": "pdfs"}}}, "draw": ["both"]}
     said: list[str] = []
     assert staged(errand, configuration, plans, said.append) == 0, said
-    rows = statstable.read(plans[0].folders.statistics / "all" / "statistics.csv")
+    rows = statstable.read(plans[0].folders.statistics / "numbers" / "statistics.csv")
     assert {r["point"] for r in rows} == {p.point.name for p in plans}
     assert (plans[0].folders.plots / "both").is_dir()
 
@@ -1538,7 +1539,7 @@ def test_rank_legend_puts_each_curves_place_on_its_page(stage):
     assert plot.draw(shown, configuration, plans, [].append) == 0
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     places = {c["point"]: c["label"].rsplit("(rank ", 1)[1].rstrip(")") for c in page["curve"]}
-    board = plans[0].folders.statistics / "all" / "observables" / "photo_eic" / "d01-x01-y01.csv"   # over both cells
+    board = plans[0].folders.statistics / "numbers" / "observables" / "photo_eic" / "d01-x01-y01.csv"   # over both cells
     with open(board, encoding="utf-8", newline="") as handle:
         rows = {r["point"]: r["place"] for r in csv.DictReader(l for l in handle if not l.startswith("#"))}
     assert places and places == {point: rows[point] for point in places}
@@ -1629,7 +1630,7 @@ def test_fits_are_checked_drawn_and_written_to_fits_csv(stage):
     assert [r["parameter"] for r in d01] == ["c0", "c1"] and {r["fit"] for r in d01} == {"line"}
     assert all(r["model"] == "pol1" and r["valid"] == "True" and int(r["ndf"]) > 0 and r["value"] for r in d01)
     assert painted(errand, configuration, plans, lambda line: None) == 0     # no fits again: drawn again, no file
-    assert not fits.exists() and not (plans[0].folders.statistics / "all" / "fits.csv").exists()
+    assert not fits.exists() and not (plans[0].folders.statistics / "numbers" / "fits.csv").exists()
 
 
 # ── legend names (round 40) ─────────────────────────────────────────────────────────────────────

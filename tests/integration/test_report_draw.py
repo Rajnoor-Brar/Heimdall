@@ -92,7 +92,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert root == paths.cache_root() / errand.assignment / "reports" / Path(address).relative_to(errand.assignment) / ".drawn"
     drawn = root / report_plan.slug(address) / "results"
     assert (drawn / "plots" / "totality" / "em" / "d01-x01-y01.pdf").is_file()       # pdf and png, for the report
-    assert (drawn / "statistics" / "all" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
+    assert (drawn / "statistics" / "numbers" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
     assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
@@ -183,10 +183,10 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     root = report_plan.drawings_root(plan)
     page = tomllib.loads((area.folder / "work" / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["normalise"] == "area"
-    rows = list(csv.DictReader(open(area.results / "statistics" / "all" / "statistics.csv", encoding="utf-8")))
-    measured = json.loads((area.results / "statistics" / "all" / "set.json").read_text(encoding="utf-8"))
+    rows = list(csv.DictReader(open(area.results / "statistics" / "numbers" / "statistics.csv", encoding="utf-8")))
+    measured = json.loads((area.results / "statistics" / "numbers" / "set.json").read_text(encoding="utf-8"))
     assert measured["lens"]["normalise"] == "area"                                    # the section's plot keys, its lens
-    own = {r["point"]: r["area"] for r in csv.DictReader(open(here.results / "statistics" / "all" / "statistics.csv", encoding="utf-8"))}
+    own = {r["point"]: r["area"] for r in csv.DictReader(open(here.results / "statistics" / "numbers" / "statistics.csv", encoding="utf-8"))}
     assert rows and all(r["area"] != own[r["point"]] for r in rows)       # normalised, then cut to the data's window (V547)
     assert sorted(p.name for p in root.iterdir()) == sorted(d.folder.name for d in plan.drawings)
     out = plan.out

@@ -46,7 +46,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         edges[s] = []
         for run in runs([b for b in bins if b[2] is not None]):
             e = [run[0][0], *(b[1] for b in run)]
-            artists.append(ax.stairs([b[2] for b in run], e, linestyle=dash, color=colours[k], linewidth=1.2,
+            artists.append(ax.stairs([b[2] for b in run], e, linestyle=dash, color=colours[k],
+                                     linewidth=look["layout"]["line_width"],
                                      label=None if s is None or edges[s] else label(encoding, str(s))))
             edges[s] += e
         by = {(number(r[lk]), number(r[hk])): r for r in mine}

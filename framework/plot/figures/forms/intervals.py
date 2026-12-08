@@ -19,7 +19,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         if s is not None:
             headers.append((y, s))
             artists.append(ax.text(0.0, y, label(encoding, str(s)), transform=ax.get_yaxis_transform(), ha="right",
-                                   va="center", fontsize=7, fontweight="bold", color=ink))
+                                   va="center", fontsize=look["layout"]["text"]["mark"], fontweight="bold", color=ink))
             y += 1
         for r in (r for r in rows if not sk or r.get(sk) == s):
             c, a, b = number(r.get(ck)), number(r.get(lo)), number(r.get(hi))

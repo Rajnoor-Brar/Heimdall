@@ -380,6 +380,8 @@ DUETS = ("duet", "duet_matrix", "duet_overview", "duet_slices")
 
 #: The look's leaves the forms read (plot/figures/forms): a view's stamp holds these and no other of [colours], [page].
 READS = {"colours": ("ink", "muted", "surface", "series", "bar_below"), "page": ("small", "body", "dpis")}
+#: The look's tables a view's forms read whole (round 52): its sizes.
+WHOLE = ("layout",)
 
 
 def look_of(view, look: dict) -> dict:
@@ -390,6 +392,7 @@ def look_of(view, look: dict) -> dict:
     scale = look.get("scale", {})
     kinds = {k: scale.get("kind", {}).get(k, {}) for k in dict.fromkeys(("value", view.kind or "value"))}
     out = {section: {k: look[section][k] for k in keys if k in look.get(section, {})} for section, keys in READS.items()}
+    out.update({section: look[section] for section in WHOLE if section in look})
     if view.id in DUETS and "map" in look.get("landscape", {}):  # its loss map the landscape's, as drawn (drawn_look)
         kinds["loss"] = {k: v for k, v in kinds.get("loss", {}).items() if k != "map"}
         out["landscape"] = {"map": look["landscape"]["map"]}

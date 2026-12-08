@@ -32,7 +32,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## reference
 
-- [stats-views](reference/views.md): every stats view: the question it answers, what it reads and draws, when and where it is drawn (5 KB)
+- [stats-views](reference/views.md): every stats view: the question it answers, what it reads and draws, when and where it is drawn (5 KB) ⟵ live: live-view-layout
 
 ## stable/start
 
@@ -56,7 +56,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot] (6 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (11 KB)
 - [plots-statistics](stable/guide/plots-statistics.md): a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics (12 KB)
-- [plots-style](stable/guide/plots-style.md): how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style (11 KB)
+- [plots-style](stable/guide/plots-style.md): how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style (11 KB) ⟵ live: live-view-layout
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its questions and sections, its look and density, its words, and what happens without TeX (8 KB)
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere (12 KB) ⟵ live: live-formats
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
@@ -157,3 +157,4 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## live
 
 - [live-formats](live/formats.md): the files plot reads, by their ending: YODA's as they are (.yoda, .yoda.gz, .yoda.h5), the others converted first (.root) (2 KB)
+- [live-view-layout](live/view-layout.md): the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (2 KB)

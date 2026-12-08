@@ -288,6 +288,9 @@ CHANGED = {
     "scale.kind.loss.map": "magma", "scale.kind.cost.map": "cividis", "scale.kind.share.map": "batlow",
     "scale.kind.correlation.map": "roma", "scale.kind.value.map": "lajolla", "duet.cell": "best",
     "parallel.paths": "field", "parallel.field_fan": 1.2,
+    "layout.width": 8.0, "layout.panel": 2.6, "layout.row": 0.2, "layout.frame": 1.5, "layout.words": 1.1,      # round 52
+    "layout.side_ratio": 2.5, "layout.print_most": 10, "layout.cell_room": [20.0, 9.0], "layout.line_width": 1.0,
+    "layout.marker_size": 2.5, "layout.bar_pad": 0.08, "layout.text.cell": 6.5, "layout.text.mark": 7.5,
 }
 #: The errand's own look keys of stats, and what each sets.
 ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}
@@ -325,7 +328,7 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
     errand, groups, outcomes, folder = one
     assert set(leaves(look.defaults("stats"))) == set(CHANGED), "a key of stats' look without a CHANGED row"
     views = viewed(folder)
-    assert {"colours.ink", "page.small", "scale.kind.value.map", "landscape.map", "duet.cell"} <= views
+    assert {"colours.ink", "page.small", "scale.kind.value.map", "landscape.map", "duet.cell", "layout.width"} <= views
     assert not views & {"colours.bar_above", "colours.accent", "summary.map", "page.size"}
     before, layer, wrong = tables_of(folder), {}, {}
     monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: layer}])

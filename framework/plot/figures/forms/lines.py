@@ -31,7 +31,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                       key=lambda r: place(r.get(xk)))
         x, y = [place(r[xk]) for r in mine], [number(r[yk]) for r in mine]
         dash, marker = style(k)
-        line, = ax.plot(x, y, linestyle=dash, marker=marker, markersize=3, color=colours[k], linewidth=1.2,
+        line, = ax.plot(x, y, linestyle=dash, marker=marker, markersize=look["layout"]["marker_size"], color=colours[k],
+                        linewidth=look["layout"]["line_width"],
                         label=None if s is None else label(encoding, str(s)))
         artists.append(line)
         dashes[s] = dash

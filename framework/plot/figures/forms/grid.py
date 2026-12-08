@@ -7,18 +7,14 @@ row's label).
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
 half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
-log; words take equal slots. A cell's value is printed up to `PRINT` × `PRINT` cells."""
+log; words take equal slots. A cell's value is printed up to `layout.print_most` cells a side, in cells of at least
+`layout.cell_room` (points) at `layout.text.cell`."""
 
 from __future__ import annotations
 
 import math
 
 from . import Drawn, colour_scale, contrast, is_numeric, label, marks, number, ordered
-
-PRINT = 12
-#: A cell's least room (points: width, height) for its number printed at 6 pt; a smaller cell prints none.
-ROOM = (18.0, 8.0)
-
 
 def log_axis(values: list) -> bool:
     xs = [float(v) for v in values]
@@ -74,18 +70,20 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                 hatched.append((ys[i], xs[j]))
     box = ax.get_position()                               # a cell's room in points, as the axes is placed now
     room = (box.width * ax.figure.get_figwidth() * 72 / len(xs), box.height * ax.figure.get_figheight() * 72 / len(ys))
-    if len(ys) <= PRINT and len(xs) <= PRINT and room[0] >= ROOM[0] and room[1] >= ROOM[1]:
+    size = look["layout"]
+    most, least = size["print_most"], size["cell_room"]
+    if len(ys) <= most and len(xs) <= most and room[0] >= least[0] and room[1] >= least[1]:
         text = encoding.get("text")
         for i, y in enumerate(ys):
             for j, x in enumerate(xs):
                 if np.isfinite(values[i, j]):
                     word = cell[y, x].get(text) if text else f"{values[i, j]:.3g}"
-                    artists.append(ax.text(xc[j], yc[i], str(word), ha="center", va="center", fontsize=6,
+                    artists.append(ax.text(xc[j], yc[i], str(word), ha="center", va="center", fontsize=size["text"]["cell"],
                                            color=contrast(cmap(norm(values[i, j])), look)))
     for which, log, at, names in (("x", xlog, xc, xs), ("y", ylog, yc, ys)):
         if log:
             getattr(ax, f"set_{which}scale")("log")
-        if len(names) <= PRINT or not is_numeric(names):            # ticks at the sampled values, each a cell
+        if len(names) <= look["layout"]["print_most"] or not is_numeric(names):            # ticks at the sampled values, each a cell
             shown_names = [marks.text(label(encoding, str(n)), marks.of(_first(rows, r, n), encoding))
                            if which == "y" and not encoding.get("mark_cells") else label(encoding, f"{float(n):g}" if is_numeric([n]) else str(n)) for n in names]
             getattr(ax, f"set_{which}ticks")(at, shown_names,
@@ -101,7 +99,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         if at:                                            # names staggered on two levels, neighbours never overlapping
             ax.axvline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=0.8)
             ax.text((min(at) + max(at)) / 2, 1.01 + 0.06 * (k % 2), label(encoding, group),
-                    transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=6)
+                    transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=look["layout"]["text"]["cell"])
     went = {}
     if encoding.get("mark_cells"):
         at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)

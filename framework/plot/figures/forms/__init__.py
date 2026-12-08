@@ -104,9 +104,10 @@ def palette(n: int, look: dict) -> list:
     return [colormaps.sample(name, k / (n - 1)) for k in range(n)]
 
 
-def colour_bar(fig, drawn: Drawn, axes, encoding: dict):
-    """The figure's colour bar for `drawn`'s mappable, beside `axes`, its label the colour's and the range its scale's."""
-    bar = fig.colorbar(drawn.mappable, ax=axes, shrink=0.9)
+def colour_bar(fig, drawn: Drawn, axes, encoding: dict, look: dict):
+    """The figure's colour bar for `drawn`'s mappable, beside `axes` at `layout.bar_pad`, its label the colour's and the
+    range its scale's."""
+    bar = fig.colorbar(drawn.mappable, ax=axes, shrink=0.9, pad=look["layout"]["bar_pad"])
     bar.set_label(label(encoding, encoding.get("colour", encoding.get("value", ""))))
     return bar
 

@@ -231,6 +231,19 @@ type = "list"
 "page.body"           = { kind = "text_size", above = 0, says = "must be above 0" }
 "page.small"          = { kind = "text_size", above = 0, says = "must be above 0" }
 "page.dpis"           = { kind = "list", above = 0, says = "each must be above 0" }
+"layout.width"        = { kind = "inches", above = 0, says = "must be above 0" }
+"layout.panel"        = { kind = "inches", above = 0, says = "must be above 0" }
+"layout.row"          = { kind = "inches", above = 0, says = "must be above 0" }
+"layout.frame"        = { kind = "inches", min = 0 }
+"layout.words"        = { kind = "inches", min = 0 }
+"layout.side_ratio"   = { kind = "number", above = 0 }
+"layout.print_most"   = { kind = "int", min = 0 }
+"layout.cell_room"    = { kind = "pair", min = 0 }
+"layout.line_width"   = { kind = "length", above = 0, says = "must be above 0" }
+"layout.marker_size"  = { kind = "length", min = 0 }
+"layout.bar_pad"      = { kind = "fraction", min = 0 }
+"layout.text.cell"    = { kind = "text_size", above = 0, says = "must be above 0" }
+"layout.text.mark"    = { kind = "text_size", above = 0, says = "must be above 0" }
 "landscape.map"       = { kind = "colormap" }
 "scale.min_spread"    = { kind = "spread" }
 "scale.kind.loss.min_spread" = { kind = "spread" }

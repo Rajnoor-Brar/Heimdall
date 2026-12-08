@@ -44,7 +44,7 @@ def test_a_grid_of_three_by_four_with_a_hole_hatches_it_and_keeps_the_scales_ran
     assert d.extra["shape"] == (3, 4) and d.extra["hatched"] == [("NNPDF40", 1.2)]
     assert d.mappable.get_array().count() == 11                                    # 12 cells, one masked
     assert (d.mappable.norm.vmin, d.mappable.norm.vmax) == (d.scale.lo, d.scale.hi)
-    bar = forms.colour_bar(fig, d, ax, GRID_ENCODING)
+    bar = forms.colour_bar(fig, d, ax, GRID_ENCODING, look)
     assert tuple(bar.mappable.get_clim()) == (d.scale.lo, d.scale.hi)
     assert d.columns == ("pdf", 0.1, 0.4, 0.8, 1.2) and d.rows[2][1.2] is None
     assert ax.get_xlabel() == "R" and d.marks == {"best": ["CT18"]}
@@ -318,7 +318,7 @@ def test_compose_facets_of_two_quantities_are_rows_by_columns(look):
 
 def test_compose_grid_facets_hold_the_same_cells_and_the_outer_panels_label_them(look):
     """Round 44 P5.4: a stratum missing a value still has its cell (hatched), so the panels align; the inner panels'
-    tick labels go; a cell too small for its number prints none (grid.ROOM)."""
+    tick labels go; a cell too small for its number prints none (layout.cell_room)."""
     from plot.figures.forms.compose import compose
     rows = [{"s": s, "x": x, "y": y, "v": 1.0 + x} for s in range(6) for x in range(6) for y in ("a", "b")
             if not (s == 1 and x == 5)]
@@ -372,3 +372,14 @@ def test_compose_layer_and_concat(look):
         {"form": "grid", "encoding": GRID_ENCODING}, {"form": "tiles", "table": "t", "encoding": {"label": "x", "value": "y"}}]},
         {"": GRID, "t": rows}, look)
     assert len(out.drawn) == 2 and len(out.figure.axes) == 3                       # two panels, the grid's colour bar
+
+
+def test_no_form_holds_a_size_of_its_own():
+    """Every text size and figure size a form or composition uses is the look's `[layout]` (round 52 P1.1): no
+    `fontsize=<number>` or `figsize=(<number>` literal in the forms' files."""
+    import re
+    from pathlib import Path
+    forms = Path(__file__).resolve().parents[2] / "framework" / "plot" / "figures" / "forms"
+    found = [f"{p.name}:{n}" for p in sorted(forms.glob("*.py")) for n, line in enumerate(p.read_text().splitlines(), 1)
+             if re.search(r"fontsize=\d|figsize=\(\d", line)]
+    assert not found

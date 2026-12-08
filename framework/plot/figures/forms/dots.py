@@ -49,12 +49,12 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             csv.append({rk: name, vk: v, **({ck: r.get(ck)} if ck else {}), "offset": d})
         summary = encoding.get("summary", "median")
         if values and summary == "median":
-            artists += ax.plot([float(np.median(values))] * 2, [i - WIDTH, i + WIDTH], color=ink, linewidth=1.2)
+            artists += ax.plot([float(np.median(values))] * 2, [i - WIDTH, i + WIDTH], color=ink, linewidth=look["layout"]["line_width"])
         elif values and summary == "box":
             q1, q2, q3 = np.percentile(values, (25, 50, 75))
             artists.append(ax.add_patch(Rectangle((q1, i - WIDTH / 2), q3 - q1, WIDTH, fill=False, edgecolor=muted,
                                                   linewidth=0.8)))
-            artists += ax.plot([q2, q2], [i - WIDTH / 2, i + WIDTH / 2], color=ink, linewidth=1.2)
+            artists += ax.plot([q2, q2], [i - WIDTH / 2, i + WIDTH / 2], color=ink, linewidth=look["layout"]["line_width"])
     placed, went = marks.place(ax, [a for a in at if a[2]], look, [k for k, a in zip(keys, at) if a[2]])
     artists += placed
     ax.set_yticks(range(len(names)), [label(encoding, str(n)) for n in names])

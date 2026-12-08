@@ -127,7 +127,7 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
                              if any(option in a.option_strings for a in sub._actions)}
     assert having("--yes") == {"clean", "prune", "adopt", "archive", "reinstate", "setup", "bifrost", "runs",
                                   "retrieve"}
-    assert having("--list") == {"recognise"}
+    assert having("--list") == {"recognise", "hepdata"}                 # hepdata: a saved record's objects (round 51)
     assert not having("--dry-run") | having("--apply") | having("--confirm")
 
 
@@ -177,7 +177,7 @@ def test_the_command_set():
         "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "status", "show", "log", "mark",
         "list", "verify", "prune", "adopt", "archive", "reinstate", "clean", "check", "ls", "explain", "help", "context",
         "docs", "where", "setup", "tools", "build", "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop",
-        "site", "sites", "retrieve", "unify", *groups.GROUPS}                    # round 46 P11: a work dir's twins
+        "site", "sites", "retrieve", "unify", "hepdata", *groups.GROUPS}         # round 46 P11: a work dir's twins; round 51: hepdata
     assert set(cli.HANDLERS) == set(commands) - set(groups.GROUPS) and all(map(callable, cli.HANDLERS.values()))
     assert not any(sub.get_default("handler") for sub in commands.values())
     assert cli.HANDLERS[cli_parse.parse(["run", "X"]).command] is cli.cmd_run

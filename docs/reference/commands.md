@@ -321,12 +321,12 @@ each ssh profile of a site tried: which answer, how fast, which is in use
 
 ## `heimdall utils hepdata`
 
-a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
+a HEPData record's YAML archive (size said first) into datasets/hepdata/, in datasets.toml, pinned with its sha256: "hepdata:ins<N>v<V>/d01-x01-y01" its table
 
 | Argument | Meaning |
 |---|---|
 | `record` | ins<N> (its latest version) or ins<N>v<V> |
-| `--list` | the saved record's objects, read from datasets/hepdata/ |
+| `--list` | the saved record's objects, read from datasets/hepdata/, no network |
 
 ## `heimdall u-res stats`
 

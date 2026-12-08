@@ -179,7 +179,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall utils recognise`: record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
 - `heimdall utils build`: compile the work dir's module programs and Rivet plugins (make all)
 - `heimdall utils sites`: each ssh profile of a site tried: which answer, how fast, which is in use
-- `heimdall utils hepdata`: a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
+- `heimdall utils hepdata`: a HEPData record's YAML archive (size said first) into datasets/hepdata/, in datasets.toml, pinned with its sha256: "hepdata:ins<N>v<V>/d01-x01-y01" its table
 - `heimdall u-res stats`: measure Runs' statistics from their plot documents, drawing no page
 - `heimdall u-res rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
 - `heimdall u-res report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)

@@ -479,16 +479,10 @@ def parser() -> argparse.ArgumentParser:
                       help="bring the framework's own files (Makefile, README/HEIMDALL.md, CLAUDE.md, .vscode, the "
                            ".gitignore block) up to today's template, as a diff; never the user's files")
     make.add_argument("--yes", action="store_true", help="with --refresh: write without asking")
-
-
-    hepdata = commands.add_parser("hepdata", help="a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml",
-                                  description="Fetches a record's YAML archive from HEPData (its size said first) into "
-                                              "datasets/hepdata/ins<N>v<V>.<ending>, and lists it in datasets.toml (its "
-                                              "url pinned to the version, its sha256), so heimdall utils setup fetches it "
-                                              "elsewhere. A map value \"hepdata:ins<N>v<V>/d01-x01-y01\" then draws its "
-                                              "table. --list names its objects from the saved file, with no network.")
+    hepdata = commands.add_parser("hepdata", help="a HEPData record's YAML archive (size said first) into datasets/hepdata/, "
+                                  "in datasets.toml, pinned with its sha256: \"hepdata:ins<N>v<V>/d01-x01-y01\" its table")
     hepdata.add_argument("record", help="ins<N> (its latest version) or ins<N>v<V>")
-    hepdata.add_argument("--list", action="store_true", help="the saved record's objects, read from datasets/hepdata/")
+    hepdata.add_argument("--list", action="store_true", help="the saved record's objects, read from datasets/hepdata/, no network")
 
     folders_ = commands.add_parser("tools", help="every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's",
                                    description="Each tool folder by name, nearest first: a work dir's tools/<name>/, the "

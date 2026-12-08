@@ -1,7 +1,7 @@
 ---
 id: live-stats-forms
 summary: round 42's bridged stats forms refused (round 50 P6, Z1): each old form names its new one and forge/rewrites/stats_forms.py, which rewrites a work dir's files
-affects: ranking, errand-file, plots-statistics
+affects: ranking, errand-file, plots-statistics, validation, guide-failures
 issue: none
 code: framework/runner/config.py, framework/runner/config_check.py, framework/runner/measures.py, framework/stats/settings.py, framework/stats/spec.py, framework/stats/chain.py, framework/stats/method.py
 ---
@@ -28,3 +28,5 @@ code: framework/runner/config.py, framework/runner/config_check.py, framework/ru
 
 - `ranking`: `over_objects` alone; the bridges and `over_pages` out.
 - `errand-file`: `[stats] sets` as a list names stat sets only.
+- `validation`: the old forms among what a file is refused for as it is read (`config._old_stats_forms`), each naming its new form and the script.
+- `guide-failures`: nothing; its `config.py` moved by the refusals above, none a failure it describes.

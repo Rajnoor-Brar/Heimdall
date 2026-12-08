@@ -1,7 +1,7 @@
 ---
 id: live-bars-end
 summary: the per-page bar graphs end (round 50 P2): the strata view instead; [stats] bars, --no-stat-bars refused; a report's sections name a set's views
-affects: plots-statistics, plots-summary, stats-views, commands, settings-plot, reports
+affects: plots-statistics, plots-summary, stats-views, commands, settings-plot, reports, first-run, model
 issue: none
 code: framework/runner/statstable.py, framework/runner/measure.py, framework/runner/config.py, framework/runner/cli_parse.py, framework/runner/groups.py, framework/runner/cli.py, framework/plot/figures/summary.py, framework/plot/figures/summary_tables.py, framework/plot/figures/summary_model.py, framework/runner/report_plan.py, framework/runner/report_place.py, framework/presets/default.toml, framework/schema/report.toml
 ---
@@ -39,3 +39,4 @@ code: framework/runner/statstable.py, framework/runner/measure.py, framework/run
 - `commands`: `--no-stat-bars` gone; a retired flag's refusal.
 - `settings-plot`: `[stats] bars` gone (generated).
 - `reports`: a section's `stats` naming views; `bars` as the strata view; the default report's Leaderboard and Marginals.
+- `first-run`, `model`: nothing; their `cli.py` lost `--no-stat-bars`' context alone.

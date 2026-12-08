@@ -37,14 +37,14 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## stable/start
 
 - [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (5 KB) ⟵ live: live-command-groups, live-sites, live-slurm-watch
-- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB)
-- [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB)
+- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB) ⟵ live: live-bars-end
+- [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB) ⟵ live: live-bars-end
 
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB) ⟵ live: live-chain-scopes, live-shards
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-chain-scopes, live-looks, live-plot-inputs, live-plot-off, live-quantity-labels, live-shards-views, live-shards, live-stats-analyses, live-stats-chain, live-stats-forms, live-stats-sets, live-unused-quantities
-- [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
+- [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB) ⟵ live: live-stats-forms
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-command-groups
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB) ⟵ live: live-plot-inputs
 - [overlay](stable/guide/overlay.md): heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file (1 KB) ⟵ live: live-plot-inputs, live-sources
@@ -64,7 +64,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-chain-scopes, live-cluster-hpc, live-concurrency, live-image-route, live-seeds-library, live-shards-views, live-shards, live-site-role, live-sites, live-slurm-watch, live-sync, live-twins
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB) ⟵ live: live-batch, live-unused-quantities
-- [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
+- [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB) ⟵ live: live-stats-forms
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB) ⟵ live: live-plot-off, live-watch-eta
 
 ## stable/tools

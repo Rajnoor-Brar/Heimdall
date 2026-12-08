@@ -178,7 +178,8 @@ def _estimate(name: str, bins: list[tuple], sources: list[str]):
 
 def foreign_text(path) -> str:
     """A foreign file's objects as YODA text: a table's Estimate1Ds (table_objects); a HEPData submission's
-    (hepdata_objects, what it skips said once); a ROOT file's curve (hepfiles.root_text)."""
+    (hepdata_objects, what it skips said once); a ROOT file's objects (root_objects), App_yd2rt's file its one curve
+    (hepfiles.root_text)."""
     path = Path(path)
     if ending(path) in (".csv", ".tsv") or is_hepdata(path):
         import io
@@ -195,7 +196,25 @@ def foreign_text(path) -> str:
         yoda.writeYODA(found, out)
         return out.getvalue()
     from . import hepfiles
-    return hepfiles.root_text(path)
+    if not _yd2rt(path):                                    # any ROOT file: each class its YODA object (P4.1)
+        import io
+
+        import yoda
+        from .errors import say_once
+        found, skipped = root_objects(path)
+        for line in skipped:
+            say_once(f"{path}:{line}", f"{path.name}: {line}")
+        out = io.StringIO()
+        yoda.writeYODA(found, out)
+        return out.getvalue()
+    return hepfiles.root_text(path)                          # App_yd2rt's (a `paths` tree): its own reading
+
+
+def _yd2rt(path) -> bool:
+    """Whether a ROOT file is App_yd2rt's: it holds a `paths` tree, each object's YODA path."""
+    import uproot
+    with uproot.open(path) as file:
+        return "paths" in {k.split(";")[0] for k in file.keys(recursive=False)}
 
 
 def as_yoda(path, folder) -> Path:
@@ -423,3 +442,69 @@ def fetch_hepdata(record: str, folder: Path, *, opener=None, out=print) -> tuple
     partial.write_bytes(data)
     partial.replace(target)
     return target, pinned, sha
+
+
+# ── ROOT (round 51 P4): each class a YODA object ──────────────────────────────────────────────────────────────
+
+#: Not converted from a ROOT file: Rivet's raw and temporary twins, its counters, an entries twin.
+_ROOT_LEFT = ("RAW/", "TMP/", "_XSEC", "_EVTCOUNT")
+
+
+def _root_object(obj, path: str, divide_width: bool):
+    """One ROOT object as YODA's: a TH1 an Estimate1D of its contents and errors (`stat`), divided by its bins'
+    widths when asked; a TProfile an Estimate1D of its means and their errors; a TGraph (any errors) a Scatter2D;
+    a TH2 an Estimate2D. None for another class."""
+    import yoda
+    name = obj.classname
+    if name.startswith(("TH1", "TProfile")) and not name.startswith(("TProfile2D", "TProfile3D")):
+        edges = [float(e) for e in obj.axis().edges()]
+        estimate = yoda.Estimate1D(edges, path)
+        for i, (y, e) in enumerate(zip(obj.values(), obj.errors()), 1):
+            width = edges[i] - edges[i - 1] if divide_width and not name.startswith("TProfile") else 1.0
+            estimate.bin(i).set(float(y) / width, [float(e) / width, float(e) / width], "stat")
+        return estimate
+    if name.startswith("TH2"):
+        xs, ys = [float(e) for e in obj.axis(0).edges()], [float(e) for e in obj.axis(1).edges()]
+        estimate = yoda.Estimate2D(xs, ys, path)
+        values, errors = obj.values(), obj.errors()
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                area = (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]) if divide_width else 1.0
+                e = float(errors[i][j]) / area
+                estimate.binAt((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2).set(float(values[i][j]) / area, [e, e], "stat")
+        return estimate
+    if name.startswith("TGraph"):
+        from . import hepfiles
+        scatter = yoda.Scatter2D(path)
+        for x, xl, xh, y, yl, yh in hepfiles.root_rows(obj):
+            point = yoda.Point2D(x, y, 0.0, 0.0)
+            point.setXErrs(abs(xl), abs(xh))
+            point.setYErrs(abs(yl), abs(yh))
+            scatter.addPoint(point)
+        return scatter
+    return None
+
+
+def root_objects(path, *, divide_width: bool = False, select: list[str] = ()) -> tuple[list, list[str]]:
+    """A ROOT file's objects as YODA's (round 51 P4.1, read with uproot, imported here alone), each at /<its key>:
+    _root_object's classes, those `select`'s globs match (on the YODA path, else its last part) when given. Left
+    out: Rivet's /RAW and /TMP twins, its counters, an entries twin. Also what was not converted, each a line (a
+    class none is read as)."""
+    import fnmatch
+
+    import uproot
+    out, skipped = [], []
+    with uproot.open(path) as file:
+        for key, classname in file.classnames().items():
+            key = key.split(";")[0]
+            if classname == "TDirectory" or key.startswith(_ROOT_LEFT) or "/RAW/" in key or key.endswith("__entries"):
+                continue
+            target = "/" + key
+            if select and not any(fnmatch.fnmatch(target, g) or fnmatch.fnmatch(key.rsplit("/", 1)[-1], g) for g in select):
+                continue
+            made = _root_object(file[key], target, divide_width)
+            if made is None:
+                skipped.append(f"{target} is a {classname}: not converted")
+            else:
+                out.append(made)
+    return out, skipped

@@ -432,3 +432,59 @@ def test_a_record_named_without_its_version_is_its_latest_saved(scratch, monkeyp
     errand = SimpleNamespace(path=scratch / "e.toml", assignment="")
     assert plot_data.hepdata_record("ins1", errand).name == "ins1v10.tar.gz"
     assert plot_data.hepdata_record("ins1v2", errand).name == "ins1v2.tar.gz"
+
+
+# ── P4.1: ROOT's classes ──────────────────────────────────────────────────────────────────────────────────────
+
+def _root_file(path):
+    import numpy as np
+    import uproot
+    from uproot.writing.identify import to_TAxis, to_TProfile
+    with uproot.recreate(path) as file:
+        file["ANA/d01"] = (np.array([4.0, 9.0]), np.array([0.0, 1.0, 3.0]))
+        file["ANA/map"] = (np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([0.0, 1.0, 2.0]), np.array([0.0, 10.0, 20.0]))
+        file["RAW/ANA/d01"] = (np.array([4.0, 9.0]), np.array([0.0, 1.0, 3.0]))
+        axis = to_TAxis("xaxis", "", 2, 0.0, 2.0)
+        file["ANA/prof"] = to_TProfile(               # bins 1, 2: sumw 2, 4; sumwy 4, 20; sumwy2 10, 104
+            "prof", "", data=np.array([0, 2, 4, 0], "f8"), fEntries=6.0, fTsumw=6.0, fTsumw2=6.0, fTsumwx=6.0,
+            fTsumwx2=8.0, fTsumwy=24.0, fTsumwy2=114.0, fSumw2=np.array([0, 10, 104, 0], "f8"), fXaxis=axis,
+            fBinEntries=np.array([0, 2, 4, 0], "f8"), fBinSumw2=np.array([0, 2, 4, 0], "f8"))
+        file["note"] = "a string"
+    return path
+
+
+def test_a_root_files_classes_are_yodas(scratch):
+    pytest.importorskip("uproot")
+    objects, skipped = formats.root_objects(_root_file(scratch / "a.root"))
+    by = {o.path(): o for o in objects}
+    assert sorted(by) == ["/ANA/d01", "/ANA/map", "/ANA/prof"]                    # /RAW left out
+    h = by["/ANA/d01"]
+    assert h.type() == "Estimate1D" and [b.val() for b in h.bins()] == [4.0, 9.0]
+    assert tuple(abs(x) for x in h.bin(1).errDownUp("stat")) == (2.0, 2.0)
+    assert by["/ANA/map"].type() == "Estimate2D" and by["/ANA/map"].binAt(1.5, 5.0).val() == 3.0
+    assert by["/ANA/prof"].type() == "Estimate1D"
+    assert skipped == ["/note is a TObjString: not converted"]
+    [wide] = [o for o in formats.root_objects(scratch / "a.root", divide_width=True, select=["d01"])[0]]
+    assert [b.val() for b in wide.bins()] == [4.0, 4.5]                         # the second bin is 2 wide
+
+
+def test_a_root_member_is_its_estimates(scratch):
+    pytest.importorskip("uproot")
+    import yoda
+    from runner import plot_data
+    made = plot_data.assembled("A", [_root_file(scratch / "a.root")], scratch / "pages")
+    assert yoda.read(str(made))["/ANA/d01"].type() == "Estimate1D"
+
+
+def test_a_root_graph_is_a_scatter(scratch):
+    import numpy as np
+    ROOT = pytest.importorskip("ROOT")
+    made = scratch / "graph.root"
+    file = ROOT.TFile(str(made), "RECREATE")
+    graph = ROOT.TGraphAsymmErrors(2, np.array([1.0, 3.0]), np.array([5.0, 7.0]), np.array([0.5, 1.0]),
+                                   np.array([0.5, 1.0]), np.array([0.1, 0.2]), np.array([0.3, 0.4]))
+    graph.Write("curve")
+    file.Close()
+    [scatter], _ = formats.root_objects(made)
+    assert [(p.x(), *p.xErrs(), p.y(), *p.yErrs()) for p in scatter.points()] == \
+        [(1.0, 0.5, 0.5, 5.0, 0.1, 0.3), (3.0, 1.0, 1.0, 7.0, 0.2, 0.4)]

@@ -64,10 +64,10 @@ def scatter_text(path: str, rows: list[tuple[float, float, float, float, float, 
 
 
 def root_rows(obj) -> list[tuple[float, float, float, float, float, float]] | None:
-    """A ROOT object's points as a Scatter2D's rows: a TH1's bins (its edges, contents and errors), a TGraph's points
-    (with their errors, when it has them); None for anything else."""
+    """A ROOT object's points as a Scatter2D's rows: a TH1's or TProfile's bins (its edges, contents or means and
+    errors), a TGraph's points (with their errors, when it has them); None for anything else."""
     name = obj.classname
-    if name.startswith("TH1"):
+    if name.startswith(("TH1", "TProfile")) and not name.startswith(("TProfile2D", "TProfile3D")):   # P4.1: a profile's means
         edges, values, errors = obj.axis().edges(), obj.values(), obj.errors()
         return [((lo + hi) / 2, (hi - lo) / 2, (hi - lo) / 2, float(y), float(e), float(e))
                 for lo, hi, y, e in zip(edges[:-1], edges[1:], values, errors)]
@@ -95,7 +95,7 @@ def root_curves(path: Path) -> tuple[dict[str, dict[str, list]], dict[str, str]]
         if "paths" not in keys:
             found = {"/" + k: root_rows(file[k]) for k, c in classes.items()
                      if not k.startswith("RAW/") and "/RAW/" not in k and not k.endswith("__entries")
-                     and c.startswith(("TH1", "TGraph"))}
+                     and c.startswith(("TH1", "TGraph", "TProfile"))}
             return {"": {p: rows for p, rows in found.items() if rows}}, names
         table = file["paths"].arrays(library="np")
         if "points.json" in keys:

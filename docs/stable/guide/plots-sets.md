@@ -6,7 +6,7 @@ code: framework/runner/sweep.py, framework/runner/plot.py, framework/runner/plot
 
 # Sets: pages of chosen points
 
-Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/`, with numbers in `statistics/<set>/`. Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
+Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/<batch>/`; its pages' numbers come from a stat set ([below](#numbers)). Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
 
 ## `totality`
 
@@ -35,13 +35,18 @@ objects   = ["d0[1-4]-*"]            # and any [plot] page key, for this set's p
 ```
 
 - **A filter** is `{ quantity = what }`, `what` a value spec ([sweeps](sweeps.md#choosing-values)): `"all"`; a bundle's name; a tag, glob or list; `"!tag"` or `"!glob"` to leave values out; a number; `"#N"`. One table is every combination of its quantities; a list is the union, in order. A combination no point has is absent.
-- **Pages:** a cell per combination, named by tags joined with `_`. With no `pages`, one cell, unless an axis the set does not name pages. `pages = "none"` says no axis pages at all: one page per object, every curve on it. A list of filters, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`, makes each filter's cells in turn, a cell never twice; with `curves` left out, a cell's curves are its points, labelled by what varies among them, and sorted by those axes' values: by value when they are numbers (`E_e` 5, 9, 10, 18), else in the quantity's order. A single filter of pages keeps point order.
-- **`where`** keeps the points it matches, `where = { pdf = "X", generator = "py8" }`, before `pages`, and does nothing else: no page per value, nothing in a cell's name, and its quantities do not page by themselves. A one-valued `pages` filter still names the cell.
-- **Curves:** each table in turn, values as written, then point order. A point two tables match is drawn once. With no `curves`, every point of the cell.
+- **Pages:** a batch per combination, named by tags joined with `_`. With no `pages`, one batch, unless an axis the set does not name pages. `pages = "none"` says no axis pages at all: one page per object, every curve on it. A list of filters, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`, makes each filter's batches in turn, a batch never twice; with `curves` left out, a batch's curves are its points, labelled by what varies among them, and sorted by those axes' values: by value when they are numbers (`E_e` 5, 9, 10, 18), else in the quantity's order. A single filter of pages keeps point order.
+- **`where`** keeps the points it matches, `where = { pdf = "X", generator = "py8" }`, before `pages`, and does nothing else: no page per value, nothing in a batch's name, and its quantities do not page by themselves. A one-valued `pages` filter still names the batch.
+- **Curves:** each table in turn, values as written, then point order. A point two tables match is drawn once. With no `curves`, every point of the batch. A selector with a `/` names a merged point's shard (`A/s1`, `A/*`), one without never does.
 - **An axis the set does not name** with several values among its points pages too, and the stage says so: curves never quietly mix what the set did not ask for.
 - **Merge:** `merge` (an entry or a list, beside `pages` and `curves`) turns a quantity's values into one curve for each combination of the other axes, so a mean can stand in for the members: see below.
 - **Page keys:** a set's lay over `[plot]`'s, and a figure's over the set's: among them `titles` ([style](plots-style.md)), `axes`, `ratio` and `legend`. A set's `curves` is its curve filter, so `[plot.curves]`' keys (`band`, `between`, the look: [curves](plots-curves.md)) reach a set's pages through a figure that names it, `sets = ["<set>"]`. A set's name is its folder, so it may not be `root`, `mpl`, `yoda` or `statistics`.
+- **The legend's names:** `legend.names` (in `[plot.legend]`, a set's `legend` or a figure's) names the varied quantities an entry shows. A quantity it hides that the set's look colours or dashes gets a key after the curves' entries, its label then an entry a value (`legend.key`); two curves it leaves alike, told apart only by a quantity with no look, are said once a set. The analysis's own title goes to `titles.native`'s slot, top-left by default, and leaves the legend.
 - **Checked at plan time:** an unknown quantity, a tag no value has, a quantity in two of `where`, `pages`, `curves` and `merge` (a quantity has one role in a set), a `look` quantity that is not a curve axis.
+
+## Numbers
+
+A plot set measures nothing: its pages read their numbers (`legend.metric`, `legend.flag`, `curves.order = "rank"`) from a stat set ([plots-statistics](plots-statistics.md)), by point and observable. That set is the one its `stats` key names (`stats = "nnpdf"`, refused at plan time when no such stat set is declared), else the stat set of its own name, else `all`. A point the set lacks shows "–", said once a set: `plot: totality: 3 point(s) not in stat set all (measured …): shown –`. A page whose normalisation or window is not its set's lens names the lens after its number.
 
 ## Derived axes
 
@@ -52,7 +57,8 @@ A quantity whose values are lists (`energies = [18, 275]`) can page or colour by
 from  = "energies"         # a quantity whose values are lists
 part  = 0                  # which element, from 0
 tag   = "e{}"              # Python's format of the part; left out, the part as text
-label = "$E_e$ = {} GeV"   # left out, "beam_e = <part>"
+label = "$E_e$ = {} GeV"   # a part's label; left out, "<axis label> = <part>"
+axis_label = "$E_e$"       # the axis's own; left out, its source's label with the part
 
 [plot.sets.by_beam]
 pages  = { beam_e = "all" }
@@ -74,7 +80,7 @@ An entry is `{ <quantity> = <what>, how, label, tag, band, settings }`; `<what>`
 - **`how`:** `"combine"` pools the statistics (rivet-merge); any other is a mean of `stats.means` taken bin by bin: a scalar mean on each bin's values, or an ensemble mean (`wasserstein`, `scale_aligned`) on the members' densities. `settings = { floor = … }` are the mean's own, refused if it takes none.
 - **`band`:** `"minmax"` draws the members' lowest and highest in each bin; `"std"` the mean ± one sample standard deviation (3 members at least).
 - **Only the 1D estimates every member has are merged** (not `/RAW`, `/TMP`, the counters). A binning that differs is refused, naming the object and the first edge; errors are written symmetric. A page that normalises renormalises the merged curve as any; a cross-section page never does.
-- **Statistics:** a merged curve has a row of its own with `point = <name>`, and `statistics.json`'s `merged` lists its members. It has no axes, so a marginal never takes it and a baseline names it as not a point of the sweep.
+- **Statistics:** a merged curve is no point of any stat set, so its legend number is "–"; a stat set ranks its members.
 - **Refused at plan time:** an unknown `how`, a `band` that is not false, `"minmax"` or `"std"`, a quantity not swept, a tag that is one of the quantity's own, two entries of one quantity with one tag. `--plan` lists each merged curve with its points.
 
 The merged files are the Run's own, `plots/<E>/<R>/sets/<name>.yoda`, rebuilt only when a member, `how`, its settings or the band changed.

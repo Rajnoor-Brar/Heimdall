@@ -6,7 +6,7 @@ category    = "merger"
 executable  = "hadd"
 packages    = ["root"]               # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status      = "none"
-core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:live-concurrency)
+core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:scale)
 
 [card]
 style = "none"

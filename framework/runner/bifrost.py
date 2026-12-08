@@ -371,7 +371,7 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
                     rebuild.append(name)
         words = [f"{n}@{toolkit}" if toolkit else n for n in names]
         argv = [f"packages={' '.join(words + rebuild)}", *(["--rebuild", " ".join(rebuild)] if rebuild else [])]
-        if site.on_login(here):                                    # doc:live-site-role: a login node builds in a job
+        if site.on_login(here):                                    # doc:cluster: a login node builds in a job
             site.submit_build(argv, out=out)
             if choice:
                 out("  machine.toml holds the choice now; if the job fails, the build's log says why")

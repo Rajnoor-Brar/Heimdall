@@ -1,7 +1,7 @@
 ---
 id: images
-summary: Heimdall and Himinbjorg as one Apptainer image: building, using, what it can and cannot do
-code: framework/runner/image.py, recipes/platforms/container/heimdall.def
+summary: Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do
+code: framework/runner/image.py, framework/runner/paths.py, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh, launch.sh
 ---
 
 # Apptainer images
@@ -18,11 +18,27 @@ launch.sh --image core-conda heimdall run Jets/jets                    # one com
 launch.sh --image core-conda --dev …                                   # binds this checkout over the image's Heimdall
 ```
 
+- `heimdall u-env image build` binds Himinbjorg's `forge/downloads` into the build, so a tarball or package already fetched is not fetched again, and a new one joins the host's cache. Any other `key=value` but `packages=`, `cores=` and `root_cores=` goes to the build as `heimdall u-env stack build` takes it.
 - A checkout with uncommitted changes is refused (`--dirty`). Labels say Heimdall's revision, the toolkit, the date.
 - The host's environment never reaches it (`--cleanenv`).
-- A point run inside records the image in provenance; the identity is the tools' binaries', as always.
+- A point run inside records the image and its revision in provenance; the identity is the tools' binaries', as always. The image builds its own stack, so its points pool with the same image's on any machine, never with a native stack's.
 - **It is read-only.** Runs write only the work dir. A change of Heimdall is a new image, or `--dev`.
 - Keep images private: move them as files, never push to a registry.
 - On a site whose stack is an image, its Heimdall is a checkout bound over the image's, and a new tool is a new image: [updates](updates.md).
+
+## On a site: the shim
+
+```bash
+apptainer run core-conda.sif --install-shim ~/bin [--dev CHECKOUT] [--shell]
+```
+
+writes `~/bin/heimdall`, which runs each command in the image: `heimdall <command…>` reads as a native one, `heimdall --raw <argv…>` runs any program there with the environment loaded, `$HEIMDALL_IMAGE` names another image. The runtime is `apptainer`, else `singularity`, else a module of either. `--shell` writes the rc block, so `gjallarhorn [<title>]` opens a shell in the image, in that work dir.
+
+- **Two roots.** What runs is the image's Himinbjorg (`$HIMINBJORG_IMAGE`, `/opt/himinbjorg`); what is kept is the host's `$HIMINBJORG`: `runs/`, `workdirs.toml`, `machine.toml`, `tools/`, `forge/`. An identity reads the same in and out of the image.
+- **Binds:** the host's Himinbjorg, `$PWD`, the work dir (`$HEIMDALL_WORK`, else the nearest `heimdall.toml` upward), the relay's folder and each of `$HEIMDALL_BINDS` (colon-separated), each once and only if it exists. The work dir's `build-images/<revision>/` is seen as its `build/`, so module programs and Rivet plugins built in the image stay apart from the native ones.
+- **The environment:** `--cleanenv`, passing `HIMINBJORG`, the `HEIMDALL_*` that are not the program's, every `SLURM_*`, and the terminal's and locale's. `USR1` (`stop_before`) and `TERM` reach the command.
+- **Slurm by a relay.** While its command runs, the shim serves a private folder through which the image's Heimdall runs `sbatch`, `squeue`, `sacct`, `scancel`, `sinfo` and `scontrol` on the host, and nothing else. A job planned in the image runs the shim, so each job runs the image its plan was made in. `[slurm] image` on a native plan is refused: plan in the image instead.
+- **PDF sets:** the image's own, then the host's `<Himinbjorg>/pdfsets` (added with `lhapdf --pdfdir <Himinbjorg>/pdfsets install <set>`).
+- **`--dev CHECKOUT`** (or `$HEIMDALL_DEV`) binds a checkout over `/opt/heimdall` in every command and job: its code on the image's stack and apps, updated by `git pull`. Its revision, read on the host, is the one records name.
 
 Checks: `launch.sh --image <name> heimdall u-env where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall utils check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.

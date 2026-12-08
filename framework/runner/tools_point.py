@@ -1,6 +1,6 @@
 """A point's plan as data (rank 2): `Interface`, `Step` and `PointPlan`, and the folders of a Run and its points
 (`RunFolders`, `run_folders`, `point_dirs`), with the serials a folder has taken; the cores a point keeps busy
-(`cores_parts`, `demand`, doc:live-concurrency)."""
+(`cores_parts`, `demand`, doc:scale)."""
 
 from __future__ import annotations
 
@@ -240,11 +240,11 @@ def point_dirs(errand, configuration, point) -> tuple[Path, Path]:
     return here.logs / point.name, results / point.name
 
 
-# ── a point's cores (round 45 P3, doc:live-concurrency) ──────────────────────────────────────────────
+# ── a point's cores (round 45 P3, doc:scale) ──────────────────────────────────────────────
 
 @dataclass(frozen=True)
 class CoreTerm:
-    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a copied
+    """One table of a point's busiest group, as it counts in the cores (doc:scale): its instances (a copied
     table's copies), each one's cores and why, and its `core_weight`, the share of them it keeps busy."""
     table: str
     instances: int

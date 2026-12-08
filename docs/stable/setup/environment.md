@@ -6,7 +6,7 @@ code: gjallarhorn.sh, launch.sh, env/heimdall_env.sh, framework/runner/bifrost.p
 
 # The environment
 
-`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir. In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall u-env where` says which Heimdall, stack and work dir a shell sees. In bash, TAB after `heimdall` completes its commands, options and arguments (the errands and Runs of `configs/`, `records/` and `results/`, run ids, tools, schema keys), from `env/complete.bash`, which `heimdall_env.sh` sources; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it. Nothing is installed.
+`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir. In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall u-env where` says which Heimdall, stack and work dir a shell sees. In bash, TAB after `heimdall` completes its commands, options and arguments (run ids, tools, schema keys, and each command's own targets from the root it reads: `run` and `status` the errand files of `configs/`, `plot` the Errands and Runs of `records/` and `results/`, `u-res stats` and `rank` those of `results/`), from `env/complete.bash`, which `heimdall_env.sh` sources; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it. Nothing is installed.
 
 `heimdall cd ASSIGNMENT [configs|modules|results|records|logs]`, `heimdall quit` (takes out all it added) and `heimdall refresh` (`quit`, then the same stack again) change the shell, so they are the function's. Everything else works without the environment: `framework/bin/heimdall` runs the machine's Python by path, for cron, scripts and Slurm.
 
@@ -42,7 +42,11 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 | Variable | Set by | Means |
 |---|---|---|
 | `HEIMDALL` | `gjallarhorn.sh` | Heimdall's folder |
-| `HEIMDALL_MACHINE` | you | Himinbjorg, if not `~/Himinbjorg` |
+| `HIMINBJORG` | you | Himinbjorg, if not `~/Himinbjorg` (`HEIMDALL_MACHINE` is read until 2027-01-01) |
+| `HIMINBJORG_IMAGE` | an image | its own Himinbjorg, what runs; `HIMINBJORG` stays what is kept ([images](images.md)) |
+| `HEIMDALL_IMAGE`, `HEIMDALL_DEV`, `HEIMDALL_BINDS` | you | the shim's image, a checkout over it, more binds |
+| `HEIMDALL_SHIM`, `HEIMDALL_RELAY` | the shim | itself, and the relay's folder for Slurm's commands |
+| `HEIMDALL_ROLE` | you | `workstation`, `login` or `compute`, over the guess ([cluster](cluster.md)) |
 | `HEIMDALL_INSTALL`, `HEIMDALL_VENV`, `HEIMDALL_APPS`, `HEIMDALL_FORGE` | `gjallarhorn.sh` | the loaded stack, its Python, apps, forge |
 | `HEIMDALL_BASE` | `gjallarhorn.sh` | the conda base's environment |
 | `HEIMDALL_STACK` | `stacks/<toolkit>/gjallarhorn.sh` | an isolated toolkit's stack is loaded |

@@ -141,7 +141,7 @@ RUN_ONLY = ("detach", "queued_to", "grand", "priority", "overwrite", "new_serial
 def _via(args) -> tuple[str, str]:
     """How `heimdall run`'s points run, and what said so (design 19 D10): `--with`; else `--here` (direct); a job's own
     run (a worker, a cluster job, a sweep's member) direct; else `[run] with` (heimdall.toml over machine.toml); else
-    slurm on a login node (doc:live-site-role); else direct."""
+    slurm on a login node (doc:cluster); else direct."""
     if args.via:
         if args.here and args.via == "slurm":
             raise HeimdallError("--here and --with slurm say opposite things", hint="one of them")
@@ -407,7 +407,7 @@ def cmd_stack(args) -> int:
     here = "--here" in rest
     rest = [word for word in rest if word != "--here"]
     if action == "build" and site.on_login(here) and not any(word in site.READS for word in rest):
-        site.submit_build(rest)                                 # doc:live-site-role: a login node builds in a job
+        site.submit_build(rest)                                 # doc:cluster: a login node builds in a job
         return 0
     if platform.system() == "Darwin" and action == "build":
         argv = ["bash", str(root / "recipes" / "platforms" / "mac" / "build.sh"), *rest]

@@ -1,6 +1,6 @@
 ---
 id: plots-figures
-summary: figure classes and what each builds, types, and how a figure inherits [plot]
+summary: figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot]
 code: framework/runner/plot.py, framework/plot/figures/derive.py, framework/plot/figures/layout.py
 ---
 
@@ -18,14 +18,14 @@ A figure takes every page key of `[plot]`, each meaning what it means there; lef
 
 | Class | Built from | Pages |
 |---|---|---|
-| `defined` | an analysis object | `<cell>/<object>` |
-| `overlay` | several objects of each point | `<cell>/<name>` |
-| `merged` | points merged over an axis, for this figure only | `<cell>/<name>/<object>` |
-| `compare` | the same objects across configurations | `results/<A>/<E>/compare/<name>/<cell>/<object>` |
-| `derived` | a new object per point | `<cell>/<name>` |
-| `scan` | one number per point against a swept quantity | `<cell>/<name>` |
+| `defined` | an analysis object | `<batch>/<object>` |
+| `overlay` | several objects of each point | `<batch>/<name>` |
+| `merged` | points merged over an axis, for this figure only | `<batch>/<name>/<object>` |
+| `compare` | the same objects across configurations | `results/<A>/<E>/compare/<name>/<batch>/<object>` |
+| `derived` | a new object per point | `<batch>/<name>` |
+| `scan` | one number per point against a swept quantity | `<batch>/<name>` |
 | `sheet` | drawn pages, tiled | `plots/<set>/sheets/<name>` |
-| `metric` | one metric per point | `statistics/<set>/figures/<cell>/<name>/<object>` |
+| `view` | a stat set's view, copied | `plots/<set>/<name>/` |
 
 ## `defined`
 
@@ -99,17 +99,16 @@ columns = 3
 
 After a configuration's pages are drawn, tiled by pdflatex as vectors into `.pdf`, rendered to `.png` by pdftoppm. It takes no page keys, has no shared y title or legend, and does not take compare pages. A glob naming no page fails it.
 
-## `metric`
+## `view`
 
 ```toml
-[plot.figures.rank]
-class     = "metric"
-metric    = "chi2_ndf"
-objects   = ["d01-*", "d02-*"]
-sort      = true                 # the smallest first
+[plot.figures.board]
+class = "view"
+view  = "leaderboard"           # a view of the stat set its plot set reads
+stats = "nnpdf"                  # or another stat set
 ```
 
-The page's curves as bins, each labelled under the axis, y its metric against the reference. matplotlib draws the bins by number.
+Copies the folder `statistics/<stat set>/views/<view>/`, as the stats stage drew it, byte for byte into `plots/<set>/<name>/` after the pages: plot never draws a view. A view the set did not draw is said, and fails the figure. It takes no other key: its look is the stat set's. A metric figure (`class = "metric"`) is refused, naming the `metric` view that took its place ([plots-statistics](plots-statistics.md#views)).
 
 ## Types
 
@@ -119,4 +118,4 @@ The page's curves as bins, each labelled under the axis, y its metric against th
 | `Scatter2D` | a marker per bin with its error bar | a scan |
 | `HeatMap` | one 2D object coloured by value, its scale on the right (`z_label`, `axes.z.scale`, `heat.map`) | a 2D object |
 
-A heat map is per point of the cell, `<cell>/<object>/<point>`, coloured by `heat.map` (`viridis` by default, or `cividis`), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.
+A heat map is per point of the batch, `<batch>/<object>/<point>`, coloured by `heat.map` (any colour map), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.

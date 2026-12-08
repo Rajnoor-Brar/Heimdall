@@ -7,8 +7,8 @@ summary: why the statistics and the ranking work as they do: what is measured, t
 
 The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 
-- **V160** Page statistics: Paint computes them on what it draws.
-- **V162** `statistics.csv` as bar graphs.
+- **V160** Page statistics: Paint computes them on what it draws. Superseded by V547, V592.
+- **V162** `statistics.csv` as bar graphs. Superseded by V593.
 - **V168** Statistics as a command of their own, linked to each drawing.
 - **V174** The summary is a document: a ranking and a table per statistic.
 - **V175** The area ratio, the ratio's mean and its area about one.
@@ -62,4 +62,5 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V437** A point past bad in integrity leaves the marginals by default, counted as broken, and the headline and record say so. Gates stay opt-in: the leaderboard is right without them, and only the marginals' means needed protecting.
 - **V438** A reversed thresholds pair is refused, not warned about: no study means a pair the wrong way round, and a warning scrolls past a cost that turns the ranking upside down.
 - **V477** A metric has one source, `stats/`' registry from the measured bins; the engine's totals are measurements beside them (the two agreed within 1e-9). Gave up: ratios on a page with totals and no bins.
-- **V468** The bar graphs' switch travels as its own context variable (`statstable.BARS`), not in `statstable.FLAGS`, whose entries are ranking keys and land in the ranking's method record.
+
+The later ones, of stat sets and views: [stat sets](stat-sets.md).

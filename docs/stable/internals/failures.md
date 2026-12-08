@@ -14,7 +14,7 @@ A FIFO chain fails in two ways a single process does not. Both are handled by co
 - A tool silent for `stall_after` seconds (no line, status message or heartbeat) fails as stalled; one past `timeout` as timed out.
 - FIFOs are fresh per point, per attempt.
 
-**A partial result that looks complete.** If the generator dies mid-stream, Rivet sees end of file, finalises and exits 0 with a plausible YODA. So every event producer writes a **sidecar** (written, σ, seeds), and every consumer's count is **checked** against it (Rivet: `/RAW/_EVTCOUNT`; a module: its report; Delphes: its tree). A mismatch fails the point with the product still `*.partial.*` and no `.complete`.
+**A partial result that looks complete.** If the generator dies mid-stream, Rivet sees end of file, finalises and exits 0 with a plausible YODA. So every event producer writes a **sidecar** (written, σ, seeds), and every consumer's count is **checked** against it (Rivet: `/RAW/_EVTCOUNT`; a module: its report; Delphes: its tree). A mismatch fails the point with the product still `*.partial.*` and no `.complete`. A merge is checked too: a table's copies against what the producer dealt them, an `append` of shards against the sum of its inputs (cause `count`, the shards kept complete, so the next run merges again).
 
 **Attribution.** When several processes die together, the cause is the first to exit nonzero before the runner sent a signal. A SIGPIPE death is never the cause: its reader went away first.
 

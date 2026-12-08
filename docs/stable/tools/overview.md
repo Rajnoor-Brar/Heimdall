@@ -13,9 +13,10 @@ A folder says how a run drives a program. The program comes from a **package** (
 | Tool | Kind | Runs | Card | Reads a FIFO | Status | Count check | Prepare |
 |---|---|---|---|---|---|---|---|
 | [`pythia`](pythia.md) | event generator | `App_Pythia.exe` | `.cmnd`, append | — | standard | produces a sidecar | — |
-| [`rivet`](rivet.md) | analysis | `rivet`, or K: `shards` | none | yes | filters | `/RAW/_EVTCOUNT` | — |
+| [`rivet`](rivet.md) | analysis | `rivet`, or K: `copies` | none | yes | filters | `/RAW/_EVTCOUNT` | — |
 | [`yd2rt`](yd2rt.md) | conversion | `App_yd2rt.exe` | none | file | standard | — | — |
-| [`merge`](merge.md) | post | `rivet-merge` | none | files | none | — | — |
+| [`merge`](merge.md) | merger | `rivet-merge` | none | files | none | — | — |
+| [`hadd`](hadd.md) | merger | ROOT's `hadd` | none | files | none | — | — |
 | [`plotmerge`](plotmerge.md) | post | `App_yd2rt.exe --merge` | none | files | standard | — | — |
 | [`exec`](exec.md) | any | your `executable` | none | per table | none, unless set | if you set it | — |
 | [`module`](module.md) | analysis | your `Module.hh` program | none | yes | standard | its report's `events` | — |
@@ -29,7 +30,7 @@ The card a tool reads is its final config: the base cards and the point's lines 
 
 `framework/tools/lhapdf/` is a provider, not a chain tool: a mapping with `check = "lhapdf:bare"`, `"lhapdf:set"` or `"lhapdf:pythia"` refuses an uninstalled PDF set and writes it in that tool's spelling. The plot stage's engine and matplotlib are never named in a chain.
 
-**Not tools at all:** analysis algorithms (FastJet, ROOT libraries) are `// requires:` names. Geant4 is a module program with `// requires: geant4`. Statistics (RooFit, pyhf, uproot) are exec tools, usually in `post`.
+**Not tools at all:** analysis algorithms (FastJet, ROOT libraries) are `// requires:` names. Geant4 is a module program with `// requires: geant4`. Statistics (RooFit, pyhf, uproot) are exec tools, usually in a chain's `{ after }`. A **merger** joins files into one (`{shards}`): a table's copies, a point's shards, or every point in `{ after }`.
 
 ## What matching generators takes
 

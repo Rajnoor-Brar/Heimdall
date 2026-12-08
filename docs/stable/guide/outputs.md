@@ -26,21 +26,23 @@ records/<A>/<E>/<R>/
   config/               the errand file, its imports and cards it ran with, snapshot.toml, .presets/ (the presets it read);
                         what each point was given: baseline.toml, <tag>.base.<ext> (each tool's base cards merged),
                         <point>/point.toml and its final cards, and pre/, post/ alike: inputs only, files never links
-  cluster/<stamp>/      heimdall cluster's submissions
+  cluster/<stamp>/      its Slurm submissions
 
 results/<A>/<E>/<R>/
   plot.toml             its plot document, what every drawing reads
   report.toml           its report's recipe
   points/<point>/       the products only (a link into library/ for a library point)
   pre/, post/           the stages' products
-  plots/<set>/[<cell>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
+  plots/<set>/[<batch>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
+  plots/<set>/<figure>/  a view figure's copy of a stat set's view
   plots/<set>/sheets/<figure>.{pdf,png}
-  statistics/<set>/     statistics.csv, bars/, summary.pdf, summary.html, figures/, inputs.sha256 (what its numbers were made from)
+  statistics/<set>/     a stat set's statistics.csv and .json, set.json, its analyses' tables, views/, summary.pdf, summary.html, inputs.sha256 and stamps.json
+  statistics/table/     the Run table, a csv a lens
 results/<A>/<E>/compare/<figure>/   a compare figure's pages
 
 reports/<A>/<E>/<R>/    figures/ stats/ tools/ report.tex report.pdf index.html
 
-.cache/<A>/plots/<E>/<R>/   the drawing's working files: the merged sweep, page documents, derived YODAs
+.cache/<A>/plots/<E>/<R>/   the drawing's working files: the merged sweep, page documents, derived YODAs, inputs/ (a point's products assembled), measures/ (the measurement store), stats/<set>/ (a set's summary TeX)
 .cache/<A>/<tool>/<key>/    prepare caches (slow to rebuild: an integration)
 .cache/<A>/reproduce/<identity>/   heimdall u-rec reproduce's run
 build/                  compiled modules and Rivet plugins

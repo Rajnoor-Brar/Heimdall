@@ -1,4 +1,4 @@
-"""Heimdall's role on a Slurm site (runner/site.py, doc:live-site-role): a login node, a compute node or a
+"""Heimdall's role on a Slurm site (runner/site.py, doc:cluster): a login node, a compute node or a
 workstation, and what a login node sends to Slurm. Himinbjorg is the test's own folder; sbatch is a stub first on
 PATH that records its call and prints a job id; nothing is built or submitted."""
 

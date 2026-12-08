@@ -86,6 +86,6 @@ Titles, `[plot.legend].header`, axis labels, `[plot.data].legend`, a figure's `l
 
 | Placeholder | Is |
 |---|---|
-| `{cell}` | the page's `plot_points` values, joined |
+| `{batch}` | the page's batch: its page axes' values, joined (`{cell}` is refused, naming it) |
 | `{q:<quantity>}` | the label of the quantity's value at the point |
 | `{opt:NAME}`, `{opt:<analysis>:NAME}` | Rivet's: the analysis option at the point |

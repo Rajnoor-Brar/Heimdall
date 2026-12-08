@@ -1,4 +1,4 @@
-"""The stats stage: a Run's statistics, measured once and read by its stat sets (round 42 P3.3, V548, V549; doc:live-stats-sets).
+"""The stats stage: a Run's statistics, measured once and read by its stat sets (round 42 P3.3, V548, V549; doc:plots-statistics).
 
 Every (point, observable, lens) is measured once into the store (runner.measures: one pool job a point, a pass run
 before anything else), and each lens's Run table written. Then each stat set (stats.spec: `all`, `[stats.sets.<name>]`,

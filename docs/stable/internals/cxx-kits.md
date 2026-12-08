@@ -60,7 +60,7 @@ A module runs single-threaded.
 
 `modules/Demo/InprocJets.cc` runs with `generate_cards = ["pythia", "rivet"]` and reads both from the context file, so it gets the chain's card, seeds and analyses. It runs Pythia through `PythiaRun.hh`, and `rivet_threads` handlers on their own threads. Headers in `modules/Demo/Inproc/`: `Stamp.hh` (numbering, run info, the combined σ), `Feed.hh` (a bounded queue; whichever Rivet is free takes the next event), `Analysis.hh` (handlers initialised on the first event; `merge` into the first before any `finalize`), `Engines.hh` (`serial`, `parallel`).
 
-Several Rivets in one process need SISCone's state per thread: `recipes/patches/fastjet-3.5.0-siscone-thread-local-ranlux.patch`, applied by `build_stack.py`. A single-threaded Rivet gives byte-identical YODAs with it.
+Several Rivets in one process need SISCone's state per thread: `recipes/patches/fastjet-3.5.3-siscone-thread-local-ranlux.patch`, applied by `build_stack.py`. A single-threaded Rivet gives byte-identical YODAs with it.
 
 | 200k events of `single`, ~5 s start-up included | photo_eic | ZEUS |
 |---|---|---|

@@ -92,7 +92,7 @@ points = [
 ```toml
 [cfgs.pdf]
 points = "pdf"
-pre    = ["fetch"]                                  # once, before every point
+chain  = [{ before = ["fetch"] }, ["pythia", "rivet"], "yd2rt"]   # fetch once, before every point
 
 [tools.fetch]
 uses       = "exec"
@@ -101,4 +101,4 @@ arguments  = ["{partial:output}"]
 output     = "shared.lhe"                         # every point may name it: input = "shared.lhe"
 ```
 
-A changed pre stage reruns the points; a failed one stops the Run.
+A chain's first entry may be `{ before = [...] }` and its last `{ after = [...] }`, each in the chain's own form: those tools run once before every point (the `pre` stage) and once after every point is complete (the `post` stage), in `<cfg>/pre/` and `<cfg>/post/`. `[errand] before`/`after` gives every configuration whose chain has no such entry its own. A changed `before` reruns the points; a failed one stops the Run. Either anywhere but its end of the chain, empty, or alongside a configuration's own key is refused. `pre`/`post` are read as `before`/`after` until 2027-01-01.

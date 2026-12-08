@@ -1,4 +1,4 @@
-# framework/stats/style.toml — stats' own looks (round 41, V544, doc:plots-statistics): the values the bar graphs, the
+# framework/stats/style.toml — stats' own looks (round 41, V544, doc:plots-statistics): the values the views, the
 # landscapes and the summary draw with, stats' alone (S1: plot keeps base.toml's, and neither reads the other's). Their
 # names and rules are the looks' vocabulary's (framework/schema/look.toml, [keys.stats]). A style.toml's [stats] table
 # (Himinbjorg's, then the work dir's) lays its keys over these; [stats] landscape_map and summary.density, the errand's.

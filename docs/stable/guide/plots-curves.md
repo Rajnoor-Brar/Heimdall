@@ -1,7 +1,7 @@
 ---
 id: plots-curves
-summary: curves' labels and looks, per quantity value, per tag across Runs, and bands
-code: framework/runner/plot.py, framework/runner/plotdoc.py
+summary: curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame
+code: framework/plot/engine/fit.py, framework/plot/engine/ratio.py, framework/runner/plot.py, framework/runner/plotdoc.py
 ---
 
 # Curves: labels, looks and bands
@@ -45,3 +45,33 @@ band = ["scale"]   # per value of the other curve axes, one curve (the scale's f
 ```
 
 The legend entry ends `(scale envelope)`. A band must be a curve axis: varied, not `plot_points`, not combined. It is drawn at `curves.band_alpha`.
+
+## Fills, stacks and colour by value
+
+- **How a fill is drawn:** a look's `fill_style` (or `curves.fill_style`), a `curves.between` entry's `fill_style`, and every band's `curves.band_style` take one grammar: `solid`, `outline` (its edge alone), `hatch:<pattern>` (matplotlib's marks, `/ \ | - + x o O . *`) or `solid+hatch:<pattern>`. A hatch takes `hatch_colour`, `hatch_alpha` and `hatch_width` (else `curves.hatch_width`). The legend's box is drawn as the fill is.
+- **A stack:** `curves.stack = true` draws each curve as the sum of those before it and itself, in order, errors in quadrature; the top curve is the total, measured and drawn in the ratio pad. Curves of other binnings, or a band, are refused.
+- **Colour by value:** a page of one quantity's values, more than `curves.colour_by_after` of them, is coloured by the value ([plots-style](plots-style.md#colour-by-value)); its curves leave the legend for a colour bar.
+
+## Pads and fits
+
+```toml
+[[plot.pads]]                         # a figure's own list replaces [plot]'s
+reference = "data"                    # or a curve's label, or "fit:<label>"
+kind      = "pull"                    # ratio (the default), difference, pull
+range     = [-3, 3]
+
+[[plot.fits]]
+curve = "NNPDF 2.3 LO"                # the first curve when left out
+model = "gauss"                       # pol0–pol5, exp, gauss, power, or an expression in x
+range = [5, 40]
+draw  = "band"                        # line, or band: ±1σ
+show  = "box"                         # legend, box, none
+```
+
+Each pad is drawn under the main frame against its `reference`, its `curves` (every curve but the reference when left out), with its own `height` and `label`. A pull is (curve − reference) / √(σc² + σr²). A fit is χ² over the bins in its range, by least squares for a polynomial and iminuit's MIGRAD otherwise; an invalid fit is not drawn, and the page says why. A set's fits are in `plots/<set>/fits.csv`.
+
+## Labels on the frame
+
+- **An analysis label:** `[plot.label] show = true` writes `text` in a corner of the main frame (`place`), citing `{analysis}`, `{summary}`, `{experiment}`, `{year}`, `{energy}`, `{inspire}` (from Rivet's AnalysisLoader) and `{run}`.
+- **Named bins:** a named-bin object (`BinnedHisto<s>`) is categorical, a tick a name; `[plot.axes.x] categories = [...]` names a numeric object's bins. The data are aligned to the first curve by name.
+- **Normalisation:** `curves.normalise` is `false`, `"area"`, `"data"` (each curve at the data's area over its bins), `"reference"` (at the reference's) or `"first"` (each divided by its first drawn bin).

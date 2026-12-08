@@ -1,4 +1,4 @@
-"""The measurement store (round 42 S-4, S-5; V548, doc:live-stats-sets): every (point, observable, lens) measured once,
+"""The measurement store (round 42 S-4, S-5; V548, doc:plots-statistics): every (point, observable, lens) measured once,
 content-addressed, as one pool job a point.
 
 `listed(run, lenses, observables)` gives a `draw.graph.Pass` of one `py` job a point (group `measure`): the job reads

@@ -1,4 +1,4 @@
-"""Where this Heimdall runs (doc:live-site-role): a Slurm site's login node, one of its compute nodes, or a
+"""Where this Heimdall runs (doc:cluster): a Slurm site's login node, one of its compute nodes, or a
 workstation; and the build job a login node submits instead of compiling on itself.
 
 The role: `$HEIMDALL_ROLE` when set; else `compute` inside a Slurm job (`SLURM_JOB_ID`, an `srun` shell too, or
@@ -121,7 +121,7 @@ def builder_python() -> str:
 def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
     """The build job: its directives; the [slurm] setup lines; build_stack.py with these arguments."""
     q = shlex.quote
-    lines = ["#!/bin/bash", "# written by heimdall on a login node: a stack build as one Slurm job (doc:live-site-role)",
+    lines = ["#!/bin/bash", "# written by heimdall on a login node: a stack build as one Slurm job (doc:cluster)",
              "#SBATCH --job-name=heimdall-build", f"#SBATCH --output={log}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
              f"#SBATCH --cpus-per-task={keys['cpus']}",
              *(f"#SBATCH {option}" for option in sbatch_options(keys)),

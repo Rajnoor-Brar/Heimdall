@@ -15,7 +15,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V6** Make-native build: pattern rules, `requires:` lines, a flag cache. Gave up: CMake's components, ctest.
 - **V7** No C++ libraries carried: a few headers and apps. A later need is met by copying from git deliberately. Gave up: tested library code.
 - **V8** Modules are plain programs with `main()`, reading HepMC through `Module.hh`; no base class, no registration macro.
-- **V53** One rank table, in `runner/__init__.py`, read by the test that enforces it.
+- **V53** One rank table, in `runner/__init__.py`, read by the test that enforces it. v1 checked half its modules: that half held, the other had nine cycles.
 - **V60** The core names no tool: what was Rivet's is its folder's hook; custom and module differences are data in `tool.toml`.
 - **V61** Tables are data, and duplicates are one: LaTeX commands, legend mappings and the like live in TOML.
 - **V73** One C++ kit, `Kit.hh`: one exit-code table the apps and modules share.
@@ -33,10 +33,13 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V161** High-Energy became a work dir; its VS Code tooling moved to `editor/`.
 - **V213** `hep` → `heimdall` everywhere, a clean break with no alias or fallback.
 - **V228** The words Assignment, Errand, Run, addressed `<A>/<E>/<R>`, everywhere.
-- **V247** `HEIMDALL_MACHINE` keeps its name beside the other `HEIMDALL_*` root variables, and `machine_root` has no alias, though the thing is Himinbjorg.
+- **V247** `HEIMDALL_MACHINE` keeps its name beside the other `HEIMDALL_*` root variables, and `machine_root` has no alias, though the thing is Himinbjorg. Superseded by V571.
 - **V248** The tests shadow Himinbjorg in `forge/scratch/machine/`, with links to the real stack and apps, so no live setting decides what a test sees.
 - **V249** TAB completion is our own, over `cli.parser()`, not argcomplete: a new option completes at once, and a kind of argument is one function. It reads only and writes nothing.
 - **V250** TAB offers no live `[N]`, whose numbering needs each run's socket and Slurm's queue, which a completion must not ask. The reply's directive line starts with a colon, so no candidate can be taken for it.
 - **V431** A moved name is imported from the module that owns it: no module re-exports another's names for its callers, and a test patches a name where the code looks it up. `statstable` keeps its re-export of `stats.table`, through which the runner reads the statistics table.
 - **V432** A file cut into several is one family: one row of the runner's page names every module, and each module's docstring opens on its own part.
 - **V433** A file read once a process is keyed by its text, not its mtime: an mtime ticks every few ms, so two writes can share one.
+- **V487** Commands are grouped by purpose: the daily ones at the top, the rest in `utils` and four `u-` groups, each keeping its unique name; old names are hidden aliases until 2027-01-01, a stored argv in the group form. Gave up: `-utils` suffixes; argparse's nested subparsers.
+- **V488** An assignment's archive is one `.tar.gz`, manifest first, read back whole before anything is cleared; configs and modules copied, never cleared; reinstating refuses a non-empty target and checks every member first. Gave up: zstd; clearing configs; merging into a non-empty assignment.
+- **V571** `$HIMINBJORG` names Himinbjorg (design 19 D6), replacing V247; `$HEIMDALL_MACHINE` is read when it is unset until 2027-01-01 and said once, and the shell loaders export both for the release. Rc blocks on disk keep the old name until their owner rewrites them (`bifrost --shell install`).

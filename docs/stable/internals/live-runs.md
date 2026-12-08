@@ -27,6 +27,10 @@ In `heimdall runs -w`: `d` or Ctrl-C leaves; `q` or `s` sends one SIGINT (`s: st
 | SIGINT, SIGTERM, SIGHUP | tools get SIGINT, then SIGTERM after 2 s, SIGKILL after 5 s more; exit 6; rerunning resumes | hard stop: SIGKILL at once, still recorded | default: dies with no bookkeeping |
 | SIGUSR1 (`p`) | pause: nothing more begins, running points end, exit 6 with `state = "paused"` | force pause: running points stopped as by a hard stop, still paused | |
 
+**Shedding points.** `heimdall runs --jobs JOB M --force` (`M!` at `runs -i`) sets the cap and forces it: at its next turn `run_points` stops the `running − M` points with the least progress (a point's tools' largest `done/total`; one preparing, or with no total yet, counts 0). Each point runs under its own `stopping.PointStop`, the run's stopper plus `shed`, so its tools stop by the usual ladder. A shed point goes back to the front of the run's todo, counts neither done nor failed, and reruns from its start; its attempt is `stopped`, cause `requeued`, its point event `state: requeued`, which every reader takes as not ended (V484). `--force` without `--jobs` is refused.
+
+**Pausing from elsewhere.** `heimdall runs --pause JOB` (`p` at `runs -i` on a running job) sends SIGUSR1 once, as `p` in its view does; a second is a force pause. A drawing, a queued or held job and a job not running are refused.
+
 `Stopper.halted` is read wherever a dispatch would begin: `run_points`, a point lock's wait, combine's groups, `run_one` before each stage, a sweep's runs. A SIGINT after a pause is a stop; after a force pause it does not kill the process, the next does. After a stop, SIGUSR1 does nothing. A run started with SIGHUP ignored (`nohup`) keeps ignoring it, and `session_signals.catch_signals` leaves that handler alone. While planning, Ctrl-C ends with exit 6, no traceback.
 
 ## The registry

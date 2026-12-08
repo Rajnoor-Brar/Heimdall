@@ -1,76 +1,106 @@
 ---
 id: plots-statistics
-summary: the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs
-code: framework/stats/, framework/runner/statstable.py, framework/presets/default.toml, framework/plot/figures/bars.py, framework/plot/engine/stats.py
+summary: a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics
+code: framework/stats/, framework/runner/statstable.py, framework/runner/measure.py, framework/runner/measures.py, framework/presets/default.toml, framework/plot/engine/measure.py, framework/plot/figures/views.py, framework/schema/views.toml
 ---
 
-# Statistics of the pages
+# Statistics
 
-Every page's curves get numbers, computed on the page (after voiding, alignment and normalisation, over the x span auto-range and gutters give), so the drawing agrees with them. The engine writes the bins it measured, in each curve's `stats.json`; `framework/stats/` computes every metric from them ([engine](../internals/engine.md)). They go in `results/…/statistics/<set>/statistics.csv`, a row per page and curve. How the rows become each point's loss and rank: [ranking](ranking.md); the document that shows them: [plots-summary](plots-summary.md).
+A Run's numbers are measured once a point and observable, apart from what any page draws, and ranked a **stat set** at a time. Plot pages read them from their set; they never measure their own ([plots-figures](plots-figures.md)). The metrics a row holds: [metrics](metrics.md); how a set's rows become each point's loss and rank: [ranking](ranking.md); the document that shows them: [plots-summary](plots-summary.md); the store and the engine inside: [engine](../internals/engine.md).
+
+## What is measured
+
+- **An observable** is an object of the Run, named by its YODA path without the leading `/` (`ana/d01-x01-y01`); `[stats] objects` chooses among them by globs. A **region**, `[stats.observables] "<name>@<region>" = { object = "<object>", window = [lo, hi] }`, is an object cut to a window, measured as an observable of its own.
+- **A lens** is how a curve is shaped before it is measured: `normalise`, `window` (`"reference"`: the reference's filled bins with `pad` bins either side; `"full"`; or `[lo, hi]`), `void_empty`, `min_entries`, `reference`, `fallback`, `rebin`, `logx`, `centres`. The default, `drawn`, takes `[plot]`'s curve and axis keys, `[stats]`'s same-named keys over them. `[stats.lenses.<name>]` lays a table over `drawn`; `[stats] lens` names the lens every set uses. A wrong key or value is refused, naming it.
+- **A reference** is resolved per observable: the Run's data, else a point (the lens's `point:<selector>`: a name, a glob or `quantity=tag` pairs; or its `fallback` filter where there is no data), else the set's **ensemble**: per bin, the median of the set's other points, its error their MAD × 1.4826. An ensemble is a diagnostic, shown and never in a loss; it needs 4 points or more. A selector matching no point, or several, is refused, naming them.
+- **The measure** applies a page's transforms in a page's order to one curve and its reference alone (voids, the data aligned to the curve, the normalisation, the window), so a number does not depend on what else a page holds. `rebin = "nested"` also compares a reference finer than the curve, summed onto its bins; a reference bin no rule covers is counted as left out, never interpolated.
+- **The store** keeps every (point, observable, lens) measured once, a pool job a point, under `.cache/<A>/plots/<E>/<R>/measures/<lens key>/<point>.json`, each entry keyed by its bins, its reference's and the lens. A rerun measures nothing unchanged, a new point only itself; a point gone has its files removed.
+- **The Run table**, `statistics/table/<lens>.csv` and its `.json`: a row a (point, observable) the store holds numbers for, with every intrinsic metric of `[stats] metrics`, and no pooled metric. It is rewritten only when a key, the metric list or the metrics' code moved.
+
+## Stat sets
+
+`[stats.sets.<name>]` chooses the points and observables a ranking reads, apart from every plot set. `all`, every complete point on every observable chosen, is always there.
+
+```toml
+[stats.sets.nnpdf]
+where   = { pdf = "NNPDF23lo" }      # a filter, as a plot set's
+objects = { "d01-*" = 2.0, "d02-*" = 1.0 }   # globs, or glob → weight
+within  = ["energies"]               # ranked a stratum apart
+analyses = ["marginals", "robustness"]   # narrows those computed
+views    = ["+pareto", "-parallel"]  # edits the default views
+
+[stats.sets.both]
+like = "plot:both"                   # that plot set's points; its reference filter the lens's fallback
+```
+
+Its other keys: `groups` (a group's weight split over its members), `lens`, `coverage`, `ranking` (laid over `[ranking]`), `look`. `[stats] sets`, written as a table, declares sets and `[stats] compute` chooses those measured; written as a list, it names the sets measured, and a name there that is a plot set and no stat set is refused, naming `like = "plot:<name>"`. Each name a set gives is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming no observable, an undeclared lens, a `within` or `like` naming nothing.
 
 ## When a set is measured
 
-- **The stats stage.** A run measures after its plot stage, unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out. `heimdall plot` draws only; `heimdall plot <AER> --stages plot,stats` draws and measures.
-- **Alone:** `heimdall u-res stats <A>/<E>/<R>` measures without drawing, in a fraction of the time. Measuring reads the pages with the engine, as drawing does, so the numbers are those of the pages drawn.
-- **Kept when unchanged.** After a set is measured, `statistics/<set>/inputs.sha256` is written last: the stamp of what its numbers were made from, the sha256 of each page's `stats.json`, the errand's `[stats]` and `[ranking]` and the set's own `ranking`, the bar graphs' formats, and the statistics code. At the next drawing, a set whose stamp is unchanged, `statistics.csv` there, is left as it is, byte for byte, and one line says `stats: <set>: unchanged since <time>: kept`. A title, a colour or any style alone changes no stamp; numbers that changed always do. `--restat` measures every set whatever its stamp; it is refused when the job's stages have no `stats`.
-- **Nothing to measure:** a config read with `presets = false` and no `[stats]` of its own draws its pages, says `stats: nothing measured: presets = false and no [stats]`, and leaves any `statistics/` there as it was.
-- **Read, not measured:** `heimdall u-res rank <A>/<E>/<R>` ranks a table already measured: [ranking](ranking.md#heimdall-u-res-rank).
+- **The stats stage** runs before plot: the stages run in the order `pre`, `points`, `combine`, `post`, `stats`, `plot`, `report`, whatever order `--stages` lists them in. A run measures unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out; `heimdall plot <AER> --stages stats,plot` measures and draws.
+- **Alone:** `heimdall u-res stats <A>/<E>/<R>` measures and draws a Run's sets without its pages.
+- **Kept when unchanged.** A set's `statistics/<set>/inputs.sha256`, written last, is the stamp of what its numbers are made from: its spec, its lens, each row's measurement key, its points' labels, `[stats]` but its drawing keys, `best_n`, `[ranking]` and the code that computes a table. An unchanged set keeps its numbers byte for byte and says `stats: <set>: unchanged since <when>: kept`; if only its look, formats or drawing code moved, it draws again what moved, never measuring: `… numbers unchanged since <when>; 3 view(s) and the summary drawn again (look changed: <key>)`. `--restat` measures every set whatever its stamp; `--redraw` draws every drawing again and measures nothing unchanged. Both are refused when no stats stage runs.
+- **Nothing to measure:** a config read with `presets = false` and no `[stats]` of its own says `stats: nothing measured: presets = false and no [stats]`, and leaves `statistics/` as it was.
+- **Older folders.** The stage removes a `statistics/<folder>/` from before stat sets that no set owns, saying so; `--plan` says `would remove`. A table of an older format is refused as it is read, saying `heimdall u-res stats <AER> --restat measures it again`; the set's next stats stage measures it again.
+- **Read, not measured:** `heimdall u-res rank <A>/<E>/<R>` ranks a table already measured ([rank](rank.md)).
 
-## `[stats]`
+## A set's folder
 
-`[stats]` measures otherwise than pages draw; what it leaves unset is the pages' own. [Its keys](../../reference/settings/plot.md). Its defaults come from Heimdall's default preset, `heimdall:default` ([errand-file](errand-file.md#presets)), which owns the default metrics.
+`statistics/<set>/` holds:
 
-```toml
-[stats]
-sets      = ["totality"]
-objects   = ["d01-*", "d02-*"]
-normalise = "area"                                     # compare shapes, whatever the pages draw
-reference = { generator = "py8", pdf = "NNPDF23lo" }   # against this curve ("data": the default; "curves": each page's first)
-metrics   = ["chi2_sigma", "log_yield_ratio", "tilt", "chi2_ndf"]   # the columns computed
-centres   = "mid"                                      # or "barycentre", for tilt and roughness
-summary   = { density = "compact" }                    # the summary's look
-```
+| File | Holds |
+|---|---|
+| `statistics.csv` | a row per point and observable with numbers |
+| `statistics.json` | its sidecar |
+| `set.json` | the set's spec, lens, references, counts, the ensemble's numbers and warnings, the points' labels |
+| `<analysis>.csv`, `<analysis>/<table>.csv` | each analysis computed ([below](#analyses)) |
+| `views/<view>/<item>.<fmt>` | each view drawn, the CSV of what it drew beside each image |
+| `summary.pdf`, `summary.html` | [plots-summary](plots-summary.md) |
+| `inputs.sha256`, `stamps.json` | the numbers' stamp, and each drawing's |
 
 ## The table
 
-`statistics.csv` has these columns first, in this order; each metric `[stats].metrics` names that is not among them follows, a column each. A bin-less page has them empty.
+`statistics.csv` has these columns first, in this order; each metric `[stats].metrics` names that is not among them follows, a column each.
 
 | Column | Holds |
 |---|---|
-| `page`, `cell`, `object`, `curve`, `point` | which page, the curve's label, its point; `run` after `point` when Runs are together |
-| `reference`, `is_reference` | what it is compared with: the data, else the page's first curve |
-| `bins`, `area`, `area_err` | its finite bins in the range; Σ y·Δx and its error |
+| `page`, `object` | the observable, and its YODA path |
+| `stratum` | the point's stratum, its tags of the set's `within` quantities (`energies=5x41`); empty when the set has no `within` |
+| `curve`, `point` | the point's label, as a legend would show it, and its name |
+| `reference`, `is_reference` | the reference's identity: `data:<file>#<path>`, `point:<name>`, `ensemble:<set>` |
+| `bins`, `area`, `area_err` | its finite bins in the window; Σ y·Δx and its error |
 | `ref_area`, `cmp_area` | on the reference's bins the curve covers (the *compared bins*): each one's area there |
 | `abs_area`, `yield_weighted_abs_dev` | Σ \|y − y_ref\|·Δx, and over `ref_area`: shape and normalisation both count |
-| `yield_ratio`, `mean_bin_ratio`, `mean_abs_ratio_dev` | `cmp_area` / `ref_area`; the ratio pad's mean height; its mean distance from one |
+| `yield_ratio`, `mean_bin_ratio`, `mean_abs_ratio_dev` | `cmp_area` / `ref_area`; the ratio's mean height; its mean distance from one |
 | `chi2`, `ndf`, `chi2_ndf` | Σ (y − y_ref)² / (σ² + σ_ref²) over bins with an error, their number, the ratio |
 
-**The sidecar.** `statistics.json` beside it holds `format = 3`, the columns, and for each metric column its category, polarity and its words, scale, thresholds, whether it is scored by default, shown or a gate, its note and why its thresholds are what they are; then the `[ranking]` the table was ranked with and where each key came from, the page weights, the sweep's `values` (`{point: {quantity: tag}}`), `merged` for a merged curve, and the method record ([ranking](ranking.md#the-method-record)). A sidecar of format 2 reads as format 3, under today's ids, and is never rewritten; a csv with no sidecar is format 1 and reads as before.
+**The sidecar.** `statistics.json` holds the table's `format` (5), the columns, and for each metric column its category, polarity and its words, scale, thresholds, whether it is scored by default, shown or a gate, its note and why its thresholds are what they are; then the `[ranking]` the table was ranked with and where each key came from, the sweep's `values` (`{point: {quantity: tag}}`), and the method record ([ranking](ranking.md#the-method-record)). A table of another format is refused as it is read.
 
-`legend.metric = "chi2_ndf"` puts one after each legend entry. A [`metric` figure](plots-figures.md) draws one as a page per object.
+## Analyses
 
-## Metrics
+Each analysis is a function of the ranked set to its tables; every one whose inputs exist is computed, and a set's `analyses` narrows them. `--plan` says a line a set; the record's Analyses stage names each one computed, what it chose, and each left out with why. A table with a point column has the point's label after it.
 
-`heimdall utils explain ranking` lists them by category; `heimdall utils explain ranking.<name>` shows one in full: its polarity, thresholds and why, and what it needs. A metric answers one **category**: compatibility, normalisation, accuracy (shape bin by bin), similarity (shape as distributions), trend, defects, integrity, and quality (the curve alone, with no reference). The log ratio is floored at 1 % of the reference, so a hole costs a finite amount and an exact curve nothing.
+| Analysis | Holds |
+|---|---|
+| `leaderboard` | each point's rank, stratum, loss, worst observable, gate, observables n of N, `dominated` |
+| `values` | each point's median over its observables of every metric; `<m> debiased` with `debias = true` |
+| `observables` | point × observable loss; `observables/<o>.csv` each observable's leaderboard |
+| `marginals`, `best_by_value` | each value of each quantity against its peers ([ranking](ranking.md#marginals)); each value's best points |
+| `categories` | each point's cost per category and its share of the squared loss |
+| `profiles/<q>` | each value of q: best, mean and worst over its points, of the loss, each category and metric |
+| `duets/<q>-<r>` | each pair of values: mean, `log_mean`, best and worst loss; `.matrix` a panel a stratum of the other quantities |
+| `slices/<o>` | each value's mean loss, metrics and costs on o; `slices/worst` the leader's 10 worst observables |
+| `sensitivity` | each quantity's and pair's share of the ln-loss variance, by matched effects on a full grid, else type-II ANOVA |
+| `correlations` | Spearman's ρ between metrics, observables and number-valued quantities, with a clustering tree |
+| `robustness` | each point's rank over `[ranking] bootstrap` resamples of the observables, seeded by the set's stamp; `robustness/chains` each other chain's order against the recorded one |
+| `pareto` | each point's non-dominated front over its categories' costs, a stratum apart |
+| `ensemble` | each point's band depth among its stratum's curves; the least deep flagged |
+| `baseline`, `head_to_head` | when `[ranking] baseline` or `head_to_head` asks ([ranking](ranking.md)) |
 
-Its **polarity** says which way is better, a glyph in every header (ASCII on a terminal that is not UTF-8):
+A mean over points (profiles, duets, slices) is weighted by the points' priors. `log_mean` is the mean of ℓ = ln(δ + L), turned back into a loss: one far-off point moves it by its ratio, not its size.
 
-| Glyph | ASCII | Words |
-|---|---|---|
-| ↓0 | `[v0]` | Lower the Better, floor 0 |
-| ↓ | `[v]` | Lower the Better, no floor (a z, as `chi2_sigma`) |
-| ↑ | `[^]` | Higher the Better |
-| →1 | `[=1]` | Target One, scored on \|log₁₀ m\| |
-| →0 | `[=0]` | Target Zero, scored on \|m\| (`pull_autocorr`) |
-| ○ | `[o]` | Descriptor: shown, never scored |
+## Views
 
-- **Scored by default,** the default preset's `[ranking] metrics`: `chi2_sigma`, `poisson_dev`, `log_yield_ratio`, `log_dev_shrunk`, `log_dev_l4`, `tilt`, `pull_autocorr`, `peak_pull2`, `log_ratio_roughness`, and the two integrity metrics, `peak_bin_ratio` (a bin far beyond its reference) and `yield_sign` (a yield of zero or less on a cross-section page). `n_eff` is computed and shown, never scored. `chi2_ndf` is a column, not a default.
-- **Opt in,** with `[stats].metrics` to compute and `[ranking].metrics` to score: the rest of the registry. Some need a null distribution or the page's other curves (their note says).
-- **Thresholds,** `good` and `bad`, are each metric's, set from draws of a true curve as noisy as its reference; each says why. `[ranking].thresholds` lays over them.
-- **Edges:** `peak_bin_ratio` is NaN when no compared bin has a yield; `yield_sign` is NaN on a normalised page, where a yield's sign means nothing.
+A set's figures are its **views**, each drawn from its tables and computing nothing: [the catalogue](../../reference/views.md) says each one's question, what it reads and when it is drawn. A set's `views` list replaces the defaults; `"+id"` and `"-id"` edit them; `"+metric:<metric>:<quantity>"` declares a `metric` view. A default that cannot run is left out with why (`duets was not computed: fewer than two quantities are varied`), never an error. Its spread over its strata is the `strata` view; the landscapes are the `duet` view, which `[stats] landscape` turns on or off.
 
-## Bar graphs
-
-`statistics/<set>/bars/<cell>/<object>.<fmt>`: A4 portrait, a panel for each metric `[ranking].metrics` scores that the rows have a number for, grouped by category, a bar a curve. A bar 20 times the others' median or more is cut at the panel's end, its value written beside it. Colours above and below the base: blue and orange as drawn; violet and golden yellow when cut; pink and red when absurd (a million times the median, or infinite).
-
-**Without them.** `[stats] bars = false`, or `--no-stat-bars` on `plot`, `stats` and `report` for that job whatever the key, draws no `bars/`: the measuring still writes `statistics.csv`, `statistics.json` and the summary (its ranking tables' bars are TeX), and declared `metric` figures. Its lines say `bar graphs off`, and `--plan` says why. The flag is not a ranking setting: it is in no method record. A set's stamp holds whether bars were drawn, so a set measured without them is measured again once they are on.
+A view's file is `views/<view>/<item>[-page-<n>].<fmt>`, a declared view's colons as dashes (`views/metric-chi2_ndf-pdf/`); beside each image is the CSV of what it drew, its colour range and notes in its header. Marks are the same on every view: the best ★, the top `best_n` ○, the vetoed ×, a point the ensemble flags ◆. A figure has one colour scale over all its panels, by its kind ([plots-style](plots-style.md)).

@@ -6,7 +6,7 @@ code: framework/runner/paths.py, framework/templates/work, gjallarhorn.sh
 
 # Layout
 
-Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, nothing built. **Himinbjorg** (`$HEIMDALL_MACHINE`, by default `~/Himinbjorg`) holds what this machine built, outside git. A **work dir** holds a study.
+Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, nothing built. **Himinbjorg** (`$HIMINBJORG`, by default `~/Himinbjorg`) holds what this machine built, outside git. A **work dir** holds a study.
 
 ## Heimdall
 
@@ -43,7 +43,9 @@ v1 is at High-Energy's tag `rework/v1-final`, and Heimdall's history before its 
 | `machine.toml`, `machine.sh`, `recipes.toml`, `toolkits/`, `tools/` | this machine's settings, shell lines, recipes, toolkits and tool folders. **Live state**: see [invariants](../../rules/invariants.md) |
 | `workdirs.toml` | the work dirs this machine knows, by title |
 | `runs/` | the run registry (`$HEIMDALL_RUNS`): `<id>.json`, `<id>.log`; kept 30 days; nothing is written in a read-only root |
-| `images/` | Apptainer images |
+| `sites/<site>.toml`, the ssh masters | a site's profile last kept, and the connection shared by every ssh to it ([sites](../guide/sites.md)) |
+| `inbox/<site>/<work name>/` | the Runs a site sent here (`[slurm] sync`), read by `heimdall retrieve` |
+| `images/` | Apptainer images; inside one, what runs is the image's own Himinbjorg (`$HIMINBJORG_IMAGE`), what is kept this one ([images](../setup/images.md)) |
 
 Several checkouts may share one Himinbjorg. `recipes/machine.py adopt` moves an older checkout's stack in.
 
@@ -55,10 +57,12 @@ Made by `heimdall utils setup <dir>`. Its meaning for a user is in [outputs](../
 
 | Path | In git |
 |---|---|
-| `heimdall.toml`: the marker. `[work] name`, `[framework] expects`, `[cluster]`, `[run] keep` and `log`; any other key is refused | yes |
+| `heimdall.toml`: the marker. `[work] name`, `[framework] expects`, `[slurm]`, `[sites.<site>] work` (its twin there), `[run] keep`, `log` and `with`; any other key is refused | yes |
 | `Makefile`: one line, `include $(HEIMDALL)/framework/work.mk` | yes |
 | `configs/<folder>/`, `modules/<A>/`, `datasets/` | yes |
-| `build/`, `records/`, `.cache/`, `results/`, `reports/` | no |
+| `build/`, `records/`, `.cache/`, `results/`, `reports/`, `archives/` | no |
+| `build-images/<revision>/`: an image's own build, seen as `build/` inside it ([images](../setup/images.md)) | no |
+| `sites/<site>/`: what `heimdall retrieve` fetched from a site, laid out as a work dir, never edited ([sites](../guide/sites.md)) | no |
 
 ## How the roots are found
 

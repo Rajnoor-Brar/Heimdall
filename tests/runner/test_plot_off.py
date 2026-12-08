@@ -1,6 +1,6 @@
 """Plotting's off switch (round 49, design 23 P3): plot and stats are on by default, and each documented form leaves
 them out: `[errand] stages`, a configuration's own `stages`, `heimdall run --stages`; stats alone off; a run without
-them still writes its plot document and says how to draw it (docs/live/plot-off.md)."""
+them still writes its plot document and says how to draw it (docs/stable/guide/plots.md)."""
 
 from __future__ import annotations
 

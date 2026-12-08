@@ -6,7 +6,7 @@ code: framework/runner/config.py, framework/schema/run.toml
 
 # The errand file
 
-A table per concern: `[file]` (how the file is read: imports, vars), `[errand]` (the errand, and what every configuration starts from), `[cfgs.<name>]`, `[tools.<name>]`, `[quantities.<name>]`, `[plot]`, `[stats]`, `[report]`, `[cluster]`, and `[heimdall]` (the commands' own flags). Every key: [errand settings](../../reference/settings/errand.md), [tools](../../reference/settings/tools.md), [plot](../../reference/settings/plot.md).
+A table per concern: `[file]` (how the file is read: imports, vars), `[errand]` (the errand, and what every configuration starts from), `[cfgs.<name>]`, `[tools.<name>]`, `[quantities.<name>]`, `[plot]`, `[stats]`, `[report]`, `[slurm]`, and `[heimdall]` (the commands' own flags). Every key: [errand settings](../../reference/settings/errand.md), [tools](../../reference/settings/tools.md), [plot](../../reference/settings/plot.md).
 
 ```toml
 # configs/Demo/mini.toml
@@ -57,8 +57,10 @@ show = true
 ```
 
 - **The physics is in the base card.** A quantity renders an override into the point card, read after the base, so it wins.
-- **A quantity says everything about itself:** its points, its `fixed` point, and where its value goes. A quantity that reaches no tool is refused: a value that changes a directory name and nothing else is the failure this framework is built to refuse. So is one no configuration varies or fixes.
-- **Connections follow from the chain:** [chains](chains.md).
+- **A quantity says everything about itself:** its points, its `fixed` point, and where its value goes. A quantity that reaches no tool is refused: a value that changes a directory name and nothing else is the failure this framework is built to refuse. One of this file's that no configuration varies or fixes is said and left out of the run: it writes into no card and is in no identity.
+- **A quantity's `label`** is what a reader sees for it, in LaTeX: a page's fixed lines and keys, a scan's x title, the landscapes, the summary's Best by value. A word of the vocabulary has its own. A name a user types (a folder, a tag, a CSV cell, `--plan`) keeps the name.
+- **Connections follow from the chain:** [chains](chains.md). A tool's `copies`, a point split into `shards` and how they combine: [scale](scale.md).
+- **Numbers and plots** are `[stats]` and `[plot]`: [plots-statistics](plots-statistics.md), [plots](plots.md). `[errand] stages` leaves either out ([plots](plots.md#plots-and-statistics-off)).
 - **Folders:** a configuration's results go to its Run, `results/Demo/mini/01_pdf/`. A run goes into the Run made with its inputs, and asks when that Run holds other points: [paths](paths.md).
 - **The assignment names where Runs go,** not where the file is: `records/<A>/`, `results/<A>/`, `build/<A>/` and the library's place. Left out, it is the file's folder under `configs/`; a file outside `configs/<folder>/` must name it. A file in `configs/x/` may name `assignment = "y"`; its bare `card`, `import`, `master`, `filters` and `style_file` names stay beside the file. Two files of one assignment whose configurations would write one Run folder are refused. `heimdall utils ls <X>` lists `configs/<X>/`, naming an assignment that is not the folder.
 - **A Run's folder is `<prefix tags>_<folder>_<suffix tags>`.** `prefix` and `suffix` (in `[errand]`, inherited, or `[cfgs.<cfg>]`) list names whose tags are joined by `_`: a quantity (its fixed value's tag), `serial` (the Run's `NN`) or `events` (its count, `10k`). Unset, `prefix = ["serial"]`, and `suffix = ["events"]` for a configuration whose `events` is a list (its `folder` stays bare): `NN_<folder>`, `NN_<folder>_<count>`. A name in both is the suffix's; a quantity the configuration varies is left out (`--plan` says each); a name that is none of these, or a quantity with no tag there, is refused. The serial may sit anywhere (`suffix = ["serial", "pdf"]` makes `<folder>_01_<pdf tag>`). A configuration no serial names has one Run, `<folder>` with its other tags: a changed baseline there is refused, as a set serial's is, `--overwrite` and `--rerun` act on its points, `--new-serial` is refused. The appendixes are location, never identity.
@@ -101,12 +103,12 @@ events     = 1_000_000
 chain      = [["pythia", "rivet"]]
 
 [tools.rivet]                       # one key over validation's rivet table: the rest stays
-shards = 10
+copies = 10
 ```
 
 - **`only`** takes those tables or dotted keys and nothing else. Without it, the whole file comes.
 - **`drop`** takes things back out, before this file's tables. One that names nothing an import gave is refused, so a typo never keeps what it meant to remove.
-- **This file wins.** Its quantity or configuration replaces the imported one whole; its tool table's keys, `[plot]`, `[cluster]` and `[errand]`'s merge key by key.
+- **This file wins.** Its quantity or configuration replaces the imported one whole; its tool table's keys, `[plot]`, `[slurm]` and `[errand]`'s merge key by key.
 - **Imports nest,** depth-first, and `Other/study` imports another assignment's file, whose cards stay its own. An unchanged tool's points keep their identities, so nothing reruns for being imported.
 
 **Vars** (`[file.vars]`): `name = value`, cited in any string as `{var:name}`, replaced after imports and `-D`, so an identity sees only the result.
@@ -126,7 +128,7 @@ presets = false                    # read with none: no metrics, no report secti
 - `heimdall:<name>` is also a name an import or a report's `template` takes. A name with no preset is refused, listing the presets.
 - `drop` takes back what a preset gave, as it does an import's.
 - `--show-config` ends with a line a key a preset gave: `stats.metrics   from heimdall:default`.
-- With `presets = false` and no `[stats]`, a drawing measures nothing.
+- With `presets = false` and no `[stats]`, the stats stage measures nothing.
 - A Run's plot document names its presets and is read with them as they are now; its snapshot keeps a copy of each, `config/.presets/<name>.toml`, which a run of the record reads.
 
 ## A new assignment

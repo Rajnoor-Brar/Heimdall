@@ -34,7 +34,7 @@ A rebuild makes only what changed, and removes what no section shows any more. U
 
 `reports/` mirrors `results/`: one Run's in `reports/<A>/<E>/<R>/`, an errand's in `reports/<A>/<E>/`, several errands' where their addresses meet. `output` or `-o DIR` builds elsewhere, never into `results/`; sources of two assignments need one.
 
-**The default report** is the default preset's three sections ([errand-file](errand-file.md#presets)): `Tools` (`tools = ["*"]`), `Leaderboard` (the statistics' headline, with no `set`) and `Pages: {set}` (`set = "*"`), each optional. A report with no sections of its own (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections, the default when a source's document names none. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--plan` says how many.
+**The default report** is the default preset's four sections ([errand-file](errand-file.md#presets)): `Tools` (`tools = ["*"]`), `Leaderboard` (the statistics' headline, with no `set`: the leaderboard, the `duet` and `strata` views, the categories, the baseline and the head to head), `Marginals` and `Pages: {set}` (`set = "*"`), each optional. A report with no sections of its own (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections, the default when a source's document names none. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--plan` says how many.
 
 ## A recipe
 
@@ -64,11 +64,11 @@ A section shows one kind of item:
 
 - **`pages`:** globs of a set's page names. `layout = "pages"` shows each source's in turn; `"sources"` side by side, a panel per source, labelled by folder or `label = "events"`.
 - **`compare`:** a compare figure's pages.
-- **`stats`:** parts of the [summary](plots-summary.md): `leaderboard`, `marginals`, `category:<c>`, `baseline`, `head-to-head`, a metric (`chi2_sigma`: its ranking, page cells against curves and table) or one part of it (`chi2_sigma:ranking`, `:crossed`, `:table`). The headline (`report_sources.HEADLINE`) names `leaderboard`, `marginals`, every category, `baseline` and `head-to-head`; what has nothing to show is left out without a word. A `stats` section with no `set` takes the first set measured, and is left out when none is. A report ranks a source's csv with the `[ranking]` its run did; `--head-to-head PAGE|all` adds matches. The old names (`standings`, `purpose:<p>`, `top5*`, `scoreboard*`) are refused in a recipe, naming the new.
-- **`bars`:** globs of page names, each page's bar graph.
+- **`stats`:** parts of the [summary](plots-summary.md), `leaderboard`, `marginals`, `category:<c>`, `baseline`, `head-to-head`, a metric (`chi2_sigma`: its ranking, strata against curves and table) or one part of it (`chi2_sigma:ranking`, `:crossed`, `:table`); and a stat set's views by id (`duet`, `strata`, …: [the catalogue](../../reference/views.md)), each a grid of its figures as the stats stage drew them. `leaderboard` and `marginals` are a view and a table both. A view the set did not draw is refused, naming those it has; a view takes no part. What has nothing to show is left out without a word. A `stats` section with no `set` takes the first set measured, and is left out when none is. A report ranks a source's csv with the `[ranking]` its run did; `--head-to-head PAGE|all` adds matches. The old names (`standings`, `purpose:<p>`, `top5*`, `scoreboard*`) are refused in a recipe, naming the new.
+- **`bars`:** globs of observables: the set's `strata` view's figures for them.
 - **`files`:** your own PDF or PNG files, relative to the recipe.
 - **`tools`:** tool tags or globs, `"*"` every tool given a card or options; `hide` leaves varied lines out by key.
-- **`set = "*"`:** the section is shown once for each set its sources draw, in order, `{set}` in its title filled in.
+- **`set = "*"`:** the section is shown once for each set its sources draw, in order, `{set}` in its title filled in. **`batches`:** globs of a set's batches (`18x275`), to take only those.
 - **`optional = true`:** a source that neither has the set nor can draw it is passed over.
 - **`plot = { … }`:** `[plot]` keys over each source's own, so that section is drawn for the report.
 
@@ -90,7 +90,7 @@ pages = ["d0[1-4]-*"]
 plot  = { normalise = "area" }
 ```
 
-It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** It is done again only when the source, the section's keys or the drawing's code changed. `--plan` and the front page say what was drawn and why.
+It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** Its drawings run as one pass of jobs, and its typesetting too. It is done again only when the source, the section's keys, the looks (stats' and the house `style.toml`'s) or the drawing's code changed; its stamp is written only when the pass is whole, and a job whose own stamp holds is kept. `--plan` and the front page say what was drawn and why.
 
 **A page the report's own drawing fails on** is said with why, as in a Run's drawing, and the build is refused, naming how many figures or parts were not drawn; there is no rescue drawing. A statistics part with no CSV refuses the build alike.
 

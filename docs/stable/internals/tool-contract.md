@@ -22,7 +22,7 @@ Every section and key is checked when folders load: an unknown one is an error. 
 
 | Section | Key | Means |
 |---|---|---|
-| `[tool]` | `category` | one of the ten, for reading |
+| `[tool]` | `category` | for reading ([below](#categories)), but `merger`, which a `[shard]` handler must be |
 | | `executable` | a command on `PATH`, or `{apps}/…` for Heimdall's apps (must exist: "not built", `heimdall utils build --framework`) |
 | | `streamable` | may read its input from a FIFO (default false) |
 | | `status` | `standard`, `filters`, `none` (default none) |
@@ -31,6 +31,7 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `config_file`, `config_always` | its table's `config` and consumed quantities go to `config/<tag>.toml`, its first argument (exec, module); `config_always`: even when empty (module) |
 | | `template` | `true`: `heimdall utils tools new <name> --from <it>` copies the folder (exec, module); any other is extended |
 | | `packages` | the recipes whose installs it runs (`sherpa`: `["sherpa"]`; `pythia`: `["pythia8", "hepmc3"]`): `heimdall utils tools` shows how each is installed, a missing program names them with `bifrost -b`/`-c`, provenance records them (`tools_packages.package_states`; never identity, which the binary's sha256 is) |
+| | `core_weight` | a float ≥ 0, the share of its per-instance cores it keeps busy (Rivet 0.5, `yd2rt`, `merge`, `hadd` 0.25; else 1): scheduling only, in no identity or seed; a table's own `core_weight` wins |
 | `[card]` | `style` | `append` (the base cards and the point's settings merged into one final config, the last source winning), `render` (`render.py` writes the whole card), `none` (no card; values become flags or options) |
 | | `ext`, `comment` | the card's extension and comment marker (`cmnd`, `!`). The final config has no comments: where each value came from is in `cards/<tag>.json` and `heimdall run --plan --card <tag>` |
 | | `bools` | how true and false are written (default `["true", "false"]`; Pythia `["on", "off"]`) |
@@ -38,9 +39,9 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `footer` | lines after the values (placeholders `{output_name}`, `{tag}`, `{input}`); a line whose placeholders are all empty is left out |
 | | `seed`, `seed_parallel` | seed lines, after everything (`{seed}`; `{seeds}`, the block, only at threads > 1) |
 | | `seed_range` | `[lo, hi]`: the seeds the tool accepts (default `[1, 900_000_000]`, Pythia's); a point's seeds come from the intersection over its seeded steps |
-| | `order` | how the final config is written (`runner/cards.py`). `"free"` (pythia): settings commute, each written once: the `leading` keys first, in that list's order, then every other setting sorted by key, then each `group`'s lines as written, base before point; a key set twice in one card is refused at `--plan`, and a later source's value replaces an earlier one's. `"sequential"` (the default; herwig, delphes): a script, its base as written, then the point's lines sorted, the footer and the seed; nothing replaces anything |
-| | `leading`, `group`, `repeatable`, `owned`, `inert` | `leading`: keys written first (Pythia's tunes, which reset their parameters); `group`: a regex whose lines stay together in order (a particle's `^(\d+):`); `repeatable`: commands kept every time (Pythia's `onIfMatch`, …); `owned`: keys the runner sets; `inert`: fnmatch patterns of keys that only show or count, kept in the card and left out of the identity's (`cards.inert`, the `append` style alone, never also `owned`); the card sidecar marks each `"inert": true` and `--plan --card` shows it |
-| | `drop`, `trailing`, `drop_inside_braces`, `directives` | how a base card's comments go: `drop` a full-line comment (a regex; default: a line starting with `comment`), `trailing` a comment after a value, `drop_inside_braces = false` keeps comment-looking lines inside `{ … }` (Tcl); `directives`, a regex with a name and a value group, reads what a comment tells the runner before it goes (Whizard's `# heimdall: beam_structure = …`) |
+| | `order` | how the final config is written (`runner/cards.py`). `"free"` (pythia): settings commute, each written once: the `leading` keys first, then the others sorted by key, then each `group`'s lines as written; a key set twice in one card is refused at `--plan`, and a later source's value replaces an earlier one's. `"sequential"` (the default; herwig, delphes): a script, its base as written, then the point's lines sorted, the footer and the seed |
+| | `leading`, `group`, `repeatable`, `owned`, `inert` | `leading`: keys written first (Pythia's tunes); `group`: a regex whose lines stay together in order (a particle's `^(\d+):`); `repeatable`: commands kept every time (`onIfMatch`); `owned`: keys the runner sets; `inert`: fnmatch patterns of keys that only show or count, kept in the card and left out of the identity's (`cards.inert`, the `append` style alone, never also `owned`); marked in the card sidecar |
+| | `drop`, `trailing`, `drop_inside_braces`, `directives` | how a base card's comments go: `drop` a full-line comment (a regex; default: a line starting with `comment`), `trailing` a comment after a value, `drop_inside_braces = false` keeps comment-looking lines inside `{ … }` (Tcl); `directives`, a regex with a name and a value group, reads what a comment tells the runner before it goes (Whizard's `# heimdall: …`) |
 | `[command]` | `argv` | the argv template; default `["{exe}"]` |
 | | `display` | argv pieces that change only how the tool prints its progress, appended after the identity took the argv: **never in the identity**, so they may not change what the tool makes (Sherpa's `BATCH_MODE`, V156) |
 | | `env` | extra environment (`RIVET_ANALYSIS_PATH = "{work}/build/Rivet"`) |
@@ -61,7 +62,9 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `needs_prepare` | asking for it runs the prepare step on demand |
 | `[identity]` | `files` | files whose sha256 enters the identity (`{work}`, `{exe}`, `{analysis}`) |
 | | `version` | a command whose first line is the version, or `"stack:<name>"` (the stack's, V78), for provenance |
-| `[shard]` | `merge` | the tool folder that joins K shards' products into the table's `output_file`; without it, `shards` is refused (rivet: `merge`, i.e. `rivet-merge -e`) |
+| `[copies]` | `merge` | the merger that joins a table's K `copies` into its `output` (rivet: `merge`; delphes: `hadd`); without it, `copies` is refused |
+| `[shard]` | `handler` | the merger that merges this producer's shard products; a tool that writes a product inside a shard and has none is refused at plan time |
+| | `append`, `stack` | each mode it allows, a table of the handler's options it sets (rivet: `append = { equivalent = true }`, `stack = { equivalent = false }`; delphes: `append = {}` alone), with `args` appended; a mode it leaves out is refused, naming those it has |
 | `[beams]` | `slots` | the card's fixed beam slots, `["lepton", "hadron"]` (Herwig): the run's per-beam values are reordered into them; without it a tool takes `[beam A, beam B]` as given |
 | `[render]` | (free) | data for the folder's `render.py`, handed over as `context["render"]` (MadGraph's `[render.lpp]`, PDG → lpp) |
 | `[diagnose]` | `exits` | the exit codes after which the tool is asked again, to say why (V203; pythia: `[3]`, Kit's Init) |
@@ -87,7 +90,7 @@ A value reaches `render.py` through a plain `key` mapping, and the key means wha
 1. **Options:** extra keys checked against `[options]`; `required` ones present.
 2. **Card:** values reaching the tool, each through its `Mapping`: `key`/`keys` become card lines, `flag` argv, `option` an analysis option, `config` a config key, `seed` a replica. Then the header, lines and footer; or `card()`. Seed lines come at `finalise`, after the identity.
 3. **Prepare key and argv.**
-4. **argv, env, cwd** with every placeholder; a module or exec tool's config file; `$HEIMDALL_CONTEXT` for every tool.
+4. **argv, env, cwd** with every placeholder (a merger's `{shards}`: the files it merges, in order); a module or exec tool's config file; `$HEIMDALL_CONTEXT` for every tool.
 5. **Count check**, if the tool consumes events and reads a count, and its producer has a sidecar.
 
 ## Categories
@@ -103,3 +106,4 @@ Only when a tool runs and what it reads and writes matter to the runner; `catego
 | Analysis applications | Rivet, modules | per point → YODA/ROOT, count-checked |
 | Visualisation | `yd2rt`, `plotmerge` | and the plot stage |
 | Statistics | pyhf, uproot | exec tools; no built-in fitter |
+| Mergers | `merge`, `hadd`, an exec folder of the category | `{shards}` → one file: copies, shards, post |

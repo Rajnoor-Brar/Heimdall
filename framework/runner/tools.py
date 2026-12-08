@@ -5,7 +5,7 @@ write, inputs and outputs, and what to check afterwards; the context a tool's re
 copies and the connections checked. Nothing is spawned or written here; that is `execute`. Everything the runner
 knows about a tool comes from its folder (`tools_folders`); this module never names one.
 
-A point as shards and merges (design 22 P3, doc:live-shards): `combine` and a plain split make a point of several runs
+A point as shards and merges (design 22 P3, doc:scale): `combine` and a plain split make a point of several runs
 of its chain, its shards (`units`), each exactly a point of today planned by `plan_point` with its values and its events,
 under its point at `points/<point>/shards/<tag>`. The point, merged (`plan_unit`), is planned as a point whose chain is
 its merges, a group a level (every append before any stack), then the groups that run once on the merged products; its
@@ -462,7 +462,7 @@ def _check_connections(plan: PointPlan, errand) -> None:
                                    where=f"[tools.{reader.tag}].input", hint=f"expected at {interface.path}")
 
 
-# ── a point as shards and merges (design 22 P3, doc:live-shards) ─────────────────────────────────────────
+# ── a point as shards and merges (design 22 P3, doc:scale) ─────────────────────────────────────────
 
 
 

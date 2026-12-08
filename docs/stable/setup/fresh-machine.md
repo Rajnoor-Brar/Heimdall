@@ -8,7 +8,7 @@ code: recipes/build_stack.py, gjallarhorn.sh, framework/runner/setup.py
 
 ## What you need
 
-`git`, `curl`, and `python3` 3.11 or newer (older with `tomli`). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes with a ready-made toolkit. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
+`git`, `curl`, and `python3` 3.11 or newer (3.9 with `tomli`; `sh recipes/bootstrap.sh` finds one, or fetches pixi's: [cluster](cluster.md)). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes with a ready-made toolkit. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
 
 Per platform: [platforms](platforms.md). In an image: [images](images.md). On a cluster: [cluster](cluster.md).
 
@@ -25,7 +25,7 @@ heimdall u-env stack doctor                                       # what every p
 
 `packages=@primary-conda` takes the tools ready-made instead, in minutes. Which toolkit: [toolkits](toolkits.md). What the build does and how it resumes: [stack](stack.md). Start a long build detached (`setsid nohup … < /dev/null &`), or a session's end kills it.
 
-Everything goes in Himinbjorg, `~/Himinbjorg` (`$HEIMDALL_MACHINE`, or `machine=`), outside git.
+Everything goes in Himinbjorg, `~/Himinbjorg` (`$HIMINBJORG`, or `machine=`), outside git.
 
 ## A first work dir
 

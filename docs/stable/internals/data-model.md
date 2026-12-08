@@ -25,7 +25,9 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/sw
 | `Configured` | `configure` | one configuration as configured: its plans, its Run, the serial question's answer |
 | `RunEntry`, `RunState` | `runs` | a registry entry as read, and its state ([live runs](live-runs.md)) |
 | `Reporter` | `progress` | a stage's steps, as `step` events or lines |
-| `Figure` | `plot` | one `[plot.figures.<key>]`: `kind`, `type`, `name`, `objects`, `labels`, `table`, `weight` (its pages' weight in a point's loss), and each class's own (`metric` for a metric figure) |
+| `Figure` | `plot` | one `[plot.figures.<key>]`: `kind`, `type`, `name`, `objects`, `labels`, `table`, `weight` (its pages' weight in a point's loss), and each class's own (`view` and `stats` for a view figure) |
 | `Compared` | `plot` | one configuration of a compare figure |
-| `Page` | `plot` | one page: name, config path, output, cell, object, document, sources, variants, data, overrides, ranges, merged style, `overlay`, `bands`, `set`, `rel`, `root`, `numbers` |
+| `Page` | `plot` | one page: name (`<set>/<batch>/<object>`), config path, output, `batch`, object, document, sources, variants, data, overrides, ranges, the engine's numbers, merged style, `overlay`, `bands`, `metric`, `set`, `rel`, `root`, `numbers` (its stat set's folder), `merged`, `runs` |
+| `StatSet`, `Lens` | `stats.spec`, `stats.lens` | a stat set as declared: `where`, `objects` and their weights, `groups`, `lens`, `coverage`, `within`, …; how a curve is looked at before it is measured ([plots-statistics](../guide/plots-statistics.md)) |
+| `Obs`, `PointLoss`, `Ranking` | `stats.chain`, `stats.ranking` | one (point, observable) row as the chain reads it, with its `stratum`; a point's loss and its record; a set ranked, its `strata` |
 | `Doc`, `DocConfiguration` | `plotdoc` | a run and its configuration as a drawing reads them from `plot.toml` |

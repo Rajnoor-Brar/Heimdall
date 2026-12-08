@@ -1,4 +1,4 @@
-"""A lens: how a curve is looked at before it is measured (design 20 A5, round 42 S-3; doc:live-stats-sets).
+"""A lens: how a curve is looked at before it is measured (design 20 A5, round 42 S-3; doc:plots-statistics).
 
 A number belongs to (point, observable, lens) (A1). A lens says how a curve and its reference are made ready: which
 bins are voided, how the curve is normalised, over which x window it is measured, what it is compared with and how its

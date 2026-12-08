@@ -8,7 +8,7 @@ summary: why sweeps, quantities and points work as they do
 The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 
 - **V19** A tool may be chosen by a quantity: `"@generator"` in a chain.
-- **V35** `combine`: points that differ only in the combined quantities merge per group, so seed replicas become one curve.
+- **V35** `combine`: points that differ only in the combined quantities merge per group, so seed replicas become one curve. Superseded by V573.
 - **V38** `sweep_runs`: every configuration, one run after another.
 - **V40** A Pythia `pdf` value is written as given, with no `LHAPDF6:` added. Amended by V152.
 - **V42** `exclude`: values a sweep leaves out by 1-based place; the rest keep their names and identities.
@@ -25,3 +25,4 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V154** Points that set several quantities at once: compound quantities, and listed rows.
 - **V180** One switch, each generator its own field: an axis, since a point has one generator.
 - **V186** A set naming a compound quantity names all its fields.
+- **V585** A declared quantity no configuration uses is a notice, not a refusal: it changes no card and no identity, and refusing it punished commenting a configuration out. Gave up: catching a scan forgotten in a configuration by refusing the run; the notice says it before any point runs.

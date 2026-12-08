@@ -257,7 +257,7 @@ def parallel_note(configuration, plans) -> str:
 
 
 def cores_line(configuration, plans) -> str:
-    """--plan's account of the cores the points at once need (doc:live-concurrency): each table's terms of the
+    """--plan's account of the cores the points at once need (doc:scale): each table's terms of the
     costliest point's busiest group; nothing when one at a time."""
     if configuration.parallelism <= 1 or not plans:
         return ""

@@ -40,4 +40,4 @@ curves = { "@mark" = "all" }
 - `ignore` names quantities (or `"@events"`) that are no axis across Runs: never paging, never telling curves apart. Each must hold one value within each Run, or the drawing is refused.
 - An errand's own document needs one errand folder: when the configurations go to several (each its own `name`, no `[errand] name`) it is refused, naming them, and a run writes no across document.
 
-**Where:** `results/<A>/<E>/plot.toml`, written by a job when it has none. Pages go to `results/<A>/<E>/plots/<set>/`. Drawn by `heimdall plot <A>/<E>/across`, measured by `heimdall u-res stats <A>/<E>/across`. `heimdall plot <A>/<E>/across --with <A>/<E> --keep style` takes the config's `[plot]`, `[plot.across]` and `[plot.across_from]`.
+**Where:** `results/<A>/<E>/plot.toml`, written by a job when it has none. Pages go to `results/<A>/<E>/plots/<set>/`. Drawn by `heimdall plot <A>/<E>/across`, its stat sets measured by `heimdall u-res stats <A>/<E>/across`. `heimdall plot <A>/<E>/across --with <A>/<E> --keep style` takes the config's `[plot]`, `[plot.across]` and `[plot.across_from]`.

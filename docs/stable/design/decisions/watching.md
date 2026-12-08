@@ -54,3 +54,10 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V445** A watch socket counts for the registry its greeting names: abstract sockets have no folder to scope them, and the registry is what a test already scopes (`HEIMDALL_RUNS`).
 - **V463** A stream grows with points, not events (gates F, G): the run log keeps a running σ once a minute for each point and tool, plus every final value; a repeated message is said once, then counted, the count in the point's ending event and its attempt.
 - **V464** `--journal` keeps every event but heartbeats, and its help states its rate (gate I): it is for replay and tests, so it keeps what a watcher sees; its cost is said, not bounded.
+- **V481** `heimdall runs JOB` is `-i JOB`: a bare listing stays a listing, not a live refresh. Gave up: a self-refreshing `runs`.
+- **V482** A relaunch's `--queued-to` is resolved by the command typed, and its id is handed on, so the `[N]` typed names the run seen. Gave up: handing the `[N]` through.
+- **V483** The time left is events left over the rate now, each point's events counted once. Gave up: a per-point history fit.
+- **V484** `--jobs … --force` stops the least advanced points and puts them back in the run's todo, rerun from their start; progress is done/total, and a point with no total counts 0. Gave up: wall time as progress; letting a stopped point wait for a later `--rerun`.
+- **V485** `--clean` removes whole ended chains through `prune`'s remover, keeping any chain a going entry names; the default age is 1 day. Gave up: removing single attempts (a later attempt's `--again` and attempts line would break).
+- **V486** The grand queue is a pool of K slots, entered first in, first out by `joined`, with slots counted only from its own members and K in `runs/grand.json`; queues merge by asks to their waiters. Gave up: a machine-wide cap over every job; `--queued-to grand`; K in `machine.toml`.
+- **V489** `heimdall runs` lists what ended in the last hours first and the current list last, so the live runs sit by the prompt (the developer, 2026-12-01). Gave up: the current list first.

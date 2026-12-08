@@ -19,15 +19,15 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 | `patches/` | patches the sources need |
 | `build_by_hand.txt` | the same build as commands to paste (Ubuntu 24.04) |
 
-`heimdall u-env stack build|list|status|doctor` wraps it (on macOS, `platforms/mac/build.sh`). Sources and builds stay in `forge/`; `stack/` holds installs only.
+`heimdall u-env stack build|list|status|doctor` wraps it (on macOS, `platforms/mac/build.sh`), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
 ## Settings and layers
 
-`key=value` for any setting (`cores=8 graphics=OFF`), `<package>.<key>=value` for a package (`root.release=6.40.06`, `fastjet.patch=`), `key+=value` appends to a list, `env.VAR=…` and `<package>.env.VAR=…` set one variable. `--config my.toml` for many.
+`key=value` for any setting (`cores=8 graphics=OFF`), `<package>.<key>=value` for a package (`root.release=6.42.00`, `fastjet.patch=`), `key+=value` appends to a list, `env.VAR=…` and `<package>.env.VAR=…` set one variable. `--config my.toml` for many.
 
 **The layers, lowest first:** the recipes (`standard.toml`, then Himinbjorg's `recipes.toml`) and `settings.toml`; the base's; the platform's fixes; the toolkits asked for, each after what it extends; `machine.toml`; `--config` files; the command line. `--list @<toolkit>` says which layer changed which value.
 
-**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[cluster]` holds `heimdall cluster`'s defaults. `[watch] columns` (1 to 12, 5 by default) is how many names a row the views' grids of ended points show: the terminal's, so never a work dir's or an errand's.
+**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[slurm]` holds this machine's Slurm defaults and makes it a login node; `[sites.<site>]` the sites it runs on ([sites](../guide/sites.md)). `[watch] columns` (1 to 12, 5 by default) is how many names a row the views' grids of ended points show: the terminal's, so never a work dir's or an errand's.
 
 ```toml
 [settings]
@@ -75,6 +75,6 @@ optional = { "root >=6.30" = ["-DWITH_RNTUPLE=ON"], hdf5 = ["-DWITH_HDF5={dir_hd
 
 `heimdall u-env stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
 
-**Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph.url`. Delphes 3.5.1 works with ROOT 6.40 here, but upstream has not released against it. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
+**Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph.url`. Delphes 3.5.1 worked with ROOT 6.40 here, is untested with 6.42, and upstream has not released against either. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
 
 Why recipes are as they are: [build-fixes](build-fixes.md).

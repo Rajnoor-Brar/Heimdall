@@ -46,7 +46,7 @@ These questions decide a folder's design: can it read a FIFO? Does it write σ i
 
 ## A metric or a mean
 
-matplotlib is the one drawer ([drawing](plot-backends.md)); there is no backend to add. A new metric or mean is an entry in `stats.metrics.REGISTRY` or `stats.means.REGISTRY` (a metric's category, polarity, scale, thresholds with their reason, a note, and whether it is `shown` or a `gate`; a mean its guard and error rule): the schema, `heimdall utils explain ranking` and the summary read the registries, so nothing else names it. To score it by default, add it to the default preset's `[ranking] metrics` (`framework/presets/default.toml`), and to `[stats] metrics` to compute it. The engine reads rows and writes nothing: `stats/ranking.py`, with the chi-square survival function coded there to keep scipy out. 
+matplotlib is the one drawer ([drawing](plot-backends.md)); there is no backend to add. A new metric or mean is an entry in `stats.metrics.REGISTRY` or `stats.means.REGISTRY` (a metric's category, polarity, scale, thresholds with their reason, a note, and whether it is `shown` or a `gate`; a mean its guard and error rule): the schema, `heimdall utils explain ranking`, the views and the summary read the registries, so nothing else names it. The engine measures a curve against its reference under a lens ([engine](engine.md#a-curve-measured)); a metric reads those measured bins, never a page. To score it by default, add it to the default preset's `[ranking] metrics` (`framework/presets/default.toml`), and to `[stats] metrics` to compute it. The engine reads rows and writes nothing: `stats/ranking.py`, with the chi-square survival function coded there to keep scipy out. 
 
 ## A figure class
 

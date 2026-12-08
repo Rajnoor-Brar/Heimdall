@@ -31,7 +31,7 @@ heimdall run Demo/jets single -D errand.events=50000
 |---|---|
 | `results/…/points/point/` | `jets.yoda`, `jets.root`: the products (a link into the points library) |
 | `results/…/plots/totality/` | the pages, and `index.html` |
-| `results/…/statistics/totality/` | `statistics.csv`, the pages' numbers against the data; bar graphs; `summary.pdf`, the points ranked |
+| `results/…/statistics/all/` | `statistics.csv`, each point's numbers against the data on each observable; the views; `summary.pdf`, the points ranked |
 | `results/…/plot.toml` | its plot document; its `[plot]` is yours to edit |
 | `records/…/points/point/` | `provenance.json`, `identity.json`, `.complete` |
 | `records/…/logs/point/` | `cards/`, `context.toml`, `commands.sh`, a tool's `<tool>.log` |

@@ -10,7 +10,7 @@ code: recipes/platforms/mac/build.sh, recipes/platforms/mac/mac.toml, recipes/pl
 
 The primary target: every recipe was proven on 24.04. A newer Ubuntu brings a newer GCC, glibc and Python; the suspects, in build order, are ROOT against the new Python, ThePEG and Herwig (C++ headers no longer included transitively), Whizard's OCaml, Sherpa. The way out is usually a newer release (`<package>.release=…`), which moves versions. Byte-identical gates may fail on a new compiler: that is a decision, not a fault.
 
-With `base=system`, a `-dev` package with no candidate may be dropped if its only user builds its own copy (`libpcre3-dev`: confirm in the log that ROOT switched on its builtin), and a renamed package with the same source package may be substituted, recorded.
+With `base=system`, a `-dev` package with no candidate may be dropped if its only user builds its own copy (confirm in the log that ROOT switched on its builtin), and a renamed package with the same source package may be substituted, recorded.
 
 ## macOS
 

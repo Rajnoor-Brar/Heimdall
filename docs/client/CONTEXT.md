@@ -66,14 +66,14 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 | **stage** | one of a job's seven units, in order: `pre`, `points`, `combine`, `post`, `plot`, `stats`, `report`; of tools, those run once rather than per point: `pre`, `post`, a combined group |
 | **object** | data: one histogram or scatter in a point's YODA (`/ZEUS_2012_I1116258/d01-x01-y01`) |
 | **figure** | a recipe for pages (`[plot.figures.<f>]`) |
-| **page** | output: one drawn file. A page per cell and object; the other varied quantities are its curves |
+| **page** | output: one drawn file. A page per batch and object; the other varied quantities are its curves |
 
 
 
 ## Three places
 
 - **Heimdall** (`$HEIMDALL`): the framework, authored. `heimdall u-env where` says which one this shell uses.
-- **Himinbjorg** (`$HEIMDALL_MACHINE`, by default `~/Himinbjorg`): what this machine built, the stack and compiled apps.
+- **Himinbjorg** (`$HIMINBJORG`, by default `~/Himinbjorg`): what this machine built, the stack and compiled apps.
 - **A work dir:** a study, usually its own git repository. `heimdall utils setup <dir>` makes one; a `heimdall.toml` marks it, and the runner finds it from the working directory as git finds a repository.
 
 | In a work dir | Holds | In git |
@@ -145,7 +145,7 @@ A configuration with `plot_points = ["energies"]` gets a page per value of it, t
 | a page per value of one | `plot_points = ["energies"]` |
 | a value no tool knows by name | `to = { pythia = "MultipartonInteractions:pT0Ref" }` |
 | a Rivet option | `to = { "rivet/photo_eic" = "R" }` |
-| seed replicas, merged into one curve | `to = { "pythia/seed" = true }`, `combine = ["replica"]` |
+| seed replicas, merged into one curve | `to = { "pythia/seed" = true }`, `combine = { replica = "append" }` |
 | several event counts | `events = [100_000, 1_000_000]` in a configuration |
 | your own program | `uses = "module"` or `uses = "exec"` |
 | start from another file | `[file] import = ["validation"]` |

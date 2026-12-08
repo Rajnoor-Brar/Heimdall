@@ -61,6 +61,10 @@ fixed = { energies = "18x275" }        # over the quantity's own fixed, for this
 
 A fixed point is a tag, an exact value, or `"#N"`. `-D cfgs.mpi.fixed.energies=10x100` changes it for one job.
 
+**A quantity no configuration uses** (none varies, fixes or picks a tool by it) is said once on stderr, `quantity 'jet_dr' is declared but no configuration varies or fixes it: unused this run`, and the run goes on: it writes into no card and is in no point's identity. A configuration naming a quantity the file does not declare is still refused.
+
+**A quantity's label**, `[quantities.<q>] label`, is the LaTeX a reader sees for it wherever it is shown (a page's fixed lines, a scan's x title, a derived axis, the summary's tables, a report), never where it is typed: tags, keys, file names, the terminal. The vocabulary (`framework/schema/quantities.toml`) gives its words a label and a unit (`energies` is `$E$`); an axis title adds the unit. A label is in no identity.
+
 ## Choosing values
 
 One value spec chooses values of a quantity wherever values are chosen: a set's `where`, `pages`, `curves`, `merge` and `reference`, a `fixed` value, and `--points q=<spec>`. It is `"all"`, a bundle's name, a tag, a glob of tags, `"!tag"` or `"!glob"` (left out), a number (the value equal to it), `"#N"` (the N-th value), or a list of those, taken in the order written, each value once; a list of exclusions alone is every other value. A part naming no value is refused with the quantity's tags. `fixed` takes exactly one value (`fixed = "best"` takes a one-value bundle). `--points pdf=nnpdf_*` keeps the points whose `pdf` the spec names.

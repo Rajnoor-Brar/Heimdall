@@ -17,6 +17,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `paths.py` | the two roots: Heimdall (`heimdall_root`, where the code is) and the work dir (`work_root`: `$HEIMDALL_WORK` or the walk up to a `heimdall.toml`), `heimdall.toml` read (`work_meta`) |
 | 0 | `schema.py` | the errand file's schema, `framework/schema/run.toml`: each key's type, choices, bounds, default and doc; its `[tree]`, where each table sits, checked in one pass by `schema.walk`; the figure classes' rules (`framework/schema/figure_classes.toml`, `schema.figure_classes`) |
 | 0 | `hepfiles.py` | reading YODA text (1D and 2D objects, `/RAW` twins, counters; `.gz` too) and Rivet's data directories, once |
+| 0 | `formats.py` | the files plot reads, by their ending: YODA's as they are, the others converted |
 | 0 | `palettes.py`, `colormaps.py` | palettes.toml read once: the palettes, grid, report and terminal colours, each checked; the colour maps, one registry for every key that takes one: matplotlib's (generated, `make colormaps`), `colormaps.toml`'s, a style layer's own |
 | 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `provider.py`, the figures' plugins |
 | 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
@@ -26,7 +27,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
 | 1 | `quantities.py` | the master TOML, fixed values and selectors, who consumes what (C7), provider checks (C10) |
-| 1 | `values.py`, `sweep.py`, `sweep_sets.py` | value specs and bundles (`values`); points from the `points` expression (a product's axes, a sum's listed group: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point, `--points`; the page sets (`set_entries`, `set_cells`) |
+| 1 | `values.py`, `sweep.py`, `sweep_sets.py` | value specs and bundles (`values`); points from the `points` expression (V154), point names, pages (`split_axes`), a group's key, tag and labels at a point, `--points`; the page sets (`set_entries`, `set_batches`) |
 | 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → matplotlib's mathtext, TLatex → LaTeX for a label written in TLatex |
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
 | 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |

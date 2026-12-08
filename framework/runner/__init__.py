@@ -6,7 +6,7 @@ doc:runner to it. A tool folder's plugin (render.py, backend.py) may import only
 """
 
 RANKS = {
-    "errors": 0, "cards": 0, "paths": 0, "schema": 0, "hepfiles": 0, "palettes": 0, "plugins": 0, "viewer": 0,
+    "errors": 0, "cards": 0, "paths": 0, "schema": 0, "hepfiles": 0, "formats": 0, "palettes": 0, "plugins": 0, "viewer": 0,
     "shellrc": 0, "image": 0, "fileio": 0, "colormaps": 0,
     "config": 1, "config_model": 1, "config_chain": 1, "config_imports": 1, "config_check": 1, "request": 1,
     "quantities": 1, "values": 1, "sweep": 1, "sweep_sets": 1, "labels": 1, "events": 1, "workdirs": 1, "runs": 1,

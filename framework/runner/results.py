@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config as configmod
-from . import serials
+from . import formats, serials
 from .errors import HeimdallError
 from .paths import records_root, results_root
 from .record import check_format, manifest_path
@@ -48,7 +48,7 @@ class Point:
 
     def yoda(self) -> Path | None:
         """The point's YODA product (the first, if it has several)."""
-        return next((p for name, p in self.products.items() if name.endswith(".yoda")), None)
+        return next((p for name, p in self.products.items() if formats.is_yoda(name)), None)
 
     def root(self) -> Path | None:
         return next((p for name, p in self.products.items() if name.endswith(".root")), None)

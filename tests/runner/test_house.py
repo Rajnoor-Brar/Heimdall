@@ -153,7 +153,7 @@ def test_plot_takes_a_run_and_overlay_takes_files():
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
         cli_plot.cmd_plot(cli_parse.parse(["plot", "a.yoda"]))
     assert "heimdall u-res overlay" in caught.value.hint
-    with pytest.raises(HeimdallError, match="is not a YODA or ROOT file"):
+    with pytest.raises(HeimdallError, match="is not a file plot reads"):
         cli_plot.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
                                            formats="png", ratio=False, style=None))
 

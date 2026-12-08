@@ -165,7 +165,7 @@ def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tr
     assert ask("report", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/03_results_only"]
     assert ask("report", "./") == ([], "files:*.toml")
     assert ask("reproduce", "")[1] == "files:provenance.json"
-    assert ask("overlay", "a.yoda", "")[1] == "files:@(*.yoda|*.yoda.gz|*.root)"
+    assert ask("overlay", "a.yoda", "")[1] == "files:@(*.yoda|*.yoda.gz|*.yoda.h5|*.root)"
     assert ask("plot", "Demo/jets", "--with", "")[1] == "nospace" and ask("watch", "--file", "")[1] == "files:"
     assert ask("setup", "")[1] == "dirs" and ask("recognise", "")[1] == "dirs"
 

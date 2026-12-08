@@ -1,6 +1,6 @@
 """The files plot reads, by their ending (round 51, doc:live-formats): one table, asked by every reader.
 
-A `yoda` file is read by YODA as it is (`.yoda`, `.yoda.gz`); a `foreign` one is converted to a `.yoda`
+A `yoda` file is read by YODA as it is (`.yoda`, `.yoda.gz`, `.yoda.h5`); a `foreign` one is converted to a `.yoda`
 file first (`.root`, a member's or overlay's curve). The ending alone decides a file's kind, never its content.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 #: Each ending a reader accepts, and its kind: `yoda` (YODA reads it as it is) or `foreign` (converted first).
-ENDINGS = {".yoda": "yoda", ".yoda.gz": "yoda", ".root": "foreign"}
+ENDINGS = {".yoda": "yoda", ".yoda.gz": "yoda", ".yoda.h5": "yoda", ".root": "foreign"}
 
 #: The endings YODA reads as they are: a chain's products plot draws.
 YODA_ENDINGS = tuple(e for e, k in ENDINGS.items() if k == "yoda")
@@ -39,7 +39,7 @@ def is_yoda(path) -> bool:
 
 
 def said() -> str:
-    """The endings, as a refusal names them: `.yoda, .yoda.gz or .root`."""
+    """The endings, as a refusal names them: `.yoda, .yoda.gz, .yoda.h5 or .root`."""
     names = list(ENDINGS)
     return ", ".join(names[:-1]) + f" or {names[-1]}"
 

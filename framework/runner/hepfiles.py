@@ -26,14 +26,34 @@ _BEGIN_2D = re.compile(r"^BEGIN YODA_(?:ESTIMATE2D|HISTO2D)_V\d+ (\S+)$", re.M)
 
 @functools.lru_cache(maxsize=64)
 def _text(path: str, mtime: int) -> str:
+    if path.endswith(".h5"):
+        return h5_text(path)
     opener = gzip.open if path.endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8", errors="replace") as handle:
         return handle.read()
 
 
 def yoda_text(path: Path) -> str:
-    """A YODA file's text, .yoda.gz included; read once per content (path and mtime)."""
+    """A YODA file's text, .yoda.gz and .yoda.h5 included; read once per content (path and mtime)."""
     return _text(str(path), Path(path).stat().st_mtime_ns)
+
+
+def h5_text(path: str) -> str:
+    """A .yoda.h5 file's text, as YODA writes it (round 51, doc:live-formats): YODA's Python, imported here alone, reads
+    it, so the questions asked of text are asked of it too. A file YODA cannot read is refused with YODA's own words and
+    how to tell whether this YODA has HDF5 (its build's HAVE_HDF5), whose option the hint names."""
+    import io
+    import yoda
+    try:
+        objects = yoda.read(str(path))
+    except Exception as error:
+        from .errors import HeimdallError
+        raise HeimdallError(f"YODA cannot read this .yoda.h5: {error}", where=str(path),
+                            hint="a YODA built without HDF5 reads none (HAVE_HDF5 in $(yoda-config --includedir)/YODA/Config/"
+                                 "BuildConfig.h): the `hdf5` option of recipes/toolkits/standard.toml builds it with it") from None
+    out = io.StringIO()
+    yoda.writeYODA(list(objects.values()), out)
+    return out.getvalue()
 
 
 def scatter_text(path: str, rows: list[tuple[float, float, float, float, float, float]]) -> str:

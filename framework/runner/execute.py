@@ -55,7 +55,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import hepfiles, library
+from . import formats, hepfiles, library
 from .errors import HeimdallError
 from .paths import keeping, log_settings, portable, usable_cores
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
@@ -707,7 +707,7 @@ def empty_analyses(group: list[Step]) -> list[tuple[str, str]]:
         if kind != "yoda":
             continue
         for final, _partial in step.products:
-            got = hepfiles.filled(final, prefix or "/RAW/") if final.suffix == ".yoda" else None
+            got = hepfiles.filled(final, prefix or "/RAW/") if formats.is_yoda(final) else None
             if got is not None and got[1] and not got[0]:
                 notes.append((step.tag, f"no histogram filled (0 of {got[1]}) in {final.name}: every event was vetoed"))
     return notes

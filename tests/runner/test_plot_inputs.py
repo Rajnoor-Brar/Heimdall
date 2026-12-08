@@ -106,6 +106,12 @@ def recorded_run(errand, configuration, files: dict[str, str]) -> None:
             if file.endswith(".gz"):
                 with gzip.open(target, "wt", encoding="utf-8") as handle:
                     handle.write(text)
+            elif file.endswith(".h5"):                    # YODA writes it from the text (round 51)
+                import yoda
+                plain = target.with_name(target.name.removesuffix(".h5"))
+                plain.write_text(text, encoding="utf-8")
+                yoda.write(list(yoda.read(str(plain)).values()), str(target))
+                plain.unlink()
             else:
                 target.write_text(text, encoding="utf-8")
 
@@ -159,6 +165,17 @@ def test_a_gzipped_product_is_read(work):
     errand, conf = loaded(work, 'plot_from = ["dis.yoda.gz"]', second="dis.yoda.gz")
     (a, _) = plot_data.recorded(errand, conf)
     assert a.yoda.name == "dis.yoda.gz" and plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01"]
+
+
+def test_an_h5_product_is_read(work):
+    """Round 51 P1.3: a .yoda.h5 product is assembled beside a .yoda one, and read alone as it is."""
+    errand, conf = loaded(work, second="dis.yoda.h5")
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda.h5": DIS})
+    (a, _) = plot_data.recorded(errand, conf)
+    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    errand, conf = loaded(work, 'plot_from = ["dis.yoda.h5"]', second="dis.yoda.h5")
+    (a, _) = plot_data.recorded(errand, conf)
+    assert a.yoda.name == "dis.yoda.h5" and plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01"]
 
 
 def test_a_changed_product_assembles_again(work):

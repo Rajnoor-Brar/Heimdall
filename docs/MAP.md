@@ -156,4 +156,4 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-formats](live/formats.md): the files plot reads, by their ending: YODA's as they are (.yoda, .yoda.gz), the others converted first (.root) (1 KB)
+- [live-formats](live/formats.md): the files plot reads, by their ending: YODA's as they are (.yoda, .yoda.gz, .yoda.h5), the others converted first (.root) (2 KB)

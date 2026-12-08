@@ -97,11 +97,11 @@ def rivet_reference(analysis: str, where: str = "") -> Path:
     refused, naming the analysis and every place searched."""
     places = [Path(p) for p in os.environ.get("RIVET_DATA_PATH", "").split(os.pathsep) if p] + list(hepfiles.rivet_dirs())
     for place in dict.fromkeys(places):
-        for candidate in (place / f"{analysis}.yoda", place / f"{analysis}.yoda.gz"):
+        for candidate in (place / f"{analysis}{end}" for end in formats.YODA_ENDINGS):
             if candidate.is_file():
                 return candidate
     raise HeimdallError(f"Rivet has no reference data for {analysis}", where=where or None,
-                        hint=f"looked for {analysis}.yoda[.gz] in {', '.join(map(str, dict.fromkeys(places)))}")
+                        hint=f"looked for {analysis} as {', '.join(formats.YODA_ENDINGS)} in {', '.join(map(str, dict.fromkeys(places)))}")
 
 
 @functools.lru_cache(maxsize=1)
@@ -302,7 +302,7 @@ def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None
         seen: dict[str, Path] = {}
         out = []
         for source in sources:
-            text = hepfiles.root_text(source) if str(source).endswith(".root") else hepfiles.yoda_text(source)
+            text = hepfiles.yoda_text(source) if formats.is_yoda(source) else hepfiles.root_text(source)
             for block in _BLOCK.finditer(text):
                 path = block.group(2)
                 if path in seen:

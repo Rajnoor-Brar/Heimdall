@@ -1129,7 +1129,7 @@ def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_
 
 def test_the_runs_of_a_run_toml_draw_together(stage):
     """[plot.across]: results/<P>/<name>/plot.toml, the runs' members together with @events, @run and
-    @configuration; a set by event count draws each run's points on one page."""
+    @configuration; a set by event count draws each run's points on one page, and the stat set `all` measures them."""
     from runner import plotdoc
     errand, configuration, plans = stage
     two = replace(configuration, key="two", folder="Second", events=20)
@@ -1150,7 +1150,8 @@ def test_the_runs_of_a_run_toml_draw_together(stage):
     page = tomllib.loads((members[0].folders.pages / "by_events" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert [c["label"] for c in page["curve"]] == ["10 events", "20 events"]
     assert (plans[0].folders.results.parent / "plots" / "by_events" / "em" / "d01-x01-y01.png").is_file()
-    assert (plans[0].folders.results.parent / "statistics" / "by_events" / "statistics.csv").is_file()
+    statistics = plans[0].folders.results.parent / "statistics"            # a stat set is measured, not a plot set (V549)
+    assert (statistics / "all" / "statistics.csv").is_file() and not (statistics / "by_events").exists()
 
 
 def test_the_runs_together_by_their_marks(stage):

@@ -194,6 +194,12 @@ def test_a_rivet_that_filled_nothing_says_so():
         final.unlink()
 
 
-def test_the_plan_counts_totalitys_own_pages(capsys):
+def test_the_plan_counts_totalitys_own_pages(capsys, monkeypatch):
+    """Its batches (sweep_sets.set_batches), never plot_points' fallback, which once hid a stale name."""
+    from runner import session_plan
+
+    def fallback(*_, **__):
+        raise AssertionError("the count fell back to sweep.pages")
+    monkeypatch.setattr(session_plan.sweep, "pages", fallback)
     assert cli.main(["run", "Demo/sherpa", "pdf", "--plan"]) == 0
     assert re.search(r"plot: 1 page\(s\) per object in totality", capsys.readouterr().out)

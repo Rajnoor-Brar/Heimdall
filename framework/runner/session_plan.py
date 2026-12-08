@@ -294,7 +294,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     the configuration draws, for --plan's plot line."""
     try:
         spec = sweep_sets.set_entries({sweep_sets.TOTALITY: sweep_sets.totality(configuration, points)}, sweep_sets.TOTALITY)[0]
-        count = len(sweep_sets.set_cells(errand, points, spec)[0])
+        count = len(sweep_sets.set_batches(errand, points, spec)[0])
     except Exception:                    # a count never stops a plan (listed points' KeyError): plot_points'
         count = len(sweep.pages(configuration, points))
     drawn = configuration.draw

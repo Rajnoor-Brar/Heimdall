@@ -428,7 +428,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
         plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
-        plot["data"] = {**data, "file": str(data_source(data["file"], errand))}
+        plot["data"] = {**data, "file": str(data_source(data["file"], errand, convert=False))}
     return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
 
 
@@ -902,7 +902,7 @@ def across_chosen(errand) -> tuple[dict, dict]:
         plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
-        plot["data"] = {**data, "file": str(data_source(data["file"], errand))}
+        plot["data"] = {**data, "file": str(data_source(data["file"], errand, convert=False))}
     plot["sets"] = named_sets(plot.pop(ACROSS, None))
     plot.pop(FROM, None)                                    # the document's [from] (from_of)
     plot.pop("draw", None)

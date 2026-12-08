@@ -157,3 +157,28 @@ def test_two_tables_of_one_name_do_not_meet(scratch):
     a = formats.as_yoda(_table(scratch / "x", "t.csv", "xlow,xhigh,y\n0,1,1\n"), scratch / "cache")
     b = formats.as_yoda(_table(scratch / "y", "t.csv", "xlow,xhigh,y\n0,1,2\n"), scratch / "cache")
     assert a != b
+
+
+# ── P2.3: a table as reference data ───────────────────────────────────────────────────────────────────────────
+
+def test_a_table_as_reference_data_is_read_through_its_conversion(scratch):
+    from types import SimpleNamespace
+
+    import yoda
+    from runner import plot_data
+    from runner.paths import cache_root
+    path = _table(scratch, "nnlo.csv", "xlow,xhigh,y,err_stat\n0,1,2,0.5\n")
+    errand = SimpleNamespace(path=scratch / "e.toml", assignment="")
+    drawn = plot_data.data_source(str(path), errand)
+    assert drawn.parent == cache_root() / "datasets" and list(yoda.read(str(drawn))) == ["/nnlo"]
+    assert plot_data.data_source(str(path), errand, convert=False) == path        # what a plot document records
+
+
+def test_reference_data_plot_cannot_read_is_refused(scratch):
+    from types import SimpleNamespace
+
+    from runner import plot_data
+    from runner.errors import HeimdallError
+    path = _table(scratch, "notes.txt", "x")
+    with pytest.raises(HeimdallError, match="does not read this reference data file"):
+        plot_data.data_source(str(path), SimpleNamespace(path=scratch / "e.toml", assignment=""))

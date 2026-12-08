@@ -16,7 +16,7 @@ from pathlib import Path
 from . import formats, hepfiles, plugins, tools
 from .errors import HeimdallError
 from .plot_figures import by_class
-from .paths import heimdall_root, log_settings, resolve
+from .paths import cache_root, heimdall_root, log_settings, resolve
 from .record import check_format, manifest_path, recorded_identity
 from .status import clean_text, digest
 from .sweep import SHARDS, tag_of
@@ -123,9 +123,11 @@ def rivet_analysis(value) -> str | None:
     return value[len(RIVET_PREFIX):] if isinstance(value, str) and value.startswith(RIVET_PREFIX) else None
 
 
-def data_source(name: str, errand) -> Path:
+def data_source(name: str, errand, *, convert: bool = True) -> Path:
     """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (`rivet_reference`), which every
-    installation has; anything else is under datasets/."""
+    installation has; anything else is under datasets/, a foreign file (a table, a ROOT file; round 51 P2.3) read
+    through its conversion in <work>/.cache/datasets/ (formats.as_yoda), or with `convert` off the file itself, as a
+    plot document records it."""
     if rivet_analysis(name):
         return rivet_reference(rivet_analysis(name), f"{errand.path}: [plot.data].file")
     source = resolve(name, "data", assignment=errand.assignment, where=f"{errand.path}: [plot.data].file")
@@ -135,7 +137,9 @@ def data_source(name: str, errand) -> Path:
                        hint="datasets.toml lists it: `heimdall utils setup .` fetches it" if dataset_listed(source) else
                        "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall utils setup to fetch; "
                        "`rivet:<Analysis>` names Rivet's own reference data")
-    return source
+    if not formats.readable(source):
+        raise HeimdallError("plot does not read this reference data file", where=str(source), hint=f"plot reads {formats.said()}")
+    return formats.as_yoda(source, cache_root() / "datasets") if convert else source
 
 
 # ── what a page draws: points, as planned or as recorded (V158) ─────────────────────────────────

@@ -406,10 +406,11 @@ def _entry() -> dict:
 
 def test_run_keeps_to_running_its_slurm_side_commands_are_gone(work):
     """Round 47 P0: heimdall run starts or carries out a run; a submission is looked at, cancelled and synced by
-    heimdall runs, a site probed by heimdall sites."""
-    for flag in ("--status", "--cancel", "--sync", "--probe"):
+    heimdall runs, a site probed by heimdall sites; each old flag refused naming its successor (round 50 P2.1)."""
+    for flag, successor in (("--status", "heimdall runs JOB"), ("--cancel", "heimdall runs -s"), ("--sync", "heimdall runs --sync"),
+                            ("--probe", "heimdall utils sites --probe")):
         done = work.heimdall("run", "--with", "slurm", "P/c", flag)
-        assert done.returncode == 2 and f"unrecognized arguments: {flag}" in done.stderr, done.stderr
+        assert done.returncode == 2 and f"run {flag} is gone (round 47): {successor}" in done.stderr, done.stderr
 
 
 def test_runs_shows_a_submission_by_its_job_or_its_run(work):

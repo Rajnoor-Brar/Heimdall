@@ -165,7 +165,7 @@ def test_command_through_heimdall_utils_sites_probe(site):
     done = run("utils", "sites", "--probe-wait", "3")
     assert done.returncode == 2 and "--probe-wait goes with --probe" in done.stderr
     done = run("run", "--with", "slurm", "--probe")
-    assert done.returncode == 2 and "unrecognized arguments: --probe" in done.stderr
+    assert done.returncode == 2 and "run --probe is gone (round 47): heimdall utils sites --probe" in done.stderr
 
 
 def test_a_client_of_machine_toml_gets_a_reach_row_from_both_sides(site, scratch):

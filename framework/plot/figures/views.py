@@ -325,13 +325,14 @@ def _correlations(c: Context):
 
 
 def _consensus(c: Context):
+    own = c.look.get("consensus") or {}
     for path in sorted((c.folder / "ensemble").rglob("*.curves.csv")):
         o = path.relative_to(c.folder / "ensemble").as_posix()[:-len(".curves.csv")]
         band = [{**r, "one": 1.0} for r in (read(c.folder, f"ensemble/{o}") or [])]
         flagged = [r for r in (read(c.folder, f"ensemble/{o}.curves") or []) if r["flagged"] == "True"]
         if flagged:
             yield Item(o, {"band": band, "": flagged}, {"*": {"labels": {"ratio": "ratio to the ensemble median"},
-                                                              "log_y": "symlog"}})
+                                                              "log_y": "symlog", "legend": own.get("legend_at", "inside")}})
 
 
 def _pareto(c: Context):
@@ -473,8 +474,8 @@ def pages_csv(named: list[tuple[str, object]], sheets: list[str] | None = None) 
     import json
 
     from plot.figures.forms import csv_text
-    if len(named) == 1:
     said = f"# pages: {json.dumps(sheets, ensure_ascii=False)}\n" if sheets else ""
+    if len(named) == 1:
         return said + csv_of(named[0][1])
     columns, rows, header = [], [], []
     for page, o in named:
@@ -559,7 +560,7 @@ def look_of(view, look: dict) -> dict:
     out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
     if view.id in DUET and "duet" in look:
         out["duet"] = look["duet"]
-    for own in ("parallel", "sensitivity", "distribution", "profile"):        # a view's own section, read by its preparer
+    for own in ("parallel", "sensitivity", "distribution", "profile", "consensus"):        # a view's own section, read by its preparer
         if view.id == own and own in look:
             out[own] = look[own]
     return out
@@ -631,9 +632,9 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
                              **sheet(o.figure, look))
             o.figure.clear()                                # its CSV kept, the figure let go
             named.append((page, o))
-    csv = next(p for p in paths if p.suffix == ".csv")
             if pdf_of(view, item, out) == own:
                 sheets.append(page)
+    csv = next(p for p in paths if p.suffix == ".csv")
     Path(target[csv]).write_text(pages_csv(named, None if sheets == [own.stem] else sheets), encoding="utf-8")
     return paths
 

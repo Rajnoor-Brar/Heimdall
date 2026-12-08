@@ -98,6 +98,9 @@ look    = "mpl"               # its panels: mpl (filled steps, a light grid, tic
 columns = 3                   # panels across
 aspect  = 1.6                 # a panel's width to its height
 
+[consensus]                   # the consensus view
+legend_at = "bottom"          # its curves' names: "bottom" (below the axes) or "inside"
+
 [parallel]
 split     = true              # two pages: the nodes named in their table, then the lines (false: one figure, as nodes says)
 paths     = "field"           # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)

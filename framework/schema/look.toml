@@ -279,6 +279,7 @@ type = "list"
 "parallel.field_fan"  = { kind = "number", min = 0, says = "must be 0 or more" }
 "parallel.box"        = { kind = "bool" }
 "parallel.nodes"      = { kind = "choice", choices = ["table", "axes"] }
+"consensus.legend_at" = { kind = "choice", choices = ["bottom", "inside"] }
 "parallel.nodes_sorted"  = { kind = "bool" }
 "distribution.look"     = { kind = "choice", choices = ["mpl", "root"] }
 "distribution.columns"  = { kind = "int", min = 1 }

@@ -188,6 +188,8 @@ class Figure:
     file: Path | None            # what is shown; None: to be drawn for the report (P6), its pages' globs as page
     label: str = ""              # a side-by-side panel's
     why: str = ""                # why it is drawn for the report
+    sheet: int = 0               # its page in `file`, a view's one PDF of pages (round 52); 0: the file is the page
+    png: Path | None = None      # that page's PNG, for index.html
 
 
 @dataclass
@@ -655,17 +657,39 @@ def _view_grids(source: Source, set_: str, keys: list[str], csv: Path, where: st
             raise HeimdallError(f"stats: {source.address}: {set_} has no view '{key}' drawn", where=where,
                                 hint=(did_you_mean(key, drawn) or "") + (f" its views: {', '.join(drawn)}" if drawn else
                                      " it has none: heimdall u-res stats draws them"))
-        shown: dict[str, Path] = {}
+        shown: dict[str, Figure] = {}
+        sheets = _sheets(folder / key)
         for p in sorted(((folder / key).rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))):
             rel = p.relative_to(folder / key).with_suffix("").as_posix()
+            if rel in sheets.get("", ()):                   # the view's one PDF of pages: each shown from its page
+                continue
             if pages is not None and not any(_matches(rel, g) or fnmatch.fnmatch(rel.rsplit("/", 1)[-1], g) for g in pages):
                 continue
-            if rel not in shown or p.suffix.lower() == ".pdf":
-                shown[rel] = p
+            pdf = sheets.get(rel)
+            if pdf is not None:
+                shown[rel] = Figure(None, set_, rel, pdf[0], rel.rsplit("/", 1)[-1], sheet=pdf[1], png=p)
+            elif rel not in shown or p.suffix.lower() == ".pdf":
+                shown[rel] = Figure(None, set_, rel, p, rel.rsplit("/", 1)[-1])
         if shown:
-            grids.append(Grid(f"{source.address} · {set_} · {key}", [Figure(None, set_, rel, path, rel.rsplit("/", 1)[-1])
-                                                                     for rel, path in shown.items()]))
+            grids.append(Grid(f"{source.address} · {set_} · {key}", list(shown.values())))
     return grids
+
+
+def _sheets(folder: Path) -> dict:
+    """A view folder's pages that its one PDF holds (round 52: a view of several pages writes one `<view>.pdf` and a PNG a
+    page, its CSV's `pages:` line naming them in order): {a page's name: (the PDF, its page from 1)}, and "" the PDF's
+    own stem (its file a page of none)."""
+    pdf, csv = folder / f"{folder.name}.pdf", folder / f"{folder.name}.csv"
+    if not pdf.is_file() or not csv.is_file():
+        return {}
+    with open(csv, encoding="utf-8") as handle:
+        for line in handle:
+            if not line.startswith("#"):
+                return {}
+            if line.startswith("# pages: "):
+                names = json.loads(line[len("# pages: "):])
+                return {"": (folder.name,), **{n: (pdf, k) for k, n in enumerate(names, 1)}}
+    return {}
 
 
 def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: list[Drawing]) -> tuple[Section | None, str]:

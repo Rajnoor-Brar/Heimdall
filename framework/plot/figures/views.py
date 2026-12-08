@@ -465,19 +465,24 @@ def _csv_parts(o, page: str | None) -> tuple[list, list, list]:
     return columns, rows, header
 
 
-def pages_csv(named: list[tuple[str, object]]) -> str:
+def pages_csv(named: list[tuple[str, object]], sheets: list[str] | None = None) -> str:
     """A view's pages' figures as its one CSV (round 52, the developer's): one figure as csv_of; several, a `page` column
-    first naming each row's page, every page's header lines (each page's notes after its name)."""
+    first naming each row's page, every page's header lines (each page's notes after its name). `sheets`: the pages the
+    view's one PDF holds, in order, its header's first line (`# pages: ["<page>", …]`, the report's, round 52) when
+    they are not the view's own name alone."""
+    import json
+
     from plot.figures.forms import csv_text
     if len(named) == 1:
-        return csv_of(named[0][1])
+    said = f"# pages: {json.dumps(sheets, ensure_ascii=False)}\n" if sheets else ""
+        return said + csv_of(named[0][1])
     columns, rows, header = [], [], []
     for page, o in named:
         c, r, h = _csv_parts(o, page)
         columns += [x for x in c if x not in columns]
         rows += r
         header += [line if line.startswith("colour range") else f"{page}: {line}" for line in h]
-    return csv_text(columns, rows, list(dict.fromkeys(header)))
+    return said + csv_text(columns, rows, list(dict.fromkeys(header)))
 
 
 def formats_of(formats: list[str]) -> list[str]:
@@ -612,7 +617,7 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
     for p in paths:
         if p.suffix not in (".pdf", ".csv"):
             images.setdefault(p.parent / p.stem, []).append(p)
-    named = []
+    named, sheets, own = [], [], folder_of(view, out) / f"{view.id.replace(':', '-')}.pdf"
     with contextlib.ExitStack() as stack:
         stack.enter_context(matplotlib.rc_context(RC))
         books = {p: stack.enter_context(PdfPages(target[p], metadata=UNDATED["pdf"])) for p in paths if p.suffix == ".pdf"}
@@ -627,7 +632,9 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
             o.figure.clear()                                # its CSV kept, the figure let go
             named.append((page, o))
     csv = next(p for p in paths if p.suffix == ".csv")
-    Path(target[csv]).write_text(pages_csv(named), encoding="utf-8")
+            if pdf_of(view, item, out) == own:
+                sheets.append(page)
+    Path(target[csv]).write_text(pages_csv(named, None if sheets == [own.stem] else sheets), encoding="utf-8")
     return paths
 
 

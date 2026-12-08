@@ -98,6 +98,7 @@ class _Build:
         self.new: dict = {}
         self.shas: dict[str, str] = {}
         self.copied = self.drawn = self.data = 0
+        self.sheets: dict = {}                          # (a section's folder, a view's one PDF) → its copy there
 
     def rel(self, path: Path) -> str:
         return path.relative_to(self.out).as_posix()
@@ -161,8 +162,15 @@ def _aspect(path: Path, default: float = 4 / 3) -> float:
 
 def _figure(build: _Build, figure: Figure, folder: Path, stem: str) -> tuple[Path, Path]:
     """A figure into the report's folder: its PDF (else its PNG) copied, and its PNG copied, or rendered from the
-    PDF when it has none (none either without pdftoppm); (what report.tex shows, what index.html shows)."""
+    PDF when it has none (none either without pdftoppm); a page of a view's one PDF, that PDF once (named by its first page and its view)
+    and the page's PNG; (what report.tex shows, what index.html shows)."""
     given = figure.file
+    if figure.sheet:                                    # a page of a view's one PDF: the PDF once, the page's PNG
+        pdf = build.sheets.setdefault((folder, given), folder / f"{stem}_{slug(given.stem)}.pdf")   # named by its first page
+        png = folder / f"{stem}.png"
+        build.copy(given, pdf)
+        build.copy(figure.png, png)
+        return pdf, png
     if given.suffix.lower() != ".pdf":
         shown = folder / f"{stem}{given.suffix.lower()}"
         build.copy(given, shown)
@@ -460,7 +468,8 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
             columns = grid.columns or (1 if len(files) == 1 else plan.look.columns)
             caption = grid.batch if "pages" in section.spec else "" if "files" in section.spec else grid.caption
             head, set_ = grid.head, grid.figures[0].set if "pages" in section.spec else ""
-            grids.append(Placed(caption, files, [f.label for f in grid.figures], [""] * len(files), pngs,
+            grids.append(Placed(caption, files, [f.label for f in grid.figures],
+                                [f"page={f.sheet}" if f.sheet else "" for f in grid.figures], pngs,
                                 columns, _aspect(grid.figures[0].file), head=head,
                                 toc=(head.set if len(plan.sources) == 1 else f"{head.set} · {head.address}") if head else
                                 caption if "compare" in section.spec else "",

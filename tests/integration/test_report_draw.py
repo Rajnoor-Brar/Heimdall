@@ -100,7 +100,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     pages = [f for f in shown if "_Pages_" in f]
     assert len(pages) == 34 + 4 and "03_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
     views = [f for f in shown if "_Pages_" not in f]                       # the set's views (round 50 P2.2)
-    assert views[:2] == ["01_Leaderboard/001_leaderboard.pdf", "01_Leaderboard/002_lepton-pdf.pdf"]   # leaderboard, duet
+    assert views[:2] == ["01_Leaderboard/001_leaderboard.pdf", "01_Leaderboard/002_lepton-pdf_duet.pdf"]   # leaderboard, duet: its page in the view's one PDF (round 52)
     assert any(f.startswith("01_Leaderboard/") and "photo_eic" in f for f in views)                     # strata
     assert views[-1] == "02_Marginals/001_marginals.pdf" and len(views) == 4
     assert list((out / "stats" / "01_Leaderboard").glob("*.csv")) and not list((out / "stats").rglob("*.pdf"))   # typeset

@@ -231,6 +231,7 @@ def view_figure(errand, figure: Figure, todo: list[Page], say) -> int:
     """A view figure (round 50, I4): in each plot set drawn, its stat set's view folder (`figure.stats`, else the set
     the plot set reads), statistics/<set>/views/<view>/, copied byte for byte into plots/<plot set>/<name>/; never
     drawn again. 1 when a set has not drawn that view."""
+    from stats import folders as stat_folders
     named = statstable.named_of(errand)
     failed, done = 0, set()
     for page in todo:
@@ -238,7 +239,8 @@ def view_figure(errand, figure: Figure, todo: list[Page], say) -> int:
             continue
         done.add(page.root)
         stat_set = figure.stats or statstable.stat_set_of(errand, page.set, named.get(page.set, ""))
-        source = page.numbers.parent / stat_set / "views" / figure.view
+        source = stat_folders.views_of(stat_folders.numbers_of(page.numbers.parent, stat_set,
+                                                               statstable.declared(errand))) / figure.view
         if not source.is_dir():
             say(f"plot: view {figure.name} ({page.set}): stat set {stat_set} has no view {figure.view} ({source})")
             failed = 1
@@ -307,7 +309,8 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
     else:
         where = complete[0].folders.statistics if complete else "statistics"
         how = ("; measured by [stats]: " + ", ".join(f"{k} = {v}" for k, v in recipe.items())) if recipe else ", from the pages"
-        lines.append(f"statistics: each set's {where}/<set>/ (statistics.csv, views/, summary){how}")
+        lines.append(f"statistics: {where}/numbers/, views/ and summary, each set's in {where}/<set>/ once the errand "
+                     f"declares sets{how}")
     across = settings.get("across")
     if across:
         lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall plot <A>/<E>/across")
@@ -440,12 +443,15 @@ def _clear(folder: Path, keep: tuple[str, ...] = ()) -> None:
 def write_sets_index(plots: Path, title: str) -> Path | None:
     """plots/index.html (V164): every set drawn there, linked to its index.html and to its statistics'
     summary.html (V199)."""
-    rows = []
+    from stats import folders as stat_folders
+    rows, measured = [], stat_folders.found(plots.parent / "statistics")
     for folder in sorted(p for p in plots.iterdir() if p.is_dir()) if plots.is_dir() else ():
         links = [f'<a href="{html.escape(folder.name)}/index.html">pages</a>'] \
             if (folder / "index.html").is_file() else []
-        if links and (plots.parent / "statistics" / folder.name / "summary.html").is_file():
-            links.append(f'<a href="../statistics/{html.escape(folder.name)}/summary.html">statistics</a>')
+        summary = stat_folders.summary_of(measured[folder.name]) / "summary.html" if folder.name in measured else None
+        if links and summary is not None and summary.is_file():
+            href = summary.relative_to(plots.parent).as_posix()
+            links.append(f'<a href="../{html.escape(href)}">statistics</a>')
         if links:
             rows.append(f"<li>{html.escape(folder.name)}: {' · '.join(links)}</li>")
     if not rows:

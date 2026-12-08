@@ -134,8 +134,10 @@ class Source:
 
     def numbers(self, set_: str, root: Path | None = None) -> Path | None:
         """A set's statistics.csv, when measured (`root`: a drawing's results/)."""
-        path = (root or self.folder) / "statistics" / set_ / "statistics.csv"
-        return path if path.is_file() else None
+        from stats import folders
+        numbers = folders.found((root or self.folder) / "statistics").get(set_)
+        path = numbers / "statistics.csv" if numbers else None
+        return path if path is not None and path.is_file() else None
 
     def drawable(self, set_: str, look: dict, measured: bool = False) -> bool:
         """Whether its document can draw or measure a set for the report (P6): a [plot] (its own, the section's

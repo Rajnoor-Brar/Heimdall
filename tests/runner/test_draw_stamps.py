@@ -103,7 +103,7 @@ def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, mo
     monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     for set_ in SETS:
-        (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).write_text("ab" * 32 + "\n", encoding="utf-8")
+        (tmp_path / "run" / "statistics" / set_ / "numbers" / statstable.STAMP).write_text("ab" * 32 + "\n", encoding="utf-8")
     said = []
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     assert [line for line in said if "form" in line] == [
@@ -149,7 +149,7 @@ def one(tmp_path, monkeypatch):
     errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
     said, outcome = measured(errand, groups, outcomes)
     assert not outcome.failed and redrawn(outcome) >= {"view", "summary"}
-    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1"
+    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1" / "numbers"
 
 
 def viewed(folder) -> set[str]:
@@ -206,12 +206,12 @@ def test_drawing_a_density_retypesets_the_summary_alone(one):
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
 def test_drawing_new_formats_draw_in_them_and_remove_the_old_files(one):
     errand, groups, outcomes, folder = one
-    assert (folder / "views" / "duet" / "a-b.png").is_file()
+    assert (folder.parent / "views" / "duet" / "a-b.png").is_file()
     errand.stats["formats"] = ["svg"]
     said, outcome = measured(errand, groups, outcomes)
     assert {"view", "summary"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
-    assert (folder / "views" / "duet" / "a-b.svg").is_file() and not (folder / "views" / "duet" / "a-b.png").exists()
-    assert list((folder / "summary").glob("*.svg")) and not list((folder / "summary").glob("*.png"))
+    assert (folder.parent / "views" / "duet" / "a-b.svg").is_file() and not (folder.parent / "views" / "duet" / "a-b.png").exists()
+    assert list((folder.parent / "summary").glob("*.svg")) and not list((folder.parent / "summary").glob("*.png"))
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")

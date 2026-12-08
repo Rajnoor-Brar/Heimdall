@@ -401,19 +401,23 @@ def document_stages(args) -> frozenset[str]:
 def stats_age(run: Path, say) -> None:
     """After a drawing without the stats stage: how old each set's numbers are, from its statistics.csv (one set: no
     name)."""
+    from stats import folders as stat_folders
+
     from .rankcmd import older_line
     tables = []
-    for table in sorted((run / "statistics").glob("*/statistics.csv")):
+    shown = run.relative_to(results_root()) if run.is_relative_to(results_root()) else run
+    for set_, table in stat_folders.tables(run / "statistics"):
         if (found := statstable.format_of(table)) < statstable.FORMAT:   # V555: skipped until the stage removes it
-            shown = run.relative_to(results_root()) if run.is_relative_to(results_root()) else run
             say(f"stats: {older_line(str(shown), table, found)}")
+        elif stat_folders.before(table):                                 # round 53: moved by the next stats
+            say(f"stats: {stat_folders.before_line(str(shown), set_)}")
         else:
-            tables.append(table)
+            tables.append((set_, table))
     if not tables:
         say("stats: none measured yet")
-    for table in tables:
+    for set_, table in tables:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
-        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall u-res stats measures again)")
+        say(f"stats: {set_ + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall u-res stats measures again)")
 
 
 def cmd_stats(args) -> int:

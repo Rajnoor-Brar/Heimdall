@@ -107,7 +107,7 @@ doc   = "globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x2
 [section.set]
 type    = "str"
 default = "totality"
-doc     = "the set whose pages or metrics it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured"
+doc     = "the set whose pages or metrics it takes: each source's plots/<set>/ and statistics/[<set>/], else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured"
 
 [section.batches]
 type  = "list"
@@ -144,12 +144,12 @@ doc   = "compare figures' names: their pages, from each source's errand's compar
 [section.stats]
 type  = "list"
 items = "str"
-doc   = "the statistics summary's sections, from each source's statistics/<set>/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/<set>/views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables"
+doc   = "the statistics summary's sections, from each source's statistics/[<set>/]numbers/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/[<set>/]views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables"
 
 [section.bars]
 type  = "list"
 items = "str"
-doc   = "globs of observables: the set's strata view, each observable's figure as the stats stage drew it under statistics/<set>/views/strata/ (round 50: a page's bar graph is gone)"
+doc   = "globs of observables: the set's strata view, each observable's figure as the stats stage drew it under statistics/[<set>/]views/strata/ (round 50: a page's bar graph is gone)"
 
 [section.files]
 type  = "list"

@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from draw.stamps import Stamps
+from draw.stamps import FILE as STAMPS, Stamps
 
 from . import fileio, measures, plot, plot_data, plot_pages, plot_style, progress, statstable
 
@@ -50,7 +50,7 @@ class SetNumbers:
 
 def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "stats", redraw: bool = False):
     """Each stat set's statistics (V549), written a set after another, then drawn as one pass (round 41 P4.2):
-    statistics/<set>/, cleared first, then its views and summary as jobs, a group a
+    its numbers/ (stats.folders), cleared first with its views/ and summary, then its views and summary as jobs, a group a
     set (`<prefix>:<set>`), each job stamped in the set's stamps.json (draw.stamps, V545). A set whose numbers' stamp is
     its stamp now keeps its numbers and folder, unless `force` (--restat): its tables computed alone, its drawing
     listed, and only the jobs whose stamps moved drawn (`unchanged since …: kept` when none did; else what is drawn
@@ -59,6 +59,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
     pdflatex fails is said, unstamped, and failed; a set a stop cut stays in `say.cleared`, unstamped. `redraw`
     (--redraw, V546): no drawing kept by its stamp. (the pass, `rows()`: (the rows written or kept, the sets failed).)"""
     from draw.graph import Pass
+    from stats import folders as stat_folders
     say = progress.of(say)
     summary = statstable.summary()                              # V174
     named = [k for k in ("landscape", "landscape_map") if k in (errand.stats or {})]
@@ -80,6 +81,8 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                 say(f"stats: {one.name}: numbers' stamp changed form (round 42: stat sets): measured again")
             stamped.unlink(missing_ok=True)                     # out first, in last: a torn pair is measured again (V444)
             plot._clear(numbers)
+            for drawn in (stat_folders.views_of(numbers), *(stat_folders.summary_of(numbers) / n for n in stat_folders.SUMMARY)):
+                plot._clear(drawn) if drawn.is_dir() else drawn.unlink(missing_ok=True)    # its drawing, beside it
             numbers.mkdir(parents=True, exist_ok=True)
         made = statstable.set_tables(one.rows, numbers, one.names, errand.ranking, over=one.over, set_name=one.name,
                                      preset=plot._preset_given(errand, "ranking"),
@@ -93,7 +96,8 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
             say.count("stats", done)
             continue
         group = f"{prefix}:{one.name}"
-        books[group] = book = Stamps(numbers, formats, redraw=redraw, fresh=not same)
+        books[group] = book = Stamps(numbers.parent, formats, redraw=redraw, fresh=not same,     # its views and summary
+                                     path=numbers / STAMPS)                                       # beside its numbers
         heard = say if not same else (lambda line: line == summary.NO_TEX or say(line))   # said when it was measured
         jobs, finished = statstable.jobs(made, formats, summary, look=look, work=one.work, say=heard,
                                          group=group, stamp=stamp)
@@ -195,7 +199,7 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
     """Every (point, observable, lens) the Run's stat sets read, measured into the store (its pass run now, before
     anything is listed: the sets read what it wrote), each lens's Run table written, then each set's numbers computed
     (SetNumbers). (the sets' numbers, the store's failed jobs); ([], 0) when there is nothing to measure."""
-    from stats import cube as cubes, spec
+    from stats import cube as cubes, folders as stat_folders, spec
     from stats.run_table import intrinsic
     from stats.table import set_rows
     errand = _wanted(errand, picked)
@@ -219,6 +223,9 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
     distinct = list({lens.key: lens for lens in lenses.values()}.values())
     failed = plot.run_passes([measures.listed(run, distinct, chosen, redo=force)], errand, say, should_stop)
     statistics = complete[0].folders.statistics
+    declared = statstable.declared(errand)
+    for source, target in stat_folders.arrange(statistics, declared):     # round 53: numbers/ and views/
+        say(f"stats: moved {source.relative_to(statistics.parent)} to {target.relative_to(statistics.parent)}")
     for lens in distinct:
         measures.table(run, lens, statstable.metric_names(stats, errand.ranking),
                        statistics / "table" / f"{lens.name}.csv")
@@ -254,7 +261,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
         views = statstable.views_given(errand, one.views)       # [stats] landscape false: "-duet" (round 44)
         stamp = statstable.set_stamp(errand, name, one.described(), lens.key, keys, views, labels)
         shown = weights if one.objects or one.groups else {}  # the set's objects, else [ranking] weights' globs (A7)
-        out.append(SetNumbers(name, statistics / name, rows, shown, names, over, stamp, described,
+        out.append(SetNumbers(name, stat_folders.numbers_of(statistics, name, declared), rows, shown, names, over, stamp,
+                              described,
                               run.cache / "stats" / name / "summary", {p: run.tags.get(p, {}) for p in points},
                               curves_of(entries), views))
     return out, failed
@@ -330,10 +338,11 @@ def stale(statistics: Path, names: set[str]) -> list[tuple[Path, int]]:
     """Each statistics/<folder>/ of a format older than round 42's (ROUND_42) that no stat set of `names` owns, and is
     not the Run tables' `table/` (V555), with its format: a plot set's measuring from before round 42. A stat set's
     folder of a later format but older than stats.table.FORMAT is its set's, measured again as its stamp moves."""
+    from stats import folders as stat_folders
     from stats.table import format_of
     out = []
     for folder in sorted(p for p in statistics.iterdir() if p.is_dir()) if statistics.is_dir() else ():
-        if folder.name in names or folder.name == "table":
+        if folder.name in names or folder.name in stat_folders.RESERVED:
             continue
         if (folder / "statistics.csv").is_file() or (folder / "statistics.json").is_file():
             found = format_of(folder / "statistics.csv")
@@ -361,6 +370,7 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     whether it is kept or measured (V549). A set is kept when its stamp is newer than every input this can see without
     measuring (the plot document, the complete points' YODA files) and --restat is not given; the measuring compares
     the full stamp (statstable.set_stamp). Nothing is measured, and nothing written."""
+    from stats import folders as stat_folders
     if measures_nothing(errand):
         return [NOTHING_MEASURED]
     errand = _wanted(errand, picked)
@@ -383,7 +393,12 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
         lens = measures.set_lens(errand, one, run.tags.get(kept[0].point.name) if kept else None)
         cached = sum(measures.path_of(run, lens, p).is_file() for p in run.points)
         head = f"set {name}: {len(kept)} point(s), lens {lens.name} ({cached} of {len(run.points)} point(s) measured)"
-        stamp = complete[0].folders.statistics / name / statstable.STAMP
+        statistics = complete[0].folders.statistics
+        stamp = stat_folders.numbers_of(statistics, name, statstable.declared(errand)) / statstable.STAMP
+        before = statistics / name / statstable.STAMP
+        if not stamp.is_file() and before.is_file():           # round 53: the layout before, moved as it is measured
+            lines.append(f"set {name}: its folder would be moved into {stat_folders.NUMBERS}/ and {stat_folders.VIEWS}/")
+            stamp = before
         if (stamp.parent / statstable.BARS).is_dir():          # round 50: removed as it is measured
             lines.append(f"set {name}: its {statstable.BARS}/ would be removed: the strata view draws its spread")
         if force:

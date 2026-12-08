@@ -112,15 +112,31 @@ LANDSCAPE = "landscape"
 BARS = "bars"
 
 
+def run_folder(numbers: Path) -> Path:
+    """The Run a set's numbers folder is of (stats.folders, round 53)."""
+    from stats import folders
+    return folders.run_of(numbers)
+
+
+def summary_folder(numbers: Path) -> Path:
+    from stats import folders
+    return folders.summary_of(numbers)
+
+
+def set_named(numbers: Path) -> str:
+    from stats import folders
+    return folders.set_name(numbers)
+
+
 def heading_of(numbers: Path) -> str:
     """A set's statistics' heading (V196): its run folder under results/ (else that folder's last two parts) and
     the set, "eic/zeus_validation/01_pythia_qed_lepton · qed_lepton_by_pdf"."""
-    run = numbers.parent.parent
+    run = run_folder(numbers)
     try:
         where = run.resolve().relative_to(results_root().resolve()).as_posix()
     except ValueError:
         where = "/".join(run.parts[-2:])
-    return f"{where} · {numbers.name}"
+    return f"{where} · {set_named(numbers)}"
 
 
 def own_ranking(errand, set_: str) -> dict:
@@ -190,7 +206,7 @@ def point_values(numbers: Path) -> dict:
     """What each point's sweep chose, {point: {quantity: tag}}, from the run's plot document (statistics/<set> is beside it);
     {} when it has none to read."""
     import tomllib
-    path = numbers.parent.parent / "plot.toml"
+    path = run_folder(numbers) / "plot.toml"
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
@@ -233,7 +249,7 @@ def quantity_numbers(numbers: Path) -> dict:
     a landscape's axes); a value that is not a number is left out. {} when there is no document to read."""
     import tomllib
     try:
-        data = tomllib.loads((numbers.parent.parent / "plot.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((run_folder(numbers) / "plot.toml").read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
     out: dict = {}
@@ -252,7 +268,7 @@ def quantity_labels(numbers: Path, axis: bool = False) -> dict:
     from .config_model import Quantity
     from .quantities import quantity_label
     try:
-        data = tomllib.loads((numbers.parent.parent / "plot.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((run_folder(numbers) / "plot.toml").read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
     return {name: quantity_label(Quantity(name, [], label=str((table or {}).get("label", ""))), axis=axis)
@@ -265,7 +281,7 @@ def value_labels(numbers: Path) -> dict:
     document to read."""
     import tomllib
     try:
-        data = tomllib.loads((numbers.parent.parent / "plot.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((run_folder(numbers) / "plot.toml").read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
     return {name: {str(p.get("tag")): str(p.get("label") or p.get("tag")) for p in (table or {}).get("points") or ()}
@@ -530,15 +546,15 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     if (numbers / LANDSCAPE).is_dir():
         import shutil
         shutil.rmtree(numbers / LANDSCAPE)
-        say(f"stats: {numbers.name}: {LANDSCAPE}/ removed: the duet view draws each pair (round 44)")
+        say(f"stats: {set_named(numbers)}: {LANDSCAPE}/ removed: the duet view draws each pair (round 44)")
     if (numbers / BARS).is_dir():
         import shutil
         shutil.rmtree(numbers / BARS)
-        say(f"stats: {numbers.name}: {BARS}/ removed: a set's spread over its strata is the strata view, "
+        say(f"stats: {set_named(numbers)}: {BARS}/ removed: a set's spread over its strata is the strata view, "
             f"views/strata/ (round 50)")
     listed, shown = view_jobs(made, formats, look, group, bool(stamp))
     module = module or summary()
-    drawing, finished = module.jobs([r for _, rows in made.drawn for r in rows], numbers / "summary", formats,
+    drawing, finished = module.jobs([r for _, rows in made.drawn for r in rows], summary_folder(numbers) / "summary", formats,
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say,
                                     best_n=made.best_n, views=shown, labels=quantity_labels(numbers),
                                     look=look, group=group, stamped=stamped)
@@ -546,7 +562,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     def finish(outcome) -> tuple[int, int]:
         for job in listed + drawing:                           # a drawing that failed is said; the rest are kept
             if job.id in outcome.failed and job.label != "summary":
-                say(f"stats: {numbers.name}: {job.label} {job.id.rpartition(':')[2]} failed: {outcome.failed[job.id][0]}")
+                say(f"stats: {set_named(numbers)}: {job.label} {job.id.rpartition(':')[2]} failed: {outcome.failed[job.id][0]}")
         return made.count, finished(outcome)
     return listed + drawing, finish
 
@@ -697,8 +713,9 @@ _PLOT_TEXT = {"page", "stratum", "object", "curve", "point", "run", "reference",
 
 def numbers_for(errand, plot_set: str, statistics: Path, named: str = "") -> PlotNumbers:
     """The numbers of the stat set `plot_set` reads (stat_set_of), from `statistics` (the Run's statistics/)."""
+    from stats import folders
     name = stat_set_of(errand, plot_set, named)
-    folder = Path(statistics) / name
+    folder = folders.numbers_of(Path(statistics), name, declared(errand))
     table = folder / "statistics.csv"
     if not table.is_file():
         return PlotNumbers(name, folder, why=f"stat set {name} is not measured ({folder} has no statistics.csv)")

@@ -96,7 +96,7 @@ def folder(results, name: str, label: str, events: int, complete: bool = True, c
                              "ref_area": 1.0, "cmp_area": 1.0, "abs_area": 0.1, "rel_abs_area": 0.1, "area_ratio": 1.0,
                              "ratio_mean": 1.0, "ratio_dev": 0.1, "chi2": 9.0, "ndf": 9, "chi2_ndf": 1.0})
     (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
-    numbers = where / "statistics" / "all" / "statistics.csv"
+    numbers = where / "statistics" / "numbers" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
         out = csv.DictWriter(handle, fieldnames=COLUMNS)

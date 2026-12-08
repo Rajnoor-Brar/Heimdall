@@ -1,5 +1,5 @@
 """The stats stage on the store (round 42 P3.3, S-9, V549): the store measured first, each stat set read from it into
-statistics/<set>/; a set no plot set has is ranked; a plot set added changes no byte of statistics/; a point is once in
+statistics/[<set>/]numbers/ (round 53); a set no plot set has is ranked; a plot set added changes no byte of statistics/; a point is once in
 `all`'s rows however many plot sets hold it."""
 
 from __future__ import annotations
@@ -65,12 +65,12 @@ def test_all_and_a_set_no_plot_set_has_are_measured_and_ranked(staged):
     errand, plans = staged({"sets": {"sherpa": {"where": {"generator": "sh3"}}}})
     said = run_stage(errand, plans)
     statistics = plans[0].folders.statistics
-    rows = statstable.read(statistics / "sherpa" / "statistics.csv")
+    rows = statstable.read(statistics / "sherpa" / "numbers" / "statistics.csv")
     assert {r["point"] for r in rows} == {p.point.name for p in plans if "sh3" in p.point.name}
     assert {r["page"] for r in rows} == {"ana/d01-x01-y01", "ana/d02-x01-y01"} and all(r["stratum"] == "" for r in rows)
-    assert len(statstable.read(statistics / "all" / "statistics.csv")) == 8
-    assert (statistics / "sherpa" / statstable.SET_JSON).is_file() and (statistics / "sherpa" / statstable.BEST).is_file()
-    assert (statistics / "all" / statstable.OBSERVABLES / "ana" / "d01-x01-y01.csv").is_file()
+    assert len(statstable.read(statistics / "all" / "numbers" / "statistics.csv")) == 8
+    assert (statistics / "sherpa" / "numbers" / statstable.SET_JSON).is_file() and (statistics / "sherpa" / "numbers" / statstable.BEST).is_file()
+    assert (statistics / "all" / "numbers" / statstable.OBSERVABLES / "ana" / "d01-x01-y01.csv").is_file()
     assert (statistics / "table" / "drawn.csv").is_file()
     assert any(line.startswith("stats: statistics of 12 row(s), 2 set(s)") for line in said), said
 
@@ -104,10 +104,10 @@ def test_a_point_in_two_batches_of_a_plot_set_is_once_in_all(staged):
     run_stage(errand, plans)
     statistics = plans[0].folders.statistics
     for name in ("all", "twice"):
-        rows = statstable.read(statistics / name / "statistics.csv")
+        rows = statstable.read(statistics / name / "numbers" / "statistics.csv")
         keys = [(r["point"], r["page"]) for r in rows]
         assert len(keys) == len(set(keys))
-    assert len(statstable.read(statistics / "twice" / "statistics.csv")) == 8                  # 4 points × 2 observables
+    assert len(statstable.read(statistics / "twice" / "numbers" / "statistics.csv")) == 8                  # 4 points × 2 observables
 
 
 def older(folder: Path, found: int = 3) -> Path:
@@ -133,4 +133,5 @@ def test_an_older_folder_no_set_owns_is_removed_and_said(staged, monkeypatch):
     said = run_stage(errand, plans)
     assert "stats: removed statistics/both/, a plot set's measuring from before round 42 (format 2)" in said
     assert "stats: removed statistics/totality/, a plot set's measuring from before round 42 (format 3)" in said
-    assert sorted(p.name for p in statistics.iterdir()) == ["all", "someone", "table"] and kept.is_dir()
+    assert sorted(p.name for p in statistics.iterdir()) == ["numbers", "someone", "summary.html", "summary.pdf",
+                                                            "table", "views"] and kept.is_dir()       # `all` alone: flat

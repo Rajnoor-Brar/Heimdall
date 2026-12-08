@@ -26,11 +26,13 @@ def table(path: Path, columns: list, rows: list) -> None:
         writer.writerows(rows)
 
 
-def measured(statistics: Path, name: str = "all", points=("p1", "p2"), lens=None) -> Path:
-    """A stat set's tables as the stats stage writes them: statistics.csv, observables.csv, each observable's board,
-    ensemble.csv, set.json."""
+def measured(statistics: Path, name: str = "all", points=("p1", "p2"), lens=None, sets=("all",)) -> Path:
+    """A stat set's tables as the stats stage writes them, in its numbers/ (`sets` declared): statistics.csv,
+    observables.csv, each observable's board, ensemble.csv, set.json."""
     import json
-    folder = statistics / name
+
+    from stats import folders
+    folder = folders.numbers_of(statistics, name, sets)
     table(folder / "statistics.csv", ["page", "stratum", "object", "curve", "point", "reference", "is_reference", "chi2_ndf"],
           [{"page": OBSERVABLE, "stratum": "", "object": "/" + OBSERVABLE, "curve": p, "point": p, "reference": "data:x",
             "is_reference": "False", "chi2_ndf": 1.23456 * (i + 1)} for i, p in enumerate(points)])
@@ -141,8 +143,8 @@ def test_a_page_in_another_lens_names_the_sets(scratch):
 def test_a_plot_set_naming_its_stat_set_reads_it(scratch):
     plot_ = {"sets": {"py8": {"where": {"generator": "py8"}, "curves": {"pdf": "all"}, "stats": "beams"}}}
     errand, _ = errand_of(scratch, {"sets": {"beams": {"where": {"generator": "py8"}}}}, plot_)
-    measured(scratch / "statistics", "all", points=("p1",))
-    measured(scratch / "statistics", "beams", points=("p2", "p1"))
+    measured(scratch / "statistics", "all", points=("p1",), sets=("all", "beams"))
+    measured(scratch / "statistics", "beams", points=("p2", "p1"), sets=("all", "beams"))
     page = page_of(scratch, ["p1"], "rank", set_="py8")
     plot._with_statistics([page], errand, print)
     assert page.document["curve"][0]["label"] == "curve p1 (rank 2)"                # beams' board, not all's

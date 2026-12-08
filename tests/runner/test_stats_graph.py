@@ -34,7 +34,7 @@ def pinned(monkeypatch):
 def a_set(tmp_path: Path, name: str = "run", set_: str = "totality") -> tuple[list, Path]:
     """Two pages of three points varying two quantities (a duet's pair)."""
     run = tmp_path / name
-    numbers = run / "statistics" / set_
+    numbers = run / "statistics" / set_ / "numbers"
     numbers.mkdir(parents=True)
     if not (run / "plot.toml").is_file():
         (run / "plot.toml").write_text(
@@ -74,7 +74,7 @@ def test_a_set_gives_the_same_files_and_bytes_at_one_worker_and_at_six(tmp_path,
         assert not outcome.failed and rows == 6 and images == 1
         assert "summary" in {job.label for job in jobs} and "bar" not in {job.label for job in jobs}
         assert {job.split(":")[2] for job in outcome.done if job.startswith("stats:summary:")} == {"png", "svg"}   # added
-        out[workers] = files(numbers)
+        out[workers] = files(numbers.parent)
     assert out[1] == out[6]
     assert {"summary.html", "summary.pdf", "summary/summary_01.png", "summary/summary_01.svg"} <= set(out[1])
     assert not any(f.startswith("bars/") for f in out[1])
@@ -88,7 +88,7 @@ def test_without_pdflatex_the_web_page_alone_and_no_summary_job(tmp_path, monkey
     said = []
     outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf"], 1, tmp_path / "work", said.append)
     assert said == [drawer.NO_TEX] and "summary" not in {job.label for job in jobs}
-    assert (numbers / "summary.html").is_file() and not (numbers / "summary.pdf").exists() and images == 1
+    assert (numbers.parent / "summary.html").is_file() and not (numbers.parent / "summary.pdf").exists() and images == 1
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex typesets the summary")
@@ -100,7 +100,7 @@ def test_a_tex_error_is_typesetting_with_its_first_error_and_its_log(tmp_path):
     with pytest.raises(drawer.Typesetting) as raised:
         drawn(pages, numbers, ["png", "pdf"], 2, tmp_path / "work")
     assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "summary.log"
-    assert (numbers / "summary.html").is_file() and not (numbers / "bars").exists()
+    assert (numbers.parent / "summary.html").is_file() and not (numbers / "bars").exists()
 
 
 def test_a_view_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeypatch):
@@ -157,7 +157,7 @@ def numbered(errand, groups: dict, outcomes: dict) -> list:
 
 
 def stamps(tmp_path: Path) -> dict:
-    return {set_: (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).is_file() for set_ in SETS}
+    return {set_: (tmp_path / "run" / "statistics" / set_ / "numbers" / statstable.STAMP).is_file() for set_ in SETS}
 
 
 @pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -176,7 +176,7 @@ def test_three_sets_are_one_pass_the_same_at_one_worker_and_at_six(tmp_path, pin
         assert {job.group for job in drawn.jobs} == {f"stats:{set_}" for set_ in SETS}
         assert rows() == (18, 0) and stamps(where) == dict.fromkeys(SETS, True)
         assert said[-1].startswith("stats: statistics of 18 row(s), 3 set(s), 3 summary(ies) → ")
-        out[workers] = {set_: files(where / "run" / "statistics" / set_) for set_ in SETS}
+        out[workers] = {set_: files(where / "run" / "statistics" / set_) for set_ in SETS}     # numbers/, views/, summary
     print(f"three sets: {took[1]:.1f} s at one worker, {took[6]:.1f} s at six")
     assert out[1] == out[6]
 
@@ -245,11 +245,11 @@ def test_the_summary_pages_are_jobs_with_the_serial_calls_bytes_and_old_pages_go
     poppler's serial calls (6866e04's _pages_of) on the same PDF; a page beyond the new count, left by an older
     summary, removed."""
     pages, numbers = a_set(tmp_path)
-    old = numbers / "summary" / "summary_99.png"
+    old = numbers.parent / "summary" / "summary_99.png"
     old.parent.mkdir(parents=True)
     old.write_bytes(b"an older summary's page")
     outcome, _, _ = drawn(pages, numbers, ["png", "svg"], 6, tmp_path / "work")
-    made = sorted(p.name for p in (numbers / "summary").iterdir())
+    made = sorted(p.name for p in (numbers.parent / "summary").iterdir())
     count = len(made) // 2
     assert count >= 3 and not old.exists()
     assert {job for job in outcome.done if job.startswith("stats:summary:")} == {
@@ -258,4 +258,4 @@ def test_the_summary_pages_are_jobs_with_the_serial_calls_bytes_and_old_pages_go
     dpi = look.resolve("stats")["page"]["dpis"][-1]
     pages_of(tmp_path / "work" / "summary.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
     pages_of(tmp_path / "work" / "summary.pdf", serial, "svg", ["pdftocairo", "-svg"])
-    assert files(numbers / "summary") == files(serial)
+    assert files(numbers.parent / "summary") == files(serial)

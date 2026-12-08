@@ -53,10 +53,10 @@ def changed(entry: dict | None, look: dict | None, formats) -> str:
 class Stamps:
     """A folder's stamps.json: what each job drawn there was drawn from, in `formats` (its set's). `redraw`: no job
     kept (--redraw), each recorded again; `fresh`: what is stored is not read (a set measured again, its folder
-    cleared)."""
+    cleared). `path`: the stamps.json, when it is not in `folder` (a stat set's, in its numbers/: round 53)."""
 
-    def __init__(self, folder: Path, formats=(), redraw: bool = False, fresh: bool = False):
-        self.folder, self.redraw, self.path = Path(folder), redraw, Path(folder) / FILE
+    def __init__(self, folder: Path, formats=(), redraw: bool = False, fresh: bool = False, path: Path | None = None):
+        self.folder, self.redraw, self.path = Path(folder), redraw, Path(path) if path else Path(folder) / FILE
         self.formats = list(formats)
         self.stored: dict = {}
         if not fresh and self.path.is_file():

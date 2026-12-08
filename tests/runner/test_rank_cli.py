@@ -28,7 +28,7 @@ def reference(page="p1", obj="run/pt/jet"):
 
 def make_run(root, name, rows, serial=None, axes=None, ranking=None):
     folder = root / name
-    out = folder / "statistics" / "totality"
+    out = folder / "statistics" / "totality" / "numbers"
     out.mkdir(parents=True)
     names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2"]
     with open(out / "statistics.csv", "w", encoding="utf-8", newline="") as handle:
@@ -195,7 +195,7 @@ def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(re
     names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", "peak_bin_ratio", "yield_sign"]
     rows = [reference(), row("blown", 1.0, peak_bin_ratio=10.7, yield_sign=0.0), row("fine", 3.0, peak_bin_ratio=0.1, yield_sign=0.0)]
     folder = make_run(results, "A/E/R1", [reference()], axes={}, ranking={"gates": True})
-    out = folder / "statistics" / "totality"
+    out = folder / "statistics" / "totality" / "numbers"
     with open(out / "statistics.csv", "w", encoding="utf-8", newline="") as handle:          # a table with the gate columns
         writer = csv.DictWriter(handle, fieldnames=table.columns_for(names), restval="")
         writer.writeheader()
@@ -242,7 +242,7 @@ def test_method_prints_the_whole_record_and_no_table(results, capsys):
 
 def test_json_carries_the_method_the_sidecar_holds(results, capsys):
     folder = make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
-    side = folder / "statistics" / "totality" / "statistics.json"
+    side = folder / "statistics" / "totality" / "numbers" / "statistics.json"
     _, _, _, result = rankcmd.ranked(rankcmd.tables_of("A/E/R1", None, False)[0])
     side.write_text(json.dumps({**json.loads(side.read_text(encoding="utf-8")), "method": result.method.as_dict()}), encoding="utf-8")
     assert rankcmd.run(args("A/E/R1", json=True)) == 0
@@ -374,7 +374,7 @@ def test_by_observable_prints_one_observables_leaderboard_and_refuses_an_unknown
 
 def board_of(run, set_="totality"):
     """The set's leaderboard.csv as the stats stage writes it, from the engine's own ranking of its statistics.csv."""
-    table = rankcmd.Table("", "", set_, run / "statistics" / set_ / "statistics.csv")
+    table = rankcmd.Table("", "", set_, run / "statistics" / set_ / "numbers" / "statistics.csv")
     board = rankcmd.leaderboard_of(rankcmd.ranked(table)[3])
     with open(table.csv.parent / "leaderboard.csv", "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -407,7 +407,7 @@ def test_analysis_prints_an_analysis_tables_as_the_set_holds_them_and_refuses_on
     """Round 50 P3.1: `rank --analysis ID` prints `<id>.csv` and `<id>/**.csv` as written (`--json` the same rows); an
     analysis the set lacks is refused naming those it holds."""
     run = make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
-    folder = run / "statistics" / "totality"
+    folder = run / "statistics" / "totality" / "numbers"
     (folder / "marginals.csv").write_text("quantity,value,n,best\npdf,a,2,1.0\npdf,b,2,2.0\n", encoding="utf-8")
     (folder / "profiles").mkdir()
     (folder / "profiles" / "pdf.csv").write_text("# colour range 0 to 2\nvalue,loss\na,1.5\n", encoding="utf-8")
@@ -421,12 +421,21 @@ def test_analysis_prints_an_analysis_tables_as_the_set_holds_them_and_refuses_on
     assert refused.value.hint == "its analyses: marginals, profiles"
 
 
+def older(run):
+    """A Run with `all` in the layout and a `totality/` of the layout before, as round 42 left a plot set's."""
+    totality = run / "statistics" / "totality"
+    shutil.copytree(totality / "numbers", run / "statistics" / "all" / "numbers")
+    for item in list((totality / "numbers").iterdir()):
+        shutil.move(item, totality / item.name)
+    (totality / "numbers").rmdir()
+    return totality
+
+
 def test_an_older_table_is_skipped_with_a_line_and_an_absolute_path_ranks(results, capsys):
     """Round 44 P0.3, V555: a Run measured before round 42 keeps a format-3 `totality/` beside `all/`: rank reads `all`,
     says `totality` is skipped and exits 0; an absolute Run path ranks (its leading / was stripped)."""
     run = make_run(results, "A/E/R1", sweep_rows())
-    shutil.copytree(run / "statistics" / "totality", run / "statistics" / "all")
-    side = run / "statistics" / "totality" / "statistics.json"
+    side = older(run) / "statistics.json"
     side.write_text(json.dumps({**json.loads(side.read_text(encoding="utf-8")), "format": 3}), encoding="utf-8")
     assert [t.set for t in rankcmd.tables_of("A/E/R1", None, False)] == ["all"]
     assert "statistics/totality/ is format 3, from before round 42: skipped (heimdall u-res stats A/E/R1 removes it)" \
@@ -437,8 +446,7 @@ def test_an_older_table_is_skipped_with_a_line_and_an_absolute_path_ranks(result
 
 def test_the_stats_age_line_skips_an_older_table(results):
     run = make_run(results, "A/E/R1", sweep_rows())
-    shutil.copytree(run / "statistics" / "totality", run / "statistics" / "all")
-    side = run / "statistics" / "totality" / "statistics.json"
+    side = older(run) / "statistics.json"
     side.write_text(json.dumps({**json.loads(side.read_text(encoding="utf-8")), "format": 3}), encoding="utf-8")
     said = []
     cli_plot.stats_age(run, said.append)

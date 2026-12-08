@@ -51,7 +51,7 @@ The pages' batches, instead of the `plot_points` grid. An entry is a selector, a
 |---|---|---|
 | table | — | — |
 
-Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`
+Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`
 
 ## `across_from`
 
@@ -189,7 +189,7 @@ An analysis label block (round 32 C3), drawn inside the frame at `place` when `s
 |---|---|---|
 | list of tables | — | — |
 
-Fits of the page's curves (round 31): each `{ curve = "<label>" (the first when left out), model = "pol0"…"pol5" | "exp" | "gauss" | "power" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = "line" | "band", show = "legend" | "box" | "none", label ("<model> fit"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = "fit:<label>"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s. A figure may override it.
+Fits of the page's curves (round 31): each `{ curve = "<label>" (the first when left out), model = "pol0"…"pol5" | "exp" | "gauss" | "power" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = "line" | "band", show = "legend" | "box" | "none", label ("<model> fit"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = "fit:<label>"` compares with it. statistics/[<set>/]numbers/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s. A figure may override it.
 
 ## `pads`
 
@@ -485,7 +485,7 @@ The legend's first line, inherited the same way. Children inherit every key thei
 |---|---|---|
 | string | `"none"` | `"none"`, `"rank"`, `"loss"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"w1_shift"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"runs_z"`, `"bump_z"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"band_depth"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/<set>/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none. A figure may override it.
+One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none. A figure may override it.
 
 ### `names`
 
@@ -537,7 +537,7 @@ Matched against the short name (`d04-x01-y01`), the option-free path or a varian
 |---|---|---|
 | string | — | — |
 
-A view figure's: the folder `statistics/<set>/views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails.
+A view figure's: the folder `statistics/[<set>/]views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails.
 
 ### `stats`
 

@@ -285,7 +285,7 @@ def _part(build: _Build, drawer, part: Part, folder: Path, stem: str, say, metho
     data = target.with_suffix(".csv")
     build.copy(part.csv, data)
     page = build.write(target.with_suffix(".html"), drawer.webpage.render(document, numbers, _scale(drawer)))
-    summary = part.csv.with_name("summary.html")
+    summary = statstable.summary_folder(part.csv.parent) / "summary.html"
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
     made = next((f for f in document.front if f.key == "front-method"), None)

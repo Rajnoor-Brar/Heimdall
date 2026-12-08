@@ -10,4 +10,5 @@ means, losses, the ranking), and the plot and report code only presents. It uses
 * merge    — the numbers of a set-merge, bin by bin: K members into one curve
 * table    — the statistics table: its rows from the engine's numbers, its csv, and its sidecar statistics.json
 * ranking  — the engine: rows in, each point's loss and its place out, with the marginals and the baseline
+* folders  — a Run's statistics/ laid out: a set's numbers/ and views/, flat when `all` is its only set
 """

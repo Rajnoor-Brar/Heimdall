@@ -81,6 +81,10 @@ def parse(name: str, table, where: str) -> StatSet:
     if unknown:
         raise HeimdallError(f"{where} has no key '{unknown[0]}'", where=where,
                             hint=did_you_mean(unknown[0], list(KEYS)) or f"its keys: {', '.join(KEYS)}")
+    from .folders import RESERVED
+    if name in RESERVED:
+        raise HeimdallError(f"{where}: '{name}' is a folder of statistics/ (stats.folders): a stat set has another name",
+                            where=where, hint=f"names no set takes: {', '.join(RESERVED)}")
     if name in (ALL,) and table:
         raise HeimdallError(f"{where}: '{ALL}' is every point and every observable; a set of your own has another name",
                             where=where)

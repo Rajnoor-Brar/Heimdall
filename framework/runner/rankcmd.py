@@ -70,18 +70,22 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     base = Path(name) if name.startswith("/") else results_root() / name
     if not base.is_dir():
         raise HeimdallError(f"no results folder '{name}'", hint="a Run <A>/<E>/<R>, or <A>/<E> for each of its Runs")
+    from stats import folders as stat_folders
     runs = sorted(p for p in base.iterdir() if (p / "statistics").is_dir())
     folders = [base] if across or not runs else runs         # an errand's own statistics are `<A>/<E>/across`'s; its Runs are the rest
     found = []
     for folder in folders:
         shown = str(folder.relative_to(results_root())) if folder.is_relative_to(results_root()) else str(folder)
-        for table in sorted((folder / "statistics").glob("*/statistics.csv")):
-            if wanted is not None and table.parent.name not in wanted:
+        for set_, table in stat_folders.tables(folder / "statistics"):
+            if wanted is not None and set_ not in wanted:
                 continue
             if (old := statstable.format_of(table)) < statstable.FORMAT:   # V555: a plot set's, from before round 42
                 print(older_line(shown, table, old), file=sys.stderr)
                 continue
-            found.append(Table(shown, _serial(folder), table.parent.name, table))
+            if stat_folders.before(table):                                 # round 53: moved by the next stats
+                print(stat_folders.before_line(shown, set_), file=sys.stderr)
+                continue
+            found.append(Table(shown, _serial(folder), set_, table))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
                             hint="heimdall u-res stats <run> measures them")
@@ -111,7 +115,7 @@ def settings_for(table: Table, flags: dict | None = None):
     side = statstable.sidecar(table.csv) or {}
     values = dict(side.get("values") or {}) or statstable.point_values(table.csv.parent)   # a table from before the sidecar held them
     settings = ranking.settings_of(side.get("ranking"), flags, side.get("ranking_sources"))
-    derived.refuse_in_by(settings.by, _plot_of(table.csv.parent.parent.parent), "--by" if (flags or {}).get("by") else None)
+    derived.refuse_in_by(settings.by, _plot_of(statstable.run_folder(table.csv.parent)), "--by" if (flags or {}).get("by") else None)
     return settings, values
 
 

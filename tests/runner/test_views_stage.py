@@ -22,8 +22,8 @@ def drew(outcome) -> set[str]:
 
 
 def hashes(folder) -> dict:
-    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((folder / "views").rglob("*")) if p.is_file()}
+    return {p.relative_to(folder.parent).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted((folder.parent / "views").rglob("*")) if p.is_file()}
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def one(tmp_path, monkeypatch):
     errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",))
     said, outcome = measured(errand, groups, outcomes)
     assert not outcome.failed and drew(outcome)
-    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1", outcome
+    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1" / "numbers", outcome
 
 
 pytestmark = pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
@@ -50,8 +50,8 @@ def test_each_view_chosen_is_a_job_an_item_writing_its_images_and_csv(one):
     assert left["sensitivity"].endswith("it wrote no row") and left["pareto"] == "1 categories with costs: it needs 2"
     for job in (j for j in outcome.done if ":view:" in j):
         view = job.split(":")[3]
-        assert (folder / "views" / view).is_dir(), job
-    assert all(any(p.suffix == ".csv" for p in (folder / "views" / v).rglob("*")) for v in chosen)
+        assert (folder.parent / "views" / view).is_dir(), job
+    assert all(any(p.suffix == ".csv" for p in (folder.parent / "views" / v).rglob("*")) for v in chosen)
 
 
 def test_an_unchanged_rerun_draws_no_view(one):
@@ -116,8 +116,8 @@ def test_plan_names_each_sets_views_and_those_left_out():
 
 def test_the_summarys_web_page_shows_the_duets_where_the_landscapes_were(one):
     errand, groups, outcomes, folder, _ = one
-    page = (folder / "summary.html").read_text(encoding="utf-8")
-    assert (folder / "views" / "duet" / "a-b.png").is_file() and 'src="views/duet/a-b.png"' in page
+    page = (folder.parent / "summary.html").read_text(encoding="utf-8")
+    assert (folder.parent / "views" / "duet" / "a-b.png").is_file() and 'src="views/duet/a-b.png"' in page
     assert not (folder / "landscape").exists()
 
 
@@ -135,7 +135,7 @@ def test_landscape_false_leaves_the_duet_out_and_says_the_bridge(one):
     assert said[0].startswith("stats: [stats] landscape: the landscapes are the duet view's now (round 44)")
     record = json.loads((folder / "statistics.json").read_text(encoding="utf-8"))["method"]["views"]
     assert "duet" not in {c["name"] for c in record} and "duet" not in drew(outcome) and drew(outcome)
-    assert 'src="views/duet/' not in (folder / "summary.html").read_text(encoding="utf-8")    # (the folder is cleared
+    assert 'src="views/duet/' not in (folder.parent / "summary.html").read_text(encoding="utf-8")    # (the folder is cleared
     # under results/ alone, plot._clear: this test's is not)
 
 
@@ -157,7 +157,7 @@ def test_where_it_goes_wrong_leads_with_the_strata_view(one):
     errand, groups, outcomes, folder, first = one
     assert {key: parts for key, _, parts in QUESTIONS}["wrong"][0] == "view:strata"
     assert "strata" in drew(first)
-    page = (folder / "summary.html").read_text(encoding="utf-8")
+    page = (folder.parent / "summary.html").read_text(encoding="utf-8")
     wrong, after = page.index("<h2>Where it goes wrong</h2>"), page.find("<h2>Trade-offs</h2>")
     assert wrong < page.index('views/strata/') < (after if after > 0 else len(page))
 
@@ -172,10 +172,10 @@ def test_the_summary_pdf_holds_its_questions_in_order_and_each_s_view(one):
     errand, groups, outcomes, folder, first = one
     if not shutil.which("pdftotext"):
         pytest.skip("poppler's pdftotext reads the PDF")
-    pdf = next(folder.parents[2].rglob("summary/summary.pdf"))      # typeset in its working folder (png alone here)
+    pdf = next(folder.parents[3].rglob("summary/summary.pdf"))      # typeset in its working folder (png alone here)
     text = " ".join(subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True,
                                    text=True, encoding="utf-8", check=True).stdout.replace("’", "'").split())
-    page = (folder / "summary.html").read_text(encoding="utf-8")
+    page = (folder.parent / "summary.html").read_text(encoding="utf-8")
     at = [text.find(title) for _, title, _ in QUESTIONS if f">{title}<" in page]
     assert len(at) >= 3 and -1 not in at and at == sorted(at)
     catalogue = views.catalogue()
@@ -216,16 +216,16 @@ def test_a_failed_view_leaves_the_summary_typeset_saying_it_is_not_drawn(one, mo
             raise RuntimeError("drawn wrong on purpose")
         return real(view, *args, **kwargs)
     monkeypatch.setattr(views, "draw_item", broken)
-    shutil.rmtree(folder / "views" / "leaderboard")              # drawn again (no file), and so failing
+    shutil.rmtree(folder.parent / "views" / "leaderboard")              # drawn again (no file), and so failing
     said, outcome = measured(errand, groups, outcomes)
     assert list(outcome.failed) == ["stats:s1:view:leaderboard:leaderboard"] and not outcome.skipped
     assert "stats:s1:summary" in set(outcome.done) - outcome.kept
-    tex = next(folder.parents[2].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    tex = next(folder.parents[3].rglob("summary/summary.tex")).read_text(encoding="utf-8")
     assert "\\par\\hdSub{(not drawn)}\\par" in tex and "leaderboard/leaderboard" not in tex
     assert any("view leaderboard failed: RuntimeError: drawn wrong on purpose" in line for line in said)
     monkeypatch.setattr(views, "draw_item", real)
     said, outcome = measured(errand, groups, outcomes)
     again = set(outcome.done) - outcome.kept
     assert not outcome.failed and drew(outcome) == {"leaderboard"} and "stats:s1:summary" in again
-    tex = next(folder.parents[2].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    tex = next(folder.parents[3].rglob("summary/summary.tex")).read_text(encoding="utf-8")
     assert "\\par\\hdSub{(not drawn)}\\par" not in tex and "leaderboard/leaderboard" in tex

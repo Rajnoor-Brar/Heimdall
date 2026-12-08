@@ -380,9 +380,11 @@ def formats_of(formats: list[str]) -> list[str]:
 
 
 def stem_of(view, item_name: str, figure_name: str, out: Path) -> Path:
-    """A figure's path without its suffix: views/<view>/<item>[-<page>] (a declared view's colons as dashes:
-    views/metric-<metric>-<quantity>/)."""
-    return out / "views" / view.id.replace(":", "-") / ("-".join(n for n in (item_name, figure_name) if n) or view.id)
+    """A figure's path without its suffix: views/<view>/<item>[-<page>] beside the set's numbers folder `out`
+    (stats.folders; Path() for the path under the set); a declared view's colons as dashes
+    (views/metric-<metric>-<quantity>/)."""
+    from stats import folders
+    return folders.views_of(out) / view.id.replace(":", "-") / ("-".join(n for n in (item_name, figure_name) if n) or view.id)
 
 
 def files_of(view, item_name: str, figures: list[str], out: Path, formats: list[str]) -> list[Path]:
@@ -470,9 +472,11 @@ def caption_of(view, item_name: str, labels: dict) -> str:
 
 
 def shown(view, item: Item, figures: list[str], formats: list[str], labels: dict, out: Path) -> list[dict]:
-    """An item's figures as the summary shows them (round 44 P5.3): each its image and CSV under the set (`path`,
+    """An item's figures as the summary shows them (round 44 P5.3), `out` the set's numbers: each its image and CSV
+    under the set (`path`,
     `csv`), its caption, where it goes (the item's, else its view's) and the file the PDF sets (`printed`: its PDF, else
     its PNG, absolute; None when neither is drawn)."""
+    from stats import folders
     drawn = formats_of(formats)
     image = next((f for f in ("png", "svg", "pdf") if f in drawn), None)
     printed = next((f for f in ("pdf", "png") if f in drawn), None)
@@ -482,7 +486,7 @@ def shown(view, item: Item, figures: list[str], formats: list[str], labels: dict
         out_.append({"view": view.id, "title": view.title, "doc": view.doc, "where": tuple(item.where or view.where),
                      "path": f"{stem.as_posix()}.{image}", "csv": f"{stem.as_posix()}.csv",
                      "caption": " · ".join(t for t in (caption_of(view, item.name, labels), name) if t),
-                     "printed": str(out / f"{stem.as_posix()}.{printed}") if printed else None})
+                     "printed": str(folders.summary_of(out) / f"{stem.as_posix()}.{printed}") if printed else None})
     return out_
 
 

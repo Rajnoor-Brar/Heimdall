@@ -2252,7 +2252,7 @@
      "type": "object"
     },
     "across": {
-     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`",
      "type": "object"
     },
     "across_from": {
@@ -3211,7 +3211,7 @@
      "type": "object"
     },
     "fits": {
-     "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+     "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/[<set>/]numbers/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
      "type": "array",
      "items": {
       "type": "object"
@@ -3243,7 +3243,7 @@
        ]
       },
       "metric": {
-       "description": "a number after each curve's legend entry, from its stat set: a metric, loss, or rank (its place on the observable)\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/<set>/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
+       "description": "a number after each curve's legend entry, from its stat set: a metric, loss, or rank (its place on the observable)\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
        "type": "string",
        "enum": [
         "none",
@@ -4284,7 +4284,7 @@
         ]
        },
        "fits": {
-        "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+        "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/[<set>/]numbers/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
         "anyOf": [
          {
           "type": "array",
@@ -4330,7 +4330,7 @@
           ]
          },
          "metric": {
-          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/<set>/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
+          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
           "anyOf": [
            {
             "type": "string",
@@ -4524,7 +4524,7 @@
         }
        },
        "view": {
-        "description": "a view figure's view: its id in the stat set's views/ (leaderboard, ranks, strata, …)\n\na view figure's: the folder `statistics/<set>/views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails",
+        "description": "a view figure's view: its id in the stat set's views/ (leaderboard, ranks, strata, …)\n\na view figure's: the folder `statistics/[<set>/]views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails",
         "type": "string"
        },
        "stats": {
@@ -4692,7 +4692,7 @@
      "type": "object"
     },
     "best_n": {
-     "description": "how many best points each value of a varied quantity lists: statistics/<set>/best_by_value.csv, the summary, `rank --by-value`\n\nfor each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their loss and their rank on the leaderboard: a view of the ranking, nothing new computed",
+     "description": "how many best points each value of a varied quantity lists: statistics/[<set>/]numbers/best_by_value.csv, the summary, `rank --by-value`\n\nfor each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their loss and their rank on the leaderboard: a view of the ranking, nothing new computed",
      "type": "integer",
      "minimum": 1,
      "default": 5
@@ -4718,7 +4718,7 @@
      "default": "default"
     },
     "landscape": {
-     "description": "draw the `duet` view, each pair of a set's varied quantities, into statistics/<set>/views/duet/ (the landscape's heir)\n\nround 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. A set's old landscape/ is removed, said; setting the key is said once a run",
+     "description": "draw the `duet` view, each pair of a set's varied quantities, into statistics/[<set>/]views/duet/ (the landscape's heir)\n\nround 44 retired the tuning landscape into the `duet` view (docs/reference/views.md): each pair of the quantities a set varies as a heat grid of its strata's losses, each value's best, mean and worst at the sides, shown on the summary's web page as the landscapes were. A set's old landscape/ is removed, said; setting the key is said once a run",
      "type": "boolean",
      "default": true
     },
@@ -4979,7 +4979,7 @@
         }
        },
        "set": {
-        "description": "the set whose pages or metrics it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured",
+        "description": "the set whose pages or metrics it takes: each source's plots/<set>/ and statistics/[<set>/], else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured",
         "type": "string",
         "default": "totality"
        },
@@ -5026,14 +5026,14 @@
         }
        },
        "stats": {
-        "description": "the statistics summary's sections, from each source's statistics/<set>/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/<set>/views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables",
+        "description": "the statistics summary's sections, from each source's statistics/[<set>/]numbers/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/[<set>/]views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables",
         "type": "array",
         "items": {
          "type": "string"
         }
        },
        "bars": {
-        "description": "globs of observables: the set's strata view, each observable's figure as the stats stage drew it under statistics/<set>/views/strata/ (round 50: a page's bar graph is gone)",
+        "description": "globs of observables: the set's strata view, each observable's figure as the stats stage drew it under statistics/[<set>/]views/strata/ (round 50: a page's bar graph is gone)",
         "type": "array",
         "items": {
          "type": "string"
@@ -5101,7 +5101,7 @@
           "type": "object"
          },
          "across": {
-          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`",
           "type": "object"
          },
          "across_from": {
@@ -6060,7 +6060,7 @@
           "type": "object"
          },
          "fits": {
-          "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+          "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/[<set>/]numbers/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
           "type": "array",
           "items": {
            "type": "object"
@@ -6092,7 +6092,7 @@
             ]
            },
            "metric": {
-            "description": "a number after each curve's legend entry, from its stat set: a metric, loss, or rank (its place on the observable)\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/<set>/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
+            "description": "a number after each curve's legend entry, from its stat set: a metric, loss, or rank (its place on the observable)\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
             "type": "string",
             "enum": [
              "none",
@@ -7133,7 +7133,7 @@
              ]
             },
             "fits": {
-             "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+             "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/[<set>/]numbers/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
              "anyOf": [
               {
                "type": "array",
@@ -7179,7 +7179,7 @@
                ]
               },
               "metric": {
-               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/<set>/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
+               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none",
                "anyOf": [
                 {
                  "type": "string",
@@ -7373,7 +7373,7 @@
              }
             },
             "view": {
-             "description": "a view figure's view: its id in the stat set's views/ (leaderboard, ranks, strata, …)\n\na view figure's: the folder `statistics/<set>/views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails",
+             "description": "a view figure's view: its id in the stat set's views/ (leaderboard, ranks, strata, …)\n\na view figure's: the folder `statistics/[<set>/]views/<view>/`, its files (each figure and its CSV) copied into `plots/<plot set>/<name>/`, byte for byte (round 50, I4). A view the set has not drawn is said, and the figure fails",
              "type": "string"
             },
             "stats": {

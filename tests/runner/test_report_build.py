@@ -95,7 +95,7 @@ def source(results: Path, name: str, png: bool) -> Path:
                          "ref_area": 1.0, "cmp_area": 1.0 + off, "abs_area": off, "yield_weighted_abs_dev": off, "yield_ratio": 1.0 + off,
                          "mean_bin_ratio": 1.0 + off, "mean_abs_ratio_dev": off, "chi2": 9.0 * (1 + off), "ndf": 9, "chi2_ndf": 1.0 + off})
     (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
-    numbers = where / "statistics" / "all" / "statistics.csv"
+    numbers = where / "statistics" / "numbers" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
         out = csv.DictWriter(handle, fieldnames=statstable.STATISTIC_COLUMNS)
@@ -136,10 +136,10 @@ def named(tex: Path) -> list[str]:
 
 
 def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path):
-    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all"
-    (numbers / "summary.html").write_text("<p>a summary</p>\n", encoding="utf-8")
-    drawn(numbers / "views" / "strata" / "ZEUS" / "d01-x01-y01.pdf", "orange", png=True)      # the set's views (round 50 P2.2)
-    drawn(numbers / "views" / "marginals" / "marginals.pdf", "teal", png=True)
+    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "numbers"
+    (numbers.parent / "summary.html").write_text("<p>a summary</p>\n", encoding="utf-8")
+    drawn(numbers.parent / "views" / "strata" / "ZEUS" / "d01-x01-y01.pdf", "orange", png=True)      # the set's views (round 50 P2.2)
+    drawn(numbers.parent / "views" / "marginals" / "marginals.pdf", "teal", png=True)
     plan, said = built("P/validation", [])
     out = trees / "reports" / "P" / "validation"
     assert plan.out == out and (out / "report.pdf").is_file() and (out / "index.html").is_file()
@@ -188,8 +188,8 @@ def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):
 
 def test_a_statistics_part_holds_the_sections_chosen(trees):
     drawer = statstable.summary()
-    rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv")
-    csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
+    rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "numbers" / "statistics.csv")
+    csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "numbers" / "statistics.csv"
     keys = ["leaderboard", "chi2_ndf:ranking", "area:ranking"]
     whole = drawer.summary_model(rows, "here", report_place._ranked(csv_path, rows))
     assert not any(s.key == "chi2_ndf" for s in whole.sections)                   # [ranking].detail is off
@@ -201,14 +201,14 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     order = {k.replace("category:", "category-"): i for i, k in enumerate(report_sources.HEADLINE)}
     keys = [s.key for s in headline.sections]
     assert keys[0] == "leaderboard" and keys == sorted(keys, key=order.__getitem__)    # the default report's order
-    strata = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "views" / "strata"
+    strata = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "views" / "strata"
     for observable in ("d01-x01-y01", "d02-x01-y01"):
         drawn(strata / "ZEUS" / f"{observable}.pdf", "grey", png=True)
     recipe(trees, "numbers", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Leaderboard"\n'
                              'stats = ["chi2_ndf:ranking"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     _, said = built("P/numbers.toml", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf"                     # where results/ has its source
-    source = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
+    source = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "numbers" / "statistics.csv"
     standings = out / "stats" / "01_Leaderboard"                                   # typeset; its numbers beside it
     assert sorted(p.name for p in standings.iterdir()) == ["01_01_pdf__all.csv", "01_01_pdf__all.html"]
     assert (standings / "01_01_pdf__all.csv").read_bytes() == source.read_bytes()
@@ -241,13 +241,13 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
 def test_a_bars_section_shows_its_sets_strata_view_and_a_view_it_lacks_is_refused(trees):
     """Round 50 P2.2 (V593): a bars section shows the strata view of its stat set, the observables its globs name; a set
     without it, and a stats key naming a view the set did not draw, are refused naming the set's views."""
-    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all"
+    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "numbers"
     recipe(trees, "observed", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     with pytest.raises(HeimdallError, match="all has no view 'strata' drawn") as refused:
         report_plan.planned("P/observed.toml", [])
     assert "heimdall u-res stats draws them" in refused.value.hint
     for observable in ("d01-x01-y01", "d02-x01-y01"):
-        page(numbers / "views" / "strata" / "ZEUS" / f"{observable}.pdf", "grey", png=True)
+        page(numbers.parent / "views" / "strata" / "ZEUS" / f"{observable}.pdf", "grey", png=True)
     plan, _ = built("P/observed.toml", [])
     (bars,) = plan.sections
     assert [(g.caption, [f.page for f in g.figures]) for g in bars.grids] == [

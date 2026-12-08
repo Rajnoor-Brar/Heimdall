@@ -644,7 +644,8 @@ def _view_grids(source: Source, set_: str, keys: list[str], csv: Path, where: st
     `marginals`, also tables, show their view only where it was drawn, and an optional section passes over a view
     its set lacks (a duet needs two quantities varied). `pages`: a `bars` section's globs, the observables whose
     figures it shows."""
-    folder = csv.parent / "views"
+    from stats import folders
+    folder = folders.views_of(csv.parent)
     drawn = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
     grids = []
     for key in (k for k in keys if k in view_ids()):

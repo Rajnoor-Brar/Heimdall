@@ -178,7 +178,8 @@ def test_consensus_draws_the_flagged_curve_over_the_band(context, ranked_set):
 
 def test_a_views_files_are_named_by_its_items_a_declared_ones_colons_dashes(context, tmp_path):
     view = view_of("metric:chi2_ndf:pdf")
-    paths = drawer.write(view, drawer.draw_view(view, context), tmp_path, ["png"], context.look)
+    paths = drawer.write(view, drawer.draw_view(view, context), tmp_path / "numbers", ["png"], context.look)   # views
+    # beside the set's numbers/ (round 53)
     assert sorted(p.relative_to(tmp_path).as_posix() for p in paths) == [
         "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.csv", "views/metric-chi2_ndf-pdf/metric:chi2_ndf:pdf.png"]
 

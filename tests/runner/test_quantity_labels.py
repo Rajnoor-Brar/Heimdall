@@ -124,10 +124,10 @@ def test_sites_the_summarys_best_by_value_names_a_quantity_by_its_label():
 def test_sites_the_stats_read_labels_from_the_runs_document(tmp_path):
     """statstable.quantity_labels: from the Run's plot document, its own label, else the vocabulary's, else the name."""
     from runner import statstable
-    numbers = tmp_path / "statistics" / "totality"
+    numbers = tmp_path / "statistics" / "numbers"
     numbers.mkdir(parents=True)
     (tmp_path / "plot.toml").write_text('[quantities.ptmin]\nlabel = "$p_T$"\npoints = []\n\n[quantities.sqrts]\npoints = []\n\n'
                                         '[quantities.lepton]\npoints = []\n', encoding="utf-8")
     assert statstable.quantity_labels(numbers) == {"ptmin": "$p_T$", "sqrts": r"$\sqrt{s}$", "lepton": "lepton"}
     assert statstable.quantity_labels(numbers, axis=True)["sqrts"] == r"$\sqrt{s}$ [GeV]"
-    assert statstable.quantity_labels(tmp_path / "no" / "run" / "here") == {}
+    assert statstable.quantity_labels(tmp_path / "no" / "statistics" / "numbers") == {}

@@ -4,7 +4,8 @@ least value), `levels` (12).
 
 Samples on a mesh (each x with each y, some missing) are drawn on that mesh, each cell between four samples, a missing
 sample's cells masked; scattered samples are triangulated (Delaunay), and the form says so. Either way the field never
-passes the outer samples. The samples are layered on, the marks over them."""
+passes the outer samples, and the axes leave half the widest mark's width beyond them. The samples are layered on, the
+marks over them."""
 
 from __future__ import annotations
 
@@ -18,6 +19,18 @@ def on_mesh(points: list[tuple[float, float]]) -> bool:
     """Whether the samples sit on a mesh: at least two xs and two ys, and at least half the mesh's nodes sampled."""
     xs, ys = {p[0] for p in points}, {p[1] for p in points}
     return len(xs) >= 2 and len(ys) >= 2 and len(set(points)) * 2 >= len(xs) * len(ys)
+
+
+def _room(ax, look) -> None:
+    """Half the widest mark's width and its outline beyond the outer samples on every side (the developer's,
+    2026-12-09), so a mark on an edge or a corner is drawn whole: a margin of the axes' size as laid out so far."""
+    pad = (max(look["layout"]["marker"][m] for m in ("best", "top_point", "flagged", "vetoed")) / 2
+           + look["layout"]["line"]["edge"]) / 72
+    box, (w, h) = ax.get_position(), ax.figure.get_size_inches()
+    for artist in ax.collections:                       # a filled contour pins its limits to the samples otherwise,
+        artist.sticky_edges.x.clear()                   # on its own axes and on the sides that share them
+        artist.sticky_edges.y.clear()
+    ax.margins(x=pad / max(box.width * w - 2 * pad, pad), y=pad / max(box.height * h - 2 * pad, pad))
 
 
 def draw(ax, rows, encoding, look, scale=None) -> Drawn:
@@ -71,6 +84,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     placed, went = marks.place(ax, [(h[0], h[1], marks.of(h[3], encoding)) for h in have], look,
                                [h[3].get(encoding.get("key", xk)) for h in have])
     artists += placed
+    _room(ax, look)
     for which, k in (("x", xk), ("y", yk)):
         getattr(ax, f"set_{which}label")(label(encoding, k))
         if encoding.get(f"log_{which}"):

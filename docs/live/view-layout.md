@@ -29,6 +29,7 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 - **A key redraws only its views:** `[layout]` is in every view's stamp (`views.WHOLE`), so a change to it redraws them all; the defaults draw what the constants drew, byte for byte.
 
 - **Strata** names a slice by its value's own label (`[quantities.<q>].points[].label`), the quantity's label before it unless the value's says `x = v`; a rule between quantities; a metric's column by its symbol (`stats.metrics.symbol`: `SYMBOLS`, else its id's tokens by `TOKENS`); category names above, each on the lowest level it overlaps none on, measured when drawn.
+- **Parallel** by default (`[parallel]`): `paths = "field"`, `box = false` (no frame), `nodes = "table"` (a marker each value on its axis, the values a height holds in a table left of the axes, a column an axis; the figure widens by it). `nodes = "axes"` names each value beside its axis, as before.
 
 ## Decisions
 

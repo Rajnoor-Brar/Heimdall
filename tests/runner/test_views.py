@@ -259,3 +259,11 @@ def test_a_metric_not_named_is_said_by_its_tokens():
     from stats.metrics import symbol
     assert symbol("tail_chi2_sigma") == r"tail $\chi^2$ ($\sigma$)" and symbol("bump_z") == "bump $z$"
 
+
+def test_parallel_by_default_names_its_values_in_a_table_and_has_no_box(context):
+    (item, o), = drawer.draw_view(views.catalogue()["parallel"], context)
+    encoding = item.adding["*"]
+    assert encoding["nodes"] == "table" and encoding["box"] is False and encoding["paths"] == "field"
+    assert item.composing["wider"] > 0
+    ax = o.figure.axes[0]
+    assert not any(s.get_visible() for s in ax.spines.values())

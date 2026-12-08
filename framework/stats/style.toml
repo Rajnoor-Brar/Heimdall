@@ -72,8 +72,10 @@ map        = "viridis"
 cell = "mean"                # a duet's cell: its stratum's mean, best or worst loss
 
 [parallel]
-paths     = "straight"        # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)
+paths     = "field"           # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)
 field_fan = 0.6               # field's widest bundle, in the space between two neighbouring values; above 1 past them
+box       = false             # a frame around the axes
+nodes     = "table"           # where a value is named: "table" (a marker on its axis, the values a row holds in a table to the left) or "axes" (beside its axis)
 
 [summary]
 density   = "normal"          # how tightly it is set: compact, dense, normal, roomy, spacious

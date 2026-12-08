@@ -385,6 +385,25 @@ def test_no_form_holds_a_size_of_its_own():
     assert not found
 
 
+def test_axes_nodes_in_a_table_a_marker_each_value_a_row_each_height(look):
+    """nodes = "table": a marker a word on its axis, no name beside it; the words in a table left of the axes, a column
+    an axis headed by its name, a row each height; it lies outside the axes and inside the figure once laid out."""
+    rows = [{"p": "a", "q": "x", "r": "u", "loss": 1.0}, {"p": "b", "q": "y", "r": "v", "loss": 2.0},
+            {"p": "c", "q": "z", "r": "u", "loss": 3.0}]
+    fig, ax = axes(look, (6.0, 3.0))
+    d = forms.draw("axes", ax, rows, {"axes": ["q", "r", "loss"], "colour": "loss", "kind": "loss", "row": "p",
+                                      "nodes": "table", "box": False, "words": {"q": {"x": "ex"}}}, look)
+    table = next(a for a in d.artists if type(a).__name__ == "Table")
+    cells = [[t.get_text() for t in column] for column in table.columns]
+    assert cells == [["q", "ex", "y", "z"], ["r", "u", "", "v"]]
+    assert not any(t.get_text().strip() in ("x", "y", "z", "u", "v") for t in ax.texts)   # no name beside an axis
+    assert sum(len(line.get_xdata()) for line in ax.lines if line.get_marker() == "o") == 5
+    fig.canvas.draw()
+    renderer, box, page = fig.canvas.get_renderer(), ax.get_window_extent(), fig.bbox
+    extent = table.get_window_extent(renderer)
+    assert extent.x1 <= box.x0 and extent.x0 >= page.x0 and not any(s.get_visible() for s in ax.spines.values())
+
+
 def test_a_grids_column_group_names_never_overlap(look):
     """Group names are measured when drawn and each set on the lowest level it overlaps none on."""
     rows = [{"r": "a", "c": f"m{k}", "v": float(k)} for k in range(6)]

@@ -1,6 +1,7 @@
 """`axes` (parallel coordinates): a polyline per row across k axes, each axis its own scale. Encoding: `axes` (the
 columns, in order), `colour` (a number coloured on its kind's scale), `kind`, `row` (a row's name, in the CSV); options
-`orders` ({column: its words in order}: the form orders none), `paths` and `fan`. Each axis spans its values' least to
+`orders` ({column: its words in order}: the form orders none), `paths`, `fan`, `box` (a frame around it, default
+true), `nodes` and `words` ({column: {word: its label}}). Each axis spans its values' least to
 greatest (words: equal slots), drawn 0 to 1: a number axis' ends labelled, a words axis' every word (up to `WORDS`,
 else its ends). A row with a mark is drawn thicker; with a loss or a cost, the least drawn last, on top. Brushing is
 the explorer's (round 43).
@@ -9,7 +10,10 @@ the explorer's (round 43).
 and the rows sharing a gap's two ends bow apart by their colour's number, pinned at both: field lines between two
 charges). `fan` (field's, default 0.6): the widest bundle's width in the space between two neighbouring values of the
 tighter axis, a bundle of fewer than `FULL` rows narrower in proportion; above 1 bundles spread past their neighbours.
-A bundle's bow is shrunk to stay inside the axes."""
+A bundle's bow is shrunk to stay inside the axes.
+
+`nodes`: "axes" (default: each word named beside its axis) or "table" (a marker each word on its axis; the words
+named in a table left of the axes, a column an axis, a row a height, a faint rule along each row)."""
 
 from __future__ import annotations
 
@@ -123,9 +127,16 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         csv.append({**({"point": r["point"]} if encoding.get("row") != "point" and "point" in r else {}),   # its point (round 50)
                     **({encoding["row"]: r.get(encoding["row"])} if encoding.get("row") else {}),
                     **{c: r.get(c) for c in columns}})
+    ink, nodes, words, table = look["colours"]["ink"], encoding.get("nodes", "axes"), encoding.get("words") or {}, {}
     for k, c in enumerate(columns):
-        artists.append(ax.axvline(k, color=look["colours"]["ink"], linewidth=0.8))
+        artists.append(ax.axvline(k, color=ink, linewidth=0.8))
         s = each[c]
+        if s[0] == "words" and nodes == "table":            # a marker a value, its name in the table's row
+            for w in s[1]:
+                table.setdefault(round(at(w, s), 9), {})[c] = (words.get(c) or {}).get(str(w)) or label(encoding, str(w))
+            artists += ax.plot([k] * len(s[1]), [at(w, s) for w in s[1]], "o", color=ink, zorder=3,
+                               markersize=look["layout"]["marker_size"] + 1.5)
+            continue
         if s[0] == "words":
             shown_at = s[1] if len(s[1]) <= WORDS else [s[1][0], s[1][-1]]
             ticks = [(at(w, s), label(encoding, str(w))) for w in shown_at]
@@ -136,6 +147,19 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ax.set_xticks(range(len(columns)), [label(encoding, c) for c in columns])
     ax.set_yticks([])
     ax.set_ylim(-0.05, 1.05)
+    if not encoding.get("box", True):
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.tick_params(axis="x", length=0)
+    if table:
+        named = [c for c in columns if any(c in row for row in table.values())]
+        for level in table:
+            artists.append(ax.axhline(level, color=look["colours"]["muted"], linewidth=0.4, linestyle=":", zorder=0))
+        held = ax.add_artist(_Table(ax, [label(encoding, c) for c in named],
+                                    {level: [row.get(c, "") for c in named] for level, row in table.items()},
+                                    look["page"]["small"], ink))
+        held.set_clip_on(False)                             # left of the axes: the layout makes room for it
+        artists.append(held)
     mappable = None
     if ck:
         import matplotlib as mpl
@@ -150,3 +174,51 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         bowed_by = f", fan {fan:g}: a bundle bowed apart by {ck or 'its order'}" if paths == "field" else ""
         notes.append(f"paths: {paths}{bowed_by}")
     return Drawn(artists, went, cols, csv, shown, mappable, notes, {"scales": each, "paths": paths})
+
+
+def _Table(ax, header: list, rows: dict, size: float, ink):
+    """The nodes' table, left of the axes: a column a words axis, headed by its name, a row each height a value sits
+    at (data y), each cell the value of its column there. Its columns are as wide as their widest text, measured when
+    drawn (the axes' final size is known only then); its extent is its texts' for the layout."""
+    from matplotlib.artist import Artist
+    from matplotlib.text import Text
+    from matplotlib.transforms import Bbox
+
+    class Table(Artist):
+        def __init__(self):
+            super().__init__()
+            make = lambda y, text, **kw: Text(0, y, text, transform=ax.get_yaxis_transform(), ha="left",  # noqa: E731
+                                              fontsize=size, color=ink, **{"va": "center", **kw})
+            self.columns = [[make(1.06, h, fontweight="bold", va="bottom"),
+                             *(make(level, cells[j]) for level, cells in rows.items())] for j, h in enumerate(header)]
+            for column in self.columns:
+                for t in column:
+                    t.set_figure(ax.figure)
+
+        def _place(self, renderer):
+            wide = max(ax.get_window_extent(renderer).width, 1.0)
+            gap = 1.2 * size * ax.figure.dpi / 72
+            widths = [max(t.get_window_extent(renderer).width for t in column) for column in self.columns]
+            x = -(sum(widths) + gap * len(widths)) / wide
+            for column, w in zip(self.columns, widths):
+                for t in column:
+                    t.set_x(x)
+                x += (w + gap) / wide
+
+        def texts(self):
+            return [t for column in self.columns for t in column]
+
+        def draw(self, renderer):
+            self._place(renderer)
+            for t in self.texts():
+                t.draw(renderer)
+
+        def get_window_extent(self, renderer=None):
+            renderer = renderer or ax.figure.canvas.get_renderer()
+            self._place(renderer)
+            return Bbox.union([t.get_window_extent(renderer) for t in self.texts()])
+
+        def get_tightbbox(self, renderer=None):
+            return self.get_window_extent(renderer)
+
+    return Table()

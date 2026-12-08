@@ -112,7 +112,8 @@ def _finish(out: Out, look: dict, encoding: dict | None = None) -> Out:
 
 def _layer(spec, tables, look):
     forms, size = spec["forms"], look["layout"]
-    fig = figure(look, (size["figure_width"], spec.get("height") or max(tall(f, tables, size["panel"] * 1.6, look) for f in forms)))
+    fig = figure(look, (size["figure_width"] + spec.get("wider", 0.0),
+                        spec.get("height") or max(tall(f, tables, size["panel"] * 1.6, look) for f in forms)))
     ax = fig.subplot_mosaic([["main"]])["main"]
     scale = shared([(f["encoding"], _rows(f, tables)) for f in forms], look)
     out = Out("", fig, {f"{k}:{f['form']}": draw(f["form"], ax, _rows(f, tables), f["encoding"], look, scale)

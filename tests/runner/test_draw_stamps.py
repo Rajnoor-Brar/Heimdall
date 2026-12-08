@@ -287,7 +287,7 @@ CHANGED = {
     "scale.kind.share.min_spread": 0.1, "scale.kind.correlation.min_spread": 0.5, "scale.kind.value.min_spread": "5%",
     "scale.kind.loss.map": "magma", "scale.kind.cost.map": "cividis", "scale.kind.share.map": "batlow",
     "scale.kind.correlation.map": "roma", "scale.kind.value.map": "lajolla", "duet.cell": "best",
-    "parallel.paths": "field", "parallel.field_fan": 1.2,
+    "parallel.paths": "smooth", "parallel.field_fan": 1.2, "parallel.box": True, "parallel.nodes": "axes",
     "layout.figure_width": 8.0, "layout.panel": 2.6, "layout.row": 0.2, "layout.frame": 1.5, "layout.words": 1.1,      # round 52
     "layout.side_ratio": 2.5, "layout.print_most": 10, "layout.cell_room": [20.0, 9.0], "layout.line_width": 1.0,
     "layout.marker_size": 2.5, "layout.bar_pad": 0.08, "layout.text.cell": 6.5, "layout.text.mark": 7.5,

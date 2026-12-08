@@ -115,15 +115,28 @@ def _marginals(c: Context):
 
 def _parallel(c: Context):
     board, values = (read(c.folder, "leaderboard") or []), read(c.folder, "values/quantities") or []
-    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "label", "stratum")]
+    quantities = [k for k in (values[0] if values else {}) if k not in ("point", "label", "stratum")
+                  and (not c.values or k in c.values)]    # a compound quantity's later field, in a set measured before
     of = {(r["point"], r["stratum"]): r for r in values}
     marks = point_marks(c)
     rows = [{**{q: of.get((r["point"], r["stratum"]), {}).get(q) for q in quantities}, "point": r["point"],
              "label": r.get("label") or r["point"], "loss": r["loss"], "marks": marks.get(r["point"], "")} for r in reversed(board)]          # the best drawn last, on top
     orders = {q: sorted({str(r[q]) for r in values if r.get(q) not in (None, "")}, key=natural) for q in quantities}
     look = c.look.get("parallel") or {}
+    words, table = {q: c.values.get(q) or {} for q in quantities}, look.get("nodes", "table") == "table"
     yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders,
-                                      "paths": look.get("paths", "straight"), "fan": look.get("field_fan", 0.6)}})
+                                      "paths": look.get("paths", "field"), "fan": look.get("field_fan", 0.6),
+                                      "box": look.get("box", False), "nodes": look.get("nodes", "table"),
+                                      "words": words}}, {"wider": table_width(c, words, orders) if table else 0.0})
+
+
+def table_width(c: Context, words: dict, orders: dict) -> float:
+    """The inches the parallel view's node table takes beside its axes: each column its widest text (its header, its
+    values' labels, mathtext's commands left out) at the look's small size, and a gap; the figure widens by it."""
+    small = (c.look.get("page") or {}).get("small", 7.0)
+    seen = lambda text: len(re.sub(r"\\[A-Za-z]+|[${}^_]", "", text))       # noqa: E731
+    return sum((max([seen(c.labels.get(q, q)), *(seen(words[q].get(w, w)) for w in orders.get(q) or ())]) * 0.6 + 1.2)
+               * small / 72 for q in words if orders.get(q) and not all(_f(w) is not None for w in orders[q]))
 
 
 def natural(value: str) -> tuple:

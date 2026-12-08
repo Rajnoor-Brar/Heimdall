@@ -259,6 +259,8 @@ type = "list"
 "duet.cell"           = { kind = "choice", choices = ["mean", "best", "worst"] }
 "parallel.paths"      = { kind = "choice", choices = ["straight", "smooth", "field"] }
 "parallel.field_fan"  = { kind = "number", min = 0, says = "must be 0 or more" }
+"parallel.box"        = { kind = "bool" }
+"parallel.nodes"      = { kind = "choice", choices = ["table", "axes"] }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }
 "summary.ratio_map"   = { kind = "colormap" }

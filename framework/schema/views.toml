@@ -215,5 +215,5 @@ split       = "none"
 kind        = ""
 composition = "facets"
 by          = ["metric"]
-form        = { form = "steps", encoding = { low = "lo", high = "hi", value = "count", thresholds = "thresholds", log_x = "log" } }
+form        = { form = "steps", encoding = { low = "lo", high = "hi", value = "count", thresholds = "thresholds", threshold_names = "threshold_names", log_x = "log" } }
 doc         = "a panel a ranking metric: its points' values binned by the analysis, its good and bad thresholds marked"

@@ -1,6 +1,8 @@
 """`axes` (parallel coordinates): a polyline per row across k axes, each axis its own scale. Encoding: `axes` (the
 columns, in order), `colour` (a number coloured on its kind's scale), `kind`, `row` (a row's name, in the CSV); options
-`orders` ({column: its words in order}: the form orders none), `inverted` (the columns whose axis runs downward: its
+`orders` ({column: its words in order}: the form orders none), `lines` (false: the nodes alone, no line), `nodes`
+("axes": each value named beside its axis; "table": a marker a value, named in a table left of the axes; "markers":
+a marker a value, unnamed), `inverted` (the columns whose axis runs downward: its
 first word, or its least number, on top), `paths`, `fan`, `box` (a frame around it, default
 true), `nodes` and `words` ({column: {word: its label}}). Each axis spans its values' least to
 greatest (words: equal slots), drawn 0 to 1: a number axis' ends labelled, a words axis' every word (up to `WORDS`,
@@ -111,7 +113,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     paths, fan = encoding.get("paths", "straight"), float(encoding.get("fan", 0.6))
     if paths not in PATHS:
         raise ValueError(f"axes: paths is one of {', '.join(PATHS)}, not {paths!r}")
-    ck = encoding.get("colour")
+    drawn_lines = encoding.get("lines", True) is not False      # false: the nodes alone, no line and no colour bar
+    ck = encoding.get("colour") if drawn_lines else None
     artists, csv = [], []
     if ck:
         shown, norm, cmap = colour_scale([r.get(ck) for r in rows], encoding, look, scale)
@@ -122,11 +125,12 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ys = [[at(r.get(c), each[c]) for c in columns] for r in rows]
     worth = lambda r: number(r.get(ck)) if ck and number(r.get(ck)) is not None else 0.0          # noqa: E731
     bowed = bows(rows, columns, each, ys, worth, fan) if paths == "field" else [[0.0] * len(columns)] * len(rows)
-    for r, y, bow in zip(rows, ys, bowed):
+    for r, y, bow in zip(rows, ys, bowed) if drawn_lines else ():
         v = number(r.get(ck)) if ck else None
         colour = cmap(norm(v)) if ck and v is not None else look["colours"]["muted"]
         ms = marks.of(r, encoding)
         artists += ax.plot(*path(y, bow, paths), color=colour, linewidth=1.6 if ms else 0.8, alpha=0.9)
+    for r in rows:                                          # what each row is, drawn as a line or not
         csv.append({**({"point": r["point"]} if encoding.get("row") != "point" and "point" in r else {}),   # its point (round 50)
                     **({encoding["row"]: r.get(encoding["row"])} if encoding.get("row") else {}),
                     **{c: r.get(c) for c in columns}})
@@ -134,15 +138,18 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for k, c in enumerate(columns):
         artists.append(ax.axvline(k, color=ink, linewidth=0.8))
         s = each[c]
-        if s[0] == "words" and nodes == "table":            # a marker a value, its name in the table's row
-            for w in s[1]:
+        if s[0] == "words" and nodes in ("table", "markers"):   # a marker a value, its name in the table's row
+            for w in s[1] if nodes == "table" else ():
                 table.setdefault(round(at(w, s), 9), {})[c] = (words.get(c) or {}).get(str(w)) or label(encoding, str(w))
             artists += ax.plot([k] * len(s[1]), [at(w, s) for w in s[1]], "o", color=ink, zorder=3,
                                markersize=look["layout"]["marker_size"] + 1.5)
             continue
         if s[0] == "words":
             shown_at = s[1] if len(s[1]) <= WORDS else [s[1][0], s[1][-1]]
-            ticks = [(at(w, s), label(encoding, str(w))) for w in shown_at]
+            ticks = [(at(w, s), (words.get(c) or {}).get(str(w)) or label(encoding, str(w))) for w in shown_at]
+            if not drawn_lines:                             # the nodes alone: each a marker, named beside it
+                artists += ax.plot([k] * len(s[1]), [at(w, s) for w in s[1]], "o", color=ink, zorder=3,
+                                   markersize=look["layout"]["marker_size"] + 1.5)
         else:
             ticks = [(at(s[1], s), f"{s[1]:.4g}"), (at(s[2], s), f"{s[2]:.4g}")]
         for y, text in ticks:
@@ -173,7 +180,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             went.setdefault(m, []).append(r.get(encoding.get("row", columns[0])))
     cols = (*((encoding["row"],) if encoding.get("row") else ()), *columns)
     notes = [shown.said] if shown and shown.said else []
-    if paths != "straight":
+    if paths != "straight" and drawn_lines:
         bowed_by = f", fan {fan:g}: a bundle bowed apart by {ck or 'its order'}" if paths == "field" else ""
         notes.append(f"paths: {paths}{bowed_by}")
     return Drawn(artists, went, cols, csv, shown, mappable, notes, {"scales": each, "paths": paths})

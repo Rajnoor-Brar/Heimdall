@@ -26,8 +26,14 @@ def text(value: str, marks: tuple[str, ...]) -> str:
     return f"{glyphs(marks)} {value}" if marks else value
 
 
-def place(ax, at: list[tuple[float, float, tuple[str, ...]]], look: dict, keys: list | None = None) -> tuple[list, dict]:
-    """Each (x, y, marks) marked on `ax`: the artists, and {mark: the keys (`keys`, else the indices) it went to}."""
+#: Each mark's name in a legend.
+NAMES = {"best": "the best point", "top": "a top point", "vetoed": "vetoed", "flagged": "flagged"}
+
+
+def place(ax, at: list[tuple[float, float, tuple[str, ...]]], look: dict, keys: list | None = None,
+          scale: float = 1.0) -> tuple[list, dict]:
+    """Each (x, y, marks) marked on `ax`, `scale` times each mark's area: the artists (each labelled by NAMES), and
+    {mark: the keys (`keys`, else the indices) it went to}."""
     ink, muted, surface = (look["colours"][k] for k in ("ink", "muted", "surface"))
     style = {"best": dict(marker="*", s=220, color=surface, edgecolors=ink, linewidths=1.0, zorder=6),
              "top": dict(marker="o", s=90, facecolors="none", edgecolors=ink, linewidths=1.0, zorder=5),
@@ -38,6 +44,7 @@ def place(ax, at: list[tuple[float, float, tuple[str, ...]]], look: dict, keys: 
     for m in MARKS:
         here = [(x, y, k) for (x, y, ms), k in zip(at, keys) if m in ms]
         if here:
-            artists.append(ax.scatter([h[0] for h in here], [h[1] for h in here], label=m, **style[m]))
+            artists.append(ax.scatter([h[0] for h in here], [h[1] for h in here], label=NAMES[m],
+                                      **{**style[m], "s": style[m]["s"] * scale}))
             went[m] = [h[2] for h in here]
     return artists, went

@@ -4,7 +4,8 @@ options `row_order` and `column_order` (an order given, as a clustering's: the f
 `column_values` (the cells it holds beyond its rows', ordered as its own: a facet's panels alike), `column_groups`
 ({group: [columns]}, drawn apart with their names above, each on the lowest level it overlaps no other on),
 `row_groups` ({group: [rows]}, a rule between them), `log`, `mark_cells` (a row's marks on its cell, not its
-row's label).
+row's label), `digits` (a printed number's significant figures, 3), `least` (a magnitude below it printed "·") and `mark_scale` (the
+marks' area, times). A marked cell's number sits at its bottom left at `layout.text.cell_marked`.
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
 half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
@@ -40,6 +41,17 @@ def _axis(values: list, numeric: bool):
         e = edges(values, log)
         return e, [float(v) for v in values], log
     return [k - 0.5 for k in range(len(values) + 1)], list(range(len(values))), False
+
+
+def _printed(value: float, encoding: dict) -> str:
+    """A cell's number: to `digits` significant figures (3), a magnitude below `least` a dot."""
+    if (least := encoding.get("least")) is not None and abs(value) < float(least):
+        return LEAST
+    return f"{value:.{int(encoding.get('digits', 3))}g}"
+
+
+#: A cell's number below the encoding's `least`.
+LEAST = "·"
 
 
 def draw(ax, rows, encoding, look, scale=None) -> Drawn:
@@ -78,9 +90,16 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         for i, y in enumerate(ys):
             for j, x in enumerate(xs):
                 if np.isfinite(values[i, j]):
-                    word = cell[y, x].get(text) if text else f"{values[i, j]:.3g}"
+                    word = cell[y, x].get(text) if text else _printed(values[i, j], encoding)
+                    colour = contrast(cmap(norm(values[i, j])), look)
+                    if encoding.get("mark_cells") and (y, x) in cell and marks.of(cell[y, x], encoding):
+                        low, left = min(ye[i], ye[i + 1]), min(xe[j], xe[j + 1])     # its mark in the middle: the
+                        dx, dy = abs(xe[j + 1] - xe[j]) * 0.05, abs(ye[i + 1] - ye[i]) * 0.05   # number at its corner
+                        artists.append(ax.text(left + dx, low + dy, str(word), ha="left", va="bottom", color=colour,
+                                               fontsize=size["text"]["cell_marked"]))
+                        continue
                     artists.append(ax.text(xc[j], yc[i], str(word), ha="center", va="center", fontsize=size["text"]["cell"],
-                                           color=contrast(cmap(norm(values[i, j])), look)))
+                                           color=colour))
     for which, log, at, names in (("x", xlog, xc, xs), ("y", ylog, yc, ys)):
         if log:
             getattr(ax, f"set_{which}scale")("log")
@@ -113,7 +132,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     if encoding.get("mark_cells"):
         at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)
               if (y, x) in cell and marks.of(cell[y, x], encoding)]
-        placed, went = marks.place(ax, at, look, [(a[1], a[0]) for a in at])
+        placed, went = marks.place(ax, at, look, [(a[1], a[0]) for a in at], float(encoding.get("mark_scale", 1.0)))
         artists += placed
     else:
         for y in ys:

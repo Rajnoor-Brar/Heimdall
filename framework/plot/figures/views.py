@@ -110,8 +110,15 @@ def _marginal_rows(c: Context) -> list:
 
 
 def _marginals(c: Context):
+    """The forest and the ranks' spread on shared rows, one legend above naming each part (the developer's)."""
     yield Item("", {"": _marginal_rows(c)}, {"*": {"labels": {**c.labels, "effect": "matched effect on ln loss",
-                                                              "rank_median": "rank of its points"}}})
+                                                              "rank_median": "rank of its points"}},
+                                             "main": {"legend": {"dot": "matched effect", "bold": "± 1 s.e.",
+                                                                 "marks": {"the best point": "its quantity's best value"}}},
+                                             "right": {"headers": False,
+                                                       "legend": {"dot": "median rank", "bold": "rank 16–84%",
+                                                                  "thin": "best to worst rank",
+                                                                  "marks": {"the best point": "its quantity's best value"}}}})
 
 
 def _parallel(c: Context):
@@ -134,10 +141,15 @@ def _parallel(c: Context):
         if inverted:                            # the best on top, as the loss axis then
             orders = {q: words[::-1] for q, words in orders.items()}
     words, table = {q: c.values.get(q) or {} for q in quantities}, look.get("nodes", "table") == "table"
-    yield Item("", {"": rows}, {"*": {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders,
-                                      "paths": look.get("paths", "field"), "fan": look.get("field_fan", 0.6),
-                                      "box": look.get("box", False), "nodes": look.get("nodes", "table"),
-                                      "words": words, "inverted": ["loss"] if inverted else []}}, {"wider": table_width(c, words, orders) if table else 0.0})
+    common = {"axes": [*quantities, "loss"], "labels": c.labels, "orders": orders, "paths": look.get("paths", "field"),
+              "fan": look.get("field_fan", 0.6), "box": look.get("box", False), "words": words,
+              "inverted": ["loss"] if inverted else []}
+    if look.get("split", True):                 # A4 (the developer's): the named nodes a page, then the lines a page
+        yield Item("nodes", {"": rows}, {"*": {**common, "nodes": "axes", "lines": False}})
+        yield Item("lines", {"": rows}, {"*": {**common, "nodes": "markers"}})
+        return
+    yield Item("", {"": rows}, {"*": {**common, "nodes": look.get("nodes", "table")}},
+               {"wider": table_width(c, words, orders) if table else 0.0})
 
 
 def table_width(c: Context, words: dict, orders: dict) -> float:
@@ -195,14 +207,16 @@ def _duet(c: Context):
         subtitle = (f"a cell: the {duet.get('cell', 'mean')} loss of its points · the sides: each value's best, "
                     "mean and worst loss")
         yield Item(f"{q}-{r}", {"": cells, "top": top, "right": right},
-                   {"main": {"row": r, "column": q, "aspect": duet.get("aspect", 1.0)}, "top": {"x": q, "ink": True, "mark_least": True},
+                   {"main": {"row": r, "column": q, "aspect": duet.get("aspect", 1.0),
+                             "mark_scale": duet.get("mark_scale", 0.8)}, "top": {"x": q, "ink": True, "mark_least": True},
                     "right": {"y": r, "ink": True, "mark_least": True}, "*": {"labels": c.labels}},
                    {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle})
         overview[f"{q}|{r}"] = overview[f"{r}|{q}"] = cells
         names += [n for n in (q, r) if n not in names]
     if len(names) >= 3:
         yield Item("overview", overview, {}, {**OVERVIEW, "form": {**OVERVIEW["form"], "encoding": {
-            **OVERVIEW["form"]["encoding"], "labels": c.labels}}, "pairs": names}, where=("S",), alone=True)
+            **OVERVIEW["form"]["encoding"], "labels": c.labels, "mark_scale": duet.get("mark_scale", 0.8)}},
+            "pairs": names}, where=("S",), alone=True)
 
 
 def _panel(row: dict, c: Context, sides=("row ", "column ")) -> str:
@@ -227,21 +241,38 @@ def _duet_matrix(c: Context):
 
 
 def _profile(c: Context):
+    """A quantity a page: its values' best, mean and worst loss in ink (round 52, the developer's), each line's markers
+    small but at its least and greatest loss; [profile] gridlines."""
+    own = c.look.get("profile") or {}
     for path in sorted((c.folder / "profiles").glob("*.csv")):
         q = path.stem
         rows = [{"value": r["value"], "of": of, "loss": r[of]} for r in (read(c.folder, f"profiles/{q}") or []) if r["of"] == "loss"
                 for of in OF]
-        yield Item(q, {"": rows}, {"*": {"labels": {"value": c.labels.get(q, q)}}})
+        yield Item(q, {"": rows}, {"*": {"labels": {"value": c.labels.get(q, q)}, "ink": True, "mark_ends": True,
+                                         "grid": own.get("gridlines", True)}})
+
+
+#: The sensitivity grid's most observables a page: past them, its observables over pages (round 52 P4.1).
+SENSITIVITY_ROWS = 40
 
 
 def _sensitivity(c: Context):
+    """The observables' shares as a grid under the set's as bars (round 52 P4.1): a term's quantities by their labels,
+    a pair's wrapped at its ×; each share to 2 significant figures, one below [sensitivity] least_share a dot;
+    SENSITIVITY_ROWS observables a page."""
     per = read(c.folder, "sensitivity/observables") or []
     terms = list(dict.fromkeys(r["term"] for r in per))
     whole = {r["term"]: r for r in (read(c.folder, "sensitivity") or [])}
-    named = {t: " × ".join(c.labels.get(q, q) for q in t.split(" × ")) for t in terms}     # a pair's term its words
-    yield Item("", {"": per, "set": [whole[t] for t in terms if t in whole]},
-               {"*": {"labels": {**named, "share": "share of the ln-loss variance"}},
-                "top": {"labels": {**named, "share": "the set's"}}})
+    named = {t: " ×\n".join(c.labels.get(q, q) for q in t.split(" × ")) for t in terms}     # a pair's term its words
+    least = (c.look.get("sensitivity") or {}).get("least_share", 0.001)
+    observables = list(dict.fromkeys(r["observable"] for r in per))
+    pages = [observables[k:k + SENSITIVITY_ROWS] for k in range(0, len(observables), SENSITIVITY_ROWS)] or [[]]
+    for k, mine in enumerate(pages):
+        yield Item(f"page-{k + 1}" if len(pages) > 1 else "", {"": [r for r in per if r["observable"] in mine],
+                                                                "set": [whole[t] for t in terms if t in whole]},
+                   {"*": {"labels": {**named, "share": "share of the ln-loss variance"}},
+                    "main": {"digits": 2, "least": least, "column_order": terms},
+                    "top": {"labels": {**named, "share": "the set's"}}})
 
 
 def slice_label(c: Context, quantity: str, tag: str) -> str:
@@ -315,7 +346,8 @@ def _pareto(c: Context):
     marks = point_marks(c)
     rows = [{"point": r["point"], "label": r.get("label") or r["point"], "x": r.get(x), "y": r.get(y), "front": r["front"], "first": r["front"] == "1",
              "marks": marks.get(r["point"], "")} for r in fronts]
-    yield Item("", {"": rows}, {"*": {"labels": {"x": CATEGORIES[x], "y": CATEGORIES[y], "front": "front"}}})
+    yield Item("", {"": rows}, {"*": {"labels": {"x": CATEGORIES[x], "y": CATEGORIES[y], "front": "front"},
+                                      "legend": "right"}})
 
 
 def _duet_slices(c: Context):
@@ -347,9 +379,21 @@ def _metric(c: Context, metric: str, quantity: str):
 
 
 def _distribution(c: Context):
-    rows = [{**r, "thresholds": [t for t in (_f(r["good"]), _f(r["bad"])) if t is not None]}
-            for r in read(c.folder, "values/bins") or ()]
-    yield Item("", {"": rows}, {"*": {"labels": {"count": "points"}}})
+    """A panel a ranking metric, titled by its name (round 52 P5.1): its points' values in the analysis' bins, drawn
+    in [distribution] look ("mpl" or "root"), its good and bad thresholds named; `columns` across, each panel
+    `aspect` wide to its height."""
+    from stats.metrics import symbol, title_of
+    own = c.look.get("distribution") or {}
+    rows = []
+    for r in read(c.folder, "values/bins") or ():
+        named = [(n, _f(r[n])) for n in ("good", "bad")]
+        title = title_of(r["metric"])
+        rows.append({**r, "thresholds": [t for _, t in named if t is not None],
+                     "threshold_names": [n for n, t in named if t is not None],
+                     "title": title if title != r["metric"] else symbol(r["metric"])})
+    yield Item("", {"": rows}, {"*": {"labels": {"count": "points"}, "title": "title",
+                                      "look": own.get("look", "mpl")}},
+               {"columns": own.get("columns", 3), "aspect": own.get("aspect", 1.6)})
 
 
 PREPARE = {"leaderboard": _leaderboard, "ranks": _ranks, "forest": _marginals, "rank_spread": _marginals,
@@ -510,8 +554,9 @@ def look_of(view, look: dict) -> dict:
     out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
     if view.id in DUET and "duet" in look:
         out["duet"] = look["duet"]
-    if view.id == "parallel" and "parallel" in look:
-        out["parallel"] = look["parallel"]
+    for own in ("parallel", "sensitivity", "distribution", "profile"):        # a view's own section, read by its preparer
+        if view.id == own and own in look:
+            out[own] = look[own]
     return out
 
 
@@ -529,6 +574,25 @@ def write(view, drawn: list, out: Path, formats: list[str], look: dict) -> list[
     """A view's figures (draw_view's (item, Out)s) saved as its files (files_of); the paths written."""
     pages = [(item, o.name) for item, o in drawn]
     return _save(view, drawn, files_of(view, pages, out, formats), out, look)
+
+
+#: A view PDF's page sizes, inches (width, height), by `[layout] page` (the developer's: A4 by default).
+SHEETS = {"a4": (8.27, 11.69), "letter": (8.5, 11.0)}
+
+
+def sheet(fig, look: dict) -> dict:
+    """A view's PDF page: the figure top-centred on `[layout] page`'s sheet, `page_margin` from its top, as drawn,
+    nothing scaled ("figure": the figure's own size); a figure wider or taller than the sheet less its margins makes
+    its page that much larger."""
+    from matplotlib.transforms import Bbox
+    page = SHEETS.get(look["layout"].get("page", "a4"))
+    if page is None:
+        return {}
+    margin = float(look["layout"].get("page_margin", 1.25))
+    w, h = fig.get_size_inches()
+    width, height = max(page[0], w + 2 * margin), max(page[1], h + 2 * margin)
+    left = -(width - w) / 2
+    return {"bbox_inches": Bbox([[left, h + margin - height], [left + width, h + margin]])}
 
 
 def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[Path] | None = None) -> list[Path]:
@@ -558,7 +622,8 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
                 save(o.figure, target[path], look)
             book = books.get(pdf_of(view, item, out))
             if book is not None:
-                book.savefig(o.figure, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"])
+                book.savefig(o.figure, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"],
+                             **sheet(o.figure, look))
             o.figure.clear()                                # its CSV kept, the figure let go
             named.append((page, o))
     csv = next(p for p in paths if p.suffix == ".csv")

@@ -1,6 +1,7 @@
 """`scatter`: a mark per row. Encoding: `x`, `y`, `class` (a marker each), `x_error`, `y_error`, `join` (the column
 whose true rows are joined, in `join_order`'s order, else x's); options `joined` ("straight", the default, or "step"),
-`reference` ("diagonal": y = x; or a number: a level), `log_x`, `log_y`. The marks over the rows."""
+`reference` ("diagonal": y = x; or a number: a level), `log_x`, `log_y`, `legend` ("inside", the default, or "right":
+outside the axes on the right, the marks' names with the classes'). The marks over the rows."""
 
 from __future__ import annotations
 
@@ -50,7 +51,11 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         getattr(ax, f"set_{which}label")(label(encoding, k))
         if encoding.get(f"log_{which}"):
             getattr(ax, f"set_{which}scale")("log")
-    if ck and len(classes) > 1:
+    if encoding.get("legend") == "right":                 # every class and mark named, beside the axes
+        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False, loc="center left",
+                  bbox_to_anchor=(1.0, 0.5), borderaxespad=1.0, labelspacing=0.8, handletextpad=0.6,
+                  title=label(encoding, ck) if ck else None, title_fontsize=look["layout"]["text"]["legend"])
+    elif ck and len(classes) > 1:
         ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = tuple(c for c in (xk, yk, ck, xe, ye, jk) if c)
     return Drawn(artists, went, columns, [{c: r.get(c) for c in columns} for r in have], None, None, [],

@@ -9,11 +9,13 @@ constrained layout.
   whose encoding holds `aspect` its cells that wide to their height.
 - `facets`: `form` a panel per stratum of `by` (one quantity: panels in a near-square grid; two: rows × columns; more:
   duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it; a panel's title its
-  strata, or its first row's value of the encoding's `title` column. With `strip = true` and the encoding's `strip_row`
+  strata, or its first row's value of the encoding's `title` column; one quantity's panels `columns` across (else a
+  near-square grid), each `aspect` wide to its height when given. With `strip = true` and the encoding's `strip_row`
   and `strip_column` columns (round 52 P3.3): a row's text named once in a strip above it, a column's over the top
   row's panels alone, no panel's own title; `layout.row_gap` between the rows; a grid's `aspect` its cells' shape.
 - `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y),
-  its table the form's `table` with {x} and {y} filled when it names them.
+  its table the form's `table` with {x} and {y} filled when it names them; the left column's y and the bottom row's x
+  named alone.
 - `concat`: `panels` side by side (`columns` a row), nothing shared.
 - `split`: `form` a figure per value of `by`.
 - `link` is the explorer's (round 43): refused.
@@ -157,7 +159,7 @@ def _sides(spec, tables, look):
     for e in edges:
         drawn[e] = draw(spec[e]["form"], axs[e], _rows(spec[e], tables), spec[e]["encoding"], look)
         _hide_shared(axs[e], e)
-    _one_legend(fig, [axs[e] for e in edges] or [axs["main"]], spec, look)
+    _one_legend(fig, [axs["main"], *(axs[e] for e in edges)], spec, look)
     return [_finish(Out("", fig, drawn), look, spec["main"]["encoding"])]
 
 
@@ -175,7 +177,8 @@ def _aspect_height(spec: dict, tables: dict, look: dict, aspect: float) -> float
 
 
 def _one_legend(fig, axes: list, spec: dict, look: dict) -> None:
-    """The legends of `axes` as one above them, on the uppermost (each label once, in the order met), the spec's
+    """The legends of `axes` as one above them, on the uppermost (each label once, in the order met; the main's
+    first), the spec's
     `subtitle` its title, the spec's `title` the figure's; nothing when neither a legend nor a title is there."""
     handles: dict = {}
     for ax in axes:
@@ -188,8 +191,10 @@ def _one_legend(fig, axes: list, spec: dict, look: dict) -> None:
         fig.suptitle(spec["title"], fontsize=text["title"])
     if handles or spec.get("subtitle"):                 # on the uppermost axes, so the layout makes room under the title
         top = min(axes or fig.axes, key=lambda ax: -ax.get_position().y1)
+        room = top.get_position().width * fig.get_figwidth() * 72 / (text["note"] * 0.55)   # its width in characters
+        subtitle = textwrap.fill(spec["subtitle"], max(int(room * 0.9), 20)) if spec.get("subtitle") else None
         top.legend(list(handles.values()), list(handles), loc="lower center", bbox_to_anchor=(0.5, 1.0),
-                   ncols=max(len(handles), 1), frameon=False, fontsize=text["legend"], title=spec.get("subtitle"),
+                   ncols=min(max(len(handles), 1), 3), frameon=False, fontsize=text["legend"], title=subtitle,
                    title_fontsize=text["note"])
 
 
@@ -237,14 +242,16 @@ def _facets(spec, tables, look):
     outs = []
     for page in range(math.ceil(len(cells) / per) or 1):
         mine = cells[page * per:(page + 1) * per]
-        n_across = len(across) if down != [()] else math.ceil(math.sqrt(len(mine)))
+        n_across = len(across) if down != [()] else spec.get("columns") or math.ceil(math.sqrt(len(mine)))
         n_across = min(n_across, len(mine)) or 1
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
         striped = bool(spec.get("strip")) and down != [()] and form["encoding"].get("strip_row")
         if striped:
             fig, axs = _striped(grid, mine, rows, form, by, tables, look, n_across)
         else:
-            fig = figure(look, (look["layout"]["figure_width"], facet_height(form, tables, look) * len(grid)))
+            tall_ = (facet_height(form, tables, look) if not spec.get("aspect") else   # a panel `aspect` wide to tall
+                     look["layout"]["figure_width"] / n_across / float(spec["aspect"]) + look["layout"]["frame"] / 3)
+            fig = figure(look, (look["layout"]["figure_width"], tall_ * len(grid)))
             axs = fig.subplot_mosaic(grid)
         drawn, encoding = {}, aligned(form, rows)
         for k, (d, a) in enumerate(mine):
@@ -321,6 +328,14 @@ def _repeat(spec, tables, look):
     axs = fig.subplot_mosaic(grid)
     scale = shared([(e, panel_rows[n]) for n, e in encodings.items()], look) if spec.get("one_scale", True) else None
     drawn = {name: draw(form["form"], axs[name], panel_rows[name], e, look, scale) for name, e in encodings.items()}
+    if pairs:                                   # a row shares its y, a column its x: the outer panels name them alone
+        for j, row in enumerate(grid):
+            for i, name in enumerate(row):
+                if name != ".":
+                    if i > 0:
+                        _hide_shared(axs[name], "right")
+                    if j < len(grid) - 1:
+                        _hide_shared(axs[name], "top")
     return [_finish(Out("", fig, drawn), look, form["encoding"])]
 
 

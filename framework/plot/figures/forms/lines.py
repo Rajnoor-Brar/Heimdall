@@ -2,7 +2,8 @@
 marker, never by colour alone), `band` ([low, high] columns: a shaded band about each line); options `log_x`, `log_y`,
 `along` ("x"; "y": the ordered axis is y, as on a figure's right edge), `ink` (every series in ink, told apart by its
 dash and marker alone: the first solid, the second dashed, the third dotted), `mark_least` (a series' marker at its
-least value alone, the rest of the line bare). A series' points are joined in the ordered
+least value alone, the rest of the line bare), `mark_ends` (every marker small, its least and greatest value's large),
+`grid` (a light grid). A series' points are joined in the ordered
 axis' order (numbers ascending, words as they come)."""
 
 from __future__ import annotations
@@ -33,15 +34,18 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                       key=lambda r: place(r.get(xk)))
         x, y = [place(r[xk]) for r in mine], [number(r[yk]) for r in mine]
         dash, marker = style(k)
-        least = encoding.get("mark_least")
-        line, = ax.plot(x, y, linestyle=dash, marker=None if least else marker, markersize=look["layout"]["marker_size"],
+        least, ends = encoding.get("mark_least"), encoding.get("mark_ends")
+        size = look["layout"]["marker_size"] * (0.5 if ends else 1.0)
+        line, = ax.plot(x, y, linestyle=dash, marker=None if least else marker, markersize=size,
                         color=colours[k], linewidth=look["layout"]["line_width"],
                         label=None if s is None else label(encoding, str(s)))
         artists.append(line)
-        if least and y:                                    # the line's lowest value marked, and nothing else on it
-            low = min(range(len(y)), key=y.__getitem__)
-            artists += ax.plot([x[low]], [y[low]], linestyle="none", marker=marker, color=colours[k],
-                               markersize=look["layout"]["marker_size"] + 1.0)
+        if (least or ends) and y:                          # the line's lowest value marked large (and its highest)
+            picked = {min(range(len(y)), key=y.__getitem__)}
+            if ends:
+                picked.add(max(range(len(y)), key=y.__getitem__))
+            artists += ax.plot([x[i] for i in sorted(picked)], [y[i] for i in sorted(picked)], linestyle="none",
+                               marker=marker, color=colours[k], markersize=look["layout"]["marker_size"] + 1.0)
         dashes[s] = dash
         if band:
             lo = [number(r.get(band[0])) for r in mine]
@@ -52,6 +56,9 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                  **({band[0]: r.get(band[0]), band[1]: r.get(band[1])} if band else {})} for r in mine]
     if not numeric:
         ax.set_xticks(range(len(xs_all)), [label(encoding, str(v)) for v in xs_all])
+    if encoding.get("grid"):
+        ax.grid(True, linewidth=0.4, alpha=0.35)
+        ax.set_axisbelow(True)
     for which in ("x", "y"):
         if encoding.get(f"log_{which}"):
             getattr(ax, f"set_{which}scale")("log")

@@ -245,6 +245,12 @@ type = "list"
 "layout.plot_share"   = { kind = "fraction", above = 0, says = "must be above 0" }
 "layout.width_most"   = { kind = "inches", above = 0, says = "must be above 0" }
 "layout.wrap"         = { kind = "int", min = 1 }
+"layout.page"         = { kind = "choice", choices = ["a4", "letter", "figure"] }
+"layout.page_margin"  = { kind = "inches", min = 0, says = "must be 0 or more" }
+"layout.text.cell_marked" = { kind = "text_size", above = 0, says = "must be above 0" }
+"duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
+"profile.gridlines"   = { kind = "bool" }
+"parallel.split"      = { kind = "bool" }
 "layout.bar_gap"      = { kind = "inches", min = 0, says = "must be 0 or more" }
 "layout.row_gap"      = { kind = "inches", min = 0, says = "must be 0 or more" }
 "layout.text.title"   = { kind = "text_size", above = 0, says = "must be above 0" }
@@ -274,6 +280,10 @@ type = "list"
 "parallel.box"        = { kind = "bool" }
 "parallel.nodes"      = { kind = "choice", choices = ["table", "axes"] }
 "parallel.nodes_sorted"  = { kind = "bool" }
+"distribution.look"     = { kind = "choice", choices = ["mpl", "root"] }
+"distribution.columns"  = { kind = "int", min = 1 }
+"distribution.aspect"   = { kind = "number", above = 0, says = "must be above 0" }
+"sensitivity.least_share" = { kind = "number", min = 0, says = "must be 0 or more" }
 "parallel.loss_inversed" = { kind = "bool" }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }

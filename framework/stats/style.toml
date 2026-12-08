@@ -26,7 +26,7 @@ small = 6.5
 dpis  = [100, 150]            # text measured at the figure's own resolution and the PNGs'
 
 [layout]                      # the views' sizes (round 52, doc:live-view-layout): inches unless said
-figure_width = 7.2            # a figure's width
+figure_width = 5.77           # a figure's width: A4's 8.27 in less two page_margin (round 52, the developer's A4)
 panel       = 2.4             # a panel row's height
 row         = 0.17            # a labelled row's height
 frame       = 1.4             # a labelled panel's axes and titles, beyond its rows
@@ -38,8 +38,10 @@ line_width  = 1.2             # pt: a series' line
 marker_size = 3.0             # pt: a series' marker
 bar_pad     = 0.05            # the colour bar's gap from its axes, a fraction of their width
 plot_share  = 0.5             # a labelled panel's plotting area, at least this fraction of the figure's width
-width_most  = 7.8             # the widest a figure grows to keep plot_share: the page's width less its margins
+width_most  = 5.77            # the widest a figure grows to keep plot_share: the page's width less its margins
 wrap        = 2               # a label's lines at most, wrapped on a word boundary, before it shrinks
+page        = "a4"            # a view PDF's page: a4, letter (the figure top-centred on it, as drawn) or figure (its own size)
+page_margin = 1.25            # in: the sheet's margin around the figure (a figure wider than the sheet less two widens its page)
 bar_gap     = 0.08            # between a main panel and the panels on its sides
 row_gap     = 0.12            # between a striped figure's rows of panels
 
@@ -51,6 +53,7 @@ legend = 6.5                  # a legend's entries
 note   = 6.5                  # words beside a mark, a table's cells
 least  = 5.0                  # the smallest a label shrinks to before it is cut
 cell = 6.0                    # a grid cell's number, a column group's name
+cell_marked = 4.5             # a marked cell's number, at its bottom left
 mark = 7.0                    # a bar's cut mark
 
 [landscape]
@@ -82,8 +85,21 @@ map        = "viridis"
 [duet]
 cell   = "mean"              # a duet's cell: its stratum's mean, best or worst loss
 aspect = 1.0                 # a duet's cell, its width to its height: 1 square, above 1 wider
+mark_scale = 0.8             # a duet cell's mark (★ ○), times its area elsewhere
+
+[profile]                     # the profile view (round 52)
+gridlines = true              # a light grid
+
+[sensitivity]                 # the sensitivity view (round 52 P4)
+least_share = 0.001          # a share printed as "·" below this
+
+[distribution]                # the distribution view (round 52 P5)
+look    = "mpl"               # its panels: mpl (filled steps, a light grid, ticks out) or root (ROOT's histogram: hollow, ticks in all round, a box of entries, mean and RMS)
+columns = 3                   # panels across
+aspect  = 1.6                 # a panel's width to its height
 
 [parallel]
+split     = true              # two pages: the nodes named in their table, then the lines (false: one figure, as nodes says)
 paths     = "field"           # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)
 field_fan = 0.6               # field's widest bundle, in the space between two neighbouring values; above 1 past them
 box       = false             # a frame around the axes

@@ -4,6 +4,7 @@ each view drawn from a ranked set's tables by its structure; the analyses' table
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 import pytest
@@ -178,6 +179,47 @@ def test_distribution_draws_a_panel_a_metric_its_bins_the_analysiss(context, ran
         assert sum(r["count"] for r in d.rows) == len(ranked_set[1].points), name     # every point in a bin
 
 
+@pytest.mark.parametrize("kind", ["mpl", "root"])
+def test_distribution_is_drawn_in_its_look_its_thresholds_named(context, kind):
+    import dataclasses
+    look = {**context.look, "distribution": {**context.look["distribution"], "look": kind, "columns": 2}}
+    (_, o), = drawer.draw_view(views.catalogue()["distribution"], dataclasses.replace(context, look=look))
+    panels = [a for a in o.figure.axes if a.get_label() != "<colorbar>"]
+    assert len({round(a.get_position().x0, 3) for a in panels}) == 2                  # `columns` across (round 52 P5)
+    texts = [t.get_text() for a in panels for t in a.texts]
+    assert "good" in texts and "bad" in texts                                         # each threshold named
+    ax = panels[0]
+    filled = [p for p in ax.patches if p.get_fill()]
+    if kind == "mpl":
+        assert filled and ax.xaxis._major_tick_kw.get("tick1On", True) and ax.xaxis.get_gridlines()[0].get_visible()
+        assert not any(t.startswith("Entries") for t in texts)
+    else:
+        assert not filled and any(t.startswith("Entries") and "Mean" in t and "RMS" in t for t in texts)
+        assert ax.xaxis._major_tick_kw.get("tickdir") == "in" and ax.yaxis._major_tick_kw.get("tick2On")
+
+
+def test_sensitivity_prints_two_figures_a_small_share_a_dot_a_pair_wrapped(context, ranked_set):
+    (_, o), = drawer.draw_view(views.catalogue()["sensitivity"], context)
+    main = next(a for a in o.figure.axes if a.get_label() == "main")
+    printed = [t.get_text() for t in main.texts]
+    shares = [float(r["share"]) for r in drawer.read(ranked_set[0], "sensitivity/observables")]
+    assert all(t == "·" or len(t.replace("0.", "").replace("-", "").lstrip("0").replace(".", "").split("e")[0]) <= 2
+               for t in printed)                                                      # 2 significant figures
+    assert not printed or ("·" in printed) == any(abs(x) < 0.001 for x in shares)     # printed where cells hold them
+    terms = [t.get_text() for t in main.get_xticklabels()]
+    assert all("×\n" in t for t in terms if "×" in t)                                  # a pair's term wrapped at its ×
+
+
+def test_a_views_pdf_pages_are_a4_by_default_its_pngs_the_figures(context, tmp_path):
+    import subprocess
+    view = views.catalogue()["duet"]
+    paths = drawer.write(view, drawer.draw_view(view, context), tmp_path / "numbers", ["png", "pdf"], context.look)
+    pdf, = [p for p in paths if p.name == "duet.pdf"]
+    info = subprocess.run(["pdfinfo", "-f", "1", "-l", "99", str(pdf)], capture_output=True, text=True, check=True).stdout
+    sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+)", info, re.M)
+    assert sizes and all(abs(float(w) - 595.4) < 1 and abs(float(h) - 841.7) < 1 for w, h in sizes)   # [layout] page
+
+
 def test_consensus_draws_the_flagged_curve_over_the_band(context, ranked_set):
     drawn = drawer.draw_view(views.catalogue()["consensus"], context)
     assert [i.name for i, _ in drawn] == sorted(MANY[:3])
@@ -271,7 +313,14 @@ def test_a_metric_not_named_is_said_by_its_tokens():
 
 
 def test_parallel_by_default_names_its_values_in_a_table_and_has_no_box(context):
-    (item, o), = drawer.draw_view(views.catalogue()["parallel"], context)
+    import dataclasses
+    (nodes, named), (lines, drawn) = drawer.draw_view(views.catalogue()["parallel"], context)   # split: A4 (round 52)
+    assert (nodes.name, lines.name) == ("nodes", "lines")
+    assert nodes.adding["*"]["lines"] is False and lines.adding["*"]["nodes"] == "markers"
+    assert not any(len(set(map(float, line.get_xdata()))) > 1 for line in named.figure.axes[0].lines)   # no line crosses
+    assert named.figure.get_size_inches()[0] == drawn.figure.get_size_inches()[0]       # the same geometry
+    one = {**context.look, "parallel": {**context.look["parallel"], "split": False}}
+    (item, o), = drawer.draw_view(views.catalogue()["parallel"], dataclasses.replace(context, look=one))
     encoding = item.adding["*"]
     assert encoding["nodes"] == "table" and encoding["box"] is False and encoding["paths"] == "field"
     assert item.composing["wider"] > 0

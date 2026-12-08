@@ -2,7 +2,9 @@
 `low`, `high` (a bin's edges), `value`, `error` (a bar at the bin's middle), `series` (a dash each), `band` ([low, high]
 columns, a shaded band across each bin); options `thresholds` (values drawn as lines, or the column holding them),
 `log_y` (true, or "symlog": linear within ±`linthresh`, 10 by default, log past it, said in a note), `log_x` (true, or
-the column saying so: a panel's bins in log). Bins that touch are one
+the column saying so: a panel's bins in log), `threshold_names` (the column naming them, each written by its line),
+`look` ("mpl": filled under its outline at a light alpha, a light grid, ticks out; "root": ROOT's histogram, hollow,
+ticks inside on all four sides, no grid, a box of its entries, mean and RMS upper right). Bins that touch are one
 line of stairs; a gap between bins breaks it."""
 
 from __future__ import annotations
@@ -49,6 +51,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             artists.append(ax.stairs([b[2] for b in run], e, linestyle=dash, color=colours[k],
                                      linewidth=look["layout"]["line_width"],
                                      label=None if s is None or edges[s] else label(encoding, str(s))))
+            if encoding.get("look") == "mpl":               # filled under its outline
+                artists.append(ax.stairs([b[2] for b in run], e, fill=True, color=colours[k], alpha=0.25, linewidth=0))
             edges[s] += e
         by = {(number(r[lk]), number(r[hk])): r for r in mine}
         if ek:
@@ -69,9 +73,19 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     lines = ([number(v) for v in dict.fromkeys(x for r in rows for x in (r.get(given) or ()))] if isinstance(given, str)
              else [float(v) for v in given])
     vertical = isinstance(given, str)                     # a column's thresholds are values of the bins' axis
-    for t in (t for t in lines if t is not None):
+    named = ([n for n in dict.fromkeys(x for r in rows for x in (r.get(encoding["threshold_names"]) or ()))]
+             if vertical and encoding.get("threshold_names") else [])
+    for k, t in enumerate(lines):
+        if t is None:
+            continue
         artists.append((ax.axvline if vertical else ax.axhline)(t, color=look["colours"]["muted"], linewidth=0.8,
                                                                  linestyle="--"))
+        if k < len(named):                                   # its name up the line from its foot, the lower's left of it
+            right = t >= max(v for v in lines if v is not None) and len([v for v in lines if v is not None]) > 1
+            artists.append(ax.text(t, 0.03, named[k], rotation=90, ha="left" if right else "right", va="bottom",
+                                   color=look["colours"]["muted"],
+                                   transform=ax.get_xaxis_transform(), fontsize=look["layout"]["text"]["note"]))
+    styled(ax, encoding.get("look"), rows, lk, hk, vk, look, artists)
     log_x = encoding.get("log_x")
     if log_x is True or (isinstance(log_x, str) and any(str(r.get(log_x)) in ("True", "true", "1") for r in rows)):
         ax.set_xscale("log")
@@ -91,3 +105,28 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = (*((sk,) if sk else ()), lk, hk, vk, *((ek,) if ek else ()))
     return Drawn(artists, {}, columns, csv, None, None, notes, {"edges": edges})
+
+
+def styled(ax, kind, rows, lk, hk, vk, look, artists) -> None:
+    """A panel in its `look`: "mpl" a light grid and ticks out; "root" ticks in on all four sides (minor too), no grid,
+    and the statistics box: entries, mean and RMS of the bins' middles weighted by their values."""
+    if kind == "mpl":
+        ax.grid(True, linewidth=0.4, alpha=0.35)
+        ax.set_axisbelow(True)
+        ax.tick_params(direction="out")
+    elif kind == "root":
+        import math
+        ax.minorticks_on()
+        ax.tick_params(which="both", direction="in", top=True, right=True)
+        low, high = ax.get_ylim()
+        ax.set_ylim(low, high + (high - low) * 0.4)       # the box's room above the bars
+        bins = [((number(r[lk]) + number(r[hk])) / 2, number(r.get(vk)) or 0.0) for r in rows
+                if None not in (number(r.get(lk)), number(r.get(hk)))]
+        n = sum(w for _, w in bins)
+        mean = sum(x * w for x, w in bins) / n if n else 0.0
+        rms = math.sqrt(sum(w * (x - mean) ** 2 for x, w in bins) / n) if n else 0.0
+        text = f"Entries  {n:g}\nMean  {mean:.4g}\nRMS  {rms:.4g}"
+        artists.append(ax.text(0.97, 0.97, text, transform=ax.transAxes, ha="right", va="top", family="monospace",
+                               fontsize=look["layout"]["text"]["note"], color=look["colours"]["ink"],
+                               bbox={"boxstyle": "square,pad=0.3", "facecolor": look["colours"]["surface"],
+                                     "edgecolor": look["colours"]["ink"], "linewidth": 0.6}))

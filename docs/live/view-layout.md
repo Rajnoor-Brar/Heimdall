@@ -1,6 +1,6 @@
 ---
 id: live-view-layout
-summary: the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (P1–P3 done)
+summary: the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (P1–P5 done)
 affects: plots-style, stats-views
 issue: none
 code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, framework/plot/figures/views.py
@@ -14,7 +14,7 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 
 | key | default | what it moves |
 |---|---|---|
-| `figure_width` | 7.2 in | a figure's width |
+| `figure_width` | 5.77 in | a figure's width: A4's 8.27 in less two `page_margin` (the developer's A4) |
 | `panel` | 2.4 in | a panel's height in a composition |
 | `row` | 0.17 in | a labelled row's height (bars, intervals, dots, grid, table) |
 | `frame` | 1.4 in | a labelled form's room above and below its rows |
@@ -25,8 +25,11 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 | `line_width`, `marker_size` | 1.2, 3.0 pt | the lines', steps' and dots' strokes |
 | `bar_pad` | 0.05 | the space between a colour bar and its panel, a share of the axes |
 | `plot_share` | 0.5 | a labelled panel's plotting area, at least this share of the figure's width |
-| `width_most` | 7.8 in | the widest a figure grows to keep `plot_share` (the page less its margins) |
+| `width_most` | 5.77 in | the widest a figure grows to keep `plot_share` (the page less its margins) |
 | `wrap` | 2 | a row label's lines at most, broken at words, before it shrinks |
+| `page` | `"a4"` | a view PDF's page: `a4`, `letter` (the figure top-centred on the sheet as drawn, a larger figure's page larger) or `figure` (the figure's own size); the PNGs stay the figure's size |
+| `page_margin` | 1.25 in | the sheet's margin around a view PDF's figure |
+| `text.cell_marked` | 4.5 pt | a marked grid cell's number, at the cell's bottom left |
 | `bar_gap` | 0.08 in | between a `sides` composition's main panel and its sides |
 | `row_gap` | 0.12 in | between a striped figure's rows of panels |
 | `text.title`, `text.label`, `text.tick` | 8, 7, 6.5 pt | a panel's title, an axis's label, tick and row labels |
@@ -39,9 +42,15 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 
 - **One file a view, many pages** (the developer's, 2026-12-08): a view of several pages writes one `<view>.pdf` holding every page, a PNG a page (`<item>[-<page>].png`, for the web page and the report) and one `<view>.csv`, a `page` column first naming each row's page when there are several. File names have dashes where view and item names have colons. One drawing job a view (`<set>:view:<view>:<view>`); the summary's PDF sets each page from the view's PDF (`\includegraphics[page=N]`).
 - **Duet** (`[duet]`): a pair a page, titled `<q> × <r>`, its subtitle what a cell and a side are, one legend above the top side; the sides' profiles in ink (`lines`' `ink`: best solid, mean dashed, worst dotted), each line bare but for a marker at its lowest value (`mark_least`, the developer's); its cells `aspect` wide to their height (1, square); `bar_gap` between the grid and its sides. With three quantities or more varied, **`views/duet/overview.pdf`** (+ `.png`): every pair's grid small, as a triangle, one colour scale; the summary's. `duet_overview` is no longer a view.
+- **Marked cells** (`grid`'s `mark_cells`): a cell holding a mark (★ ○) prints its number small (`text.cell_marked`) at its bottom left; the duets' marks at `[duet] mark_scale` (0.8) of their area elsewhere. The overview names only its left column's y and its bottom row's x.
+- **Marginals:** one legend above naming each part: the matched effect's dot and ± 1 s.e. bar, the median rank's dot, the 16–84% (bold) and best-to-worst (thin) ranks, and the star (its quantity's best value); the side's rows keep the main's, its section names the main's alone (`intervals`' `headers`, `legend`).
+- **Profile** (`[profile]`): lines in ink, best solid, mean dashed, worst dotted, each marker small but at the line's least and greatest loss (`lines`' `mark_ends`); `gridlines = true`.
+- **Pareto:** its legend (the fronts and the marks) outside the axes on the right (`scatter`'s `legend = "right"`).
 - **Duet matrix**: a facets composition with `strip = true`; each row of panels' fixed values (`<q> = v · …`) in a strip above it, the columns' over the top row alone, wrapped to a panel's width; `row_gap` between rows; cells at `[duet] aspect`.
+- **Sensitivity** (`[sensitivity]`): its grid's shares to 2 significant figures (`grid`'s `digits`), one below `least_share` (0.001) printed "·" (`least`); a term's quantities by their labels, a pair's wrapped at its ×; the terms in the analysis' order, the set's bars above on the same columns; past 40 observables (`views.SENSITIVITY_ROWS`) the grid goes over pages.
+- **Distribution** (`[distribution]`): a panel a ranking metric, titled by its name (`stats.metrics.title_of`, else its symbol), `columns` (3) across, each `aspect` (1.6) wide to its height. `look = "mpl"`: steps filled at a light alpha under their outline, a light grid, ticks out; `look = "root"`: ROOT's histogram, hollow, ticks inside on all four sides (minor too), no grid, a box of its entries, mean and RMS (bin middles weighted by their counts) upper right, the panel 40% taller above the bars for it. The good and bad thresholds dashed in muted ink, each named up its line from its foot (`steps`' `threshold_names`).
 - **Strata** names a slice by its value's own label (`[quantities.<q>].points[].label`), the quantity's label before it unless the value's says `x = v`; a rule between quantities; a metric's column by its symbol (`stats.metrics.symbol`: `SYMBOLS`, else its id's tokens by `TOKENS`); category names above, each on the lowest level it overlaps none on, measured when drawn.
-- **Parallel** by default (`[parallel]`): `paths = "field"`, `box = false` (no frame), `nodes = "table"` (a marker each value on its axis, the values a height holds in a table left of the axes, a column an axis; the figure widens by it). `nodes = "axes"` names each value beside its axis, as before. `nodes_sorted = true` (the developer's, 2026-12-08): a quantity's values up its axis in the marginals' order (their matched effect, else their level), the best lowest, so the loss falls from the top on every axis as on the loss axis beside them; `false`, as their names sort (dr02 below dr16). `loss_inversed = true` draws the loss axis downward, the best on top, and the sorted values with it (`axes`' `inverted`).
+- **Parallel** by default (`[parallel]`): `paths = "field"`, `box = false` (no frame), `nodes = "table"` (a marker each value on its axis, the values a height holds in a table left of the axes, a column an axis; the figure widens by it). `nodes = "axes"` names each value beside its axis, as before. `split = true` (the developer's, for A4): two pages, `nodes` (each value a marker named beside its axis, no line) then `lines` (the lines over unnamed markers, the colour bar), the same geometry, so one reads the other; `false`: one figure as `nodes` says. `nodes_sorted = true` (the developer's, 2026-12-08): a quantity's values up its axis in the marginals' order (their matched effect, else their level), the best lowest, so the loss falls from the top on every axis as on the loss axis beside them; `false`, as their names sort (dr02 below dr16). `loss_inversed = true` draws the loss axis downward, the best on top, and the sorted values with it (`axes`' `inverted`).
 
 ## Decisions
 

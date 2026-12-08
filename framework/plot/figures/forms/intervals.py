@@ -1,7 +1,7 @@
 """`intervals`: a dot and its range per row, a second thinner range, rows gathered in sections. Encoding: `row`,
 `centre`, `low`, `high`, and optionally `low2`, `high2` (the second range), `section` (rows under their section's name,
-sections in the order they come); options `reference` (a value drawn as a line), `log`. The rows' order is the
-table's, top to bottom."""
+sections in the order they come); options `reference` (a value drawn as a line), `log`, `headers` (false: no section's name, a side's), `legend` ({"dot", "bold",
+"thin": what each says; "marks": {a mark's NAMES name: what it says here}}: a legend of them, and of the marks drawn). The rows' order is the table's, top to bottom."""
 
 from __future__ import annotations
 
@@ -18,9 +18,11 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     for s in sections:
         if s is not None:
             headers.append((y, s))
+        if s is not None and encoding.get("headers", True):     # a side sharing the main's rows: the main's alone
             artists.append(ax.text(0.0, y, label(encoding, str(s)), transform=ax.get_yaxis_transform(), ha="right",
                                    va="center", fontsize=look["layout"]["text"]["mark"], fontweight="bold", color=ink))
-            y += 1
+        if s is not None:
+            y += 1                                        # its row kept either way: the sides' rows the main's
         for r in (r for r in rows if not sk or r.get(sk) == s):
             c, a, b = number(r.get(ck)), number(r.get(lo)), number(r.get(hi))
             if lo2 and hi2 and None not in (number(r.get(lo2)), number(r.get(hi2))):
@@ -39,6 +41,14 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     artists += placed
     if (ref := encoding.get("reference")) is not None:
         artists.append(ax.axvline(float(ref), color=muted, linewidth=0.8, linestyle="--"))
+    if said := encoding.get("legend"):
+        from matplotlib.lines import Line2D
+        parts = {"dot": Line2D([], [], color=ink, marker="o", markersize=3.5, linestyle="none"),
+                 "bold": Line2D([], [], color=ink, linewidth=2.2, solid_capstyle="butt"),
+                 "thin": Line2D([], [], color=muted, linewidth=0.8)}
+        handles = [parts[k] for k in ("dot", "bold", "thin") if said.get(k)] + list(placed)
+        ax.legend(handles, [said[k] for k in ("dot", "bold", "thin") if said.get(k)] + [(said.get("marks") or {}).get(a.get_label(), a.get_label()) for a in placed],
+                  fontsize=look["layout"]["text"]["legend"], frameon=False)
     ax.set_yticks(ticks, names)
     ax.set_ylim(y - 0.5, -0.5)
     if encoding.get("log"):

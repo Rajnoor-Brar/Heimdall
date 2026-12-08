@@ -5,12 +5,15 @@ columns, a shaded band across each bin); options `thresholds` (values drawn as l
 the column saying so: a panel's bins in log), `threshold_names` (the column naming them, each written by its line),
 `look` ("mpl": filled under its outline at a light alpha, a light grid, ticks out; "root": ROOT's histogram, hollow,
 ticks inside on all four sides, no grid, a box of its entries, mean and RMS upper right), `legend` ("inside", the
-default, or "bottom": the series named in columns below the axes). Bins that touch are one
+default, or "bottom": the series named in the figure's own row under the axes, three across, one a line when long). Bins that touch are one
 line of stairs; a gap between bins breaks it."""
 
 from __future__ import annotations
 
 from . import Drawn, palette, label, number
+
+#: A series' name longer than this: the bottom legend one name a line.
+LONG_NAME = 40
 from .lines import style
 
 
@@ -102,9 +105,11 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     elif encoding.get("log_y"):
         ax.set_yscale("log")
     ax.set_ylabel(label(encoding, vk))
-    if sk and len(series) > 1 and encoding.get("legend") == "bottom":     # below the axes, under its x label
-        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False, loc="upper center",
-                  bbox_to_anchor=(0.5, -0.18), ncols=min(len(series), 3))
+    if sk and len(series) > 1 and encoding.get("legend") == "bottom":     # the figure's, a row of its own under the axes
+        handles, names = ax.get_legend_handles_labels()
+        ax.figure.legend(handles, names, loc="outside lower center", frameon=False,
+                         fontsize=look["layout"]["text"]["legend"],
+                         ncols=1 if max(map(len, names)) > LONG_NAME else min(len(names), 3))
     elif sk and len(series) > 1:
         ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
     columns = (*((sk,) if sk else ()), lk, hk, vk, *((ek,) if ek else ()))

@@ -140,8 +140,8 @@ def test_there_are_no_import_cycles():
 
 
 #: The plot stage reads YODA and Rivet's .plot files by definition, and hepfiles reads those formats for
-#: everyone; every other module is the core.
-PLOT_DOMAIN = {"plot", "plot_data", "plotdoc", "labels", "hepfiles"}
+#: everyone, formats the files it converts (HEPData's "Custom Rivet identifier"); every other module is the core.
+PLOT_DOMAIN = {"plot", "plot_data", "plotdoc", "labels", "hepfiles", "formats"}
 #: Words of the folder contract that are also a folder's name: "merge" is a key of [card] and [copies]
 #: (and ".merge" the suffix of a copied table's merge step), not the merge tool; merge.json a merged point's record
 #: (design 22 P4), whatever its merger.

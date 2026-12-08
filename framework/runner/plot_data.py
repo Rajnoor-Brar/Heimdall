@@ -137,11 +137,17 @@ def hepdata_value(value) -> tuple[str, str] | None:
 
 def hepdata_record(record: str, errand, where: str = "") -> Path:
     """A record's submission under datasets/hepdata/ (R4): <record>.zip (or another archive's ending), else the folder
-    <record>/. Missing: refused, `heimdall utils hepdata <record>` the hint."""
+    <record>/; a record named without its version (ins<N>), the latest version saved. Missing: refused, `heimdall
+    utils hepdata <record>` the hint."""
     places = [resolve(f"hepdata/{record}{end}", "data", assignment=errand.assignment, where=where)
               for end in formats.HEPDATA_ENDINGS if end != ".yaml"]
     places.append(resolve(f"hepdata/{record}", "data", assignment=errand.assignment, where=where))
     found = next((p for p in places if p.is_file() or formats.is_hepdata(p) and p.is_dir()), None)
+    named = formats.HEPDATA_RECORD.match(record)
+    if found is None and named and not named.group(2):     # ins<N>: the latest version saved
+        saved = sorted((p for p in places[-1].parent.glob(f"{record}v*") if formats.HEPDATA_RECORD.match(formats.record_of(p))),
+                       key=lambda p: int(formats.HEPDATA_RECORD.match(formats.record_of(p)).group(2)))
+        found = saved[-1] if saved else None
     if found is None:
         raise HeimdallError(f"no HEPData record {record} in datasets/hepdata/", where=where,
                             hint=f"heimdall utils hepdata {record} fetches it")

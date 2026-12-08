@@ -371,6 +371,26 @@ def fetch_datasets(target: Path, out=print) -> list[str]:
     return ["datasets/.gitignore"] if _blocked(ignore, [f"/{n}" for n in names]) else []
 
 
+def list_dataset(target: Path, name: str, url: str, sha256: str) -> str:
+    """datasets.toml gains `[files."<name>"]` (url, sha256), so `heimdall utils setup` fetches it again elsewhere
+    (round 51 P3.3, R5); the file's own text kept, the entry appended. Already listed with the same sha256: nothing;
+    with another: refused. What was done, said."""
+    manifest = target / MANIFEST
+    text = manifest.read_text(encoding="utf-8") if manifest.is_file() else ""
+    try:
+        listed = tomllib.loads(text).get("files", {}).get(name) if text else None
+    except tomllib.TOMLDecodeError as error:
+        raise HeimdallError(f"cannot read {MANIFEST}: {error}", where=str(manifest)) from None
+    if listed:
+        if str(listed.get("sha256", "")).lower() == sha256:
+            return f"{MANIFEST} lists datasets/{name} already"
+        raise HeimdallError(f"{MANIFEST} lists datasets/{name} with another sha256", where=str(manifest),
+                            hint="the record changed at HEPData: fetch its version by name (ins<N>v<V>), or correct the entry")
+    block = f'[files."{name}"]\nurl = "{url}"\nsha256 = "{sha256}"\n'
+    manifest.write_text(text + ("\n" if text and not text.endswith("\n\n") else "") + block, encoding="utf-8")
+    return f"{MANIFEST} lists datasets/{name}: heimdall utils setup fetches it on another machine"
+
+
 def refresh(target: Path, *, yes: bool = False, out=print, ask=None) -> int:
     """`heimdall utils setup <dir> --refresh`: each framework-written file (the Makefile, .vscode/, Heimdall's
     README.md and CLAUDE.md or HEIMDALL.md) that differs from today's template, as a diff, then written

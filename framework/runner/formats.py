@@ -369,3 +369,57 @@ def hepdata_objects(path) -> tuple[list, list[str]]:
             if bins:
                 objects.append(_estimate(obj, bins, list(sources)))
     return objects, skipped
+
+
+# ── heimdall utils hepdata <record> (round 51 P3.3): the fetch's own parts ────────────────────────────────────
+
+#: A record as the command names it: ins<N>, or ins<N>v<V> for one version.
+HEPDATA_RECORD = re.compile(r"^ins(\d+)(?:v(\d+))?$")
+HEPDATA_SITE = "https://www.hepdata.net"
+_SERVED = re.compile(r"HEPData-ins(\d+)-v(\d+)-yaml(\.tar\.gz|\.tgz|\.zip)")
+
+
+def hepdata_url(record: str) -> str:
+    """The record's YAML archive at HEPData: its latest version, or the one `record` names (ins<N>v<V>)."""
+    found = HEPDATA_RECORD.match(record)
+    if not found:
+        from .errors import HeimdallError
+        raise HeimdallError(f"'{record}' is not a HEPData record", hint="ins<N> or ins<N>v<V>, as ins1116258v1")
+    number, version = found.groups()
+    return f"{HEPDATA_SITE}/record/ins{number}?format=yaml" + (f"&version={version}" if version else "")
+
+
+def hepdata_served(record: str, disposition: str) -> tuple[str, str]:
+    """What HEPData served for `record`, by its answer's Content-Disposition (HEPData-ins<N>-v<V>-yaml.tar.gz): the
+    name to keep it as under datasets/hepdata/ (ins<N>v<V> and the served ending), and the url pinned to that
+    version, which datasets.toml records (R5)."""
+    from .errors import HeimdallError
+    found = _SERVED.search(disposition or "")
+    number = HEPDATA_RECORD.match(record).group(1)
+    if not found or found.group(1) != number:
+        raise HeimdallError(f"HEPData's answer for {record} is not its YAML archive", where=disposition or "(no file name)",
+                            hint=f"see {HEPDATA_SITE}/record/ins{number}")
+    version = found.group(2)
+    return f"ins{number}v{version}{found.group(3)}", hepdata_url(f"ins{number}v{version}")
+
+
+def fetch_hepdata(record: str, folder: Path, *, opener=None, out=print) -> tuple[Path, str, str]:
+    """`record`'s YAML archive into `folder` (datasets/hepdata/): its size said before it is kept, written through a
+    .partial; (the file, its pinned url, its sha256). One already there with the same bytes is kept as it is."""
+    import hashlib
+    import urllib.request
+    opener = opener or (lambda url: urllib.request.urlopen(url, timeout=60))
+    url = hepdata_url(record)
+    with opener(url) as answer:
+        name, pinned = hepdata_served(record, answer.headers.get("Content-Disposition", ""))
+        size = answer.headers.get("Content-Length")
+        out(f"HEPData {record}: {name}, {int(size) / 1e3:.1f} kB" if size and size.isdigit() else
+            f"HEPData {record}: {name}, its size not said")
+        data = answer.read()
+    target = Path(folder) / name
+    sha = hashlib.sha256(data).hexdigest()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".partial")
+    partial.write_bytes(data)
+    partial.replace(target)
+    return target, pinned, sha

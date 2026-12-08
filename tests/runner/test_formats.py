@@ -362,3 +362,73 @@ def test_a_map_of_hepdata_values_needs_no_file(scratch):
     with pytest.raises(HeimdallError, match="a map but no file"):
         plot_checks.validate(parse(raw(plot={"data": {"map": {"d01": "hepdata:ins1v2/d01", "d02": "/REF/X/d02"}}}),
                                    scratch))
+
+
+# ── P3.3: heimdall utils hepdata <record> ─────────────────────────────────────────────────────────────────────
+
+def _served(body: bytes, name: str | None):
+    """An answer as urllib's opener gives one (its real type, addinfourl), with HEPData's headers."""
+    import email.message
+    import io
+    import urllib.response
+    headers = email.message.Message()
+    headers["Content-Length"] = str(len(body))
+    if name:
+        headers["Content-Disposition"] = f"attachment; filename={name}"
+    return urllib.response.addinfourl(io.BytesIO(body), headers, "https://www.hepdata.net/x", 200)
+
+
+def test_a_record_is_fetched_as_its_served_version(scratch):
+    import hashlib
+    asked, said = [], []
+
+    def opener(url):
+        asked.append(url)
+        return _served(b"archive", "HEPData-ins1116258-v2-yaml.tar.gz")
+    path, url, sha = formats.fetch_hepdata("ins1116258", scratch / "hepdata", opener=opener, out=said.append)
+    assert asked == ["https://www.hepdata.net/record/ins1116258?format=yaml"]
+    assert path == scratch / "hepdata" / "ins1116258v2.tar.gz" and path.read_bytes() == b"archive"
+    assert url == "https://www.hepdata.net/record/ins1116258?format=yaml&version=2"
+    assert sha == hashlib.sha256(b"archive").hexdigest()
+    assert said == ["HEPData ins1116258: ins1116258v2.tar.gz, 0.0 kB"]
+    assert formats.hepdata_url("ins1v3") == "https://www.hepdata.net/record/ins1?format=yaml&version=3"
+
+
+@pytest.mark.parametrize("record,name,said", [
+    ("ins1116258", None, "is not its YAML archive"),
+    ("ins1116258", "HEPData-ins999-v1-yaml.tar.gz", "is not its YAML archive"),
+    ("1116258", "HEPData-ins1116258-v1-yaml.tar.gz", "is not a HEPData record"),
+])
+def test_an_answer_that_is_not_the_record_is_refused(scratch, record, name, said):
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match=said):
+        formats.fetch_hepdata(record, scratch, opener=lambda url: _served(b"x", name), out=lambda _: None)
+    assert not list(scratch.glob("*.tar.gz"))
+
+
+def test_a_fetched_record_is_listed_in_datasets_toml(scratch):
+    import tomllib
+
+    from runner import setup
+    from runner.errors import HeimdallError
+    (scratch / "datasets.toml").write_text('# kept\n[files."a.yoda"]\nurl = "u"\nsha256 = "s"\n', encoding="utf-8")
+    said = setup.list_dataset(scratch, "hepdata/ins1v2.tar.gz", "https://h/ins1?format=yaml&version=2", "ab")
+    assert "lists datasets/hepdata/ins1v2.tar.gz" in said
+    text = (scratch / "datasets.toml").read_text(encoding="utf-8")
+    assert text.startswith("# kept\n") and tomllib.loads(text)["files"]["hepdata/ins1v2.tar.gz"]["sha256"] == "ab"
+    assert "already" in setup.list_dataset(scratch, "hepdata/ins1v2.tar.gz", "u", "ab")
+    with pytest.raises(HeimdallError, match="with another sha256"):
+        setup.list_dataset(scratch, "hepdata/ins1v2.tar.gz", "u", "cd")
+
+
+def test_a_record_named_without_its_version_is_its_latest_saved(scratch, monkeypatch):
+    from types import SimpleNamespace
+
+    from runner import paths, plot_data
+    monkeypatch.setattr(paths, "datasets_root", lambda: scratch / "datasets")
+    (scratch / "datasets" / "hepdata").mkdir(parents=True)
+    for v in (2, 10):
+        (scratch / "datasets" / "hepdata" / f"ins1v{v}.tar.gz").write_bytes(b"")
+    errand = SimpleNamespace(path=scratch / "e.toml", assignment="")
+    assert plot_data.hepdata_record("ins1", errand).name == "ins1v10.tar.gz"
+    assert plot_data.hepdata_record("ins1v2", errand).name == "ins1v2.tar.gz"

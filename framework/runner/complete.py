@@ -75,7 +75,7 @@ FREE = {
     ("retrieve", "target"), ("unify", "site"), ("unify", "profile"), ("unify", "run"), ("unify", "as_"), ("sites", "site"),
     ("sites", "profile"), ("site", "rest"),
     ("recognise", "title"), ("recognise", "forget"), ("recognise", "path_of"),
-    ("runs", "older"), ("runs", "queue_slots"),
+    ("runs", "older"), ("runs", "queue_slots"), ("hepdata", "record"),
 }
 
 #: The command names, set by `complete` for the kind that offers them.

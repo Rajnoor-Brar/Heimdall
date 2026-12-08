@@ -325,7 +325,7 @@ class _Paging:
     data: dict = field(default_factory=dict)
     data_file: Path | None = None                     # the reference data's file, found once, when a page draws it
     rivet: dict = field(default_factory=dict)          # a `rivet:` map value's analysis → its file, a `hepdata:`
-                                                       # value's record → (its conversion, its sha256), found once
+                                                       # value's record → (its conversion, the version found, its sha256), found once
     by_page: dict = field(default_factory=dict)
     style: dict = field(default_factory=dict)
     base: dict = field(default_factory=dict)
@@ -641,10 +641,10 @@ def _reference(p: _Paging, override, here, short: str):
         record, obj = found
         if record not in p.rivet:
             source = hepdata_record(record, p.errand, f"{p.where}.data.map.{short}")
-            p.rivet[record] = (formats.as_yoda(source, cache_root() / "datasets"),
+            p.rivet[record] = (formats.as_yoda(source, cache_root() / "datasets"), formats.record_of(source),
                                _sha(source) if source.is_file() else "")
-        drawn_file, sha = p.rivet[record]
-        return f"/REF/{record}/{obj}", drawn_file, {"record": record, **({"sha256": sha} if sha else {})}
+        drawn_file, saved, sha = p.rivet[record]          # saved: the version found, for ins<N>
+        return f"/REF/{saved}/{obj}", drawn_file, {"record": saved, **({"sha256": sha} if sha else {})}
     if reference and p.data_file is None:
         p.data_file = data_source(p.data["file"], p.errand)
     return reference, p.data_file, {}

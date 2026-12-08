@@ -12,7 +12,7 @@ from .errors import HeimdallError, did_you_mean, say_retired
 #: Each group and its commands, in the order its section lists them. Every command's own name is unique across them
 #: and the top level, so `heimdall help NAME` and `args.command` need no group.
 GROUPS: dict[str, tuple[str, ...]] = {
-    "utils": ("context", "tools", "explain", "check", "ls", "setup", "recognise", "build", "sites"),
+    "utils": ("context", "tools", "explain", "check", "ls", "setup", "recognise", "build", "sites", "hepdata"),
     "u-res": ("stats", "rank", "report", "overlay"),
     "u-rec": ("diff", "mark", "reproduce", "clean"),
     "u-lib": ("list", "verify", "prune", "adopt", "archive", "reinstate"),
@@ -21,7 +21,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
 
 #: What each group is: its line in the help.
 ABOUT = {
-    "utils": "the work dir and its errand files: setup, checks, tools, the schema",
+    "utils": "the work dir and its errand files: setup, checks, tools, the schema, HEPData records",
     "u-res": "results: statistics, rankings, reports and overlays of what Runs drew",
     "u-rec": "records: compare, mark, reproduce and clean what runs recorded",
     "u-lib": "the points library, and an assignment's archives",
@@ -35,7 +35,7 @@ GROUP_OF: dict[str, str] = {name: group for group, names in GROUPS.items() for n
 LIBRARY_ACTIONS = ("list", "verify", "prune", "adopt")
 
 #: Grouped commands that never stood at the top level: no bare alias.
-NEW = (*LIBRARY_ACTIONS, "archive", "reinstate", "sites")
+NEW = (*LIBRARY_ACTIONS, "archive", "reinstate", "sites", "hepdata")
 
 #: The moved commands: each bare name still parses, says its new spelling, and goes on 2027-01-01.
 MOVED = tuple(name for name in GROUP_OF if name not in NEW)

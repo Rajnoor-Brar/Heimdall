@@ -7,7 +7,7 @@ generated: true
 
 # Commands
 
-Generated from the CLI's help; change it there. The groups: `heimdall utils` (the work dir and its errand files: setup, checks, tools, the schema), `heimdall u-res` (results: statistics, rankings, reports and overlays of what Runs drew), `heimdall u-rec` (records: compare, mark, reproduce and clean what runs recorded), `heimdall u-lib` (the points library, and an assignment's archives), `heimdall u-env` (this machine: the stack, images, which Heimdall and work dir).
+Generated from the CLI's help; change it there. The groups: `heimdall utils` (the work dir and its errand files: setup, checks, tools, the schema, HEPData records), `heimdall u-res` (results: statistics, rankings, reports and overlays of what Runs drew), `heimdall u-rec` (records: compare, mark, reproduce and clean what runs recorded), `heimdall u-lib` (the points library, and an assignment's archives), `heimdall u-env` (this machine: the stack, images, which Heimdall and work dir).
 
 ## `heimdall run`
 
@@ -318,6 +318,15 @@ each ssh profile of a site tried: which answer, how fast, which is in use
 | `--via PROFILE` | reach the site by this ssh profile alone |
 | `--probe` | on a Slurm login node, or SITE's twin over ssh: one short job comparing what a node sees with the login node (paths, file systems, locks, the tools' hashes, the network) |
 | `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
+
+## `heimdall utils hepdata`
+
+a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
+
+| Argument | Meaning |
+|---|---|
+| `record` | ins<N> (its latest version) or ins<N>v<V> |
+| `--list` | the saved record's objects, read from datasets/hepdata/ |
 
 ## `heimdall u-res stats`
 

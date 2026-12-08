@@ -442,6 +442,32 @@ def cmd_setup(args) -> int:
     return 0
 
 
+def cmd_hepdata(args) -> int:
+    """`heimdall utils hepdata RECORD`: a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
+    (round 51 P3.3); `--list`: its objects, from the saved file."""
+    from . import formats
+    from .paths import datasets_root, work_root
+    from .plot_data import hepdata_record
+    work = work_root()
+    if args.list:
+        found = hepdata_record(args.record, argparse.Namespace(assignment=""), "heimdall utils hepdata --list")
+        objects, skipped = formats.hepdata_objects(found)
+        print(f"{found.relative_to(work)}: {len(objects)} object(s)")
+        for obj in objects:
+            print(f"  {obj.path()}  {obj.numBins()} bins")
+        for line in skipped:
+            print(f"  skipped: {line}")
+        return 0
+    target, url, sha = formats.fetch_hepdata(args.record, datasets_root() / "hepdata")
+    rel = target.relative_to(datasets_root()).as_posix()
+    print(f"kept datasets/{rel}")
+    print(setupmod.list_dataset(work, rel, url, sha))
+    record = formats.record_of(target)
+    print(f'draw a table: [plot.data].map "d01-x01-y01" = "hepdata:{record}/d01-x01-y01" '
+          f"(heimdall utils hepdata {record} --list names them)")
+    return 0
+
+
 def cmd_where(args) -> int:
     return setupmod.where(args.which)
 
@@ -486,7 +512,7 @@ HANDLERS = {
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
     "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop, "site": cmd_site, "retrieve": cmd_retrieve,
-    "unify": cmd_unify, "sites": cmd_sites,
+    "unify": cmd_unify, "sites": cmd_sites, "hepdata": cmd_hepdata,
     "refresh": cmd_shell_verb, "quit": cmd_shell_verb, "cd": cmd_shell_verb,
     **dict.fromkeys(groups.LIBRARY_ACTIONS, cmd_library), "archive": cmd_archive, "reinstate": cmd_reinstate,
 }

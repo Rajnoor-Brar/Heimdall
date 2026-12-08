@@ -283,7 +283,7 @@ def style_of(*layers: dict, base: dict | None = None) -> dict:
                 for key in given}
         width = output["size"][0]
         hint = (f'size = [{width}, "auto"] to keep aspect {output["aspect"]}, or aspect = "auto" to keep the height'
-                if output["aspect"] != "auto" else f'aspect = "auto" takes size = [width, height]: give a height, or aspect a number')
+                if output["aspect"] != "auto" else 'aspect = "auto" takes size = [width, height]: give a height, or aspect a number')
         raise HeimdallError(f"the style's {said['size']} and {said['aspect']} do not agree", where=STYLE_LAYERS,
                             hint=f"[output] in a style layer: {hint}")
     return style

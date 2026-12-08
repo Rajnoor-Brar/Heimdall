@@ -26,7 +26,6 @@ from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     plot_figures, serials, setup as setupmod, statstable)
 from . import groups, house_render, house_status, record_snapshot, site, tools_packages
-from .config_imports import run_name
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session, session_plan

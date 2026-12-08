@@ -34,7 +34,7 @@ from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity, count_name
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, config_name, records_root, results_root
-from .plot_data import Member, assembled, data_source, sources_of, yoda_of
+from .plot_data import Member, assembled, data_source, sources_of
 from .plot_figures import DEFAULT
 from .plot_style import style_file
 from .sweep import SHARDS, Listed, Point

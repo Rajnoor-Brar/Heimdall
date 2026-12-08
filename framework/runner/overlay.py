@@ -17,7 +17,7 @@ from .plot_checks import page_settings
 from . import hepfiles
 from .hepfiles import base_path
 from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
-from .plot_figures import COUNTERS, Page, drawing_settings, mpl
+from .plot_figures import Page, drawing_settings, mpl
 from .plot_style import base_style, house_style, merge_style, style_file, style_of
 
 

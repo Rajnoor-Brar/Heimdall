@@ -17,7 +17,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## reference
 
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
-- [commands](reference/commands.md): every heimdall command and its arguments (30 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (30 KB) ⟵ live: live-formats
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)
 
 ## reference/settings
@@ -156,6 +156,6 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-formats](live/formats.md): the files plot reads, by their ending: YODA's as they are (.yoda, .yoda.gz, .yoda.h5), the others converted first (.root) (2 KB)
+- [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-stats-folders](live/stats-folders.md): a Run's statistics/ as numbers/ and views/, flat until the errand declares a stat set of its own, then statistics/<set>/numbers and views (2 KB)
 - [live-view-layout](live/view-layout.md): the stats views' sizes, spacing and text as look keys, [stats.layout] in a house style.toml; being built by round 52 (2 KB)

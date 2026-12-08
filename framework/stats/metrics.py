@@ -728,7 +728,7 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="among 20 true curves of one truth, 0.36 at p3 (median 0.41); a curve outside the rest in every bin reads "
                "2/n, 0.1 among 20",
            note="modified band depth among the set's points: the share of their pairs whose band holds the curve, bin by "
-                "bin. Pool-dependent: a point added moves every value; blind to how far outside an outlier is"),
+                "bin; pool-dependent: a point added moves every value; blind to how far outside an outlier is"),
     # 8. integrity: scored by default; with [ranking].gates, a page that fails one vetoes its point
     Metric("peak_bin_ratio", peak_bin_ratio, "integrity", thresholds=(1.0, 3.0), gate=3.0,
            why="ordinary curves reach 2.01 at most; a pathological one 10.7 at the median: 3 is a bin 1000× its reference",

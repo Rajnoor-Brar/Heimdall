@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+import re
+
 import pytest
 
 from runner import formats
@@ -61,3 +64,63 @@ def test_rivets_reference_may_be_h5(scratch, monkeypatch):
     (scratch / "ref" / "X_2020_I1.yoda.h5").write_bytes(b"")
     monkeypatch.setenv("RIVET_DATA_PATH", str(scratch / "ref"))
     assert plot_data.rivet_reference("X_2020_I1") == scratch / "ref" / "X_2020_I1.yoda.h5"
+
+
+# ── P2.1: CSV and TSV tables ───────────────────────────────────────────────────────────────────────────────────
+
+def _table(scratch, name, text):
+    path = scratch / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _bins(estimate):
+    return [(b.xMin(), b.xMax(), b.val(), b.errDownUp("")) for b in estimate.bins()]
+
+
+def test_a_csv_with_one_error_is_one_object_named_by_its_stem(scratch):
+    path = _table(scratch, "nnlo.csv", "# theory\nxlow,xhigh,y,err\n0,1,2.0,0.5\n1,3,4.0,1\n")
+    [e] = formats.table_objects(path)
+    assert e.path() == "/nnlo"
+    assert [(lo, hi, y) for lo, hi, y, _ in _bins(e)] == [(0, 1, 2.0), (1, 3, 4.0)]
+    assert [tuple(abs(x) for x in b.errDownUp("")) for b in e.bins()] == [(0.5, 0.5), (1.0, 1.0)]
+
+
+def test_a_tsv_splits_on_tabs_with_asymmetric_errors_and_sources(scratch):
+    path = _table(scratch, "a.tsv", "xlow\txhigh\ty\terr_stat\terr_sys+\terr_sys-\n0\t1\t2\t0.1\t0.4\t0.3\n")
+    [e] = formats.table_objects(path)
+    b = e.bin(1)
+    assert tuple(abs(x) for x in b.errDownUp("stat")) == (0.1, 0.1)
+    assert tuple(abs(x) for x in b.errDownUp("sys")) == (0.3, 0.4)
+    assert b.hasSource("stat")
+
+
+def test_a_path_column_makes_several_objects_and_a_gap_is_an_unset_bin(scratch):
+    path = _table(scratch, "t.csv", "path,xlow,xhigh,y,err+,err-\n/A/x,0,1,1,0.2,0.1\nB,0,1,5,1,1\n/A/x,2,3,3,0.2,0.1\n")
+    a, b = formats.table_objects(path)
+    assert (a.path(), b.path()) == ("/A/x", "/B")
+    assert [(lo, hi) for lo, hi, _, _ in _bins(a)] == [(0, 1), (1, 2), (2, 3)]
+    assert a.bin(1).val() == 1 and a.bin(3).val() == 3 and math.isnan(a.bin(2).val())
+    assert a.bin(2).errDownUp("") == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("text,said", [
+    ("0,1,2\n", "no header row naming xlow, xhigh, y"),
+    ("xlow,xhigh,y,width\n0,1,2,3\n", "unknown column 'width'"),
+    ("xlow,xhigh,y\n0,,2\n", "no value in 'xhigh'"),
+    ("xlow,xhigh,y\n0,1,two\n", "'two' in 'y' is not a number"),
+    ("xlow,xhigh,y\n0,2,1\n1,3,1\n", "overlaps or precedes"),
+    ("xlow,xhigh,y\n2,1,1\n", "is not above xlow"),
+    ("xlow,xhigh,y,err+\n0,1,1,1\n", "'err+' without 'err-'"),
+])
+def test_a_table_that_cannot_be_read_is_refused_naming_its_line(scratch, text, said):
+    from runner.errors import HeimdallError
+    path = _table(scratch, "bad.csv", "# a comment\n" + text)
+    with pytest.raises(HeimdallError, match=re.escape(said)) as refused:
+        formats.table_objects(path)
+    line = 2 if said.startswith(("no header", "unknown", "'err+'")) else (4 if "overlaps" in said else 3)
+    assert refused.value.where == f"{path}:{line}"
+
+
+def test_a_table_is_foreign():
+    assert formats.kind("a.csv") == formats.kind("a.tsv") == "foreign"

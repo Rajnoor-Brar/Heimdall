@@ -247,12 +247,12 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
     target = p.every[0].folders.results / plotdoc.FILE
     doc = plotdoc.load(target)[0]
     plotdoc.write_chosen(target, plotdoc.unpreset(doc, "plot", doc.plot), plotdoc.unpreset(doc, "stats", doc.stats),
-                         ranking={"over_pages": "linear"})                    # its own tables, as a sync writes them
-    assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}          # its own; the preset's under it
+                         ranking={"over_objects": "linear"})                    # its own tables, as a sync writes them
+    assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_objects": "linear"}          # its own; the preset's under it
     capsys.readouterr()
     args = cli_parse.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
     assert cli_plot.keep_styles(args) == 0
-    assert f"would keep {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
+    assert f"would keep {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_objects": "linear"}
     args.plan = False
     assert cli_plot.keep_styles(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
 

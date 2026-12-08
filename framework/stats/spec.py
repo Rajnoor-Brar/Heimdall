@@ -10,7 +10,7 @@ stats/views.py: a list of ids replacing the defaults, or "+id" and "-id" editing
 resolver, never copied (F8).
 
 `all` is always there: every point, every observable, the default lens. `[stats] sets` names the sets computed (every
-one, else). A name there that is a plot set and no stat set is read as `like = "plot:<name>"` (X6), said once.
+one, else). A name there that is a plot set and no stat set is refused, naming `like = "plot:<name>"` (round 50 P6.1).
 
 The stats package reads no runner module: `check` is handed the Run's `resolve(quantity, what, where) -> [indices]`,
 the indices each quantity's points have, the observables and the lenses.
@@ -43,7 +43,6 @@ class StatSet:
     views: tuple | None = None                  # None: the catalogue's defaults
     look: dict = field(default_factory=dict, hash=False)
     like: str = ""                              # "plot:<name>", or ""
-    bridged: bool = False                       # read from [stats] sets naming a plot set (X6)
 
     @property
     def plot_set(self) -> str:
@@ -54,8 +53,7 @@ class StatSet:
         return {"name": self.name, "where": self.where, "objects": [list(o) for o in self.objects],
                 "groups": {g: list(globs) for g, globs in self.groups}, "lens": self.lens, "coverage": self.coverage,
                 "within": list(self.within), "ranking": self.ranking,
-                "analyses": list(self.analyses) if self.analyses is not None else None, "like": self.like,
-                "bridged": self.bridged}
+                "analyses": list(self.analyses) if self.analyses is not None else None, "like": self.like}
 
     def weight_of(self, observable: str) -> float | None:
         """An observable's weight in the set (A6), None when the set leaves it out: its `objects` glob's (the first
@@ -139,10 +137,18 @@ def parse(name: str, table, where: str) -> StatSet:
     return StatSet(**out)
 
 
+def plot_set_named(name: str, where: str) -> HeimdallError:
+    """`[stats] sets` (or `compute`) naming a plot set, which round 42's bridge read as a stat set like it: refused,
+    naming the table to write (round 50 P6.1, Z1)."""
+    from .settings import SCRIPT
+    return HeimdallError(f"[stats] sets names the plot set {name}: write [stats.sets.{name}] like = \"plot:{name}\"",
+                         where=where, hint=f"a stat set like a plot set is a table of its own ({SCRIPT})")
+
+
 def sets_of(stats: dict | None, plot_sets=()) -> tuple[dict, list[str]]:
     """The stat sets computed ({name: StatSet}, `all` first) and the lines to say: `all`, each `[stats.sets.<name>]`,
-    `[stats] sets` choosing among them (every one, else); a name there that is a plot set (`plot_sets`) and no stat set
-    is read as `like = "plot:<name>"` (X6), its line said; a name that is neither is refused."""
+    `[stats] sets` choosing among them (every one, else); a name there that is no stat set is refused, a plot set's
+    (`plot_sets`) naming `like = "plot:<name>"` and the script that writes it (round 50 P6.1)."""
     stats = stats or {}
     tables = stats.get("sets")
     where = "[stats.sets]"
@@ -163,9 +169,7 @@ def sets_of(stats: dict | None, plot_sets=()) -> tuple[dict, list[str]]:
         if name in declared:
             out[name] = declared[name]
         elif name in plot_sets:
-            out[name] = StatSet(name, like=LIKE + name, bridged=True)
-            lines.append(f"stats: [stats] sets names the plot set {name}: read as [stats.sets.{name}] like = "
-                         f"\"plot:{name}\" (round 44 refuses it; its script rewrites it)")
+            raise plot_set_named(name, "[stats] sets")
         else:
             raise HeimdallError(f"[stats] sets names '{name}', which is no stat set and no plot set", where="[stats] sets",
                                 hint=did_you_mean(name, [*declared, *plot_sets]) or

@@ -8,7 +8,7 @@ of `means.REGISTRY` with its weights.
 - `over_metrics` ("rms"): within a category, each metric weighted by `[ranking] metrics` (times CRITIC's with
   `weights_by = "critic"`).
 - `over_categories` ("rms"): each category weighted by `category_weights` (1).
-- `over_objects` ("rms"; `over_pages` is read as it, said once): each observable weighted by the set's `objects` and its
+- `over_objects` ("rms"): each observable weighted by the set's `objects` and its
   groups (a group's weight split among its members, A6: no over-groups step), else `[ranking] weights` globs; divided,
   with `objects_by = "decorrelated"`, by its summed |ρ| (Spearman, over points) with the others. Manual × automatic.
 
@@ -50,26 +50,15 @@ class Obs:
 
 def weight_of(object_path: str, page: str, st: Settings, page_weights: dict | None) -> tuple[float, str, str]:
     """A page's weight, where it came from and what it beat: its figure's `weight`, else the first glob of
-    `[ranking].weights` that matches the object's short name, its path or the page, else 1. A glob keyed by a page of
-    a plot set (`<batch>/d01*`) that matches none is read as keyed by the observable, its last part (X6, `bridged`)."""
+    `[ranking].weights` that matches the object's short name, its path or the page, else 1."""
     short = object_path.rsplit("/", 1)[-1]
     glob = next((g for g in st.weights if fnmatch.fnmatch(short, g) or fnmatch.fnmatch(object_path, g) or fnmatch.fnmatch(page, g)), None)
-    read = ""
-    if glob is None:
-        glob = next((g for g in st.weights if (tail := bridged(g)) and fnmatch.fnmatch(short, tail)), None)
-        read = f", keyed by page, read as keyed by observable ('{bridged(glob)}')" if glob is not None else ""
     if page_weights and page in page_weights:
         beat = f"over [ranking].weights' '{glob}' = {float(st.weights[glob]):g}" if glob is not None else ""
         return float(page_weights[page]), "figure", beat
     if glob is not None:
-        return float(st.weights[glob]), st.source("weights"), f"the glob '{glob}'{read}"
+        return float(st.weights[glob]), st.source("weights"), f"the glob '{glob}'"
     return 1.0, "default", ""
-
-
-def bridged(glob: str) -> str:
-    """A `[ranking] weights` glob keyed by a plot set's page (`<batch>/<object>`) read as keyed by its observable: its last
-    part (X6); "" for a glob with no `/`."""
-    return glob.rsplit("/", 1)[1] if "/" in glob else ""
 
 
 def page_weight(object_path: str, page: str, st: Settings, page_weights: dict | None) -> float:

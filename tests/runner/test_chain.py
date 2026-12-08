@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from stats import chain, metrics, presets, ranking, spec
+from runner.errors import HeimdallError
 
 OBSERVABLES = ["ana/d01-x01-y01", "ana/d02-x01-y01", "ana/d03-x01-y01", "ana/d04-x01-y01", "ana/d05-x01-y01"]
 PDFS, TUNES, GENERATORS = ("a", "b", "c"), ("t1", "t2"), ("py8", "sh3")
@@ -134,26 +135,22 @@ def test_debiased_values_are_shown_and_never_in_a_cost():
     assert "log_dev_shrunk" not in p.debiased                         # its null is the curve's own noise floor (Issues)
 
 
-def test_over_pages_is_read_as_over_objects_and_the_record_says_so():
-    st = ranking.settings_of({"over_pages": "median"})
-    assert st.over_objects == "median" == st.over_pages and st.source("over_objects") == "[ranking]"
-    assert st.read_as == {"over_pages": "over_objects"}
+def test_over_objects_is_said_by_its_name_in_the_record():
+    st = ranking.settings_of({"over_objects": "median"})
+    assert st.over_objects == "median" and st.source("over_objects") == "[ranking]"
     rows, values = cube_rows(missing=0.0)
-    [said] = [c for c in chain.rank(rows, st, None, values).method.as_dict()["pages"] if c["name"] == "over_pages"]
-    assert "averaged by over_pages = median" in said["note"] and said["value"] == "median"
+    [said] = [c for c in chain.rank(rows, st, None, values).method.as_dict()["pages"] if c["name"] == "over_objects"]
+    assert "averaged by over_objects = median" in said["note"] and said["value"] == "median"
 
 
-def test_over_pages_is_said_once_where_it_is_given():
-    """X6: the stage's line, for the errand's [ranking] and for a plot set's own; none where over_objects is given."""
-    from types import SimpleNamespace
-    from runner import measures
-    errand = SimpleNamespace(ranking={"over_pages": "median"},
-                             plot={"sets": {"mine": {"points": ["all"], "ranking": {"over_pages": "linear"}},
-                                            "both": {"points": ["all"], "ranking": {"over_pages": "linear", "over_objects": "rms"}}}})
-    lines = measures.ranking_bridges(errand, ["mine", "both"])
-    assert len(lines) == 2 and lines[0].startswith("stats: [ranking] over_pages: read as over_objects")
-    assert lines[1].startswith("stats: [plot.sets.mine].ranking over_pages") and "round 44" in lines[1]
-    assert ranking.settings_of({"over_pages": "median", "over_objects": "linear"}).over_objects == "linear"
+@pytest.mark.parametrize("table", [{"over_pages": "median"}, {"over_pages": "linear", "over_objects": "rms"}])
+def test_over_pages_is_refused_naming_over_objects_and_the_script(table):
+    """Round 50 P6.1 (Z1): round 42's bridge is gone; the settings refuse it wherever they are read from."""
+    with pytest.raises(HeimdallError) as caught:
+        ranking.settings_of(table)
+    said = f"{caught.value} {caught.value.hint}"
+    assert "over_pages is over_objects" in said and f"over_objects = {table['over_pages']!r}" in said
+    assert "forge/rewrites/stats_forms.py" in said
 
 
 @pytest.mark.parametrize("bad, where", [({"over_metrics": "rsm"}, "over_metrics"), ({"category_weights": {"compat": 1}}, "category_weights"),
@@ -219,7 +216,7 @@ def test_two_cells_are_never_one_board_whatever_their_objects():
 #: ranking's record names it), "set" (it moves which points or curves are read: set.json, `described()`, holds it),
 #: "drawing" (it moves no number). A key of `spec.KEYS` without a row fails the test by name.
 CHANGED = {"objects": ((("d01-*", 3.0),), "record"), "groups": ((("pair", ("d01-*", "d02-*")),), "record"),
-           "within": (("generator",), "record"), "ranking": ({"over_pages": "median"}, "record"),
+           "within": (("generator",), "record"), "ranking": ({"over_objects": "median"}, "record"),
            "where": ({"pdf": "a"}, "set"), "lens": ("raw", "set"), "like": ("plot:mine", "set"),
            "analyses": (("leaderboard",), "set"), "coverage": ("any", "one value"),
            "views": (("+forest", "-pareto"), "drawing"), "look": ({"bars": {"width": 2}}, "drawing")}
@@ -255,34 +252,32 @@ def test_every_set_key_that_moves_a_number_moves_the_record(key):
         assert one.described() == base.described() or key in ("views", "look")
 
 
-def test_a_weights_glob_keyed_by_page_is_read_as_keyed_by_observable_and_said():
-    """X6: `NNPDF*/d02*` matched a plot set's page; on a stat set it is read on the observable (`d02*`), said by the
-    stage and in the record's line for each observable it weighs."""
+def test_a_weights_glob_keyed_by_page_is_refused_naming_the_observables():
+    """Round 50 P6.1 (Z1): `NNPDF*/d02*` matched a plot set's page; it weighs nothing now, and the stage refuses it,
+    naming the glob on the observable (`d02*`) and the script; a glob on the observable or its path passes."""
     from types import SimpleNamespace
     from runner import measures
-    rows, values = cube_rows(missing=0.0)
     st = ranking.settings_of({"weights": {"NNPDF*/d02*": 3.0}})
-    weight, source, note = chain.weight_of("/ana/d02-x01-y01", "ana/d02-x01-y01", st, None)
-    assert (weight, source) == (3.0, "[ranking]") and "read as keyed by observable ('d02*')" in note
-    assert chain.weight_of("/ana/d01-x01-y01", "ana/d01-x01-y01", st, None)[0] == 1.0
-    assert losses({"weights": {"NNPDF*/d02*": 3.0}}) == losses({"weights": {"d02*": 3.0}})
-    lines = measures.ranking_bridges(SimpleNamespace(ranking={"weights": {"NNPDF*/d02*": 3.0, "d03*": 2.0}}, plot={}), [],
+    assert chain.weight_of("/ana/d02-x01-y01", "ana/d02-x01-y01", st, None)[0] == 1.0
+    with pytest.raises(HeimdallError) as caught:
+        measures.refuse_page_weights(SimpleNamespace(ranking={"weights": {"NNPDF*/d02*": 3.0, "d03*": 2.0}}, plot={}), [],
                                      OBSERVABLES)
-    assert lines == ["stats: [ranking] weights 'NNPDF*/d02*' is keyed by a page: read as keyed by observable 'd02*' "
-                     "(round 44 refuses it; its script rewrites it)"]
+    said = f"{caught.value} {caught.value.where} {caught.value.hint}"
+    assert "weights 'NNPDF*/d02*' is keyed by a page" in said and "[ranking].weights" in said
+    assert "'d02*' = 3.0" in said and "forge/rewrites/stats_forms.py" in said
+    measures.refuse_page_weights(SimpleNamespace(ranking={"weights": {"d02*": 3.0, "/ana/d03*": 2.0}}, plot={}), [],
+                                 [*OBSERVABLES, *("/" + o for o in OBSERVABLES)])
 
 
-def test_each_chain_step_lists_its_weights_not_at_one_and_the_bridges_used():
+def test_each_chain_step_lists_its_weights_not_at_one():
     rows, values = cube_rows(missing=0.0)
     out = chain.rank(rows, ranking.settings_of({"metrics": {"chi2_sigma": 2.0, "tilt": 1.0, "log_dev_shrunk": 0.5},
-                                                "category_weights": {"trend": 2.0}, "over_pages": "median"}), None, values)
+                                                "category_weights": {"trend": 2.0}, "over_objects": "median"}), None, values)
     record = out.method.as_dict()
     [unequal] = [c for c in record["category"] if c["name"] == "metric weights not at 1"]
     assert unequal["value"] == ["chi2_sigma 2", "log_dev_shrunk 0.5"] and unequal["note"] == "every other metric 1 (1 of 3)"
     names = [c["name"] for c in record["category"]]
     assert names.index("metric weights not at 1") == 1                                # after the mean, before the rest
     assert [c["name"] for c in record["page_loss"]][1] == "weight of category trend"
-    [bridge] = [c for c in record["pages"] if c["name"] == "over_pages read as over_objects"]
-    assert bridge["source"] == "[ranking]" and "round 44 refuses it" in bridge["note"]
     plain = chain.rank(rows, ranking.settings_of({}), None, values).method.as_dict()
-    assert not [c for s in plain.values() for c in s if c["name"] in ("metric weights not at 1", "over_pages read as over_objects")]
+    assert not [c for s in plain.values() for c in s if c["name"] == "metric weights not at 1"]

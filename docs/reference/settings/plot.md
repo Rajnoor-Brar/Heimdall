@@ -657,7 +657,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 |---|---|---|
 | list of strings or tables or table | — | — |
 
-A stat set is apart from every plot set: `where` (a filter, as a plot set's: { pdf = "NNPDF*" }), `objects` (globs, or a table glob → weight), `groups` (name → globs: a group's weight split over its members), `lens` (a name of [stats.lenses]), `coverage` ("any"), `within` (the quantities it ranks inside), `ranking` (laid over [ranking]), `analyses`, `views` (the views drawn: a list of ids replacing the defaults, or "+id" and "-id" editing them; docs/reference/views.md), `look`, and `like = "plot:<set>"` (that plot set's points and reference). `all` is always there: every point, every observable, the default lens. Written as a list (today's form), it names the sets computed: a plot set's name there that is no stat set is read as `like = "plot:<name>"`, said once. Every name is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming no observable, a lens not declared, a `within` or `like` naming nothing, each refused naming its key.
+A stat set is apart from every plot set: `where` (a filter, as a plot set's: { pdf = "NNPDF*" }), `objects` (globs, or a table glob → weight), `groups` (name → globs: a group's weight split over its members), `lens` (a name of [stats.lenses]), `coverage` ("any"), `within` (the quantities it ranks inside), `ranking` (laid over [ranking]), `analyses`, `views` (the views drawn: a list of ids replacing the defaults, or "+id" and "-id" editing them; docs/reference/views.md), `look`, and `like = "plot:<set>"` (that plot set's points and reference). `all` is always there: every point, every observable, the default lens. Written as a list, it names the sets computed: a plot set's name there that is no stat set is refused (round 50), naming `[stats.sets.<name>] like = "plot:<name>"` and forge/rewrites/stats_forms.py, which writes it. Every name is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming no observable, a lens not declared, a `within` or `like` naming nothing, each refused naming its key.
 
 ## `compute`
 
@@ -807,7 +807,7 @@ A region's name holds an `@`; its `object` is one object of the Run (its name, o
 
 # `[ranking]`
 
-[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`over_metrics`](#over_metrics) · [`over_categories`](#over_categories) · [`over_objects`](#over_objects) · [`category_weights`](#category_weights) · [`priors`](#priors) · [`stratum_weights`](#stratum_weights) · [`objects_by`](#objects_by) · [`debias`](#debias) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`bootstrap`](#bootstrap) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
+[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_metrics`](#over_metrics) · [`over_categories`](#over_categories) · [`over_objects`](#over_objects) · [`category_weights`](#category_weights) · [`priors`](#priors) · [`stratum_weights`](#stratum_weights) · [`objects_by`](#objects_by) · [`debias`](#debias) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`bootstrap`](#bootstrap) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
 
 ## `metrics`
 
@@ -848,14 +848,6 @@ A metric is scored through its category: a page's loss is the RMS over categorie
 | string | `"equal"` | `"equal"`, `"critic"` |
 
 Equal metric weights, or CRITIC's (by contrast and independence; needs many curves)
-
-## `over_pages`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"rms"` | — |
-
-Over_objects by its name before round 42: read as it, the record saying so.
 
 ## `over_metrics`
 

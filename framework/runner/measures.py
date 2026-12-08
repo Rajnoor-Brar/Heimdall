@@ -226,7 +226,7 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
     stats = dict(getattr(errand, "stats", None) or {})
     plots = plot_sets(errand)
     sets, lines = spec.sets_of(stats, list(plots))
-    lines += ranking_bridges(errand, list(plots), [o.name for o in chosen])
+    refuse_page_weights(errand, list(plots), [n for o in chosen for n in (o.name, o.object)])
     present: dict = {}
     for m in members:
         for q, i in values_of(m).items():
@@ -238,25 +238,22 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
     return sets, lines
 
 
-def ranking_bridges(errand, plot_sets: list, observables=()) -> list[str]:
-    """X6's lines, each once for the errand's [ranking] and once a plot set's own: `over_pages` read as `over_objects`;
-    a `weights` glob keyed by a plot set's page (`<batch>/d01*`) that matches no observable, read as keyed by its last
-    part (stats.chain.bridged), where that matches one of `observables`."""
-    import fnmatch
-    from stats.chain import bridged
+def refuse_page_weights(errand, plot_sets: list, observables=()) -> None:
+    """A `weights` glob keyed by a plot set's page (`<batch>/d01*`), in the errand's [ranking] or a plot set's own, refused
+    naming the glob keyed by the observable, its last part: one that matches no observable when its last part matches
+    one of `observables` (their names and YODA paths; round 50 P6.1, Z1; round 42 read it as that)."""
+    from stats.settings import SCRIPT
     from .statstable import own_ranking
     tables = [("[ranking]", dict(getattr(errand, "ranking", None) or {})),
               *((f"[plot.sets.{name}].ranking", own_ranking(errand, name)) for name in plot_sets)]
-    out = [f"stats: {where} over_pages: read as over_objects, the chain's last step (round 44 refuses it; its script "
-           f"rewrites it)" for where, table in tables if "over_pages" in table and "over_objects" not in table]
+    names = [(o, o.rsplit("/", 1)[-1]) for o in observables]
     for where, table in tables:
         for glob in table.get("weights") or {}:
-            names = [(o, o.rsplit("/", 1)[-1]) for o in observables]
-            if (tail := bridged(glob)) and not any(fnmatch.fnmatch(o, glob) or fnmatch.fnmatch(s, glob) for o, s in names) \
+            tail = glob.rsplit("/", 1)[1] if "/" in glob else ""
+            if tail and not any(fnmatch.fnmatch(o, glob) or fnmatch.fnmatch(s, glob) for o, s in names) \
                     and any(fnmatch.fnmatch(s, tail) for _, s in names):
-                out.append(f"stats: {where} weights '{glob}' is keyed by a page: read as keyed by observable '{tail}' "
-                           f"(round 44 refuses it; its script rewrites it)")
-    return out
+                raise HeimdallError(f"weights '{glob}' is keyed by a page: a weight is an observable's",
+                                    where=f"{where}.weights", hint=f"'{tail}' = {table['weights'][glob]!r} ({SCRIPT})")
 
 
 def set_members(errand, one, members: list) -> list:

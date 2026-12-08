@@ -114,8 +114,8 @@ class Method:
         def not_vetoed(c):
             return not c.name.startswith("vetoed ")
 
-        def over_pages(c):
-            return c.name == "over_pages"
+        def over_objects(c):
+            return c.name == "over_objects"
         parts = {"leaderboard": [("gates", not_vetoed), ("cost",), ("category",), ("page_loss",), ("pages",), ("order",)],
                  "values": [("metrics", of_metrics)],
                  "category": [("metrics", of_metrics), ("category",), ("pages",)],
@@ -123,7 +123,7 @@ class Method:
                  "marginal": [("marginals", lambda c: c.name != "key metrics"
                                and (not c.name.startswith("strata of ") or c.name == f"strata of {quantity}"))],
                  "key_metrics": [("metrics", of_metrics), ("marginals", lambda c: c.name == "key metrics")],
-                 "baseline": [("optin", lambda c: c.name == "baseline"), ("pages", over_pages)],
+                 "baseline": [("optin", lambda c: c.name == "baseline"), ("pages", over_objects)],
                  "head_to_head": [("optin", lambda c: c.name == "head_to_head")],
                  "key": [("cost",), ("gates", not_vetoed), ("order",)]}[kind]
         return [line for stage, *keep in parts for line in self._of(stage, *keep)]
@@ -187,14 +187,10 @@ def pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: di
     """The record's Pages stage: the mean over pages, each page whose weight is not 1 by default with its source, and the
     pages left out and why."""
     rms = st.over_objects == "rms"
-    key = "over_pages" if st.read_as.get("over_pages") else "over_objects"      # the name given (X6: said by the stage)
-    stage = [Choice("over_pages", st.over_objects, st.source("over_objects"),
-                    ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by {key} = {st.over_objects}")
+    stage = [Choice("over_objects", st.over_objects, st.source("over_objects"),
+                    ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by over_objects = {st.over_objects}")
                     + ", each page weighted (1 by default). This is the number the leaderboard ranks.",
                     *(POINT_FORMULA if rms else ("", "")), lead="Loss of a point" + ("" if rms else f": {st.over_objects}"))]
-    if st.read_as.get("over_pages"):
-        stage.append(Choice("over_pages read as over_objects", "over_objects", st.source("over_pages"),
-                            "A bridge (round 42): the name before the chain; round 44 refuses it and its script rewrites it."))
     if st.objects_by != "equal":
         stage.append(Choice("objects_by", st.objects_by, st.source("objects_by"),
                             "Each page's weight is divided by its summed |ρ| (Spearman, over points) with the other pages' "

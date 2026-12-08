@@ -199,7 +199,6 @@ ranking.cost | string | "thresholds"
 ranking.thresholds | table | -
 ranking.weights | table | -
 ranking.weights_by | string | "equal"
-ranking.over_pages | string | "rms"
 ranking.over_metrics | string | "rms"
 ranking.over_categories | string | "rms"
 ranking.over_objects | string | "rms"

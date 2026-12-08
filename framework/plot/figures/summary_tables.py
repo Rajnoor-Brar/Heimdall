@@ -124,16 +124,16 @@ def _rms(values) -> float:
 
 
 def _mean(values: list[float], rule: str, st=None) -> float | None:
-    """A row's or a point's number over pages: the `[ranking].over_pages` mean of its values (a ratio's above 0), the root mean square
+    """A row's or a point's number over pages: the `[ranking].over_objects` mean of its values (a ratio's above 0), the root mean square
     by default, so a page far off weighs more and no two pages cancel."""
     if rule == "ratio":
         values = [v for v in values if v > 0]
     if not values:
         return None
-    if st is None or st.over_pages == "rms":
+    if st is None or st.over_objects == "rms":
         return _rms(values)
     from stats import means
-    return means.evaluate(st.over_pages, values)
+    return means.evaluate(st.over_objects, values)
 
 
 def point_labels(rows: list[dict]) -> dict[str, str]:
@@ -151,7 +151,7 @@ def rows_of(rows: list[dict]) -> list[dict]:
 
 def means_of(rows: list[dict], key: str, st=None, ranked=None) -> dict[str, tuple[float, int]]:
     """Each point's number of a metric over the pages where it was compared, and their number: the engine's value (the
-    `values` table's, its median over the pages) when `ranked` is given, else the rows' `over_pages` mean."""
+    `values` table's, its median over the pages) when `ranked` is given, else the rows' `over_objects` mean."""
     rule = _rule(key)
     by: dict[str, list[float]] = {}
     for r in rows:

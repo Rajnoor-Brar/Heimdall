@@ -555,8 +555,8 @@ def test_the_leaderboard_holds_every_cell_s_points_when_two_cells_name_a_point_a
 
 
 def test_a_setting_off_its_default_is_said_with_its_source_under_the_leaderboard():
-    assert "Loss of a point: median ([ranking]). Its pages' losses averaged by over_pages = median" in made_by(
-        summary(worst_rows(), "", ranking.settings_of({"over_pages": "median"})), "leaderboard")
+    assert "Loss of a point: median ([ranking]). Its pages' losses averaged by over_objects = median" in made_by(
+        summary(worst_rows(), "", ranking.settings_of({"over_objects": "median"})), "leaderboard")
     assert "Loss of a point (default)." in made_by(summary(worst_rows(), "", ranking.settings_of()), "leaderboard")
 
 

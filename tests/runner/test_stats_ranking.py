@@ -31,10 +31,10 @@ def test_the_default_settings_score_the_five_default_metrics_at_weight_one():
     st = ranking.settings_of()
     assert set(st.metrics) == set(presets.ranking_metrics())
     assert set(st.metrics.values()) == {1.0}
-    assert st.cost == "thresholds" and st.over_pages == "rms" and st.aggregate == "rms"
+    assert st.cost == "thresholds" and st.over_objects == "rms" and st.aggregate == "rms"
 
 
-@pytest.mark.parametrize("bad", [{"metrics": ["chi2_nfd"]}, {"over_pages": "rsm"}, {"cost": "zscore"},
+@pytest.mark.parametrize("bad", [{"metrics": ["chi2_nfd"]}, {"over_objects": "rsm"}, {"cost": "zscore"},
                                  {"thresholds": {"nrom": [0.1, 0.2]}}, {"metrics": {"log_yield_ratio": 0.0}}, {"aggregate": "borda"}])
 def test_a_wrong_name_or_a_scoreless_choice_is_refused_by_name(bad):
     with pytest.raises(HeimdallError):
@@ -42,8 +42,8 @@ def test_a_wrong_name_or_a_scoreless_choice_is_refused_by_name(bad):
 
 
 def test_a_set_s_score_table_is_laid_over_the_run_s():
-    st = ranking.settings_of(ranking.overlaid({"over_pages": "rms", "veto_loss": 3.0}, {"over_pages": "median"}))
-    assert st.over_pages == "median" and st.veto_loss == 3.0
+    st = ranking.settings_of(ranking.overlaid({"over_objects": "rms", "veto_loss": 3.0}, {"over_objects": "median"}))
+    assert st.over_objects == "median" and st.veto_loss == 3.0
 
 
 def test_a_perfect_curve_scores_zero_and_a_point_at_bad_scores_one_per_metric():
@@ -154,7 +154,7 @@ def test_page_weights_by_figure_and_by_glob_and_the_figure_wins():
 def test_the_mean_is_a_setting_median_ignores_one_bad_page():
     rows = [row("a", page=f"p{i}", chi2_ndf=1.0) for i in range(4)] + [row("a", page="bad", chi2_ndf=9.0)]
     rms = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]})).points[0].loss
-    med = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "over_pages": "median"})).points[0].loss
+    med = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "over_objects": "median"})).points[0].loss
     assert med == 0.0 and rms > 1.0
 
 
@@ -703,7 +703,7 @@ def test_a_table_without_the_gate_columns_vetoes_none_and_says_not_evaluated():
 
 def test_the_record_holds_every_stage_and_the_sources_follow_the_flags():
     st = ranking.settings_of({"cost": "thresholds"}, {"by": ["pdf"]}, None)
-    assert st.sources["cost"] == "[ranking]" and st.sources["by"] == "--by" and st.sources["over_pages"] == "default"
+    assert st.sources["cost"] == "[ranking]" and st.sources["by"] == "--by" and st.sources["over_objects"] == "default"
     assert ranking.settings_of({"cost": "mad"}, sources={"cost": "set lo"}).sources["cost"] == "set lo"
     assert ranking.settings_of(flags={"head_to_head": "all"}).sources["head_to_head"] == "--head-to-head"
     record = ranking.rank([row("a")], ranking.settings_of(CHI2)).method.as_dict()
@@ -724,14 +724,14 @@ def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
     assert shown == {"cost": "z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)",
                      "mean in a category": "C = √( Σ wᵢ cᵢ² / Σ wᵢ )",
                      "mean over categories": "L_page = √( mean of C² over its K categories )",
-                     "over_pages": "L = √( Σ w_page L_page² / Σ w_page )",
+                     "over_objects": "L = √( Σ w_page L_page² / Σ w_page )",
                      "trim": "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0",
                      "order": "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points "
                               "in g − mean ℓ of all g's points ] ; shown: e^E"}
     record = method.as_dict()
     assert record["cost"][0]["formula"].startswith(r"z = \max") and record["cost"][0]["formula_text"] == shown["cost"]
     assert "formula" not in record["gates"][0]
-    other = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "mad", "over_pages": "linear"})).method
+    other = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "mad", "over_objects": "linear"})).method
     assert not other.cost[0].formula and not other.pages[0].formula             # a formula only where it is the one applied
 
 
@@ -853,7 +853,7 @@ RECORD = record_table()
 
 #: A value a test gives each `[ranking]` key, off its default. A key of the schema without one fails the test by name.
 EXAMPLES = {"metrics": ["chi2_sigma", "tilt", "peak_pull2"], "cost": "median", "thresholds": {"tilt": [0.05, 0.3]},
-            "weights": {"*d02*": 3.0}, "weights_by": "critic", "over_pages": "median", "veto_loss": 1.0, "gates": False,
+            "weights": {"*d02*": 3.0}, "weights_by": "critic", "over_objects": "median", "veto_loss": 1.0, "gates": False,
             "aggregate": "fisher", "dominated": True, "trim": 0.0, "trim_min": 0, "by": ["a"], "baseline": {"b": "b1"},
             "head_to_head": "all", "detail": True, "over_metrics": "max", "over_categories": "linear", "over_objects": "median",
             "category_weights": {"compatibility": 3.0}, "priors": {"a": {"a1": 3.0}}, "stratum_weights": "points",
@@ -885,7 +885,7 @@ def numbers_of(result) -> str:
 def test_no_setting_moves_a_number_the_record_does_not_name(case):
     before = ranked_with()
     if case == "set":
-        after, source = ranked_with({"over_pages": "median"}, sources={"over_pages": "set S"}), "set S"
+        after, source = ranked_with({"over_objects": "median"}, sources={"over_objects": "set S"}), "set S"
     elif case == "figure weight":
         after, source = ranked_with(page_weights={"c1/d02-x01-y01": 3.0, "c2/d02-x01-y01": 3.0}), "figure"
     elif case.startswith("--"):

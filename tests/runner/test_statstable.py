@@ -169,10 +169,10 @@ def test_a_table_of_another_format_is_refused(tmp_path):
 def test_a_set_is_ranked_with_the_errands_ranking_and_its_own_laid_over_it(tmp_path):
     from types import SimpleNamespace
     errand = SimpleNamespace(plot={"sets": {"mine": {"points": ["a=1"], "ranking": {"veto_loss": 2.0}}, "other": {"points": ["a=2"]}}},
-                             ranking={"over_pages": "median", "veto_loss": 9.0}, stats={"metrics": ["log_yield_ratio"]})
-    assert statstable.ranking_of(errand, "mine") == {"over_pages": "median", "veto_loss": 2.0}
-    assert statstable.ranking_of(errand, "other") == {"over_pages": "median", "veto_loss": 9.0}
-    assert statstable.ranking_of(errand, "totality") == {"over_pages": "median", "veto_loss": 9.0}      # a set it does not name
+                             ranking={"over_objects": "median", "veto_loss": 9.0}, stats={"metrics": ["log_yield_ratio"]})
+    assert statstable.ranking_of(errand, "mine") == {"over_objects": "median", "veto_loss": 2.0}
+    assert statstable.ranking_of(errand, "other") == {"over_objects": "median", "veto_loss": 9.0}
+    assert statstable.ranking_of(errand, "totality") == {"over_objects": "median", "veto_loss": 9.0}      # a set it does not name
     assert statstable.ranking_of(SimpleNamespace(plot={}, ranking={}), "totality") == {}
 
 
@@ -254,10 +254,10 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
     pages[0].weight = 3.0
     numbers = tmp_path / "statistics" / "totality"
     table = {"metrics": ["chi2_ndf"], "weights": {"d01-*": 5.0}}
-    statstable.write_set(pages, numbers, ["png"], ranking=table, over={"over_pages": "rms"}, set_name="totality")
+    statstable.write_set(pages, numbers, ["png"], ranking=table, over={"over_objects": "rms"}, set_name="totality")
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["page_weights"] == {"d01-x01-y01": 3.0}
-    assert side["ranking_sources"] == {"metrics": "[ranking]", "weights": "[ranking]", "over_pages": "set totality"}
+    assert side["ranking_sources"] == {"metrics": "[ranking]", "weights": "[ranking]", "over_objects": "set totality"}
     report = rankcmd.report_of(rankcmd.Table("A/E/R", "", "totality", numbers / "statistics.csv"))
     (p2,) = [s for s in report["leaderboard"] if s["point"] == "p2"]
     assert p2["loss"] == pytest.approx(math.sqrt((3 * math.log2(1.5) ** 2 + math.log2(2.5) ** 2) / 4))
@@ -271,7 +271,7 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
 def stamp_errand(**over):
     from types import SimpleNamespace
     fields = {"plot": {"sets": {"mine": {"points": ["a=1"], "ranking": {"veto_loss": 2.0}}}},
-              "stats": {"metrics": ["log_yield_ratio"]}, "ranking": {"over_pages": "median"}}
+              "stats": {"metrics": ["log_yield_ratio"]}, "ranking": {"over_objects": "median"}}
     return SimpleNamespace(**{**fields, **over})
 
 
@@ -282,7 +282,7 @@ def test_a_sets_stamp_is_the_same_for_the_same_inputs_and_changes_with_each_of_t
     assert base.startswith(f"{statstable.FORM}:") and len(base) == 66
     changed = {
         "[stats]": statstable.stamp_of(pages, stamp_errand(stats={"metrics": ["chi2_ndf"]}), "mine"),
-        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_pages": "mean"}), "mine"),
+        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_objects": "mean"}), "mine"),
         "own ranking": statstable.stamp_of(pages, stamp_errand(), "totality"),
         "a page Paint failed on": statstable.stamp_of(pages, stamp_errand(), "mine",
                                                       measured=lambda page: page is not pages[0]),

@@ -212,7 +212,7 @@ def report_of(table: Table, flags: dict | None = None) -> dict:
 
 def runs_of(tables: list[Table], flags: dict | None = None) -> list[dict]:
     """An errand's Runs, a row each: the Run's loss over the pages its Runs share (the objects every Run has), with its serial:
-    the `[ranking].over_pages` mean of its points' losses, its best point and its worst page."""
+    the `[ranking].over_objects` mean of its points' losses, its best point and its worst page."""
     from stats import means
     by_set: dict = {}
     for t in tables:
@@ -228,7 +228,7 @@ def runs_of(tables: list[Table], flags: dict | None = None) -> list[dict]:
             best = min(good, key=lambda p: p.loss, default=None)
             worst = max(good, key=lambda p: p.worst_loss, default=None)
             out.append({"run": t.run, "serial": t.serial, "set": set_, "points": len(good), "pages": len(shared),
-                        "loss": means.evaluate(st.over_pages, [p.loss for p in good]) if good else math.nan,
+                        "loss": means.evaluate(st.over_objects, [p.loss for p in good]) if good else math.nan,
                         "best": best.point if best else "", "best_loss": best.loss if best else math.nan,
                         "worst_page": worst.worst_page if worst else ""})
     return out

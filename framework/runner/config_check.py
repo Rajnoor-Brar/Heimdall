@@ -142,7 +142,9 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
     for glob, weight in (ranking.get("weights") or {}).items():
         if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
             raise HeimdallError(f"the weight of '{glob}' is a number of zero or more", where=f"{where}.weights.{glob}", hint=f"got {weight!r}")
-    for key in ("over_pages", "over_metrics", "over_categories", "over_objects"):      # the chain's means (round 42)
+    from stats.settings import refuse_over_pages
+    refuse_over_pages(ranking, where)
+    for key in ("over_metrics", "over_categories", "over_objects"):      # the chain's means (round 42)
         mean = ranking.get(key)
         if mean is not None and mean not in means.MEANS_BY_NAME:
             raise HeimdallError(f"no mean '{mean}'", where=f"{where}.{key}",

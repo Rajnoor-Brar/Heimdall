@@ -48,7 +48,7 @@ def test_numbers_stamp_moves_with_what_the_tables_are_made_from(pages):
     base = statstable.stamp_of(pages, stamp_errand(), "mine")
     changed = {
         "metrics": statstable.stamp_of(pages, stamp_errand(stats=with_stats(metrics=["chi2_ndf"])), "mine"),
-        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_pages": "mean"}), "mine"),
+        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_objects": "mean"}), "mine"),
         "best_n": statstable.stamp_of(pages, stamp_errand(stats=with_stats(best_n=3)), "mine"),
     }
     assert statstable.stamp_of(pages, stamp_errand(stats=with_stats(best_n=5)), "mine") == base     # its default

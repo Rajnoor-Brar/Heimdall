@@ -15,7 +15,7 @@ from runner.sweep_sets import set_entries
 
 def test_ranking_is_a_section_with_its_keys(scratch):
     score = {"metrics": {"chi2_ndf": 1, "log_yield_ratio": 2, "js_divergence": 0.5}, "cost": "thresholds", "thresholds": {"log_yield_ratio": [0.01, 0.1]},
-             "weights": {"d01-*": 2}, "over_pages": "rms", "veto_loss": 3.0, "dominated": True, "aggregate": "rms", "weights_by": "equal",
+             "weights": {"d01-*": 2}, "over_objects": "rms", "veto_loss": 3.0, "dominated": True, "aggregate": "rms", "weights_by": "equal",
              "by": ["pdf"], "baseline": {"pdf": "NNPDF23lo"}, "gates": ["peak_bin_ratio"], "trim": 0.1}
     errand = parse_at(raw(ranking=score), scratch / "t.toml")
     assert errand.ranking == score
@@ -36,7 +36,8 @@ def test_ranking_is_a_section_with_its_keys(scratch):
     ({"thresholds": {"yield_ratio": [0.065, 0.009]}}, "reversed: good is past bad for Target One"),
     ({"thresholds": {"pull_autocorr": [0.8, 0.35]}}, "reversed: good is past bad for Target Zero"),
     ({"weights": {"d01-*": "heavy"}}, "a number of zero or more"),
-    ({"over_pages": "rmss"}, "no mean 'rmss'"),
+    ({"over_objects": "rmss"}, "no mean 'rmss'"),
+    ({"over_pages": "rms"}, "over_pages is over_objects"),
     ({"cost": "zscore"}, "must be one of"),
     ({"veto_loss": -1.0}, "at least"),
     ({"aggregate": "sum"}, "must be one of"),
@@ -64,7 +65,7 @@ def test_a_mistyped_metric_gets_a_hint(scratch):
         parse_at(raw(ranking={"metrics": ["chi2_nfd"]}), scratch / "t.toml")
     assert "chi2_ndf" in str(caught.value)
     with pytest.raises(HeimdallError) as caught:
-        parse_at(raw(ranking={"over_pages": "trimed"}), scratch / "t.toml")
+        parse_at(raw(ranking={"over_objects": "trimed"}), scratch / "t.toml")
     assert "trimmed" in str(caught.value)
 
 
@@ -78,8 +79,8 @@ def test_stats_takes_metrics_and_centres_and_checks_the_names(scratch):
 
 
 def test_a_set_may_carry_its_own_ranking_and_a_figure_its_weight():
-    got = set_entries([{"name": "lo", "points": ["py8"], "ranking": {"over_pages": "median", "veto_loss": 2.0}}], "w")
-    assert got[0].ranking == {"over_pages": "median", "veto_loss": 2.0}
+    got = set_entries([{"name": "lo", "points": ["py8"], "ranking": {"over_objects": "median", "veto_loss": 2.0}}], "w")
+    assert got[0].ranking == {"over_objects": "median", "veto_loss": 2.0}
     with pytest.raises(HeimdallError, match="unknown key"):
         set_entries([{"name": "lo", "points": ["py8"], "ranking": {"bogus": 1}}], "w")
     assert "weight" in schema.FIGURE_OWN and schema.keys("figure")["weight"]["min"] == 0
@@ -96,7 +97,7 @@ def test_explain_one_metric_or_mean_in_full():
     assert "good 0.03, bad 0.25" in tilt and "because" in tilt and "by default" in tilt
     trimmed = "\n".join(house_explain.explain("ranking.trimmed"))
     assert "guard" in trimmed and "approximate" in trimmed and "alpha" in trimmed
-    assert "[ranking].over_pages" in "\n".join(house_explain.explain("ranking.over_pages"))
+    assert "[ranking].over_objects" in "\n".join(house_explain.explain("ranking.over_objects"))
 
 
 def test_trim_min_is_a_whole_number_its_default_five_and_its_source_kept():

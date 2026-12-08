@@ -203,6 +203,7 @@ def _retired(raw: dict, where: str) -> None:
         if isinstance(table.get("stats"), dict) and "bars" in table["stats"]:
             raise HeimdallError("[stats] bars is gone (round 50): a set's spread over its strata is the strata view, "
                                 "statistics/<set>/views/strata/", where=f"{at}: [stats] bars", hint="leave bars out")
+        _old_stats_forms(table, at)
     stages = [(raw["errand"], f"{where}: [errand]")] if isinstance(raw.get("errand"), dict) else []
     for table, at in stages + tables[1:]:                        # pre and post are before and after (round 49)
         for old, new in (("pre", "before"), ("post", "after")):
@@ -218,6 +219,26 @@ def _retired(raw: dict, where: str) -> None:
                                     hint="keep copies")
             table["copies"] = table.pop("shards")
             say_retired("[tools.<name>] shards", "copies", f"{where}: [tools.{tag}]")
+
+
+def _old_stats_forms(table: dict, at: str) -> None:
+    """Round 42's bridged forms refused, each naming its new form and the script that rewrites it (round 50 P6.1, Z1):
+    `over_pages` in [ranking] or a plot set's own `ranking`; `[stats] sets` (or `compute`) naming a plot set. A
+    `weights` glob keyed by a page needs the Run's observables: measures.refuse_page_weights."""
+    from stats.settings import refuse_over_pages
+    from stats.spec import plot_set_named
+    refuse_over_pages(table.get("ranking"), f"{at}: [ranking]")
+    sets = (table.get("plot") or {}).get("sets") if isinstance(table.get("plot"), dict) else None
+    entries = sets.items() if isinstance(sets, dict) else [(e.get("name"), e) for e in sets or () if isinstance(e, dict)]
+    for name, entry in entries:
+        if isinstance(entry, dict):
+            refuse_over_pages(entry.get("ranking"), f"{at}: [plot.sets.{name}].ranking")
+    stats = table.get("stats") if isinstance(table.get("stats"), dict) else {}
+    declared = stats.get("sets") if isinstance(stats.get("sets"), dict) else {}
+    chosen = stats.get("sets") if isinstance(stats.get("sets"), list) else stats.get("compute")
+    for name in chosen if isinstance(chosen, list) else ():
+        if name not in declared and name in dict(entries):
+            raise plot_set_named(name, f"{at}: [stats] sets")
 
 
 def parse(raw: dict, path: Path) -> Errand:

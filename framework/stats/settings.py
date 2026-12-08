@@ -45,7 +45,7 @@ class Settings:
     weights_by: str = "equal"
     over_metrics: str = "rms"                          # the chain (round 42, stats/chain.py): within a category
     over_categories: str = "rms"                       # over an observable's categories
-    over_objects: str = "rms"                          # over a point's observables (`over_pages`, read as it)
+    over_objects: str = "rms"                          # over a point's observables
     category_weights: dict = field(default_factory=dict)   # category → weight in over_categories
     priors: dict = field(default_factory=dict)         # quantity → {tag: weight}: where points are averaged (marginals)
     stratum_weights: str = "peer"                      # a marginal's peer groups: each once ("peer") or by its points
@@ -63,12 +63,6 @@ class Settings:
     head_to_head: str | None = None                    # "<cell>/<object>" or "all": the pages the summary plays as matches
     detail: bool = False                               # the summary's per-metric sections, after their category's
     sources: dict = field(default_factory=dict)        # key → "default", "[ranking]", "set <name>" or "--<flag>"
-    read_as: dict = field(default_factory=dict)        # old name → the key it was read as (X6), said once in the record
-
-    @property
-    def over_pages(self) -> str:
-        """`over_objects` by its name before round 42 (X6)."""
-        return self.over_objects
 
     def thresholds_of(self, name: str):
         return self.thresholds.get(name) or metrics.REGISTRY[name].thresholds
@@ -84,7 +78,7 @@ class Settings:
 
 
 #: The keys of [ranking], in Settings' order: what a source is kept for.
-KEYS = ("metrics", "cost", "thresholds", "weights", "weights_by", "over_pages", "veto_loss", "gates", "aggregate", "dominated",
+KEYS = ("metrics", "cost", "thresholds", "weights", "weights_by", "veto_loss", "gates", "aggregate", "dominated",
         "trim", "trim_min", "bootstrap", "by", "baseline", "head_to_head", "detail", *CHAIN_KEYS)
 
 
@@ -117,10 +111,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         if merged.get(key, choices[0]) not in choices:
             raise HeimdallError(f"[ranking].{key} is one of {', '.join(choices)}", hint=f"got {merged[key]!r}")
     refuse_nulls(merged.get("aggregate", "rms"), weights, "[ranking].aggregate")
-    aliased = "over_pages" in merged and "over_objects" not in merged
-    if aliased:                                                       # X6: today's name, the chain's last step
-        merged["over_objects"] = merged["over_pages"]
-        where["over_objects"] = where["over_pages"]
+    refuse_over_pages(merged, "[ranking]")
     for key in ("over_metrics", "over_categories", "over_objects"):
         mean = merged.get(key, "rms")
         if mean not in means.MEANS_BY_NAME:
@@ -175,8 +166,18 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
                     veto_loss=merged.get("veto_loss"), gates=gates_of(merged.get("gates", False)),
                     aggregate=merged.get("aggregate", "rms"), dominated=bool(merged.get("dominated", False)),
                     by=(by,) if isinstance(by, str) else tuple(by), baseline=merged.get("baseline"),
-                    head_to_head=merged.get("head_to_head"), detail=bool(merged.get("detail", False)), sources=where,
-                    read_as={"over_pages": "over_objects"} if aliased else {})
+                    head_to_head=merged.get("head_to_head"), detail=bool(merged.get("detail", False)), sources=where)
+
+
+#: What an old form's refusal points to (round 50 P6, Z1): the script that rewrites a work dir's files.
+SCRIPT = "forge/rewrites/stats_forms.py rewrites it"
+
+
+def refuse_over_pages(table, where: str) -> None:
+    """`over_pages`, over_objects' name before round 42, refused naming it and the script (round 50 P6.1)."""
+    if isinstance(table, dict) and "over_pages" in table:
+        raise HeimdallError("over_pages is over_objects (round 50): the chain's last mean, over a point's observables",
+                            where=f"{where}.over_pages", hint=f"over_objects = {table['over_pages']!r} ({SCRIPT})")
 
 
 def refuse_nulls(aggregate: str, names, where: str) -> None:

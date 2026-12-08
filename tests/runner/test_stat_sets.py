@@ -1,5 +1,5 @@
 """Stat sets (round 42 P3.1, S-7, V549): `all` always there, `[stats.sets.<name>]` apart from plot sets, `like`, the
-bridge from `[stats] sets` naming a plot set (X6), and each refusal naming its key."""
+refusal of `[stats] sets` naming a plot set (round 50 P6.1), and each refusal naming its key."""
 
 from __future__ import annotations
 
@@ -52,13 +52,17 @@ def test_like_reads_the_plot_sets_points(scratch):
     assert len(kept) == 1 and "sh3" in kept[0].name and "pdf3" in kept[0].name
 
 
-def test_a_plot_sets_name_in_stats_sets_is_bridged_and_said(scratch):
+@pytest.mark.parametrize("stats", [{"sets": ["all", "sherpa"]}, {"sets": {"lo": {"where": {"pdf": "all"}}}, "compute": ["sherpa"]}])
+def test_a_plot_sets_name_in_stats_sets_is_refused_naming_its_table(scratch, stats):
+    """Round 50 P6.1 (Z1): round 42 read it as a stat set like the plot set; written that way it plans as it did."""
     plot = {"sets": {"sherpa": {"where": {"generator": "sh3"}, "curves": {"pdf": "all"}}}}
-    errand, points = errand_of(scratch, {"sets": ["all", "sherpa"]}, plot)
+    with pytest.raises(HeimdallError) as caught:
+        errand_of(scratch, stats, plot)
+    said = f"{caught.value} {caught.value.hint}"
+    assert 'write [stats.sets.sherpa] like = "plot:sherpa"' in said and "forge/rewrites/stats_forms.py" in said
+    errand, points = errand_of(scratch, {"sets": {"sherpa": {"like": "plot:sherpa"}}}, plot)
     sets, lines = measures.stat_sets(errand, points, OBSERVABLES)
-    assert list(sets) == ["all", "sherpa"] and sets["sherpa"].like == "plot:sherpa" and sets["sherpa"].bridged
-    assert lines == ['stats: [stats] sets names the plot set sherpa: read as [stats.sets.sherpa] like = "plot:sherpa" '
-                     '(round 44 refuses it; its script rewrites it)']
+    assert sets["sherpa"].like == "plot:sherpa" and not lines
     assert len(measures.set_members(errand, sets["sherpa"], points)) == 5
 
 

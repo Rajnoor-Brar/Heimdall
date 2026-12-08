@@ -1319,8 +1319,9 @@ notes = """\
   [ranking]), `analyses`, `views` (the views drawn: a list of ids replacing the defaults, or \"+id\" \
   and \"-id\" editing them; docs/reference/views.md), `look`, and `like = \"plot:<set>\"` (that plot set's \
   points and reference). \
-  `all` is always there: every point, every observable, the default lens. Written as a list (today's form), it names \
-  the sets computed: a plot set's name there that is no stat set is read as `like = \"plot:<name>\"`, said once. \
+  `all` is always there: every point, every observable, the default lens. Written as a list, it names the sets \
+  computed: a plot set's name there that is no stat set is refused (round 50), naming \
+  `[stats.sets.<name>] like = \"plot:<name>\"` and forge/rewrites/stats_forms.py, which writes it. \
   Every name is checked as the stage is listed: a quantity the Run does not vary, a tag no point has, a group naming \
   no observable, a lens not declared, a `within` or `like` naming nothing, each refused naming its key"""
 
@@ -1487,11 +1488,6 @@ type    = "str"
 choices = ["equal", "critic"]
 default = "equal"
 doc     = "equal metric weights, or CRITIC's (by contrast and independence; needs many curves)"
-
-[ranking.over_pages]
-type    = "str"
-default = "rms"
-doc     = "over_objects by its name before round 42: read as it, the record saying so"
 
 [ranking.over_metrics]
 type    = "str"

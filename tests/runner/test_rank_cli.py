@@ -162,10 +162,10 @@ def test_the_target_across_reads_the_errands_own_folder(results, capsys):
 
 
 def test_a_table_scored_with_its_own_settings_keeps_them_and_by_overlays(results):
-    make_run(results, "A/E/R1", sweep_rows(), axes=AXES, ranking={"by": ["pdf"], "over_pages": "median"})
+    make_run(results, "A/E/R1", sweep_rows(), axes=AXES, ranking={"by": ["pdf"], "over_objects": "median"})
     (t,) = rankcmd.tables_of("A/E/R1", None, False)
     st, axes = rankcmd.settings_for(t)
-    assert st.by == ("pdf",) and st.over_pages == "median" and axes == AXES
+    assert st.by == ("pdf",) and st.over_objects == "median" and axes == AXES
     assert rankcmd.settings_for(t, rankcmd.flags_of(args("x", by="generator,pdf")))[0].by == ("generator", "pdf")
     assert rankcmd.settings_for(t, rankcmd.flags_of(args("x", baseline="generator=hw7")))[0].baseline == {"generator": "hw7"}
 

@@ -1,18 +1,23 @@
 """The files plot reads, by their ending (round 51, doc:live-formats): one table, asked by every reader.
 
 A `yoda` file is read by YODA as it is (`.yoda`, `.yoda.gz`, `.yoda.h5`); a `foreign` one is converted to a `.yoda`
-file first (`.root`, `.csv`, `.tsv`). The ending alone decides a file's kind, never its content.
+file first (`.root`, `.csv`, `.tsv`, a HEPData
+submission: `.zip`, `.tar.gz`, `.tgz`, `.yaml`). The ending alone decides a file's kind, never its content.
 """
 
 from __future__ import annotations
 
 import csv
+import math
 import re
 from pathlib import Path
 
 #: Each ending a reader accepts, and its kind: `yoda` (YODA reads it as it is) or `foreign` (converted first).
 ENDINGS = {".yoda": "yoda", ".yoda.gz": "yoda", ".yoda.h5": "yoda", ".root": "foreign", ".csv": "foreign",
-           ".tsv": "foreign"}
+           ".tsv": "foreign", ".zip": "foreign", ".tar.gz": "foreign", ".tgz": "foreign", ".yaml": "foreign"}
+
+#: A HEPData submission's endings (round 51 P3): an archive of one, or a single-file submission.
+HEPDATA_ENDINGS = (".zip", ".tar.gz", ".tgz", ".yaml")
 
 #: The endings YODA reads as they are: a chain's products plot draws.
 YODA_ENDINGS = tuple(e for e, k in ENDINGS.items() if k == "yoda")
@@ -100,7 +105,6 @@ def table_objects(path) -> list:
     source there none, so every bin has the sources the table names). `#` lines are comments. Refused, naming the
     line: no header, an unknown column, a missing edge, a non-number, edges that overlap or do not increase, one
     side of an error without the other."""
-    import yoda
     path = Path(path)
     delimiter = "\t" if path.name.endswith(".tsv") else ","
     with path.open(newline="", encoding="utf-8") as handle:
@@ -142,40 +146,53 @@ def table_objects(path) -> list:
         errs = {s: (abs(number(line, cells, m)), abs(number(line, cells, p))) for s, (m, p) in errors.items()}
         bins.append((lo, hi, number(line, cells, "y"), errs))
 
-    out = []
-    for name, bins in objects.items():
-        edges = [bins[0][0]]
-        at = []                                             # each row's bin, 1-based, gaps between them unset
-        for lo, hi, _, _ in bins:
-            if lo > edges[-1]:
-                edges.append(lo)
-            edges.append(hi)
-            at.append(len(edges) - 1)
-        estimate = yoda.Estimate1D(edges, name)
-        for gap in sorted(set(range(1, len(edges))) - set(at)):   # no value, each source none: `stat` stays whole
-            for source in errors:
-                estimate.bin(gap).setErr((0.0, 0.0), source)
-        for index, (_, _, y, errs) in zip(at, bins):
-            b = estimate.bin(index)
+    return [_estimate(name, bins, list(errors)) for name, bins in objects.items()]
+
+
+def _estimate(name: str, bins: list[tuple], sources: list[str]):
+    """An Estimate1D of `bins` ((low, high, value or None, {source: (down, up)}), increasing, apart or touching): a
+    gap between two a bin without a value, as is a bin whose value is None; every bin carries each of `sources`,
+    zero where it has none, so the engine's `stat` part stays whole (plot/engine/load.py `_stat`)."""
+    import yoda
+    edges = [bins[0][0]]
+    at = []                                                 # each row's bin, 1-based
+    for lo, hi, _, _ in bins:
+        if lo > edges[-1]:
+            edges.append(lo)
+        edges.append(hi)
+        at.append(len(edges) - 1)
+    estimate = yoda.Estimate1D(edges, name)
+    for index in range(1, len(edges)):
+        for source in sources:
+            estimate.bin(index).setErr((0.0, 0.0), source)
+    for index, (_, _, y, errs) in zip(at, bins):
+        b = estimate.bin(index)
+        if y is not None:
             b.setVal(y)
-            for source, (down, up) in errs.items():
-                b.setErr((-down, up), source)
-        out.append(estimate)
-    return out
+        for source, (down, up) in errs.items():
+            b.setErr((-abs(down), abs(up)), source)
+    return estimate
 
 
 # ── Converted once (round 51 P2.2) ────────────────────────────────────────────────────────────────────────────
 
 def foreign_text(path) -> str:
-    """A foreign file's objects as YODA text: a table's Estimate1Ds (table_objects); a ROOT file's curve
-    (hepfiles.root_text)."""
+    """A foreign file's objects as YODA text: a table's Estimate1Ds (table_objects); a HEPData submission's
+    (hepdata_objects, what it skips said once); a ROOT file's curve (hepfiles.root_text)."""
     path = Path(path)
-    if ending(path) in (".csv", ".tsv"):
+    if ending(path) in (".csv", ".tsv") or is_hepdata(path):
         import io
 
         import yoda
+        if is_hepdata(path):
+            from .errors import say_once
+            found, skipped = hepdata_objects(path)
+            for line in skipped:
+                say_once(f"{path}:{line}", f"{path.name}: {line}")
+        else:
+            found = table_objects(path)
         out = io.StringIO()
-        yoda.writeYODA(table_objects(path), out)
+        yoda.writeYODA(found, out)
         return out.getvalue()
     from . import hepfiles
     return hepfiles.root_text(path)
@@ -189,14 +206,14 @@ def as_yoda(path, folder) -> Path:
     path = Path(path).resolve()
     if is_yoda(path):
         return path
-    if kind(path) is None:
+    if kind(path) is None and not is_hepdata(path):
         from .errors import HeimdallError
         raise HeimdallError(f"{path.name} is no file plot reads", where=str(path), hint=f"plot reads {said()}")
     key = hashlib.sha256(str(path).encode()).hexdigest()[:16]
     target = Path(folder) / f"{path.name.split('.')[0]}.{key}.yoda"
     stamp = target.with_suffix(".stamp")
-    held = path.stat()
-    digest = f"{held.st_size} {held.st_mtime_ns}"
+    held = [p.stat() for p in sorted(path.rglob("*")) if p.is_file()] if path.is_dir() else [path.stat()]
+    digest = " ".join(f"{h.st_size} {h.st_mtime_ns}" for h in held)
     if target.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == digest:
         return target
     text = foreign_text(path)
@@ -206,3 +223,149 @@ def as_yoda(path, folder) -> Path:
     partial.replace(target)
     stamp.write_text(digest, encoding="utf-8")
     return target
+
+
+# ── HEPData's submission format (round 51 P3) ─────────────────────────────────────────────────────────────────
+
+def is_hepdata(path) -> bool:
+    """A HEPData submission: an archive or single-file `.yaml` by its ending, or a folder holding submission.yaml."""
+    path = Path(path)
+    return ending(path) in HEPDATA_ENDINGS or (path.is_dir() and (path / "submission.yaml").is_file())
+
+
+def record_of(path) -> str:
+    """A submission's record name, its objects' analysis part (R4): the file's name without its endings, or the
+    folder's (`ins1116258v2`)."""
+    path = Path(path)
+    end = ending(path)
+    return path.name[:-len(end)] if end else path.name
+
+
+class _Submission:
+    """A submission's files by name, read in place: a folder's, an archive's (never unpacked), or one file."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.files: dict[str, bytes] = {}
+        name = path.name
+        if path.is_dir():
+            self.files = {str(p.relative_to(path)): p.read_bytes() for p in path.rglob("*") if p.is_file()}
+        elif name.endswith(".zip"):
+            import zipfile
+            with zipfile.ZipFile(path) as z:
+                self.files = {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+        elif name.endswith((".tar.gz", ".tgz")):
+            import tarfile
+            with tarfile.open(path, "r:gz") as t:
+                self.files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
+        else:
+            self.files = {"submission.yaml": path.read_bytes()}
+        tops = sorted((n for n in self.files if n.rsplit("/", 1)[-1] == "submission.yaml"), key=lambda n: n.count("/"))
+        if not tops:
+            raise _hepdata_refused(path, "no submission.yaml")
+        self.top = tops[0]
+        self.folder = self.top.rsplit("/", 1)[0] + "/" if "/" in self.top else ""
+
+    def documents(self, name: str) -> list:
+        import yaml
+        if name not in self.files:
+            raise _hepdata_refused(self.path, f"'{name}' is missing")
+        return [d for d in yaml.load_all(self.files[name], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) if d]
+
+    def tables(self) -> list[dict]:
+        """Each table's document, its data merged in (a data_file's, or inline), in submission.yaml's order."""
+        out = []
+        for doc in self.documents(self.top):
+            if "data_file" in doc:
+                [data] = self.documents(self.folder + str(doc["data_file"]))[:1] or [{}]
+                out.append({**doc, **data})
+            elif "dependent_variables" in doc:
+                out.append(doc)
+        return out
+
+
+def _hepdata_refused(path: Path, said: str, table: str | None = None):
+    from .errors import HeimdallError
+    return HeimdallError(f"{path.name}: {said}" + (f" (table '{table}')" if table else ""), where=str(path),
+                         hint="a HEPData submission: submission.yaml and its tables' data files (doc:live-formats)")
+
+
+def _number(text, of: float | None = None) -> float | None:
+    """A value or error as HEPData writes it: a number, `'5%'` of `of`, `''` none (0); a non-number None."""
+    if isinstance(text, (int, float)) and not isinstance(text, bool):
+        return float(text)
+    text = str(text).strip()
+    if text == "":
+        return 0.0
+    try:
+        if text.endswith("%"):
+            return float(text[:-1]) / 100.0 * (of or 0.0)
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _errors_of(value: dict, y: float | None) -> dict[str, tuple[float, float]]:
+    """A dependent value's errors by label ("" for none), (down, up), a label met twice adding in quadrature."""
+    out: dict[str, tuple[float, float]] = {}
+    for e in value.get("errors") or []:
+        label = str(e.get("label") or "")
+        if "symerror" in e:
+            down = up = abs(_number(e["symerror"], y) or 0.0)
+        elif "asymerror" in e:
+            pair = e["asymerror"] or {}
+            down, up = abs(_number(pair.get("minus", ""), y) or 0.0), abs(_number(pair.get("plus", ""), y) or 0.0)
+        else:
+            continue
+        d0, u0 = out.get(label, (0.0, 0.0))
+        out[label] = (math.hypot(d0, down), math.hypot(u0, up))
+    return out
+
+
+def hepdata_objects(path) -> tuple[list, list[str]]:
+    """A HEPData submission's 1D tables (round 51 P3.1): each dependent column an Estimate1D at
+    /REF/<record>/d<NN>-x01-y<MM> (R4; the table counted from 1 in submission.yaml's order, a `Custom Rivet
+    identifier` qualifier naming it instead), its errors as sources by label (`stat` the engine's statistical
+    part), a percentage of the value resolved, a missing side 0, a non-number a bin without a value. Also what was
+    skipped, each a line: a table of several independent variables, a table of points (no low/high), a bin with
+    an infinite edge, a column whose bins overlap. Refused, naming the file and table: a data file that is missing, a column of another
+    length than its independent variable."""
+    path = Path(path)
+    record = record_of(path)
+    objects, skipped = [], []
+    for number, table in enumerate(_Submission(path).tables(), 1):
+        name = str(table.get("name") or f"Table {number}")
+        xs, ys = table.get("independent_variables") or [], table.get("dependent_variables") or []
+        if len(xs) != 1:
+            skipped.append(f"table '{name}' has {len(xs)} independent variables: only 1D tables are read")
+            continue
+        edges = xs[0].get("values") or []
+        if any("low" not in x or "high" not in x for x in edges):
+            skipped.append(f"table '{name}' is of points, not bins: skipped")
+            continue
+        for column, y in enumerate(ys, 1):
+            values = y.get("values") or []
+            if len(values) != len(edges):
+                raise _hepdata_refused(path, f"column {column} has {len(values)} values for {len(edges)} bins", name)
+            ident = next((str(q.get("value")) for q in y.get("qualifiers") or []
+                          if str(q.get("name", "")).lower() == "custom rivet identifier"), None)
+            obj = f"/REF/{record}/" + (ident or f"d{number:02d}-x01-y{column:02d}")
+            bins, sources, infinite = [], {}, 0
+            for x, v in sorted(zip(edges, values), key=lambda xv: float(xv[0]["low"])):
+                lo, hi = float(x["low"]), float(x["high"])
+                if not (math.isfinite(lo) and math.isfinite(hi)):
+                    infinite += 1
+                    continue
+                if bins and lo < bins[-1][1]:
+                    skipped.append(f"table '{name}': its bins overlap, so {obj} is not read")
+                    bins = []
+                    break
+                val = _number(v.get("value", "-"))
+                errs = _errors_of(v, val) if val is not None else {}
+                sources.update(dict.fromkeys(errs))
+                bins.append((lo, hi, val, errs))
+            if infinite:
+                skipped.append(f"table '{name}': {infinite} bin(s) with an infinite edge skipped in {obj}")
+            if bins:
+                objects.append(_estimate(obj, bins, list(sources)))
+    return objects, skipped

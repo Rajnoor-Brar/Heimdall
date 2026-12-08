@@ -182,3 +182,149 @@ def test_reference_data_plot_cannot_read_is_refused(scratch):
     path = _table(scratch, "notes.txt", "x")
     with pytest.raises(HeimdallError, match="does not read this reference data file"):
         plot_data.data_source(str(path), SimpleNamespace(path=scratch / "e.toml", assignment=""))
+
+
+# ── P3.1: HEPData's submission format ─────────────────────────────────────────────────────────────────────────
+
+SUBMISSION = """\
+---
+comment: a test record
+---
+name: Table 1
+description: a spectrum
+keywords: []
+data_file: data1.yaml
+---
+name: Table 2
+description: a map
+keywords: []
+data_file: data2.yaml
+---
+name: Table 3
+description: a second spectrum
+keywords: []
+data_file: data3.yaml
+"""
+
+DATA1 = """\
+independent_variables:
+- header: {name: E_T, units: GeV}
+  values:
+  - {low: 0, high: 1}
+  - {low: 1, high: 2}
+  - {low: 3, high: 4}
+  - {low: 4, high: .inf}
+dependent_variables:
+- header: {name: sigma}
+  values:
+  - value: 10
+    errors:
+    - {symerror: 1, label: stat}
+    - {asymerror: {plus: 0.5, minus: -0.25}, label: sys}
+  - value: '-'
+  - value: 20
+    errors:
+    - {symerror: 10%, label: stat}
+    - {asymerror: {plus: '', minus: -2}, label: sys}
+  - value: 1
+- header: {name: other}
+  qualifiers:
+  - {name: Custom Rivet identifier, value: d09-x01-y01}
+  values:
+  - {value: 1}
+  - {value: 2}
+  - {value: 3}
+  - {value: 4}
+"""
+
+DATA2 = """\
+independent_variables:
+- header: {name: x}
+  values: [{low: 0, high: 1}]
+- header: {name: y}
+  values: [{low: 0, high: 1}]
+dependent_variables:
+- header: {name: z}
+  values: [{value: 1}]
+"""
+
+DATA3 = """\
+independent_variables:
+- header: {name: x}
+  values: [{value: 0.5}]
+dependent_variables:
+- header: {name: z}
+  values: [{value: 1}]
+"""
+
+
+def _submission(folder):
+    folder.mkdir(parents=True)
+    for name, text in [("submission.yaml", SUBMISSION), ("data1.yaml", DATA1), ("data2.yaml", DATA2),
+                       ("data3.yaml", DATA3)]:
+        (folder / name).write_text(text, encoding="utf-8")
+    return folder
+
+
+def _check(objects, skipped, record):
+    by = {o.path(): o for o in objects}
+    assert list(by) == [f"/REF/{record}/d01-x01-y01", f"/REF/{record}/d09-x01-y01"]
+    e = by[f"/REF/{record}/d01-x01-y01"]
+    assert [(b.xMin(), b.xMax()) for b in e.bins()] == [(0, 1), (1, 2), (2, 3), (3, 4)]
+    assert e.bin(1).val() == 10 and math.isnan(e.bin(2).val()) and math.isnan(e.bin(3).val()) and e.bin(4).val() == 20
+    assert tuple(abs(x) for x in e.bin(1).errDownUp("sys")) == (0.25, 0.5)
+    assert tuple(abs(x) for x in e.bin(4).errDownUp("stat")) == pytest.approx((2.0, 2.0))     # 10% of 20
+    assert tuple(abs(x) for x in e.bin(4).errDownUp("sys")) == (2.0, 0.0)                     # '' a missing side
+    assert all(b.hasSource("stat") for b in e.bins())                                         # the split stays
+    assert any("Table 2" in s and "2 independent" in s for s in skipped)
+    assert any("Table 3" in s and "points" in s for s in skipped)
+    assert any("infinite edge" in s for s in skipped)
+
+
+def test_a_hepdata_folder_is_read(scratch):
+    folder = _submission(scratch / "ins1v2")
+    assert formats.is_hepdata(folder) and formats.record_of(folder) == "ins1v2"
+    _check(*formats.hepdata_objects(folder), "ins1v2")
+
+
+def test_a_hepdata_archive_is_read_in_place(scratch):
+    import tarfile
+    import zipfile
+    folder = _submission(scratch / "src")
+    with zipfile.ZipFile(scratch / "ins1v2.zip", "w") as z:
+        for p in folder.iterdir():
+            z.write(p, f"HEPData-ins1-v2-yaml/{p.name}")
+    _check(*formats.hepdata_objects(scratch / "ins1v2.zip"), "ins1v2")
+    with tarfile.open(scratch / "ins1v3.tar.gz", "w:gz") as t:
+        for p in folder.iterdir():
+            t.add(p, p.name)
+    _check(*formats.hepdata_objects(scratch / "ins1v3.tar.gz"), "ins1v3")
+    assert sorted(p.name for p in scratch.iterdir()) == ["ins1v2.zip", "ins1v3.tar.gz", "src"]   # nothing unpacked
+
+
+def test_a_single_file_submission_is_read(scratch):
+    import yaml
+    tables = [yaml.safe_load(t) for t in (DATA1, DATA2, DATA3)]
+    docs = [{"comment": "one file"}] + [{"name": f"Table {i}", **t} for i, t in enumerate(tables, 1)]
+    path = scratch / "ins1v1.yaml"
+    path.write_text(yaml.safe_dump_all(docs), encoding="utf-8")
+    _check(*formats.hepdata_objects(path), "ins1v1")
+
+
+def test_a_hepdata_submission_that_cannot_be_read_is_refused(scratch):
+    from runner.errors import HeimdallError
+    folder = _submission(scratch / "ins2")
+    (folder / "data2.yaml").unlink()
+    with pytest.raises(HeimdallError, match="'data2.yaml' is missing"):
+        formats.hepdata_objects(folder)
+    (folder / "data2.yaml").write_text(DATA2, encoding="utf-8")
+    (folder / "data1.yaml").write_text(DATA1.replace("  - value: 1\n- header", "- header"), encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"column 1 has 3 values for 4 bins \(table 'Table 1'\)"):
+        formats.hepdata_objects(folder)
+
+
+def test_a_hepdata_archive_is_converted_as_reference_data(scratch):
+    import yoda
+    folder = _submission(scratch / "ins1v2")
+    made = formats.as_yoda(folder, scratch / "cache")
+    assert list(yoda.read(str(made))) == ["/REF/ins1v2/d01-x01-y01", "/REF/ins1v2/d09-x01-y01"]

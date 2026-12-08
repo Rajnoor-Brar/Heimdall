@@ -86,6 +86,7 @@ map        = "viridis"
 cell   = "mean"              # a duet's cell: its stratum's mean, best or worst loss
 aspect = 1.0                 # a duet's cell, its width to its height: 1 square, above 1 wider
 mark_scale = 0.8             # a duet cell's mark (★ ○), times its area elsewhere
+gridlines  = true            # a light grid on its sides' profiles (the developer's, 2026-12-09)
 
 [profile]                     # the profile view (round 52)
 gridlines = true              # a light grid

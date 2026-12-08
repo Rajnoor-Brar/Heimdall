@@ -248,6 +248,7 @@ type = "list"
 "layout.page"         = { kind = "choice", choices = ["a4", "letter", "figure"] }
 "layout.page_margin"  = { kind = "inches", min = 0, says = "must be 0 or more" }
 "layout.text.cell_marked" = { kind = "text_size", above = 0, says = "must be above 0" }
+"duet.gridlines"      = { kind = "bool" }
 "duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
 "profile.gridlines"   = { kind = "bool" }
 "parallel.split"      = { kind = "bool" }

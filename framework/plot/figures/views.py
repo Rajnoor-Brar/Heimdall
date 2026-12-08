@@ -208,8 +208,9 @@ def _duet(c: Context):
                     "mean and worst loss")
         yield Item(f"{q}-{r}", {"": cells, "top": top, "right": right},
                    {"main": {"row": r, "column": q, "aspect": duet.get("aspect", 1.0),
-                             "mark_scale": duet.get("mark_scale", 0.8)}, "top": {"x": q, "ink": True, "mark_least": True},
-                    "right": {"y": r, "ink": True, "mark_least": True}, "*": {"labels": c.labels}},
+                             "mark_scale": duet.get("mark_scale", 0.8)}, "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
+                    "right": {"y": r, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
+                    "*": {"labels": c.labels}},
                    {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle})
         overview[f"{q}|{r}"] = overview[f"{r}|{q}"] = cells
         names += [n for n in (q, r) if n not in names]

@@ -298,7 +298,7 @@ CHANGED = {
     "layout.text.label": 7.5, "layout.text.tick": 6.0, "layout.text.legend": 6.0, "layout.text.note": 6.0,
     "layout.text.least": 4.5, "layout.bar_gap": 0.1, "layout.page": "letter", "layout.page_margin": 1.0,
     "layout.text.cell_marked": 5.0, "duet.mark_scale": 0.9, "profile.gridlines": False, "parallel.split": False, "layout.row_gap": 0.2,
-    "consensus.legend_at": "inside",
+    "consensus.legend_at": "inside", "duet.gridlines": False,                                            # 2026-12-09
 }
 #: The errand's own look keys of stats, and what each sets.
 ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}

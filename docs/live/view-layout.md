@@ -14,7 +14,7 @@ code: framework/stats/style.toml, framework/plot/figures/forms/compose.py, frame
 
 | key | default | what it moves |
 |---|---|---|
-| `width` | 7.2 in | a figure's width |
+| `figure_width` | 7.2 in | a figure's width |
 | `panel` | 2.4 in | a panel's height in a composition |
 | `row` | 0.17 in | a labelled row's height (bars, intervals, dots, grid, table) |
 | `frame` | 1.4 in | a labelled form's room above and below its rows |

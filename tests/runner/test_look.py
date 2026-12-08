@@ -137,10 +137,10 @@ def test_branch_the_errands_look_keys_are_stats_last_layer(house):
 
 def test_layout_a_house_sets_the_views_sizes_and_a_wrong_kind_is_refused(house):
     """[stats.layout] in a house style.toml sizes every view (round 52 P1.2); a size that is no length is refused."""
-    house.write_text('[stats.layout]\nwidth = 9.0\n\n[stats.layout.text]\ncell = 8.0\n', encoding="utf-8")
+    house.write_text('[stats.layout]\nfigure_width = 9.0\n\n[stats.layout.text]\ncell = 8.0\n', encoding="utf-8")
     got = plot_style.stats_look()["layout"]
-    assert got["width"] == 9.0 and got["text"]["cell"] == 8.0 and got["panel"] == look.defaults("stats")["layout"]["panel"]
-    house.write_text('[stats.layout]\nwidth = "wide"\n', encoding="utf-8")
+    assert got["figure_width"] == 9.0 and got["text"]["cell"] == 8.0 and got["panel"] == look.defaults("stats")["layout"]["panel"]
+    house.write_text('[stats.layout]\nfigure_width = "wide"\n', encoding="utf-8")
     with pytest.raises(HeimdallError) as caught:
         plot_style.house_stats()
     assert caught.value.where.endswith("style.toml: [stats]")

@@ -112,7 +112,7 @@ def _finish(out: Out, look: dict, encoding: dict | None = None) -> Out:
 
 def _layer(spec, tables, look):
     forms, size = spec["forms"], look["layout"]
-    fig = figure(look, (size["width"], spec.get("height") or max(tall(f, tables, size["panel"] * 1.6, look) for f in forms)))
+    fig = figure(look, (size["figure_width"], spec.get("height") or max(tall(f, tables, size["panel"] * 1.6, look) for f in forms)))
     ax = fig.subplot_mosaic([["main"]])["main"]
     scale = shared([(f["encoding"], _rows(f, tables)) for f in forms], look)
     out = Out("", fig, {f"{k}:{f['form']}": draw(f["form"], ax, _rows(f, tables), f["encoding"], look, scale)
@@ -131,7 +131,7 @@ def _sides(spec, tables, look):
     ratio = size["side_ratio"]
     above = "top" in spec or "bottom" in spec                       # the main then ratio/(ratio+1) of the height
     main = tall(spec["main"], tables, size["panel"] * (1.65 if above else 2.2), look)
-    fig = figure(look, (size["width"], spec.get("height") or (main * (ratio + 1) / ratio if above else main)))
+    fig = figure(look, (size["figure_width"], spec.get("height") or (main * (ratio + 1) / ratio if above else main)))
     axs = fig.subplot_mosaic(mosaic, width_ratios=[ratio if "main" in [r[k] for r in mosaic] else 1.0   # the main's
                                                    for k in range(len(mosaic[0]))],                     # column and row
                              height_ratios=[ratio if "main" in row else 1.0 for row in mosaic])        # to a side's 1
@@ -191,7 +191,7 @@ def _facets(spec, tables, look):
         n_across = len(across) if down != [()] else math.ceil(math.sqrt(len(mine)))
         n_across = min(n_across, len(mine)) or 1
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
-        fig = figure(look, (look["layout"]["width"], facet_height(form, tables, look) * len(grid)))
+        fig = figure(look, (look["layout"]["figure_width"], facet_height(form, tables, look) * len(grid)))
         axs = fig.subplot_mosaic(grid)
         drawn, encoding = {}, aligned(form, rows)
         for k, (d, a) in enumerate(mine):
@@ -226,7 +226,7 @@ def _repeat(spec, tables, look):
         encodings = {f"e{n}": {**form["encoding"], **e} for n, e in enumerate(spec["encodings"])}
         grid = [list(encodings)]
         panel_rows = dict.fromkeys(encodings, rows)
-    fig = figure(look, (look["layout"]["width"], look["layout"]["panel"] * len(grid)))
+    fig = figure(look, (look["layout"]["figure_width"], look["layout"]["panel"] * len(grid)))
     axs = fig.subplot_mosaic(grid)
     scale = shared([(e, panel_rows[n]) for n, e in encodings.items()], look) if spec.get("one_scale", True) else None
     drawn = {name: draw(form["form"], axs[name], panel_rows[name], e, look, scale) for name, e in encodings.items()}
@@ -237,7 +237,7 @@ def _concat(spec, tables, look):
     panels = spec["panels"]
     across = spec.get("columns", len(panels))
     grid = [[f"p{k}" if k < len(panels) else "." for k in range(r, r + across)] for r in range(0, len(panels), across)]
-    fig = figure(look, (look["layout"]["width"], look["layout"]["panel"] * len(grid)))
+    fig = figure(look, (look["layout"]["figure_width"], look["layout"]["panel"] * len(grid)))
     axs = fig.subplot_mosaic(grid)
     drawn = {f"p{k}": draw(p["form"], axs[f"p{k}"], _rows(p, tables), p["encoding"], look) for k, p in enumerate(panels)}
     out = Out("", fig, drawn)
@@ -252,7 +252,7 @@ def _split(spec, tables, look):
     rows = _rows(form, tables)
     outs = []
     for item in ordered([r.get(by) for r in rows]):
-        fig = figure(look, (look["layout"]["width"], look["layout"]["panel"] * 1.6))
+        fig = figure(look, (look["layout"]["figure_width"], look["layout"]["panel"] * 1.6))
         ax = fig.subplot_mosaic([["main"]])["main"]
         d = draw(form["form"], ax, [r for r in rows if r.get(by) == item], form["encoding"], look)
         ax.set_title(f"{label(form['encoding'], by)} {item}", fontsize=look["page"]["small"])

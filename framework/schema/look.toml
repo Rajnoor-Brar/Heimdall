@@ -231,7 +231,7 @@ type = "list"
 "page.body"           = { kind = "text_size", above = 0, says = "must be above 0" }
 "page.small"          = { kind = "text_size", above = 0, says = "must be above 0" }
 "page.dpis"           = { kind = "list", above = 0, says = "each must be above 0" }
-"layout.width"        = { kind = "inches", above = 0, says = "must be above 0" }
+"layout.figure_width" = { kind = "inches", above = 0, says = "must be above 0" }
 "layout.panel"        = { kind = "inches", above = 0, says = "must be above 0" }
 "layout.row"          = { kind = "inches", above = 0, says = "must be above 0" }
 "layout.frame"        = { kind = "inches", min = 0 }

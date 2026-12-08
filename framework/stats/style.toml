@@ -26,7 +26,7 @@ small = 6.5
 dpis  = [100, 150]            # text measured at the figure's own resolution and the PNGs'
 
 [layout]                      # the views' sizes (round 52, doc:live-view-layout): inches unless said
-width       = 7.2             # a figure's width
+figure_width = 7.2            # a figure's width
 panel       = 2.4             # a panel row's height
 row         = 0.17            # a labelled row's height
 frame       = 1.4             # a labelled panel's axes and titles, beyond its rows

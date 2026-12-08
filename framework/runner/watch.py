@@ -316,7 +316,7 @@ class LiveView(PlainView):
 
     def _block(self, part: _Point, verdict: str, seconds: float, lines: list[str], ended: float) -> list[str]:
         from rich.markup import escape
-        colour = "green" if verdict == "ok" else "yellow" if verdict == "stopped" else "red"
+        colour = "green" if verdict == "ok" else "yellow" if verdict in ("stopped", "spare") else "red"
         heading = part.prefix + (f"[bold]{part.name}[/bold]" if part.name else "")
         return [f"{heading} ── [{colour}]{verdict}[/{colour}] after {duration(seconds)} at {finished_at(ended)}", "",
                 *(escape(line) for line in lines), ""]

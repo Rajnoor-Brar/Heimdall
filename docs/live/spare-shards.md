@@ -3,7 +3,7 @@ id: live-spare-shards
 summary: spare shards (V592): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54
 affects: scale, identity, run-flow, slurm
 issue: none
-code: framework/runner/config.py, framework/runner/tools.py, framework/runner/quorum.py, framework/runner/execute.py, framework/runner/stopping.py, framework/runner/cluster.py, framework/runner/cluster_watch.py
+code: framework/runner/config.py, framework/runner/tools.py, framework/runner/quorum.py, framework/runner/execute.py, framework/runner/stopping.py, framework/runner/cluster.py, framework/runner/cluster_watch.py, framework/runner/watch_reducer.py
 ---
 
 # Spare shards (live)
@@ -38,6 +38,8 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/qu
 - **Said:** `--plan` heads the tree `…, 20 of them merged: the first 20 complete of 25 (5 spare)` and marks each spare
   shard `spare:`. `heimdall status` counts `(25 shards, 5 spare)`; a Slurm submission's progress counts the shards it
   merges and their events, `20/20 shards (+5 spare)`. A submission runs no spare of a point already merged.
+- **Watched:** `heimdall run` and `heimdall runs -w` (a Slurm submission's too) end a stopped spare's block `spare`,
+  in yellow, and count it in its own group, `spare`, never `failed`.
 
 **A caution for physics:** the dropped shards are the slowest. Where a generator's speed depends on what it draws (a hard
 phase-space region, a rare channel's unweighting), they are not a random sample of seeds, and the merged result can

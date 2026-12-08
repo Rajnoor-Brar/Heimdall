@@ -59,7 +59,7 @@ class _Point:
 
 
 #: A point's verdict word, by how it ended: the groups of a late watcher's grids, in their order.
-GROUPS = ("complete", "held", "done", "failed", "stopped")
+GROUPS = ("complete", "held", "done", "failed", "stopped", "spare")
 
 
 HELD = "running in another session"
@@ -70,7 +70,7 @@ def verdict_of(event: dict) -> str:
     state = event.get("state")
     if state == "skipped":
         return "held" if str(event.get("msg", "")).startswith(HELD) else "complete"
-    return state if state in ("done", "stopped") else "failed"
+    return state if state in ("done", "stopped", "spare") else "failed"
 
 
 def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, list[str]]]:
@@ -78,7 +78,8 @@ def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, lis
     a group a holder, its hint the skip's own words. `record`: the run's <A>/<E>/<R>, for the failed group's hint."""
     hints = {"complete": "--rerun to run them again", "done": "",
              "failed": f"heimdall log {record or '<A>/<E>/<R>'}/<point> says why",
-             "stopped": "partial outputs keep their .partial names"}
+             "stopped": "partial outputs keep their .partial names",
+             "spare": "their point merged without them (V592)"}
     found: dict[tuple[str, str], list[dict]] = {}
     for event in records:
         word = verdict_of(event)
@@ -126,7 +127,7 @@ class State:
         self.total: dict[str, int] = {}
         self.number: dict[str, int] = {}
         self.points: dict[tuple[str, str], _Point] = {}
-        self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
+        self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, spare, complete, held)
         self.record: dict[str, str] = {}                 # a run's record, <A>/<E>/<R> (its `run started` names it)
         self.gathered: dict[str, list[dict]] = {}        # a run's skips before its first point starts: one grid
         self.events: dict[tuple[str, str], int] = {}     # each point's events, from its run's start (`point_events`)
@@ -236,6 +237,8 @@ class State:
             if state == "stopped":
                 return [("block", part, "stopped", seconds, [*part.notes, *part.failed, *said,
                                                              "   partial outputs keep their .partial names"], ended)]
+            if state == "spare":                         # its point merged without it (V592): neither failed nor stopped
+                return [("block", part, "spare", seconds, [*part.notes, *said, f"   {event.get('msg', '')}"], ended)]
             blame = f" [{event['cause']}]" if event.get("cause") else ""
             return [("block", part, f"FAILED{blame}", seconds,
                      [*part.notes, *part.failed, *said, f"   {event.get('msg', '')}"], ended)]

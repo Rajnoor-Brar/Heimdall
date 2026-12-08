@@ -377,6 +377,19 @@ def test_status_counts_the_spares_within_the_shards(scratch, monkeypatch):
     assert house_status.shards_said(plans) == "; 1 points (5 shards, 2 spare): 5 shards done"
 
 
+def test_watch_a_spare_ends_as_a_spare_never_failed():
+    """`heimdall runs -w`, on Slurm as here: a spare's end is its own block and group, not FAILED."""
+    from runner import watch_reducer
+    from runner.quorum import SPARE
+    state = watch_reducer.State()
+    state.apply({"k": "point", "point": "a/shards/shard4", "state": "started", "index": 4, "t": 1.0})
+    (said,) = state.apply({"k": "point", "point": "a/shards/shard4", "state": "spare", "cause": "", "msg": SPARE,
+                           "index": 4, "t": 2.0})
+    assert said[0] == "block" and said[2] == "spare"
+    assert state.ended == {"spare": 1}
+    assert [word for word, _, _ in watch_reducer.groups_of([{"point": "a/shards/shard4", "state": "spare"}])] == ["spare"]
+
+
 @pytest.mark.parametrize("ok, stopped, cause, state", [(False, True, "spare", "spare"), (False, False, "make", "failed")])
 def test_a_points_end_says_its_state_whatever_its_tools_repeated(scratch, ok, stopped, cause, state):
     from runner import execute

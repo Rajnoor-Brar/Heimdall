@@ -290,12 +290,12 @@ def _counter(path: str) -> bool:
 def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None:
     """The one file a point's pages read (round 49): its one source as it is; several, `where`/inputs/<name>.yoda,
     every source's objects in order (the counters from the first alone), built once its sources are all on disk and
-    again when one changes (a stamp of their sizes and times); a ROOT file (a document's member, P4) is converted,
-    alone too (hepfiles.root_text). An object in two sources is refused, naming both."""
+    again when one changes (a stamp of their sizes and times); a foreign file (a document's member: a ROOT file, a
+    table) is converted, alone too (formats.foreign_text). An object in two sources is refused, naming both."""
     if not sources:
         return None
-    roots = any(formats.kind(s) == "foreign" for s in sources)   # a document's ROOT member (P4): converted
-    if (len(sources) == 1 and not roots) or where is None:
+    foreign = any(formats.kind(s) == "foreign" for s in sources)   # a document's ROOT or table member: converted
+    if (len(sources) == 1 and not foreign) or where is None:
         return sources[0]
     target, stamp = where / "inputs" / f"{name}.yoda", where / "inputs" / f"{name}.stamp"
     if not all(s.is_file() for s in sources):
@@ -306,7 +306,7 @@ def assembled(name: str, sources: list[Path], where: Path | None) -> Path | None
         seen: dict[str, Path] = {}
         out = []
         for source in sources:
-            text = hepfiles.yoda_text(source) if formats.is_yoda(source) else hepfiles.root_text(source)
+            text = hepfiles.yoda_text(source) if formats.is_yoda(source) else formats.foreign_text(source)
             for block in _BLOCK.finditer(text):
                 path = block.group(2)
                 if path in seen:

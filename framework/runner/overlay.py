@@ -14,7 +14,7 @@ from .errors import HeimdallError
 from .paths import cache_root, results_root
 from .plot import _computed, write_index
 from .plot_checks import page_settings
-from . import formats, hepfiles
+from . import formats as file_formats, hepfiles
 from .hepfiles import base_path
 from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
 from .plot_figures import Page, drawing_settings, mpl
@@ -24,7 +24,7 @@ from .plot_style import base_style, house_style, merge_style, style_file, style_
 # ── heimdall u-res overlay FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
 
 def is_plot_file(path: str) -> bool:
-    return formats.readable(path)
+    return file_formats.readable(path)
 
 
 def _root_curves(path: Path, label: str | None, work: Path, tag: str) -> list[tuple[str, Path, dict[str, str | None]]]:
@@ -73,8 +73,8 @@ def data_for(path: str, held: list[str], glob: str | None) -> str | None:
 def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None = None, objects: list[str] = (),
           formats: list[str] = ("pdf", "png"), ratio: bool = False, style: str | None = None, say=print,
           ref: str | None = None, data: str | None = None) -> int:
-    """Overlay YODA and ROOT files: one page per object any of them holds, one curve per file (per point, for a
-    merged sweep), the engine's numbers drawn by matplotlib. `style` is a style file over base.toml, as
+    """Overlay YODA, ROOT and table files: one page per object any of them holds, one curve per file (per point,
+    for a merged sweep), the engine's numbers drawn by matplotlib. `style` is a style file over base.toml, as
     [plot].style_file is for a run. `ref` or `data`: the data drawn on each page it has an object for (`reference`),
     the ratio then against it."""
     paths = [Path(t).resolve() for t in targets]
@@ -90,7 +90,8 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     curves: list[tuple[str, Path, dict]] = []                   # in the order given
     for i, p in enumerate(paths):
         label = labels[i] if labels else None
-        if formats.is_yoda(p):
+        if file_formats.ending(p) != ".root":                   # a table is converted first (round 51 P2.4)
+            p = file_formats.as_yoda(p, work / "tables")
             raws = raws_of(p)
             curves.append((label or p.name.split(".")[0], p, {o: "/RAW" + o if "/RAW" + o in raws else None
                                                               for o in objects_of(p)}))
@@ -103,6 +104,8 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     if not pages_of:
         raise HeimdallError("no 1D object to draw" + (f" matches {list(objects)}" if objects else ""))
     drawn_data = reference(ref, data)
+    if drawn_data:                                              # --data a table or ROOT file: converted (round 51 P2.4)
+        drawn_data = (file_formats.as_yoda(drawn_data[0], work / "tables"), *drawn_data[1:])
     held = objects_of(drawn_data[0]) if drawn_data else []
     settings = {"output": {"formats": list(formats)}, "ratio": {"show": ratio}, "axes": {"auto_range": True}}
     layer = merge_style(house_style(), style_file(style) if style else {})   # the machine's and work dir's, then --style

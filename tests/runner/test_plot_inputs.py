@@ -290,3 +290,12 @@ def test_a_root_member_is_read_as_yoda(scratch):
     made = plot_data.assembled("A", [path], scratch / "pages")
     assert made == scratch / "pages" / "inputs" / "A.yoda"
     assert plot_data.objects_of(made) == ["/ANA/d01"]
+
+
+def test_a_table_member_is_read_as_yoda(scratch):
+    """Round 51 P2.4: a document's member naming a .csv is converted, as a ROOT member is."""
+    path = scratch / "nnlo.csv"
+    path.write_text("path,xlow,xhigh,y,err_stat\n/ANA/d01,0,1,2,0.5\n", encoding="utf-8")
+    made = plot_data.assembled("A", [path], scratch / "pages")
+    assert made == scratch / "pages" / "inputs" / "A.yoda"
+    assert plot_data.objects_of(made) == ["/ANA/d01"]

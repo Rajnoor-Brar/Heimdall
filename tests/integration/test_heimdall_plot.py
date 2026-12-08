@@ -42,6 +42,20 @@ def test_two_yoda_files_one_page_per_object(scratch, monkeypatch):
     assert not list((scratch / "cache").rglob("*.root"))
 
 
+def test_a_yoda_and_a_table_are_overlaid(scratch, monkeypatch):
+    """Round 51 P2.4: `heimdall u-res overlay a.yoda b.csv`: the table converted into the overlay's work folder, its
+    object a curve on the page of the same path."""
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    table = scratch / "nnlo.csv"
+    table.write_text("path,xlow,xhigh,y,err\n/photo_eic/d01-x01-y01,5,10,1.0,0.1\n", encoding="utf-8")
+    said: list[str] = []
+    assert overlay.files([str(YODAS[0]), str(table)], scratch / "pages", objects=["/photo_eic/d01-x01-y01"],
+                         formats=["png"], say=said.append) == 0
+    [document] = configs(scratch / "cache")
+    assert [c["label"] for c in document["curve"]] == ["mini_27x920_ep_MSTW", "nnlo"]
+    assert Path(document["curve"][1]["yoda"]).parent.name == "tables"
+
+
 def test_a_root_files_histogram_is_read_with_uproot(scratch, monkeypatch):
     """A TH1 in a ROOT file no Heimdall program wrote: its bins, contents and errors, as a curve (Q3)."""
     import numpy as np
@@ -178,4 +192,4 @@ def test_overlay_data_takes_any_yoda_and_an_unknown_analysis_is_said(scratch, mo
     assert document["data"]["path"] == "/REF/photo_eic/d01-x01-y01"
     with pytest.raises(HeimdallError, match="Rivet has no reference data for NOPE_2000_I1") as said:
         overlay.files([str(YODAS[0])], scratch / "pages", ref="NOPE_2000_I1", say=lambda _: None)
-    assert "looked for NOPE_2000_I1.yoda[.gz] in" in said.value.hint
+    assert "looked for NOPE_2000_I1 as .yoda, .yoda.gz, .yoda.h5 in" in said.value.hint

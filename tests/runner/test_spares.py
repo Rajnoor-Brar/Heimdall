@@ -43,6 +43,27 @@ def test_setting_what_cannot_have_spares_is_refused(scratch, changes, message):
         configuration(scratch, **changes)
 
 
+def test_setting_spares_where_the_events_fit_one_shard_take_its_size(scratch):
+    """An errand's shard_events and spares, inherited by a configuration whose events fit in one shard: one shard, of
+    one size, and its spares of that size."""
+    from runner import sweep, tools
+    errand = parse(raw(errand__event_count=3, errand__shard_events=4, errand__spares=2), scratch)
+    conf = errand.pick(None)
+    assert (conf.events, conf.shards, conf.spares) == (3, 1, 2)
+    (unit,) = tools.units(errand, conf, sweep.points(errand, conf))
+    assert unit.events == [3] * 3 and unit.quorum == 1
+
+
+@pytest.mark.parametrize("changes, hint", [
+    ({"errand__event_count": 10, "errand__cfgs__one__shard_events": 4}, "events = 8 or 12 splits evenly"),
+    ({"errand__event_count": 10, "errand__cfgs__one__shards": 3}, "events = 9 or 12 splits evenly"),
+])
+def test_setting_uneven_spares_hint_events_that_split_evenly(scratch, changes, hint):
+    with pytest.raises(HeimdallError) as caught:
+        configuration(scratch, errand__cfgs__one__spares=1, **changes)
+    assert hint in caught.value.hint and "spares = 0" in caught.value.hint
+
+
 def test_shards_the_spares_follow_the_split_each_of_its_size(scratch):
     from runner import sweep, tools
     errand = parse(raw(errand__event_count=12, errand__cfgs__one__shard_events=4, errand__cfgs__one__spares=2), scratch)

@@ -23,7 +23,7 @@ from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
-    COMBINE_MODES, SERIAL, _read_quantity, check_mark, unknown_table)
+    COMBINE_MODES, SERIAL, _read_quantity, check_mark, shard_sizes, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors, scoped)
@@ -457,12 +457,13 @@ def _split(events, shards, shard_events, spares, at: str) -> tuple[int, int, int
     if spares and not shards:
         raise HeimdallError("spares need a plain split (shards or shard_events)", where=f"{at}.spares",
                             hint=f"shard_events = <a size> with spares = {spares}: that many more shards of the size")
-    if spares and events % (shard_events or shards):
+    if spares and len(set(shard_sizes(events, 0 if shard_events else shards, shard_events))) > 1:
         how = f"shards of {shard_events:,}" if shard_events else f"{shards} shards"
-        even = (events // shard_events) * shard_events if shard_events else (events // shards) * shards
+        step = shard_events or shards
+        below, above = events // step * step, -(-events // step) * step
         raise HeimdallError(f"spares need shards of one size: {events:,} events in {how} are not", where=f"{at}.spares",
-                            hint=f"events = {even or shards:,} splits evenly; the first shards complete are merged, "
-                                 "whichever they are")
+                            hint=f"events = {below:,} or {above:,} splits evenly (the first shards complete are merged, "
+                                 "whichever they are); or spares = 0 here")
     return events, shards, shard_events, spares, note
 
 

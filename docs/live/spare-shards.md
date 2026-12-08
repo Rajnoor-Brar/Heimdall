@@ -21,7 +21,9 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/qu
   ```
 
 - **Refused:** spares without a split (`spares need a plain split`), and a split whose shards differ in size
-  (`spares need shards of one size`, with an `events` that divides evenly).
+  (`spares need shards of one size`, naming the `events` below and above that divide evenly, or `spares = 0` there).
+  A configuration whose events fit in one shard (an errand's `shard_events` and `spares` inherited by a test of
+  10,000 events) is one shard of its events and K spares of that size.
 - **The quorum:** the point merges once N of its shards are complete, the first N complete in shard order
   (`quorum.chosen`); its merges read only theirs (`quorum.merged_for`). Whoever completes the N-th merges it, as the
   last shard's runner did; the finish job's sweep merges one left.

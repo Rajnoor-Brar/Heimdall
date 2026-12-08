@@ -212,11 +212,11 @@ def point_values(numbers: Path) -> dict:
 
 def point_labels(errand, tags: dict) -> dict:
     """Each point's label (round 50 P1.4), as a legend names a curve: the labels of the quantities that vary
-    over `tags` ({point: {quantity: tag}}), in the errand's quantity order, joined ", "; a point none varies over by
-    its name."""
+    over `tags` ({point: {quantity: tag}}), in the errand's quantity order, joined ", ", a compound quantity's later
+    fields left out (silent: its first names it); a point none varies over by its name."""
     from .values import label_of, tags as tags_of
     quantities = getattr(errand, "quantities", None) or {}
-    varied = [q for q in quantities if len({chosen.get(q) for chosen in tags.values()}) > 1]
+    varied = [q for q in quantities if not quantities[q].silent and len({chosen.get(q) for chosen in tags.values()}) > 1]
     out = {}
     for point, chosen in tags.items():
         parts = []

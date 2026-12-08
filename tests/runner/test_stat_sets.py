@@ -122,3 +122,18 @@ def test_rank_shows_a_point_by_its_label():
     from runner import rankcmd
     rows = [{"point": "p1", "curve": "Pythia"}, {"point": "p2", "curve": "p2"}]
     assert rankcmd.labels_of(rows) == {"p1": "Pythia"}
+
+
+def test_a_compound_quantitys_later_field_is_no_quantity_of_a_stat_set(scratch):
+    """A compound quantity's later field (silent, its first's tags) is left out of a stat set's tags and of a point's
+    label, as point names leave it: no duet of a quantity with itself, no label twice (found in round 52)."""
+    import dataclasses
+    errand, points = errand_of(scratch)
+    field = dataclasses.replace(errand.quantities["generator"], silent=True)
+    errand = dataclasses.replace(errand, quantities={**errand.quantities, "generator_processtype": field})
+    for p in points:
+        p.choice["generator_processtype"] = p.choice["generator"]
+    tags = measures.point_tags(errand, points)
+    assert all(set(t) == {"generator", "pdf"} for t in tags.values())
+    labels = statstable.point_labels(errand, {n: {**t, "generator_processtype": t["generator"]} for n, t in tags.items()})
+    assert all(label.count("Pythia") + label.count("Sherpa") <= 1 for label in labels.values())

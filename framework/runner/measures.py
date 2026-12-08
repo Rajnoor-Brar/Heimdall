@@ -291,14 +291,23 @@ def set_lens(errand, one, first: dict | None = None):
     return lens
 
 
+def point_tags(errand, members: list) -> dict:
+    """{point: {quantity: tag}}, the quantities a stat set reads a point by: a compound quantity's later fields (silent:
+    each the same tag as its first) left out, as point names and pages leave them, so none counts as a quantity of its
+    own (a duet of a quantity with itself, its label twice)."""
+    from .sweep_sets import values_of
+    from .values import tag_of
+    shown = {q: v for q, v in errand.quantities.items() if not v.silent}
+    return {getattr(m, "point", m).name: {q: tag_of(shown[q], i) for q, i in values_of(m).items() if q in shown}
+            for m in members}
+
+
 def run_of(errand, complete: list, yodas: dict) -> Run:
     """The Run the stats stage measures: each complete point's YODA (`yodas`, plot_pages.point_yodas: a derived
     figure's objects too), its tags, its cache folder, and the data map ([plot.data].map, its file found once; a
     `rivet:<Analysis>` value that analysis's /REF/<Analysis>/<object>). `[stats] reference` other than "data" turns
     the data off: the set's lens's fallback, else its ensemble, is then the reference."""
     from .plot_data import data_source, rivet_analysis, rivet_reference
-    from .sweep_sets import values_of
-    from .values import tag_of
     table = (errand.plot or {}).get("data") or {}
     reference = (getattr(errand, "stats", None) or {}).get("reference", "data")
     mapped = (table.get("map") or {}) if reference == "data" and table.get("use", True) is not False else {}
@@ -316,7 +325,6 @@ def run_of(errand, complete: list, yodas: dict) -> Run:
             found[""] = data_source(table["file"], errand)
         return str(found[""]), value
 
-    tags = {m.point.name: {q: tag_of(errand.quantities[q], i) for q, i in values_of(m).items() if q in errand.quantities}
-            for m in complete}
+    tags = point_tags(errand, complete)
     return Run({m.point.name: Path(yodas[m.point.name]) for m in complete if yodas.get(m.point.name)},
                complete[0].folders.cache, tags, data)

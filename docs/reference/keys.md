@@ -279,6 +279,8 @@ tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -
 tools.rivet.flags | list | -
+tools.rt2yd.select | list | -
+tools.rt2yd.divide_width | flag | false
 tools.yd2rt.select | list | -
 plot.output.size | list | [4.67, "auto"]
 plot.output.aspect | number | 0.8

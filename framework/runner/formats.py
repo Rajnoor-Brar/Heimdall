@@ -508,3 +508,23 @@ def root_objects(path, *, divide_width: bool = False, select: list[str] = ()) ->
             else:
                 out.append(made)
     return out, skipped
+
+
+def root_to_yoda(source, target, *, select: list[str] = (), divide_width: bool = False, say=None) -> int:
+    """The rt2yd tool's work (round 51 P4.2): `source`'s objects (root_objects) written to `target` as YODA text,
+    what was not converted said on stderr. 0 when something was written; a file with nothing to convert refused."""
+    import sys
+
+    import yoda
+    say = say or (lambda line: print(f"rt2yd: {line}", file=sys.stderr))
+    found, skipped = root_objects(source, divide_width=divide_width, select=list(select))
+    for line in skipped:
+        say(line)
+    if not found:
+        from .errors import HeimdallError
+        raise HeimdallError(f"{Path(source).name} holds nothing to convert" + (f" matching {list(select)}" if select else ""),
+                            where=str(source))
+    with open(target, "w", encoding="utf-8") as handle:
+        yoda.writeYODA(found, handle)
+    say(f"{len(found)} object(s) into {Path(target).name}")
+    return 0

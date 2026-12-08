@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""framework/bin/rt2yd — a ROOT file as a YODA file (round 51 P4.2, doc:live-formats): the rt2yd tool's program.
+
+    rt2yd INPUT.root OUTPUT.yoda [--divide-width] [GLOB…]
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # framework/: the runner package
+
+from runner.errors import HeimdallError  # noqa: E402
+from runner.formats import root_to_yoda  # noqa: E402
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    divide = "--divide-width" in args
+    args = [a for a in args if a != "--divide-width"]
+    if len(args) < 2:
+        print("usage: rt2yd INPUT.root OUTPUT.yoda [--divide-width] [GLOB…]", file=sys.stderr)
+        sys.exit(2)
+    try:
+        sys.exit(root_to_yoda(args[0], args[1], select=args[2:], divide_width=divide))
+    except HeimdallError as error:
+        print(error.render(), file=sys.stderr)
+        sys.exit(2)

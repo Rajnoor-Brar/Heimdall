@@ -203,6 +203,26 @@ Analysis options applied to every analysis: { R = 0.4 }.
 
 More of rivet's own flags, before the analyses: ["--ignore-beams"]; not the output, analyses or event count, which the runner sets.
 
+### `rt2yd`
+
+[`select`](#select) · [`divide_width`](#divide_width)
+
+#### `select`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list | — | — |
+
+Globs of the objects to convert, on the YODA path or its last part (default: all but /RAW, /TMP, the counters)
+
+#### `divide_width`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| flag | `false` | — |
+
+A histogram's contents divided by its bins' widths (areas, for a TH2)
+
 ### `yd2rt`
 
 #### `select`

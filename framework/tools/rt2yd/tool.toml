@@ -1,0 +1,25 @@
+# framework/tools/rt2yd/tool.toml — ROOT → YODA: framework/bin/rt2yd, formats.root_to_yoda (round 51 P4.2,
+# doc:live-formats). Each TH1 and TProfile an Estimate1D, a TH2 an Estimate2D, a TGraph a Scatter2D: a chain
+# `… → rt2yd` makes a point plot reads. Its identity hashes the script and the converter (render.py, R6).
+[tool]
+category   = "visualisation"
+executable = "{heimdall}/framework/bin/rt2yd"
+packages   = ["root", "yoda"]       # uproot reads the file; YODA writes it
+status     = "standard"
+core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:scale)
+
+[card]
+style = "none"
+
+[command]
+argv = ["{exe}", "{input}", "{partial:output}", "{divide_width}", "{select}"]
+
+[options]
+select       = { kind = "list", doc = "globs of the objects to convert, on the YODA path or its last part (default: all but /RAW, /TMP, the counters)" }
+divide_width = { kind = "flag", flag = "--divide-width", default = false, doc = "a histogram's contents divided by its bins' widths (areas, for a TH2)" }
+
+[outputs]
+products = ["yoda"]
+
+[identity]
+files = ["{exe}"]

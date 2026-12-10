@@ -427,9 +427,9 @@ args = [
 env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{dir_lhapdf}/lib -lLHAPDF" }
 
 [packages.onnxruntime]
-release = "1.29.0"
+release = "1.32.0"
 url     = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-linux-{arch}-{release}.tgz"
-sha256  = "c3fddc4f139a045b0c4902c57410f0694f1c2fdf9b6939fbe38b1aeae7cd14ba"
+sha256  = "sha256:bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503"
 kind    = "unpack"                                    # a released binary: no ABI to match
 conda   = "onnxruntime-cpp"
 group   = "extra"

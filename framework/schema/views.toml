@@ -162,7 +162,7 @@ forms       = [{ form = "steps", table = "band", encoding = { low = "lo", high =
 doc         = "each observable's flagged curves as ratios to the ensemble median, over the band (median ± MAD)"
 
 [views.pareto]
-title       = "Trade-offs: two categories' costs and the first front"
+title       = "Trade-offs: each pair of categories' costs and the fronts"
 reads       = ["pareto", "leaderboard", "categories"]
 on          = "categories >= 2"
 where       = ["S"]
@@ -170,7 +170,7 @@ split       = "none"
 kind        = ""
 composition = "layer"
 forms       = [{ form = "scatter", encoding = { x = "x", y = "y", class = "front", join = "first", key = "point" } }]
-doc         = "a point per point on two categories' costs (by default the two with the largest mean share), its front its marker, the first front joined"
+doc         = "a page a pair of categories ([pareto] pairs: the varied ones by their mean shares; \"top\", the two largest alone), a point per point, its front its marker, the pair's own front joined; with three categories or more, overview: every pair at once as a triangle (overview.pdf, the summary's)"
 
 [views.duet_slices]
 title       = "Two quantities on one observable"

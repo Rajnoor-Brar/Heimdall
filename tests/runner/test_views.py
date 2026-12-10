@@ -11,6 +11,7 @@ import pytest
 
 from plot.figures import forms
 from plot.figures import views as drawer
+from plot.figures.forms import marks
 from plot.figures.forms.compose import COMPOSITIONS
 from runner.errors import HeimdallError
 from stats import analyses, chain, ranking, spec, views
@@ -154,7 +155,10 @@ def test_a_duet_is_its_pairs_grid_with_each_values_sections(context, ranked_set)
         lines = [line for line in top.lines if line.get_linestyle() != "None"]
         assert {line.get_linestyle() for line in lines} == {"-", "--", ":"} and all(
             line.get_color() == ink and line.get_marker() in ("None", None, "") for line in lines)  # in ink, bare
-        assert sum(1 for a in o.figure.axes if a.get_legend()) == 1           # one legend, above
+        legends = {a.get_label(): a.get_legend() for a in o.figure.axes if a.get_legend()}
+        assert set(legends) <= {"top", "corner"} and "top" in legends          # one legend above, the marks' beside it
+        assert all(t.get_text() in marks.NAMES.values() for t in (legends["corner"].get_texts() if "corner" in legends
+                                                                     else ()))   # (the developer's, 2026-12-09)
         assert {r["of"] for r in o.drawn["top"].rows} == {"best", "mean", "worst"}
         ax = {a.get_label(): a for a in o.figure.axes}
         assert ax["main"].get_xticklabels() and ax["top"].get_xlabel() == ax["right"].get_ylabel() == ""   # shared: the
@@ -182,12 +186,16 @@ def test_distribution_draws_a_panel_a_metric_its_bins_the_analysiss(context, ran
 @pytest.mark.parametrize("kind", ["mpl", "root"])
 def test_distribution_is_drawn_in_its_look_its_thresholds_named(context, kind):
     import dataclasses
-    look = {**context.look, "distribution": {**context.look["distribution"], "look": kind, "columns": 2}}
+    look = {**context.look, "distribution": {**context.look["distribution"], "look": kind, "columns": 2, "rows": 0}}
     (_, o), = drawer.draw_view(views.catalogue()["distribution"], dataclasses.replace(context, look=look))
     panels = [a for a in o.figure.axes if a.get_label() != "<colorbar>"]
     assert len({round(a.get_position().x0, 3) for a in panels}) == 2                  # `columns` across (round 52 P5)
     texts = [t.get_text() for a in panels for t in a.texts]
-    assert "good" in texts and "bad" in texts                                         # each threshold named
+    named = [a for a in panels if a.get_legend()]                                     # each threshold named once, in
+    assert named == panels[:1] and {t.get_text() for t in named[0].get_legend().get_texts()} == {   # the first panel
+        "good threshold", "bad threshold"}                                            # (the developer's, 2026-12-09)
+    styles = {line.get_label(): line.get_linestyle() for line in panels[0].lines}
+    assert styles["good threshold"] == "--" and styles["bad threshold"] == "-"         # good dashed, bad solid
     ax = panels[0]
     filled = [p for p in ax.patches if p.get_fill()]
     if kind == "mpl":
@@ -307,6 +315,38 @@ def test_strata_rows_are_the_values_labels_and_its_columns_the_metrics_symbols(c
     assert drawer.slice_label(p, "tune", "t1") == "$p_T$ = 3 GeV" and drawer.slice_label(p, "tune", "t2") == "tune: t2"
 
 
+def test_pareto_draws_a_page_a_pair_of_varied_categories_and_every_pair_at_once(context, ranked_set):
+    """The developer's, 2026-12-09: [pareto] pairs = "all", a page a pair of the categories that vary, by their mean
+    shares, the web page's; the overview a triangle of them all, the summary's, one legend in its empty top right."""
+    import dataclasses
+    from stats.metrics import CATEGORIES
+    fronts = drawer.read(ranked_set[0], "pareto")
+    varied = [k for k in CATEGORIES if k in fronts[0] and len({r[k] for r in fronts}) > 1]
+    assert len(varied) >= 3                                 # the set varies enough for pages and an overview
+    drawn = drawer.draw_view(views.catalogue()["pareto"], context)
+    pages = [(i, o) for i, o in drawn if i.name != "overview"]
+    assert len(pages) == len(varied) * (len(varied) - 1) // 2
+    if len(pages) > 1:
+        assert {tuple(i.name.split("-")) for i, _ in pages} <= {(a, b) for a in varied for b in varied if a != b}
+        assert all(i.where == ("H",) for i, _ in pages)
+        for i, o in pages:                                  # each page's own front joined, named
+            x, y = i.name.split("-")
+            assert i.adding["*"]["labels"]["x"] == CATEGORIES[x] and i.adding["*"]["join"] == "edge"
+    if len(varied) >= 3:
+        (overview, whole), = [(i, o) for i, o in drawn if i.name == "overview"]
+        assert overview.alone and overview.where == ("S", "H") and len(whole.drawn) == len(pages)
+        legends = [a for a in whole.figure.axes if a.get_legend()]
+        assert [a.get_label() for a in legends] == ["corner"]                 # one legend, in the empty corner
+    top = {**context.look, "pareto": {"pairs": "top", "overview": True}}
+    (item, _), = drawer.draw_view(views.catalogue()["pareto"], dataclasses.replace(context, look=top))
+    assert item.name == "" and item.where == ()                               # as before: one figure, the summary's
+
+
+def test_a_pareto_rows_front_on_two_costs_is_what_no_other_point_beats_on_both():
+    edge = drawer._front_of_two([(1, 5, "a"), (2, 3, "b"), (3, 4, "c"), (4, 1, "d"), (None, 0, "e")])
+    assert edge == {"a", "b", "d"}
+
+
 def test_a_metric_not_named_is_said_by_its_tokens():
     from stats.metrics import symbol
     assert symbol("tail_chi2_sigma") == r"tail $\chi^2$ ($\sigma$)" and symbol("bump_z") == "bump $z$"
@@ -314,8 +354,8 @@ def test_a_metric_not_named_is_said_by_its_tokens():
 
 def test_parallel_by_default_names_its_values_in_a_table_and_has_no_box(context):
     import dataclasses
-    (nodes, named), (lines, drawn) = drawer.draw_view(views.catalogue()["parallel"], context)   # split: A4 (round 52)
-    assert (nodes.name, lines.name) == ("nodes", "lines")
+    (lines, drawn), (nodes, named) = drawer.draw_view(views.catalogue()["parallel"], context)   # split: A4 (round 52)
+    assert (lines.name, nodes.name) == ("lines", "nodes")                            # the lines first (2026-12-09)
     assert nodes.adding["*"]["lines"] is False and lines.adding["*"]["nodes"] == "markers"
     assert not any(len(set(map(float, line.get_xdata()))) > 1 for line in named.figure.axes[0].lines)   # no line crosses
     assert named.figure.get_size_inches()[0] == drawn.figure.get_size_inches()[0]       # the same geometry

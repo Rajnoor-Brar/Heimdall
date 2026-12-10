@@ -176,6 +176,11 @@ def _lines(name, value, spec, where, maps):
     return True
 
 
+def _categories() -> dict:
+    from stats.metrics import CATEGORIES
+    return CATEGORIES
+
+
 #: The grammars a kind's `check` names. Each (name, value, spec, where, maps) -> False when the value is not of its kind
 #: (told in the kind's words), True when it is; one with words of its own raises them.
 CHECKS = {
@@ -188,6 +193,8 @@ CHECKS = {
     "fill_style": lambda n, v, s, w, m: fill_style_ok(v),
     "colour_by": lambda n, v, s, w, m: v is False or (isinstance(v, str) and bool(v)),
     "spread": _spread,
+    "category_pairs": lambda n, v, s, w, m: v in ("all", "top") or (isinstance(v, list) and bool(v) and all(
+        isinstance(p, list) and len(p) == 2 and p[0] != p[1] and all(x in _categories() for x in p) for p in v)),
     "colormap": _colormap,
     "palette": _palette,
     "colour": _colour,

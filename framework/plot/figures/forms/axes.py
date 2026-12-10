@@ -125,6 +125,11 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ys = [[at(r.get(c), each[c]) for c in columns] for r in rows]
     worth = lambda r: number(r.get(ck)) if ck and number(r.get(ck)) is not None else 0.0          # noqa: E731
     bowed = bows(rows, columns, each, ys, worth, fan) if paths == "field" else [[0.0] * len(columns)] * len(rows)
+    reach = [0.0, 1.0]                                  # the paths' lowest and highest, drawn or not: both pages alike
+    for y, bow in zip(ys, bowed):
+        along = [float(v) for v in path(y, bow, paths)[1] if v is not None and v == v]   # a gap's NaN aside
+        if along:
+            reach = [min(reach[0], min(along)), max(reach[1], max(along))]
     for r, y, bow in zip(rows, ys, bowed) if drawn_lines else ():
         v = number(r.get(ck)) if ck else None
         colour = cmap(norm(v)) if ck and v is not None else look["colours"]["muted"]
@@ -156,7 +161,7 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             artists.append(ax.text(k, y, f" {text}", fontsize=look["layout"]["text"]["note"], va="center", ha="left"))
     ax.set_xticks(range(len(columns)), [label(encoding, c) for c in columns])
     ax.set_yticks([])
-    ax.set_ylim(-0.05, 1.05)
+    ax.set_ylim(reach[0] - 0.05, reach[1] + 0.05)      # a bowed path never past the frame (the developer's, 2026-12-09)
     if not encoding.get("box", True):
         for side in ax.spines.values():
             side.set_visible(False)

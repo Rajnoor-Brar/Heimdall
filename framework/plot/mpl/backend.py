@@ -929,10 +929,13 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
         if not doc.get("x_labels") and not names:
             _inside(lowest.xaxis, "x")
     _titles(ax, page)
-    if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
-        _outside(fig, ax, rax, legend, style, data=reference is not None, below=lows)
-    bar = _colour_bar(fig, ax, sweep, style, legend) if sweep else None
-    _right(fig, ax, rax if not pads else lows[0], page, below=lows, beside=(bar,) if bar else ())
+    out = legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-")
+    if out:
+        legend.set_visible(False)                       # placed last: the right titles next to the frame, it past them
+    _right(fig, ax, rax if not pads else lows[0], page, below=lows)    # frame, titles, bar, legend (2026-12-09)
+    bar = _colour_bar(fig, ax, sweep, style, None) if sweep else None
+    if out:
+        _outside(fig, ax, rax, legend, style, data=reference is not None, below=lows, beside=(bar,) if bar else ())
     _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), lows[0] if lows else None)
     for i, (pax, pad) in enumerate(zip(lows if pads else (), pads)):     # P5d.2: a pad's marks past its own range
         if pad.range:
@@ -1554,9 +1557,10 @@ def _rc_value(name: str):
     return matplotlib.rcParams[name]
 
 
-def _outside(fig, ax, rax, legend, style: dict, data: bool = False, below: list = ()) -> None:
+def _outside(fig, ax, rax, legend, style: dict, data: bool = False, below: list = (), beside: tuple = ()) -> None:
     """legend.position out-right, out-left, out-top, out-bottom (V185): the legend beside what is drawn (the
-    frames with their labels and titles, as drawn), inset points away; above or below, in as many columns as
+    frames with their labels and titles, as drawn; out-right past the right titles and `beside`, a colour bar, at the
+    frame's top: the developer's, 2026-12-09), inset points away; above or below, in as many columns as
     fit the frame's width. `data`: its first entry is the data's, which legend.data_marker "special" sets in a row
     of its own over the columns (`_columns`). The page grows to hold it (saved with bbox_inches="tight")."""
     where = style["legend"]["position"]
@@ -1565,14 +1569,20 @@ def _outside(fig, ax, rax, legend, style: dict, data: bool = False, below: list 
     to_figure = fig.transFigure.inverted()
     axes = [ax, *below] if below else [a for a in (ax, rax) if a is not None]
     drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in axes]
-    frame = ax.get_position()
     width_in, height_in = fig.get_size_inches()
+    reach = max(b.x1 for b in drawn)
+    if where == "out-right":                         # the right titles (turned texts: their column, a line wide, so
+        reach = max([reach, *(t.get_position()[0] + 1.2 * t.get_fontsize() / 72.0 / width_in   # what they say moves
+                              for t in fig.texts if t.get_rotation() == 270)])                  # nothing) and a bar
+        drawn += [a.get_tightbbox(renderer).transformed(to_figure) for a in beside if a is not None]
+        reach = max([reach, *(b.x1 for b in drawn)])
+    frame = ax.get_position()
     ix, iy = (v / 72.0 for v in style["legend"]["inset"])
     handles, labels = legend.legend_handles, [t.get_text() for t in legend.get_texts()]
     title = legend.get_title().get_text()
     legend.set_visible(False)                        # the axes' legend and an artist of its own: hidden as both
     if where == "out-right":
-        spots = [dict(loc="upper left", bbox_to_anchor=(max(b.x1 for b in drawn) + ix / width_in, frame.y1), ncol=1)]
+        spots = [dict(loc="upper left", bbox_to_anchor=(reach + ix / width_in, frame.y1), ncol=1)]
     elif where == "out-left":
         spots = [dict(loc="upper right", bbox_to_anchor=(min(b.x0 for b in drawn) - ix / width_in, frame.y1), ncol=1,
                       markerfirst=False, alignment="right")]
@@ -1688,13 +1698,18 @@ RIGHT = ("right_up", "right_middle", "right_bottom", "right_ratio")
 
 
 def _colour_bar(fig, ax, sweep: dict, style: dict, legend):
-    """A sweep's colour bar (round 33 P7b.2): beside the main frame, text.side points past its right edge (and an
-    out-right legend), a twentieth of its width wide and as tall as it; titled by the quantity, its ticks at the values
+    """A sweep's colour bar (round 33 P7b.2): beside the main frame, text.side points past its right edge and the
+    right titles (past `legend` when one is given out-right; the page gives none: its legend goes past the bar), a twentieth of its width wide and as tall as it; titled by the quantity, its ticks at the values
     drawn (their labels) when there are at most 12, else its locator's (numbers) or every few labels."""
     import matplotlib as mpl
     norm, cmap = _sweep_scale(sweep, style)
     frame, side = ax.get_position(), float(style["text"]["side"]) / 72.0 / fig.get_size_inches()[0]
     x = frame.x1 + side
+    renderer = fig.canvas.get_renderer()                 # past the right titles (turned texts), when there are any
+    turned = [t.get_position()[0] + 1.2 * t.get_fontsize() / 72.0 / fig.get_size_inches()[0] for t in fig.texts
+              if t.get_rotation() == 270]                # their column, a line wide
+    if turned:
+        x = max(x, max(turned) + side)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"] == "out-right":
         renderer = fig.canvas.get_renderer()
         x = max(x, legend.get_window_extent(renderer).transformed(fig.transFigure.inverted()).x1 + side)
@@ -1713,8 +1728,9 @@ def _colour_bar(fig, ax, sweep: dict, style: dict, legend):
 def _right(fig, ax, rax, page, below: list = (), beside: tuple = ()) -> None:
     """titles.right_up, right_middle and right_bottom beside the main frame (hung from its top, at its middle, up from
     its bottom), right_ratio beside the ratio pad's middle: turned 270°, to read downward, half text.side past all that
-    is drawn on the right (the frames with their labels, an out-right legend, `beside`: a colour bar). The page grows to hold them (saved with
-    bbox_inches="tight"); right_ratio is not drawn on a page without a ratio pad."""
+    is drawn on the right (the frames with their labels, `beside`), before a colour bar and an out-right legend
+    (placed after them, past them: frame, titles, colour bar, legend, the developer's, 2026-12-09). The page grows
+    to hold them (saved with bbox_inches="tight"); right_ratio is not drawn on a page without a ratio pad."""
     titles, side = page.document["page"].get("titles", {}), float(page.style["text"]["side"])
     slots = [(s, titles[s]) for s in RIGHT if titles.get(s) and (s != "right_ratio" or rax is not None)]
     if not slots:

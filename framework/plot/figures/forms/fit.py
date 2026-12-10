@@ -1,7 +1,8 @@
 """Text measured, nothing clipped (round 52 P2, doc:live-view-layout). `texts(look)`: the rc sizes every form's text
 takes from `[layout.text]` while a figure is composed. `fit(out, look)`: once a figure is drawn, a labelled panel
 keeps `layout.plot_share` of the figure's width (of its
-column's, in a figure of several): the figure widens up to `layout.width_most`, then its row labels wrap
+column's, in a figure of several; a column narrower than the mean by its grid's width ratios, as a duet overview's,
+that much less): the figure widens up to `layout.width_most`, then its row labels wrap
 on word boundaries (`layout.wrap` lines at most), shrink down to `text.least`, and are cut with "…", each said in the
 figure's notes. `clipped(fig)`: every text that runs past the figure's edge, a note the stats stage says."""
 
@@ -50,8 +51,19 @@ def _share(fig, axes: list) -> float:
     for ax in axes:                                         # what its row labels run past the left edge
         lefts = [t.get_window_extent(renderer).x0 for t in ax.get_yticklabels() if t.get_visible() and t.get_text()]
         over = max(0.0, edge.x0 - min(lefts)) if lefts else 0.0
-        shares.append(max(0.0, ax.bbox.width - over) / edge.width)
+        shares.append(max(0.0, ax.bbox.width - over) / edge.width / _narrow(ax))
     return min(shares)
+
+
+def _narrow(ax) -> float:
+    """A panel's column width over its grid's mean column, when its grid's columns are given narrower (a duet
+    overview's, as their cells): its share of the plot asked less in proportion; 1 at the mean or wider."""
+    spec = ax.get_subplotspec() if hasattr(ax, "get_subplotspec") else None
+    ratios = spec.get_gridspec().get_width_ratios() if spec is not None else None
+    if not ratios:
+        return 1.0
+    own = sum(ratios[k] for k in range(spec.colspan.start, spec.colspan.stop)) / len(spec.colspan)
+    return min(1.0, own / (sum(ratios) / len(ratios)))
 
 
 def _wrapped(text: str, lines: int) -> str:
@@ -146,7 +158,7 @@ def clipped(fig) -> list[str]:
         for axis in (ax.xaxis, ax.yaxis):
             for tick in axis.get_major_ticks() + axis.get_minor_ticks():
                 ticks.update(map(id, (tick.label1, tick.label2)))
-            for tick in axis._update_ticks():
+            for tick in axis._update_ticks() if ax.axison else ():       # an axes switched off draws none
                 drawn.update(id(t) for t in (tick.label1, tick.label2) if t.get_visible())
     found = []
     for t in fig.findobj(Text):

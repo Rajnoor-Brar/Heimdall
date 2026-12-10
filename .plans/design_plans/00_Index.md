@@ -16,3 +16,5 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 22 shards | [22_shards](22_shards/00_Plan.md) | approved 2026-12-05 | 46 (P0–P6, with 19) |
 | 23 plot inputs, chain scopes, plotting's off switch | [23_plot_inputs_scopes](23_plot_inputs_scopes/00_Plan.md) | approved 2026-12-07 | [49](../implementation/49_plot_inputs/00_Plan.md) |
 | 24 watching a Slurm submission | left `.plans/` at round 50's P0.2; in git at that commit's parent | approved 2026-12-07, closed 2026-12-08 | 47 (Slurm watch; its record in [Notes](../Notes.md#round-47-watching-a-slurm-submission-2026-12-07-to-08-stages-3-to-5)) |
+| 25 plot input formats | [25_plot_formats](25_plot_formats/00_Plan.md) | approved 2026-12-08 | [51](../implementation/51_plot_formats/00_Plan.md) |
+| 26 the stats views layout | [26_view_layout](26_view_layout/00_Plan.md) | approved 2026-12-08 | 52 |

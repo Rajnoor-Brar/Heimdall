@@ -759,11 +759,11 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     style, base = styles
     labels = labels_of(full)
     page, override = page_settings(settings, full, name, output, False, fill=fill, child=override, own_ranges=True)
-    right = [slot for slot, text in titles_of((override, settings), "").items() if slot in RIGHT_SLOTS and text]
+    right = [slot for slot, text in titles_of((override, settings), {}).items() if slot in RIGHT_SLOTS and text]
     if right:
         raise HeimdallError(f"{name}: a heat map has no {right[0]}: its colour scale is on the right",
                             hint=f"set titles.{right[0]} = \"\" for this figure, or keep the text in a top slot")
-    for slot in RIGHT_SLOTS:                     # the analysis's Title at titles.native: no right slot on a heat map
+    for slot in RIGHT_SLOTS:                     # a file's text at titles.file_native: no right slot on a heat map
         page["titles"].pop(slot, None)
     page.update({"heatmap": True, "ratio": False, "z_label": canonical(fill(labels.get("ZLabel", ""))),
                  "logz": labels.get("LogZ") == "1"})

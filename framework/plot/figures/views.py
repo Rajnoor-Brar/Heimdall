@@ -145,8 +145,8 @@ def _parallel(c: Context):
               "fan": look.get("field_fan", 0.6), "box": look.get("box", False), "words": words,
               "inverted": ["loss"] if inverted else []}
     if look.get("split", True):                 # A4 (the developer's): the named nodes a page, then the lines a page
+        yield Item("lines", {"": rows}, {"*": {**common, "nodes": "markers"}})          # the lines first (2026-12-09)
         yield Item("nodes", {"": rows}, {"*": {**common, "nodes": "axes", "lines": False}})
-        yield Item("lines", {"": rows}, {"*": {**common, "nodes": "markers"}})
         return
     yield Item("", {"": rows}, {"*": {**common, "nodes": look.get("nodes", "table")}},
                {"wider": table_width(c, words, orders) if table else 0.0})
@@ -167,12 +167,13 @@ def natural(value: str) -> tuple:
 
 
 def pairs(c: Context) -> list[tuple[str, str]]:
-    """The duets' pairs (q, r), as their matrices name them."""
+    """The duets' pairs (q, r), as their matrices name them: the two columns before `loss`."""
     out = []
     for path in sorted((c.folder / "duets").glob("*.matrix.csv")):
         with path.open(encoding="utf-8") as f:
             columns = next(csv.reader(f))
-        out.append((columns[-4], columns[-3]))
+        at = columns.index("loss")
+        out.append((columns[at - 2], columns[at - 1]))
     return out
 
 
@@ -183,17 +184,30 @@ def _duet_cells(c: Context, q: str, r: str) -> tuple[list, list, list]:
     cells, top, right = [], [], []
     for row in (read(c.folder, f"duets/{q}-{r}") or []):
         if row["axis"] == "":
-            cells.append({q: row["q"], r: row["r"], "loss": row[colour], "marks": marks.get(row["best_point"], "")
-                          .replace("vetoed", "").replace("flagged", "").strip()})
+            cells.append({q: row["q"], r: row["r"], "loss": row[colour], "marks": _cell_marks(marks, row["best_point"])})
         else:
             side, value = (top, row["q"]) if row["axis"] == q else (right, row["r"])
             side += [{row["axis"]: value, "of": of, "loss": row[of]} for of in OF]
     return cells, top, right
 
 
+def _cell_marks(marks: dict, point: str) -> str:
+    """A duet cell's marks: its point's best and top (vetoed and flagged are the leaderboard's)."""
+    return marks.get(point, "").replace("vetoed", "").replace("flagged", "").strip()
+
+
 #: The duet overview's one figure (round 52, the developer's): every pair's grid small, as a triangle, one colour scale.
 OVERVIEW = {"composition": "repeat", "form": {"form": "grid", "table": "{x}|{y}",
                                               "encoding": {"colour": "loss", "mark_cells": True, "kind": "loss"}}}
+
+
+def cell_rules(duet: dict) -> dict:
+    """A duet grid's cells by [duet], the pair's, the overview's and the matrix's alike: their shape (aspect), their
+    marks' area (mark_scale), shrunk in a small cell (mark_room, mark_follow), and a top point's ring toward the
+    cell's top left (top_inset)."""
+    return {"aspect": duet.get("aspect", 1.0), "mark_scale": duet.get("mark_scale", 0.8),
+            "mark_room": duet.get("mark_room", 60.0), "mark_follow": duet.get("mark_follow", 0.6),
+            "top_inset": duet.get("top_inset", 0.27)}
 
 
 def _duet(c: Context):
@@ -207,8 +221,8 @@ def _duet(c: Context):
         subtitle = (f"a cell: the {duet.get('cell', 'mean')} loss of its points · the sides: each value's best, "
                     "mean and worst loss")
         yield Item(f"{q}-{r}", {"": cells, "top": top, "right": right},
-                   {"main": {"row": r, "column": q, "aspect": duet.get("aspect", 1.0),
-                             "mark_scale": duet.get("mark_scale", 0.8)}, "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
+                   {"main": {"row": r, "column": q, **cell_rules(duet)},
+                    "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
                     "right": {"y": r, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
                     "*": {"labels": c.labels}},
                    {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle})
@@ -216,7 +230,7 @@ def _duet(c: Context):
         names += [n for n in (q, r) if n not in names]
     if len(names) >= 3:
         yield Item("overview", overview, {}, {**OVERVIEW, "form": {**OVERVIEW["form"], "encoding": {
-            **OVERVIEW["form"]["encoding"], "labels": c.labels, "mark_scale": duet.get("mark_scale", 0.8)}},
+            **OVERVIEW["form"]["encoding"], "labels": c.labels, **cell_rules(duet)}},
             "pairs": names}, where=("S",), alone=True)
 
 
@@ -232,12 +246,13 @@ PDF_PANELS = 12
 
 def _duet_matrix(c: Context):
     for q, r in pairs(c):
-        rows = [{**row, "panel": _panel(row, c), "strip": _panel(row, c, ("row ",)), "head": _panel(row, c, ("column ",))}
+        marks = point_marks(c)                          # a cell its best point's marks, as the duet's (none in a set
+        rows = [{**row, "panel": _panel(row, c), "strip": _panel(row, c, ("row ",)), "head": _panel(row, c, ("column ",)),
+                 "marks": _cell_marks(marks, row.get("best_point", ""))}     # measured before the matrix named it)
                 for row in (read(c.folder, f"duets/{q}-{r}.matrix") or [])]
         many = len({row["panel"] for row in rows}) > PDF_PANELS
         yield Item(f"{q}-{r}", {"": rows}, {"*": {"row": r, "column": q, "labels": c.labels, "strip_row": "strip",
-                                                  "strip_column": "head",
-                                                  "aspect": (c.look.get("duet") or {}).get("aspect", 1.0)}},
+                                                  "strip_column": "head", **cell_rules(c.look.get("duet") or {})}},
                    {"strip": True}, where=("H",) if many else ())
 
 
@@ -337,19 +352,66 @@ def _consensus(c: Context):
 
 
 def _pareto(c: Context):
+    """A page a pair of categories (the developer's, 2026-12-09), `[pareto] pairs`: "all" (every pair of the
+    categories that vary over the points, ordered by their mean shares; a category the same for every point left
+    out, said), "top" (the two largest mean shares alone) or [[a, b], …] (category ids). A point per point, its front
+    (over every category) its marker, the pair's own front joined as a staircase. More than one pair: each page the
+    web page's, and with `overview` (and three categories or more) every pair at once as a triangle, the summary's
+    (overview.pdf)."""
     from stats.metrics import CATEGORIES
     cats, fronts = read(c.folder, "categories") or [], read(c.folder, "pareto") or []
+    own = c.look.get("pareto") or {}
     titles = {t: k for k, t in CATEGORIES.items()}
     shares = {titles[k[:-len(" share")]]: [_f(r[k]) for r in cats if _f(r[k]) is not None]
               for k in (cats[0] if cats else {}) if k.endswith(" share") and k[:-len(" share")] in titles}
-    x, y = sorted(shares, key=lambda k: -sum(shares[k]) / max(len(shares[k]), 1))[:2] if len(shares) >= 2 else (None, None)
-    if x is None:
+    ranked = sorted(shares, key=lambda k: -sum(shares[k]) / max(len(shares[k]), 1))
+    flat = [k for k in ranked if len({r.get(k) for r in fronts}) <= 1]          # the same for every point: no axis
+    varied = [k for k in ranked if k not in flat]
+    wanted = own.get("pairs", "all")
+    if wanted == "top":
+        chosen = [tuple(ranked[:2])] if len(ranked) >= 2 else []
+    elif wanted == "all":
+        chosen = [(a, b) for i, a in enumerate(varied) for b in varied[i + 1:]]
+    else:
+        chosen = [tuple(pair) for pair in wanted if all(k in shares for k in pair)]
+    if not chosen:
         return
     marks = point_marks(c)
-    rows = [{"point": r["point"], "label": r.get("label") or r["point"], "x": r.get(x), "y": r.get(y), "front": r["front"], "first": r["front"] == "1",
-             "marks": marks.get(r["point"], "")} for r in fronts]
-    yield Item("", {"": rows}, {"*": {"labels": {"x": CATEGORIES[x], "y": CATEGORIES[y], "front": "front"},
-                                      "legend": "right"}})
+    base = [{"point": r["point"], "label": r.get("label") or r["point"], "front": r["front"],
+             "first": r["front"] == "1", "marks": marks.get(r["point"], "")} for r in fronts]
+    named = {"front": "front", **{k: CATEGORIES[k] for k in shares}}
+    many = len(chosen) > 1
+    overview = {}
+    for x, y in chosen:
+        rows = [{**b, "x": r.get(x), "y": r.get(y), x: r.get(x), y: r.get(y)} for b, r in zip(base, fronts)]
+        edge = _front_of_two([(_f(r["x"]), _f(r["y"]), k) for k, r in enumerate(rows)])
+        for k, r in enumerate(rows):
+            r["edge"] = k in edge
+        overview[f"{x}|{y}"] = overview[f"{y}|{x}"] = rows
+        yield Item(f"{x}-{y}" if many else "", {"": rows},
+                   {"*": {"labels": {**named, "x": CATEGORIES[x], "y": CATEGORIES[y]}, "legend": "right",
+                          "join": "edge", "joined": "step", "join_label": "the front on these two costs"}},
+                   where=("H",) if many and own.get("overview", True) else ())
+    names = list(dict.fromkeys(k for pair in chosen for k in pair))
+    if many and own.get("overview", True) and len(names) >= 3:
+        said = f"left out, the same for every point: {', '.join(CATEGORIES[k] for k in flat)}" if flat else None
+        yield Item("overview", overview, {}, {
+            "composition": "repeat", "pairs": names, "subtitle": said, "legend_corner": True,
+            "form": {"form": "scatter", "table": "{x}|{y}", "encoding": {
+                "class": "front", "join": "edge", "joined": "step", "key": "point", "labels": named,
+                "join_label": "the front on two costs"}}}, where=("S", "H"), alone=True)
+
+
+def _front_of_two(points: list[tuple]) -> set:
+    """The points no other beats on both shown costs (each lower is better), their indices: the line pareto joins. The
+    fronts its markers say are over every category, so the first of them, seen on two, is no line (the developer's,
+    2026-12-09: it zigzagged)."""
+    edge, least = set(), float("inf")
+    for x, y, k in sorted(p for p in points if p[0] is not None and p[1] is not None):
+        if y < least:
+            edge.add(k)
+            least = y
+    return edge
 
 
 def _duet_slices(c: Context):
@@ -382,8 +444,9 @@ def _metric(c: Context, metric: str, quantity: str):
 
 def _distribution(c: Context):
     """A panel a ranking metric, titled by its name (round 52 P5.1): its points' values in the analysis' bins, drawn
-    in [distribution] look ("mpl" or "root"), its good and bad thresholds named; `columns` across, each panel
-    `aspect` wide to its height."""
+    in [distribution] look ("mpl" or "root"), its good and bad thresholds lines (good_line, bad_line: dashed and
+    solid) named once, in the first panel's legend; in `rows` rows (else `columns` across), each panel `aspect` wide
+    to its height, the figure `figure_width` inches wide (the developer's, 2026-12-09)."""
     from stats.metrics import symbol, title_of
     own = c.look.get("distribution") or {}
     rows = []
@@ -393,9 +456,12 @@ def _distribution(c: Context):
         rows.append({**r, "thresholds": [t for _, t in named if t is not None],
                      "threshold_names": [n for n, t in named if t is not None],
                      "title": title if title != r["metric"] else symbol(r["metric"])})
-    yield Item("", {"": rows}, {"*": {"labels": {"count": "points"}, "title": "title",
-                                      "look": own.get("look", "mpl")}},
-               {"columns": own.get("columns", 3), "aspect": own.get("aspect", 1.6)})
+    yield Item("", {"": rows}, {"*": {"labels": {"count": "points", "good": "good threshold", "bad": "bad threshold"},
+                                      "title": "title", "look": own.get("look", "mpl"), "threshold_legend": True,
+                                      "threshold_styles": {"good": own.get("good_line", "--"),
+                                                           "bad": own.get("bad_line", "-")}}},
+               {"rows": own.get("rows", 2), "columns": own.get("columns", 3), "aspect": own.get("aspect", 1.6),
+                "width": own.get("figure_width", 12.0), "legend_once": True})
 
 
 PREPARE = {"leaderboard": _leaderboard, "ranks": _ranks, "forest": _marginals, "rank_spread": _marginals,
@@ -564,7 +630,7 @@ def look_of(view, look: dict) -> dict:
     out["scale"] = {**{k: v for k, v in scale.items() if k != "kind"}, "kind": kinds}
     if view.id in DUET and "duet" in look:
         out["duet"] = look["duet"]
-    for own in ("parallel", "sensitivity", "distribution", "profile", "consensus"):        # a view's own section, read by its preparer
+    for own in ("parallel", "sensitivity", "distribution", "profile", "consensus", "pareto"):        # a view's own section, read by its preparer
         if view.id == own and own in look:
             out[own] = look[own]
     return out

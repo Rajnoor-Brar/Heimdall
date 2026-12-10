@@ -96,7 +96,7 @@ box   = "#ffffffdd"
 ink     = "#0b0b0b"
 muted   = "#52514e"
 grid    = "#e4e3df"
-surface = "#fcfcfb"
+surface = "#ffffff"                    # a page's ground: white (the developer's, 2026-12-09)
 series  = "#2a78d6"                    # a ranking's bars, unless it names its own
 accent  = "#2a78d6"                    # [report] accent's default: section numbers, kickers, code's keys
 # a bar's colours (the developer, 2026-10-26), above its base and below it: blue and orange as it is, violet and golden

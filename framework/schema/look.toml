@@ -55,6 +55,10 @@ check = "colours"
 type  = "any"
 check = "palette"
 
+[kinds.category_pairs]         # pareto's pairs: "all", "top", or [[a, b], …] of category ids (stats.metrics.CATEGORIES)
+type  = "any"
+check = "category_pairs"
+
 [kinds.spread]                 # a colour scale's least spread: a number 0 or more, "<p>%", or false (round 44, K11)
 type  = "any"
 check = "spread"
@@ -267,6 +271,9 @@ type = "list"
 "layout.line.edge" = { kind = "length", min = 0, says = "must be 0 or more" }
 "duet.gridlines"      = { kind = "bool" }
 "duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
+"duet.top_inset"      = { kind = "number", min = 0, max = 0.5 }
+"duet.mark_room"      = { kind = "number", above = 0, says = "must be above 0" }
+"duet.mark_follow"    = { kind = "number", min = 0, max = 1 }
 "profile.gridlines"   = { kind = "bool" }
 "parallel.split"      = { kind = "bool" }
 "layout.bar_gap"      = { kind = "inches", min = 0, says = "must be 0 or more" }
@@ -301,6 +308,12 @@ type = "list"
 "parallel.nodes_sorted"  = { kind = "bool" }
 "distribution.look"     = { kind = "choice", choices = ["mpl", "root"] }
 "distribution.columns"  = { kind = "int", min = 1 }
+"distribution.rows"     = { kind = "int", min = 0 }
+"pareto.pairs"          = { kind = "category_pairs", says = "must be \"all\", \"top\" or a list of [a, b] category ids" }
+"pareto.overview"       = { kind = "bool" }
+"distribution.figure_width" = { kind = "inches", above = 0, says = "must be above 0" }
+"distribution.good_line" = { kind = "choice", choices = ["-", "--", ":", "-."] }
+"distribution.bad_line"  = { kind = "choice", choices = ["-", "--", ":", "-."] }
 "distribution.aspect"   = { kind = "number", above = 0, says = "must be above 0" }
 "sensitivity.least_share" = { kind = "number", min = 0, says = "must be 0 or more" }
 "parallel.loss_inversed" = { kind = "bool" }

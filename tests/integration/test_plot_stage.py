@@ -515,7 +515,7 @@ def test_mpl_draws_the_page_its_style_gives(stage):
     """Round 08 P1.2: mpl's page is output.size × output.dpi."""
     errand, configuration, plans = stage
     errand.plot["output"] = {**errand.plot["output"], "size": [3.0, 2.0], "aspect": "auto", "dpi": 100}
-    errand.plot["titles"] = {"native": "none"}                 # no text outside the frame: the page does not grow for it
+    errand.plot["titles"] = {"file_native": "none"}                 # no text outside the frame: the page does not grow for it
     errand.plot["figures"] = {}
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
@@ -592,7 +592,9 @@ def test_titles_and_overlays(stage):
     errand.plot["figures"]["d04"]["legend"]["header"] = "d04's own"
     by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
-    assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8"}, "header for all")
+    assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8",   # its one
+                                                      "top_left": r"$-3.5 < \eta < 3.5, k_T$ alg"},      # file text at
+                                                     "header for all")                                  # the first place
     assert d04["legend_header"] == "d04's own" and d04["titles"]["top_center"] == "override"        # the child's own title
     assert cuts["titles"] == {"top_center": r"$\eta$ by cut", "top_left": r"$\mathrm{k}_{\mathrm{T}}$", "top_right": "Pythia 8"}   # V65
     labels = [c["label"] for c in tomllib.loads(by["em/cuts"].config.read_text(encoding="utf-8"))["curve"]]

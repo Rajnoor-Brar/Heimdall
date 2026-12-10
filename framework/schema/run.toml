@@ -908,12 +908,12 @@ notes = """\
 [plot.titles]
 page = true
 type = "table"
-doc  = "text around the frame: top_left, top_center, top_right, right_up, right_middle, right_bottom, right_ratio; native, the slot of the analysis's own Title"
+doc  = "text around the frame: top_left, top_center, top_right, right_up, right_middle, right_bottom, right_ratio; file_native, the places of the file's own Title and LegendTitle"
 notes = """\
   seven slots of page text around the frame, each a string: `top_center` above it, `top_left` and \
   `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, \
-  turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's \
-  Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A \
+  turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own Title and LegendTitle take \
+  the places `file_native` names in order (top_left, right_up unless set) where no layer sets the slot. A \
   set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose \
   colour scale is there."""
 
@@ -1273,7 +1273,7 @@ doc     = "the frame's corner the label block sits in"
 page       = true
 type       = "str"
 default_ok = true
-doc        = "the legend's first line (default: the .plot's LegendTitle, unless titles.native places it)"
+doc        = "the legend's first line (default: the file's text titles.file_native places at `legend`)"
 notes = """\
   the legend's first line, inherited the same way. Children inherit every key their parent \
   has and a key means the same at both levels"""
@@ -1308,17 +1308,20 @@ notes = """\
 
 # ── [plot.titles]: the text around the frame ──────────────────────────────────────────────────────────
 
-[titles.native]
+[titles.file_native]
 page    = true
-type    = "str"
-choices = ["top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio", "none"]
-default = "top_left"
-doc     = "the slot of the analysis's own title (its .plot's Title, else its LegendTitle) when no layer sets that slot; none: not drawn there"
+type    = "str|list"
+items   = "str"
+default = ["top_left", "right_up"]
+doc     = "where the source file's own texts go, its Title then its LegendTitle in order: a place or a list (a slot, \"legend\", \"none\")"
 notes = """\
-  where the text the analysis gives a histogram is drawn: its .plot's `Title`, or, without one, its \
-  `LegendTitle`, which then leaves the legend unless `legend.header` is set. A slot of `titles`, used only \
-  when no layer sets that slot's text, or `none`; a LegendTitle not placed stays the legend's first line. \
-  `native` is mkhtml's place, top_center. A heat map leaves it out of a right slot, where its colour scale is"""
+  the places of the texts the analysis gives a histogram, its .plot's (or YODA's) `Title` then its \
+  `LegendTitle`, those it has, in order: with one text, the first place; places past the texts ignored, a text past \
+  the places, or at `none`, not drawn. A place is a slot of `titles` (`top-left` = `top_left`), `legend` (the \
+  legend's first line) or `none`. A slot a layer sets keeps its own text, the file's there not drawn; \
+  `legend.header` set wins over `legend`. `native` is mkhtml's, `[\"top_center\", \"legend\"]`. A heat map \
+  drops a text placed in a right slot, where its colour scale is. It replaced `titles.native` (the developer's, \
+  2026-12-09), now refused"""
 
 # ── [stats]: what the statistics measure (V168) ──────────────────────────────────────────────
 # Unset, a key is the pages' own: the statistics are of the pages [plot] defines, as the engine reads them.

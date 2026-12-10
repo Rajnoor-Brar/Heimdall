@@ -36,6 +36,8 @@ def test_the_duet_is_its_matrixs_cell_wise_mean():
             panels = [m["loss"] for m in matrix if m[q] == c["q"] and m[r] == c["r"]]
             assert len(panels) == rest and math.isclose(c["mean"], sum(panels) / rest, rel_tol=1e-12), (name, c)
             assert c["best"] == min(panels) and c["worst"] == max(panels)
+            least = min((m for m in matrix if m[q] == c["q"] and m[r] == c["r"]), key=lambda m: m["loss"])
+            assert least["best_point"] == c["best_point"]                  # a matrix cell names its point (its marks)
 
 
 def test_an_axis_section_is_its_values_best_mean_and_worst():

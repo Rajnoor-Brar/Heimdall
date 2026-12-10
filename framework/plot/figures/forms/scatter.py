@@ -1,7 +1,8 @@
 """`scatter`: a mark per row. Encoding: `x`, `y`, `class` (a marker each), `x_error`, `y_error`, `join` (the column
 whose true rows are joined, in `join_order`'s order, else x's); options `joined` ("straight", the default, or "step"),
-`reference` ("diagonal": y = x; or a number: a level), `log_x`, `log_y`, `legend` ("inside", the default, or "right":
-outside the axes on the right, the marks' names with the classes'). The marks over the rows."""
+`join_label` (the joined line's legend entry), `reference` ("diagonal": y = x; or a number: a level), `log_x`,
+`log_y`, `legend` ("inside", the default, or "right": outside the axes on the right, the marks' names with the
+classes'). The marks over the rows."""
 
 from __future__ import annotations
 
@@ -38,7 +39,8 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
         joined = sorted((r for r in have if truthy(r.get(jk))), key=lambda r: number(r.get(order)) or 0.0)
         if len(joined) > 1:
             artists += ax.plot([number(r[xk]) for r in joined], [number(r[yk]) for r in joined], color=ink, linewidth=look["layout"]["line_width"],
-                               drawstyle="steps-post" if encoding.get("joined") == "step" else "default")
+                               drawstyle="steps-post" if encoding.get("joined") == "step" else "default",
+                               label=encoding.get("join_label"))
     ref = encoding.get("reference")
     if ref == "diagonal":
         artists.append(ax.axline((0, 0), slope=1, color=look["colours"]["muted"], linewidth=look["layout"]["line"]["rule"], linestyle="--"))

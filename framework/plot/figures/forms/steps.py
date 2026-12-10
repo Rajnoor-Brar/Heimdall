@@ -3,7 +3,8 @@
 columns, a shaded band across each bin); options `thresholds` (values drawn as lines, or the column holding them),
 `log_y` (true, or "symlog": linear within ±`linthresh`, 10 by default, log past it, said in a note), `log_x` (true, or
 the column saying so: a panel's bins in log), `threshold_names` (the column naming them, each written by its line),
-`look` ("mpl": filled under its outline at a light alpha, a light grid, ticks out; "root": ROOT's histogram, hollow,
+`threshold_styles` ({name: a line style}, "--" else), `threshold_legend` (true: the names in a legend, not by the
+lines), `look` ("mpl": filled under its outline at a light alpha, a light grid, ticks out; "root": ROOT's histogram, hollow,
 ticks inside on all four sides, no grid, a box of its entries, mean and RMS upper right), `legend` ("inside", the
 default, or "bottom": the series named in the figure's own row under the axes, three across, one a line when long). Bins that touch are one
 line of stairs; a gap between bins breaks it."""
@@ -79,12 +80,15 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     vertical = isinstance(given, str)                     # a column's thresholds are values of the bins' axis
     named = ([n for n in dict.fromkeys(x for r in rows for x in (r.get(encoding["threshold_names"]) or ()))]
              if vertical and encoding.get("threshold_names") else [])
+    styles, keyed = encoding.get("threshold_styles") or {}, encoding.get("threshold_legend")
     for k, t in enumerate(lines):
         if t is None:
             continue
+        name = named[k] if k < len(named) else None
         artists.append((ax.axvline if vertical else ax.axhline)(t, color=look["colours"]["muted"], linewidth=look["layout"]["line"]["rule"],
-                                                                 linestyle="--"))
-        if k < len(named):                                   # its name up the line from its foot, the lower's left of it
+                                                                 linestyle=styles.get(name, "--"),
+                                                                 label=label(encoding, name) if keyed and name else None))
+        if name is not None and not keyed:                                   # its name up the line from its foot, the lower's left of it
             right = t >= max(v for v in lines if v is not None) and len([v for v in lines if v is not None]) > 1
             artists.append(ax.text(t, 0.03, named[k], rotation=90, ha="left" if right else "right", va="bottom",
                                    color=look["colours"]["muted"],
@@ -112,6 +116,9 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                          ncols=1 if max(map(len, names)) > LONG_NAME else min(len(names), 3))
     elif sk and len(series) > 1:
         ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
+    elif keyed and named:                                    # the thresholds named in a legend, not by their lines,
+        ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=True, facecolor=look["colours"]["surface"],
+                  edgecolor="none", framealpha=0.85)                 # over the bars it may sit on
     columns = (*((sk,) if sk else ()), lk, hk, vk, *((ek,) if ek else ()))
     return Drawn(artists, {}, columns, csv, None, None, notes, {"edges": edges})
 

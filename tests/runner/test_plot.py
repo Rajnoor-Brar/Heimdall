@@ -210,48 +210,49 @@ def page(settings, path="/photo_eic/d01-x01-y01", with_data=True, child=None):
 
 
 def test_titles_lay_over_each_other_slot_by_slot():
-    """[plot.titles], a set's over it, a figure's over both: each slot from the most specific that sets it; the .plot's
-    Title is titles.native's slot (top_left unless set) when none does; "default" in a figure is the layer below's."""
+    """[plot.titles], a set's over it, a figure's over both: each slot from the most specific that sets it; the file's
+    texts at titles.file_native's places where none does; "default" in a figure is the layer below's."""
     below = {"titles": {"top_center": "every page", "top_right": "Pythia 8", "right_up": "up"}}
     here = plot_pages.layered(below, {"titles": {"top_right": "the set's"}})
     assert here["titles"] == {"top_center": "every page", "top_right": "the set's", "right_up": "up"}
     shown = page(here, child={"titles": {"top_center": "mine", "right_up": "default"}})
     assert shown["titles"] == {"top_center": "mine", "top_right": "the set's", "right_up": "up",
-                               "top_left": r"$-3.5 < \eta < 3.5, k_T$ alg"}     # the .plot's LegendTitle, no Title
+                               "top_left": r"$-3.5 < \eta < 3.5, k_T$ alg"}     # the .plot's LegendTitle, no Title: first
     assert shown["legend_header"] == ""
-    assert plot_style.titles_of(({"titles": {"right_up": "default"}}, here), "") == {
+    assert plot_style.titles_of(({"titles": {"right_up": "default"}}, here), {}) == {
         "top_left": "", "top_center": "every page", "top_right": "the set's", "right_up": "up", "right_middle": "",
         "right_bottom": "", "right_ratio": ""}
-    assert plot_style.titles_of(({}, {}), "the .plot's") == {**dict.fromkeys(plot_figures.TITLE_SLOTS, ""),
-                                                             "top_left": "the .plot's"}
+    assert plot_style.titles_of(({}, {}), {"top_left": "the .plot's"}) == {**dict.fromkeys(plot_figures.TITLE_SLOTS, ""),
+                                                                           "top_left": "the .plot's"}
 
 
-@pytest.mark.parametrize("layers, slot", [
-    (({}, {"titles": {"native": "top_center"}}), "top_center"),           # [plot]'s choice
-    (({"titles": {"native": "right_up"}}, {"titles": {"native": "top_center"}}), "right_up"),     # a figure's over it
-    (({"titles": {"native": "default"}}, {"titles": {"native": "top_right"}}), "top_right"),      # "default": below's
-    (({}, {"titles": {"native": "native"}}), "top_center"),               # "native": mkhtml's place
-    (({}, {"titles": {"native": "none"}}), None),                         # left out
-    (({}, {"titles": {"top_left": "mine"}}), None),                       # its slot set: the layer's text, no Title
+@pytest.mark.parametrize("layers, places", [
+    (({}, {}), ["top_left", "right_up"]),                                          # the default (2026-12-09)
+    (({}, {"titles": {"file_native": "top-right"}}), ["top_right"]),               # one place, dashed as written
+    (({"titles": {"file_native": ["right_up"]}}, {"titles": {"file_native": "top_center"}}), ["right_up"]),  # a figure's
+    (({"titles": {"file_native": "default"}}, {"titles": {"file_native": ["top_right", "legend"]}}),
+     ["top_right", "legend"]),                                                    # "default": below's
+    (({}, {"titles": {"file_native": "native"}}), ["top_center", "legend"]),       # "native": mkhtml's
 ])
-def test_the_analysiss_title_takes_titles_natives_slot(layers, slot):
-    """Round 25, the developer's word: the analysis's own Title (the .plot's, read with the YODA file) is drawn
-    top-left unless configured; titles.native names its slot, a configurable default as any key."""
-    placed = plot_style.titles_of(layers, "Title")
-    assert [s for s, text in placed.items() if text == "Title"] == ([slot] if slot else [])
+def test_the_files_texts_places_are_titles_file_natives(layers, places):
+    """The developer's, 2026-12-09: titles.file_native, a place or a list of them, a configurable default as any key."""
+    assert plot_style.file_places(layers) == places
 
 
 @pytest.mark.parametrize("labels, settings, slots, header", [
-    ({"Title": "T", "LegendTitle": "L"}, {}, {"top_left": "T"}, "L"),          # a Title top-left, the legend keeps L
-    ({"LegendTitle": "L"}, {}, {"top_left": "L"}, ""),                         # no Title: the LegendTitle moves
-    ({"LegendTitle": "L"}, {"legend": {"header": "mine"}}, {}, "mine"),        # legend.header set: no move
-    ({"LegendTitle": "L"}, {"titles": {"native": "none"}}, {}, "L"),           # no slot: it stays in the legend
-    ({"LegendTitle": "L"}, {"titles": {"top_left": "set"}}, {"top_left": "set"}, "L"),   # its slot set: it stays
-    ({"LegendTitle": "L"}, {"titles": {"native": "top_right"}}, {"top_right": "L"}, ""),
+    ({"Title": "T", "LegendTitle": "L"}, {}, {"top_left": "T", "right_up": "L"}, ""),     # each its place, in order
+    ({"LegendTitle": "L"}, {}, {"top_left": "L"}, ""),                         # one text: the first place
+    ({"Title": "T", "LegendTitle": "L"}, {"titles": {"file_native": ["top_right", "legend", "right_up"]}},
+     {"top_right": "T"}, "L"),                                                 # a place past the texts ignored
+    ({"Title": "T", "LegendTitle": "L"}, {"titles": {"file_native": "top_right"}}, {"top_right": "T"}, ""),  # L past
+    ({"Title": "T", "LegendTitle": "L"}, {"titles": {"file_native": ["none", "legend"]}}, {}, "L"),
+    ({"Title": "T", "LegendTitle": "L"}, {"legend": {"header": "mine"}, "titles": {"file_native": ["top_left", "legend"]}},
+     {"top_left": "T"}, "mine"),                                               # legend.header set wins
+    ({"LegendTitle": "L"}, {"titles": {"top_left": "set"}}, {"top_left": "set"}, ""),   # its slot set: the layer's
 ])
-def test_the_analysiss_own_text_goes_top_left_unless_configured(monkeypatch, labels, settings, slots, header):
-    """Round 25, the developer's word: the titles an analysis gives a histogram (its .plot's Title, else its
-    LegendTitle) are drawn at titles.native's slot, top-left unless set; what a layer sets wins."""
+def test_the_analysiss_own_texts_go_to_their_places_in_order(monkeypatch, labels, settings, slots, header):
+    """The developer's, 2026-12-09: the texts an analysis gives a histogram, its Title then its LegendTitle, those it
+    has, at titles.file_native's places in order (top_left, right_up unless set); what a layer sets wins."""
     monkeypatch.setattr(plot_checks, "labels_of", lambda path: labels)
     shown = page(settings)
     assert shown["titles"] == slots and shown["legend_header"] == header
@@ -261,7 +262,8 @@ def test_the_analysiss_own_text_goes_top_left_unless_configured(monkeypatch, lab
     ({"top_centre": "x"}, r"titles has no slot 'top_centre'"),
     ("x", r"'titles' must be a table|titles is a table of the slots around the frame"),
     ({"right_up": 3}, r"titles\.right_up is text"),
-    ({"native": "top_centre"}, r"titles\.native = 'top_centre' is no slot"),
+    ({"file_native": ["top_left", "top_centre"]}, r"titles\.file_native: 'top_centre' is no place"),
+    ({"native": "top_center"}, r"titles\.native is titles\.file_native now"),
 ])
 def test_titles_are_checked_at_every_level(scratch, titles, match):
     for table in ({"titles": titles}, {"sets": {"s": {"pages": "none", "titles": titles}}},
@@ -270,7 +272,7 @@ def test_titles_are_checked_at_every_level(scratch, titles, match):
             validated(scratch, **table)
         if isinstance(titles, dict) and "top_centre" in titles:
             assert "top_center" in error.value.hint
-    validated(scratch, titles={slot: "" for slot in plot_figures.TITLE_SLOTS} | {"native": "none"})
+    validated(scratch, titles={slot: "" for slot in plot_figures.TITLE_SLOTS} | {"file_native": "none"})
 
 
 def test_default_is_what_the_tool_does_by_itself():

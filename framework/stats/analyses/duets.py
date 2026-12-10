@@ -70,7 +70,7 @@ def run(i):
         rest = {n: len(v) for n, v in every.items() if n not in (q, r)}
         prow, pcol, averaged = split(rest)
         tables[f"{q}-{r}.matrix"] = Table(("panel_row", "panel_column", *(f"row {n}" for n in prow),
-                                           *(f"column {n}" for n in pcol), q, r, "loss", "points"),
+                                           *(f"column {n}" for n in pcol), q, r, "loss", "points", "best_point"),
                                           _matrix(points, every, q, r, prow, pcol, tag))
         worst = _worst(i)
         if worst:
@@ -102,7 +102,8 @@ def _worst(i) -> list[str]:
 
 def _matrix(points: list, every: dict, q: str, r: str, prow: tuple, pcol: tuple, tag, loss_of=None) -> list[dict]:
     """A row per (panel, cell): the panel's place, its tiers' values, the cell, the mean loss of its points (one, unless
-    a quantity is averaged; `loss_of(point)` when given, an observable's) and how many."""
+    a quantity is averaged; `loss_of(point)` when given, an observable's), how many, and the least's point (its marks
+on the cell)."""
     given, loss_of = loss_of is not None, loss_of or (lambda p: p.loss)
     out = []
     row_keys = list(itertools.product(*(every[n] for n in prow)))
@@ -112,10 +113,12 @@ def _matrix(points: list, every: dict, q: str, r: str, prow: tuple, pcol: tuple,
         panel = [p for p in points if all(tag(p, n) == v for n, v in fixed.items())]
         for a in every[q]:
             for b in every[r]:
-                mine = [loss_of(p) for p in panel if tag(p, q) == a and tag(p, r) == b]
+                here = [(loss_of(p), p.point) for p in panel if tag(p, q) == a and tag(p, r) == b]
                 if given:                                    # an observable a point lacks: not in its mean
-                    mine = [x for x in mine if x is not None and x == x]
+                    here = [(x, n) for x, n in here if x is not None and x == x]
+                mine = [x for x, _ in here]
                 out.append({"panel_row": ri, "panel_column": ci, **{f"row {n}": v for n, v in zip(prow, rk)},
                             **{f"column {n}": v for n, v in zip(pcol, ck)}, q: a, r: b,
-                            "loss": sum(mine) / len(mine) if mine else math.nan, "points": len(mine)})
+                            "loss": sum(mine) / len(mine) if mine else math.nan, "points": len(mine),
+                            "best_point": min(here)[1] if here else ""})
     return out

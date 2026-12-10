@@ -5,17 +5,21 @@ constrained layout.
 
 - `layer`: `forms` drawn in order on one axes.
 - `sides`: a `main` form and forms on its edges (`top`, `bottom` share its x; `left`, `right` its y), `layout.bar_gap`
-  between them; the sides' legends one above the figure, under the spec's `title`, `subtitle` its title; a grid main
+  between them; with `top` and `right`, the main's marks named in the corner between them; the sides' legends one
+  above the figure, under the spec's `title`, `subtitle` its title; a grid main
   whose encoding holds `aspect` its cells that wide to their height.
 - `facets`: `form` a panel per stratum of `by` (one quantity: panels in a near-square grid; two: rows × columns; more:
   duets' split, Q3); one colour scale across the panels; `PAGE` panels a page, more pages past it; a panel's title its
-  strata, or its first row's value of the encoding's `title` column; one quantity's panels `columns` across (else a
-  near-square grid), each `aspect` wide to its height when given. With `strip = true` and the encoding's `strip_row`
+  strata, or its first row's value of the encoding's `title` column; one quantity's panels in `rows` rows, else
+  `columns` across (else a near-square grid), each `aspect` wide to its height when given, the figure `width`
+  inches wide when given (else `layout.figure_width`); `legend_once`: the first panel's legend alone. With `strip = true` and the encoding's `strip_row`
   and `strip_column` columns (round 52 P3.3): a row's text named once in a strip above it, a column's over the top
-  row's panels alone, no panel's own title; `layout.row_gap` between the rows; a grid's `aspect` its cells' shape.
+  row's panels alone, no panel's own title; `layout.row_gap` between the rows; a grid's `aspect` its cells' shape; a
+  grid's marks (`mark_cells`) named once under the panels.
 - `repeat`: `form` over `encodings`, a panel each; or over `pairs` (quantities) as a triangle, a panel a pair (x, y),
   its table the form's `table` with {x} and {y} filled when it names them; the left column's y and the bottom row's x
-  named alone.
+  named alone; a grid's `aspect` its cells' shape, every panel's cells one size; the marks named in the empty top
+  right, or with `legend_corner` every panel's legend there as one, `subtitle` its title.
 - `concat`: `panels` side by side (`columns` a row), nothing shared.
 - `split`: `form` a figure per value of `by`.
 - `link` is the explorer's (round 43): refused.
@@ -137,7 +141,7 @@ def _layer(spec, tables, look):
 
 def _sides(spec, tables, look):
     edges = [e for e in ("top", "bottom", "left", "right") if e in spec]
-    rows = [["." if "left" in spec else None, "top", "." if "right" in spec else None]] if "top" in spec else []
+    rows = [["." if "left" in spec else None, "top", "corner" if "right" in spec else None]] if "top" in spec else []
     rows.append(["left" if "left" in spec else None, "main", "right" if "right" in spec else None])
     if "bottom" in spec:
         rows.append(["." if "left" in spec else None, "bottom", "." if "right" in spec else None])
@@ -159,8 +163,44 @@ def _sides(spec, tables, look):
     for e in edges:
         drawn[e] = draw(spec[e]["form"], axs[e], _rows(spec[e], tables), spec[e]["encoding"], look)
         _hide_shared(axs[e], e)
+    if "corner" in axs:                                 # the marks named beside the top side, in the corner it leaves
+        axs["corner"].axis("off")
+        _marks_legend([axs["main"]], axs["corner"], look)
     _one_legend(fig, [axs["main"], *(axs[e] for e in edges)], spec, look)
     return [_finish(Out("", fig, drawn), look, spec["main"]["encoding"])]
+
+
+def _corner_legend(panels: list, corner, spec: dict, look: dict) -> None:
+    """The panels' legends as one on `corner` (each label once, in the order met), the spec's `subtitle` its title."""
+    handles: dict = {}
+    for ax in panels:
+        if (legend := ax.get_legend()) is not None:
+            for h, t in zip(legend.legend_handles, legend.get_texts()):
+                handles.setdefault(t.get_text(), h)
+            legend.remove()
+    text = look["layout"]["text"]
+    if handles or spec.get("subtitle"):
+        room = corner.get_position().width * corner.figure.get_figwidth() * 72 / (text["note"] * 0.55)
+        title = textwrap.fill(spec["subtitle"], max(int(room), 20)) if spec.get("subtitle") else None
+        corner.legend(list(handles.values()), list(handles), loc="upper left", frameon=False, fontsize=text["legend"],
+                      title=title, title_fontsize=text["note"], ncols=2 if len(handles) > 12 else 1,
+                      borderaxespad=0.0, alignment="left")
+
+
+def _marks_legend(panels: list, corner, look: dict) -> None:
+    """The panels' marks (★ ○ × ◆, by marks.NAMES, each once in MARKS' order) named on `corner` (an empty axes, or
+    the figure: under it), and out of any other legend."""
+    from .marks import MARKS, NAMES
+    marked = {}
+    for a in (a for ax in panels for a in ax.collections if a.get_label() in NAMES.values()):
+        marked.setdefault(a.get_label(), a)
+        a.set_label("_" + a.get_label())              # a panel's own legend then leaves it out
+    if marked:
+        names = [NAMES[m] for m in MARKS if NAMES[m] in marked]
+        where = (dict(loc="outside lower center", ncols=len(names)) if corner is corner.figure     # a figure's
+                 else dict(loc="center left", borderaxespad=0.0))                                  # an empty axes'
+        corner.legend([marked[n] for n in names], names, frameon=False, fontsize=look["layout"]["text"]["legend"],
+                      handletextpad=0.3, **where)
 
 
 def _aspect_height(spec: dict, tables: dict, look: dict, aspect: float) -> float:
@@ -242,16 +282,18 @@ def _facets(spec, tables, look):
     outs = []
     for page in range(math.ceil(len(cells) / per) or 1):
         mine = cells[page * per:(page + 1) * per]
-        n_across = len(across) if down != [()] else spec.get("columns") or math.ceil(math.sqrt(len(mine)))
+        n_across = (len(across) if down != [()] else math.ceil(len(mine) / spec["rows"]) if spec.get("rows")
+                    else spec.get("columns") or math.ceil(math.sqrt(len(mine))))
         n_across = min(n_across, len(mine)) or 1
         grid = [[f"p{k}" if k < len(mine) else "." for k in range(r, r + n_across)] for r in range(0, len(mine), n_across)]
         striped = bool(spec.get("strip")) and down != [()] and form["encoding"].get("strip_row")
         if striped:
             fig, axs = _striped(grid, mine, rows, form, by, tables, look, n_across)
         else:
+            wide = spec.get("width") or look["layout"]["figure_width"]
             tall_ = (facet_height(form, tables, look) if not spec.get("aspect") else   # a panel `aspect` wide to tall
-                     look["layout"]["figure_width"] / n_across / float(spec["aspect"]) + look["layout"]["frame"] / 3)
-            fig = figure(look, (look["layout"]["figure_width"], tall_ * len(grid)))
+                     wide / n_across / float(spec["aspect"]) + look["layout"]["frame"] / 3)
+            fig = figure(look, (wide, tall_ * len(grid)))
             axs = fig.subplot_mosaic(grid)
         drawn, encoding = {}, aligned(form, rows)
         for k, (d, a) in enumerate(mine):
@@ -271,10 +313,19 @@ def _facets(spec, tables, look):
                     size = look["layout"]["text"]["label"]
                     room = (look["layout"]["figure_width"] - look["layout"]["frame"]) / n_across * 72 / (size * 0.55)
                     ax.set_title(textwrap.fill(str(subset[0].get(form["encoding"]["strip_column"], "")),
-                                               max(int(room), 8), break_long_words=False), fontsize=size)
+                                               max(int(room), 8), break_long_words=False, break_on_hyphens=False), fontsize=size)
                 continue
-            ax.set_title(str(subset[0].get(titled, "")) if titled and subset else
-                         ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()), fontsize=look["layout"]["text"]["title"])
+            size = look["layout"]["text"]["title"]               # wrapped to its panel's width
+            room = (fig.get_figwidth() - look["layout"]["frame"]) / n_across * 72 / (size * 0.55)
+            ax.set_title(textwrap.fill(str(subset[0].get(titled, "")) if titled and subset else
+                                       ", ".join(f"{label(form['encoding'], q)} {v}" for q, v in key.items()),
+                                       max(int(room), 8), break_long_words=False, break_on_hyphens=False), fontsize=size)
+        if spec.get("legend_once"):                         # one legend, the first panel's: the others' alike
+            for ax in [axs[f"p{k}"] for k in range(1, len(mine))]:
+                if ax.get_legend() is not None:
+                    ax.get_legend().remove()
+        if form["encoding"].get("mark_cells"):              # the marks named once, under the panels
+            _marks_legend(list(fig.axes), fig, look)
         outs.append(_finish(Out(f"page-{page + 1}" if len(cells) > per else "", fig, drawn), look, form["encoding"]))
     return outs
 
@@ -324,18 +375,40 @@ def _repeat(spec, tables, look):
         encodings = {f"e{n}": {**form["encoding"], **e} for n, e in enumerate(spec["encodings"])}
         grid = [list(encodings)]
         panel_rows = dict.fromkeys(encodings, rows)
-    fig = figure(look, (look["layout"]["figure_width"], look["layout"]["panel"] * len(grid)))
-    axs = fig.subplot_mosaic(grid)
+    size, ratios = look["layout"], {}
+    height = size["panel"] * len(grid)
+    if pairs and form["form"] == "grid" and (aspect := form["encoding"].get("aspect")):
+        counts = {q: len(dict.fromkeys(r.get(q) for n, e in encodings.items() if q in (e["x"], e["y"])
+                                       for r in panel_rows[n])) or 1 for q in pairs}
+        across, down = [counts[q] for q in pairs[:-1]], [counts[q] for q in pairs[1:]]
+        ratios = {"width_ratios": across, "height_ratios": down}        # a cell the same size in every panel
+        wide = (size["figure_width"] - size["frame"]) * 0.8
+        height = wide / sum(across) / float(aspect) * sum(down) + size["frame"] + size["words"]
+    elif pairs:                                         # any other form's panels near square
+        height = (size["figure_width"] - size["frame"]) + size["frame"] / 2
+    if pairs and len(grid) > 1 and (form["encoding"].get("mark_cells") or spec.get("legend_corner")):
+        m = max(1, (k - 1) // 2)                        # the triangle's empty top right block: the legend there
+        for j in range(m):
+            for i in range(k - 1 - m, k - 1):
+                grid[j][i] = "corner"
+    fig = figure(look, (size["figure_width"], height))
+    axs = fig.subplot_mosaic(grid, **ratios)
     scale = shared([(e, panel_rows[n]) for n, e in encodings.items()], look) if spec.get("one_scale", True) else None
     drawn = {name: draw(form["form"], axs[name], panel_rows[name], e, look, scale) for name, e in encodings.items()}
     if pairs:                                   # a row shares its y, a column its x: the outer panels name them alone
         for j, row in enumerate(grid):
             for i, name in enumerate(row):
-                if name != ".":
+                if name not in (".", "corner"):
                     if i > 0:
                         _hide_shared(axs[name], "right")
                     if j < len(grid) - 1:
                         _hide_shared(axs[name], "top")
+    if "corner" in axs:
+        axs["corner"].axis("off")
+        if form["encoding"].get("mark_cells"):
+            _marks_legend([axs[name] for name in drawn], axs["corner"], look)
+        else:                                           # the panels' legends as one, its title the spec's subtitle
+            _corner_legend([axs[name] for name in drawn], axs["corner"], spec, look)
     return [_finish(Out("", fig, drawn), look, form["encoding"])]
 
 

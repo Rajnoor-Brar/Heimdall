@@ -126,23 +126,43 @@ def colormap_of(style: dict, name: str):
 
 
 #: A curves.between entry's keys: its two curve filters, then how it is drawn.
-#: The analysis's own Title's slot: titles.native, a slot or "none" (the schema's [titles.native]).
-TITLE_NATIVE = "native"
+#: Where a source file's own texts go: titles.file_native, a place or a list of them (the schema's
+#: [titles.file_native]; the developer's, 2026-12-09). It replaced titles.native, refused naming it.
+TITLE_FILE, TITLE_OLD = "file_native", "native"
+#: A file text's places: a slot, the legend's first line, or not drawn.
+FILE_PLACES = (*TITLE_SLOTS, "legend", "none")
+#: The tool's own ("native"): mkhtml's, the Title above the frame, the LegendTitle in the legend.
+MKHTML_PLACES = ["top_center", "legend"]
+
+
+def _place(word) -> str:
+    """A place as written: `top-left` is `top_left`."""
+    return word.replace("-", "_") if isinstance(word, str) else word
 
 
 def check_titles(titles, where: str) -> None:
     """A titles table ([plot]'s, a set's, a figure's) at plan time: its keys TITLE_SLOTS, each a string, and
-    `native`, a slot or "none"."""
+    `file_native`, a place of FILE_PLACES or a list of them; `native` refused, naming it."""
     if titles == DEFAULT:
         return
     if not isinstance(titles, dict):
         raise HeimdallError("titles is a table of the slots around the frame", where=f"{where}.titles",
                             hint=f'titles = {{ top_center = "…" }}; its keys: {", ".join(TITLE_SLOTS)}')
     for slot, text in titles.items():
-        if slot == TITLE_NATIVE:
-            if text not in (*TITLE_SLOTS, "none", DEFAULT):
-                raise HeimdallError(f"titles.native = {text!r} is no slot", where=f"{where}.titles.native",
-                                    hint=did_you_mean(str(text), [*TITLE_SLOTS, "none"]) or f"a slot ({', '.join(TITLE_SLOTS)}) or \"none\"")
+        if slot == TITLE_OLD:
+            first = _place(text) if _place(text) in FILE_PLACES else "top_left"
+            raise HeimdallError("titles.native is titles.file_native now: a place, or a list of them, for the "
+                                "file's Title and LegendTitle in order", where=f"{where}.titles.native",
+                                hint=f'titles.file_native = ["{first}", "right_up"]: the Title, then the LegendTitle')
+        if slot == TITLE_FILE:
+            for word in (text if isinstance(text, list) else [text]):
+                if word in (DEFAULT, schema.NATIVE) and not isinstance(text, list):
+                    continue
+                if _place(word) not in FILE_PLACES:
+                    raise HeimdallError(f"titles.file_native: {word!r} is no place",
+                                        where=f"{where}.titles.file_native",
+                                        hint=did_you_mean(str(_place(word)), list(FILE_PLACES))
+                                        or f"a slot ({', '.join(TITLE_SLOTS)}), \"legend\" or \"none\"")
             continue
         if slot not in TITLE_SLOTS:
             raise HeimdallError(f"titles has no slot '{slot}'", where=f"{where}.titles",
@@ -151,21 +171,30 @@ def check_titles(titles, where: str) -> None:
             raise HeimdallError(f"titles.{slot} is text", where=f"{where}.titles.{slot}")
 
 
-def titles_of(tables: tuple, title: str) -> dict:
+def file_places(tables: tuple) -> list[str]:
+    """titles.file_native of the most specific of `tables` that sets it, as a list of places; "native" mkhtml's."""
+    layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
+    value = chosen(TITLE_FILE, schema.default("titles", TITLE_FILE), MKHTML_PLACES, layers)
+    return [_place(w) for w in (value if isinstance(value, list) else [value])]
+
+
+def placed_texts(tables: tuple, texts: list[str]) -> tuple[dict, str]:
+    """A file's texts (its Title, then its LegendTitle, those it has) at their places in order: ({slot: text}, the
+    legend's text); a place past the texts ignored, a text past the places, or at "none", not drawn."""
+    slots, legend = {}, ""
+    for text, place in zip(texts, file_places(tables)):
+        if place in TITLE_SLOTS:
+            slots.setdefault(place, text)
+        elif place == "legend" and not legend:
+            legend = text
+    return slots, legend
+
+
+def titles_of(tables: tuple, native: dict) -> dict:
     """A page's seven slots, each from the most specific of `tables` that sets it (a figure's titles, then the set's
-    over [plot]'s, V55's rule per slot); the analysis's own Title (`title`, the .plot's) is the slot titles.native
-    names (top_left unless set) when none does."""
+    over [plot]'s, V55's rule per slot); a slot none sets the file's text placed there (`native`, placed_texts')."""
     layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
-    native = native_slot(tables)
-    return {slot: chosen(slot, title if slot == native else "", title if slot == native else "", layers)
-            for slot in TITLE_SLOTS}
-
-
-def native_slot(tables: tuple) -> str:
-    """titles.native of the most specific of `tables` that sets it: the slot of the analysis's own Title, or "none";
-    "native" is mkhtml's place, top_center."""
-    layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
-    return chosen(TITLE_NATIVE, schema.default("titles", TITLE_NATIVE), "top_center", layers)
+    return {slot: chosen(slot, native.get(slot, ""), native.get(slot, ""), layers) for slot in TITLE_SLOTS}
 
 
 #: A curves.between entry's keys; its fill_style and hatch as a curve style's (round 47).

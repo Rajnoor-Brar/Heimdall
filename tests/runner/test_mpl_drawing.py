@@ -403,8 +403,8 @@ def two(scratch) -> list[Path]:
 @pytest.mark.parametrize("legend", ["top-right", "out-right"])
 def test_all_seven_titles_are_drawn_where_named_and_none_is_cut(scratch, two, legend):
     """Each slot's ink (the page with all seven against it with that one a space: one layout) is where it is named:
-    the top three above the frame, at its left, centre and right; the right four in one column past the frame and an
-    out-right legend, turned to read down, hung from the frame's top, at its middle, up from its bottom and at the
+    the top three above the frame, at its left, centre and right; the right four in one column past the frame, an
+    out-right legend past them (frame, titles, colour bar, legend: the developer's, 2026-12-09), turned to read down, hung from the frame's top, at its middle, up from its bottom and at the
     ratio pad's middle. No ink touches the page's edge."""
     import numpy as np
     every = titled(scratch, two, TITLES, "all", legend=legend)
@@ -422,7 +422,13 @@ def test_all_seven_titles_are_drawn_where_named_and_none_is_cut(scratch, two, le
         rest[y0:y1 + 1, x0:x1 + 1] = False
     assert all(b[0] > right and b[3] - b[2] > b[1] - b[0] for b in side)          # past the frame, turned
     assert max(b[0] for b in side) - min(b[0] for b in side) <= 5                 # one column, but for a descender
-    assert min(b[0] for b in side) > np.flatnonzero(rest[int(top):int(foot)].any(axis=0)).max()   # past all else
+    columns = np.flatnonzero(rest[int(top):int(foot)].any(axis=0))
+    near, far = min(b[0] for b in side), max(b[1] for b in side)
+    if legend == "out-right":                                                      # next to the frame, the legend
+        assert not rest[int(top):int(foot), near:far + 1].any() and columns.max() > far   # past them
+        assert columns[columns < near].max() < columns[columns > far].min()
+    else:
+        assert near > columns.max()                                                # past all else
     middle = lambda b: 0.5 * (b[2] + b[3])
     assert abs(box["right_up"][2] - top) <= 6 and abs(box["right_bottom"][3] - joint) <= 6
     assert abs(middle(box["right_middle"]) - 0.5 * (top + joint)) <= 6
@@ -1162,6 +1168,30 @@ def test_colour_bar_names_the_sweep_and_its_values_and_the_curves_leave_the_lege
     assert legend is None or not any(t.get_text().startswith("m=") for t in legend.get_texts())
     words = _swept(scratch, monkeypatch, "colour_bar_words", ["a", "b"], numeric=False).axes[-1]
     assert [t.get_text() for t in words.get_yticklabels()] == ["a", "b"]
+
+
+def test_right_of_the_frame_come_its_titles_then_its_colour_bar_then_an_outside_legend(scratch, monkeypatch):
+    """The developer's, 2026-12-09: frame, titles, colour bar, legend, left to right; the legend at the frame's top."""
+    from plot.mpl import backend
+    from runner import plot_figures
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(histogram(scratch, f"order_{i}", [4.0 + i, 3.0, 2.0, 1.0]), f"m={v}") for i, v in enumerate((1, 2))]
+    sweep = {"quantity": "mass", "auto": False, "numeric": True, "values": [1.0, 2.0], "labels": ["1", "2"]}
+    data = curve(histogram(scratch, "order_d", [4.5, 2.8, 2.1, 1.2]), "data")
+    made = page(scratch, "order", curves, data=data, keys={"sweep": sweep, "titles": {"right_up": "a right title"}},
+                style={"legend": {"position": "out-right"}})
+    plot_figures.mpl()._page(made, {})
+    fig = seen[0]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    ax, bar = fig.axes[0], fig.axes[-1]
+    title, = [t for t in fig.texts if t.get_text() == "a right title"]
+    legend, = fig.legends
+    frame, said = ax.get_window_extent(renderer), title.get_window_extent(renderer)
+    shown, named = bar.get_window_extent(renderer), legend.get_window_extent(renderer)
+    assert frame.x1 < said.x0 and said.x1 < shown.x0 and bar.get_tightbbox(renderer).x1 < named.x0
+    assert abs(named.y1 - frame.y1) <= 2                                       # the legend at the frame's top
 
 
 def test_colour_by_keys_are_checked_as_a_style_is():

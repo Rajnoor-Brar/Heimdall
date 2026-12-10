@@ -9,7 +9,7 @@
 ink        = "#0b0b0b"
 muted      = "#52514e"
 gridline   = "#e4e3df"
-surface    = "#fcfcfb"
+surface    = "#ffffff"        # a figure's and its page's ground: white (the developer's, 2026-12-09)
 series     = "#2a78d6"        # a ranking's bars, unless it names its own
 accent     = "#2a78d6"        # section numbers, kickers
 # a bar's colours (the developer, 2026-10-26), above its base and below it: blue and orange as it is, violet and
@@ -64,7 +64,7 @@ sample    = 2.0               # a sampled point under a contour
 node      = 4.5               # a value's marker on a parallel axis
 tiny      = 1.5               # a profile line's markers
 extreme   = 4.0               # a line's marked least (and greatest) value: the duets' and profiles' sides
-best      = 14.8              # the best point's star
+best      = 12                # the best point's star
 top_point = 9.5               # a top point's ring
 vetoed    = 3.7               # a vetoed point's cross
 flagged   = 5.5               # a flagged point's diamond
@@ -109,6 +109,9 @@ map        = "viridis"
 cell   = "mean"              # a duet's cell: its stratum's mean, best or worst loss
 aspect = 1.0                 # a duet's cell, its width to its height: 1 square, above 1 wider
 mark_scale = 0.8             # a duet cell's mark (★ ○), times its area elsewhere
+mark_room  = 60.0            # a cell's narrower side (pt) below which its marks shrink, their width times
+mark_follow = 0.6            # (side / mark_room) to this power: 1 with the cell, 0 never, between gently
+top_inset  = 0.27            # a top point's ring (○) that share of its cell in from the top left; 0.5 the centre. The best's cell as it is
 gridlines  = true            # a light grid on its sides' profiles (the developer's, 2026-12-09)
 
 [profile]                     # the profile view (round 52)
@@ -119,14 +122,22 @@ least_share = 0.001          # a share printed as "·" below this
 
 [distribution]                # the distribution view (round 52 P5)
 look    = "mpl"               # its panels: mpl (filled steps, a light grid, ticks out) or root (ROOT's histogram: hollow, ticks in all round, a box of entries, mean and RMS)
-columns = 3                   # panels across
+rows    = 2                   # panel rows (the developer's, 2026-12-09); 0: `columns` across
+columns = 3                   # panels across, when rows is 0
 aspect  = 1.6                 # a panel's width to its height
+figure_width = 12.0           # the figure's width, inches
+good_line = "--"              # the good threshold's line style (named once, in the first panel's legend)
+bad_line  = "-"               # the bad threshold's
+
+[pareto]                      # the pareto view (the developer's, 2026-12-09)
+pairs    = "all"              # a page a pair of categories ("all": the varied ones, by their mean shares), "top" (the two largest shares alone) or [["trend", "normalisation"], …]
+overview = true               # with more than one pair, every pair at once as a triangle, the summary's
 
 [consensus]                   # the consensus view
 legend_at = "bottom"          # its curves' names: "bottom" (below the axes) or "inside"
 
 [parallel]
-split     = true              # two pages: the nodes named in their table, then the lines (false: one figure, as nodes says)
+split     = true              # two pages: the lines, then the nodes each named (false: one figure, as nodes says)
 paths     = "field"           # the parallel view's lines: straight, smooth (S-curves) or field (bundles bowed apart)
 field_fan = 0.6               # field's widest bundle, in the space between two neighbouring values; above 1 past them
 box       = false             # a frame around the axes

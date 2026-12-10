@@ -5,7 +5,10 @@ options `row_order` and `column_order` (an order given, as a clustering's: the f
 ({group: [columns]}, drawn apart with their names above, each on the lowest level it overlaps no other on),
 `row_groups` ({group: [rows]}, a rule between them), `log`, `mark_cells` (a row's marks on its cell, not its
 row's label), `digits` (a printed number's significant figures, 3), `least` (a magnitude below it printed "·") and `mark_scale` (the
-marks' area, times). A marked cell's number sits at its bottom left at `layout.text.cell_marked`.
+marks' area, times), `mark_room` and `mark_follow` (in a cell whose narrower side is under `mark_room` pt, the
+marks' width times that ratio to the power `mark_follow`), `top_inset` (a top point's ring that share of its cell in
+from its top left corner, a cell of the best point's left as it is; else the centre). A marked cell's number sits at its bottom left at
+`layout.text.cell_marked`.
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
 half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
@@ -32,6 +35,26 @@ def edges(values: list, log: bool) -> list[float]:
         mids = [(a + b) / 2 for a, b in zip(xs, xs[1:])]
         out = [xs[0] - (xs[1] - xs[0]) / 2, *mids, xs[-1] + (xs[-1] - xs[-2]) / 2]
     return [10 ** e for e in out] if log else out
+
+
+def _mark_area(encoding: dict, look: dict, room: tuple[float, float]) -> float:
+    """The marks' area factor: `mark_scale`, and in a cell whose narrower side is under `mark_room` (pt), their width
+    times (side / mark_room) to the power `mark_follow` (1 follows the cell, 0 never shrinks; between, gently)."""
+    scale = float(encoding.get("mark_scale", 1.0))
+    full, follow = encoding.get("mark_room"), float(encoding.get("mark_follow", 0.0))
+    if not full or not follow:
+        return scale
+    return scale * min(1.0, min(room) / float(full)) ** (2 * follow)
+
+
+def _inset(xe, ye, i: int, j: int, share: float, xlog: bool, ylog: bool, ax) -> tuple[float, float]:
+    """A point `share` of cell (i, j) in from its top left corner, as drawn (a log axis' share in its logarithm)."""
+    def toward(a, b, log):
+        return a * (b / a) ** share if log else a + (b - a) * share
+    left, right = sorted((xe[j], xe[j + 1]))
+    low, high = sorted((ye[i], ye[i + 1]))
+    top, bottom = (low, high) if ax.yaxis_inverted() else (high, low)
+    return toward(left, right, xlog), toward(top, bottom, ylog)
 
 
 def _axis(values: list, numeric: bool):
@@ -130,9 +153,12 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             ax.axhline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=look["layout"]["line"]["rule"])
     went = {}
     if encoding.get("mark_cells"):
-        at = [(xc[j], yc[i], marks.of(cell[y, x], encoding)) for i, y in enumerate(ys) for j, x in enumerate(xs)
-              if (y, x) in cell and marks.of(cell[y, x], encoding)]
-        placed, went = marks.place(ax, at, look, [(a[1], a[0]) for a in at], float(encoding.get("mark_scale", 1.0)))
+        inset = encoding.get("top_inset")              # a top point's ring toward its cell's top left; the best's as it is
+        cells = [(i, j, m) for i, y in enumerate(ys) for j, x in enumerate(xs)
+                 if (y, x) in cell and (m := marks.of(cell[y, x], encoding))]
+        at = [(*(_inset(xe, ye, i, j, float(inset), xlog, ylog, ax) if inset is not None and "best" not in m
+                 else (xc[j], yc[i])), m) for i, j, m in cells]
+        placed, went = marks.place(ax, at, look, [(yc[i], xc[j]) for i, j, _ in cells], _mark_area(encoding, look, room))
         artists += placed
     else:
         for y in ys:

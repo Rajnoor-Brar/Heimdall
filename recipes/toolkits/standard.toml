@@ -80,6 +80,10 @@ release = "6.5.6"
 url     = "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz"
 sha256  = "6b8b7e38dc26a977a24f5a321215b7054c14a4469d04134d70cb93a860eeeea7"
 kind    = "autotools"
+args    = [
+"--datadir={install}/data",
+"--with-pdfsets-path={install}/pdfs"
+]
 conda   = "lhapdf"
 group   = "core"
 needs   = ["python"]
@@ -428,8 +432,9 @@ env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{d
 
 [packages.onnxruntime]
 release = "1.32.0"
+release = "1.32.0"
 url     = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-linux-{arch}-{release}.tgz"
-sha256  = "sha256:bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503"
+sha256  = "8ddca23f532b9d4fbb279ba9b08dab6c0ac94fdc9aec2eb44a1db7049216c043"
 kind    = "unpack"                                    # a released binary: no ABI to match
 conda   = "onnxruntime-cpp"
 group   = "extra"

@@ -261,6 +261,23 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     env = prefix / "base" / ".pixi" / "envs" / "default"
     thepeg = next(line for line in script.splitlines() if "./configure" in line and "/thepeg " in line)
     assert f"--with-gsl={env}" in thepeg and f"'LDFLAGS=-L{env}/lib -Wl,-rpath,{env}/lib -lc++'" in thepeg
+    assert f"-p0 -i {bs.REPO}/recipes/patches/lhapdf-6.5.6-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/yoda-2.1.5-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/rivet-4.1.5-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/hepmc3-3.3.1-iterator.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/fastjet-3.5.3-iterator.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/fastjet-3.5.3-siscone-thread-local-ranlux.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/root-6.42.00-mac-llvm-headers.patch" in script
+    assert f"-d {prefix}/stack/madanalysis5 -p0 -i {bs.REPO}/recipes/patches/madanalysis5-1.11.3-algorithm.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/patches/qcdloop-1.9.0-mac-arm64.patch" in script
+    qcdloop = next(line for line in script.splitlines() if "./configure" in line and "/qcdloop " in line)
+    assert "FC=arm64-apple-darwin20.0.0-gfortran" in qcdloop and "F77=arm64-apple-darwin20.0.0-gfortran" in qcdloop
+    whizard = next(line for line in script.splitlines() if "./configure" in line and "/whizard " in line)
+    assert "FC=arm64-apple-darwin20.0.0-gfortran" in whizard
+    assert "fortran_compiler=arm64-apple-darwin20.0.0-gfortran cpp_compiler=arm64-apple-darwin20.0.0-clang++" in script
+    assert "-Druntime_cxxmodules=OFF" in next(line for line in script.splitlines()
+                                              if line.startswith(f"cmake -S {prefix}/forge/src/root "))
+    assert "-D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23" in script
     assert "homebrew" not in script.lower() and "-rpath-link" not in script and "aarch64-apple-darwin" in script
     assert 'platforms = ["osx-arm64"]' in script and "clangxx_osx-arm64" in script and "gcc_linux-64" not in script
 
@@ -712,6 +729,52 @@ def test_rebuild_takes_what_depends_on_it(bs, tmp_path, capsys):
         bs.main(["--dry-run", "--rebuild", "nope", f"machine={prefix}"])
 
 
+def test_rebuild_all_rebuilds_set_or_installed_and_refuses_rebuild_all_word(bs, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(bs, "MAC", False)
+    prefix = tmp_path / "heimdall"
+    _, s, packages = bs.options([f"machine={prefix}", "base=system"])
+    c = bs.context(s)
+    for name in ("python", "lhapdf", "pdfsets", "hepmc3", "fastjet", "pythia8"):
+        stamped(bs, prefix, name, packages=packages, c=c)
+    capsys.readouterr()
+
+    # 1. packages= given: rebuilds every non-ready-made, non-external package in the planned order (including python & pdfsets)
+    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=@primary", "--rebuild-all",
+             "system=false", "base=system"])
+    script = capsys.readouterr().out
+    (_, s_primary, p_primary) = bs.options([f"machine={prefix}", "packages=@primary", "base=system"])
+    order, _ = bs.plan(s_primary, p_primary, bs.context(s_primary))
+    expected = [n for n in order if not bs.ready_made(p_primary[n]) and p_primary[n]["kind"] != "external"]
+    assert "python" in expected and "pdfsets" in expected
+    for name in expected:
+        assert f"# == {name}" in script
+
+    # 2. packages= omitted: rebuilds every non-ready-made, non-external installed or failed package, skipping absent ones
+    partial = tmp_path / "partial"
+    _, sp, pp = bs.options([f"machine={partial}", "base=system"])
+    cp = bs.context(sp)
+    for name in ("python", "lhapdf", "qcdloop"):
+        stamped(bs, partial, name, packages=pp, c=cp)
+    bs.building("fastjet", pp["fastjet"], cp).touch()
+    capsys.readouterr()
+    bs.main(["--dry-run", "--resume", f"machine={partial}", "--rebuild-all", "system=false", "base=system"])
+    partial_script = capsys.readouterr().out
+    assert all(f"# == {name}" in partial_script for name in ("python", "lhapdf", "fastjet", "qcdloop"))
+    assert "# == rivet" not in partial_script and "# == pythia8" not in partial_script
+
+    # 3. packages= omitted on an empty prefix: reports nothing installed and does not fall back to core
+    empty = tmp_path / "empty"
+    capsys.readouterr()
+    bs.main(["--dry-run", "--resume", f"machine={empty}", "--rebuild-all", "system=false", "base=system"])
+    captured = capsys.readouterr()
+    assert captured.out == "" and "nothing is installed to rebuild" in captured.err
+
+    # 4. --rebuild all (space, not --rebuild-all) is still refused as an unknown package
+    with pytest.raises(SystemExit) as stop:
+        bs.main(["--dry-run", "--rebuild", "all", f"machine={prefix}", "base=system"])
+    assert "no package 'all'" in str(stop.value)
+
+
 def test_overrides_append_and_reach_the_environment(bs, tmp_path, monkeypatch):
     monkeypatch.setenv("HOMEBREW_PREFIX", "/opt/homebrew")
     _, s, packages = bs.options(["--platform", "mac", f"machine={tmp_path}",
@@ -829,12 +892,21 @@ def test_the_manifest_is_the_base_list_the_python_packages_and_the_runs_recipes(
     assert text.isascii() and text.startswith("# base/pixi.toml")
 
 
-def test_the_base_gives_the_unprefixed_binutils(bs, tmp_path):
+def test_the_base_gives_the_unprefixed_binutils(bs, tmp_path, monkeypatch):
     """MadGraph's OneLOop (create.py) runs a bare `ar`: conda's compilers give only x86_64-conda-linux-gnu-ar, and an
-    image's OS none (its build failed at madgraph, round 46 P12.6); the lab PC's /usr/bin/ar had hidden it."""
+    image's OS none (its build failed at madgraph, round 46 P12.6); the lab PC's /usr/bin/ar had hidden it. On macOS,
+    cctools provides Darwin ar/ranlib without GNU binutils clobbering it."""
     import tomllib
+    monkeypatch.setattr(bs, "MAC", False)
+    monkeypatch.setattr(bs.os, "uname", lambda: type("U", (), {"sysname": "Linux", "machine": "x86_64"})())
     (order, _), packages, c = planned(bs, tmp_path)
-    assert tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]["binutils"] == "*"
+    deps = tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]
+    assert deps["binutils"] == "*" and deps["libuuid"] == "*"
+    monkeypatch.setattr(bs, "MAC", True)
+    monkeypatch.setattr(bs.os, "uname", lambda: type("U", (), {"sysname": "Darwin", "machine": "arm64"})())
+    (order_mac, _), packages_mac, c_mac = planned(bs, tmp_path)
+    deps_mac = tomllib.loads(bs.manifest_text(order_mac, packages_mac, c_mac))["dependencies"]
+    assert deps_mac["cctools"] == "*" and "binutils" not in deps_mac and "libuuid" not in deps_mac
 
 
 def test_madanalysis5_brings_six_and_requests_into_the_base(bs, tmp_path):
@@ -1078,3 +1150,16 @@ def test_pinned_checksums_are_sha256s(bs):
     shipped = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")["packages"]
     pinned = {n: p["sha256"] for n, p in shipped.items() if p.get("sha256")}
     assert len(pinned) >= 26 and all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in pinned.values())
+
+
+def test_the_mac_madgraph_patches_heptools_installers(tmp_path):
+    mg = plugins.load(REPO / "recipes" / "madgraph.py", "madgraph")
+    (tmp_path / "installNinja.sh").write_text(
+        "    cd Ninja\n    ./configure CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC'\n", encoding="utf-8")
+    (tmp_path / "installCOLLIER.sh").write_text(
+        "      sed -i '' 's;a;b;g' CMakeLists.txt\n", encoding="utf-8")
+    mg._patch_heptools_installers(tmp_path)
+    ninja = (tmp_path / "installNinja.sh").read_text(encoding="utf-8")
+    assert 'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"' in ninja
+    assert "#include <exception>" in ninja
+    assert "sed -i.bak " in (tmp_path / "installCOLLIER.sh").read_text(encoding="utf-8")

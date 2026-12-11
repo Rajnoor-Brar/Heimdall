@@ -12,18 +12,53 @@ graphics = "OFF"                  # no X11 on macOS: Geant4 without its OpenGL/X
 # DYLD_LIBRARY_PATH too (heimdall_env.sh sets LD_LIBRARY_PATH, which macOS ignores).
 setup_extra = ["export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH"]
 
-# ROOT's graphics through Cocoa (after standard.toml's -Dx11=OFF …: CMake takes the last of an option).
+# LHAPDF 6.5.6: wrappers/python/build.py.in links libpython*.dylib and -lstdc++ with -shared.
+# On macOS (especially conda-forge where python embeds libpython statically), linking libpython
+# loads a second Python runtime at `import lhapdf` and segfaults; use -bundle -undefined dynamic_lookup.
+[packages.lhapdf]
+patch = "recipes/patches/lhapdf-6.5.6-mac-python.patch"
+
+# YODA 2.1.5 and Rivet 4.1.5: pyext/build.py.in links libpython*.dylib with -shared (same segfault
+# on import), and pyext/Makefile.in's install-exec-local copies build/{yoda,rivet} before running
+# install_name_tool -change, leaving installed core.so pointing at forge/src/.../.libs/.
+[packages.yoda]
+patch = "recipes/patches/yoda-2.1.5-mac-python.patch"
+
+[packages.rivet]
+patch = "recipes/patches/rivet-4.1.5-mac-python.patch"
+
+# ROOT's graphics through Cocoa (after standard.toml's -Dx11=OFF …: CMake takes the last of an option);
+# bundled LLVM Support omits <sys/resource.h> in CrashRecoveryContext.cpp and <cstdlib> in ProgramStack.cpp;
+# -Druntime_cxxmodules=OFF uses allDict.cxx.pch instead of Clang C++ modules (avoids libc++ 23's std -> Darwin
+# module cycle in std_darwin.modulemap and base ncurses shadowing MacOSX.sdk headers inside Darwin.pcm).
 [packages.root]
-extra = ["-Dcocoa=ON", "-Dopengl=ON", "-Dwebgui=ON", "-Dasimage=ON"]
+patch = "recipes/patches/root-6.42.00-mac-llvm-headers.patch"
+extra = ["-Dcocoa=ON", "-Dopengl=ON", "-Dwebgui=ON", "-Dasimage=ON", "-Druntime_cxxmodules=OFF"]
 
 # Absolute install names for the CMake-built libraries whose *-config gives no rpath: a program linked
 # against them finds them without DYLD_LIBRARY_PATH, which macOS drops for its own programs (/usr/bin/env,
 # /bin/sh). Not Sherpa: its libraries are in lib/SHERPA-MC, and only its own programs use them.
+# HepMC3 3.3.1: HEPEVT_Helpers.h and Relatives.cc use std::back_inserter without #include <iterator> (libc++ drops it).
 [packages.hepmc3]
+patch = "recipes/patches/hepmc3-3.3.1-iterator.patch"
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
+
+# FastJet 3.5.3: CompositeJetStructure.cc and Recluster.cc use back_inserter without #include <iterator>.
+# Applied in `pre` so standard.toml's SISCone `patch` stays intact.
+[packages.fastjet]
+pre = ["patch -p0 -i {repo}/recipes/patches/fastjet-3.5.3-iterator.patch"]
 
 [packages.delphes]
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
+
+# MadAnalysis 5 1.11.3: SampleAnalyzer/Commons/Service/HEPData.cpp calls std::lower_bound without
+# #include <algorithm>; its Makefile generator overwrites CXXFLAGS and misses conda.toml's macro.
+[packages.madanalysis5]
+patch = "recipes/patches/madanalysis5-1.11.3-algorithm.patch"
+
+# QCDLoop 1.9.0: auxfiles/config.{sub,guess} (2009-11-20) reject arm64-apple-darwin* on Apple Silicon.
+[packages.qcdloop]
+patch = "recipes/patches/qcdloop-1.9.0-mac-arm64.patch"
 
 [packages.geant4]
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]

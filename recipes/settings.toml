@@ -47,12 +47,7 @@ ufo_models = []
 openloops_processes = ["ppllj"]
 
 # What the `pdfsets` package installs: the sets the configs and the tests use (the lab PC's).
-pdf_sets = ["CT14lo", "CT14nlo", "CT10", "CT18NLO", "CT18NNLO", "cteq6l1", "MSHT20nlo_as118",
-            "MSTW2008lo68cl", "MSTW2008lo90cl", "MSTW2008lo68cl_nf3", "MSTW2008lo68cl_nf4",
-            "MSTW2008lo68cl_nf4as5", "MSTW2008lo90cl_nf3", "MSTW2008lo90cl_nf4", "MSTW2008lo90cl_nf4as5",
-            "NNPDF23_lo_as_0130_qed", "NNPDF23_nlo_as_0119_qed", "NNPDF40_nlo_as_01180", "PDF4LHC21_40",
-            "PDF4LHC21_40_pdfas", "nNNPDF30_nlo_as_0118_A208_Z82"]
-
+pdf_sets = ["MSHT20lo_as130", "NNPDF23_lo_as_0130_qed", "MSHT20qed_lo", "PDF4LHC21_40_pdfas", "NNPDF40_lo_as_01180", "NNPDF23_nlo_as_0119_qed", "NNPDF40MC_lo_as_01180_qed", "MSTW2008lo68cl", "NNPDF40MC_nlo_as_01180_qed", "MSHT20nlo_as118", "MSHT20nlo_as120", "NNPDF31_nlo_pdfas", "HERAPDF20_Jets_NLO_EIG", "HERAPDF20_LO_EIG", "HERAPDF20_NLO_EIG", "HERAPDF20_NLO_VAR", "MSTW2008lo90cl", "NNPDF23_nlo_as_0118_qed", "NNPDF31_nlo_as_0118", "NNPDF31_nlo_as_0118_luxqed", "NNPDF31_nnlo_as_0118_luxqed", "NNPDF40MC_lo_as_01180", "NNPDF40_lo_pch_as_01180", "NNPDF40_nlo_as_01180", "NNPDF40_nlo_as_01180_qed", "NNPDF40_nnlo_as_01180_mhou", "NNPDF40_nnlo_as_01180_qed", "NNPDF40_nnlo_hessian_pdfas", "PDF4LHC21_mc_pdfas"]
 # base = "system": the system packages (Ubuntu 24.04 names), by what needs them. (base = "conda": recipes/base.toml.)
 apt_packages = [
   # build

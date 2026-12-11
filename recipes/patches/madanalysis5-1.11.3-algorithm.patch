@@ -1,0 +1,10 @@
+--- tools/SampleAnalyzer/Commons/Service/HEPData.cpp
++++ tools/SampleAnalyzer/Commons/Service/HEPData.cpp
+@@ -26,6 +26,7 @@
+ #include "SampleAnalyzer/Commons/Service/LogService.h"
+ 
+ // STL Headers
++#include <algorithm>
+ #include <cfloat>
+ #include <fstream>
+ 

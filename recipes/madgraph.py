@@ -22,6 +22,7 @@ standard library only.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -48,17 +49,47 @@ def configure(mg: Path, pairs: list[str]) -> None:
     card.write_text(text, encoding="utf-8")
 
 
+def _patch_heptools_installers(folder: Path) -> None:
+    """Adapt MadGraph's bundled HEPToolsInstallers for GNU sed on macOS and libc++ 23."""
+    for script in folder.glob("*.sh"):
+        text = script.read_text(encoding="utf-8")
+        updated = text.replace("sed -i '' ", "sed -i.bak ")
+        if script.name == "installNinja.sh":
+            updated = updated.replace(
+                "CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC'",
+                'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"',
+            )
+            updated = updated.replace(
+                "    cd Ninja\n",
+                "    cd Ninja\n"
+                "    awk 'BEGIN{done=0} !done && /#include <limits>/{print \"#include <exception>\"; done=1} 1' "
+                "src/ninja/types.hh > src/ninja/types.hh.tmp && mv src/ninja/types.hh.tmp src/ninja/types.hh\n",
+                1,
+            )
+        if updated != text:
+            script.write_text(updated, encoding="utf-8")
+
+
 def loop_tools(mg: Path, qcdloop: str | None) -> None:
     vendor, heptools = mg / "vendor", mg / "HEPTools"
     heptools.mkdir(exist_ok=True)
     subprocess.run(["tar", "xzf", str(vendor / "OfflineHEPToolsInstaller.tar.gz")], cwd=heptools, check=True)
+    _patch_heptools_installers(heptools / "HEPToolsInstallers")
     installer = heptools / "HEPToolsInstallers" / "HEPToolInstaller.py"
-    common = [f"--prefix={heptools}", f"--mg5_path={mg}"]          # --mg5_path: the installer reads its version
+    extra = []
+    if fc := os.environ.get("FC"):
+        extra.append(f"--fortran_compiler={fc}")
+    if cxx := os.environ.get("CXX"):
+        extra.append(f"--cpp_compiler={cxx}")
+    if sys.platform == "darwin":
+        extra.append("--cpp_standard_lib=-lc++")
+    common = [f"--prefix={heptools}", f"--mg5_path={mg}", *extra]          # --mg5_path: the installer reads its version
     for tool, tarballs in (("ninja", ("ninja", "oneloop")), ("collier", ("collier",))):
         given = [f"--{name}_tarball={vendor / name}.tar.gz" for name in tarballs]
         subprocess.run([sys.executable, str(installer), tool, *common, *given], cwd=heptools, check=True)
-    subprocess.run(["make", "-j1"], cwd=vendor / "CutTools", check=True)      # libcts.a, as a first loop output
-    subprocess.run(["make"], cwd=vendor / "IREGI" / "src", check=True)        # would; -j1 as MadGraph runs it
+    make_fc = [f"FC={os.environ['FC']}"] if os.environ.get("FC") else []
+    subprocess.run(["make", "-j1", *make_fc], cwd=vendor / "CutTools", check=True)      # libcts.a, as a first loop output
+    subprocess.run(["make", *make_fc], cwd=vendor / "IREGI" / "src", check=True)        # would; -j1 as MadGraph runs it
     if qcdloop:
         link = mg / "QCDLoop"
         if link.is_symlink() or link.exists():

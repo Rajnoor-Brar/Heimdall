@@ -9,3 +9,22 @@ extra = ["LDFLAGS={ldflags} -lc++"]
 
 [packages.herwig]
 extra = ["LDFLAGS={ldflags} -lc++"]
+
+# gfortran_osx-arm64 installs arm64-apple-darwin20.0.0-gfortran without an unprefixed `gfortran`;
+# override standard.toml's FC=gfortran / F77=gfortran and point MadGraph at the conda compilers.
+[packages.qcdloop]
+extra = ["FC=arm64-apple-darwin20.0.0-gfortran", "F77=arm64-apple-darwin20.0.0-gfortran"]
+
+[packages.whizard]
+extra = ["FC=arm64-apple-darwin20.0.0-gfortran"]
+
+[packages.madgraph]
+post = [
+  "{venv}/bin/python {repo}/recipes/madgraph.py configure {install} fortran_compiler=arm64-apple-darwin20.0.0-gfortran cpp_compiler=arm64-apple-darwin20.0.0-clang++",
+]
+
+# conda-forge's libc++ 23 dropped pre-LLVM-23 transitive includes unless _LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23
+# is defined (for C++<=20). Set in both CXXFLAGS (CMake) and CPPFLAGS (autotools/packages overriding CXXFLAGS).
+[env]
+CPPFLAGS = "-isystem{base}/include -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23"
+CXXFLAGS = "{cxxflags} -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23"

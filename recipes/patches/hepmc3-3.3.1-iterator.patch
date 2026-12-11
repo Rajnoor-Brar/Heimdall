@@ -1,0 +1,20 @@
+--- include/HepMC3/HEPEVT_Helpers.h
++++ include/HepMC3/HEPEVT_Helpers.h
+@@ -20,6 +20,7 @@
+ #define HEPMC3_EXPORT_API
+ #endif
+ #include <algorithm>
++#include <iterator>
+ #include <map>
+ 
+ #include "HepMC3/GenEvent.h"
+--- search/src/Relatives.cc
++++ search/src/Relatives.cc
+@@ -7,6 +7,7 @@
+ /// @file Relatives.cc
+ /// @brief Implementation of \b Relatives class
+ ///
++#include <iterator>
+ #include "HepMC3/Relatives.h"
+ 
+ namespace HepMC3 {

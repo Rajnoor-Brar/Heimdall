@@ -1,0 +1,56 @@
+--- pyext/build.py.in
++++ pyext/build.py.in
+@@ -60,26 +60,28 @@
+ 
+ ## Python compile/link args
+ pyargs = "-I" + sysconfig.get_config_var("INCLUDEPY")
+-libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
+-libpy = None
+-for lp in libpys:
+-    if os.path.exists(lp):
+-        libpy = lp
+-        break
+-if libpy is None:
+-    print("No libpython found in expected location exiting")
+-    print("Considered locations were:", libpys)
+-    sys.exit(1)
+-pyargs += " " + libpy
++if sys.platform != "darwin":
++    libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
++    libpy = None
++    for lp in libpys:
++        if os.path.exists(lp):
++            libpy = lp
++            break
++    if libpy is None:
++        print("No libpython found in expected location exiting")
++        print("Considered locations were:", libpys)
++        sys.exit(1)
++    pyargs += " " + libpy
+ pyargs += " " + sysconfig.get_config_var("LIBS")
+ pyargs += " " + sysconfig.get_config_var("LIBM")
+ #pyargs += " " + sysconfig.get_config_var("LINKFORSHARED")
+ 
+ 
+ ## Assemble the compile & link command
+-compile_cmd = "  ".join([os.environ.get("CXX", "g++"), "-shared -fPIC", "-o core.so",
++linkmode = "-bundle -undefined dynamic_lookup -fPIC" if sys.platform == "darwin" else "-shared -fPIC"
++compile_cmd = "  ".join([os.environ.get("CXX", "g++"), linkmode, "-o core.so",
+                          srcpath, incargs, cmpargs, linkargs, libargs, pyargs])
+ print("Build command =", compile_cmd)
+ 
+--- pyext/Makefile.in
++++ pyext/Makefile.in
+@@ -751,7 +751,7 @@
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@	install_name_tool -change \
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@         $(abs_top_srcdir)/src/.libs/libRivet.dylib \
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@         $(libdir)/libRivet.dylib \
+-@ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@         $(abs_builddir)/build/rivet/core.so
++@ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@         $(DESTDIR)$(RIVET_PYTHONPATH)/rivet/core.so
+ 
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_FALSE@build/rivet/core.so: build.py rivet/core.cpp $(PYCORE_SRC)
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_FALSE@	$(MKDIR_P) $(abs_builddir)/build/rivet

@@ -29,9 +29,11 @@ channels = ["conda-forge"]
 # the C++ runtime, Python) marks every package built on them "changed" (doc:base).
 [base.libraries]
 root      = ["libxml2", "libxml2-devel", "fftw", "libsqlite", "liblzma-devel", "lz4-c", "xxhash", "zstd", "zlib", "openssl",
-             "libcurl", "libuuid", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
+             "libcurl", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
              "xorg-libxext", "glew", "ftgl", "gl2ps", "giflib", "libpng", "libjpeg-turbo", "nlohmann_json",
              "pcre2", "vdt", "gsl", "cfitsio"]
+# libuuid is Linux-only (below): macOS's SDK libSystem provides <uuid/uuid.h> with uuid_string_t, which
+# util-linux's libuuid shadows via -isystem (breaking ROOT's LockFileManager.cpp).
 # libxml2-devel: the headers and libxml2.so (conda-forge split them off libxml2; without it ROOT turns xml off);
 # pcre2, vdt, GSL: ROOT 6.42 no longer falls back to its builtins for them (vdt's builtin is chosen in its recipe);
 # gl2ps: ROOT refuses opengl without it; nlohmann_json and (Linux's, below) OpenGL's GL, GLX, OpenGL and GLU: ROOT took
@@ -48,10 +50,10 @@ framework = ["tomlplusplus"]                 # Paint, App_Pythia, the module kit
 
 # What the build and Heimdall run, not link: a change rebuilds nothing.
 [base.tools]
-build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip",
-         "binutils"]                         # ar, ld … unprefixed: MadGraph's OneLOop runs a bare `ar`, which the
-                                             # compilers give only as x86_64-conda-linux-gnu-ar and an image's OS
-                                             # not at all (the lab PC's /usr/bin/ar had hidden it, 2026-12-07)
+build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip"]
+                                             # binutils (Linux) / cctools (macOS) in [base.platform.*].tools below:
+                                             # unprefixed ar, ranlib … (MadGraph's OneLOop runs bare `ar`); GNU binutils
+                                             # on macOS clobbers cctools's ar/ranlib and writes SVR4 archives ld64 rejects.
 decks = ["pandoc", "poppler"]                # heimdall deck, sheets; TeX stays the OS's (doc:base)
 explorer = ["nodejs"]                        # round 43's explorer, round 42's parity test (Q7)
 whizard = ["ocaml >=4.08"]                   # O'Mega's compiler. ">=4.08", Whizard's floor: a lock keeps an old
@@ -73,18 +75,20 @@ cflags  = "-I{base}/include"
 [base.platform.linux-64]
 libraries = ["gcc_linux-64 {base_gcc}.*", "gxx_linux-64 {base_gcc}.*", "gfortran_linux-64 {base_gcc}.*",
              "gcc {base_gcc}.*", "gxx {base_gcc}.*", "gfortran {base_gcc}.*", "sysroot_linux-64",
-             "libstdcxx", "libgcc", "libgfortran5",
+             "libstdcxx", "libgcc", "libgfortran5", "libuuid",
              "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+tools     = ["binutils"]
 
 [base.platform.linux-aarch64]
 libraries = ["gcc_linux-aarch64 {base_gcc}.*", "gxx_linux-aarch64 {base_gcc}.*",
              "gfortran_linux-aarch64 {base_gcc}.*", "gcc {base_gcc}.*", "gxx {base_gcc}.*",
-             "gfortran {base_gcc}.*", "sysroot_linux-aarch64", "libstdcxx", "libgcc", "libgfortran5",
+             "gfortran {base_gcc}.*", "sysroot_linux-aarch64", "libstdcxx", "libgcc", "libgfortran5", "libuuid",
              "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+tools     = ["binutils"]
 
 [base.platform.osx-arm64]                    # untested: the Xcode command-line tools' SDK is still needed
 libraries = ["clang_osx-arm64", "clangxx_osx-arm64", "gfortran_osx-arm64", "libcxx", "libgfortran5"]
-tools     = ["sed", "coreutils", "bash"]     # GNU sed and coreutils, a bash of today: what Homebrew gave
+tools     = ["cctools", "sed", "coreutils", "bash"]     # cctools for Darwin ar/ranlib; GNU sed, coreutils, bash
 
 # ── the build inside the base: a layer laid under the platform's fixes (as a toolkit's tables) ─────
 # {base} is the base's prefix; {cflags}, {cxxflags} and {ldflags} carry its headers and an rpath to its

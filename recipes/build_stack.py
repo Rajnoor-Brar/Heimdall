@@ -15,6 +15,7 @@
     python3 recipes/build_stack.py --check-urls             # ask every chosen package's URLs; nothing is downloaded
     python3 recipes/build_stack.py --sha256                 # the checksums of the archives downloaded, as recipe lines
     python3 recipes/build_stack.py --rebuild thepeg         # build it again, and what depends on it (Herwig)
+    python3 recipes/build_stack.py --rebuild-all            # build again every installed package (or packages=...)
     python3 recipes/build_stack.py --rebuild-broken         # after an OS upgrade: what links a library that is gone
     python3 recipes/build_stack.py thepeg.extra+=--foo env.CXXFLAGS="…"   # append to a list; one variable
     python3 recipes/build_stack.py --platform mac --dry-run # another platform's build, as a script
@@ -387,6 +388,8 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
             settings["_quick"] = True
         elif arg == "--rebuild-broken":
             settings["_rebuild_broken"] = True
+        elif arg == "--rebuild-all":
+            settings["_rebuild_all"] = True
         elif arg == "--rebuild":
             settings.setdefault("_rebuild", []).extend(value(arg).replace(",", " ").split())
         elif arg == "--list":
@@ -945,7 +948,7 @@ def plan(s: dict, packages: dict, c: dict) -> tuple[list[str], list[str]]:
     """The packages to go through, in build order, and those of them added because others need them."""
     want = list(s["_want"])
     rebuild = s.get("_rebuild", [])
-    if rebuild and not s.get("_packages_given"):                    # --rebuild alone: only those, and theirs
+    if (rebuild or s.get("_rebuild_all")) and not s.get("_packages_given"):   # --rebuild* alone: only those, and theirs
         want = []
     chosen = chosen_of(want, packages, s) + [n for n in rebuild_set(rebuild, packages, c) if n not in want]
     chosen = list(dict.fromkeys(chosen))
@@ -1234,10 +1237,10 @@ def build(name: str, p: dict, c: dict, shell: Shell, have: set[str]) -> None:
         if kind == "cmake":                                         # its cache too: what a failed configure found
             shell.run(["rm", "-rf", k["build"]])                    # (in /usr, say) is found again from scratch
         shell.run(["tar", "xf", str(tarball(name, p, c)[0]), "-C", into, f"--strip-components={p.get('strip', 1)}"])
-    if p.get("patch"):
-        shell.run(["patch", "-d", k["src"], "-p0", "-i", str(REPO / expand(p["patch"], k))])
-    env = {key: expand(value, k) for key, value in p.get("env", {}).items()}
     where = {"unpack": k["install"], "none": c["prefix"]}.get(kind, k["src"])
+    if p.get("patch"):
+        shell.run(["patch", "-d", where, "-p0", "-i", str(REPO / expand(p["patch"], k))])
+    env = {key: expand(value, k) for key, value in p.get("env", {}).items()}
     for text in p.get("pre", []):
         shell.run(words(shlex.split(text), k), where, env)
     extra = p.get("extra", [])
@@ -1646,8 +1649,20 @@ def main(argv: list[str]) -> None:
         s["_rebuild"] = [*s.get("_rebuild", []), *damage]
         if not s["_rebuild"]:
             return
+    if s.get("_rebuild_all") and not s.get("_packages_given"):
+        installed = [n for n, p in packages.items()
+                     if state(n, p, c) and not ready_made(p) and p["kind"] != "external"]
+        s["_rebuild"] = [*s.get("_rebuild", []), *installed]
+        if not s["_rebuild"]:
+            say("nothing is installed to rebuild")
+            return
     c["rebuild"] = rebuild_set(s.get("_rebuild", []), packages, c) if s.get("_rebuild") else []
     order, added = plan(s, packages, c)
+    if s.get("_rebuild_all"):
+        c["rebuild"] = list(dict.fromkeys([
+            *c["rebuild"],
+            *(n for n in order if not ready_made(packages[n]) and packages[n]["kind"] != "external"),
+        ]))
     check_ready_made(order, packages)
     if mode == "list":
         show(order, added, packages, c, s)

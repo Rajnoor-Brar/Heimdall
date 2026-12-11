@@ -1,0 +1,20 @@
+--- src/CompositeJetStructure.cc
++++ src/CompositeJetStructure.cc
+@@ -29,6 +29,7 @@
+ //FJENDHEADER
+ 
+ #include "fastjet/CompositeJetStructure.hh"
++#include <iterator>
+ 
+ FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
+ 
+--- tools/Recluster.cc
++++ tools/Recluster.cc
+@@ -23,6 +23,7 @@
+ #include "fastjet/CompositeJetStructure.hh"
+ #include "fastjet/ClusterSequenceActiveAreaExplicitGhosts.hh"
+ #include <sstream>
++#include <iterator>
+ #include <typeinfo>
+ 
+ using namespace std;

@@ -1,0 +1,53 @@
+--- wrappers/python/build.py.in
++++ wrappers/python/build.py.in
+@@ -31,30 +31,35 @@
+ linkargs += " @LDFLAGS@"
+ 
+ ## Library args
+-libraries = ["stdc++", "LHAPDF"]
++# macOS uses libc++ (clang++ links it implicitly); on macOS a Python extension must be a
++# -bundle with -undefined dynamic_lookup and must not link libpython (conda-forge's python
++# embeds libpython statically, so linking libpython*.dylib loads a second runtime and segfaults).
++libraries = ["LHAPDF"] if sys.platform == "darwin" else ["stdc++", "LHAPDF"]
+ libargs = " ".join("-l{}".format(l) for l in libraries)
+ 
+ ## Python compile/link args
+ pyargs = "-I" + sysconfig.get_config_var("INCLUDEPY")
+-libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
+-libpy = None
+-for lp in libpys:
+-    if os.path.exists(lp):
+-        libpy = lp
+-        break
+-if libpy is None:
+-    print("No libpython found in expected location exiting")
+-    print("Considered locations were:", libpys)
+-    sys.exit(1)
+-pyargs += " " + libpy
++if sys.platform != "darwin":
++    libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
++    libpy = None
++    for lp in libpys:
++        if os.path.exists(lp):
++            libpy = lp
++            break
++    if libpy is None:
++        print("No libpython found in expected location exiting")
++        print("Considered locations were:", libpys)
++        sys.exit(1)
++    pyargs += " " + libpy
+ pyargs += " " + sysconfig.get_config_var("LIBS")
+ pyargs += " " + sysconfig.get_config_var("LIBM")
+ #pyargs += " " + sysconfig.get_config_var("LINKFORSHARED")
+ 
+ 
+ ## Assemble the compile & link command
+-compile_cmd = "  ".join([os.environ.get("CXX", "g++"), "-shared -fPIC",
++linkmode = "-bundle -undefined dynamic_lookup -fPIC" if sys.platform == "darwin" else "-shared -fPIC"
++compile_cmd = "  ".join([os.environ.get("CXX", "g++"), linkmode,
+                          "-o", srcname.replace(".cpp", ".so"),
+                          srcpath, incargs, cmpargs, linkargs, libargs, pyargs])

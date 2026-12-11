@@ -1,0 +1,57 @@
+--- pyext/build.py.in
++++ pyext/build.py.in
+@@ -40,19 +40,20 @@
+ 
+ ## Python compile/link args
+ pyargs = "-I" + sysconfig.get_config_var("INCLUDEPY")
+-libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
+-libpy = None
+-for lp in libpys:
+-    if os.path.exists(lp):
+-        libpy = lp
+-        break
+-if libpy is None:
+-    print("No libpython found in expected location exiting")
+-    print("Considered locations were:", libpys)
+-    sys.exit(1)
+-pyargs += " " + libpy
++if sys.platform != "darwin":
++    libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
++    libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
++    libpy = None
++    for lp in libpys:
++        if os.path.exists(lp):
++            libpy = lp
++            break
++    if libpy is None:
++        print("No libpython found in expected location exiting")
++        print("Considered locations were:", libpys)
++        sys.exit(1)
++    pyargs += " " + libpy
+ pyargs += " " + sysconfig.get_config_var("LIBS")
+ pyargs += " " + sysconfig.get_config_var("LIBM")
+ #pyargs += " " + sysconfig.get_config_var("LINKFORSHARED")
+@@ -94,7 +95,8 @@
+     xcmpargs, xlinkargs = cmpargs, linkargs
+ 
+     ## Assemble the compile & link command
+-    compile_cmd = "  ".join([os.environ.get("CXX", "g++"), "-shared -fPIC", "-o {}.so".format(srcname),
++    linkmode = "-bundle -undefined dynamic_lookup -fPIC" if sys.platform == "darwin" else "-shared -fPIC"
++    compile_cmd = "  ".join([os.environ.get("CXX", "g++"), linkmode, "-o {}.so".format(srcname),
+                              srcpath, incargs, xcmpargs, xlinkargs, libargs, pyargs])
+     print("Build command =", compile_cmd)
+ 
+--- pyext/Makefile.in
++++ pyext/Makefile.in
+@@ -721,7 +721,7 @@
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@	install_name_tool -change \
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@        $(abs_top_srcdir)/src/.libs/libYODA.dylib \
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@        $(libdir)/libYODA.dylib \
+-@ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@        $(abs_builddir)/build/yoda/core.so
++@ENABLE_PYEXT_TRUE@@WITH_OSX_TRUE@        $(DESTDIR)$(YODA_PYTHONPATH)/yoda/core.so
+ 
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_FALSE@build/yoda/core.so: build.py yoda/core.cpp $(PYCORE_SRC)
+ @ENABLE_PYEXT_TRUE@@WITH_OSX_FALSE@	cd $(srcdir); \

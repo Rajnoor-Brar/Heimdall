@@ -1,0 +1,9 @@
+# recipes/packages/adept.toml — the adept recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "0.4.1"                                     # Geant4 EM showers on the GPU
+url     = "https://github.com/apt-sim/AdePT/archive/refs/tags/v{release}.tar.gz"
+kind    = "cmake"
+status  = "new"
+needs   = ["geant4", "vecgeom", "g4hepem", "hepmc3", "cuda"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
+args    = ["-DCMAKE_CUDA_ARCHITECTURES={cuda_arch}", "-DBUILD_TESTING=OFF"]

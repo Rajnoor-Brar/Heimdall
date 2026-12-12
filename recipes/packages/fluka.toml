@@ -1,0 +1,5 @@
+# recipes/packages/fluka.toml — the fluka recipe (doc:live-recipes; doc:build-fixes says why).
+
+kind    = "external"
+probe   = "{inst}/fluka"
+how     = "FLUKA from https://fluka.cern after registering and accepting its licence (it cannot be fetched for you); install it into {inst}/fluka by its manual, with the system's gfortran"

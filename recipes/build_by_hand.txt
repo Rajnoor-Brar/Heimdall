@@ -109,7 +109,7 @@ HepMC3-config --version && python -c 'import pyHepMC3; print("pyHepMC3 OK")'
 # ═════════════════════════════════════════════════════════════════════════════════════════════════
 
 get fastjet "https://fastjet.fr/repo/fastjet-3.5.3.tar.gz"
-patch -d "$SRC/fastjet" -p0 -i "$HEIMDALL/recipes/patches/fastjet-3.5.0-siscone-thread-local-ranlux.patch"
+patch -d "$SRC/fastjet" -p0 -i "$HEIMDALL/recipes/packages/fastjet/fastjet-3.5.0-siscone-thread-local-ranlux.patch"
 cd "$SRC/fastjet"
 ./configure --prefix="$HEIMDALL_INSTALL/fastjet" --enable-shared --enable-allcxxplugins
 make -j"$CORES" && make install

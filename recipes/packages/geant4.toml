@@ -1,0 +1,27 @@
+# recipes/packages/geant4.toml — the geant4 recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "11.4.3"
+url     = "https://github.com/Geant4/geant4/archive/refs/tags/v{release}.tar.gz"
+sha256  = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
+kind    = "cmake"
+conda   = "geant4"
+group   = "extra"
+args = [
+  "-DGEANT4_BUILD_MULTITHREADED=ON", "-DGEANT4_INSTALL_DATA={geant4_data}", "-DGEANT4_USE_GDML=ON",
+  "-DGEANT4_USE_OPENGL_X11={graphics}", "-DGEANT4_USE_SYSTEM_CLHEP=OFF", "-DGEANT4_USE_SYSTEM_EXPAT=OFF",
+  "-DGEANT4_USE_SYSTEM_ZLIB=OFF", "-DGEANT4_INSTALL_DATA_TIMEOUT=1500",
+]
+
+[[verify]]
+name    = "version"
+command = "geant4-config --version"
+
+[[verify]]
+name    = "multithreading"
+command = "geant4-config --has-feature multithreading"
+expect  = 'yes'
+
+[[verify]]
+name    = "GDML"
+command = "geant4-config --has-feature gdml"
+expect  = 'yes'

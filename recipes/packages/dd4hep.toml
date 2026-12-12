@@ -1,0 +1,10 @@
+# recipes/packages/dd4hep.toml — the dd4hep recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "01-38"                                     # C++17 since v01-35: the stack's standard
+url     = "https://github.com/AIDASoft/DD4hep/archive/refs/tags/v{release}.tar.gz"
+kind    = "cmake"
+conda   = "dd4hep"
+status  = "new"
+needs   = ["root", "geant4", "hepmc3"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
+args    = ["-DDD4HEP_USE_GEANT4=ON", "-DDD4HEP_USE_XERCESC=ON", "-DDD4HEP_USE_HEPMC3=ON", "-DBUILD_TESTING=OFF"]

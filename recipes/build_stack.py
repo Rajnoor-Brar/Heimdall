@@ -110,6 +110,8 @@ GROUPS = {"core": ("core",), "extra": ("extra",), "all": ("core", "extra")}
 #: a machine's own in <Himinbjorg>/toolkits/, which come first (doc:toolkits).
 SHIPPED = HERE / "toolkits"
 STANDARD = SHIPPED / "standard.toml"
+#: Heimdall's recipes: one file each, recipes/packages/<name>.toml, built in recipes/order.toml's order.
+ORDER = HERE / "order.toml"
 KIT_FIELDS = {"description", "note", "extends", "isolated", "standard", "settings", "env", "packages"}
 #: The base (base = "conda"): its packages, pixi, and the layer its builds get (doc:base).
 BASE_FILE = HERE / "base.toml"
@@ -263,6 +265,22 @@ def kit_files(root: Path) -> dict[str, list[Path]]:
     return found
 
 
+def shipped() -> dict[str, dict]:
+    """Heimdall's recipes, by name, in recipes/order.toml's order: each its recipes/packages/<name>.toml. A file the
+    order does not name, or a name with no file, is refused. Read once per options()."""
+    if ORDER not in KIT_CACHE:
+        order = read(ORDER).get("order", [])
+        files = {f.stem: f for f in recipes.PACKAGES.glob("*.toml")}
+        if twice := sorted({n for n in order if order.count(n) > 1}):
+            die(f"{ORDER}: {', '.join(twice)} named twice")
+        if missing := [n for n in order if n not in files]:
+            die(f"{ORDER} names {', '.join(missing)}, with no recipes/packages/<name>.toml")
+        if unnamed := sorted(set(files) - set(order)):
+            die(f"recipes/packages/{unnamed[0]}.toml is not in {ORDER}'s order: put it after what it needs")
+        KIT_CACHE[ORDER] = {n: read(files[n]) for n in order}
+    return KIT_CACHE[ORDER]
+
+
 def kit_load(file: Path) -> dict:
     """A toolkit file, checked: its keys, [standard]'s booleans, extends."""
     if file not in KIT_CACHE:
@@ -354,7 +372,7 @@ def kit_set(chain: list[tuple[str, Path]], packages: dict) -> dict[str, str]:
                 why.setdefault(n, f"@{name}: {key}")
         if file != STANDARD:
             for n in data.get("packages", {}):
-                if n not in kit_load(STANDARD).get("packages", {}):    # a recipe of its own joins its set
+                if n not in shipped():                             # a recipe of its own joins its set
                     why.setdefault(n, f"@{name}: its recipe")
         for key in (k for k, on in table.items() if not on):
             for n in members(key, packages, f"{file}: [standard]"):
@@ -366,7 +384,7 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
     ORIGINS.clear()
     KIT_CACHE.clear()
     settings = read(HERE / "settings.toml")
-    packages = copy.deepcopy(kit_load(STANDARD).get("packages", {}))
+    packages = copy.deepcopy(shipped())
     mode, given, configs = "build", [], []
     platform = "mac" if MAC else ""             # the fixes under every toolkit (platforms/<platform>/); --platform
     arch = os.uname().machine
@@ -1642,10 +1660,10 @@ def show_toolkits(packages: dict, s: dict) -> None:
 
 def packages_sh() -> str:
     """env/packages.sh: the install folders of every recipe Heimdall ships, for env/heimdall_env.sh's paths."""
-    standard = read(STANDARD)["packages"]
+    standard = shipped()
     folders = []
-    for file in [STANDARD, *sorted(SHIPPED.glob("*.toml"))]:
-        for name, fields in read(file).get("packages", {}).items():
+    for table in [standard, *(read(file).get("packages", {}) for file in sorted(SHIPPED.glob("*.toml")))]:
+        for name, fields in table.items():
             p = {**standard.get(name, {}), **fields}
             if p.get("kind") in ("autotools", "cmake", "unpack"):
                 folders.append(p.get("install", name))

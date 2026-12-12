@@ -1,0 +1,7 @@
+# recipes/packages/hepdata.toml — the hepdata recipe (doc:live-recipes; doc:build-fixes says why).
+
+kind    = "none"                                      # the HEPData clients: make and fetch submissions
+status  = "new"
+needs   = ["python"]
+probe   = "{venv}/bin/hepdata-cli"
+pre     = ["{venv}/bin/pip install hepdata-lib hepdata-cli"]

@@ -1,0 +1,41 @@
+# recipes/packages/pythia8.toml — the pythia8 recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "8318"
+url     = "https://pythia.org/releases/pythia83/pythia{release}.tgz"     # /download/ is gone (404) since 2026
+sha256  = "85dce1e623f91499b2973e3f939bf760b0f745ad4f4eb1bd0fbce2074e2e8f5c"
+kind    = "autotools"
+conda   = "pythia8"
+group   = "core"
+needs   = ["python", "lhapdf", "hepmc3", "fastjet", "pdfsets"]   # pdfsets: its check reads CT14lo (on a fresh
+                                                          # root the sets came after it, and the check failed)
+args = [
+  "--with-lhapdf6={dir_lhapdf}", "--with-hepmc3={dir_hepmc3}", "--with-fastjet3={dir_fastjet}",
+  "--with-python-bin={venv}/bin/", "--with-python-lib={venv}/lib/python{py}",
+  "--with-python-include={pyinc}", "--cxx-common={cxxflags} -fPIC",
+  "--with-gzip",                                      # gzipped Les Houches files: MadGraph hands it .lhe.gz
+]
+# Its ROOT and Rivet plugins (Pythia8Plugins/RivetHooks.h) exist only when built after them; HepMC2 beside
+# HepMC3 (@primary), for MadGraph: aMC@NLO's Pythia8 shower reads `pythia8-config --hepmc2`.
+optional = { root = ["--with-root={dir_root}"], rivet = ["--with-rivet={dir_rivet}"], hepmc2 = ["--with-hepmc2={dir_hepmc2}"] }
+# MadGraph showers LO events with examples/main164, which it does not build: built here, writing HepMC2
+# when Pythia has it (MadGraph's Delphes step runs DelphesHepMC2), else HepMC3.
+post = ['''sh -c 'cd {install}/share/Pythia8/examples && if [ "$({install}/bin/pythia8-config --with-hepmc2)" = true ];
+  then make main164 HEPMC3_USE=false; else make main164; fi' ''']
+
+[[verify]]
+name    = "version"
+command = "pythia8-config --version"
+
+[[verify]]
+name    = "built with LHAPDF 6, HepMC3, FastJet 3, Python"
+command = "pythia8-config --with-lhapdf6 --with-hepmc3 --with-fastjet3 --with-python"
+expect  = '^(true\s*){4}$'
+
+[[verify]]
+name   = "100 events with an LHAPDF set"
+python = "import pythia8; p = pythia8.Pythia('', False); [p.readString(s) for s in ('Beams:eCM = 13000', 'SoftQCD:inelastic = on', 'PDF:pSet = LHAPDF6:CT14lo', 'Random:setSeed = on', 'Random:seed = 1')]; p.init(); print('events', sum(1 for _ in range(100) if p.next()), flush=True)"
+expect = '^events 100'
+
+[[verify]]
+name  = "main164, MadGraph's shower program"
+files = ["{install}/share/Pythia8/examples/main164"]

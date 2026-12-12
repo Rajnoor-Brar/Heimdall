@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from runner import doctor, plugins
+from support import shipped_release
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -55,7 +56,7 @@ def test_a_bad_entry_is_named(verify):
 
 def test_every_recipes_checks_are_well_formed(verify):
     import tomllib
-    packages = tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))["packages"]
+    packages = {f.stem: tomllib.loads(f.read_text(encoding="utf-8")) for f in (REPO / "recipes" / "packages").glob("*.toml")}
     checked = [name for name, p in packages.items() if p.get("verify")]
     for name in checked:
         assert not verify.problems(name, packages[name]["verify"]), name
@@ -96,9 +97,7 @@ def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)
     stamps = tmp_path / "stack" / ".stamps"
     stamps.mkdir(parents=True)
-    import tomllib
-    release = tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))[
-        "packages"]["fastjet"]["release"]                              # the recipe's, whichever it is
+    release = shipped_release("fastjet")                               # the recipe's, whichever it is
     (stamps / f"fastjet-{release}").touch()                            # built here, before digests
     (tmp_path / "stack" / "hepmc3").mkdir()                            # there, but not built here
     lines = doctor.stack_status()

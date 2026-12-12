@@ -30,5 +30,5 @@ def test_the_pdf_sets_hold_what_heimdall_reads():
     sets = tomllib.loads((REPO / "recipes" / "settings.toml").read_text(encoding="utf-8"))["pdf_sets"]
     missing = {name: why for name, why in READ_HERE.items() if name not in sets}
     assert not missing, f"pdf_sets lacks {missing}"
-    standard = (REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8")
-    assert re.search(r"mkPDF\('CT14lo'", standard)                 # the check this list keeps working
+    pdfsets = (REPO / "recipes" / "packages" / "pdfsets.toml").read_text(encoding="utf-8")   # its check
+    assert re.search(r"mkPDF\('CT14lo'", pdfsets)                 # the check this list keeps working

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from runner import plugins
+from support import shipped_release
 import http.server
 import io
 import tarfile
@@ -27,7 +28,7 @@ def release(name: str) -> str:
     import tomllib
     if name == "pixi":
         return tomllib.loads((REPO / "recipes" / "base.toml").read_text(encoding="utf-8"))["pixi"]["release"]
-    return tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))["packages"][name]["release"]
+    return shipped_release(name)
 
 
 def planned(bs, prefix, *args):
@@ -138,7 +139,7 @@ def test_machine_toml_is_this_machines_layer(bs, tmp_path):
         '[packages.yoda]\nargs = ["--x"]\nreplace = ["args"]\n'
         '[packages.mine]\nrelease = "1"\nurl = "https://x/mine-{release}.tgz"\nkind = "cmake"\nneeds = ["root"]\n'
         '[cluster]\naccount = "lab"\n', encoding="utf-8")
-    shipped = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")["packages"]
+    shipped = bs.shipped()
     (order, _), packages, c = planned(bs, tmp_path, "packages=mine", "cores=3")
     assert c["cores"] == 3 and c["root_cores"] == 2                # the command line wins; the file's own stays
     assert c["pdf_sets"][-1] == "NNPDF31_nnlo_as_0118" and len(c["pdf_sets"]) > 1
@@ -190,7 +191,7 @@ def test_the_dry_run_is_a_bash_script_and_writes_nothing(bs, tmp_path, capsys):
     assert script.isascii()                                         # any locale can print and save it
     assert subprocess.run(["bash", "-n"], input=script, text=True, encoding="utf-8").returncode == 0
     env = prefix / "base" / ".pixi" / "envs" / "default"
-    for line in ("set -euo pipefail", "-p0 -i " + str(REPO / "recipes/patches"), "--with-hepmcversion=3",
+    for line in ("set -euo pipefail", "-p0 -i " + str(REPO / "recipes/packages/fastjet"), "--with-hepmcversion=3",
                  "make fragile-shared-install", f"cmake --build {prefix}/forge/build/root -j2",
                  f"{prefix}/forge/downloads/pixi-{release('pixi')}-", "sha256sum -c -", f"cat > {prefix}/base/pixi.toml <<'EOF'",
                  f"{prefix}/forge/pixi/bin/pixi install --manifest-path {prefix}/base/pixi.toml",
@@ -251,15 +252,15 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     env = prefix / "base" / ".pixi" / "envs" / "default"
     thepeg = next(line for line in script.splitlines() if "./configure" in line and "/thepeg " in line)
     assert f"--with-gsl={env}" in thepeg and f"'LDFLAGS=-L{env}/lib -Wl,-rpath,{env}/lib -lc++'" in thepeg
-    assert f"-p0 -i {bs.REPO}/recipes/patches/lhapdf-6.5.6-mac-python.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/yoda-2.1.5-mac-python.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/rivet-4.1.5-mac-python.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/hepmc3-3.3.1-iterator.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/fastjet-3.5.3-iterator.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/fastjet-3.5.3-siscone-thread-local-ranlux.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/root-6.42.00-mac-llvm-headers.patch" in script
-    assert f"-d {prefix}/stack/madanalysis5 -p0 -i {bs.REPO}/recipes/patches/madanalysis5-1.11.3-algorithm.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/patches/qcdloop-1.9.0-mac-arm64.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/lhapdf/lhapdf-6.5.6-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/yoda/yoda-2.1.5-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/rivet/rivet-4.1.5-mac-python.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/hepmc3/hepmc3-3.3.1-iterator.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-iterator.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-siscone-thread-local-ranlux.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-6.42.00-mac-llvm-headers.patch" in script
+    assert f"-d {prefix}/stack/madanalysis5 -p0 -i {bs.REPO}/recipes/packages/madanalysis5/madanalysis5-1.11.3-algorithm.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/qcdloop/qcdloop-1.9.0-mac-arm64.patch" in script
     qcdloop = next(line for line in script.splitlines() if "./configure" in line and "/qcdloop " in line)
     assert "FC=arm64-apple-darwin20.0.0-gfortran" in qcdloop and "F77=arm64-apple-darwin20.0.0-gfortran" in qcdloop
     whizard = next(line for line in script.splitlines() if "./configure" in line and "/whizard " in line)
@@ -299,15 +300,16 @@ def test_every_toolkit_plans_and_names_only_packages(bs, tmp_path):
     assert standard == core
 
 
-def test_the_recipes_are_one_file_and_each_toolkit_one_more(bs):
-    """Audit 3, phase 3.2: standard.toml holds every recipe; the other files hold no recipe of their own."""
-    standard = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")
-    assert len(standard["packages"]) >= 48 and standard["standard"] == {"core": True}
+def test_the_recipes_are_one_file_each_and_each_toolkit_one_more(bs):
+    """Round 58 P3.1: recipes/packages/ holds every recipe, in order.toml's order; standard.toml is a toolkit only;
+    the toolkits hold no recipe of their own."""
+    standard, recipes = bs.read(REPO / "recipes" / "toolkits" / "standard.toml"), bs.shipped()
+    assert len(recipes) >= 48 and set(standard) == {"description", "standard"} and standard["standard"] == {"core": True}
+    assert list(recipes) == bs.read(bs.ORDER)["order"]
     for file in (REPO / "recipes" / "toolkits").glob("*.toml"):
         data = bs.read(file)
         assert set(data) <= bs.KIT_FIELDS, file.name
-        if file.name != "standard.toml":
-            assert set(data.get("packages", {})) <= set(standard["packages"]), file.name
+        assert set(data.get("packages", {})) <= set(recipes), file.name
     for name in ("heavy-ion", "data"):                               # HDF5 named where the user asked
         assert bs.read(REPO / "recipes" / "toolkits" / f"{name}.toml")["standard"]["hdf5"] is True
     assert not (REPO / "recipes" / "packages.toml").exists() and not (REPO / "recipes" / "toolkits.toml").exists()
@@ -327,7 +329,7 @@ def test_every_stack_toml_library_is_a_recipe_or_the_systems(bs):
     each of its entries is a recipe's library, or one the base provides."""
     import tomllib
     stack = tomllib.loads((REPO / "env" / "stack.toml").read_text(encoding="utf-8"))
-    recipes = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")["packages"]
+    recipes = bs.shipped()
     conda = {"toml": "tomlplusplus", "zstd": "zstd", "zlib": "zlib"}             # the base's
     base = {e for group in bs.read(bs.BASE_FILE)["base"]["libraries"].values() for e in group}
     named = {"onnx": "onnxruntime"}
@@ -1056,7 +1058,7 @@ def test_pypi_packages_are_pixi_s_pypi_dependencies(bs, tmp_path):
 
 
 def test_the_machine_s_recipes_are_as_standard_s(bs, tmp_path, capsys):
-    """<Himinbjorg>/recipes.toml: new recipes and changes to standard's, laid right after standard.toml."""
+    """<Himinbjorg>/recipes.toml: new recipes and changes to standard's, laid right after Heimdall's."""
     (tmp_path / "recipes.toml").write_text(
         '[packages.mytool]\nrelease = "1.2"\nurl = "https://example.org/mytool-{release}.tar.gz"\nkind = "cmake"\n'
         'needs = ["hepmc3"]\nargs = ["-DHEPMC3={dir_hepmc3}", "-DTOOL={version_hepmc3}", "-DBIN={bin_hepmc3}"]\n'
@@ -1122,7 +1124,7 @@ def test_an_unpinned_archive_is_named_by_the_doctor(bs, monkeypatch, tmp_path):
 
 
 def test_pinned_checksums_are_sha256s(bs):
-    shipped = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")["packages"]
+    shipped = bs.shipped()
     pinned = {n: p["sha256"] for n, p in shipped.items() if p.get("sha256")}
     assert len(pinned) >= 26 and all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in pinned.values())
 

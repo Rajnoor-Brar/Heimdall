@@ -124,3 +124,10 @@ def v3(text: str) -> str:
         sys.path.insert(0, str(REPO / "tests" / "runner"))
     from helpers import file_text
     return file_text(tomllib.loads(text))
+
+
+def shipped_release(name: str) -> str:
+    """The release a shipped recipe builds by default (recipes/packages/<name>.toml): a test names no version."""
+    import tomllib
+    data = tomllib.loads((REPO / "recipes" / "packages" / f"{name}.toml").read_text(encoding="utf-8"))
+    return str(data.get("release", data.get("default")))

@@ -1,0 +1,8 @@
+# recipes/packages/jetscape.toml — the jetscape recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "4.0.2"                                     # heavy-ion framework; HDF5 for its hydro modules
+url     = "https://github.com/JETSCAPE/JETSCAPE/archive/refs/tags/v{release}.tar.gz"
+kind    = "cmake"
+status  = "new"
+needs   = ["pythia8", "hepmc3", "root", "hdf5"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}", HDF5_ROOT = "{dir_hdf5}" }

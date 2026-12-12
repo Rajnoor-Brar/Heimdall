@@ -1,0 +1,18 @@
+# recipes/packages/fjcontrib.toml — the fjcontrib recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "1.105"
+url     = "https://fastjet.hepforge.org/contrib/downloads/fjcontrib-{release}.tar.gz"
+sha256  = "21ad3d62a53b24fc89819c2f8a2cb519d77cbc1ad56be7daae5994a611907bc2"
+kind    = "autotools"
+conda   = "fastjet-contrib"
+group   = "core"
+needs   = ["fastjet"]
+install = "fastjet"                                   # into FastJet's prefix, as the lab PC has it
+probe   = "{install}/lib/libfastjetcontribfragile.{dylib}"
+args    = ["--fastjet-config={dir_fastjet}/bin/fastjet-config", "CXXFLAGS={cxxflags} -fPIC"]
+post    = ["make fragile-shared-install"]             # libfastjetcontribfragile.so (.dylib), which Rivet links
+
+[[verify]]
+name  = "contribs"
+files = ["{install}/lib/libRecursiveTools.*", "{install}/lib/libNsubjettiness.*", "{install}/lib/libLundPlane.*",
+         "{install}/lib/libfastjetcontribfragile.{dylib}"]

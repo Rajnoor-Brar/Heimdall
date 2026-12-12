@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from runner import bifrost, cli_parse, paths
+from support import shipped_release
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -242,8 +243,7 @@ def test_the_stack_s_state_is_derived_and_printed_as_toml(root):
     a_held_base(machine, yoda="2.1.4")                                         # the base first: stamps hold it
     stamp_built(machine, "fastjet")
     from runner import doctor
-    release = tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))[
-        "packages"]["fastjet"]["release"]                                       # the recipe's, whichever it is
+    release = shipped_release("fastjet")                                        # the recipe's, whichever it is
     data = tomllib.loads(doctor.stack_toml())
     assert data["packages"]["fastjet"] == {"version": release, "how": "built", "folder": f"{machine}/stack/fastjet"}
     assert data["packages"]["yoda"]["how"] == "ready-made" and data["packages"]["yoda"]["version"] == "2.1.4"

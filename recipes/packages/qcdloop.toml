@@ -1,0 +1,15 @@
+# recipes/packages/qcdloop.toml — the qcdloop recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "1.9.0"                                     # one-loop scalar integrals, MadGraph's `install QCDLoop`
+url     = ["https://madgraph.mi.infn.it/Downloads/qcdloop1-{release}.tar.gz",
+           "http://madgraph.phys.ucl.ac.be/Downloads/qcdloop1-{release}.tar.gz"]
+sha256  = "9d76b4d28d1684d2ed9043dcca6e7fce11c8f57efc3fe87f288bd42917843217"
+kind    = "autotools"
+group   = "extra"                                     # with MadGraph
+pre     = ["make distclean"]                          # the tarball carries a macOS build: objects, a configure's
+args    = ["FC=gfortran", "F77=gfortran", "FFLAGS=-O2 -fPIC -std=legacy"]   # Makefile; its ff/ calls
+                                                      # mismatch their arguments, which gfortran 10+ refuses
+
+[[verify]]
+name  = "library"
+files = ["{install}/lib/libqcdloop1.*"]

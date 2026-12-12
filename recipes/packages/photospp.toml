@@ -1,0 +1,14 @@
+# recipes/packages/photospp.toml — the photospp recipe (doc:live-recipes; doc:build-fixes says why).
+
+# ── Packages a toolkit names (no group): only by name, or through a toolkit (the other files here) ──────
+# status = "new": the recipe follows the project's own build instructions, but no build has proven it
+# here yet. build_stack.py says so, and a failure is a gate (doc:fresh-machine). Releases
+# were checked against the projects' pages on 2026-10-10. kind = "external": never built here; `how`
+# says where it comes from. Why each is in, and what was left out, is doc:toolkits.
+
+release = "3.64"                                      # HepMC3 support since 3.64 (EvtGen's minimum)
+url     = "https://photospp.web.cern.ch/photospp/resources/PHOTOS.{release}/PHOTOS.{release}.tar.gz"
+kind    = "autotools"
+status  = "new"
+needs   = ["hepmc3"]
+args    = ["--with-hepmc3={dir_hepmc3}"]

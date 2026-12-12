@@ -1,0 +1,7 @@
+# recipes/packages/sarah.toml — the sarah recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "4.15.4"                                    # a Mathematica package: unusable without Mathematica
+url     = "https://sarah.hepforge.org/downloads/?f=SARAH-{release}.tar.gz"
+kind    = "unpack"
+status  = "new"
+needs   = ["mathematica"]

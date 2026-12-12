@@ -1,0 +1,5 @@
+# recipes/packages/cmssw.toml — the cmssw recipe (doc:live-recipes; doc:build-fixes says why).
+
+kind    = "external"
+probe   = "/cvmfs/cms.cern.ch"
+how     = "CVMFS with cms.cern.ch, then `/cvmfs/cms.cern.ch/common/cmssw-el9` (an el9 container) and `cmsrel CMSSW_<release>` inside it: never in the same shell as gjallarhorn.sh"

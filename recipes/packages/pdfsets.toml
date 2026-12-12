@@ -1,0 +1,17 @@
+# recipes/packages/pdfsets.toml — the pdfsets recipe (doc:live-recipes; doc:build-fixes says why).
+
+kind  = "none"
+group = "core"
+needs = ["lhapdf"]
+post  = ["lhapdf install {pdf_sets}"]                 # a set already there is skipped; right after
+                                                     # LHAPDF: Pythia8's check reads CT14lo
+
+[[verify]]
+name    = "the sets"
+command = "lhapdf list --installed"
+has     = ["{pdf_sets}"]
+
+[[verify]]
+name   = "a set reads"
+python = "import lhapdf; lhapdf.setVerbosity(0); print('xg', round(lhapdf.mkPDF('CT14lo', 0).xfxQ(21, 0.1, 10.0), 3))"
+expect = '^xg [0-9]'

@@ -1,0 +1,28 @@
+# recipes/packages/herwig.toml — the herwig recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "7.3.0"
+url     = "https://herwig.hepforge.org/downloads/?f=Herwig-{release}.tar.bz2"
+sha256  = "2624819d2dff105ba952ea1b5cf12eb6f4926d4951774a41907699e2f567686c"
+kind    = "autotools"
+conda   = "herwig"
+group   = "core"
+needs   = ["thepeg", "lhapdf", "fastjet"]
+install = "herwig7"
+probe   = "{install}/bin/Herwig"
+pre     = ["lhapdf install CT14lo CT14nlo"]           # its defaults read them: make install needs them (L15)
+# Looptools needs 8-byte default integers; Herwig's m4/herwig.m4 adds -fdefault-integer-8 only for x86_64
+# and old Intel Macs, so an arm64 machine (an M-series Mac, an ARM Linux) fails at D0funcC.F. Given here
+# for every platform (x86_64 Linux gets the same flags from its configure anyway).
+args    = ["--with-thepeg={dir_thepeg}", "--with-fastjet={dir_fastjet}", "--with-lhapdf={dir_lhapdf}",
+           "FFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8",
+           "FCFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8"]
+
+[[verify]]
+name    = "version"
+command = "Herwig --version"
+
+[[verify]]
+name    = "LHC.in: read, then 10 events"
+command = '''sh -c 'Herwig read {install}/share/Herwig/LHC.in > read.log 2>&1 && Herwig run LHC.run -N 10 > run.log 2>&1 && echo HERWIG-OK || { tail -n 3 read.log run.log 2>/dev/null; exit 1; }' '''
+expect  = 'HERWIG-OK'
+slow    = true

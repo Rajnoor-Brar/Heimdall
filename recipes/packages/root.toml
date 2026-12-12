@@ -1,0 +1,41 @@
+# recipes/packages/root.toml — the root recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "6.42.00"                                   # 6.40.04 built here; 6.42.00 not yet (2026-12-02)
+url     = "https://root.cern/download/root_v{release}.source.tar.gz"
+sha256  = "9649ad16d5773bd05199eb5e3cca1580847a30c959e3e68c3717b471c154c4b2"
+kind    = "cmake"
+conda   = ["root", "root_base * cxx{cxx_std}*"]       # conda-forge builds it for C++20 and 23 only:
+conda_std = [20, 23]                                   # ready-made, the stack follows it (doc:build-fixes)
+group   = "core"
+needs   = ["python"]
+cores   = "{root_cores}"
+args = [
+  "-DPython3_EXECUTABLE={venv}/bin/python", "-Dpyroot=ON",
+  "-Dmathmore=ON", "-Droofit=ON", "-Dtmva=ON", "-Dfftw3=ON", "-Dsqlite=ON", "-Dxml=ON", "-Dgdml=ON",
+  "-Dhttp=ON", "-Dimt=ON", "-Dssl=ON", "-Dvdt=ON",
+  "-Dx11={graphics}", "-Dopengl={graphics}", "-Dwebgui={graphics}", "-Dasimage={graphics}",
+  "-Dbuiltin_freetype=ON", "-Dxrootd=ON", "-Dbuiltin_xrootd=ON", "-Ddavix=OFF",
+  "-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON",
+]
+# Since 6.42, ROOT takes pcre2, civetweb (http), vdt and GSL (mathmore) from the system and no longer falls back to
+# its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash, cfitsio). They come from the base
+# (recipes/base.toml); civetweb is not on conda-forge, and vdt's builtin keeps one argument list for every base:
+# both fetched from SPI during the build (release notes, 6.42).
+
+[[verify]]
+name    = "version"
+command = "root-config --version"
+
+[[verify]]
+name    = "features"
+command = "root-config --features"
+has     = ["pyroot", "mathmore", "roofit", "tmva", "fftw3", "imt", "xrootd", "ssl", "gdml", "http", "sqlite"]
+
+[[verify]]
+name   = "python: import ROOT"
+python = "import ROOT"
+
+[[verify]]
+name    = "fill and fit"
+command = '''root -b -q -l -e 'TH1D h("h","",60,-4,4); gRandom->SetSeed(1); h.FillRandom("gaus",20000); h.Fit("gaus","Q0"); printf("sigma=%.2f\n", h.GetFunction("gaus")->GetParameter(2)); gSystem->Exit(0);' '''
+expect  = 'sigma=(0\.9|1\.0)'

@@ -1,0 +1,12 @@
+# recipes/packages/onnxruntime.toml — the onnxruntime recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "1.32.0"
+url     = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-linux-{arch}-{release}.tgz"
+sha256  = "8ddca23f532b9d4fbb279ba9b08dab6c0ac94fdc9aec2eb44a1db7049216c043"
+kind    = "unpack"                                    # a released binary: no ABI to match
+conda   = "onnxruntime-cpp"
+group   = "extra"
+
+[[verify]]
+name  = "library"
+files = ["{install}/lib/libonnxruntime.*", "{install}/VERSION_NUMBER"]

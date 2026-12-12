@@ -152,21 +152,22 @@ def test_patches_append_across_layers_and_blocks(bs, tmp_path):
 
 
 def test_one_patch_hashes_as_it_always_did_wherever_it_is(bs, tmp_path, monkeypatch):
-    """A `patch` under recipes/patches/ moved to its recipe's folder, as `patches`: its digest holds (no rebuild)."""
+    """One patch hashes as `recipes/patches/<file>` (where they all were before round 58) whichever key or path names
+    it: moving it into its recipe's folder rebuilds nothing (baseline.py --compare checks the lab PC's stamps)."""
     _, s, packages = bs.options([f"machine={tmp_path}"])
     c = bs.context(s)
-    old = dict(packages["hepmc3"], patch="recipes/patches/hepmc3-3.3.1-iterator.patch")
+    base = {k: v for k, v in packages["hepmc3"].items() if k not in ("patch", "patches")}
+    name = "hepmc3-3.3.1-iterator.patch"
+    forms = [base | {"patch": name}, base | {"patches": [name]}, base | {"patch": f"recipes/packages/hepmc3/{name}"}]
+    assert len({bs.digest("hepmc3", p, c) for p in forms}) == 1
     own = tmp_path / "packages"
     (own / "hepmc3").mkdir(parents=True)
-    (own / "hepmc3" / "hepmc3-3.3.1-iterator.patch").write_bytes(
-        (REPO / "recipes/patches/hepmc3-3.3.1-iterator.patch").read_bytes())
+    (own / "hepmc3" / name).write_text("changed\n", encoding="utf-8")
+    first = bs.digest("hepmc3", forms[1], c)
     monkeypatch.setattr(bs.recipes, "PACKAGES", own)
-    moved = {k: v for k, v in old.items() if k != "patch"} | {"patches": ["hepmc3-3.3.1-iterator.patch"]}
-    assert bs.digest("hepmc3", moved, c) == bs.digest("hepmc3", old, c)
-    (own / "hepmc3" / "hepmc3-3.3.1-iterator.patch").write_text("changed\n", encoding="utf-8")
-    assert bs.digest("hepmc3", moved, c) != bs.digest("hepmc3", old, c)
-    two = moved | {"patches": ["hepmc3-3.3.1-iterator.patch", "recipes/patches/fastjet-3.5.3-iterator.patch"]}
-    assert bs.digest("hepmc3", two, c) != bs.digest("hepmc3", moved, c)
+    assert bs.digest("hepmc3", forms[1], c) != first                            # its content is in it
+    two = base | {"patches": [name, "recipes/packages/fastjet/fastjet-3.5.3-iterator.patch"]}
+    assert bs.digest("hepmc3", two, c) != first
 
 
 def test_a_helper_script_and_what_it_names_are_in_the_digest(bs, tmp_path, monkeypatch):

@@ -19,7 +19,12 @@ Blocked by: P4 · Size: L
   `tests/runner/test_recipes_load.py`.
 - Check: `python -m pytest -q tests/runner/test_stack_build.py tests/runner/test_recipes.py tests/runner/test_recipes_load.py -m 'not slow'`
   and P2.6's check.
-- Log:
+- Log: 2026-12-12 done. `forge/scratch/round58/split.py` wrote the 56 files: each loads equal to its old table, the
+  order equal to the file's. One comment moved by hand (ROOT's 6.42 note sat above hdf5's table). `shipped()` reads
+  them (`ORDER`, cached per run); `--packages-sh` unchanged in output. Patches `git mv`'d into
+  `recipes/packages/<name>/`; recipes name them bare, `mac.toml` by path. The format's header is in the live doc until
+  P6.2 (doc:recipe-format, cited as doc:live-recipes till then). `--compare` as P2's; dry runs differ only in the
+  patch paths. Tests: 203 passed; test_docs: rt2yd only.
 
 ## P3.2 · Releases and defaults (M)
 
@@ -77,6 +82,8 @@ Blocked by: P4 · Size: L
 
 ## P3.5 · The baseline holds (XS)
 
+- Note (2026-12-12): the stamps already differ from HEAD's digests (P1, the developer's "HEAD as baseline"): the check
+  is `baseline.py --compare`, not `built` against the stamps' copy.
 - Check: P2.6's, and `--list @primary` on Linux shows every package at the lab PC's release, `built` against a copy
   of the lab PC's `.stamps/` in a scratch root (`cp -r ~/Himinbjorg/stack/.stamps forge/scratch/round58/root/stack/`),
   but LHAPDF and pdfsets (`changed`, gates 8–9).

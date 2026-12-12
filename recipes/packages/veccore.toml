@@ -1,0 +1,8 @@
+# recipes/packages/veccore.toml — the veccore recipe (doc:live-recipes; doc:build-fixes says why).
+
+release = "0.8.2"                                     # SIMD abstraction under VecGeom
+url     = "https://github.com/root-project/veccore/archive/refs/tags/v{release}.tar.gz"
+kind    = "cmake"
+conda   = "veccore"
+status  = "new"
+args    = ["-DBUILD_TESTING=OFF"]

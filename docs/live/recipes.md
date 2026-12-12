@@ -42,6 +42,59 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
   (`madgraph.py loop-tools`, `patch -p0` in `HEPTools/`), in place of a text rewrite that stopped on the `._*.sh`
   files MadGraph 3.8.1's tarball holds.
 
+- The recipes are `recipes/packages/<name>.toml`, one file each, built in `recipes/order.toml`'s order (a file not
+  named there, or a name without a file, is refused). `recipes/toolkits/standard.toml` is the toolkit @standard only
+  (`description`, `[standard]`). A machine's `recipes.toml` and a toolkit's `[packages.<name>]` change them as before.
+
+### The recipe format (until `setup/recipe-format.md`)
+
+```text
+A recipe, `recipes/packages/<name>.toml` (its keys at the top level; `[[verify]]` tables after them), or a
+layer's `[packages.<name>]`:
+  release   its version: the stamp's, {release} below, and {series} (it without its last ".x")
+  url       its tarball, or a list of mirrors tried in order (a web page or a cut-off file is refused)
+  sha256    the tarball's checksum, checked when given (`build_stack.py --sha256` prints the archives')
+  kind      autotools  ./configure --prefix={install} ARGS, make, make install, in {src}
+            cmake      {src} built in {build} and installed into {install} (Release, C++{cxx_std})
+            unpack     the tarball unpacked into {install}; nothing built
+            none       only its pre and post commands
+            external   never built here: `how` says where it comes from
+  needs     the packages it builds against: added to a run when they are not installed
+  group     "core" or "extra" ("all" is both); without one, a package joins a build only by name
+  install   its directory under stack/ (default: its name); env/packages.sh lists them for the shell
+  probe     the file that shows it installed (default: {install})
+  args      configure or cmake arguments
+  extra     more of them, after args: for a toolkit or the command line (root.extra="-Droofit=OFF"),
+            without repeating args (CMake and configure take the last of a repeated option)
+  optional  { "package [version spec]" = [args] }: added when that package is installed or in the run, at
+            a version meeting the spec (">=6.30,<7", "6.40.*"; none: any): its release, or the base's
+            installed version when it is ready-made
+  patch     a patch (-p0) for the unpacked source; a path from Heimdall's root
+  strip     the folder levels a tarball's paths carry before the source (default 1)
+  env       environment for its commands
+  pre, post commands run before configuring and after installing (in {src}; shell words, no shell)
+  cores     how many compilers it runs at once, its make -j (default {cores})
+  status    "new": a recipe no build has proven yet
+  verify    [[packages.<name>.verify]]: what it must be able to do, checked after it installs and by
+            `heimdall stack doctor` (recipes/verify.py says how)
+  base      the conda-forge packages it needs in the base besides recipes/base.toml's
+  conda     its conda-forge package, when it is taken ready-made ("fastjet-cxx"; a version spec may follow),
+            or a list: the package, then specs that pin its build ("root_base * cxx{cxx_std}*")
+  conda_std the C++ standards conda-forge builds it for, when only some: taken ready-made, it sets the
+            stack's (cxx_std; the first, unless a layer set one of them)
+  from      "source" (the default: built here), or "conda-forge": installed ready-made into the base
+            instead (base = "conda" only; the @…-conda toolkits). What it needs must then be ready-made
+            too, or there would be two of it: conda-forge's and the stack's.
+
+Placeholders: any setting ({cores}, {graphics}, …), and {prefix} (Himinbjorg) {inst} {venv} {src} {build}
+{install} {release} {series} {py} {pyxy} {pyinc} {cxxflags} {cflags} {ldflags} {arch} {machine} {dylib}
+{repo}; {base}, the base's prefix (base = "conda"; {venv} is the same there); {dir_<package>}, where a
+package is installed: stack/<its install>, or the base when it is ready-made ({dir_lhapdf}); {bin_<package>},
+its programs' folder; {version_<package>}, its version (as optional's specs read it); and any
+environment variable ({HOME}). A word that is only a list setting ({pdf_sets}) becomes its
+words.
+```
+
 ## No longer holds
 
 - `base = "system"` (apt's `apt_packages`, or Homebrew's Brewfile, and a venv): retired (I-80). build_stack.py,

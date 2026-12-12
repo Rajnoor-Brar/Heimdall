@@ -197,7 +197,7 @@ What the `openloops` package installs: OpenLoops' process libraries, by name (op
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | 21 entries, in the file | — |
+| list | 29 entries, in the file | — |
 
 What the `pdfsets` package installs: the sets the configs and the tests use (the lab PC's).
 

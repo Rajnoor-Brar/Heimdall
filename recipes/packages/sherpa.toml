@@ -1,8 +1,7 @@
 # recipes/packages/sherpa.toml — the sherpa recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "3.0.5"
+default = "3.0.5"
 url     = "https://gitlab.com/sherpa-team/sherpa/-/archive/v{release}/sherpa-v{release}.tar.gz"
-sha256  = "6c3804d48e1955ee82f713b3d3ffd16b013a9912752f488aab0ba6c1b1634288"
 kind    = "cmake"
 conda   = "sherpa"
 group   = "extra"
@@ -20,6 +19,9 @@ optional.blackhat  = ["-DSHERPA_ENABLE_BLACKHAT=ON", "-DBLACKHAT_DIR={dir_blackh
 optional.openloops = ["-DSHERPA_ENABLE_OPENLOOPS=ON", "-DOPENLOOPS_DIR={dir_openloops}"]
 optional.recola    = ["-DSHERPA_ENABLE_RECOLA=ON", "-DRECOLA_DIR={dir_recola}"]
 optional.openmpi   = ["-DSHERPA_ENABLE_MPI=ON", "-DMPI_HOME={dir_openmpi}"]   # a plain `Sherpa` still runs, as one rank
+
+[releases."3.0.5"]
+sha256 = "6c3804d48e1955ee82f713b3d3ffd16b013a9912752f488aab0ba6c1b1634288"
 
 [[verify]]
 name    = "version"

@@ -1,14 +1,16 @@
 # recipes/packages/delphes.toml — the delphes recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "3.5.1"
+default = "3.5.1"
 url     = "https://github.com/delphes/delphes/archive/refs/tags/{release}.tar.gz"
-sha256  = "b60d26d2ee2c84b58fbf2cf397fabd0ef3e89d3a0546d843c4ada82cc802d787"
 kind    = "cmake"
 conda   = "delphes"
 group   = "core"
 needs   = ["root"]
 env     = { PYTHIA8 = "{dir_pythia8}" }              # DelphesPythia8 too, when Pythia8 is there
 args    = ["-DROOT_DIR={dir_root}/cmake"]
+
+[releases."3.5.1"]
+sha256 = "b60d26d2ee2c84b58fbf2cf397fabd0ef3e89d3a0546d843c4ada82cc802d787"
 
 [[verify]]
 name  = "programs"

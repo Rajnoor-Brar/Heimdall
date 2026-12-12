@@ -6,9 +6,11 @@
 # were checked against the projects' pages on 2026-10-10. kind = "external": never built here; `how`
 # says where it comes from. Why each is in, and what was left out, is doc:toolkits.
 
-release = "3.64"                                      # HepMC3 support since 3.64 (EvtGen's minimum)
+default = "3.64"   # HepMC3 support since 3.64 (EvtGen's minimum)
 url     = "https://photospp.web.cern.ch/photospp/resources/PHOTOS.{release}/PHOTOS.{release}.tar.gz"
 kind    = "autotools"
-status  = "new"
 needs   = ["hepmc3"]
 args    = ["--with-hepmc3={dir_hepmc3}"]
+
+[releases."3.64"]
+status = "new"

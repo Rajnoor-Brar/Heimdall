@@ -1,8 +1,7 @@
 # recipes/packages/herwig.toml — the herwig recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "7.3.0"
+default = "7.3.0"
 url     = "https://herwig.hepforge.org/downloads/?f=Herwig-{release}.tar.bz2"
-sha256  = "2624819d2dff105ba952ea1b5cf12eb6f4926d4951774a41907699e2f567686c"
 kind    = "autotools"
 conda   = "herwig"
 group   = "core"
@@ -16,6 +15,9 @@ pre     = ["lhapdf install CT14lo CT14nlo"]           # its defaults read them: 
 args    = ["--with-thepeg={dir_thepeg}", "--with-fastjet={dir_fastjet}", "--with-lhapdf={dir_lhapdf}",
            "FFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8",
            "FCFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8"]
+
+[releases."7.3.0"]
+sha256 = "2624819d2dff105ba952ea1b5cf12eb6f4926d4951774a41907699e2f567686c"
 
 [[verify]]
 name    = "version"

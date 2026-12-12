@@ -1,10 +1,9 @@
 # recipes/packages/evtgen.toml — the evtgen recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "R03-00-01"
+default = "R03-00-01"
 url     = "https://gitlab.cern.ch/evtgen/evtgen/-/archive/{release}/evtgen-{release}.tar.gz"
 kind    = "cmake"
 conda   = "evtgen"
-status  = "new"
 needs   = ["hepmc3", "pythia8", "photospp", "tauolapp"]
 env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
 args = [
@@ -12,3 +11,6 @@ args = [
   "-DHEPMC3_ROOT_DIR={dir_hepmc3}", "-DPYTHIA8_ROOT_DIR={dir_pythia8}",
   "-DPHOTOSPP_ROOT_DIR={dir_photospp}", "-DTAUOLAPP_ROOT_DIR={dir_tauolapp}",
 ]
+
+[releases."R03-00-01"]
+status = "new"

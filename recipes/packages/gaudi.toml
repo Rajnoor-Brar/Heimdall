@@ -1,10 +1,9 @@
 # recipes/packages/gaudi.toml — the gaudi recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "v40r6"                                     # C++20 since v39r0
+default = "v40r6"   # C++20 since v39r0
 url     = "https://gitlab.cern.ch/gaudi/Gaudi/-/archive/{release}/Gaudi-{release}.tar.gz"
 kind    = "cmake"
 conda   = "gaudi"
-status  = "new"
 needs   = ["root", "python"]
 base    = ["tbb-devel", "range-v3", "fmt", "ms-gsl", "nlohmann_json", "libunwind"]
 env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
@@ -12,3 +11,6 @@ args = [
   "-DBUILD_TESTING=OFF", "-DGAUDI_USE_AIDA=OFF", "-DGAUDI_USE_CPPUNIT=OFF", "-DGAUDI_USE_GPERFTOOLS=OFF",
   "-DGAUDI_USE_JEMALLOC=OFF", "-DGAUDI_USE_CLHEP=OFF", "-DGAUDI_USE_HEPPDT=OFF", "-DGAUDI_USE_DOXYGEN=OFF",
 ]
+
+[releases."v40r6"]
+status = "new"

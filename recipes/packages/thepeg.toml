@@ -1,8 +1,7 @@
 # recipes/packages/thepeg.toml — the thepeg recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "2.3.0"
+default = "2.3.0"
 url     = "https://thepeg.hepforge.org/downloads/?f=ThePEG-{release}.tar.bz2"
-sha256  = "ac35979ae89c29608ca92c156a49ff68aace7a5a12a0c92f0a01a833d2d34572"
 kind    = "autotools"
 conda   = "thepeg"
 group   = "core"
@@ -12,6 +11,9 @@ probe   = "{install}/bin/setupThePEG"
 # --with-hepmcversion=3: else ThePEG looks for HepMC2 under the HepMC3 prefix.
 args    = ["--with-hepmc={dir_hepmc3}", "--with-hepmcversion=3", "--with-fastjet={dir_fastjet}",
            "--with-lhapdf={dir_lhapdf}"]
+
+[releases."2.3.0"]
+sha256 = "ac35979ae89c29608ca92c156a49ff68aace7a5a12a0c92f0a01a833d2d34572"
 
 [[verify]]
 name  = "installed"

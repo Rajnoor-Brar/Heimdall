@@ -41,3 +41,14 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   build_stack.py, so a real image has `base/`, never `venv/`.
 - **2026-12-12 · P4.3 · `launch.sh` keeps Homebrew's bash** for a Mac with no base yet (macOS's bash is 3.2): not the
   system base, a way to run the installer.
+- **2026-12-12 · P3.2 · a release's table lies under the layers (options() runs twice).** P2 laid it after every
+  layer, so its scalars beat a layer's: `fastjet.patch=""` (the recipe's own way to build without the SISCone patch)
+  lost to the release table's `patch`. The release taken is known only after the layers, so `options()` is now a first
+  pass that finds it and a second that lays the layers over each recipe at that release (`laid()`). `[[when]]` blocks
+  stay over the layers, as P2.1 says. Test: `test_a_layer_wins_over_its_release_table`.
+- **2026-12-12 · P3.2 · ten defaults, not six,** from P1's table (the plan's own authority): fjcontrib, Geant4, HDF5
+  and Whizard are older on the lab PC too. On the Mac, the repo's defaults are now these older releases, which the
+  Mac's patches (made on 6.42.00, 3.5.3, 2.1.5, 4.1.5, 1.11.3) do not fit: the Mac pins its releases in its
+  machine.toml (decision "a"); P3.3 puts each Mac patch under its `release` condition, P7 gives the pin lines.
+- **2026-12-12 · P3.5 · the check is `--compare`,** not `built` against the stamps' copy: the stamps already differ
+  from HEAD (P1).

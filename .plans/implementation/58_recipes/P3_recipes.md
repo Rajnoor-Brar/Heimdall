@@ -40,7 +40,14 @@ Blocked by: P4 · Size: L
     release table.
 - Files: `recipes/packages/*.toml`, tests.
 - Check: P2.6's check: every `match` row of P1 still matches; `--list @primary` shows the defaults above.
-- Log:
+- Log: 2026-12-12 done (`forge/scratch/round58/releases.py`). Ten older on the lab PC, not six: also fjcontrib 1.104,
+  Geant4 11.4.2, HDF5 2.2.0, Whizard 3.1.8. Their old recipes (`df8410a27a`; ONNX Runtime's `276d1b08a2`) differ from
+  today's only in `release`, `sha256`, ROOT's args (6.40.04: `builtin_pcre`; 6.42.00: `builtin_civetweb`,
+  `builtin_vdt`), FastJet's patch (each release its own), MadAnalysis 5's `base` (kept common: six, requests). Every
+  other recipe: `default` and one table (its `sha256`, its `status` if `new`). The resolved recipes (scratch
+  `resolved.py`, Linux and Mac) differ from before only in those ten and an explicit `status = "proven"` (not in the
+  digest). `--compare`: fastjet and root move too (their defaults are now what the lab PC built). The engine change
+  this needed: Implementation_Notes. 250 passed.
 
 ## P3.3 · The platform and base layers into the recipes (M)
 

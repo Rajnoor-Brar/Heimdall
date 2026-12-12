@@ -124,8 +124,21 @@ def test_a_wrong_block_is_refused(bs, tmp_path, block, says):
 
 
 def test_a_recipe_without_releases_works_as_before(bs, tmp_path):
-    _, _, packages = bs.options([f"machine={tmp_path}", "root.release=6.40.06"])
-    assert packages["root"]["release"] == "6.40.06" and "status" not in packages["root"]
+    """A machine's own recipe (recipes.toml) with `release` and no `releases`: any release, as before round 58."""
+    (tmp_path / "recipes.toml").write_text('[packages.mine]\nrelease = "1"\nurl = "https://x/m-{release}.tgz"\n'
+                                           'kind = "cmake"\n', encoding="utf-8")
+    _, _, packages = bs.options([f"machine={tmp_path}", "mine.release=7.7"])
+    assert packages["mine"]["release"] == "7.7" and "status" not in packages["mine"]
+
+
+def test_a_layer_wins_over_its_release_table(bs, tmp_path):
+    """A release's table lies under every layer, as the recipe does: fastjet.patch="" builds without the SISCone
+    patch whichever release brings one, and a layer's list comes after the release's."""
+    _, _, packages = bs.options([f"machine={tmp_path}", 'fastjet.patch=', "root.args+=-Dmine=ON"])
+    assert packages["fastjet"]["patch"] == "" and bs.recipes.patch_paths("fastjet", packages["fastjet"]) == []
+    assert packages["root"]["args"][-2:] == ["-Dbuiltin_pcre=ON", "-Dmine=ON"]
+    _, _, packages = bs.options([f"machine={tmp_path}", "fastjet.release=3.5.3"])
+    assert packages["fastjet"]["patch"] == "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 
 
 def test_list_shows_the_release_its_status_and_the_others(bs, tmp_path, capsys):

@@ -1,9 +1,8 @@
 # recipes/packages/blackhat.toml — the blackhat recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "0.9.9"                                     # one-loop QCD amplitudes, 2013: HepForge's tarball with
+default = "0.9.9"   # one-loop QCD amplitudes, 2013: HepForge's tarball with
 # CMS's fixes for GCC 4.8, 6 and 10 (cms-externals/blackhat, branch cms/v0.9.9), and the patch's for GCC 15
 url     = "https://github.com/cms-externals/blackhat/archive/3e8ac1f06ef3612088505de448c8e127157076a7.tar.gz"
-sha256  = "fa8f5f96c92087d94d4d187362cfb46d7357a0252659eef4b7c15fa9b46b4c1d"
 kind    = "autotools"
 needs   = ["qd"]
 probe   = "{install}/lib/blackhat/libBH.{dylib}"
@@ -11,6 +10,9 @@ patch   = "blackhat-0.9.9-gcc15.patch"
 cores   = "{root_cores}"                              # its amplitude files: up to ~1 GB a compiler
 pre     = ["autoreconf -fi"]                          # as QD's: its libtool misreads the link line
 args    = ["--with-QDpath={dir_qd}"]
+
+[releases."0.9.9"]
+sha256 = "fa8f5f96c92087d94d4d187362cfb46d7357a0252659eef4b7c15fa9b46b4c1d"
 
 [[verify]]
 name  = "libraries and the header Sherpa includes"

@@ -1,8 +1,7 @@
 # recipes/packages/root.toml — the root recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "6.42.00"                                   # 6.40.04 built here; 6.42.00 not yet (2026-12-02)
+default = "6.40.04"
 url     = "https://root.cern/download/root_v{release}.source.tar.gz"
-sha256  = "9649ad16d5773bd05199eb5e3cca1580847a30c959e3e68c3717b471c154c4b2"
 kind    = "cmake"
 conda   = ["root", "root_base * cxx{cxx_std}*"]       # conda-forge builds it for C++20 and 23 only:
 conda_std = [20, 23]                                   # ready-made, the stack follows it (doc:build-fixes)
@@ -15,8 +14,17 @@ args = [
   "-Dhttp=ON", "-Dimt=ON", "-Dssl=ON", "-Dvdt=ON",
   "-Dx11={graphics}", "-Dopengl={graphics}", "-Dwebgui={graphics}", "-Dasimage={graphics}",
   "-Dbuiltin_freetype=ON", "-Dxrootd=ON", "-Dbuiltin_xrootd=ON", "-Ddavix=OFF",
-  "-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON",
 ]
+
+[releases."6.40.04"]
+sha256 = "44ada253b1935d34b6801222232d50731fe7c5e3cbcfab47734c85031cfbe4d3"
+args   = ["-Dbuiltin_pcre=ON"]
+
+[releases."6.42.00"]
+status = "new"
+why    = "not yet built on the lab PC (its 6.40.04 is, at df8410a27a)"
+sha256 = "9649ad16d5773bd05199eb5e3cca1580847a30c959e3e68c3717b471c154c4b2"
+args   = ["-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON"]
 # Since 6.42, ROOT takes pcre2, civetweb (http), vdt and GSL (mathmore) from the system and no longer falls back to
 # its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash, cfitsio). They come from the base
 # (recipes/base.toml); civetweb is not on conda-forge, and vdt's builtin keeps one argument list for every base:

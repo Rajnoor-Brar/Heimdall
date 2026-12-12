@@ -46,6 +46,11 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
   named there, or a name without a file, is refused). `recipes/toolkits/standard.toml` is the toolkit @standard only
   (`description`, `[standard]`). A machine's `recipes.toml` and a toolkit's `[packages.<name>]` change them as before.
 
+- Each recipe defaults to the release the lab PC built (proven), the newer listed as `new`: ROOT 6.40.04 (6.42.00),
+  FastJet 3.5.0 (3.5.3), fjcontrib 1.104 (1.105), HDF5 2.2.0 (2.3.0), YODA 2.1.4 (2.1.5), Rivet 4.1.4 (4.1.5),
+  MadAnalysis 5 1.11.1 (1.11.3), Whizard 3.1.8 (3.2.0), ONNX Runtime 1.29.0 (1.32.0), Geant4 11.4.2 (11.4.3). A machine
+  takes the newer with `<name>.release = "…"` in its machine.toml. A release's table lies under every layer.
+
 ### The recipe format (until `setup/recipe-format.md`)
 
 ```text

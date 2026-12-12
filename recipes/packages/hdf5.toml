@@ -1,8 +1,7 @@
 # recipes/packages/hdf5.toml — the hdf5 recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "2.3.0"                                     # 2.x builds with CMake only
+default = "2.2.0"
 url     = "https://github.com/HDFGroup/hdf5/releases/download/{release}/hdf5-{release}.tar.gz"
-sha256  = "cd462ef0578927ae75f9e010a806b0dd28f19152db2abf6919cb94f9d5b9b8b0"   # the release's published digest
 kind    = "cmake"
 conda   = "hdf5"
 group   = "extra"
@@ -16,6 +15,14 @@ args = [
 # ends in h5cc because YODA's m4/ax_lib_hdf5.m4 takes the type from it ("*h5cc": serial; else "neither", and
 # .yoda.h5 is switched off while the headers still include HDF5's: the build fails, 2026-10-15)
 post = ["{python} {repo}/recipes/helpers/h5cc_plain.py {install} {release}"]
+
+[releases."2.2.0"]
+sha256 = "1a1ab8209b35586fbc1aa279ba76d102130b95badcb20ca329587219112d8c16"
+
+[releases."2.3.0"]
+status = "new"
+why    = "not yet built on the lab PC (its 2.2.0 is, at df8410a27a)"
+sha256 = "cd462ef0578927ae75f9e010a806b0dd28f19152db2abf6919cb94f9d5b9b8b0"
 
 [[verify]]
 name    = "version"

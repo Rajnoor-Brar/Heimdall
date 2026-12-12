@@ -63,15 +63,15 @@ def test_needs_are_added_only_when_missing(bs, tmp_path):
 
 
 def test_overrides_reach_the_tarball_and_the_arguments(bs, tmp_path):
-    (_, _), packages, c = planned(bs, tmp_path, "root.release=6.40.06", "graphics=OFF", "root.extra=-Da=1 -Db=2")
+    (_, _), packages, c = planned(bs, tmp_path, "root.release=6.42.00", "graphics=OFF", "root.extra=-Da=1 -Db=2")
     file, url = bs.tarball("root", packages["root"], c)
-    assert file.name == "root-6.40.06.tar.gz" and url.endswith("root_v6.40.06.source.tar.gz")
+    assert file.name == "root-6.42.00.tar.gz" and url.endswith("root_v6.42.00.source.tar.gz")
     k = bs.scope("root", packages["root"], c)
     args = bs.words(packages["root"]["args"], k)
     assert "-Dx11=OFF" in args and packages["root"]["extra"] == "-Da=1 -Db=2"
     k["names"] = ["a", "b"]
     assert bs.words(["-x", "{names}", "-y={names}"], k) == ["-x", "a", "b", "-y=a b"]   # a list's words
-    _, s, packages = bs.options([f"machine={tmp_path}", "madgraph.release=3.6.2"])
+    _, s, packages = bs.options([f"machine={tmp_path}", "madgraph.release=3.6.2", "--try"])    # not listed: tried
     assert "/3.6.x/" in bs.tarball("madgraph", packages["madgraph"], bs.context(s))[1]   # {series}
 
 
@@ -84,11 +84,11 @@ def test_mistakes_are_refused(bs, tmp_path, arg):
 
 def test_a_config_file_changes_and_adds_packages(bs, tmp_path):
     extra = tmp_path / "my.toml"
-    extra.write_text('[settings]\ncores = 3\n[packages.root]\nrelease = "6.40.06"\n'
+    extra.write_text('[settings]\ncores = 3\n[packages.root]\nrelease = "6.42.00"\n'
                      '[packages.mine]\nrelease = "1"\nurl = "https://x/mine-{release}.tgz"\nkind = "cmake"\nneeds = ["root"]\n', encoding="utf-8")
     (order, added), packages, c = planned(bs, tmp_path, "--config", str(extra), "packages=mine", "cores=2")
     assert order == ["python", "root", "mine"] and added == ["python", "root"]
-    assert c["cores"] == 2 and packages["root"]["release"] == "6.40.06"   # the command line wins over the file
+    assert c["cores"] == 2 and packages["root"]["release"] == "6.42.00"   # the command line wins over the file
 
 
 
@@ -144,7 +144,7 @@ def test_machine_toml_is_this_machines_layer(bs, tmp_path):
     assert c["cores"] == 3 and c["root_cores"] == 2                # the command line wins; the file's own stays
     assert c["pdf_sets"][-1] == "NNPDF31_nnlo_as_0118" and len(c["pdf_sets"]) > 1
     assert c["setup_extra"] == ["module load x"] and c["env"]["FOO"] == "bar" and "CXXFLAGS" in c["env"]
-    assert packages["root"]["args"] == [*shipped["root"]["args"], "-Dmine=ON"]
+    assert packages["root"]["args"] == [*shipped["root"]["args"], "-Dbuiltin_pcre=ON", "-Dmine=ON"]   # its release's, then the layer's
     assert packages["yoda"]["args"] == ["--x"]
     assert order[-1] == "mine" and "machine.toml" in c["_layers"]
 
@@ -247,7 +247,9 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     monkeypatch.delenv("HOMEBREW_PREFIX", raising=False)
     monkeypatch.setattr(bs.os, "uname", lambda: type("U", (), {"sysname": "Darwin", "machine": "arm64"})())
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@primary"])
+    newer = ["root.release=6.42.00", "fastjet.release=3.5.3", "yoda.release=2.1.5", "rivet.release=4.1.5",
+             "madanalysis5.release=1.11.3"]                       # the Mac's own, as its machine.toml pins them
+    bs.main(["--dry-run", f"machine={prefix}", "packages=@primary", *newer])
     script = capsys.readouterr().out
     env = prefix / "base" / ".pixi" / "envs" / "default"
     thepeg = next(line for line in script.splitlines() if "./configure" in line and "/thepeg " in line)
@@ -377,7 +379,8 @@ def test_new_recipes_say_so_and_bring_their_base_packages(bs, tmp_path, capsys):
     assert 'eigen = "*"' in manifest and 'nlohmann_json = "*"' in manifest and 'xerces-c = "*"' in manifest
     _, _, packages = bs.options([f"machine={tmp_path}"])
     proven = [n for n, p in packages.items() if p.get("group") in ("core", "extra")]
-    assert not [n for n in proven if packages[n].get("status")]          # the lab PC's recipes are proven
+    assert not [n for n in proven if packages[n].get("status", "proven") != "proven"]   # the lab PC's defaults are proven
+    assert packages["root"]["release"] == "6.40.04" and packages["fastjet"]["release"] == "3.5.0"   # its releases
 
 
 # ── isolated toolkits, and a machine's own (<Himinbjorg>/toolkits/) ──────────────────────────
@@ -1082,7 +1085,7 @@ def test_optional_flags_are_gated_by_the_package_and_its_version(bs, tmp_path, c
     bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool"])
     configure = next(l for l in capsys.readouterr().out.splitlines() if "./configure" in l and "/mytool" in l)
     assert "--new-root" in configure and "--old-root" not in configure and "--h5" not in configure
-    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool hdf5", "root.release=6.28.12"])
+    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool hdf5", "root.release=6.28.12", "--try"])
     configure = next(l for l in capsys.readouterr().out.splitlines() if "./configure" in l and "/mytool" in l)
     assert "--old-root" in configure and "--new-root" not in configure and f"--h5={tmp_path}/stack/hdf5" in configure
     for version, spec, ok in (("6.40.04", ">=6.30,<7", True), ("3.03.01", "3.3.*", True), ("8318", ">8312", True),
@@ -1125,7 +1128,7 @@ def test_an_unpinned_archive_is_named_by_the_doctor(bs, monkeypatch, tmp_path):
 
 def test_pinned_checksums_are_sha256s(bs):
     shipped = bs.shipped()
-    pinned = {n: p["sha256"] for n, p in shipped.items() if p.get("sha256")}
+    pinned = {f"{n} {r}": t["sha256"] for n, p in shipped.items() for r, t in p.get("releases", {}).items() if t.get("sha256")}
     assert len(pinned) >= 26 and all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in pinned.values())
 
 

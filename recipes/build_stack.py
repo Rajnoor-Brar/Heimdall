@@ -381,10 +381,26 @@ def kit_set(chain: list[tuple[str, Path]], packages: dict) -> dict[str, str]:
 
 
 def options(argv: list[str]) -> tuple[str, dict, dict]:
+    """The run's mode, settings and recipes, every layer laid. A recipe's release table lies under the layers, as
+    the recipe does (a layer's `fastjet.patch=""` wins over its release's patch); which release is taken is known only
+    once they are laid: so a first pass finds it, and the second lays the layers over each recipe at that release."""
+    mode, settings, packages = laid(argv)
+    taken = {name: p["release"] for name, p in packages.items() if settings["_said"][name]["listed"]}
+    return laid(argv, taken) if taken else (mode, settings, packages)
+
+
+def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dict, dict]:
+    """options(), one pass: `taken`, each recipe's release, laid first (the second pass)."""
     ORIGINS.clear()
     KIT_CACHE.clear()
     settings = read(HERE / "settings.toml")
     packages = copy.deepcopy(shipped())
+    early = {}                                                     # each recipe's release table, under every layer
+    for name, release in (taken or {}).items():
+        if name in packages and "releases" in packages[name]:
+            packages[name]["release"] = release
+            early[name] = recipes.take_release(name, packages[name], lambda target, values, where: lay(
+                target, values, where, FIELDS, "its release's table", f"{name}."), trying=True)
     mode, given, configs = "build", [], []
     platform = "mac" if MAC else ""             # the fixes under every toolkit (platforms/<platform>/); --platform
     arch = os.uname().machine
@@ -566,7 +582,8 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
         def over(target, values, where, name=name):
             lay(target, values, where, FIELDS, where, f"{name}.")
         try:
-            said = recipes.take_release(name, p, over, settings.get("_try", False))
+            said = (early[name] if name in early and "releases" not in p
+                    else recipes.take_release(name, p, over, settings.get("_try", False)))
             said["when"] = recipes.apply_when(name, p, host, over, version_ok, FIELDS)
         except recipes.Refused as refusal:
             die(str(refusal))

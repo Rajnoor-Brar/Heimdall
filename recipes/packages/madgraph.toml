@@ -1,8 +1,7 @@
 # recipes/packages/madgraph.toml — the madgraph recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "3.8.1"                                     # Launchpad renames releases: set madgraph.url when it 404s
+default = "3.8.1"   # Launchpad renames releases: set madgraph.url when it 404s
 url     = "https://launchpad.net/mg5amcnlo/3.0/{series}.x/+download/MG5_aMC_v{release}.tar.gz"
-sha256  = "281b9055af99f45217dc99378c520215f3129e65a9ab2fde6636e274aa6cd692"
 kind    = "unpack"                                    # a Python/Fortran tree, pointed at the stack
 group   = "extra"
 needs   = ["lhapdf", "pythia8", "qcdloop"]
@@ -17,6 +16,9 @@ post = [
   "{venv}/bin/python {repo}/recipes/madgraph.py loop-tools {install} {dir_qcdloop}",
   "{venv}/bin/python {repo}/recipes/madgraph.py noplugin {install}/Template/NLO/MCatNLO",   # aMC@NLO's Pythia 8.3 driver
 ]
+
+[releases."3.8.1"]
+sha256 = "281b9055af99f45217dc99378c520215f3129e65a9ab2fde6636e274aa6cd692"
 
 [[verify]]
 name   = "its Python imports"

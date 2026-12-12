@@ -1,16 +1,24 @@
 # recipes/packages/fastjet.toml — the fastjet recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "3.5.3"
+default = "3.5.0"
 url     = "https://fastjet.fr/repo/fastjet-{release}.tar.gz"
-sha256  = "279cce38e6ba01811b2f1913e582e50c3845acf68e97f92413ed45ac4bb8de9c"
 kind    = "autotools"
 conda   = "fastjet-cxx"
 group   = "core"
 # SISCone's random-number state is one per process: threads clustering at once get other jets (L29).
 # The patch makes it per thread. fastjet.patch="" builds without it. Made on 3.5.0 (its patch kept for a stack pinned
 # there), rebased on 3.5.3, which marks the eta range SISCONE_WINDLL.
-patch   = "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 args    = ["--enable-shared", "--enable-allcxxplugins"]
+
+[releases."3.5.0"]
+sha256 = "42d0cacffb204b1160591d507489ee50375a279efb173f8da426ca1bde9d4c29"
+patch  = "fastjet-3.5.0-siscone-thread-local-ranlux.patch"
+
+[releases."3.5.3"]
+status = "new"
+why    = "not yet built on the lab PC (its 3.5.0 is, at df8410a27a)"
+sha256 = "279cce38e6ba01811b2f1913e582e50c3845acf68e97f92413ed45ac4bb8de9c"
+patch  = "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 
 [[verify]]
 name    = "version"

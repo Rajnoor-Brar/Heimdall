@@ -1,14 +1,16 @@
 # recipes/packages/openmpi.toml — the openmpi recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "5.0.11"                                    # MPI, the Message Passing Interface: Sherpa integrates
+default = "5.0.11"   # MPI, the Message Passing Interface: Sherpa integrates
 url     = "https://download.open-mpi.org/release/open-mpi/v{series}/openmpi-{release}.tar.bz2"
-sha256  = "e668a3c4acd50c41dc204c8a6dd98a611e0f26af89cf677577fa9be8a2698003"
 kind    = "autotools"                                 # (and generates) across `mpirun -n N` ranks
 conda   = "openmpi"
 probe   = "{install}/bin/mpicxx"
 # Its own hwloc, libevent, PMIx and PRRTE, not whichever the base happens to hold. This one is for the ranks
 # of one machine; across a cluster's nodes, the site's MPI (`module load`) knows its network and scheduler.
 args    = ["--with-hwloc=internal", "--with-libevent=internal", "--with-pmix=internal", "--with-prrte=internal"]
+
+[releases."5.0.11"]
+sha256 = "e668a3c4acd50c41dc204c8a6dd98a611e0f26af89cf677577fa9be8a2698003"
 
 [[verify]]
 name    = "two ranks"

@@ -1,8 +1,7 @@
 # recipes/packages/geant4.toml — the geant4 recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "11.4.3"
+default = "11.4.2"
 url     = "https://github.com/Geant4/geant4/archive/refs/tags/v{release}.tar.gz"
-sha256  = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
 kind    = "cmake"
 conda   = "geant4"
 group   = "extra"
@@ -11,6 +10,14 @@ args = [
   "-DGEANT4_USE_OPENGL_X11={graphics}", "-DGEANT4_USE_SYSTEM_CLHEP=OFF", "-DGEANT4_USE_SYSTEM_EXPAT=OFF",
   "-DGEANT4_USE_SYSTEM_ZLIB=OFF", "-DGEANT4_INSTALL_DATA_TIMEOUT=1500",
 ]
+
+[releases."11.4.2"]
+sha256 = "f381f461e31fdcfccf28a5e48b420d61ba66adbf55d266e3691277bab04eb270"
+
+[releases."11.4.3"]
+status = "new"
+why    = "not yet built on the lab PC (its 11.4.2 is, at df8410a27a)"
+sha256 = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
 
 [[verify]]
 name    = "version"

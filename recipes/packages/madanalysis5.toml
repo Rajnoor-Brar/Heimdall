@@ -1,9 +1,8 @@
 # recipes/packages/madanalysis5.toml — the madanalysis5 recipe (doc:live-recipes; doc:build-fixes says why).
 
 # before MadGraph, which is pointed at it when both build
-release = "1.11.3"                                    # recasting
+default = "1.11.1"
 url     = "https://github.com/MadAnalysis/madanalysis5/archive/refs/tags/v{release}.tar.gz"
-sha256  = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 kind    = "unpack"                                    # a Python tree, run in place: stack/madanalysis5/bin/ma5
 needs   = ["root", "fastjet", "delphes"]
 base    = ["six", "requests"]                         # madanalysis/enumeration and its update check import them (hpc's base had neither, 2026-12-07)
@@ -13,6 +12,14 @@ probe   = "{install}/bin/ma5"
 # source tree, external/ExRootAnalysis). Then MadGraph, when built, is pointed at it.
 post = ["{venv}/bin/python {repo}/recipes/madanalysis5.py {install} {release} {cores} zlib_includes={base}/include zlib_libs={base}/lib root_bin_path={bin_root} fastjet_bin_path={bin_fastjet} delphes_veto=1",
         "{venv}/bin/python {repo}/recipes/madgraph.py configure {dir_madgraph} madanalysis5_path={install}"]
+
+[releases."1.11.1"]
+sha256 = "2b1921f07c7aa1d20fc7581cbd76c067ceca930ceb1f2931befcf57e66a5888b"
+
+[releases."1.11.3"]
+status = "new"
+why    = "not yet built on the lab PC (its 1.11.1 is, at df8410a27a)"
+sha256 = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 
 [[verify]]
 name  = "installed"

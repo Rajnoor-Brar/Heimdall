@@ -1,8 +1,7 @@
 # recipes/packages/lhapdf.toml — the lhapdf recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "6.5.6"
+default = "6.5.6"
 url     = "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz"
-sha256  = "6b8b7e38dc26a977a24f5a321215b7054c14a4469d04134d70cb93a860eeeea7"
 kind    = "autotools"
 args    = [
 "--datadir={install}/data",
@@ -16,6 +15,9 @@ conda   = "lhapdf"
 group   = "core"
 needs   = ["python"]
 install = "LHAPDF"
+
+[releases."6.5.6"]
+sha256 = "6b8b7e38dc26a977a24f5a321215b7054c14a4469d04134d70cb93a860eeeea7"
 
 [[verify]]
 name    = "version"

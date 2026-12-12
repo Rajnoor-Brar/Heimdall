@@ -1,8 +1,7 @@
 # recipes/packages/whizard.toml — the whizard recipe (doc:live-recipes; doc:build-fixes says why).
 
-release = "3.2.0"
+default = "3.1.8"
 url     = "https://whizard.hepforge.org/downloads/?f=whizard-{release}.tar.gz"
-sha256  = "193efb6e2b5c5a141db16b0433885a195a987111f87c88edf4bb3ab5597c5c60"
 kind    = "autotools"
 group   = "extra"
 needs   = ["hepmc3", "fastjet", "lhapdf", "pythia8", "pdfsets"]
@@ -17,6 +16,14 @@ args = [
 # with its build flags (no -I) and -L alone (no -lLHAPDF): the test failed and Whizard built a dummy (2026-10-15).
 # CPATH gives the headers (GCC reads it), LIBS the library, for the test and Whizard's link alike.
 env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{dir_lhapdf}/lib -lLHAPDF" }
+
+[releases."3.1.8"]
+sha256 = "96bfdf2ec4476ab7945e50550a3294634af6bc0f472cf7848b5903887629ce55"
+
+[releases."3.2.0"]
+status = "new"
+why    = "not yet built on the lab PC (its 3.1.8 is, at df8410a27a)"
+sha256 = "193efb6e2b5c5a141db16b0433885a195a987111f87c88edf4bb3ab5597c5c60"
 
 [[verify]]
 name    = "version"

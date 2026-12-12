@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # recipes/platforms/mac/build.sh — build the HEP stack into Himinbjorg on macOS, on the conda base. build_stack.py
-# lays mac.toml (and conda.toml) under every toolkit by itself. Xcode's command-line tools are all it needs first.
+# lays recipes/platforms.toml's [mac] and the recipes' os = "mac" blocks by itself. Xcode's command-line tools are all it needs first.
 #
 #   bash recipes/platforms/mac/build.sh                       # the core stack into ~/Himinbjorg
 #   bash recipes/platforms/mac/build.sh packages=@core-conda  # the core ready-made from conda-forge: minutes

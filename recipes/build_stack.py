@@ -29,7 +29,7 @@ with spaces: thepeg.extra+="'LDFLAGS=-L/x -lc++'"), or on commas when it has no 
 
 A setting is a key of settings.toml, given as key=value; a package's key as <package>.<key>=value.
 The layers, lowest first: recipes/toolkits/standard.toml (every recipe) and settings.toml; the
-platform's fixes (platforms/mac/mac.toml on macOS); the toolkits asked for, each after what it
+platform's settings and env (recipes/platforms.toml's [mac] on macOS); the toolkits asked for, each after what it
 extends; Himinbjorg's machine.toml; --config files; the command line. Each layer's [settings],
 [env] and [packages.<name>] change what is below: a list appends unless the table says
 replace = ["key"], a table merges, anything else replaces.
@@ -56,7 +56,7 @@ download resumes and retries, and an archive is kept only when it is one (a web 
 file is refused, and a sha256 is checked when the recipe gives one). Each package logs to
 forge/logs/<name>.log.
 
-Linux and macOS (recipes/platforms/mac/: mac.toml and conda.toml). Standard library only: Python
+Linux and macOS (a recipe's [[when]] blocks; recipes/platforms.toml). Standard library only: Python
 3.11+ (tomllib), or an older Python with tomli.
 """
 
@@ -380,12 +380,38 @@ def kit_set(chain: list[tuple[str, Path]], packages: dict) -> dict[str, str]:
     return why
 
 
+PLATFORMS_FILE = HERE / "platforms.toml"
+
+
+def platform_layer(settings: dict, packages: dict, platform: str, host: dict) -> None:
+    """recipes/platforms.toml's table for `platform`: its [settings] and [env] laid as a layer's, then each of its
+    [[when]] blocks (arch, compiler) whose conditions hold on this host. Its recipes' fixes are their own [[when]]."""
+    data = read(PLATFORMS_FILE)
+    if platform not in data:
+        die(f"no platform '{platform}' in {PLATFORMS_FILE} (it has {', '.join(sorted(data)) or 'none'})")
+    table, label = data[platform], f"platform {platform}"
+    if unknown := sorted(set(table) - {"settings", "env", "when"}):
+        die(f"{PLATFORMS_FILE}: [{platform}] has no table {', '.join(unknown)} (it has settings, env, when)")
+    layer(settings, packages, {k: table[k] for k in ("settings", "env") if k in table}, str(PLATFORMS_FILE), label,
+          settable(settings, "base"))
+    for i, block in enumerate(table.get("when", [])):
+        where = f"{PLATFORMS_FILE}: [{platform}] when #{i + 1}"
+        if unknown := sorted(set(block) - {"arch", "compiler", "why", "settings", "env"}):
+            die(f"{where}: no key {', '.join(unknown)} (conditions arch and compiler; it sets settings and env)")
+        if recipes.holds(block, host, "", version_ok):
+            layer(settings, packages, {k: block[k] for k in ("settings", "env") if k in block}, where,
+                  f"{label} (when {' '.join(f'{c}={block[c]}' for c in ('arch', 'compiler') if c in block)})",
+                  settable(settings, "base"))
+
+
 def options(argv: list[str]) -> tuple[str, dict, dict]:
-    """The run's mode, settings and recipes, every layer laid. A recipe's release table lies under the layers, as
-    the recipe does (a layer's `fastjet.patch=""` wins over its release's patch); which release is taken is known only
-    once they are laid: so a first pass finds it, and the second lays the layers over each recipe at that release."""
+    """The run's mode, settings and recipes, every layer laid. A recipe's release table and its own [[when]] blocks
+    lie under the layers, as the recipe does (a layer's `fastjet.patch=""` wins over its release's patch, the command
+    line's root.extra over its os = "mac" block's); which release is taken is known only once they are laid: so a first
+    pass finds it, and the second lays the layers over each recipe at that release."""
     mode, settings, packages = laid(argv)
-    taken = {name: p["release"] for name, p in packages.items() if settings["_said"][name]["listed"]}
+    taken = {name: str(packages[name].get("release", "")) for name, recipe in shipped().items()
+             if name in packages and ("releases" in recipe or "when" in recipe)}
     return laid(argv, taken) if taken else (mode, settings, packages)
 
 
@@ -395,12 +421,6 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
     KIT_CACHE.clear()
     settings = read(HERE / "settings.toml")
     packages = copy.deepcopy(shipped())
-    early = {}                                                     # each recipe's release table, under every layer
-    for name, release in (taken or {}).items():
-        if name in packages and "releases" in packages[name]:
-            packages[name]["release"] = release
-            early[name] = recipes.take_release(name, packages[name], lambda target, values, where: lay(
-                target, values, where, FIELDS, "its release's table", f"{name}."), trying=True)
     mode, given, configs = "build", [], []
     platform = "mac" if MAC else ""             # the fixes under every toolkit (platforms/<platform>/); --platform
     arch = os.uname().machine
@@ -485,6 +505,33 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
         die(f"base is {' or '.join(repr(b) for b in BASES)}, not {base!r}")
     settings["base"] = base
     files = kit_files(root)
+    chains = {kit_of(w): kit_chain(kit_of(w), files) for w in settings["_want"] if "@" in w}
+    isolated = [kit for kit, chain in chains.items() if any(kit_load(f).get("isolated") for _, f in chain)]
+    if len(isolated) > 1:
+        die(f"one isolated stack per run: {', '.join('@' + k for k in isolated)}")
+    settings["_stack"], settings["_chains"] = (isolated[0] if isolated else ""), chains
+    # The host the platform's and the recipes' [[when]] blocks read: its OS and arch, and the base's compiler.
+    own = root / "stacks" / settings["_stack"] if settings["_stack"] else root
+    meta = settings["_meta"] = conda_meta(own / "base" / ".pixi" / "envs" / "default")
+    host = {"os": "mac" if platform == "mac" else "linux", "arch": recipes.arch_of(arch)}
+    host["compiler"], host["compiler_version"] = (("clang", meta.get("clang", "")) if host["os"] == "mac"
+                                                  else ("gcc", meta.get("gcc", meta.get("gcc_impl_linux-64", ""))))
+    settings["_host"] = host
+    early, own_when = {}, {}                                       # each recipe's release table and [[when]] blocks,
+    for name, release in (taken or {}).items():                    # under every layer (the second pass)
+        p = packages[name]
+        def under(target, values, where, name=name):
+            lay(target, values, where, FIELDS, where, f"{name}.")
+        try:
+            if "releases" in p:
+                p["release"] = release
+                early[name] = recipes.take_release(name, p, under, trying=True)
+            elif release:                                          # a recipe of one release: its conditions read it
+                p["release"] = release
+            if "when" in p:
+                own_when[name] = recipes.apply_when(name, p, host, under, version_ok, FIELDS)
+        except recipes.Refused as refusal:
+            die(str(refusal))
     custom = root / "recipes.toml"                                 # 0. the machine's own recipes, as standard's
     if custom.is_file():
         data = read(custom)
@@ -494,24 +541,8 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
     data = read(BASE_FILE)                                         # 1. the base's layer (recipes/base.toml)
     layer(settings, packages, {k: v for k, v in data.items() if k in LAYER_TABLES}, str(BASE_FILE),
           "base conda", settable(settings, "base"))
-    if platform:                                                   # 2. the platform's fixes, under every toolkit,
-        file = HERE / "platforms" / platform / f"{platform}.toml"  # then its own for the base (platforms/mac/
-        if not file.is_file():                                     # conda.toml)
-            die(f"no platform '{platform}': {file} is not there")
-        for file in (file, file.with_name(f"{base}.toml")):
-            if not file.is_file():
-                continue
-            data = read(file)
-            if unknown := sorted(set(data) - set(LAYER_TABLES)):
-                die(f"{file}: no table [{'], ['.join(unknown)}] (a platform has {', '.join(LAYER_TABLES)})")
-            layer(settings, packages, data, str(file), f"platform {platform}" + ("" if file.stem == platform
-                                                                               else f" ({file.stem})"),
-                  settable(settings, "base"))
-    chains = {kit_of(w): kit_chain(kit_of(w), files) for w in settings["_want"] if "@" in w}
-    isolated = [kit for kit, chain in chains.items() if any(kit_load(f).get("isolated") for _, f in chain)]
-    if len(isolated) > 1:
-        die(f"one isolated stack per run: {', '.join('@' + k for k in isolated)}")
-    settings["_stack"], settings["_chains"] = (isolated[0] if isolated else ""), chains
+    if platform:                                                   # 2. the platform's settings and env, under
+        platform_layer(settings, packages, platform, host)         # every toolkit (recipes/platforms.toml)
     done: set[Path] = set()
     for kit, chain in chains.items():                              # 3. the toolkits, each after what it extends
         for name, file in chain:
@@ -561,9 +592,7 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
     if base == "conda":                                            # 7. what the base holds ready-made stays so
         # (a later run without the toolkit, heimdall stack doctor, heimdall stack status): a recipe no layer gave a `from`,
         # whose conda-forge package is in the base and which the stack has not built, is taken from there.
-        own = root / "stacks" / settings["_stack"] if settings["_stack"] else root
-        held = conda_meta(own / "base" / ".pixi" / "envs" / "default")
-        settings["_meta"] = held
+        held = meta
         settings["_held"] = []                                     # what the base keeps, whatever the run's set
         for name, p in packages.items():
             if (p.get("from", "conda-forge") == "conda-forge" and p.get("conda") and conda_name(p) in held
@@ -573,18 +602,14 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
                     p["from"] = "conda-forge"
                     ORIGINS.setdefault(f"{name}.from", []).append("the base (ready-made there)")
     # 8. each recipe as this host builds it: its release's table, then its [[when]] blocks (recipe.py)
-    host = {"os": "mac" if platform == "mac" else "linux", "arch": recipes.arch_of(arch)}
-    meta = settings.get("_meta", {})
-    host["compiler"], host["compiler_version"] = (("clang", meta.get("clang", "")) if host["os"] == "mac"
-                                                  else ("gcc", meta.get("gcc", meta.get("gcc_impl_linux-64", ""))))
-    settings["_host"], settings["_said"] = host, {}
+    settings["_said"] = {}
     for name, p in packages.items():
         def over(target, values, where, name=name):
             lay(target, values, where, FIELDS, where, f"{name}.")
         try:
             said = (early[name] if name in early and "releases" not in p
                     else recipes.take_release(name, p, over, settings.get("_try", False)))
-            said["when"] = recipes.apply_when(name, p, host, over, version_ok, FIELDS)
+            said["when"] = own_when.get(name, []) + recipes.apply_when(name, p, host, over, version_ok, FIELDS)
         except recipes.Refused as refusal:
             die(str(refusal))
         settings["_said"][name] = said

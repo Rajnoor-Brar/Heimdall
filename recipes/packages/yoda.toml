@@ -11,6 +11,8 @@ needs   = ["python"]
 # Homebrew HDF5 broke the link). The later --enable-h5 wins.
 args     = ["--disable-h5"]
 optional = { hdf5 = ["--enable-h5", "--with-hdf5={dir_hdf5}/bin/plain-h5cc", "--enable-h5-rpath"] }
+# its zlib check adds -I/usr/include (the OS's glibc headers among the base's): told the base's
+extra = ["--with-zlib={base}"]
 
 [releases."2.1.4"]
 sha256 = "1a13aabdfe8d230cfb4a1107ed856608928bb3131e6ce0adf46b5b43934f17f7"
@@ -19,6 +21,12 @@ sha256 = "1a13aabdfe8d230cfb4a1107ed856608928bb3131e6ce0adf46b5b43934f17f7"
 status = "new"
 why    = "not yet built on the lab PC (its 2.1.4 is, at df8410a27a)"
 sha256 = "72c24b2ae0fbd69cfb672b21a220ab9507f9740e5024d7b470a7e0040bf76fe7"
+
+[[when]]
+os      = "mac"
+release = ">=2.1.5"
+why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
+patch   = "yoda-2.1.5-mac-python.patch"
 
 [[verify]]
 name    = "version"

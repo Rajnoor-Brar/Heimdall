@@ -1,0 +1,19 @@
+# recipes/platforms.toml — what a platform changes besides its recipes' own [[when]] blocks: its settings and the
+# build's environment (doc:live-recipes). build_stack.py lays a platform's table on
+# that platform by itself, after the base's layer and before the toolkits (--platform mac shows it anywhere, for a
+# dry run). A [<platform>.settings] and [<platform>.env] are laid as a layer's [settings] and [env]; each
+# [[<platform>.when]] block (conditions: arch, compiler) sets settings or env where its conditions hold.
+
+[mac.settings]
+graphics = "OFF"                  # no X11 on macOS: Geant4 without its OpenGL/X11 viewer; ROOT: Cocoa (root.toml)
+# Himinbjorg's machine.sh, which gjallarhorn.sh sources after heimdall_env.sh: the libraries on
+# DYLD_LIBRARY_PATH too (heimdall_env.sh sets LD_LIBRARY_PATH, which macOS ignores).
+setup_extra = ["export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH"]
+
+# conda-forge's libc++ 23 dropped pre-LLVM-23 transitive includes unless _LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23
+# is defined (for C++<=20). Set in both CXXFLAGS (CMake) and CPPFLAGS (autotools, and packages overriding CXXFLAGS).
+[[mac.when]]
+compiler = "clang >=23"
+[mac.when.env]
+CPPFLAGS = "-isystem{base}/include -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23"
+CXXFLAGS = "{cxxflags} -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23"

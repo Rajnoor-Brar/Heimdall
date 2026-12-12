@@ -20,6 +20,8 @@ optional = { root = ["--with-root={dir_root}"], rivet = ["--with-rivet={dir_rive
 # when Pythia has it (MadGraph's Delphes step runs DelphesHepMC2), else HepMC3.
 post = ['''sh -c 'cd {install}/share/Pythia8/examples && if [ "$({install}/bin/pythia8-config --with-hepmc2)" = true ];
   then make main164 HEPMC3_USE=false; else make main164; fi' ''']
+# its gzip check adds -I/usr/include (the OS's glibc headers among the base's): told the base's
+extra = ["--with-gzip={base}"]
 
 [releases."8318"]
 sha256 = "85dce1e623f91499b2973e3f939bf760b0f745ad4f4eb1bd0fbce2074e2e8f5c"

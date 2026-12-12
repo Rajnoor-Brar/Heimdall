@@ -223,8 +223,8 @@ def test_the_system_base_is_retired(bs, tmp_path):
 
 
 def test_the_mac_overlay(bs, tmp_path, monkeypatch, capsys):
-    """recipes/platforms/mac/mac.toml, laid by itself with macOS switched on: ROOT through Cocoa, absolute
-    install names, DYLD_LIBRARY_PATH, the macOS ONNX Runtime."""
+    """recipes/platforms.toml's [mac] and the recipes' os = "mac" blocks, laid by themselves with macOS switched on:
+    ROOT through Cocoa, absolute install names, DYLD_LIBRARY_PATH, the macOS ONNX Runtime."""
     monkeypatch.setattr(bs, "MAC", True)
     prefix = tmp_path / "heimdall"
     bs.main(["--dry-run", f"machine={prefix}", "packages=all"])
@@ -242,16 +242,25 @@ def test_the_mac_overlay(bs, tmp_path, monkeypatch, capsys):
 
 
 def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, capsys):
-    """mac.toml and conda.toml: no {HOMEBREW_PREFIX} anywhere (it is not set), the base's GSL and rpath."""
+    """The Mac on its conda base: no {HOMEBREW_PREFIX} anywhere (it is not set), the base's GSL and rpath, the
+    compilers its activation names ({fc}, {cxx}), and libc++ 23's define under its clang."""
     monkeypatch.setattr(bs, "MAC", True)
     monkeypatch.delenv("HOMEBREW_PREFIX", raising=False)
     monkeypatch.setattr(bs.os, "uname", lambda: type("U", (), {"sysname": "Darwin", "machine": "arm64"})())
     prefix = tmp_path / "heimdall"
+    env = prefix / "base" / ".pixi" / "envs" / "default"           # the base as conda-forge's clang 23 leaves it
+    (env / "etc" / "conda" / "activate.d").mkdir(parents=True)
+    (env / "etc" / "conda" / "activate.d" / "activate-clang_osx-arm64.sh").write_text(
+        '_tc_activation activate arm64-apple-darwin20.0.0- "CC,arm64-apple-darwin20.0.0-clang" '
+        '"CXX,arm64-apple-darwin20.0.0-clang++"\n', encoding="utf-8")
+    (env / "etc" / "conda" / "activate.d" / "activate-gfortran_osx-arm64.sh").write_text(
+        '_tc_activation activate arm64-apple-darwin20.0.0- "FC,arm64-apple-darwin20.0.0-gfortran"\n', encoding="utf-8")
+    (env / "conda-meta").mkdir()
+    (env / "conda-meta" / "clang-23.1.0-default_h1234_0.json").write_text("{}", encoding="utf-8")
     newer = ["root.release=6.42.00", "fastjet.release=3.5.3", "yoda.release=2.1.5", "rivet.release=4.1.5",
              "madanalysis5.release=1.11.3"]                       # the Mac's own, as its machine.toml pins them
     bs.main(["--dry-run", f"machine={prefix}", "packages=@primary", *newer])
     script = capsys.readouterr().out
-    env = prefix / "base" / ".pixi" / "envs" / "default"
     thepeg = next(line for line in script.splitlines() if "./configure" in line and "/thepeg " in line)
     assert f"--with-gsl={env}" in thepeg and f"'LDFLAGS=-L{env}/lib -Wl,-rpath,{env}/lib -lc++'" in thepeg
     assert f"-p0 -i {bs.REPO}/recipes/packages/lhapdf/lhapdf-6.5.6-mac-python.patch" in script
@@ -260,7 +269,8 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     assert f"-p0 -i {bs.REPO}/recipes/packages/hepmc3/hepmc3-3.3.1-iterator.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-iterator.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-siscone-thread-local-ranlux.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-6.42.00-mac-llvm-headers.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-mac-llvm-headers.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-6.42.00-mac-llvm-programstack.patch" in script
     assert f"-d {prefix}/stack/madanalysis5 -p0 -i {bs.REPO}/recipes/packages/madanalysis5/madanalysis5-1.11.3-algorithm.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/qcdloop/qcdloop-1.9.0-mac-arm64.patch" in script
     qcdloop = next(line for line in script.splitlines() if "./configure" in line and "/qcdloop " in line)

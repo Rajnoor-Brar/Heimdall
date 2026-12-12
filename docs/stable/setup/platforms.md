@@ -1,7 +1,7 @@
 ---
 id: platforms
 summary: what differs on Ubuntu and on macOS; what is proven and what is not
-code: recipes/platforms/mac/build.sh, recipes/platforms/mac/mac.toml, recipes/platforms/mac/conda.toml
+code: recipes/platforms/mac/build.sh, recipes/platforms.toml
 ---
 
 # Platforms
@@ -12,7 +12,7 @@ The primary target: every recipe was proven on 24.04. A newer Ubuntu brings a ne
 
 ## macOS
 
-**The conda base on a Mac is not yet proven by a build,** and the recipes have not run on a Mac end to end. Expect failures to judge. `build_stack.py` lays `platforms/mac/mac.toml` and the base's `conda.toml` by itself; `--platform mac` shows them anywhere.
+**The conda base on a Mac is not yet proven by a build,** and the recipes have not run on a Mac end to end. Expect failures to judge. `build_stack.py` lays `recipes/platforms.toml`'s `[mac]` and each recipe's `os = "mac"` blocks by itself; `--platform mac` shows them anywhere.
 
 1. **A native terminal.** On Apple Silicon, `uname -m` must print `arm64`: `build.sh` refuses Rosetta.
 2. **Xcode's command-line tools:** `xcode-select --install`, about 1 GB.
@@ -25,4 +25,4 @@ bash recipes/platforms/mac/build.sh --dry-run > ~/heimdall-build.sh     # look f
 caffeinate -i bash recipes/platforms/mac/build.sh                        # the base, then the core stack
 ```
 
-`launch.sh` opens a bash with the environment; macOS's own bash is 3.2. `machine.sh`, from `mac.toml`'s `setup_extra`, adds `DYLD_LIBRARY_PATH` and GNU tools. macOS drops `DYLD_LIBRARY_PATH` whenever one of its own programs starts, so the stack relies on absolute install names and rpaths. The watch socket is a file in `$TMPDIR/heimdall-watch/`. Some integration tests use `/proc`, and must skip with that reason.
+`launch.sh` opens a bash with the environment; macOS's own bash is 3.2. `machine.sh`, from `platforms.toml`'s `[mac.settings]` `setup_extra`, adds `DYLD_LIBRARY_PATH` and GNU tools. macOS drops `DYLD_LIBRARY_PATH` whenever one of its own programs starts, so the stack relies on absolute install names and rpaths. The watch socket is a file in `$TMPDIR/heimdall-watch/`. Some integration tests use `/proc`, and must skip with that reason.

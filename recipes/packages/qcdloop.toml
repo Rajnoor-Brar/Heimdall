@@ -12,6 +12,17 @@ args    = ["FC=gfortran", "F77=gfortran", "FFLAGS=-O2 -fPIC -std=legacy"]   # Ma
 [releases."1.9.0"]
 sha256 = "9d76b4d28d1684d2ed9043dcca6e7fce11c8f57efc3fe87f288bd42917843217"
 
+[[when]]
+os    = "mac"
+why   = "conda's gfortran has only its triple's name on the Mac: no bare gfortran (doc:live-recipes)"
+extra = ["FC={fc}", "F77={fc}"]
+
+[[when]]
+os    = "mac"
+arch  = "arm64"
+why   = "auxfiles/config.{sub,guess} (2009) reject arm64-apple-darwin (doc:live-recipes)"
+patch = "qcdloop-1.9.0-mac-arm64.patch"
+
 [[verify]]
 name  = "library"
 files = ["{install}/lib/libqcdloop1.*"]

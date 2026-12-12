@@ -19,6 +19,11 @@ status = "new"
 why    = "not yet built on the lab PC (its 11.4.2 is, at df8410a27a)"
 sha256 = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
 
+[[when]]
+os    = "mac"
+why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:live-recipes)"
+extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
+
 [[verify]]
 name    = "version"
 command = "geant4-config --version"

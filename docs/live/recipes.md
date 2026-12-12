@@ -3,7 +3,7 @@ id: live-recipes
 summary: round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold
 affects: stack, base, build-fixes, platforms, toolkits, environment
 issue: I-80, I-60, I-61
-code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
+code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
 ---
 
 # One recipe system, one installer (live)
@@ -29,7 +29,9 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
 - A recipe may hold `[[when]]` blocks (in a layer, `[[packages.<name>.when]]`): conditions `os` (`linux`, `mac`),
   `arch` (`x86_64`, `arm64`; `aarch64` is `arm64`), `release` and `compiler` (`"gcc >=13"`) as version specs, and `has`
   (`"root >=6.30"`). A block whose conditions all hold is laid over the recipe as a layer is, in order, after its
-  release's table. A `has` block sets only `args`/`extra` and becomes an `optional` entry. Any other key in a block is
+  release's table. A recipe's own blocks lie under every layer, read at the release the layers take
+  (`root.extra+=…` on the command line comes after root's `os = "mac"` block); a block a layer adds is laid after
+  the layers. A `has` block sets only `args`/`extra` and becomes an `optional` entry. Any other key in a block is
   refused. `--platform mac` and `--arch arm64` set the host for a dry run anywhere.
 - `patches = [...]`: after `patch`, in order; a bare file name is the recipe's own (`recipes/packages/<name>/`), a path
   with a folder is from the repo's root. A missing or failing patch stops the build naming it, the release and the
@@ -50,6 +52,15 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
   FastJet 3.5.0 (3.5.3), fjcontrib 1.104 (1.105), HDF5 2.2.0 (2.3.0), YODA 2.1.4 (2.1.5), Rivet 4.1.4 (4.1.5),
   MadAnalysis 5 1.11.1 (1.11.3), Whizard 3.1.8 (3.2.0), ONNX Runtime 1.29.0 (1.32.0), Geant4 11.4.2 (11.4.3). A machine
   takes the newer with `<name>.release = "…"` in its machine.toml. A release's table lies under every layer.
+
+- The Mac's fixes are the recipes' own `[[when]] os = "mac"` blocks, each with its `why` (patches under `release`
+  conditions where they were made on one release: ROOT's `root-mac-llvm-headers.patch` on every release, its
+  ProgramStack.cpp one from 6.42). `recipes/platforms.toml` holds what is not a recipe's: `[mac.settings]` (`graphics`,
+  `setup_extra`) and, under `compiler = "clang >=23"`, libc++ 23's `_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23` in the
+  build's `CPPFLAGS` and `CXXFLAGS`; it is laid after the base's layer, before the toolkits. On the Mac, FC and
+  MadGraph's compilers are `{fc}` and `{cxx}`, the base's names. The base's per-recipe lines (the `--with-zlib={base}`
+  family, ROOT's xrootd `pre`, the libtool `sed`, Whizard's `GPROF`) are each recipe's own, unconditional: the lab
+  PC's digests do not move.
 
 ### The recipe format (until `setup/recipe-format.md`)
 
@@ -108,6 +119,9 @@ words.
   recipe's `apt` key, `recipes/platforms/mac/system.toml`, `Brewfile` and its README; `build.sh` is the conda path
   only. `HEIMDALL_VENV` is still set: the base's environment.
 
+- `recipes/platforms/mac/mac.toml` and `conda.toml` (the platform's per-recipe layer), and `recipes/base.toml`'s
+  `[packages.*]`: folded into the recipes (above). `base.toml` keeps `[pixi]`, `[base]` and `[env]`.
+
 - The lab PC's earlier sets that nothing in the repo reads (`CT18NNLO`, the `MSTW2008lo*_nf*` family,
   `nNNPDF30_nlo_as_0118_A208_Z82`) are not installed by default; a machine adds them in `machine.toml`'s `pdf_sets`.
 
@@ -120,3 +134,4 @@ words.
 - `setup/stack.md`: the PDF sets' rule.
 - `setup/build-fixes-generators.md` (or the Mac's): MadGraph's installers patched by a patch file.
 - `setup/platforms.md`, `setup/base.md`, `setup/stack.md`: the system base and Homebrew path are gone.
+- `setup/build-fixes-mac.md`: the Mac's fixes are recipe `when` blocks and `platforms.toml` (its code line names the deleted files' successors).

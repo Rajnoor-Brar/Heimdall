@@ -162,7 +162,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary and the report (round 57) are its presets (12 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
-- [live-recipes](live/recipes.md): round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold (9 KB)
+- [live-recipes](live/recipes.md): round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold (10 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)
 - [live-stats-folders](live/stats-folders.md): a Run's statistics/ as numbers/ and views/, flat until the errand declares a stat set of its own, then statistics/<set>/numbers and views (3 KB)
 - [live-view-layout](live/view-layout.md): the stats views' sizes, text, markers and lines as look keys, [stats.layout] and a view's own [stats.view.<view>] in a house style.toml; round 52 (P1–P5 done) (12 KB)

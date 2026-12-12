@@ -12,6 +12,11 @@ args    = ["-DROOT_DIR={dir_root}/cmake"]
 [releases."3.5.1"]
 sha256 = "b60d26d2ee2c84b58fbf2cf397fabd0ef3e89d3a0546d843c4ada82cc802d787"
 
+[[when]]
+os    = "mac"
+why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:live-recipes)"
+extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
+
 [[verify]]
 name  = "programs"
 files = ["{install}/bin/DelphesHepMC3", "{install}/bin/DelphesPythia8", "{install}/bin/DelphesROOT"]

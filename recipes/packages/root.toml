@@ -15,6 +15,12 @@ args = [
   "-Dx11={graphics}", "-Dopengl={graphics}", "-Dwebgui={graphics}", "-Dasimage={graphics}",
   "-Dbuiltin_freetype=ON", "-Dxrootd=ON", "-Dbuiltin_xrootd=ON", "-Ddavix=OFF",
 ]
+# ROOT's builtin xrootd is configured with none of ROOT's settings: its find_package(systemd) takes a node's
+# /usr/include/systemd, which conda's compiler does not see ("systemd/sd-daemon.h: No such file", hpc,
+# 2026-12-02). ROOT needs xrootd's client only (XRDCL_LIB_ONLY); systemd is its server's. The grep fails the build
+# when a release no longer has the line.
+pre   = ["sed -i 's/-DENABLE_CEPH=OFF/-DENABLE_CEPH=OFF -DCMAKE_DISABLE_FIND_PACKAGE_systemd=ON/' builtins/xrootd/CMakeLists.txt",
+         "grep -q CMAKE_DISABLE_FIND_PACKAGE_systemd builtins/xrootd/CMakeLists.txt"]
 
 [releases."6.40.04"]
 sha256 = "44ada253b1935d34b6801222232d50731fe7c5e3cbcfab47734c85031cfbe4d3"
@@ -29,6 +35,18 @@ args   = ["-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON"]
 # its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash, cfitsio). They come from the base
 # (recipes/base.toml); civetweb is not on conda-forge, and vdt's builtin keeps one argument list for every base:
 # both fetched from SPI during the build (release notes, 6.42).
+
+[[when]]
+os      = "mac"
+why     = "graphics through Cocoa (CMake takes the last of an option); bundled LLVM misses <sys/resource.h>, rmain <cstdlib>; no C++ modules (libc++ 23's std/Darwin module cycle) (doc:live-recipes)"
+patches = ["root-mac-llvm-headers.patch"]
+extra   = ["-Dcocoa=ON", "-Dopengl=ON", "-Dwebgui=ON", "-Dasimage=ON", "-Druntime_cxxmodules=OFF"]
+
+[[when]]
+os      = "mac"
+release = ">=6.42"
+why     = "bundled LLVM's ProgramStack.cpp (new in 6.42) misses <cstdlib> (doc:live-recipes)"
+patches = ["root-6.42.00-mac-llvm-programstack.patch"]
 
 [[verify]]
 name    = "version"

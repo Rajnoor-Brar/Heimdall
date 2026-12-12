@@ -15,7 +15,9 @@ args = [
 # Its LHAPDF test compiles with `lhapdf-config --cxxflags` and links with `--ldflags`, which LHAPDF 6.5 answers
 # with its build flags (no -I) and -L alone (no -lLHAPDF): the test failed and Whizard built a dummy (2026-10-15).
 # CPATH gives the headers (GCC reads it), LIBS the library, for the test and Whizard's link alike.
-env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{dir_lhapdf}/lib -lLHAPDF" }
+# conda's activation exports GPROF (its gprof's name); Whizard's Makefiles use $(GPROF) as OCaml's profiling
+# flag and never set it, so ocamlopt got "x86_64-conda-linux-gnu-gprof" as an argument (2026-10-15)
+env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{dir_lhapdf}/lib -lLHAPDF", GPROF = "" }
 
 [releases."3.1.8"]
 sha256 = "96bfdf2ec4476ab7945e50550a3294634af6bc0f472cf7848b5903887629ce55"
@@ -24,6 +26,11 @@ sha256 = "96bfdf2ec4476ab7945e50550a3294634af6bc0f472cf7848b5903887629ce55"
 status = "new"
 why    = "not yet built on the lab PC (its 3.1.8 is, at df8410a27a)"
 sha256 = "193efb6e2b5c5a141db16b0433885a195a987111f87c88edf4bb3ab5597c5c60"
+
+[[when]]
+os    = "mac"
+why   = "configure copies clang++'s link line into CXXLIBS with a bare -lto_library; conda's gfortran has only its triple's name (doc:live-recipes)"
+extra = ["CXXLIBS=-lc++", "FC={fc}"]
 
 [[verify]]
 name    = "version"

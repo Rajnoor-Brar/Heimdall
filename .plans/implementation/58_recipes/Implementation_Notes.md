@@ -52,3 +52,18 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   machine.toml (decision "a"); P3.3 puts each Mac patch under its `release` condition, P7 gives the pin lines.
 - **2026-12-12 · P3.5 · the check is `--compare`,** not `built` against the stamps' copy: the stamps already differ
   from HEAD (P1).
+- **2026-12-13 · P3.3 · Linux keeps `FC=gfortran`;** `{fc}` and `{cxx}` are in the Mac's blocks only (QCDLoop's and
+  Whizard's `extra`, MadGraph's `post`), as conda.toml had them. Written into the recipes' own args, they would have
+  moved the lab PC's qcdloop and whizard digests (the digest hashes the words unexpanded) for no change in the build:
+  conda's Linux gfortran is also `gfortran`.
+- **2026-12-13 · P3.3 · a recipe's own `[[when]]` blocks lie under the layers** (the second pass lays them, at the
+  release the first found); a block a layer adds is laid after the layers. Laid after every layer (P2.1), the Mac's
+  `-Dcocoa=ON` came after the command line's `root.extra+=…` and beat it (`test_overrides_append_and_reach_the_environment`
+  failed). Test: `test_a_recipes_own_when_blocks_lie_under_the_layers_at_their_release`.
+- **2026-12-13 · P3.3 · the host is known before the layers:** the toolkits' chain, the base's conda-meta and the
+  host (os, arch, compiler) are read first, so `platforms.toml`'s `compiler = "clang >=23"` block is decided where the
+  platform layer is laid. The Mac's clang is read from the base's `conda-meta/clang-*.json` (unproven on a Mac:
+  if conda-forge names it otherwise there, the define is not set; `--list` shows the `when` laid).
+- **2026-12-13 · P3.3 · Mac patches made on one release carry its `release` condition** (YODA >=2.1.5, Rivet >=4.1.5,
+  MadAnalysis 5 >=1.11.3, FastJet's iterator >=3.5.3, ROOT's ProgramStack >=6.42); LHAPDF's, HepMC3's and QCDLoop's
+  recipes list one release, so none. P3.4 checks each on the older releases.

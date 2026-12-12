@@ -9,6 +9,8 @@ needs   = ["python", "hepmc3", "yoda", "fastjet", "fjcontrib"]
 cores   = "{root_cores}"                              # an experiment's analyses are one compiler run of several GB:
                                                       # at every core, 14 GB of RAM ran out (2026-10-14)
 args    = ["--with-hepmc3={dir_hepmc3}", "--with-yoda={dir_yoda}", "--with-fastjet={dir_fastjet}"]
+# its zlib check adds -I/usr/include (the OS's glibc headers among the base's): told the base's
+extra = ["--with-zlib={base}"]
 
 [releases."4.1.4"]
 sha256 = "ccf710efd401ef42cc9d4bece53376aebbec670488ae303f30a2baca07898742"
@@ -17,6 +19,12 @@ sha256 = "ccf710efd401ef42cc9d4bece53376aebbec670488ae303f30a2baca07898742"
 status = "new"
 why    = "not yet built on the lab PC (its 4.1.4 is, at df8410a27a)"
 sha256 = "5347922f59e3badbff16863ae72a6d4add5bba2ac2b5b87f1fec7ae978ba0129"
+
+[[when]]
+os      = "mac"
+release = ">=4.1.5"
+why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
+patch   = "rivet-4.1.5-mac-python.patch"
 
 [[verify]]
 name    = "version"

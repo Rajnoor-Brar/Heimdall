@@ -73,7 +73,13 @@ Blocked by: P4 · Size: L
   `test_the_macs_fixes_are_recipe_lines`, `test_a_platform_is_laid_only_where_it_is`).
 - Check: the mac dry run (`--platform mac --arch arm64 --dry-run packages=@primary`) equals P1's `dryrun-mac-before.sh`
   but for lines this step explains: the patch paths, FastJet's patch now a `patch` line, `{fc}`'s value. P2.6's check.
-- Log:
+- Log: 2026-12-13 done. Linux dry runs (@primary, @lab) byte-equal to HEAD's (`-jN` and `{cores}` masked); `--compare`
+  moves only P3.2's five. The Mac dry run (`--platform mac --arch arm64`, the newer pins) differs from HEAD's in the
+  explained lines only: FastJet's iterator patch a `patch -d` line; ROOT's patch split (headers, then ProgramStack from
+  6.42); `{fc}`/`{cxx}` are `gfortran`/`c++` without a base (the triples with one: the conda Mac test models its
+  activation); libc++ 23's define only where the base's clang is 23 or later (none in a scratch root). Two departures,
+  in Implementation_Notes: Linux keeps `FC=gfortran` (the Mac's `{fc}` is in its block), and a recipe's own `when`
+  blocks lie under the layers. 941 passed (stack, recipes, load, docs, bifrost, doctor, image), rt2yd's from before.
 
 ## P3.4 · Each patch on each release it is chosen for (S)
 

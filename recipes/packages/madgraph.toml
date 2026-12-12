@@ -20,6 +20,11 @@ post = [
 [releases."3.8.1"]
 sha256 = "281b9055af99f45217dc99378c520215f3129e65a9ab2fde6636e274aa6cd692"
 
+[[when]]
+os   = "mac"
+why  = "conda's compilers have only their triple's names on the Mac: MadGraph is told them (doc:live-recipes)"
+post = ["{venv}/bin/python {repo}/recipes/madgraph.py configure {install} fortran_compiler={fc} cpp_compiler={cxx}"]
+
 [[verify]]
 name   = "its Python imports"
 python = "import sys; sys.path.insert(0, '{install}'); import madgraph.interface.master_interface; print('imported')"

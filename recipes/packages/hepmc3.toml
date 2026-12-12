@@ -18,6 +18,12 @@ args = [
 [releases."3.3.1"]
 sha256 = "08240160b0f28dc3293aa4d61ce65e2d67cd597acf6faca439f2e46625f7e793"
 
+[[when]]
+os    = "mac"
+why   = "absolute install names (its config gives no rpath); HEPEVT_Helpers.h and Relatives.cc miss <iterator> under libc++ (doc:live-recipes)"
+patch = "hepmc3-3.3.1-iterator.patch"
+extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
+
 [[verify]]
 name    = "version"
 command = "HepMC3-config --version"

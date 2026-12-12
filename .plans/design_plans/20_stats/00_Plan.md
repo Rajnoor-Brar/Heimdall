@@ -83,6 +83,7 @@ Each round's own list is in its file. Across rounds: nothing.
 - 2026-12-04: the developer's order "do implementation planning for next round": round 41 written (closed 2026-12-05 by round 42's P0.4; its record in [Notes](../../Notes.md#round-41-drawing-and-looks-2026-12-04-to-05-stages-3-to-5)), overriding R5; its own choices W1–W8 taken as recommended.
 - 2026-12-05: the developer's: R42 split, its phases 1–4 round 42, 5–7 round 44, before 43 (X1); the base's packages authorised on a clean dry solve (X2); one real study's copy for the milestones (X3); V7b's narrow defaults (X4); today's stats drawings kept on the new numbers (X5); old configs bridged until round 44 (X6). Round 42 written as `.plans/implementation/42_stats/`.
 - 2026-12-05: the developer's, at round 42's review: the five analyses round 42 could not build (PyPI) on numpy, held to scipy and statsmodels by skipped tests (Y1); old format-3 folders removed by the stage (Y2); round 44 split, R42's phases 6–7 round 48, 43 after 48 (Y3); the drawing pass its own row (Y4); the Run table kept CSV (Y5); views in their folders and the summary (Y6). Round 44 written as `.plans/implementation/44_views/`.
+- 2026-12-12: the developer's, writing round 43: R43 split, E-1 to E-5 and E-4b round 43, E-6 to E-8 round 57 (W1); Heimdall's own TeX Live in round 43, its download asked at its step (W2); `heimdall.js` tested by Node (W3).
 - 2026-12-04: restructured: this page the contract, one design file per round (R40–R43); the gate pages, the clarifications, the views page and the phase pages folded into them and removed.
 
 ## Progress
@@ -99,4 +100,5 @@ Each round's own list is in its file. Across rounds: nothing.
 - [x] Round 44 written as an implementation round (2026-12-05; R42's phase 5 and round 42's S-16; 6–7 are round 48)
 - [x] Rounds 44 and 47 (Slurm watch) quick-reviewed; round 50 written as an implementation round (2026-12-08; R42's phases 6–7, the developer's Z1–Z3)
 - [x] Round 44 closed in round 50's P0.2 (2026-12-08; its record in [Notes](../../Notes.md#round-44-stats-views-2026-12-05-to-08-stages-3-to-5))
-- [ ] Rounds 40, 41, 42, 44, 50, 43 built and closed
+- [x] Round 43 written as an implementation round (2026-12-12; R43's E-1 to E-5, E-4b; E-6 to E-8 are round 57)
+- [ ] Rounds 40, 41, 42, 44, 50, 43, 57 built and closed

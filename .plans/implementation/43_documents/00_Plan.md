@@ -1,0 +1,80 @@
+# Round 43 · Documents: the engine and the summary on it
+
+Stage 3. Written 2026-12-12 from [design plan 20](../../design_plans/20_stats/00_Plan.md)'s [R43](../../design_plans/20_stats/R43_documents.md), steps E-1 to E-5 and E-4b (T1), against `2b6fef1`. Rounds 50, 52 and 53 have changed what R43 assumed; each change is under § Found while planning, and the plan follows the code.
+
+Not ordered built yet: the developer's order starts it. One pause, P6.1: Heimdall's own TeX Live download is named and asked before fetching (T1, ask-first).
+
+**Phase 0 closes round 50** (quick-reviewed 2026-12-12, its Progress) and fixes the doubled V592.
+
+## The gate
+
+Design 20's decisions bind: D2–D6, D9–D22, T1; A1–A17; round 44's Y1–Y6; round 50's Z1–Z3. The developer answered this round's own questions on 2026-12-12:
+- **W1 The split.** This round: the engine (model, build, prose, the HTML shell, TeX by latexmk) and the summary on it. A later round, **57** (written at this one's close): the report on the engine (E-6), the plot gallery on the shell (E-7) and the explorer (E-8).
+- **W2 Heimdall's own TeX Live in this round** (T1), at its own step (P6). The download is named exactly (file, source, size) and asked before fetching. Until it lands, and wherever it is absent, the system's TeX is used and checked.
+- **W3 heimdall.js gets Node unit tests** (`node --test`), run from pytest when `node` is on PATH and skipped otherwise, beside the Python tests of its HTML (D20).
+
+Planner's decisions (D), each the developer's to overturn at the order:
+- **D1** The engine is the package `framework/documents/`, of the same standing as `stats/`: it imports the standard library, `jinja2` and `stats` only, never `runner` or `plot`. A test holds that, as `test_imports` holds `stats` (P1.1).
+- **D2** The summary keeps round 53's layout: `statistics/<set>/` (or `statistics/` while `all` is the only set) holds `numbers/`, `views/` and the summary beside them. R43's `figures/<view>.*` was written before round 52 and is not built: a `view` block reads `views/<view>/` as the views draw it (round 52: one PDF of pages per view, its CSV naming the pages).
+- **D3** The report stays on its own pipeline until round 57, with two exceptions. It typesets through the engine's latexmk runner (P4.4), so pdflatex is called directly nowhere. Its statistics sections keep reading the summary's parts through `report_sources.HEADLINE` until round 57 retires it. `summary_model.py`'s functions that the report calls stay until then; those only the summary called go.
+- **D4** lualatex is the summary's engine (D11). Its PDF changes bytes, fonts and page count once; the copy's summary is compared before and after by its text and numbers, never its bytes (P5.5).
+- **D5** Findings come from the analyses' tables (D14): this round writes the templates for the five parts R43 lists. A section with no finding of its own yet has its ask and reading templates and no finding slot, which the build allows (each slot is optional).
+
+Assumptions standing:
+- **No identity moves:** documents are drawing, never a point's input.
+- **The views draw as they do:** the summary places the files they write and draws none of its own. Its tables are typeset from the analyses' CSVs.
+- **The summary's cuts stay:** 25 rows and 10 strata in the PDF, the rest on the web page, each place saying so (R43 assumption 4).
+- **Maths on the web page stays Unicode text** (R43 assumption 2).
+- **Other sessions commit in this tree:** commits are staged by path (`git commit -- <paths>`); `git status --short framework docs tests` is read at each pickup and another session's hunks are left alone.
+
+## Found while planning (at `2b6fef1`)
+
+- **The set's folder** (round 53): `stats/folders.py` owns it; `SUMMARY = ("summary.html", "summary.pdf", "summary")` lies beside `numbers/` and `views/`. R43's `figures/` folder is superseded (D2).
+- **A view is one PDF of pages** (round 52, `e96ea4c`): its CSV names the pages it holds (`# pages: [...]`). A `view` block takes pages by that list, as the report does since `e96ea4c`.
+- **The summary already places views in its PDF** (round 44's P5.3, `summary_model.QUESTIONS` `:490`): four parts (Who is best, Marginals, Where it goes wrong, Trade-offs), then categories. R43 § The summary's organisation adds an Overview (tiles), Categories and Method parts, and a title page (P5.2).
+- **Jinja2 3.1.6 and Node 26 are in the base** (round 44's P1.0; `~/Himinbjorg/base/pixi.toml:72,86`; `recipes/settings.toml:38`). D4 is done; W3 needs nothing installed.
+- **TeX on this machine:** TeX Live 2025 (Debian), `latexmk`, `lualatex`, `pdflatex`, `kpsewhich` in `/usr/bin`. Every package today's preamble loads is there, `fontspec` and `unicode-math` too, and the TeX Gyre and Latin Modern OpenType fonts. `siunitx` is not (nothing uses it).
+- **pdflatex is called in two places:** `summary_model.py:657` (the summary's job) and `report.py:165` (the report's). `typeset.py`'s preamble is pdflatex's alone (`inputenc`, `fontenc`, `\DeclareUnicodeCharacter` `:493`).
+- **`heimdall doctor` checks no TeX** (`runner/doctor.py`: `system_rows`, `heimdall_rows`). R43's apt list gain: `recipes/settings.toml:75-77` has `texlive-latex-base`, `-extra`, `-recommended`; it lacks `latexmk` and `texlive-luatex`.
+- **Today's pipelines:** the summary is `plot/figures/{document,typeset,webpage,summary_model,summary_tables}.py` (2,227 lines); the report `runner/report*.py` and `viewer.py` (2,872 lines).
+- **V592 is used twice:** round 50's (`stable/design/decisions/stat-sets.md:35`, a page reads its numbers from a stat set) and round 54's (`docs/live/spare-shards.md:52`, spare shards). Round 54's is the later and in a live doc: it becomes V596 (P0.2).
+- **A new runner module needs its row in the stable `runner.md` rank table** (round 50's Implementation_Notes, `test_docs`). This round adds the runner's `documents` caller only where a module exists already, or asks at pickup (P5.1).
+
+## Phases
+
+| Phase | What | Check | Blocked by | Size |
+|---|---|---|---|---|
+| [P0](P0_close.md) | round 50 closed; V592's second use renumbered; R43 corrected | docs | — | XS |
+| [P1](P1_model.md) | the model and the build: presets, sections, `when`, checks, `--plan` (E-1) | documents model, imports | P0 | M |
+| [P2](P2_prose.md) | prose: the markup, Jinja2 strict, terms, maths (E-2) | documents prose | P1 | S |
+| [P3](P3_html.md) | the HTML walk, the one shell, `heimdall.js` (E-3, W3) | documents html, node | P1 | M |
+| [P4](P4_tex.md) | the TeX walk, `heimdall.sty` for two engines, the project, notes, latexmk the one typesetter; doctor's checks (E-4) | documents tex, report draw | P1 | M |
+| [P5](P5_summary.md) | the summary on the engine: its blocks, its preset, its stamps, the old pipeline gone (E-5) | views stage, summary, stats graph | P2, P3, P4 | M |
+| [P6](P6_texlive.md) | Heimdall's own TeX Live (⏸ the download, W2; E-4b) | doctor, two equal PDFs | P4 | M |
+| [P7](P7_close.md) | docs, the suites, hand-over (⏸) | docs, fast, slow | P5, P6 | S |
+
+The frontier at the order: P0, then P1. After P1: P2, P3 and P4 together. P6 can run beside P5.
+
+Milestones (checkpoints, each written in Progress; no pause but ⏸):
+- **P3.4:** the fixture document's page opened in a browser by the developer if they wish; its tests green.
+- **P5.4:** the copy's summary on the engine, PDF and web page; its text compared with the old one's, each difference listed.
+- **P6.1 ⏸:** the TeX Live download asked.
+
+## Not yet specified
+
+- **P5.1:** whether the stats stage's summary job calls `documents` from `summary_model.py` (kept as the runner-side caller, its rendering removed) or from a new runner module (a rank-table row in a stable page: asked at pickup if needed).
+- **P6:** the TeX Live scheme and its size: measured at P6.1 by `install-tl --print-platform` and the repository's listing of the chosen collections, before the ask. The mirror is CTAN's `mirror.ctan.org` unless the developer names another.
+- **P6:** whether `heimdall doctor` prefers Heimdall's TeX over the system's when both are there (planned: Heimdall's, as the base's Python is preferred).
+
+## Always / Never
+
+- Always: each step's check before the next; one concern per commit, staged by path; each change's live doc in the same commit; the HTML tested from Python and `heimdall.js` by Node where it runs.
+- Never: a work dir written; an identity or seed's parts; `tests/reference/`; an app or plugin rebuilt; a download unasked; a stable doc edited unordered; another session's hunks staged; a push.
+
+## Decision and issue numbers
+
+From V597 (V596 is P0.2's). Issues from I-246 (I-242 to I-245 are round 50's, P0.1).
+
+## Progress
+
+- 2026-12-12: written. Waiting for the developer's order.

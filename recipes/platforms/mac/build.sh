@@ -33,7 +33,7 @@ for a in "$@"; do
     esac
 done
 machine=${machine/#\~/$HOME}
-export HEIMDALL_BUILD_SH=1                                        # build_stack.py's preflight: built through here
+export HEIMDALL_INSTALL_SH=1                                      # build_stack.py's preflight: built through here
 
 # pixi, as recipes/base.toml pins it; build_stack.py finds it there and makes the base with it
 toml=$HERE/../../base.toml

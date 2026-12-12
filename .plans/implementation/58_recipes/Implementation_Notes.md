@@ -88,3 +88,9 @@ Each decision made off the plan: its date, step, why, and where it is stated.
 
   Not cached: FastJet 3.5.3, Rivet 4.1.5, YODA 2.1.5, ROOT 6.42.00 (the patches made on them by the Mac's build).
   MadGraph's patch is applied in HEPTools/ and was checked in P2.4.
+- **2026-12-13 · P5.1 · the old ways in are deleted in P5.6, not P5.1.** `cli.py`'s Mac branch runs
+  `platforms/mac/build.sh`, and `install.py` (which `install.sh` runs) is P5.2's: deleted now, the Mac and
+  `heimdall u-env stack build` would have no working way in for four commits. They go with cli.py's change.
+- **2026-12-13 · P5.1 · `HEIMDALL_BUILD_SH` is `HEIMDALL_INSTALL_SH`;** `build.sh` exports the new name until P5.6.
+- **2026-12-13 · P5.1 · a Slurm job needs saved answers:** with no `--answers` and no `<Himinbjorg>/machine.toml`,
+  `install.sh --slurm` refuses before writing the job (a job cannot ask).

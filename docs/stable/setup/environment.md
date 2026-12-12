@@ -56,7 +56,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 | `HEIMDALL_CLUSTER_JOB` | job scripts | a cluster job: its run is recorded by its submission, not by itself, and stays in-process |
 | `HEIMDALL_RUN_ID`, `HEIMDALL_RESUMES` | `heimdall runs --resume` | the id a detached run takes; the paused entry it resumes |
 | `HEIMDALL_MAKELIBS_JOBS` | you | how many compilers Sherpa's `makelibs` runs at once (default 1) |
-| `HEIMDALL_BUILD_SH` | `platforms/mac/build.sh` | on macOS, the build came through the wrapper |
+| `HEIMDALL_INSTALL_SH` | `install.sh` | on macOS, the build came through the installer |
 | `HEIMDALL_RECORDS`, `_CACHE`, `_RESULTS`, `_REPORTS`, `_CONFIGS` | you, tests | replace the work dir's trees |
 | `HEIMDALL_STATUS_FD`, `HEIMDALL_CONTEXT` | the runner, per tool | the status pipe; the point's context file |
 | `HEIMDALL_PLAIN`, `NO_COLOR` | you | no live progress in the stack build; no colour in `doctor` and the build |

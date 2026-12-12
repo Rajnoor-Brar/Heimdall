@@ -3,7 +3,7 @@ id: live-recipes
 summary: round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold
 affects: stack, base, build-fixes, platforms, toolkits, environment
 issue: I-80, I-60, I-61
-code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
+code: install.sh, recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
 ---
 
 # One recipe system, one installer (live)
@@ -62,6 +62,14 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes
   MadGraph's compilers are `{fc}` and `{cxx}`, the base's names. The base's per-recipe lines (the `--with-zlib={base}`
   family, ROOT's xrootd `pre`, the libtool `sed`, Whizard's `GPROF`) are each recipe's own, unconditional: the lab
   PC's digests do not move.
+
+- `./install.sh` (POSIX sh, at the repo's root) finds the Python as `recipes/bootstrap.sh` did (`$HEIMDALL_PYTHON`,
+  `python3.14`…`python3.9`, `python3`, `--module`, else pixi's, fetched as `base.toml` pins it) and runs
+  `recipes/install.py`; on macOS it first refuses a Rosetta shell and a Mac without Xcode's command-line tools.
+  `--slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch "WORDS"]` submits `install.py --yes` with the
+  saved answers (`<Himinbjorg>/machine.toml`, or `--answers FILE`; none: refused, saying to answer first); `--sbatch`'s
+  words go to `sbatch` (`--exclude=n76`, I-222). It exports `HEIMDALL_INSTALL_SH=1`, which `build_stack.py`'s macOS
+  preflight asks for (`HEIMDALL_BUILD_SH` before).
 
 ### The recipe format (until `setup/recipe-format.md`)
 

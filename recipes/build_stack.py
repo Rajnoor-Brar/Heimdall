@@ -1606,9 +1606,9 @@ def clean_environment(c: dict) -> tuple[dict[str, str], list[str]]:
 
 def preflight(s: dict, c: dict, order: list[str]) -> None:
     """What will cause trouble, said before anything is downloaded."""
-    if MAC and not os.environ.get("HEIMDALL_BUILD_SH"):
-        die("on macOS, build through recipes/platforms/mac/build.sh (it fetches pixi, whose Python runs this): "
-            f"bash recipes/platforms/mac/build.sh {' '.join(sys.argv[1:])}".rstrip())
+    if MAC and not os.environ.get("HEIMDALL_INSTALL_SH"):
+        die("on macOS, build through ./install.sh (it checks Xcode's tools and finds or fetches the Python that runs "
+            "this): ./install.sh --yes " + " ".join(sys.argv[1:]))
     notes = []
     if os.environ.get("ROOTSYS"):
         notes.append(f"ROOTSYS={os.environ['ROOTSYS']} is set by your shell: the build leaves it out "

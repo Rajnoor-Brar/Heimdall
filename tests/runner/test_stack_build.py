@@ -629,18 +629,18 @@ def test_the_build_keeps_openmpis_root_permission(bs, tmp_path, monkeypatch):
     assert env["OMPI_ALLOW_RUN_AS_ROOT"] == env["OMPI_ALLOW_RUN_AS_ROOT_CONFIRM"] == "1" and "OMPI_MCA_btl" not in env
 
 
-def test_a_mac_build_goes_through_build_sh(bs, tmp_path, monkeypatch):
-    """On macOS the platform's fixes are laid by themselves; pixi and its Python are build.sh's."""
+def test_a_mac_build_goes_through_install_sh(bs, tmp_path, monkeypatch):
+    """On macOS the platform's fixes are laid by themselves; Xcode's check and the Python are install.sh's."""
     monkeypatch.setattr(bs, "MAC", True)
-    monkeypatch.delenv("HEIMDALL_BUILD_SH", raising=False)
+    monkeypatch.delenv("HEIMDALL_INSTALL_SH", raising=False)
     _, s, packages = bs.options([f"machine={tmp_path}"])
     assert "platform mac" in s["_layers"] and "-Dcocoa=ON" in packages["root"]["extra"]
     with pytest.raises(SystemExit) as stop:
         bs.preflight(s, bs.context(s), [])
-    assert "recipes/platforms/mac/build.sh" in str(stop.value)
-    monkeypatch.setenv("HEIMDALL_BUILD_SH", "1")
+    assert "./install.sh --yes" in str(stop.value)
+    monkeypatch.setenv("HEIMDALL_INSTALL_SH", "1")
     monkeypatch.setattr(bs.shutil, "which", lambda name: None if name == "brew" else "/usr/bin/" + name)
-    bs.preflight(s, bs.context(s), [])                              # through build.sh: no stop
+    bs.preflight(s, bs.context(s), [])                              # through install.sh: no stop
 
 
 def test_a_platform_is_laid_only_where_it_is(bs, tmp_path):

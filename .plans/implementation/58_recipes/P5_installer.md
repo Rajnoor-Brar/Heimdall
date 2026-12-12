@@ -21,7 +21,10 @@ progress lines are what the real one shows. It reads the real recipes now, and b
   (from `test_bootstrap.py`: its 10 tests moved and pointed at `install.sh`).
 - Seam: `sh install.sh` with `PATH` of fake Pythons, as `test_bootstrap.py` does.
 - Check: `python -m pytest -q tests/runner/test_install.py`
-- Log:
+- Log: 2026-12-13 done but the deletions: `install.sh`, `tests/runner/test_install.py` (test_bootstrap's 10 tests
+  pointed at it, the job's `--yes --answers`, `--sbatch`, and two new: no saved answers refused, `HEIMDALL_INSTALL_SH`).
+  `bootstrap.sh`, `build.sh` and `test_bootstrap.py` are deleted in P5.6, with cli.py's Mac branch (Implementation_Notes).
+  27 passed (install, bootstrap); the Mac preflight's test renamed.
 
 ## P5.2 · `recipes/install.py`: the questions (M)
 

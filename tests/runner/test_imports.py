@@ -200,6 +200,32 @@ def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_er
     assert not violations, "\n".join(violations)
 
 
+DOCUMENTS = REPO / "framework" / "documents"
+
+
+def test_the_documents_package_imports_the_standard_library_jinja2_numpy_stats_and_runner_errors_only():
+    """framework/documents is of stats' standing (round 43 P1.1, D1): the standard library, jinja2, numpy, stats, and of the
+    runner its errors and atomic writes alone; never plot, matplotlib or another runner module."""
+    allowed = {"jinja2", "numpy", "stats", "runner", "documents", "__future__"} | set(sys.stdlib_module_names)
+    violations = []
+    for path in sorted(DOCUMENTS.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [node.module]
+                if node.module == "runner":
+                    names = [f"runner.{a.name}" for a in node.names]
+            for name in names:
+                top = name.split(".")[0]
+                if top not in allowed:
+                    violations.append(f"{path.relative_to(DOCUMENTS)} imports {name}")
+                elif top == "runner" and name.split(".")[1:2] not in (["errors"], ["fileio"]):
+                    violations.append(f"{path.relative_to(DOCUMENTS)} imports {name}")
+    assert not violations, "\n".join(violations)
+
+
 def test_runner_modules_import_stats_only_inside_functions():
     """numpy stays out of the runner core: a runner module imports stats inside a function, except statstable, which re-exports
     stats.table, a module that itself imports only the standard library at module level."""

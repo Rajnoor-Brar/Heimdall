@@ -3,7 +3,7 @@ id: live-recipes
 summary: round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold
 affects: stack, base, build-fixes, platforms, toolkits, environment
 issue: I-80, I-60, I-61
-code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/settings.toml
+code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
 ---
 
 # One recipe system, one installer (live)
@@ -44,6 +44,12 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
 
 ## No longer holds
 
+- `base = "system"` (apt's `apt_packages`, or Homebrew's Brewfile, and a venv): retired (I-80). build_stack.py,
+  gjallarhorn.sh and bifrost refuse it, and a Himinbjorg with a `venv/` and no `base/`, naming
+  `python3 recipes/build_stack.py --base`. Gone with it: the settings `apt_packages`, `system` and `python`, a
+  recipe's `apt` key, `recipes/platforms/mac/system.toml`, `Brewfile` and its README; `build.sh` is the conda path
+  only. `HEIMDALL_VENV` is still set: the base's environment.
+
 - The lab PC's earlier sets that nothing in the repo reads (`CT18NNLO`, the `MSTW2008lo*_nf*` family,
   `nNNPDF30_nlo_as_0118_A208_Z82`) are not installed by default; a machine adds them in `machine.toml`'s `pdf_sets`.
 
@@ -55,3 +61,4 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/madgraph.py, recipes/se
 
 - `setup/stack.md`: the PDF sets' rule.
 - `setup/build-fixes-generators.md` (or the Mac's): MadGraph's installers patched by a patch file.
+- `setup/platforms.md`, `setup/base.md`, `setup/stack.md`: the system base and Homebrew path are gone.

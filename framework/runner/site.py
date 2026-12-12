@@ -95,9 +95,9 @@ def build_keys() -> dict:
 
 
 def builder_python() -> str:
-    """A Python of at least 3.9 to run build_stack.py, never the base's or the venv's (the build makes them):
+    """A Python of at least 3.9 to run build_stack.py, never the base's (the build makes it):
     $HEIMDALL_PYTHON; python3.14 … python3.9, then python3, on PATH; else this one."""
-    skip = {str((himinbjorg() / folder).resolve()) for folder in ("venv/bin", "base/.pixi/envs/default/bin")}
+    skip = {str((himinbjorg() / "base/.pixi/envs/default/bin").resolve())}
     if os.environ.get("HEIMDALL_VENV"):
         skip.add(str((Path(os.environ["HEIMDALL_VENV"]) / "bin").resolve()))
     names = [f"python3.{minor}" for minor in range(14, 8, -1)] + ["python3"]

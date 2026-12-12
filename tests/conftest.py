@@ -76,7 +76,7 @@ def _shadow_machine() -> None:
     pinned = {"HEIMDALL_APPS": paths.apps_dir(), "HEIMDALL_INSTALL": paths.installs_dir(), "HEIMDALL_FORGE": paths.forge_dir()}
     SHADOW.mkdir(parents=True, exist_ok=True)
     (SHADOW / "forge").mkdir(exist_ok=True)
-    links = {name: REAL_MACHINE / name for name in ("stack", "base", "apps", "venv", "stacks")}
+    links = {name: REAL_MACHINE / name for name in ("stack", "base", "apps", "stacks")}
     links["forge/downloads"] = REAL_MACHINE / "forge" / "downloads"
     for name, target in links.items():
         link = SHADOW / name

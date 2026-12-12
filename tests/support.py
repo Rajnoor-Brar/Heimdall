@@ -17,14 +17,10 @@ BUILD = WORK / "build"
 
 
 def python_env() -> str | None:
-    """How this Himinbjorg's Python environment is loaded: "base" (a conda base, `<machine>/base/activate.sh`), "venv"
-    (`$HEIMDALL_VENV/bin/activate`), or None when the stack is not built."""
+    """How this Himinbjorg's Python environment is loaded: "base" (the conda base, `<machine>/base/activate.sh`), or
+    None when it is not made yet."""
     machine = Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser()
-    if (machine / "base" / "activate.sh").is_file():
-        return "base"
-    if Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists():
-        return "venv"
-    return None
+    return "base" if (machine / "base" / "activate.sh").is_file() else None
 
 
 def needs_env():

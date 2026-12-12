@@ -11,7 +11,7 @@
 #                                       through HEIMDALL_STACK_REQUEST; the other stack is taken out first
 #   launch.sh                           the same from any shell (zsh included): a bash with this loaded
 #
-# The checkout ($HEIMDALL) holds what git has; everything this machine built (the base or the venv, the stack,
+# The checkout ($HEIMDALL) holds what git has; everything this machine built (the base, the stack,
 # Heimdall's apps, downloads, builds) is in Himinbjorg.
 
 # bash only: any other shell is turned away here, before anything is changed
@@ -58,15 +58,20 @@ else
 fi
 export HEIMDALL_INSTALL=$_heimdall_base/stack HEIMDALL_APPS=$_heimdall_base/apps HEIMDALL_FORGE=$_heimdall_base/forge
 [ -n "${HIMINBJORG_IMAGE-}" ] && export HEIMDALL_FORGE=$HIMINBJORG/forge     # builds and scratch: writable, the host's
-if [ -f "$_heimdall_base/base/activate.sh" ]; then        # a conda base (doc:base): it is the Python environment too
-    export HEIMDALL_BASE=$_heimdall_base/base/.pixi/envs/default
-    export HEIMDALL_VENV=$HEIMDALL_BASE
-else                                                 # base = "system": a venv
-    unset HEIMDALL_BASE
-    export HEIMDALL_VENV=$_heimdall_base/venv
+if [ ! -f "$_heimdall_base/base/activate.sh" ]; then   # the conda base (doc:base) is the Python environment too
+    if [ -d "$_heimdall_base/venv" ]; then
+        echo "$_heimdall_base has a venv/ and no base/: base = \"system\" is retired, Heimdall runs on its conda base." >&2
+    else
+        echo "no base in $_heimdall_base: the stack's build makes it first." >&2
+    fi
+    echo "Make it: python3 $HEIMDALL/recipes/build_stack.py --base" >&2
+    unset _heimdall_base _heimdall_program
+    return 1 2>/dev/null || exit 1
 fi
+export HEIMDALL_BASE=$_heimdall_base/base/.pixi/envs/default
+export HEIMDALL_VENV=$HEIMDALL_BASE                    # (the name of its Python environment, read by the tools)
 unset _heimdall_base _heimdall_program
-source "$HEIMDALL/env/heimdall_env.sh"                  # the base (or venv), the paths, the helpers; then machine.sh
+source "$HEIMDALL/env/heimdall_env.sh"                  # the base, the paths, the helpers; then machine.sh
 # A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded)
 if [ -n "${1-}" ]; then
     _heimdall_where=$(command heimdall utils recognise --path "$1") && cd "$_heimdall_where" || {

@@ -50,7 +50,7 @@ def stack_rows() -> list[dict]:
         if not now:
             continue
         ready = bs.ready_made(p)
-        folder = (c["base"] if ready or (name == "python" and c["base"]) else c["venv"] if name == "python"
+        folder = (c["base"] if ready or name == "python"
                   else f"{c['inst']}/{p.get('install', name)}" if p.get("kind") != "none" else "")
         version = "?" if now == "installed" else str(p.get("release", "—"))    # not built here: unknown
         if ready:                                                  # conda-forge's version
@@ -81,8 +81,8 @@ def stack_status() -> list[str]:
     _, packages, c = loaded(bs)
     out = [f"the stack: {c['inst']}" + (f" (@{c['stack']}, C++{c['cxx_std']})" if c["stack"] else ""),
            bs.base_line(c).replace("base:    ", "the base:  ", 1)]
-    rows = [{**row, "folder": "base" if c["base"] and row["folder"] == c["base"] else "venv" if row["folder"] == c["venv"]
-             else Path(row["folder"]).name if row["folder"] else ""} for row in stack_rows()]
+    rows = [{**row, "folder": "base" if row["folder"] == c["base"] else Path(row["folder"]).name if row["folder"] else ""}
+            for row in stack_rows()]
     out += render(rows, STACK_COLUMNS, as_json=False, indent="  ").split("\n")
     if not rows:
         out.append("  (nothing installed: python3 recipes/build_stack.py)")

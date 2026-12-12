@@ -14,7 +14,7 @@ import pytest
 
 from runner import paths, setup
 from runner.errors import HeimdallError
-from support import HEIMDALL, REPO, WORK, apps, needs_env, python_env
+from support import HEIMDALL, REPO, WORK, apps, needs_env
 
 NEEDS_ENV = needs_env()
 
@@ -235,16 +235,13 @@ def test_the_shell_verbs_without_the_shell_function_say_to_source_setup(verb):
 
 
 def a_machine(root: Path, machine_sh: str = "") -> Path:
-    """A Himinbjorg of the test's: the real Python environment, linked (the conda base's folder, or the venv);
+    """A Himinbjorg of the test's: the real Python environment, linked (the conda base's folder);
     stack folders that are empty but there; an isolated toolkit's stack, kit, with the gjallarhorn.sh the build writes."""
     machine = Path(os.environ["HIMINBJORG"]).expanduser()
     for base in (root, root / "stacks" / "kit"):
         for sub in ("root/bin", "root/lib"):
             (base / "stack" / sub).mkdir(parents=True)
-        if python_env() == "base":
-            (base / "base").symlink_to((machine / "base").resolve(), target_is_directory=True)
-        else:
-            (base / "venv").symlink_to(os.environ["HEIMDALL_VENV"], target_is_directory=True)
+        (base / "base").symlink_to((machine / "base").resolve(), target_is_directory=True)
     (root / "stacks" / "kit" / "gjallarhorn.sh").write_text(
         f'export HIMINBJORG="{root}" HEIMDALL_STACK_REQUEST=kit\nsource "{REPO}/gjallarhorn.sh"\n', encoding="utf-8")
     if machine_sh:
@@ -265,7 +262,7 @@ def test_a_shell_that_is_not_bash_is_turned_away_untouched(other):
 
 @NEEDS_ENV
 def test_heimdall_runs_without_the_environment_or_home():
-    """bin/heimdall runs the machine's venv Python by path: cron, scripts and Slurm need no `source gjallarhorn.sh`."""
+    """bin/heimdall runs the base's Python by path: cron, scripts and Slurm need no `source gjallarhorn.sh`."""
     out = subprocess.run([str(HEIMDALL), "where"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"},
                          timeout=60, cwd="/", encoding="utf-8")
     assert out.returncode == 0, out.stderr
@@ -336,15 +333,13 @@ def test_quit_undoes_machine_sh_and_refresh_never_piles_it_up(scratch):
 
 def a_base_machine(root: Path) -> Path:
     """A Himinbjorg on a conda base, for the test: the real environment's Python dressed as the base's prefix
-    (a venv's pyvenv.cfg copied, bin/python and lib/ linked), an activate.d script as a compiler's, and the
+    (bin/python and lib/ linked), an activate.d script as a compiler's, and the
     activate.sh the build writes (recipes/build_stack.py)."""
     from runner import plugins
     bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
     env = root / "base" / ".pixi" / "envs" / "default"
     (env / "bin").mkdir(parents=True)
-    venv = Path(os.environ["HEIMDALL_VENV"])                # a venv, or a conda base's env (no pyvenv.cfg)
-    if (venv / "pyvenv.cfg").is_file():
-        (env / "pyvenv.cfg").write_text((venv / "pyvenv.cfg").read_text(encoding="utf-8"), encoding="utf-8")
+    venv = Path(os.environ["HEIMDALL_VENV"])                # the real base's env
     (env / "bin" / "python").symlink_to(venv / "bin" / "python")
     (env / "lib").symlink_to(venv / "lib", target_is_directory=True)
     (env / "etc" / "conda" / "activate.d").mkdir(parents=True)

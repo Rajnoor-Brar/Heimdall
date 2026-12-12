@@ -1,5 +1,5 @@
 """`bifrost`, the environment's packages (runner/bifrost.py, V144). Himinbjorg is the test's own folder
-($HIMINBJORG), the base update and pip are replaced: nothing is downloaded or installed here."""
+($HIMINBJORG), the base update is replaced: nothing is downloaded or installed here."""
 
 from __future__ import annotations
 
@@ -90,16 +90,13 @@ def test_a_package_the_stack_builds_is_refused(root):
     bifrost.change(["eigen"], python=False, drop=False, out=lambda _: None)          # no recipe's: welcome
 
 
-def test_on_a_system_root_python_packages_go_into_the_venv(root, monkeypatch):
+def test_a_root_made_before_the_base_is_refused(root):
+    """The system base is retired: a Himinbjorg with a venv/ and no base/ gets build_stack.py's refusal, as ours."""
     machine, updates = root
-    (machine / "venv" / "bin").mkdir(parents=True)                                     # a root made before the base
-    pips: list[tuple] = []
-    monkeypatch.setattr(bifrost, "pip", lambda venv, specs, drop: pips.append((venv, specs, drop)))
-    bifrost.change(["requests"], python=True, drop=False, out=lambda _: None)
-    assert pips == [(machine / "venv", ["requests"], False)] and settings_of(machine) == {"python_packages": ["requests"]}
-    assert not updates
-    with pytest.raises(HeimdallError, match="no conda base"):
-        bifrost.change(["scipy"], python=False, drop=False)
+    (machine / "venv" / "bin").mkdir(parents=True)
+    with pytest.raises(HeimdallError, match='base = "system" is retired.*has a venv/ and no base/'):
+        bifrost.change(["requests"], python=True, drop=False, out=lambda _: None)
+    assert not updates and settings_of(machine) == {}
 
 
 def test_the_state_shows_the_base_what_was_added_and_the_shell(root):

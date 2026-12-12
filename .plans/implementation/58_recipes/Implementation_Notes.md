@@ -35,3 +35,9 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   the madgraph and madanalysis5 digests when it changes, as the plan asked ("its hash is the helper's and the patch's").
 - **2026-12-12 · P2 · code cites `doc:live-recipes`** until P6 writes `doc:recipe-format` (test_docs refuses a page
   that is not there); P6 moves the citations.
+- **2026-12-12 · P4.2 · gjallarhorn.sh refuses a Himinbjorg with no base,** not only one with a venv: before, such a
+  root exported a venv path and failed later in `source …/bin/activate`. It now stops at once, naming `--base`.
+- **2026-12-12 · P4.2 · the image's root is modelled with a base** (test_roots): `heimdall.def` builds with
+  build_stack.py, so a real image has `base/`, never `venv/`.
+- **2026-12-12 · P4.3 · `launch.sh` keeps Homebrew's bash** for a Mac with no base yet (macOS's bash is 3.2): not the
+  system base, a way to run the installer.

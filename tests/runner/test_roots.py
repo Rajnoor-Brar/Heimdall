@@ -18,13 +18,16 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def roots(scratch, monkeypatch):
-    """(the image's root, read-only, with its stack, apps, venv and machine.sh; the host's state root)."""
+    """(the image's root, read-only, with its stack, apps, base and machine.sh; the host's state root)."""
     program, state = scratch / "opt" / "himinbjorg", scratch / "Himinbjorg"
-    for folder in ("stack", "apps", "venv/bin"):
+    env = program / "base" / ".pixi" / "envs" / "default"
+    for folder in ("stack/LHAPDF", "apps", "base/.pixi/envs/default/bin"):           # LHAPDF: built into the image
         (program / folder).mkdir(parents=True)
+    (program / "base" / "activate.sh").write_text("", encoding="utf-8")      # the build writes it (build_stack.py)
     (program / "machine.sh").write_text("export HEIMDALL_TEST_LINES=image\n", encoding="utf-8")
     state.mkdir()
-    for folder in (program / "stack", program / "apps", program / "venv" / "bin", program / "venv", program):
+    read_only = (program / "stack", program / "apps", env / "bin", program / "base", program)
+    for folder in read_only:
         folder.chmod(stat.S_IRUSR | stat.S_IXUSR)
     for var in ("HEIMDALL_INSTALL", "HEIMDALL_APPS", "HEIMDALL_FORGE", "HEIMDALL_STACK", "HEIMDALL_RUNS",
                 "HEIMDALL_WORKDIRS"):
@@ -33,7 +36,7 @@ def roots(scratch, monkeypatch):
     monkeypatch.setenv("HIMINBJORG", str(state))
     monkeypatch.setenv("HEIMDALL_MACHINE", str(state))
     yield program, state
-    for folder in (program, program / "venv", program / "venv" / "bin", program / "apps", program / "stack"):
+    for folder in reversed(read_only):
         folder.chmod(0o755)                              # the basetemp is wiped by the next session
 
 
@@ -63,6 +66,7 @@ def test_the_loader_takes_the_image_for_the_program_and_the_host_for_the_forge_a
                             '$HEIMDALL_VENV|$HEIMDALL_FORGE|${HEIMDALL_TEST_LINES-}|$HIMINBJORG|$LHAPDF_DATA_PATH"',
                             str(REPO / "gjallarhorn.sh")],
                            env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
-    assert shown.stdout.strip().split("|") == [str(program / "stack"), str(program / "apps"), str(program / "venv"),
+    assert shown.stdout.strip().split("|") == [str(program / "stack"), str(program / "apps"),
+                                               str(program / "base" / ".pixi" / "envs" / "default"),
                                                str(state / "forge"), "image", str(state),
                                                f"{program}/stack/LHAPDF/share/LHAPDF:{state}/pdfsets"], shown.stderr

@@ -3,8 +3,8 @@
 #
 # Sourced by Heimdall's gjallarhorn.sh (the shell function `gjallarhorn`), which sets HEIMDALL (Heimdall's folder), HIMINBJORG (the
 # Himinbjorg, ~/Himinbjorg; its old name HEIMDALL_MACHINE too, until 2027-01-01) and the loaded stack's HEIMDALL_INSTALL, HEIMDALL_VENV, HEIMDALL_APPS and HEIMDALL_FORGE, and
-# HEIMDALL_BASE when the stack is built on a conda base (doc:base). It activates the base (its
-# base/activate.sh) or the venv, puts the stack and framework/bin (the `heimdall` command) on PATH, sources the
+# HEIMDALL_BASE, the conda base (doc:base). It activates the base (its
+# base/activate.sh), puts the stack and framework/bin (the `heimdall` command) on PATH, sources the
 # Himinbjorg's machine.sh, and defines the shell helpers below. The base's lib/ never joins
 # LD_LIBRARY_PATH: what was built on it finds it by rpath, and the OS's own programs keep the OS's libraries.
 # Safe to source repeatedly: path variables are only ever prepended once, and never get empty elements
@@ -19,7 +19,7 @@ fi
 [ -n "${HEIMDALL_MACHINE-}" ] || _HEIMDALL_OLD_NAME_OURS=1     # set here: quit takes it out again
 HEIMDALL_MACHINE=$HIMINBJORG                                  # and exported, for a child of an older script
 : "${HEIMDALL_INSTALL:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/stack}"   # an image's own program root, if any
-: "${HEIMDALL_VENV:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/venv}"                       # an isolated toolkit's stack has its own (gjallarhorn.sh)
+: "${HEIMDALL_VENV:=${HEIMDALL_BASE:-${HIMINBJORG_IMAGE:-$HIMINBJORG}/base/.pixi/envs/default}}"   # the base's; an isolated toolkit's stack has its own (gjallarhorn.sh)
 : "${HEIMDALL_APPS:=${HIMINBJORG_IMAGE:-$HIMINBJORG}/apps}"
 : "${HEIMDALL_FORGE:=$HIMINBJORG/forge}"
 export HEIMDALL HIMINBJORG HEIMDALL_MACHINE HEIMDALL_INSTALL HEIMDALL_VENV HEIMDALL_APPS HEIMDALL_FORGE
@@ -211,7 +211,7 @@ heimdall_help() {
 heimdall run | plot | watch | build | stack | …   every command (heimdall help; heimdall help <command>)
 In this shell:
   heimdall refresh           reload the environment from scratch, the same stack (also heimdall_refresh)
-  heimdall quit              leave it: paths, the base (or venv) and machine.sh's lines as before (also quit)
+  heimdall quit              leave it: paths, the base and machine.sh's lines as before (also quit)
   heimdall cd A [DIR]        cd to <work dir>/DIR/A, an assignment's (DIR: configs|modules|results|records|logs; also heimdall_cd)
   heimdall_status            the loaded stack: each package, its release and state (heimdall u-env stack status)
   heimdall_stash             cd to Himinbjorg's downloads
@@ -232,11 +232,9 @@ if [ -n "${HEIMDALL_ENV_LOADED-}" ]; then
     _heimdall_unload
 fi
 
-# The base (conda: its compilers, libraries and Python; recorded, so quit takes it out), or the venv
+# The base (conda: its compilers, libraries and Python; recorded, so quit takes it out)
 if [ -n "${HEIMDALL_BASE-}" ]; then
     _heimdall_source_recorded "${HEIMDALL_BASE%/.pixi/envs/default}/activate.sh"
-else
-    source "$HEIMDALL_VENV/bin/activate"
 fi
 
 # The stack's install folders: every shipped recipe's (env/packages.sh, generated from recipes/toolkits/),

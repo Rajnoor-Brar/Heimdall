@@ -14,3 +14,9 @@ Each finding left open: its output, and what it blocks.
   lab PC rebuilds 24 packages. **Blocks:** P2 onward (the milestone). The developer's choice: go on with HEAD's own
   digests as the baseline (`baseline.tsv`'s `head` column, `baseline.py --compare`): the refactor keeps each
   package's digest as HEAD computes it now.
+- **2026-12-12 · P4 · seven fast tests fail at HEAD (`7d774422`), before P4:** `test_palettes.py` (three
+  `test_a_palettes_colours_keep_their_scores`, `test_every_palette_is_colours_and_distinct_is_the_default`: `distinct`
+  has four more colours than the tests expect), `test_mpl_drawing.py::test_twelve_curves_take_distincts_twelve_colours…`,
+  `test_plot.py::test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps`, and
+  `test_runs.py::test_a_lost_run_without_a_log_ends_at_its_entrys_last_write_never_now` (FileNotFoundError). Run in a
+  clean HEAD worktree: the same seven fail. Not this round's; for the developer.

@@ -10,8 +10,8 @@
 
 What is added is recorded in Himinbjorg's machine.toml ([settings] base_packages, base_pypi; its
 comments kept), so a later build keeps it and another machine can be given the same; then the base is made
-again (recipes/build_stack.py --base: pixi). On a Himinbjorg made before the base (base = "system"),
--python packages go into the venv with pip, recorded in python_packages.
+again (recipes/build_stack.py --base: pixi). A Himinbjorg made before the base (a venv/, base = "system") is
+refused, as build_stack.py refuses it: the system base is retired.
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -40,7 +39,10 @@ def builder():
 def loaded():
     """build_stack.py, this machine's settings and recipes (what the base holds read as ready-made), its context."""
     bs = builder()
-    _, settings, packages = bs.options([f"machine={paths.himinbjorg()}"])
+    try:
+        _, settings, packages = bs.options([f"machine={paths.himinbjorg()}"])
+    except SystemExit as stop:                                     # its refusal (the system base: retired), said as ours
+        raise HeimdallError(re.sub(r"\x1b\[[0-9;]*m", "", str(stop.code)).removeprefix("heimdall: ")) from None
     return bs, settings, packages, bs.context(settings)
 
 
@@ -158,25 +160,13 @@ def build(argv: list[str]) -> None:
     builder().main(argv)
 
 
-def pip(venv: Path, specs: list[str], drop: bool) -> None:
-    """base = "system": pip in the venv. Tests replace this."""
-    argv = [str(venv / "bin" / "python"), "-m", "pip", "uninstall" if drop else "install", *(["-y"] if drop else []),
-            *(s.replace(" ", "") for s in specs)]
-    if subprocess.run(argv).returncode:
-        raise HeimdallError(f"pip {'uninstall' if drop else 'install'} failed", hint=" ".join(argv))
-
-
 def change(words: list[str], python: bool, drop: bool, out=print) -> int:
-    """bifrost [--drop] [-python] <pkg>…: machine.toml, then the base (or the venv)."""
+    """bifrost [--drop] [-python] <pkg>…: machine.toml, then the base."""
     if not words:
         raise HeimdallError("which packages?", hint="bifrost <conda-forge package>…, or bifrost -python <PyPI package>…")
     bs, settings, packages, c = loaded()
     specs = [spec_of(w) for w in words]
-    system = settings["base"] != "conda"
-    if system and not python:
-        raise HeimdallError("this Himinbjorg has no conda base (base = \"system\": apt or Homebrew, and a venv)",
-                       hint="a system package with apt (or brew); a Python one: bifrost -python <pkg>")
-    key = "python_packages" if system else KEYS[python]
+    key = KEYS[python]
     have = recorded(key)                     # machine.toml's own: its lists append to settings.toml's
     if drop:
         gone = {name_of(s) for s in specs}
@@ -202,9 +192,6 @@ def change(words: list[str], python: bool, drop: bool, out=print) -> int:
         now = [h for h in have if name_of(h) not in names] + list(names.values())
     file = record(key, now)
     out(f"{file}: {key} = {now}")
-    if system:
-        pip(Path(c["venv"]), specs, drop)
-        return 0
     try:
         update_base()
     except (SystemExit, Exception) as failure:              # build_stack.py dies with SystemExit
@@ -292,9 +279,6 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
     if unknown:
         raise HeimdallError(f"no recipe {', '.join(unknown)}", hint=did_you_mean(unknown[0], packages)
                        or "python3 recipes/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
-    if conda and settings["base"] != "conda":
-        raise HeimdallError("this Himinbjorg has no conda base (base = \"system\"): nothing is taken ready-made",
-                       hint=f"bifrost -b {' '.join(names)}")
     choice: dict[str, str] = {}                                    # package → "conda-forge" | "source"
     if conda:
         def take(name: str, asked: bool) -> None:
@@ -406,21 +390,16 @@ def state() -> list[str]:
     """The base, what you added (with the versions installed), and the shell's block in each rc file."""
     bs, settings, packages, c = loaded()
     out = [bs.base_line(c).replace("base:    ", f"{'the base:':17} ", 1)]
-    if settings["base"] == "conda":
-        env = Path(c["base"])
-        for python, key in KEYS.items():
-            specs = recorded(key)
-            shown = []
-            for spec in specs:
-                name = name_of(spec)
-                version = (pypi_version(env, name) if python else c["conda_meta"].get(name, "").split("-")[0])
-                shown.append(f"{name} {version or '(not installed yet: bifrost makes the base again)'}")
-            out.append(f"{key + ':':17} " + (", ".join(shown) if shown else "none (bifrost " + ("-python " if python else "")
-                                                                          + "<pkg> adds one)"))
-    else:
-        mine = recorded("python_packages")
-        out.append(f"{'python_packages:':17} " + (", ".join(mine) + " (yours, in the venv by pip)" if mine
-                                                  else "none of yours (bifrost -python <pkg> adds one)"))
+    env = Path(c["base"])
+    for python, key in KEYS.items():
+        specs = recorded(key)
+        shown = []
+        for spec in specs:
+            name = name_of(spec)
+            version = (pypi_version(env, name) if python else c["conda_meta"].get(name, "").split("-")[0])
+            shown.append(f"{name} {version or '(not installed yet: bifrost makes the base again)'}")
+        out.append(f"{key + ':':17} " + (", ".join(shown) if shown else "none (bifrost " + ("-python " if python else "")
+                                                                      + "<pkg> adds one)"))
     from .doctor import stack_rows
     rows = stack_rows()
     out.append(f"{'the tools:':17} " + (", ".join(f"{r['package']} {r['version']} ({r['how']})" for r in rows

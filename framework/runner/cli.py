@@ -251,7 +251,7 @@ def cmd_help(args) -> int:
         print(f"{groups.spelled(args.topic)}: {commands.choices[args.topic].description}")
         if args.topic == "stack":
             print("  heimdall u-env stack build [packages=@kit] [key=value…] [--dry-run]   the stack's builder (recipes/build_stack.py),\n"
-                  "                                                              on a conda base (base=system: apt, a venv)\n"
+                  "                                                              on its conda base\n"
                   "  heimdall u-env stack build --base | --update-base                     the base only; its packages to their newest\n"
                   "  heimdall u-env stack build packages=@core-conda                       the core ready-made from conda-forge\n"
                   "  heimdall u-env stack list [@kit]                                       its recipes and what is installed\n"

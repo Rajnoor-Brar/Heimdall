@@ -34,3 +34,5 @@ The engine itself, its tree and its web page: [documents](documents.md).
 
 - fresh-machine: latexmk and the LuaTeX package on the system's list, or Heimdall's own TeX Live (`recipes/texlive.py`); the doctor's `tex` rows.
 - reports: report.pdf typeset by latexmk.
+- environment: `heimdall_env.sh` puts Heimdall's TeX Live's `bin/` first when it is there.
+- verify: the doctor's `tex` rows, `in use` first.

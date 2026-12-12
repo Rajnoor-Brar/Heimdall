@@ -52,3 +52,4 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 - plots-summary: the summary as a preset, its recipe in `[stats.summary]`.
 - docs-system: `docs/reference/documents.md`, generated from `schema/documents.toml`.
 - glossary: document (a tree of parts, sections and blocks, built from a preset), part, section, block, preset (`presets/<name>.toml`), recipe (what lays over a preset: `[stats.summary]`), finding (a template's sentence of the set's numbers, each linked to its method line).
+- extending: the summary's code is `summary_engine.py` (the engine's side) and `summary_model.py` (the tables, and the report's `summary_model` until round 57); `typeset.summary` is gone.

@@ -279,6 +279,14 @@ if [ -d "$HEIMDALL_INSTALL/LHAPDF" ] || [ -z "${HEIMDALL_BASE-}" ]; then
 else
     export LHAPDF_DATA_PATH="$HEIMDALL_BASE/share/LHAPDF"
 fi
+# What a package's recipe says the shell needs (its `exports`, written when it was built): after the defaults above,
+# so LHAPDF's own data folder wins where its recipe moved it (round 58). No file: the defaults stand.
+if [ -f "$HEIMDALL_INSTALL/.stamps/exports" ]; then
+    while read -r _heimdall_pkg _heimdall_var _heimdall_val; do
+        [ -n "${_heimdall_var-}" ] && export "$_heimdall_var=$_heimdall_val"
+    done < "$HEIMDALL_INSTALL/.stamps/exports"
+    unset _heimdall_pkg _heimdall_var _heimdall_val
+fi
 # In an image its sets are read-only: the host's <Himinbjorg>/pdfsets after them (lhapdf --pdfdir … install there)
 [ -n "${HIMINBJORG_IMAGE-}" ] && [ -d "$HIMINBJORG/pdfsets" ] && export LHAPDF_DATA_PATH="$LHAPDF_DATA_PATH:$HIMINBJORG/pdfsets"
 # Geant4 11 finds every data set under one directory (what its geant4.sh exports)

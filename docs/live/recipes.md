@@ -14,6 +14,13 @@ code: recipes/build_stack.py, recipes/settings.toml
   pdfsets' checks), `CT10` and `cteq6l1` (Whizard's configure), `CT14nlo`, `CT18NLO`, `PDF4LHC21_40` (tests, fixtures).
   `tests/runner/test_recipes_load.py` holds the second part.
 
+- A recipe's `exports = { VAR = "…" }` (placeholders filled) is written, when the package is built, into
+  `stack/.stamps/exports` (`<package> <VAR> <value>`, a rebuild replacing its own lines); `env/heimdall_env.sh`
+  exports each after its own defaults. Not in the digest.
+- LHAPDF is built with `--datadir={install}/data`: its own data folder, where `lhapdf install` puts the sets, is
+  `stack/LHAPDF/data/LHAPDF`, and its `exports` sets `LHAPDF_DATA_PATH` there. A stack whose LHAPDF was built before
+  keeps `share/LHAPDF` (no exports line) until it is rebuilt.
+
 ## No longer holds
 
 - The lab PC's earlier sets that nothing in the repo reads (`CT18NNLO`, the `MSTW2008lo*_nf*` family,

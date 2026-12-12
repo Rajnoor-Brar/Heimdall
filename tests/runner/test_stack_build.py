@@ -1163,3 +1163,35 @@ def test_the_mac_madgraph_patches_heptools_installers(tmp_path):
     assert 'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"' in ninja
     assert "#include <exception>" in ninja
     assert "sed -i.bak " in (tmp_path / "installCOLLIER.sh").read_text(encoding="utf-8")
+
+
+def test_a_recipes_exports_reach_the_shell_after_its_defaults(bs, tmp_path):
+    """LHAPDF's recipe moves its data folder (--datadir); the shell is told by the recipe's exports, written when
+    it is built, and a rebuild replaces its line only. No file: the shell's default stands (round 58 P0.3)."""
+    _, s, packages = bs.options([f"machine={tmp_path}"])
+    c = bs.context(s)
+    lhapdf = packages["lhapdf"]
+    assert lhapdf["exports"] == {"LHAPDF_DATA_PATH": "{install}/data/LHAPDF"}
+    assert bs.digest("lhapdf", lhapdf, c) == bs.digest("lhapdf", {k: v for k, v in lhapdf.items() if k != "exports"}, c)
+    (tmp_path / "stack" / ".stamps").mkdir(parents=True)
+    bs.note_exports("other", {"exports": {"OTHER_DIR": "/x"}}, c)
+    bs.note_exports("lhapdf", lhapdf, c)
+    bs.note_exports("lhapdf", lhapdf, c)                                         # built again: one line still
+    lines = (tmp_path / "stack" / ".stamps" / "exports").read_text(encoding="utf-8").splitlines()
+    assert lines == ["other OTHER_DIR /x", f"lhapdf LHAPDF_DATA_PATH {tmp_path}/stack/LHAPDF/data/LHAPDF"]
+
+    def shell_sees(install):
+        script = f'HIMINBJORG={tmp_path} HEIMDALL_INSTALL={install} source {bs.REPO}/env/heimdall_env.sh >/dev/null 2>&1; ' \
+                 'echo "$LHAPDF_DATA_PATH|${OTHER_DIR-}"'
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"HOME": str(tmp_path),
+                              "PATH": "/usr/bin:/bin"}).stdout.strip().splitlines()[-1]
+
+    (tmp_path / "stack" / "LHAPDF").mkdir()
+    assert shell_sees(tmp_path / "stack") == f"{tmp_path}/stack/LHAPDF/data/LHAPDF|/x"
+    (tmp_path / "stack" / ".stamps" / "exports").unlink()
+    assert shell_sees(tmp_path / "stack") == f"{tmp_path}/stack/LHAPDF/share/LHAPDF|"
+
+
+def test_exports_is_a_table_of_variables(bs, tmp_path):
+    with pytest.raises(SystemExit):
+        bs.options([f"machine={tmp_path}", 'lhapdf.exports=["x"]'])

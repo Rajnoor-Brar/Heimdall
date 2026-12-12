@@ -93,7 +93,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent                                                 # Heimdall: recipes/ is in it
 FIELDS = {"release", "url", "sha256", "kind", "needs", "group", "install", "probe", "args", "extra", "optional",
           "patch", "strip", "env", "pre", "post", "cores", "status", "how", "apt", "verify", "conda", "conda_std",
-          "from", "base"}
+          "from", "base", "exports"}
 KINDS = ("autotools", "cmake", "unpack", "none", "external")
 #: CMake on the conda base (Linux): the OS's prefixes ignored, so a find_package or find_path never takes a header
 #: from /usr that conda's compiler, searching its own sysroot, cannot see (ROOT found gl2ps, libxml2 and
@@ -544,6 +544,9 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
                 die(f"[packages.{name}] names '{other}', which is not a package")
         if "verify" in p and (wrong := checker().problems(name, p["verify"])):
             die("; ".join(wrong))
+        if not isinstance(p.get("exports", {}), dict) or not all(
+                isinstance(k, str) and k.isidentifier() and isinstance(v, str) for k, v in p.get("exports", {}).items()):
+            die(f"[packages.{name}].exports is a table of variables and their values ({{ LHAPDF_DATA_PATH = \"…\" }})")
         if p.get("from", "source") not in FROM:
             die(f"[packages.{name}].from is {' or '.join(repr(f) for f in FROM)}")
         if p.get("from") == "conda-forge" and not p.get("conda"):
@@ -909,6 +912,19 @@ def note_folder(folder: str, c: dict) -> None:
     have = file.read_text(encoding="utf-8").split() if file.is_file() else []
     if folder not in have:
         file.write_text("\n".join([*have, folder]) + "\n", encoding="utf-8")
+
+
+def note_exports(name: str, p: dict, c: dict) -> None:
+    """<stack>/.stamps/exports: each built package's `exports`, expanded, one `<package> <VAR> <value>` a line, which
+    env/heimdall_env.sh exports after its own defaults (LHAPDF's data folder, where its recipe puts it). A package's
+    lines are replaced when it is built again; the others are kept."""
+    file = Path(c["inst"], ".stamps", "exports")
+    lines = [line for line in (file.read_text(encoding="utf-8").splitlines() if file.is_file() else [])
+             if line.split(" ", 1)[0] != name]
+    k = scope(name, p, c)
+    lines += [f"{name} {var} {expand(str(value), k)}" for var, value in p.get("exports", {}).items()]
+    if lines or file.is_file():
+        file.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
 
 
 def record_links(name: str, p: dict, c: dict) -> None:
@@ -1798,6 +1814,8 @@ def main(argv: list[str]) -> None:
             stamp(name, p, c).write_text(digest(name, p, c) + "\n", encoding="utf-8")
             if p["kind"] in ("autotools", "cmake", "unpack"):
                 note_folder(p.get("install", name), c)
+            if p.get("exports"):
+                note_exports(name, p, c)
             building(name, p, c).unlink(missing_ok=True)
             if p["kind"] not in ("none", "external"):
                 record_links(name, p, c)

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from runner import (
-    cli_parse, cli_plot, report, report_html, report_place, report_plan, report_sources, report_tex, stages)
+    cli_parse, cli_plot, report_html, report_place, report_plan, report_sources, report_tex, stages)
 from runner.errors import HeimdallError
 
 DOCUMENT = """[source]
@@ -181,11 +181,10 @@ def test_a_marked_source_names_its_mark(trees):
 def test_the_default_report_is_the_headline_and_each_set_its_document_draws(trees):
     plan = report_plan.planned("P/validation/01_pdf", [])
     assert plan.name == "P/validation/01_pdf" and plan.out == trees / "reports" / "P" / "validation" / "01_pdf"
-    leaderboard, marginals, pages = plan.sections
-    tables = [k for k in report_sources.HEADLINE if k not in ("duet", "strata")]          # the views: grids, not parts
-    assert leaderboard.title == "Leaderboard" and [p.keys for p in leaderboard.parts] == [tables]
-    assert marginals.title == "Marginals" and [p.keys for p in marginals.parts] == [report_sources.MARGINALS]
-    assert pages.title == "Pages: totality"
+    results, pages = plan.sections                                    # round 57: the report preset, results first (D22)
+    assert results.title == "Results" and results.part == "results"
+    assert [(p.keys, p.include, p.set) for p in results.parts] == [(["overview", "marginals"], True, "all")]
+    assert pages.title == "Pages: totality" and pages.part == "pages"
     assert [g.caption for g in pages.grids] == ["P/validation/01_pdf · totality · 18x275", "P/validation/01_pdf · totality · 27x920"]
     assert [f.page for f in pages.grids[0].figures] == ["18x275/d01-x01-y01", "18x275/d02-x01-y01", "18x275/d10-x01-y01"]
     assert all(f.file.suffix == ".pdf" for g in pages.grids for f in g.figures) and not plan.drawn()
@@ -193,9 +192,9 @@ def test_the_default_report_is_the_headline_and_each_set_its_document_draws(tree
     assert whole.name == "P/validation" and whole.out == trees / "reports" / "P" / "validation"    # a run's: its folder
     folder(trees / "results", "03_few", "few", 1_000_000, draw=("totality", "few"))                  # few: drawn nowhere
     plan = report_plan.planned("P/validation/03_few", [])
-    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "Pages: totality"]
-    assert plan.left == ["Tools: no source has a record of its points' tools",
-                         "Pages: few: no source has few drawn, or a page of it to draw"]          # nor a set few to draw
+    assert [s.title for s in plan.sections] == ["Results", "Pages: totality"]
+    assert plan.left == ["Pages: few: no source has few drawn, or a page of it to draw",          # nor a set few to draw
+                         "Compare: no source has a compare figure drawn", "Tools: no source has a record of its points' tools"]
     assert "  left out: Pages: few: no source has few drawn, or a page of it to draw" in report_plan.listing(plan)
 
 
@@ -211,11 +210,17 @@ def test_a_pages_working_file_is_not_a_page(trees):
     assert first.pages("totality") == before
 
 
-def test_the_default_leaderboard_names_every_category_in_order():
-    from stats import metrics
-    assert [k.partition(":")[2] for k in report_sources.HEADLINE if k.startswith("category:")] == list(metrics.CATEGORIES)
-    assert report_sources.HEADLINE[:3] == ["leaderboard", "duet", "strata"] and report_sources.HEADLINE[-2:] == ["baseline", "head-to-head"]
-    assert report_sources.MARGINALS == ["marginals"]
+def test_the_default_reports_results_are_the_summarys_sections_by_id():
+    """Round 57 (D22): the report preset's Results include the summary's own sections, one vocabulary (HEADLINE gone);
+    an include naming no summary section is refused naming them."""
+    from runner import config_check
+    (results,) = [s for s in report_plan.default_specs() if "include" in s]
+    assert results == {"title": "Results", "include": ["summary.overview", "summary.marginals"], "optional": True,
+                       "part": "results"}
+    assert not hasattr(report_sources, "HEADLINE")
+    with pytest.raises(HeimdallError, match="no summary section 'summary.margnals'") as refused:
+        config_check.check_include("summary.margnals", "here")
+    assert "did you mean 'summary.marginals'" in refused.value.hint
 
 
 def test_a_recipe_picks_pages_side_by_side_and_its_sources_can_be_replaced(trees):
@@ -392,7 +397,7 @@ def test_a_folder_reads_its_own_report_toml(trees):
     assert plan.title == "validation: pdf" and plan.out == trees / "reports" / "P" / "validation" / "01_pdf"
     assert report_plan.planned(str(where / report_sources.RECIPE), []).sources[0].address == "P/validation/01_pdf"   # named itself
     both = report_plan.planned("P/validation", [])                    # several: the default, not one folder's recipe
-    assert [s.title for s in both.sections] == ["Leaderboard", "Marginals", "Pages: totality"]               # Tools: no records
+    assert [s.title for s in both.sections] == ["Results", "Pages: totality"]               # Tools: no records
     recipe(trees, "weekly", '[report]\ntitle = "Weekly {configuration}"\n\n[[report.section]]\ntitle = "All"\npages = ["*"]\n')
     over = report_plan.planned("P/weekly.toml", ["P/validation/01_pdf"])            # a recipe over it: the recipe's
     assert [s.title for s in over.sections] == ["All"] and over.title == "Weekly pdf"
@@ -413,33 +418,27 @@ def study(trees):
     return demo
 
 
-def test_the_front_s_subtitle_breaks_after_an_underscore_and_its_lines_are_ragged(study):
-    plan = report_plan.planned("Demo/study.toml", ["P/validation/01_pdf"])
-    plan.subtitle = "against an_analysis_2012_name · a_set, a_long_configuration_name"
-    front = report_tex._front(plan)
-    assert any(r"an\_\allowbreak{}analysis\_\allowbreak{}2012" in line for line in front if line.startswith(r"\hdSubtitle"))
-    assert r"\color{hdmuted}\raggedright#1\par}}" in report_plan._typeset().PREAMBLE
-
-
 def test_a_run_tomls_report_lays_its_own_over_its_template(study):
     plan = report_plan.planned("Demo/study.toml", ["P/validation/01_pdf"])
     assert [s.title for s in plan.sections] == ["Leaderboard", "Mine"]                        # the template's first
     assert plan.title == "P · pdf" and plan.subtitle == "for the group"                  # its keys over the template's
     assert plan.out.parts[-3:] == ("P", "validation", "01_pdf")              # the template's output: a recipe's own
     plain = report_plan.planned("Demo/validation.toml", ["P/validation/01_pdf"])         # no [report]: the default
-    assert [s.title for s in plain.sections] == ["Leaderboard", "Marginals", "Pages: totality"]
+    assert [s.title for s in plain.sections] == ["Results", "Pages: totality"]
     with pytest.raises(HeimdallError, match="name the folders"):
         report_plan.planned("Demo/study.toml", [])
 
 
-def test_the_default_report_is_the_default_preset_s_sections_its_leaderboard_the_headline():
-    """framework/presets/default.toml lists the default report (G12): Tools, Leaderboard (HEADLINE), Marginals (round
-    50 P2.2), a set's pages."""
-    tools, head, marginals, pages = report_sources.preset_sections()
-    assert tools == {"title": "Tools", "tools": ["*"], "optional": True}
-    assert head == {"title": "Leaderboard", "stats": list(report_sources.HEADLINE), "optional": True}
-    assert marginals == {"title": "Marginals", "stats": list(report_sources.MARGINALS), "optional": True}
-    assert pages == {"title": "Pages: {set}", "set": "*", "pages": ["*"], "optional": True}
+def test_the_default_report_is_the_report_presets_sections():
+    """Round 57 (D22): presets/default.toml names no report sections; the default report is
+    framework/documents/presets/report.toml's: each measured set's summary sections, each drawn set's pages, the compare
+    figures and the tools, each optional and in its part."""
+    assert report_sources.preset_sections() == []
+    results, pages, compare, tools = report_plan.default_specs()
+    assert results["include"] == ["summary.overview", "summary.marginals"]
+    assert pages == {"title": "Pages: {set}", "set": "*", "pages": ["*"], "optional": True, "part": "pages"}
+    assert compare == {"title": "Compare", "compare": ["*"], "optional": True, "part": "compare"}
+    assert tools == {"title": "Tools", "tools": ["*"], "optional": True, "part": "tools"}
 
 
 def test_any_recipe_may_take_each_set_drawn_and_its_statistics_on_the_first_set_measured(trees):
@@ -511,12 +510,8 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
     assert [s.title for s in plan.sections] == ["Leaderboard", "Mine"] and plan.title == "P · pdf"
     written = report_sources.write_recipe(config.load("Demo/validation"), where / "plot.toml")      # no [report]: the default
     text = written.read_text(encoding="utf-8")
-    assert "the default report (Demo/validation.toml has no [report])" in text
-    assert report_sources.load_recipe(written)["section"] == [
-        {"title": "Tools", "tools": ["*"], "optional": True},
-        {"title": "Leaderboard", "set": "all", "stats": list(report_sources.HEADLINE), "optional": True},
-        {"title": "Marginals", "set": "all", "stats": list(report_sources.MARGINALS), "optional": True},
-        {"title": "Pages: totality", "set": "totality", "pages": ["*"], "optional": True}]
+    assert "the default report (Demo/validation.toml names no sections: framework/documents/presets/report.toml's)" in text
+    assert "section" not in report_sources.load_recipe(written)                    # the report preset's, when it is built
     assert not list(where.glob("*.partial"))
 
 
@@ -524,7 +519,9 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
     args = cli_parse.parse(["report", "P/validation/01_pdf", "--plan"])
     assert cli_plot.cmd_report(args) == 0
     said = capsys.readouterr().out
-    assert said.startswith("report P/validation/01_pdf → ") and "1 Leaderboard: statistics of P/validation/01_pdf" in said
+    assert said.startswith("report P/validation/01_pdf → ") and \
+        "1 Results: the summary's sections of P/validation/01_pdf · all: overview, marginals" in said
+    assert "    Results: Results: overview, marginals of P/validation/01_pdf · all" in said            # the tree
     assert "2 of 2 point(s), 10M events" in said and not (trees / "reports").exists()
     made = cli_parse.parse(["report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
     assert cli_plot.cmd_report(made) == 0 and (trees / "configs" / "P" / "weekly.toml").is_file()
@@ -533,7 +530,8 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
     with pytest.raises(HeimdallError, match="name it, <A>/<E>.toml"):
         cli_plot.cmd_report(cli_parse.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
     plan = report_plan.planned("P/weekly.toml", [])
-    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
+    assert [s.title for s in plan.sections] == ["Results", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
+    assert plan.sections[0].parts[0].keys == ["overview", "marginals"]
     assert report_sources.recipes("P") == ["P/weekly.toml"]
     assert "# accent   = \"#2a78d6\"" in (trees / "configs" / "P" / "weekly.toml").read_text(encoding="utf-8")
 
@@ -614,19 +612,21 @@ def test_a_point_without_a_record_is_said_and_an_older_record_read_from_its_card
         report_plan.configured(report_sources.sources(["P/validation/02_events"], "here")[0], ["*"], [], "here")
 
 
-def test_the_default_report_begins_with_its_tools_and_tools_chooses_them(trees):
+def test_the_default_report_ends_with_its_tools_and_tools_chooses_them(trees):
     recorded(trees)
     plan = report_plan.planned("P/validation/01_pdf", [])
-    assert [s.title for s in plan.sections] == ["Tools", "Leaderboard", "Marginals", "Pages: totality"]           # what was run first
-    assert [g.tag for g in plan.sections[0].given] == ["pythia", "rivet", "sherpa"]
-    assert "  1 Tools: tools of P/validation/01_pdf: pythia (2 point(s), 2 card line(s) alike, 2 varied key(s)), rivet (2 " \
+    assert [s.title for s in plan.sections] == ["Results", "Pages: totality", "Tools"]           # results first (D22)
+    assert [g.tag for g in plan.sections[-1].given] == ["pythia", "rivet", "sherpa"]
+    assert "  3 Tools: tools of P/validation/01_pdf: pythia (2 point(s), 2 card line(s) alike, 2 varied key(s)), rivet (2 " \
            "point(s), 2 option(s) alike, 1 varied key(s)), sherpa (2 point(s), 3 card line(s) alike, a list of what varied)" \
            in report_plan.listing(plan)
     where = trees / "results" / "P" / "validation" / "01_pdf"
     (where / report_sources.RECIPE).write_text('[report]\ntools = []\n', encoding="utf-8")       # sections the default's
-    assert [s.title for s in report_plan.planned("P/validation/01_pdf", []).sections] == ["Leaderboard", "Marginals", "Pages: totality"]
+    assert [s.title for s in report_plan.planned("P/validation/01_pdf", []).sections] == ["Results", "Pages: totality"]
     (where / report_sources.RECIPE).write_text('[report]\ntools = ["sh*"]\n', encoding="utf-8")
-    assert [g.tag for g in report_plan.planned("P/validation/01_pdf", []).sections[0].given] == ["sherpa"]
+    assert [g.tag for g in report_plan.planned("P/validation/01_pdf", []).sections[-1].given] == ["sherpa"]
+    (where / report_sources.RECIPE).write_text('[report]\ncontext = "first"\n', encoding="utf-8")      # said: first
+    assert [s.title for s in report_plan.planned("P/validation/01_pdf", []).sections] == ["Tools", "Results", "Pages: totality"]
     recipe(trees, "bad", '[report]\n\n[[report.section]]\ntitle = "a"\npages = ["*"]\nhide = ["x"]\n')
     with pytest.raises(HeimdallError, match="hide is a tools section's"):
         report_plan.planned("P/bad.toml", ["P/validation/01_pdf"])
@@ -704,7 +704,7 @@ def test_a_sets_sub_header_names_its_axes_and_what_is_fixed_and_a_cell_its_label
     assert report_plan.batch_label(source.doc, "NNPDF23_lo_py8") == "NNPDF 2.3 LO, Pythia 8.318"
     assert report_plan.batch_label(source.doc, "18x275") == "18x275"
     plan = report_plan.planned("P/validation/01_pdf", [])
-    first, second = plan.sections[2].grids
+    first, second = plan.sections[1].grids
     assert first.head.set == "totality" and first.head.address == "P/validation/01_pdf" and second.head is None
     assert first.head.facts == [("Pages", ["a page per object, every curve on it"]), ("Curves", ["pdf: PDF A, PDF B"])]
     assert (first.batch, second.batch) == ("18x275", "27x920")
@@ -762,8 +762,10 @@ def test_what_was_run_comes_first_and_how_the_numbers_are_made_after_it(trees):
     plan = report_plan.planned("P/order.toml", [])
     assert [s.title for s in plan.sections] == ["Cards", "Options", "Spectra", "Numbers"] and plan.method
     listed = report_plan.listing(plan)
-    assert "  How the numbers are made (unnumbered): each metric's formula and meaning, after what was run, " \
-           "before the results" in listed and listed[-1].startswith("  How the numbers are made")
+    assert "  How the numbers are made: the method record, an appendix" in listed
+    assert listed[listed.index("  the document:"):] == [
+        "  the document:", "    Overview: What was run", "    Tools: Cards · Options", "    Results: Spectra · Numbers",
+        "    Method (Appendix): How the numbers are made"]
     recipe(trees, "last", '[report]\nfrom = ["P/validation/01_pdf"]\ncontext = "last"\nmethod = false\n' + body)
     plan = report_plan.planned("P/last.toml", [])
     assert [s.title for s in plan.sections] == ["Spectra", "Numbers", "Cards", "Options"] and not plan.method

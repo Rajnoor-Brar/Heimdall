@@ -9,7 +9,9 @@ TOML, § A section preset, § Building a document, steps 1 and 6).
   always had it). The layout is the schema's defaults, the preset's [layout], then the recipe's.
 * **`when`** on a section or block is checked here (its names WHEN's, or a category's `category_<id>`); `keep` drops
   what a set's facts rule out. Nothing is read but the presets: this is step 1, what `--plan` prints (`plan_lines`).
-* Pages, compare and tools blocks are refused in this round's documents, naming round 57 (model.ROUND_57).
+* Pages, compare and tools blocks are a report's (model.REPORT_ONLY): another document holding one is refused.
+* `rebased`: a section again under a prefix (its id, its blocks' ids and the tables and views they name), as a report
+  shows a summary's sections once for each set it measured (round 57).
 """
 
 from __future__ import annotations
@@ -50,7 +52,7 @@ def _check(table: dict, kind: str, where: str) -> None:
         if key not in entries:
             near = did_you_mean(key, entries)
             raise HeimdallError(f"{kind} has no key {key!r}", where=f"{where}: {key}",
-                                hint=f"did you mean {near!r}?" if near else "one of " + ", ".join(entries))
+                                hint=near if near else "one of " + ", ".join(entries))
         entry = entries[key]
         expected = _TYPES[entry["type"]]
         if not isinstance(value, expected) or (entry["type"] in ("int", "float") and isinstance(value, bool)):
@@ -60,7 +62,7 @@ def _check(table: dict, kind: str, where: str) -> None:
             wrong = next(v for v in given if v not in entry["choices"])
             near = did_you_mean(str(wrong), entry["choices"])
             raise HeimdallError(f"{kind} key {key} takes no {wrong!r}", where=f"{where}: {key}",
-                                hint=(f"did you mean {near!r}? " if near else "") + "one of " +
+                                hint=(f"{near} " if near else "") + "one of " +
                                      ", ".join(repr(c) for c in entry["choices"]))
         for bound, broken in (("min", lambda v, b: v < b), ("max", lambda v, b: v > b)):
             if bound in entry and isinstance(value, (int, float)) and broken(value, entry[bound]):
@@ -84,7 +86,7 @@ def check_when(condition: str, where: str) -> None:
         known = [*WHEN, *(f"category_{c}" for c in _categories())]
         near = did_you_mean(name, known)
         raise HeimdallError(f"no fact {name!r} for a condition", where=where,
-                            hint=f"did you mean {near!r}? " if near else "one of " + ", ".join(known))
+                            hint=near if near else "one of " + ", ".join(known))
     if (kind == "switch") == bool(op) or (kind == "count" and negated):
         raise HeimdallError(f"{name} is a {kind}: " + ("alone, or after not" if kind == "switch" else "compared with a number"),
                             where=where)
@@ -112,7 +114,7 @@ def _read(path: Path, what: str, known) -> dict:
     if not path.is_file():
         near = did_you_mean(path.stem, known)
         raise HeimdallError(f"no {what} {path.stem!r}", where=str(path.relative_to(ROOT.parent)),
-                            hint=f"did you mean {near!r}?" if near else "one of " + ", ".join(sorted(known)))
+                            hint=near if near else "one of " + ", ".join(sorted(known)))
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
@@ -125,12 +127,9 @@ def preset_ids() -> list[str]:
 
 
 def block_of(table: dict, section: str, n: int, where: str) -> m.Block:
-    """A [[block]] table as its kind's block: its id `<section>.<n>` unless given; round 57's kinds refused."""
+    """A [[block]] table as its kind's block: its id `<section>.<n>` unless given."""
     _check(table, "block", where)
     kind = table["kind"]
-    if kind in m.ROUND_57:
-        raise HeimdallError(f"a {kind} block is round 57's: this round's documents hold none", where=f"{where}: kind",
-                            hint="the summary's blocks: " + ", ".join(k for k in m.BLOCKS if k not in m.ROUND_57))
     cls = m.BLOCKS[kind]
     fields = {f.name for f in dataclasses.fields(cls)} - {"id", "only", "when"}
     extra = [k for k in table if k not in ("kind", "id", "only", "when") and k not in fields]
@@ -158,7 +157,8 @@ def section(ident: str) -> m.Section:
         if slot and not (ROOT / "templates" / Path(*slot.split(".", 1))).with_suffix(".j2").is_file():
             raise HeimdallError(f"no template {slot!r}", where=where, hint=f"templates/{slot.replace('.', '/', 1)}.j2")
     blocks = tuple(block_of(b, ident, n, f"{where}: block {n}") for n, b in enumerate(table.get("block", []), 1))
-    return m.Section(ident, table["title"], blocks, table.get("ask", ""), table.get("only", ""), table.get("when", ""))
+    return m.Section(ident, table["title"], blocks, table.get("ask", ""), table.get("only", ""), table.get("when", ""),
+                     table.get("note", ""))
 
 
 @functools.cache
@@ -200,7 +200,7 @@ def build(name: str, recipe: dict | None = None, where: str = "[stats.summary]")
         if ident not in every:
             near = did_you_mean(ident, every)
             raise HeimdallError(f"the {name} has no section {ident!r} to drop", where=f"{where}: drop",
-                                hint=f"did you mean {near!r}?" if near else "its sections: " + ", ".join(every))
+                                hint=near if near else "its sections: " + ", ".join(every))
         sections[_where_of(sections, ident)].remove(ident)
     for key in ("add", "include"):
         for k, entry in enumerate(recipe.get(key, []), 1):
@@ -215,19 +215,19 @@ def build(name: str, recipe: dict | None = None, where: str = "[stats.summary]")
                 if document not in preset_ids():
                     near = did_you_mean(document, preset_ids())
                     raise HeimdallError(f"no document {document!r} to include from", where=at,
-                                        hint=f"did you mean {near!r}?" if near else "one of " + ", ".join(preset_ids()))
+                                        hint=near if near else "one of " + ", ".join(preset_ids()))
                 theirs = [s for p in [*preset(document).get("part", []), *preset(document).get("appendix", [])]
                           for s in p["sections"]]
                 if ident not in theirs:
                     near = did_you_mean(ident, theirs)
                     raise HeimdallError(f"the {document} has no section {ident!r}", where=at,
-                                        hint=f"did you mean {near!r}?" if near else "its sections: " + ", ".join(theirs))
+                                        hint=near if near else "its sections: " + ", ".join(theirs))
             else:
                 section(ident)
             if entry["part"] not in sections:
                 near = did_you_mean(entry["part"], sections)
                 raise HeimdallError(f"the {name} has no part {entry['part']!r}", where=at,
-                                    hint=f"did you mean {near!r}?" if near else "its parts: " + ", ".join(sections))
+                                    hint=near if near else "its parts: " + ", ".join(sections))
             if any(ident in ids for ids in sections.values()):
                 raise HeimdallError(f"section {ident!r} is in the {name} already", where=at)
             ids = sections[entry["part"]]
@@ -241,7 +241,7 @@ def build(name: str, recipe: dict | None = None, where: str = "[stats.summary]")
         if pid not in parts:
             near = did_you_mean(pid, parts)
             raise HeimdallError(f"the {name} has no part {pid!r}", where=f"{where}: order",
-                                hint=f"did you mean {near!r}?" if near else "its parts: " + ", ".join(parts))
+                                hint=near if near else "its parts: " + ", ".join(parts))
     ordered = [*order, *(p for p in parts if p not in order)]
     layout = layout_defaults() | dict(table.get("layout", {}))
     given = dict(recipe.get("layout", {}))
@@ -258,7 +258,32 @@ def build(name: str, recipe: dict | None = None, where: str = "[stats.summary]")
     front = tuple(m.BLOCKS[kind](id=kind) for kind in table.get("front", []))
     document = m.Document(table["id"], table.get("title", ""), front, built, layout)
     _unique(document, where)
+    if name != "report":
+        _no_report_blocks(document, where)
     return document
+
+
+def _no_report_blocks(document: m.Document, where: str) -> None:
+    """A document other than the report refused when a section of it holds a report's block (model.REPORT_ONLY)."""
+    for section, block in document.blocks():
+        if block.KIND in m.REPORT_ONLY:
+            raise HeimdallError(f"a {block.KIND} block is a report's: the {document.id} has no sources to fill it",
+                                where=f"{where}: section {section.id if section else '(front)'}",
+                                hint=f"the {document.id}'s blocks: " + ", ".join(k for k in m.BLOCKS if k not in m.REPORT_ONLY))
+
+
+def rebased(section: m.Section, prefix: str) -> m.Section:
+    """`section` under `prefix` (round 57): its id and its blocks' `<prefix>-<id>`, the tables and views its blocks name
+    `<prefix>/<name>`, so one document shows it once for each set (a report's results), each filled from its own."""
+    blocks = []
+    for block in section.blocks:
+        moved = {"id": f"{prefix}-{block.id}"}
+        if block.KIND == "table":
+            moved["table"] = f"{prefix}/{block.table}"
+        elif block.KIND == "view":
+            moved["view"] = f"{prefix}/{block.view}"
+        blocks.append(replace(block, **moved))
+    return replace(section, id=f"{prefix}-{section.id}", blocks=tuple(blocks))
 
 
 def _unique(document: m.Document, where: str) -> None:
@@ -286,7 +311,9 @@ def _inputs(block: m.Block) -> str:
     """A block's inputs as --plan says them."""
     said = {"prose": lambda b: f"template {b.template}", "view": lambda b: f"view {b.view}" + (f", the PDF's first {b.cut}" if b.cut else ""),
             "table": lambda b: f"table {b.table}", "files": lambda b: f"{len(b.files)} file(s)",
-            "raw": lambda b: f"{len(b.text)} characters", "contents": lambda b: f"depth {b.depth or 'the layout'}s"}
+            "raw": lambda b: f"{len(b.text)} characters", "contents": lambda b: f"depth {b.depth or 'the layout'}s",
+            "pages": lambda b: f"set {b.set or 'the section'}'s pages", "compare": lambda b: f"figure {b.figure or 'each'}",
+            "tools": lambda b: "the run's tool cards"}
     return said.get(block.KIND, lambda b: "")(block)
 
 

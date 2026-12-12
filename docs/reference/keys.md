@@ -247,6 +247,7 @@ report.section.label | string | "folder"
 report.section.optional | true or false | false
 report.section.compare | list of strings | -
 report.section.stats | list of strings | -
+report.section.include | list of strings | -
 report.section.bars | list of strings | -
 report.section.files | list of strings | -
 report.section.tools | list of strings | -

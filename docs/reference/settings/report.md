@@ -133,7 +133,7 @@ Where what was run (the tools sections) and How the numbers are made go: first, 
 
 ## `[[report.section]]`
 
-[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`batches`](#batches) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
+[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`batches`](#batches) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`include`](#include) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
 
 ### `title`
 
@@ -230,6 +230,14 @@ Compare figures' names: their pages, from each source's errand's compare/<name>/
 | list of strings | — | — |
 
 The statistics summary's sections, from each source's statistics/[<set>/]numbers/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/[<set>/]views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables.
+
+### `include`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+The statistics summary's sections, whole, by id (`summary.overview`, `summary.marginals`, `summary.strata`; framework/documents/sections/): each source's set's, its prose, figures and tables as its summary shows them (round 57; the default report's Results)
 
 ### `bars`
 

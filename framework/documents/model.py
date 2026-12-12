@@ -7,9 +7,9 @@ model, two renderers, D12).
   alone) and `when` (a condition on the set, build.WHEN). A section's anchor is its id. The tree holds no data: a
   block's `fill` (documents/blocks) gives it, kept apart in a {block id: data} map, so a built tree is the same
   whatever it is filled from.
-* **The items** a block's data is made of, moved here from plot/figures/document.py (which re-exports them until round
-  57): a `Table` of `Row`s of `Cell`s, a `Ranking` (sorted bars from a base), a `Text` (lines, each maybe a formula),
-  `Images` (a view's figures); a colour named by its role, a `Paint`, which the renderer's look paints.
+* **The items** a block's data is made of: a `Table` of `Row`s of `Cell`s, a `Ranking` (sorted bars from a base), a
+  `Text` (lines, each maybe a formula), `Images` (a view's figures), a `Grid` (a report's figures) and a `Card` (what a
+  tool was given); a colour named by its role, a `Paint`, which the renderer's look paints.
 * **Numbering** (`numbered`): each part and section its number as the layout's `numbering` says; appendices lettered.
 """
 
@@ -98,6 +98,40 @@ class Images:
     printed: list = field(default_factory=list)     # (absolute path, caption) the PDF sets (round 44 P5.3)
 
 
+@dataclass
+class Grid:
+    """A grid of figures (round 57: a report's pages, compare figures, files): its caption, its set's head over it when
+    it starts one (`head`, "<set> · <source>"; `facts`, (what, its lines) each), and its figures, each (its file for
+    the PDF, its image for the web page, its label, its page in the file (0: the file is the page), its CSV or ""),
+    paths relative to the document's folder; `columns` a row."""
+    key: str
+    title: str
+    figures: list
+    columns: int = 2
+    head: str = ""
+    facts: list = field(default_factory=list)
+    subtitle: str = ""
+    notes: tuple = ()
+
+
+@dataclass
+class Card:
+    """What one tool was given across a source's points (round 57, V210): its tag, where (`subtitle`), its flags, its
+    options alike (lines), its card's lines alike, and what varied: a table (`keys`, a row a point: (label, {key:
+    value})) or each point's lines (`lines`: (label, its lines)); each file beside it (`files`: what → path)."""
+    key: str
+    title: str
+    subtitle: str = ""
+    flags: list = field(default_factory=list)
+    options: list = field(default_factory=list)
+    baseline: list = field(default_factory=list)
+    keys: list = field(default_factory=list)
+    rows: list = field(default_factory=list)
+    lines: list = field(default_factory=list)
+    files: dict = field(default_factory=dict)
+    notes: tuple = ()
+
+
 # ── the blocks ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 #: Where a block or section shows: both renderers, the web page alone, the PDF alone.
@@ -165,21 +199,21 @@ class Record(Block):
 
 @dataclass(frozen=True)
 class Pages(Block):
-    """A set's plot pages as a grid (round 57)."""
+    """A set's plot pages as grids (round 57): `set` a set's name, or "*" each drawn set (the report expands it)."""
     KIND: ClassVar[str] = "pages"
     set: str = ""
 
 
 @dataclass(frozen=True)
 class Compare(Block):
-    """A compare figure's pages (round 57)."""
+    """A compare figure's pages, as grids (round 57): `figure` its name, or "*" every one the sources have."""
     KIND: ClassVar[str] = "compare"
     figure: str = ""
 
 
 @dataclass(frozen=True)
 class Tools(Block):
-    """What the tools were given (round 57)."""
+    """What the tools were given, a card a tool and source (round 57, V210)."""
     KIND: ClassVar[str] = "tools"
 
 
@@ -201,8 +235,8 @@ class Raw(Block):
 #: The twelve block kinds, each its class (R43's table).
 BLOCKS = {cls.KIND: cls for cls in (Title, Contents, Prose, Tiles, View, TableBlock, Record, Pages, Compare, Tools,
                                     Files, Raw)}
-#: The kinds this round's build refuses in a document: their fill is round 57's.
-ROUND_57 = ("pages", "compare", "tools")
+#: The kinds a report's alone: they are filled from its sources, which a summary has none of (round 57).
+REPORT_ONLY = ("pages", "compare", "tools")
 
 
 # ── the tree ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -210,13 +244,14 @@ ROUND_57 = ("pages", "compare", "tools")
 @dataclass(frozen=True)
 class Section:
     """A section: its id (its anchor), title, blocks in order; `ask`, the template of the question it answers (""
-    none); `only` and `when` as a block's."""
+    none); `only` and `when` as a block's; `note`, a line under its title."""
     id: str
     title: str
     blocks: tuple = ()
     ask: str = ""
     only: str = ""
     when: str = ""
+    note: str = ""                                  # a line under its title, as written (a report's, round 57)
 
 
 @dataclass(frozen=True)

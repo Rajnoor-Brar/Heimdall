@@ -1,9 +1,9 @@
 ---
 id: live-documents
-summary: the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset
+summary: the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary and the report (round 57) are its presets
 affects: plots-summary, plots-statistics, outputs, decisions-plots, settings-plot, docs-system, fresh-machine, reports
 issue: none
-code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, framework/documents/blocks/__init__.py, framework/documents/findings.py, framework/plot/figures/summary_engine.py
+code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, framework/documents/blocks/__init__.py, framework/documents/findings.py, framework/plot/figures/summary_engine.py, framework/documents/cards.py, framework/runner/report_fill.py, framework/documents/presets/report.toml
 ---
 
 # Documents (live)
@@ -14,7 +14,7 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 
 - **`framework/documents/`** is the documents engine, of `stats/`'s standing: the standard library, jinja2, numpy, `stats` and `runner.errors` only (test_imports).
 - **A document is a tree:** front blocks (a title, the contents), then parts, each of sections, each a flow of blocks; appendices are parts lettered A, B. A section's anchor is its id, a part's `part-<id>`.
-- **Twelve block kinds** (`model.BLOCKS`), each with an id (`<section>.<n>` unless given), `only` (both, `html`, `pdf`) and `when`: `title`, `contents`, `prose` (a template), `tiles` (the facts), `view` (a stats view by id; `cut`, the PDF's first pages), `table` (a table by id), `record` (the method record), `files` (your PDFs or PNGs), `raw` (your LaTeX or HTML, for one renderer), and round 57's `pages`, `compare`, `tools`, refused in this round's documents naming round 57.
+- **Twelve block kinds** (`model.BLOCKS`), each with an id (`<section>.<n>` unless given), `only` (both, `html`, `pdf`) and `when`: `title`, `contents`, `prose` (a template), `tiles` (the facts), `view` (a stats view by id; `cut`, the PDF's first pages), `table` (a table by id), `record` (the method record), `files` (your PDFs or PNGs), `raw` (your LaTeX or HTML, for one renderer), and the report's `pages`, `compare`, `tools`, refused in any other document.
 - **The items** a block's data is made of (`Table`, `Row`, `Cell`, `Ranking`, `Text`, `Images`, `Paint`) are `documents/model.py`'s; `plot/figures/document.py` re-exports them until round 57.
 - **Presets:** `presets/<name>.toml` names the front and the parts, each a list of section ids; `sections/<id>.toml` holds a section's title, its `ask` template and its `[[block]]`s. Every key is `framework/schema/documents.toml`'s (generated: `docs/reference/documents.md`); any other is refused naming the known ones.
 - **A recipe** lays over a preset: `drop`, `add` (`{ section, part, after }`), `include` (another document's section, `summary.marginals`), `order` (parts first), `[layout]` keys and `density`. The summary's recipe is an errand's `[stats.summary]`, checked as the errand is read.
@@ -31,7 +31,10 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 - **The summary's typesetting** is one latexmk job in its project, its stamp the project's files (your notes too), the engine and the documents' code (`statstable.DOCUMENT_CODE`, beside `NUMBERS_CODE` and `DRAWING_CODE`, each file of `documents/` in one); once done, the web page is written again, each section linked to its PDF page. The PDF is `summary/main.pdf`, copied to `summary.pdf` when `pdf` is a format.
 - **Without lualatex's TeX** and with no engine chosen in `[stats.summary.layout]`, the summary is typeset by pdflatex, said once; without either, the web page alone, said.
 
-- **The report keeps the old model until round 57:** `plot/figures/document.py`, `typeset.py` (`document`, `preamble`), `webpage.py` (`render`) and `summary_model.summary_model`, its tables ordered by `summary_model.QUESTIONS`. The summary uses none of them.
+- **The report is the `report` preset** (round 57; `presets/report.toml`): an Overview (the tiles, what was run), then Results, Pages, Compare and Tools as parts, the method record and your files as appendices; numbered `part.section`, no title page. `heimdall u-res report` still finds its sources, reads its recipe and draws what a source lacks (`report_sources`, `report_plan`); `runner/report_fill.py` turns the plan into the tree and its inputs, and the engine renders it: `index.html`, and a TeX project in `tex/` (its `figures` linked to the report's), typeset by latexmk into `report.pdf`. A rebuild with the same files, engine and stamps typesets nothing.
+- **The default report** (a recipe naming no sections) is the preset's: Results are the summary's own sections (`overview`, `marginals`) of each measured set, by id, each section's ids and tables prefixed by its source; then the totality set's pages; then the tools, last (`context = "first"` puts them first, as a recipe's are by default). An included section leaves its tiles to the Overview.
+- **A report's `include`** names summary sections by id (`summary.marginals`) for a set; the blocks `pages` (a set's pages, as a grid), `compare` (a figure across sources) and `tools` (the run's cards) are the report's alone, refused in any other document. A grid's figures carry their head (the page's facts) and caption; a card's options are highlighted as `documents/cards.py` reads them.
+- **A section may carry a `note`**, the sentence under its title (a report's reason for an optional section).
 
 - **The summary's typesetting follows every view it shows**, the web page's own too, so its page, written again once the PDF is typeset, links each figure's formats however the pass ran.
 
@@ -46,6 +49,7 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 
 - **V597** A document is one tree built from TOML presets and walked by two renderers, TeX and HTML; the summary and (round 57) the report are presets of it. Gave up: two pipelines, each walking a structure of its own.
 - **V599** The summary is a preset of the documents engine, results first, the method last; its findings are computed from the analyses' tables, never restated. Gave up: a summary laid out in code (`QUESTIONS`), its sentences written beside the numbers they read.
+- **V600** The report is a preset of the documents engine, results first; its sources, recipes and drawing stay the report command's. Gave up: the report's own model, placer and two writers (`report_place`, `report_tex`, `report_html`), its tools first and its leaderboard a table of its own.
 
 ## Stable pages need
 

@@ -39,17 +39,6 @@ RECIPE = "report.toml"
 
 
 
-#: The default Leaderboard section: the leaderboard (its view and table), the duet and strata views (round 50 P2.2), a
-#: section a category, then the baseline and the head to head when `[ranking]` has what they need (what has nothing to
-#: show is left out without a word). A test holds the categories to stats.metrics.CATEGORIES.
-HEADLINE = ["leaderboard", "duet", "strata", *(f"category:{p}" for p in ("compatibility", "normalisation", "accuracy",
-                                                                         "similarity", "trend", "defects", "integrity",
-                                                                         "quality")),
-            "baseline", "head-to-head"]
-#: The default Marginals section (round 50 P2.2): the marginals' view and their tables.
-MARGINALS = ["marginals"]
-
-
 #: What a title or subtitle may name, filled in from its sources' plot documents.
 PLACEHOLDERS = ("assignment", "errand", "configuration", "title")
 
@@ -445,7 +434,10 @@ def write_recipe(errand, document: Path) -> Path:
     address = _address(document.parent)
     config = f"{config_name(errand)}.toml"
     templates = [_named(Path(p)) for p in getattr(errand, "templates", [])]
-    given = (f"{config}, which names no report sections (presets = false)" if not table.get("section")
+    presets = config_imports.presets_read(errand)
+    given = (f"{config}, which names no report sections (presets = false)" if not table.get("section") and not presets
+             else f"the default report ({config} names no sections: framework/documents/presets/report.toml's)"
+             if not table.get("section")
              else f"{config}'s [report]" + (f" and its template {', '.join(templates)}" if templates else "")
              + ("" if own.get("section") else ", its sections the default report's") if own
              else f"the default report ({config} has no [report])")

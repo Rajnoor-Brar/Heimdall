@@ -50,6 +50,20 @@ figure.view .figure { margin: 8px 0 16px; }
 figure.view img { max-width: 100%; height: auto; background: #fff; }
 figure.view[data-size="S"] img { max-width: 45%; }
 figure.view[data-size="M"] img { max-width: 70%; }
+figure.grid .panels { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr)); gap: 10px; }
+figure.grid .panel img { width: 100%; height: auto; background: #fff; }
+.head { margin: 18px 0 4px; }
+.head dl { margin: 2px 0; display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; font-size: 12px; }
+.head dt { color: var(--muted); }
+.head dd { margin: 0; }
+figure.card pre { overflow: auto; padding: 6px 8px; border: 1px solid var(--grid); font-size: 12px; line-height: 1.35; }
+figure.card td { text-align: left; white-space: normal; }
+code .k, pre .k { color: var(--accent); font-weight: 600; }
+code .p, pre .p, pre .c { color: var(--muted); }
+pre .c { font-style: italic; }
+pre .n { color: #0b6e4f; }
+pre .b { color: #7b3fb5; }
+.flags { color: var(--muted); font-style: italic; }
 .caption { margin: 2px 0; font-size: 13px; }
 .formats { margin-left: 8px; font-size: 12px; color: var(--muted); }
 .cut { color: var(--muted); font-size: 12px; }

@@ -1,0 +1,48 @@
+# framework/documents/presets/report.toml — a report (round 57 P1.2, R43 § The report on the engine, D22): results first.
+# `heimdall u-res report` fills it from its sources: Overview, what was run, as tiles; Results, each measured set's
+# summary sections (the summary's own, shown once a set); Pages, each drawn set's; Compare, when the sources have
+# compare figures; Tools, what each tool was given; the method record in an appendix. A recipe's [[report.section]]s
+# take the place of the sections of the part their kind belongs to (runner/report_plan.py). A section with nothing to
+# show is left out, and the numbers close up.
+id    = "report"
+title = "Report"
+front = ["title", "contents"]
+
+[[part]]
+id       = "overview"
+title    = "Overview"
+sections = ["report-overview"]
+
+[[part]]
+id       = "results"
+title    = "Results"
+sections = ["overview", "marginals"]
+
+[[part]]
+id       = "pages"
+title    = "Pages"
+sections = ["report-pages"]
+
+[[part]]
+id       = "compare"
+title    = "Compare"
+sections = ["report-compare"]
+
+[[part]]
+id       = "tools"
+title    = "Tools"
+sections = ["report-tools"]
+
+[[appendix]]
+id       = "method"
+title    = "Method"
+sections = ["report-method"]
+
+[[appendix]]
+id       = "files"
+title    = "Files"
+sections = []
+
+[layout]
+numbering  = "part.section"
+title_page = false

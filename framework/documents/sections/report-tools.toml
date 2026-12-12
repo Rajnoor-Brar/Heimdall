@@ -1,0 +1,5 @@
+id    = "report-tools"
+title = "Tools"
+
+[[block]]
+kind = "tools"

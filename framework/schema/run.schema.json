@@ -5180,6 +5180,13 @@
          "type": "string"
         }
        },
+       "include": {
+        "description": "the statistics summary's sections, whole, by id (`summary.overview`, `summary.marginals`, `summary.strata`; framework/documents/sections/): each source's set's, its prose, figures and tables as its summary shows them (round 57; the default report's Results)",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
        "bars": {
         "description": "globs of observables: the set's strata view, each observable's figure as the stats stage drew it under statistics/[<set>/]views/strata/ (round 50: a page's bar graph is gone)",
         "type": "array",

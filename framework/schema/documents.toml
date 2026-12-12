@@ -70,6 +70,10 @@ doc      = "its title"
 type = "str"
 doc  = "the template of the question it answers, `<section>.<slot>` (templates/<section>/<slot>.j2), under its title"
 
+[section.note]
+type = "str"
+doc  = "a line under its title, as written (a report's section's `note`, round 57)"
+
 [section.only]
 type    = "str"
 choices = ["", "html", "pdf"]

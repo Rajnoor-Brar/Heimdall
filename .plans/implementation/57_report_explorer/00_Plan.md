@@ -78,3 +78,5 @@ From V600. Issues from I-246 (round 43's P0.1 set it; read `.plans/Issues.md` at
 ## Progress
 
 - 2026-12-12: written. Waiting for the developer's order.
+- 2026-12-12: being built (the developer's order: "Implement round 57"). P0 done (`bac5fb32`, `5784659d`).
+- 2026-12-12: P1 and P2.1 built: the report is the `report` preset, filled by `runner/report_fill.py`, rendered by the engine (`index.html`, `tex/` → `report.pdf`); V600 in `docs/live/documents.md`. Checks: test_report, test_report_build, test_documents_* (all passed); integration/test_report_draw.py and test_views_stage (passed); test_docs, test_imports (passed but round 51's rt2yd page, known). Choices in Implementation_Notes. Next: P2.2, the old renderers removed.

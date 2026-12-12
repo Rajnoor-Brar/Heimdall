@@ -5,7 +5,8 @@ is: model.shown). A block draws nothing: a view's figures are drawn by the stats
 `Inputs` is what the caller hands the engine, read from the set (documents imports no plot): its title, tiles and
 facts, its tables by id (their items: model.Table, Ranking, Text), its views' figures as the stats stage lists them,
 the method record (a model.Text a stage, keyed `method-<stage>`), the templates' fields by section, the notes, the
-page's meta, the work dir (a files block's paths are under it) and the set's facts for `when` (build.WHEN).
+page's meta, the work dir (a files block's paths are under it) and the set's facts for `when` (build.WHEN); a report's
+(round 57) its grids and tool cards, by block id.
 
 `fill(document, inputs)`: every block of `document` filled, as a model.Filled.
 """
@@ -16,11 +17,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import model as m
-from . import contents, files, prose, raw, record, table, tiles, title, view
+from . import compare, contents, files, pages, prose, raw, record, table, tiles, title, tools, view
 
-#: Each kind's fill; round 57's kinds have none (build refuses them).
+#: Each kind's fill.
 FILLS = {"title": title.fill, "contents": contents.fill, "prose": prose.fill, "tiles": tiles.fill, "view": view.fill,
-         "table": table.fill, "record": record.fill, "files": files.fill, "raw": raw.fill}
+         "table": table.fill, "record": record.fill, "pages": pages.fill, "compare": compare.fill, "tools": tools.fill,
+         "files": files.fill, "raw": raw.fill}
 
 
 @dataclass
@@ -35,6 +37,8 @@ class Inputs:
     notes: dict = field(default_factory=dict)            # note key → its text
     meta: dict = field(default_factory=dict)             # the page's crumbs, links, version, date, stamp, colours
     root: Path | None = None                              # the work dir: a files block's paths are under it
+    grids: dict = field(default_factory=dict)            # block id → its model.Grids (a report's pages, compare, files)
+    cards: dict = field(default_factory=dict)            # block id → its model.Cards (a report's tools)
     facts_of_set: dict = field(default_factory=dict)     # build.WHEN's facts
 
 

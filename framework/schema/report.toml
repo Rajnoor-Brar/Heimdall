@@ -146,6 +146,11 @@ type  = "list"
 items = "str"
 doc   = "the statistics summary's sections, from each source's statistics/[<set>/]numbers/statistics.csv (else measured for the report): leaderboard (each point's loss, worst page, veto and categories), `category:<name>` (a category's section: what it asks and its metrics), marginals (a table per quantity: the loss of the points having each value), baseline (each point against `[ranking].baseline`), head-to-head (the pages `[ranking].head_to_head` names), or a metric's id (`chi2_sigma`) for its section, `<metric>:ranking`, `:crossed` or `:table` for one of its parts; or a view's id (`duet`, `strata`): its figures as the stats stage drew them under statistics/[<set>/]views/<view>/, a view the set lacks refused naming its views (in an optional section, passed over). `leaderboard` and `marginals` show their view and their tables"
 
+[section.include]
+type  = "list"
+items = "str"
+doc   = "the statistics summary's sections, whole, by id (`summary.overview`, `summary.marginals`, `summary.strata`; framework/documents/sections/): each source's set's, its prose, figures and tables as its summary shows them (round 57; the default report's Results)"
+
 [section.bars]
 type  = "list"
 items = "str"

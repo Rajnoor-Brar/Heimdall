@@ -220,6 +220,7 @@ class Part:
     csv: Path | None             # None: to be measured for the report (P6)
     look: bool = False           # measured with its section's plot keys
     optional: bool = False       # its section is optional: a category with no metric on, or no head to head asked, is not said
+    include: bool = False        # keys are the summary's section ids, shown whole (round 57: the default's Results)
 
 
 @dataclass
@@ -244,6 +245,7 @@ class Section:
     spec: dict = field(default_factory=dict)             # its recipe's table, its sources and where it is written:
     found: list = field(default_factory=list)            # resolved again once what it waits for is drawn (P6)
     at: str = ""
+    part: str = "results"                                # the report's part it goes in (round 57: report_fill.PARTS)
 
     @property
     def context(self) -> bool:
@@ -565,10 +567,16 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
 
 
 def _compare_section(section: dict, found: list[Source], where: str) -> list[Grid]:
+    """A compare section's grids, a figure of an errand each: the figures it names, or each its errands drew (`*`,
+    the default's; none drawn, none shown)."""
     grids: list[Grid] = []
     errands = list(dict.fromkeys(s.folder.parent for s in found))
     for errand in errands:
-        for name in section["compare"]:
+        names = section["compare"]
+        if names == ["*"]:
+            folder = errand / "compare"
+            names = sorted((p.name for p in folder.iterdir() if p.is_dir()), key=natural) if folder.is_dir() else []
+        for name in names:
             where_ = errand / "compare" / name
             pages = sorted((p for p in where_.rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))) if where_.is_dir() else []
             shown: dict[str, Path] = {}
@@ -695,9 +703,14 @@ def _sheets(folder: Path) -> dict:
 def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: list[Drawing]) -> tuple[Section | None, str]:
     """A recipe's section over its sources (`base`: where its files are): (None, why) when it is optional and none
     of them has what it shows."""
-    section = Section(spec["title"], spec.get("note", ""), plot=dict(spec.get("plot", {})), spec=spec, found=found, at=at)
+    section = Section(spec["title"], spec.get("note", ""), plot=dict(spec.get("plot", {})), spec=spec, found=found, at=at,
+                      part=part_of(spec))
     set_, look = spec.get("set", "totality" if "pages" in spec else "all"), bool(spec.get("plot"))   # numbers: a stat set's (V549)
-    if "pages" in spec:
+    if "include" in spec:                                   # the summary's sections, whole, of each source's set (round 57)
+        measured = _numbers(spec, found, set_, f"{at}.include", drawings)
+        section.parts = [Part(s, set_, [k.partition(".")[2] for k in spec["include"]], csv, look, bool(spec.get("optional")),
+                              include=True) for s, csv in measured]
+    elif "pages" in spec:
         section.grids = _pages_section(spec, found, at, drawings)
     elif "compare" in spec:
         section.grids = _compare_section(spec, found, at)
@@ -722,9 +735,37 @@ def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: lis
         section.views = [Views(s, set_, [STRATA], None) for s, csv in measured if csv is None]
     if spec.get("optional") and not (section.grids or section.parts or section.views or section.given):
         return None, f"{spec['title']}: " + ("no source has a record of its points' tools" if "tools" in spec else
+                                             "no source has a compare figure drawn" if "compare" in spec else
                                              f"no source has {set_} drawn, or a page of it to draw" if "pages" in spec else
                                              f"no source has {set_} measured, or a page of it to measure")
     return section, ""
+
+
+def part_of(spec: dict) -> str:
+    """The report's part a section goes in (round 57): its own (the report preset's) or, a recipe's, `tools` for what was
+    run, `files` for your files (an appendix), `results` for the rest, in the recipe's order."""
+    return spec.get("part") or ("tools" if "tools" in spec else "files" if "files" in spec else "results")
+
+
+def default_specs() -> list[dict]:
+    """The report preset's sections as a recipe's (round 57 P1.2, D22): each drawn set's pages, the compare figures, the
+    tools, and each measured set's summary sections (the preset's Results, `include`), every one optional; its overview
+    and method are the report's own (report_fill)."""
+    from documents import build
+    table, out = build.preset("report"), []
+    for part in [*table.get("part", []), *table.get("appendix", [])]:
+        kinds = {ident: {b.KIND for b in build.section(ident).blocks} for ident in part["sections"]}
+        own = [i for i, k in kinds.items() if k & {"pages", "compare", "tools"}]
+        stats = [i for i, k in kinds.items() if not k & {"pages", "compare", "tools", "record"} and not i.startswith("report-")]
+        for ident in own:
+            section, kind = build.section(ident), next(iter(kinds[ident] & {"pages", "compare", "tools"}))
+            spec = {"title": section.title, "optional": True, "part": part["id"]}
+            out.append({**spec, "set": "*", "pages": ["*"]} if kind == "pages" else
+                       {**spec, "compare": ["*"]} if kind == "compare" else {**spec, "tools": ["*"]})
+        if stats:
+            out.append({"title": part["title"], "include": [f"summary.{i}" for i in stats], "optional": True,
+                        "part": part["id"]})
+    return out
 
 
 def _out(recipe: dict, used: list[Source], where: str) -> Path:
@@ -759,13 +800,19 @@ def resolve(recipe: dict, given: list[str], *, path: Path | None = None, command
         raise HeimdallError("a report needs a source", where=where,
                        hint="heimdall u-res report <recipe>.toml <A>/<E>/<R>, or from = [\"<A>/<E>/<R>\"] in [report]")
     every = found if found is not None else sources(named, "the command line" if given else f"{where}: [report].from") if named else []
-    specs = recipe.get("section")
-    if not specs:                                           # none of its own: the sources' presets give them
+    specs, default = recipe.get("section"), False
+    if not specs:                                           # none of its own: a preset's, else the report preset (round 57)
         presets = presets_of(every)
-        specs = tooled(preset_sections(presets), recipe.get("tools")) if presets is not None else []
-        if not specs:
+        if presets is None:
             raise NoSections(NO_SECTIONS[0], where=where, hint=NO_SECTIONS[1])
-    specs = expanded(specs, *sources_sets(every))
+        specs = tooled(preset_sections(presets), recipe.get("tools"))
+        if not specs:
+            specs, default = tooled(default_specs(), recipe.get("tools")), True
+    drawn_sets, measured = sources_sets(every)
+    on_disk = [s for s in measured if any(source.numbers(s) is not None for source in every)]
+    specs = [one for spec in specs for one in ([{**spec, "set": s} for s in (on_disk or measured[:1])]   # each set
+                                               if "include" in spec and "set" not in spec else [spec])]  # measured
+    specs = expanded(specs, drawn_sets, measured)
     sections: list[Section] = []
     left: list[str] = []
     drawings: list[Drawing] = []
@@ -781,7 +828,7 @@ def resolve(recipe: dict, given: list[str], *, path: Path | None = None, command
         sections.append(section)
     facts = [s.doc.source for s in used]
     title = filled(recipe.get("title", ""), facts) or (used[0].address if len(used) == 1 else _common(used) or "report")
-    context = recipe.get("context", "first")
+    context = recipe.get("context", "last" if default else "first")      # the default: results first (D22)
     tools, results = [s for s in sections if s.context], [s for s in sections if not s.context]
     sections = tools + results if context == "first" else results + tools          # what was run first
     return Plan(command or where, title, filled(recipe.get("subtitle", ""), facts), used, sections,
@@ -848,6 +895,7 @@ def listing(plan: Plan) -> list[str]:
         for kind, items in (("statistics", section.parts), ("views", section.views)):
             if not items:
                 continue
+            kind = "the summary's sections" if kind == "statistics" and items[0].include else kind
             shown = ", ".join(items[0].keys)
             if len(items) == 1:
                 what.append(f"{kind} of {items[0].source.address} · {items[0].set}: {shown}")
@@ -862,10 +910,23 @@ def listing(plan: Plan) -> list[str]:
         lines.append(f"  {number} {section.title}: " + "; ".join(what))
         lines += [f"      {line}" for line in under]
     if plan.method and plan.shows_numbers():
-        lines.append(f"  {METHOD_TITLE} (unnumbered): each metric's formula and meaning, "
-                     + ("after what was run, before the results" if plan.context == "first" else "last"))
+        lines.append(f"  {METHOD_TITLE}: the method record, an appendix")
     lines += [f"  left out: {why}" for why in plan.left]
-    return lines
+    return lines + outline(plan)
+
+
+def outline(plan: Plan) -> list[str]:
+    """The report's tree as --plan says it (round 57): its parts in order (report_fill.PARTS), each its sections, a
+    summary's sections once a set (their ids as the summary's)."""
+    titles = {"overview": "Overview", "results": "Results", "pages": "Pages", "compare": "Compare", "tools": "Tools",
+              "files": "Files (appendix)"}
+    parts: dict[str, list[str]] = {"overview": ["What was run"]}
+    for section in plan.sections:
+        shown = [f"{section.title}: {', '.join(p.keys)} of {p.source.address} · {p.set}" for p in section.parts if p.include]
+        parts.setdefault(section.part, []).extend(shown or [section.title])
+    if plan.method and plan.shows_numbers():
+        parts["method (appendix)"] = [METHOD_TITLE]
+    return ["  the document:"] + [f"    {titles.get(part, part.title())}: " + " · ".join(names) for part, names in parts.items()]
 
 
 def starter(name: str, source: Source) -> str:
@@ -883,12 +944,17 @@ def starter(name: str, source: Source) -> str:
              "", "# what each tool was given, from the records: the card's lines every point had, then what varied (shown first)",
              "[[report.section]]", 'title = "Tools"', 'tools = ["*"]', '# hide  = ["Random:seed", "RANDOM_SEED"]',
              "optional = true", ""]
-    sections = expanded(tooled(preset_sections(presets_of([source]) or []), None), *sources_sets([source]))
+    sets, measured = sources_sets([source])
+    specs = tooled(preset_sections(presets_of([source]) or []), None) or \
+        [{k: v for k, v in s.items() if k != "part"} for s in default_specs() if "tools" not in s and "compare" not in s]
+    sections = expanded([{**s, "set": measured[0]} if "include" in s and measured else s for s in specs if
+                         "include" not in s or measured], sets, measured)
     shown = [s["set"] for s in sections if "pages" in s]
     for section in sections:
-        if "stats" in section:
-            lines += ["[[report.section]]", f'title = "{section["title"]}"', f'set   = "{section["set"]}"',
-                      "stats = [" + ", ".join(f'"{k}"' for k in section["stats"]) + "]", "optional = true", ""]
+        for key in ("stats", "include"):
+            if key in section:
+                lines += ["[[report.section]]", f'title   = "{section["title"]}"', f'set     = "{section["set"]}"',
+                          f"{key:<7} = [" + ", ".join(f'"{k}"' for k in section[key]) + "]", "optional = true", ""]
     for set_ in [*shown, *(s for s in source.sets() if s not in shown)]:
         pages = source.pages(set_)
         batches = sorted({_batch(n) for n in pages}, key=natural)

@@ -23,8 +23,8 @@ def test_the_twelve_block_kinds_are_frozen_with_an_id_only_and_when():
             block.id = "y"
 
 
-def test_round_57s_kinds_are_in_the_model():
-    assert set(model.ROUND_57) <= set(model.BLOCKS)
+def test_a_reports_kinds_are_in_the_model():
+    assert set(model.REPORT_ONLY) <= set(model.BLOCKS)
 
 
 def test_the_items_moved_and_document_py_reexports_them():

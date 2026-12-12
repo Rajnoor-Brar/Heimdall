@@ -34,7 +34,7 @@ OUTS = ("tex", "html")
 _OPEN, _SHUT = "\ue000", "\ue001"
 _HELD = re.compile(f"{_OPEN}(\\d+){_SHUT}")
 _TEX = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$", "&": r"\&", "#": r"\#",
-        "^": r"\textasciicircum{}", "_": r"\_", "%": r"\%", "~": r"\textasciitilde{}"}
+        "^": r"\textasciicircum{}", "_": r"\_", "%": r"\%", "~": r"\textasciitilde{}", '"': r"\textquotedbl{}"}       # a key's quotes as typed
 _LINK = re.compile(r"\[([^\[\]]+)\]\(([^()\s]+)\)")
 
 

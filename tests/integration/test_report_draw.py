@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, report, report_place, report_plan, tools_point
+from runner import paths, report, report_fill, report_plan, tools_point
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))
@@ -95,19 +95,17 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert (drawn / "statistics" / "numbers" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
-    assert [s.title for s in plan.sections] == ["Leaderboard", "Marginals", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
+    assert [s.title for s in plan.sections] == ["Results", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
     shown = sorted(p.relative_to(out / "figures").as_posix() for p in (out / "figures").rglob("*.pdf"))
     pages = [f for f in shown if "_Pages_" in f]
-    assert len(pages) == 34 + 4 and "03_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
-    views = [f for f in shown if "_Pages_" not in f]                       # the set's views (round 50 P2.2)
-    assert views[:2] == ["01_Leaderboard/001_leaderboard.pdf", "01_Leaderboard/002_lepton-pdf_duet.pdf"]   # leaderboard, duet: its page in the view's one PDF (round 52)
-    assert any(f.startswith("01_Leaderboard/") and "photo_eic" in f for f in views)                     # strata
-    assert views[-1] == "02_Marginals/001_marginals.pdf" and len(views) == 4
-    assert list((out / "stats" / "01_Leaderboard").glob("*.csv")) and not list((out / "stats").rglob("*.pdf"))   # typeset
-    rows = list(csv.reader(open(out / "figures" / "03_Pages_totality" / "001_one_em_d01-x01-y01.csv", encoding="utf-8")))
-    assert rows[0] == list(report_place.FIGURE_COLUMNS) and {r[0] for r in rows[1:]} >= {p.point.name for p in plans if p.point.name.startswith("em_")}
+    assert len(pages) == 34 + 4 and "02_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
+    views = [f for f in shown if "_Pages_" not in f]                       # the summary's views, for its sections
+    assert views and all(f.startswith("01_Results/") for f in views)
+    assert list((out / "stats" / "01_Results").glob("*.csv")) and not list((out / "stats").rglob("*.pdf"))   # typeset
+    rows = list(csv.reader(open(out / "figures" / "02_Pages_totality" / "001_one_em_d01-x01-y01.csv", encoding="utf-8")))
+    assert rows[0] == list(report_fill.FIGURE_COLUMNS) and {r[0] for r in rows[1:]} >= {p.point.name for p in plans if p.point.name.startswith("em_")}
     words = text_of(out / "report.pdf")
-    assert "Drawn for this report" in words and "Leaderboard" in words
+    assert "Drawn for this report" in words and "Results" in words and "Marginals" in words
     again: list[str] = []
     report.build(report_plan.planned(address, []), again.append)
     assert not any(line.startswith("report: drawing") for line in again), again
@@ -198,7 +196,7 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     assert list((out / "figures" / "04_Shape_bars").glob("*.pdf"))                 # the strata view, as the report measured it
     assert not (here.plots / "mine").exists()
     words = text_of(out / "report.pdf")
-    assert "as this report measures it" in words and 'curves.normalise = "area"' in words
+    assert 'Its numbers as this report measures them: curves.normalise = "area"' in " ".join(words.split())
 
 
 def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):

@@ -41,7 +41,7 @@ ENGINES = ("lualatex", "pdflatex")
 # ── the escaper (moved from plot/figures/layout.py, round 43 P4.1) ────────────────────────────────────────────────
 
 SPECIALS = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#", "_": r"\_", "{": r"\{",
-            "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
+            "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", '"': r"\textquotedbl{}"}
 
 
 def tex(text: str) -> str:
@@ -494,6 +494,82 @@ def _files(item, numbers: dict, views) -> list[str]:
     return out
 
 
+def _breakable(text: str) -> str:
+    """Text that may break after a / or an _ (an address, a folder's name)."""
+    return tex(text).replace("/", "/\\allowbreak{}").replace("\\_", "\\_\\allowbreak{}")
+
+
+def _graphic(file: str, page: int) -> str:
+    return (r"\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio" + (f",page={page}" if page else "")
+            + f"]{{{file}}}")
+
+
+def grid(item) -> list[str]:
+    """A grid (round 57): its set's head when it starts one, its caption, then its figures `columns` a row, each the
+    column's width at most, its label under it; the head, the caption and the first row kept on one page. Its paths
+    are the document folder's, as the project's `figures/` link keeps them."""
+    columns = max(1, item.columns)
+    out = [r"\hdKeep{0.5\textheight}"]
+    if item.head:
+        out.append(f"\\hdItem{{{_breakable(item.head)}}}")
+        if item.facts:
+            out += [r"\begin{hdFacts}", *(f"\\item \\textbf{{{tex(what)}}}: " + r"\newline ".join(tex(line) for line in lines)
+                                         for what, lines in item.facts), r"\end{hdFacts}"]
+    if item.title or item.subtitle:
+        out.append(f"\\hdSub{{{tex(' · '.join(x for x in (item.title, item.subtitle) if x))}}}")
+    width = rf"\dimexpr(\linewidth-{columns - 1}\columnsep)/{columns}\relax"
+    for k, (file, _image, label, page, _csv) in enumerate(item.figures):
+        out += [rf"\begin{{minipage}}[t]{{{width}}}\centering", _graphic(file, page),
+                *([rf"\par{{\hdSmall {_breakable(label)}}}"] if label else []), r"\end{minipage}"]
+        out.append(r"\par\vspace{6pt}" if (k + 1) % columns == 0 or k + 1 == len(item.figures) else r"\hfill")
+    return out
+
+
+#: A varied table's key columns on a page; more are carried on in a further table, the points again.
+KEYS_PER_TABLE = 5
+
+
+def card(item) -> list[str]:
+    """What a tool was given (round 57, V210; runner/report_tex.py's, moved): its tag and source, its flags; its options
+    alike and its card's lines alike, highlighted (documents/cards.py); then what varied, tables of at most
+    KEYS_PER_TABLE keys (the points' column in each), or each point's lines."""
+    from .cards import tex_line
+    verbatim = lambda lines: [r"\begin{Verbatim}[commandchars=\\\{\}]", *(tex_line(x) for x in lines), r"\end{Verbatim}"]  # noqa: E731
+    where = lambda what: f" (\\texttt{{{_breakable(item.files[what])}}})" if what in item.files else ""  # noqa: E731
+    out = [r"\hdKeep{110bp}", f"\\hdItem{{{tex(item.title)}}}"]
+    out += [f"\\hdSub{{{_breakable(item.subtitle)}}}"] if item.subtitle else []
+    out += [r"\begin{hdFacts}", *(f"\\item {tex(flag)}" for flag in item.flags), r"\end{hdFacts}"] if item.flags else []
+    if item.options:
+        out += [r"\hdSub{Its options, alike in every point}", *verbatim(item.options)]
+    if item.baseline:
+        out += [f"\\hdSub{{Its card, alike in every point{where('baseline')}}}", *verbatim(item.baseline)]
+    if not (item.rows or item.lines):
+        return out + [r"\hdSub{Nothing else varied from point to point}"]
+    out.append(f"\\hdSub{{What varied, point by point{where('varied')}}}")
+    if not item.keys:
+        for label, own in item.lines:
+            if own:
+                out += [rf"{{\sffamily\hdSize{{8}}{{10}}\bfseries {tex(label)}\par}}\vspace{{2pt}}", *verbatim(own)]
+        return out
+    for start in range(0, len(item.keys), KEYS_PER_TABLE):
+        keys = item.keys[start:start + KEYS_PER_TABLE]
+        point = 0.22 if len(keys) > 2 else 0.32
+        width = (0.98 - point) / len(keys)
+        spec = (rf"@{{}}>{{\raggedright\arraybackslash}}p{{{point}\linewidth}}" +
+                "".join(rf">{{\raggedright\arraybackslash\ttfamily}}p{{{width:.3f}\linewidth}}" for _ in keys))
+        head = r"\textbf{Point} & " + " & ".join(r"\textbf{\texttt{" + _breakable(k).replace(":", r":\allowbreak{}") + "}}"
+                                                 for k in keys) + r"\\"
+        out += ([r"\hdBlockGap"] if start else []) + [
+            rf"\begin{{hdTable}}{{{spec}}}", r"\toprule", head, r"\midrule", r"\endfirsthead",
+            rf"\multicolumn{{{len(keys) + 1}}}{{@{{}}l}}{{\hdContinued}}\\", r"\toprule", head, r"\midrule", r"\endhead",
+            r"\bottomrule", r"\endfoot",
+            *(_breakable(label) + " & " + " & ".join(_breakable(str(row[k])).replace(":", r":\allowbreak{}") if k in row
+                                                     else r"\hdMuted{—}" for k in keys) + r"\\"
+              for label, row in item.rows),
+            r"\end{hdTable}"]
+    return out
+
+
 #: The blocks set in the prose's columns when layout.columns is 2; a table or a figure is across the page.
 FLOWING = ("prose", "tiles", "record", "raw")
 
@@ -539,6 +615,10 @@ class Walk:
             return [f"\\input{{{name}}}"]
         if kind == "record":
             return [line for item in data for line in (f"\\hypertarget{{{item.key}}}{{}}", *text(item, self.notes, tex))]
+        if kind in ("pages", "compare") or (kind == "files" and isinstance(data, list)):
+            return [line for item in data for line in (*self._listed("figure", item.head or item.title), *grid(item))]
+        if kind == "tools":
+            return [line for item in data for line in card(item)]
         if kind == "files":
             return _files(data, self.notes, self.views)
         if kind == "raw":
@@ -551,6 +631,8 @@ class Walk:
                  f"\\hdSection{{{number}}}{{{tex(section.title)}}}{{{section.id}}}"]
         if section.ask:
             lines.append(f"\\hdAsk{{{self.voice.render(section.ask, self.filled.fields.get(section.id, {}))}}}")
+        if section.note:
+            lines.append(f"\\hdNote{{{tex(section.note)}}}")
         flowing = False                                     # in the prose's columns (layout.columns 2)
         for block in shown_blocks(section, self.filled):
             flows = self.layout["columns"] > 1 and block.KIND in FLOWING

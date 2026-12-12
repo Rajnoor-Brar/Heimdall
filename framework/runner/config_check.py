@@ -169,7 +169,7 @@ def _check_stats_metrics(stats: dict, where: str) -> None:
 
 
 #: What a report's section shows: exactly one of these (framework/schema/report.toml).
-REPORT_ITEMS = ("pages", "compare", "stats", "bars", "files", "tools")
+REPORT_ITEMS = ("pages", "compare", "stats", "include", "bars", "files", "tools")
 
 
 #: The statistics summary's sections (bars.summary_model): the leaderboard, a category (`category:<name>`), a metric (`<metric>`,
@@ -259,13 +259,28 @@ def _report_rules(table: dict, where: str, run_toml: bool = False) -> None:
                            where=at, hint='pages = ["d01-*"], or stats = ["leaderboard"], …')
         for key in section.get("stats", []):
             check_stats_key(key, at)
+        for key in section.get("include", []):
+            check_include(key, f"{at}.include")
         if "plot" in section:
-            if kinds[0] not in ("pages", "stats", "bars"):
+            if kinds[0] not in ("pages", "stats", "include", "bars"):
                 raise HeimdallError(f"plot is a pages, stats or bars section's: the [plot] keys its pages or metrics are drawn with, "
                                f"not a {kinds[0]} section's", where=f"{at}.plot")
             plot_rules(section["plot"], f"{at}.plot")
         if "hide" in section and "tools" not in section:
             raise HeimdallError("hide is a tools section's: the varied lines it leaves out", where=f"{at}.hide")
+
+
+def check_include(key: str, where: str) -> None:
+    """A report section's `include` (round 57): a summary's section by its id, `summary.<section>`, refused naming the
+    summary's sections otherwise."""
+    from documents import build
+    document, _, ident = key.partition(".")
+    theirs = [s for p in [*build.preset("summary").get("part", []), *build.preset("summary").get("appendix", [])]
+              for s in p["sections"]]
+    if document != "summary" or ident not in theirs:
+        near = did_you_mean(key, [f"summary.{s}" for s in theirs])
+        raise HeimdallError(f"include: no summary section {key!r}", where=where,
+                            hint=f"{near} " if near else "one of " + ", ".join(f"summary.{s}" for s in theirs))
 
 
 def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple[Path, ...] = ()) -> tuple[dict, list[Path]]:

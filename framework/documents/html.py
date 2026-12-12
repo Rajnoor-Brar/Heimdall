@@ -234,6 +234,56 @@ def _view(item, folder: Path, max_kb: int, cut: int) -> list[str]:
     return out
 
 
+def _grid(item, folder: Path, max_kb: int) -> list[str]:
+    """A grid (a report's pages, compare figures, files; round 57): its set's head when it starts one, its caption, then
+    its figures, `columns` a row, each its image (loaded lazily past the first row) linked to its file, its label under
+    it with its other formats and its CSV."""
+    out = [f'<figure class="item grid" id="{anchor("i", item.key)}" data-figure style="--columns:{max(1, item.columns)}">']
+    if item.head:
+        facts = "".join(f"<dt>{html.escape(what)}</dt><dd>{'<br>'.join(text_of(line) for line in lines)}</dd>"
+                        for what, lines in item.facts)
+        out.append(f'<div class="head"><h4>{text_of(item.head)}</h4>' + (f"<dl>{facts}</dl>" if facts else "") + "</div>")
+    if item.title or item.subtitle:
+        out.append(_caption(item))
+    out.append('<div class="panels">')
+    for k, (file, image, label, page, csv) in enumerate(item.figures):
+        shown = html.escape(web_file(image or file, folder, max_kb), quote=True)
+        to = html.escape(file + (f"#page={page}" if page else ""), quote=True)
+        later = ' loading="lazy"' if k >= item.columns else ""
+        out.append(f'<div class="panel"><a href="{to}"><img src="{shown}" alt="{html.escape(label, quote=True)}"{later}></a>'
+                   f'<p class="caption">{text_of(label)}<span class="formats">{_links(file, csv, folder)}</span></p></div>')
+    out += ["</div>", "</figure>"]
+    return out
+
+
+def _card(item) -> list[str]:
+    """What a tool was given (round 57, V210): its flags, its options and its card's lines alike, highlighted, then what
+    varied as a table or each point's lines; each file beside it linked."""
+    from .cards import html_line
+    code = lambda lines: "<pre>" + "\n".join(html_line(line) for line in lines) + "</pre>"    # noqa: E731
+    link = lambda what: (f' (<a href="{html.escape(item.files[what], quote=True)}">'              # noqa: E731
+                         f"{html.escape(Path(item.files[what]).name)}</a>)" if what in item.files else "")
+    out = [f'<figure class="item card" id="{anchor("i", item.key)}">', _caption(item)]
+    out += [f'<p class="flags">{text_of(flag)}</p>' for flag in item.flags]
+    if item.options:
+        out += ["<p>Its options, alike in every point:</p>", code(item.options)]
+    if item.baseline:
+        out += [f"<p>Its card, alike in every point{link('baseline')}:</p>", code(item.baseline)]
+    if not (item.rows or item.lines):
+        return out + ["<p>Nothing else varied from point to point.</p>", "</figure>"]
+    out.append(f"<p>What varied, point by point{link('varied')}:</p>")
+    if item.keys:
+        head = "".join(f"<th><code>{html.escape(k)}</code></th>" for k in item.keys)
+        rows = "".join(f'<tr><th class="label">{text_of(label)}</th>' +
+                       "".join(f"<td><code>{html.escape(str(row.get(k, '—')))}</code></td>" for k in item.keys) + "</tr>"
+                       for label, row in item.rows)
+        out.append(f'<div class="scroll"><table><thead><tr><th class="label">Point</th>{head}</tr></thead>'
+                   f"<tbody>{rows}</tbody></table></div>")
+    else:
+        out += [line for label, own in item.lines if own for line in (f"<p><strong>{text_of(label)}</strong></p>", code(own))]
+    return out + ["</figure>"]
+
+
 def _tiles(data: dict) -> list[str]:
     tiles = "".join(f'<div class="tile"><span class="value">{html.escape(str(v))}</span>'
                     f'<span class="label">{html.escape(label)}</span></div>' for v, label in data.get("tiles", ()))
@@ -264,6 +314,10 @@ def _block(block, data, numbers: dict, scale, voice, folder: Path, max_kb: int) 
         return [line for item in data for line in _item(item, numbers, scale)]
     if kind == "record":
         return _record(data, numbers)
+    if kind in ("pages", "compare") or (kind == "files" and isinstance(data, list)):
+        return [line for item in data for line in _grid(item, folder, max_kb)]
+    if kind == "tools":
+        return [line for item in data for line in _card(item)]
     if kind == "files":
         return _images(data)
     if kind == "raw":
@@ -313,6 +367,8 @@ def body(document: m.Document, filled, scale, folder: Path, pages: dict | None =
                     f'<h3>{f"<span class=n>{n}</span> " if n else ""}{text_of(section.title)}</h3>']
             if section.ask:
                 out.append(f'<div class="ask">{voice.render(section.ask, filled.fields.get(section.id, {}))}</div>')
+            if section.note:
+                out.append(f'<p class="ask">{text_of(section.note)}</p>')
             for block in shown_blocks(section, filled):
                 out += _block(block, filled.data[block.id], notes, scale, voice, folder, max_kb)
             out.append("</section>")

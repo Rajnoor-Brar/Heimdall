@@ -35,6 +35,7 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 | `id` | str | required |  | the section's id, its file's stem and its anchor on the web page |
 | `title` | str | required |  | its title |
 | `ask` | str |  |  | the template of the question it answers, `<section>.<slot>` (templates/<section>/<slot>.j2), under its title |
+| `note` | str |  |  | a line under its title, as written (a report's section's `note`, round 57) |
 | `only` | str |  | `html`, `pdf` | where it shows: both (""), the web page alone, the PDF alone |
 | `when` | str |  |  | a condition on the set it shows for: a name of build.WHEN (`baseline`), `not` one, or one compared with a number (`varied >= 2`) |
 | `block` | list of table |  |  | its blocks in order, each a [[block]] table |

@@ -1,6 +1,6 @@
 """`heimdall u-res report`: a quick, informal report of one or more runs' pages and numbers, for colleagues or a
 supervisor, made only when asked (rank 4). This module builds it; its sources and recipes are report_sources', the
-plan report_plan's, the placing report_place's, and its LaTeX and HTML report_tex's and report_html's.
+plan report_plan's, its tree and inputs report_fill's, and the documents engine renders it (round 57, V600).
 
 * **Drawn for itself** (V211): what a source has not drawn or measured (or drew as PNG alone), and every section
   with `plot = {…}`, is drawn by plot.draw and measure.measure from the source's plot document into the report's
@@ -14,23 +14,20 @@ import re
 import shutil
 import subprocess
 from dataclasses import replace
-from datetime import datetime
 from pathlib import Path
 
 from documents import typeset
 
-from . import measure, plotdoc, progress, record
+from . import measure, plotdoc, progress, report_fill, statstable
 from . import plot as plotting
 from . import plot_checks
 from .errors import HeimdallError
 from .paths import heimdall_root, results_root
+from .report_fill import _sha, _stat
+from .report_plan import Plan, _drawing_name, _key, _section, drawings_root
+from .report_sources import looked
 from .sweep_sets import TOTALITY, named_sets, totality
 from .tools_point import RunFolders
-from .report_sources import looked
-from .report_plan import Plan, _drawing_name, _key, _section, drawings_root
-from .report_place import BUILT, LEFTOVERS, _Build, _place, _sha, _stat
-from .report_tex import _tex
-from .report_html import _index
 
 
 def _drawing_code() -> list[str]:
@@ -158,29 +155,50 @@ def _pages_of(pdf: Path) -> int:
     return int(found[1]) if found else 0
 
 
-def _typeset(source: Path, phase) -> None:
-    """report.tex made into its PDF as a drawing job (round 41 P4.4, W1; round 43 P4.4): latexmk with pdflatex in its
-    folder (documents/typeset.py, the one typesetter: as many runs as the contents' pages need), one `cmd` job in a
-    pass of its own through the command's pool; `phase()` as it begins. A failure is a ValueError with the log's first
-    error (typeset.failure). Its preamble is pdflatex's until the report moves onto the engine (round 57)."""
+#: What a report says when its engine's TeX is not here and pdflatex's is (as the summary does, round 43).
+FALLBACK = ("report: report.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall u-env "
+            "stack doctor says what)")
+
+
+def _typeset(folder: Path, engine: str, pdf: Path, phase) -> None:
+    """The report's TeX project (its folder's main.tex) typeset as a drawing job (round 41 P4.4, W1; round 57 P2.1):
+    latexmk with `engine` in its folder (documents/typeset.py, the one typesetter), then its PDF copied to `pdf`, one
+    `cmd` job in a pass of its own through the command's pool; `phase()` as it begins. A failure is a ValueError with the
+    log's first error (typeset.failure)."""
     from draw import pool
     from draw.graph import Graph, Job
-    job = Job("report:typeset", "cmd", ((typeset.argv("pdflatex", source.name), str(source.parent)),),
-              writes=(source.with_suffix(".pdf"),), group="report", label="report")
+    job = Job("report:typeset", "cmd", ((typeset.argv(engine, "main.tex"), str(folder)),
+                                        (["cp", str(folder / "main.pdf"), str(pdf)], None)),
+              writes=(folder / "main.pdf", pdf), group="report", label="report")
     phase()
     outcome = pool.run(Graph([job]), workers=1)
     why = outcome.failed.get(job.id)
     if why is not None:
-        raise ValueError(f"pdflatex could not lay out the report: {typeset.failure(source.with_suffix('.log'), why[0])}")
+        raise ValueError(f"{engine} could not lay out the report: {typeset.failure(folder / 'main.log', why[0])}")
+
+
+def _project_key(files: dict[str, str], date: str, shas: dict[str, str]) -> str:
+    """What the report's PDF is made from: its project's files (the day it was built left out) and its files' sha256."""
+    return _key(*(f"{name}:{text.replace(date, '') if date else text}" for name, text in sorted(files.items())),
+                *(f"{rel}:{sha}" for rel, sha in sorted(shas.items())))
 
 
 def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
-    """The report, into plan.out (P6): first what it draws for itself, into its cache (_draw_for); then
-    figures/ (each figure copied as drawn, its PNG beside it), stats/ (the chosen statistics, drawn
-    from each source's statistics.csv, or the numbers measured for it), report.tex (A4, naming only files in the
-    folder), report.pdf (latexmk with pdflatex) and index.html. Only what changed is copied or drawn again
-    (`.stamps.json`, a drawing's drawn.key), and what no section holds any more is removed. The files made; none when
+    """The report, into plan.out (P6; round 57 on the documents engine, V600): first what it draws for itself, into its
+    cache (_draw_for); then its figures copied into figures/ (each with its PNG and its data), its sets' numbers into
+    stats/, its tools' files into tools/ (report_fill), the tree filled; index.html, the tree as one page in the shell;
+    tex/, its TeX project (documents/tex.py, its `figures` a link to figures/), typeset by latexmk into report.pdf.
+    Only what changed is copied or drawn again (`.stamps.json`, a drawing's drawn.key), the PDF typeset again only when
+    its project or a file it shows changed, and what no section holds any more is removed. The files made; none when
     `should_stop` (a run's stop) cut its drawing, which the next build draws again."""
+    from documents import blocks
+    from documents import html as dhtml
+    from documents import model as dm
+    from documents import project as dproject
+    from documents import tex as dtex
+
+    from .paths import find_work
+    from .plot_style import stats_look
     out = plan.out
     for place in (results_root(), *(s.folder for s in plan.sources)):
         if out.resolve().is_relative_to(Path(place).resolve()):
@@ -193,44 +211,55 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
         raise HeimdallError(f"{len(plan.drawn())} figure(s) or part(s) were not drawn for the report", where=str(drawings_root(plan)),
                        hint="the lines above say why")
     out.mkdir(parents=True, exist_ok=True)
-    books = _Build(out)
+    books = report_fill.Books(out)
     say = progress.of(say)
-    say.step("report", sum(len(g.figures) for s in plan.sections for g in s.grids), "figure")
-    placed, method = _place(books, plan, say)
-    books.prune()
     figures = sum(len(g.figures) for s in plan.sections for g in s.grids)
+    say.step("report", figures, "figure")
+    tree, inputs = report_fill.fill(books, plan, say)
+    books.prune()
     tools = sum(len(s.given) for s in plan.sections)
     say(f"report: {figures} figure(s)" + (f" ({books.data} with their data, a CSV each)" if books.data else "")
         + f", {books.copied} file(s) copied or written; "
         f"{sum(len(s.parts) for s in plan.sections)} statistics part(s), {books.drawn} drawn"
         + (f"; {tools} tool configuration(s)" if tools else ""))
-    text = _tex(plan, placed, method, out)
-    key = _key(text, *(f"{rel}:{sha}" for rel, sha in sorted(books.shas.items())))
-    source, pdf = out / "report.tex", out / "report.pdf"
-    made = [source, out / "index.html"]
-    stamp = books.old.get("report.pdf")
-    revision = record.git_state(heimdall_root()).get("revision", "")[:12]
-    when = f"on {datetime.now().strftime('%Y-%m-%d %H:%M')}" + (f", Heimdall {revision}" if revision else "")
-    if stamp and stamp.get("key") == key and pdf.is_file() and source.is_file():
-        books.new["report.pdf"] = stamp
-        say(f"report: report.pdf unchanged ({_pages_of(pdf)} pages)")
-        made.insert(0, pdf)
+    look = stats_look(None)
+    look = {**look, "colours": {**look["colours"], "accent": plan.look.accent}}       # [report] accent
+    inputs.meta["colours"] = look["colours"]
+    filled = blocks.fill(tree, inputs)
+    shown = dm.shown(tree, filled)
+    scale = statstable.summary().engine.document.Scale(look)
+    engine = shown.layout["engine"]
+    if typeset.missing(engine) and engine != "pdflatex" and not typeset.missing("pdflatex"):
+        say(FALLBACK)
+        engine = "pdflatex"
+    folder, pdf = out / "tex", out / "report.pdf"
+    (out / "report.tex").unlink(missing_ok=True)                    # the report's TeX before round 57
+    made = [out / "index.html"]
+    if typeset.missing(engine):
+        say(f"report: no report.pdf: {', '.join(typeset.missing(engine))} not here for {engine} (heimdall u-env stack "
+            "doctor says what); index.html is")
+        pdf.unlink(missing_ok=True)
     else:
-        source.write_text(text.replace(BUILT, when), encoding="utf-8")
-        if not typeset.lacking("pdflatex"):
-            try:
-                _typeset(source, lambda: say.count("report", figures, phase="typesetting"))
-            except ValueError as error:
-                raise HeimdallError(str(error), where=str(source), hint=f"its log: {source.with_suffix('.log')}") from None
-            for suffix in LEFTOVERS:
-                source.with_suffix(suffix).unlink(missing_ok=True)
-            books.new["report.pdf"] = {"key": key}
-            say(f"report: report.pdf, {_pages_of(pdf)} A4 page(s)")
-            made.insert(0, pdf)
+        files = dtex.project(shown, filled, scale, engine, views=out / report_fill.FIGURES)
+        key = _project_key(files, inputs.meta["date"], books.shas) + engine
+        stamp = books.old.get("report.pdf")
+        if stamp and stamp.get("key") == key and pdf.is_file() and (folder / "main.tex").is_file():
+            books.new["report.pdf"] = stamp
+            say(f"report: report.pdf unchanged ({_pages_of(pdf)} pages)")
         else:
-            say(f"report: no {' or '.join(typeset.lacking('pdflatex'))} on PATH, so no report.pdf: report.tex compiles "
-                "anywhere else as it is (Overleaf)")
-    _index(plan, placed, method, out)
+            work = find_work()
+            dproject.write(folder, files, notes=work / "notes" / "report" if work is not None else None,
+                           views=out / report_fill.FIGURES)
+            try:
+                _typeset(folder, engine, pdf, lambda: say.count("report", figures, phase="typesetting"))
+            except ValueError as error:
+                raise HeimdallError(str(error), where=str(folder / "main.tex"), hint=f"its log: {folder / 'main.log'}") from None
+            books.new["report.pdf"] = {"key": key}
+            say(f"report: report.pdf, {_pages_of(pdf)} page(s)")
+        made.insert(0, pdf)
+    page = dhtml.render(shown, filled, scale, out, typeset.pages(folder) if pdf.is_file() else {},
+                        "report.pdf" if pdf.is_file() else "")
+    (out / "index.html").write_text(page, encoding="utf-8")
     books.save()
     for why in plan.left:
         say(f"report: left out: {why}")

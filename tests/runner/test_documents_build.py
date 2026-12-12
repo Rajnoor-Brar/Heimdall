@@ -58,7 +58,7 @@ def test_an_include_brings_another_documents_section_after_the_one_named():
     ({"layout": {"engin": "pdflatex"}}, "did you mean 'engine'"),
     ({"layout": {"engine": "xelatex"}}, "takes no 'xelatex'"),
     ({"drop": ["page"]}, "did you mean 'pages'"),
-    ({"include": [{"section": "report.overview", "part": "overview"}]}, "no document 'report'"),
+    ({"include": [{"section": "gallery.overview", "part": "overview"}]}, "no document 'gallery'"),
     ({"include": [{"section": "summary.overview", "part": "overview"}]}, "in the summary already"),
     ({"add": [{"section": "pages", "part": "overvew"}]}, "did you mean 'overview'"),
     ({"order": ["methods"]}, "did you mean 'method'"),
@@ -89,10 +89,20 @@ def test_keep_leaves_out_what_the_facts_rule_out():
     assert "details" not in [p.id for p in doc.parts]
 
 
-def test_round_57s_blocks_are_refused_naming_it():
+def test_a_reports_blocks_are_read_and_refused_in_a_summary():
+    block = build.block_of({"kind": "pages", "set": "all"}, "x", 1, "here")
+    assert (block.KIND, block.set, block.id) == ("pages", "all", "x.1")
+    tree = model.Document("summary", "", (), (model.Part("p", "P", (model.Section("s", "S", (block,)),)),))
     with pytest.raises(HeimdallError) as caught:
-        build.block_of({"kind": "pages", "set": "all"}, "x", 1, "here")
-    assert "round 57" in str(caught.value)
+        build._no_report_blocks(tree, "here")
+    assert "a pages block is a report's" in str(caught.value) and "section s" in caught.value.where
+
+
+def test_rebased_moves_a_sections_ids_and_what_its_blocks_name():
+    moved = build.rebased(build.section("overview"), "s1")
+    assert moved.id == "s1-overview" and all(b.id.startswith("s1-overview.") for b in moved.blocks)
+    assert [b.table for b in moved.blocks if b.KIND == "table"] == ["s1/leaderboard"]
+    assert [b.view for b in moved.blocks if b.KIND == "view"] == ["s1/leaderboard", "s1/ranks", "s1/distribution"]
 
 
 def test_a_blocks_key_its_kind_does_not_take_is_refused():

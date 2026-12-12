@@ -15,18 +15,10 @@ rows, a ranking's names and values), not by their class.
 from __future__ import annotations
 
 import html
-import re
 
-#: TeX's commands as characters, for a label's $…$.
-SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "δ", "Delta": "Δ", "epsilon": "ε",
-           "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "Theta": "Θ", "kappa": "κ", "lambda": "λ",
-           "Lambda": "Λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "Pi": "Π", "rho": "ρ", "sigma": "σ",
-           "Sigma": "Σ", "tau": "τ", "phi": "φ", "varphi": "φ", "Phi": "Φ", "chi": "χ", "psi": "ψ", "Psi": "Ψ",
-           "omega": "ω", "Omega": "Ω", "ell": "ℓ", "cdot": "·", "times": "×", "pm": "±", "mp": "∓", "to": "→",
-           "rightarrow": "→", "leftarrow": "←", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠",
-           "approx": "≈", "sim": "∼", "infty": "∞", "sqrt": "√", "langle": "⟨", "rangle": "⟩", "prime": "′",
-           "circ": "°", "gg": "≫", "ll": "≪", "propto": "∝", "sum": "Σ", "int": "∫", "partial": "∂"}
-SPACES = {",": "\u2009", ";": "\u2005", ":": "\u2005", " ": " ", "!": "", "quad": "\u2003", "qquad": "\u2003\u2003"}
+# The items, moved to documents/html.py (round 43 P3.1), read from there until the report moves (round 57).
+from documents.html import (SPACES, SYMBOLS, _caption, _images, _math, _notes, _ranking, _said, _table,  # noqa: F401
+                            _text, anchor, colour, formula, shown, text_of)
 
 CSS = """
 :root { color-scheme: light; --ink: #0b0b0b; --muted: #52514e; --grid: #e4e3df; --surface: #fcfcfb; --band: #efeeea;
@@ -115,148 +107,6 @@ SCRIPT = """
   });
 })();
 """
-
-
-def _math(tex: str) -> str:
-    """A $…$ span as HTML: TeX's commands as characters, ^{…} and _{…} raised and lowered."""
-    s = html.escape(tex, quote=False)
-    s = re.sub(r"\\(?:mathrm|text|textrm|mathit|mathbf|mathsf|rm|it|bf|operatorname)\s*\{([^{}]*)\}", r"\1", s)
-    s = re.sub(r"\\(quad|qquad|[,;:! ])", lambda m: SPACES[m[1]], s)
-    s = re.sub(r"\\([A-Za-z]+)", lambda m: SYMBOLS.get(m[1], m[1]), s)
-    s = re.sub(r"\^\{([^{}]*)\}", r"<sup>\1</sup>", s)
-    s = re.sub(r"_\{([^{}]*)\}", r"<sub>\1</sub>", s)
-    s = re.sub(r"\^(\S)", r"<sup>\1</sup>", s)
-    s = re.sub(r"_(\S)", r"<sub>\1</sub>", s)
-    return s.replace("{", "").replace("}", "")
-
-
-def text_of(label: str) -> str:
-    """A label as HTML: its text escaped, its $…$ spans as _math reads them (an odd dollar is a dollar)."""
-    parts = str(label).split("$")
-    if len(parts) % 2 == 0:
-        return html.escape(str(label), quote=False)
-    return "".join(_math(part) if k % 2 else html.escape(part, quote=False) for k, part in enumerate(parts))
-
-
-def colour(value) -> str:
-    """A colour for CSS: a name or #hex as it is, an (r, g, b) of 0–1 as #hex."""
-    if isinstance(value, (tuple, list)):
-        return "#" + "".join(f"{max(0, min(255, round(255 * c))):02x}" for c in value[:3])
-    return html.escape(str(value), quote=True)
-
-
-def anchor(prefix: str, key: str) -> str:
-    return f"{prefix}-" + re.sub(r"[^A-Za-z0-9_-]", "-", key)
-
-
-def _notes(item, numbers: dict) -> str:
-    named = sorted({numbers[k] for k in item.notes if k in numbers})
-    if not named:
-        return ""
-    links = ", ".join(f'<a href="#note-{n}">{n}</a>' for n in named)
-    return f'<p class="notes">{"Notes" if len(named) > 1 else "Note"} {links}</p>'
-
-
-def _caption(item) -> str:
-    sub = f'<span class="sub">{text_of(item.subtitle)}</span>' if getattr(item, "subtitle", "") else ""
-    return f'<figcaption><span class="title">{text_of(item.title)}</span>{sub}</figcaption>'
-
-
-def _table(table, numbers: dict, scale) -> list[str]:
-    heads = "".join(f'<th data-col="{j}">{text_of(h)}</th>' for j, h in enumerate(table.headers))
-    out = [f'<figure class="item" id="{anchor("i", table.key)}">', _caption(table),
-           '<div class="scroll"><table class="sortable">',
-           f'<thead><tr><th class="label" data-col="-1" title="the table\'s own order"></th>{heads}</tr></thead>']
-    body, at = [], 0
-    for row in table.rows:
-        if getattr(row, "only", "") == "pdf":
-            continue
-        if row.band:
-            if body:
-                out.append("<tbody>" + "".join(body) + "</tbody>")
-            body = [f'<tr class="band"><th colspan="{len(table.headers) + 1}">{text_of(row.label)}</th></tr>']
-            continue
-        cells = []
-        for cell in row.cells:
-            kinds = " ".join(k for k, on in (("b", cell.bold), ("l", getattr(cell, "align", "center") == "left")) if on)
-            style = ";".join(f"{name}:{colour(value)}" for name, value, plain in (
-                ("background", scale.paint(cell.fill), scale.SURFACE), ("color", scale.paint(cell.ink), scale.INK))
-                             if colour(value) != plain)              # the look's own colours go without saying
-            cells.append(f'<td{f" class={chr(34)}{kinds}{chr(34)}" if kinds else ""}'
-                         f'{f" style={chr(34)}{style}{chr(34)}" if style else ""}>{text_of(cell.text)}</td>')
-        kinds = " ".join(k for k, on in (("pin", getattr(row, "pinned", False)),) if on)
-        label = f'<th class="label{" b" if row.bold else ""}">{text_of(row.label)}</th>'
-        body.append(f'<tr data-i="{at}"{f" class={chr(34)}{kinds}{chr(34)}" if kinds else ""}>{label}{"".join(cells)}</tr>')
-        at += 1
-    if body:
-        out.append("<tbody>" + "".join(body) + "</tbody>")
-    out += ["</table></div>", _notes(table, numbers), "</figure>"]
-    return out
-
-
-def shown(value: float) -> str:
-    """A number as the PDF shows it (document.shown)."""
-    return f"{value:,.0f}" if 100 <= abs(value) < 1e6 else f"{value:.3g}"
-
-
-def _ranking(ranking, numbers: dict, scale) -> list[str]:
-    """A ranking as a table, a bar in each row's cell: from 0, or from its base both ways (a ratio's 1), as far as
-    `scale`.reach; a bar beyond is cut at the cell's end, its value marked, and coloured as the PDF's (V205)."""
-    values = ranking.values
-    offsets = [v - ranking.base if ranking.base else max(v, 0.0) for v in values]
-    span, absurd = (scale.reach(offsets) or (0.05 if ranking.base else 1.0)), scale.absurd_from(offsets)
-    out = [f'<figure class="item" id="{anchor("i", ranking.key)}">', _caption(ranking),
-           '<div class="scroll"><table class="sortable">',
-           '<thead><tr><th class="label" data-col="-1" title="the ranking\'s own order">point (pages)</th>'
-           '<th data-col="0">value</th></tr></thead><tbody>']
-    for i, (name, value, offset) in enumerate(zip(ranking.names, values, offsets)):
-        drawn = min(span, max(-span if ranking.base else 0.0, offset))
-        if ranking.base:
-            share = drawn / span * 50
-            left, wide, axis = 50 + min(share, 0.0), abs(share), '<span class="axis" style="left:50%"></span>'
-        else:
-            left, wide, axis = 0.0, drawn / span * 100, '<span class="axis" style="left:0"></span>'
-        fill = colour(scale.colour_of(offset, span, absurd, *ranking.colours))
-        said = shown(value) if drawn == offset else \
-            (scale.CUT[0] + shown(value) if drawn >= 0 else shown(value) + scale.CUT[1])
-        out.append(f'<tr data-i="{i}"><th class="label">{text_of(name)}</th><td class="bar" data-v="{value!r}">'
-                   f'<span class="track">{axis}<span class="fill" style="left:{left:.2f}%;width:{wide:.2f}%;'
-                   f'background:{fill}"></span></span><span>{html.escape(said)}</span></td></tr>')
-    out += ["</tbody></table></div>", _notes(ranking, numbers), "</figure>"]
-    return out
-
-
-def _said(text: str, bold) -> str:
-    """A text line: bold whole (`bold` True), or its lead bold (`bold` the string it starts with)."""
-    if isinstance(bold, str) and text.startswith(bold):
-        return f"<strong>{text_of(bold)}</strong>{text_of(text[len(bold):])}"
-    return f"<strong>{text_of(text)}</strong>" if bold else text_of(text)
-
-
-def formula(plain: str) -> str:
-    """A formula's plain form on its own line, after the prose it belongs to."""
-    return f'<p class="formula">{html.escape(plain, quote=False)}</p>'
-
-
-def _text(text, numbers: dict) -> list[str]:
-    lines = "".join(f"<p>{_said(line[1], line[3] if len(line) > 3 else False)}</p>"
-                    + (formula(line[4][1]) if len(line) > 4 and line[4] else "")
-                    for line in text.lines if line[1])
-    return [f'<figure class="item" id="{anchor("i", text.key)}">', _caption(text), lines, _notes(text, numbers),
-            "</figure>"]
-
-
-def _images(item) -> list[str]:
-    """Images beside the summary (round 34; a view's figures, round 44 P5.3), each a link to its file around it, its
-    caption under it with a link to its CSV when it has one; one the summary leaves to the web page loaded lazily."""
-    def one(src, caption, csv="", lazy=False):
-        at = html.escape(src, quote=True)
-        table = f' · <a href="{html.escape(csv, quote=True)}">CSV</a>' if csv else ""
-        later = ' loading="lazy"' if lazy else ""
-        return (f'<p><a href="{at}"><img src="{at}" alt="{html.escape(caption, quote=True)}" style="max-width:100%"'
-                f"{later}></a><br>{text_of(caption)}{table}</p>")
-    shown = "".join(one(*entry) for entry in item.files)
-    return [f'<figure class="item" id="{anchor("i", item.key)}">', _caption(item), shown, "</figure>"]
 
 
 def _item(item, numbers: dict, scale) -> list[str]:

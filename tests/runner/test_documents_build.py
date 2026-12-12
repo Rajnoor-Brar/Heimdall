@@ -63,6 +63,7 @@ def test_an_include_brings_another_documents_section_after_the_one_named():
     ({"add": [{"section": "pages", "part": "overvew"}]}, "did you mean 'overview'"),
     ({"order": ["methods"]}, "did you mean 'method'"),
     ({"density": "tight"}, "takes no 'tight'"),
+    ({"web": {"svg_max": 10}}, "did you mean 'svg_max_kb'"),
 ])
 def test_a_typo_is_refused_naming_the_key(recipe, said):
     with pytest.raises(HeimdallError) as caught:
@@ -120,7 +121,7 @@ def test_plan_prints_the_tree():
 def test_every_schema_key_is_read_somewhere():
     """A key in schema/documents.toml that build does not check against is no key."""
     spec = build.schema()
-    assert set(spec) == {"document", "part", "section", "block", "recipe", "layout", "density"}
+    assert set(spec) == {"document", "part", "section", "block", "recipe", "layout", "web", "density"}
     for kind in model.BLOCKS.values():
         for name in {f.name for f in dataclasses.fields(kind)} - {"id", "only", "when"}:
             assert name in spec["block"], name

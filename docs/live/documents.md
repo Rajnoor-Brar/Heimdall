@@ -3,7 +3,7 @@ id: live-documents
 summary: the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset
 affects: plots-summary, plots-statistics, outputs, decisions-plots, settings-plot, docs-system
 issue: none
-code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/schema/documents.toml
+code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml
 ---
 
 # Documents (live)
@@ -20,6 +20,8 @@ code: framework/documents/__init__.py, framework/documents/model.py, framework/d
 - **`when`** on a section or block: a fact (`baseline`, `detail`, `category_<id>`), `not` one, or a count compared (`varied >= 2`); checked when the tree is built, applied when the set's facts are known. A section with nothing to show is left out and the numbers close up.
 - **`--plan`** prints the tree (`build.plan_lines`): parts and sections numbered, each block's kind, id, inputs, `only` and `when`, and the figures it places.
 - **Prose** (`documents/prose.py`): templates `templates/<section>/<slot>.j2` (`ask`, `finding`, `reading`, `caveat`), Jinja2 strict (a missing field refused naming the template and the field), in a Markdown subset of our own (paragraphs, `- ` lists, `**bold**`, `*italic*`, `` `code` ``, links) read to TeX and to HTML, each output's specials escaped and anything else text. `num` formats a number as the summary does; `term("loss")` links its first use in a document to its definition (`terms.toml`); `math(tex, unicode)` is written twice (V377); `method(text, stage)` links a number to its line of the method record.
+- **The web page** (`documents/html.py`): one page in the one shell (`web/shell.html.j2`, kind `document`): breadcrumbs and the set's links over it, Heimdall's version, the date and the stamp under it, light and dark following the system with a toggle. The CSS (`web/style.css.j2`, from the look's colours) and `web/heimdall.js` are inlined: self-contained but for its figures. The contents are a sidebar of the tree's numbers, each section linked to its anchor and to its page in the PDF. A section with nothing to show is left out. Figures are SVG, PNG past `[web] svg_max_kb` (400), each linked to its PDF, SVG, PNG and CSV; a view cut in the PDF is whole on the page, saying so. The item renderers (table, ranking, text, images) moved from `plot/figures/webpage.py`, which reads them from here; a table carries `data-sort`.
+- **`heimdall.js`**: one classic script, no library; behaviours by data attribute: `data-sort` (numbers as numbers, blanks last, bands kept, pinned rows last), `data-toc` (the section being read, folding), `data-figure` (S, M, L, remembered per page), `data-keys` (← → between sections), `data-theme`. Stored choices are read inside `try`. Its logic is tested by Node (`tests/js/heimdall.test.js`, run from `test_documents_js` when node is on PATH).
 
 ## No longer holds
 

@@ -276,3 +276,48 @@ def numbered(document: Document) -> dict[str, str]:
                 running += 1
                 out[section.id] = str(running)
     return out
+
+
+# ── a document filled ──────────────────────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Filled:
+    """What a document's blocks were filled with (documents/blocks): `data` {block id: its data}, a block with none
+    left out; `notes` {key: text}, numbered as its items first name them (`note_numbers`); `fields` {section id: its
+    templates' fields}; `meta`: the page's crumbs, links, version, date, stamp and the look's colours."""
+    data: dict = field(default_factory=dict)
+    notes: dict = field(default_factory=dict)
+    fields: dict = field(default_factory=dict)
+    meta: dict = field(default_factory=dict)
+
+    def has(self, block_id: str) -> bool:
+        """Whether a block has something to show: data, and not an empty list."""
+        found = self.data.get(block_id)
+        return found is not None and found != [] and found != ""
+
+
+#: Blocks whose data alone does not keep a section: it frames what the others show.
+FRAMES = ("prose", "title", "contents")
+
+
+def shown(document: Document, filled: Filled) -> Document:
+    """`document` with the sections that show nothing for this fill left out (none of their blocks but prose with
+    data), and the parts left empty; the numbers close up."""
+    parts = []
+    for part in document.parts:
+        sections = tuple(s for s in part.sections if any(filled.has(b.id) for b in s.blocks if b.KIND not in FRAMES))
+        if sections:
+            parts.append(Part(part.id, part.title, sections, part.appendix))
+    return Document(document.id, document.title, document.front, tuple(parts), document.layout)
+
+
+def note_numbers(document: Document, filled: Filled) -> dict[str, int]:
+    """Each note's number: in the order the items of the shown blocks first name it."""
+    numbers: dict[str, int] = {}
+    for _, block in document.blocks():
+        data = filled.data.get(block.id)
+        for item in data if isinstance(data, list) else [data] if data is not None else []:
+            for key in getattr(item, "notes", ()) or ():
+                if key in filled.notes and key not in numbers:
+                    numbers[key] = len(numbers) + 1
+    return numbers

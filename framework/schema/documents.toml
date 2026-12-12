@@ -191,6 +191,10 @@ doc   = "the parts in this order, by id; those not named after them, in the pres
 type = "table"
 doc  = "[layout] keys over the preset's"
 
+[recipe.web]
+type = "table"
+doc  = "[web] keys: the web page's own"
+
 # ── [layout] ──────────────────────────────────────────────────────────────────────────────────────────
 
 [layout.paper]
@@ -297,6 +301,14 @@ type    = "str"
 choices = ["lualatex", "pdflatex"]
 default = "lualatex"
 doc     = "the TeX engine latexmk runs (D11): lualatex with OpenType fonts, or pdflatex"
+
+# ── [web]: the web page's own ─────────────────────────────────────────────────────────────────────────
+
+[web.svg_max_kb]
+type    = "int"
+min     = 1
+default = 400
+doc     = "a figure on the web page is its SVG up to this many KB, past it its PNG (D17): a scatter of thousands of points"
 
 # ── [density.<level>]: data (moved from latex.toml, round 43 P1.3) ────────────────────────────────────
 # body: the body's pt; table: a table's text, pt (its line 10.5/8 of it, as at normal); stretch: the body's line over

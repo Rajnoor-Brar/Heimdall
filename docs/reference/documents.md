@@ -71,6 +71,7 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 | `include` | list of table |  |  | another document's sections, each `{ section = "<document>.<section>", part, after }` |
 | `order` | list of str |  |  | the parts in this order, by id; those not named after them, in the preset's order |
 | `layout` | table |  |  | [layout] keys over the preset's |
+| `web` | table |  |  | [web] keys: the web page's own |
 
 ## `[layout]`
 
@@ -94,6 +95,12 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 | `grid` | table | `{}` |  | a figure grid's columns per section, `{ <section id> = n }` (default 1: a figure the text's width) |
 | `floats` | str | `"here"` | `here` | the float policy: here, where it is placed, never floating |
 | `engine` | str | `"lualatex"` | `lualatex`, `pdflatex` | the TeX engine latexmk runs (D11): lualatex with OpenType fonts, or pdflatex |
+
+## `[web]`
+
+| Key | Type | Default | Choices | What it is |
+|---|---|---|---|---|
+| `svg_max_kb` | int | `400` |  | a figure on the web page is its SVG up to this many KB, past it its PNG (D17): a scatter of thousands of points |
 
 ## Densities
 

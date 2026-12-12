@@ -249,6 +249,9 @@ def build(name: str, recipe: dict | None = None, where: str = "[stats.summary]")
     layout |= given
     if "density" in recipe:
         layout["density"] = recipe["density"]
+    web = dict(recipe.get("web", {}))
+    _check(web, "web", f"{where}: web")
+    layout["web"] = {k: e["default"] for k, e in schema()["web"].items()} | web
     built = tuple(m.Part(pid, parts[pid].get("title", ""), tuple(section(s) for s in sections[pid]), parts[pid]["appendix"])
                   for pid in ordered)
     built = tuple(sorted(built, key=lambda p: p.appendix))                  # appendices after the parts, always

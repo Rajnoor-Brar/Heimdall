@@ -280,7 +280,7 @@ def documents_page() -> str:
             "is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.", ""]
     titles = {"document": "A document preset", "part": "A part (`[[part]]`, `[[appendix]]`)",
               "section": "A section preset", "block": "A block (`[[block]]`)", "recipe": "A recipe (`[stats.summary]`)",
-              "layout": "`[layout]`"}
+              "layout": "`[layout]`", "web": "`[web]`"}
     for kind, title in titles.items():
         out += [f"## {title}", "", "| Key | Type | Default | Choices | What it is |", "|---|---|---|---|---|"]
         for key, entry in spec[kind].items():

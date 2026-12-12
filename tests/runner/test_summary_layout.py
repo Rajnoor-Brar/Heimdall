@@ -528,8 +528,6 @@ def test_every_table_has_its_made_by_under_it_and_the_legend_as_its_first_note(f
     board = next(i for s in document.sections for i in s.items if i.key == "leaderboard")
     assert board.subtitle == ("Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; "
                               "the darkest is a value at its bad threshold, or the table's worst value if that is further.")
-    tex = drawer.typeset.summary(document, model.note_numbers(document), SCALE, drawer.layout.tex)
-    assert not any("Made by" in title for title in re.findall(r"\\hdStatSection\{([^}]*)\}", tex))   # an aside is not in the contents
 
 
 def test_the_leaderboard_is_one_without_strata_else_banded_a_stratum_each_and_made_by_says_which():

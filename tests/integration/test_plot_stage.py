@@ -1218,15 +1218,18 @@ def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage
     """R9: pdflatex failing on a set's summary is said with its first TeX error and its log, the set is not stamped,
     the drawing's exit is 1, and the set's numbers and summary.html are kept."""
     errand, configuration, plans = stage
-    drawer, lines = statstable.summary(), []
-    real = drawer.typeset.summary
-    monkeypatch.setattr(drawer.typeset, "summary",
-                        lambda *a, **k: real(*a, **k).replace("\\end{document}", "\\nosuchmacro\n\\end{document}"))
+    from documents import tex as dtex
+    lines, real = [], dtex.project
+
+    def broken(*a, **k):                                     # the engine's project, its main.tex past what TeX knows
+        files = real(*a, **k)
+        return {**files, "main.tex": files["main.tex"].replace("\\end{document}", "\\nosuchmacro\n\\end{document}")}
+    monkeypatch.setattr(dtex, "project", broken)
     shown = replace(errand, ranking={"metrics": ["chi2_ndf"]}, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["png"]}})
     assert painted(shown, configuration, plans, lines.append) == 1
     numbers = plans[0].folders.statistics / "numbers"                  # round 53: the summary beside numbers/
     said = [line for line in lines if "summary.pdf failed" in line]
-    assert said and said[0].startswith("stats: all: summary.pdf failed: ! Undefined control sequence. (log: ")
+    assert said and said[0].startswith("stats: all: summary.pdf failed: ! Undefined control sequence. (l.") and "(log: " in said[0]
     log = Path(said[0].rpartition("(log: ")[2].rstrip(")"))
     assert log.is_file() and log.with_suffix(".tex").is_file()
     assert log.parent.parts[-3:] == ("stats", "all", "summary")              # the set's working folder, in the Run's cache

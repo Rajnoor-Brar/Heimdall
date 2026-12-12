@@ -3,19 +3,13 @@ numbers are stats/ (metrics and means from the engine's measured bins), the loss
 sentences are the registries' notes (stats/metrics.py). Round 50 ended the per-page bar graphs (V593): a set's spread
 over its strata is its `strata` view, and the summary keeps its bars in TeX.
 
-The summary is a document (V196): `summary_model` builds it as document.py's model, and typeset.py sets it in LaTeX on A4
-portrait pages (summary_of). Up front, the reading key and the whole record of how the numbers were made (stats/ranking.py's Method). Then the
-leaderboard, a row a point in the engine's order (its rank, its quantities, its loss, its worst page, a column a category,
-its n_eff, its gate when vetoed: unnumbered and last) and each point's metric values; the marginals; a section per category
-that has a metric on (what it asks, a ranking by its cost), and with `[ranking].detail` after it a section for each of its
-metrics (a ranking, its strata against its curves and a table, a row per point and a column per object); the baseline;
-a head-to-head section only for the pages `[ranking].head_to_head` names. Under every table, its "Made by": the record's
-sentences that shaped it; a presenter states no rule of its own. statistics/<set>/summary.pdf holds every page; a PNG or
-SVG is a file a page in statistics/<set>/summary/, numbered in the PDF's order (summary_01.png, …). Each page ends with its
-items' notes, each once.
+The summary is the documents engine's `summary` preset (round 43, V599, docs/live/documents.md): summary_model.py's
+summary_inputs fills it from the set, summary_files renders it as one web page and a TeX project, and summary_jobs
+typesets that by latexmk, then its pages: a PNG or SVG a page in statistics/<set>/summary/, in the PDF's order
+(summary_01.png, …). `summary_model`, the summary as document.py's model, is the report's until round 57.
 
-The work is in two siblings, each loaded by its path (round 26 A.2): summary_tables.py (the summary's tables and the
-numbers' helpers) and summary_model.py (the summary as a document, and its files). This file lists a set's summary as
+The work is in three siblings, each loaded by its path (round 26 A.2): summary_tables.py (the summary's tables and the
+numbers' helpers), summary_model.py (the summary as a document) and summary_engine.py (the summary on the documents engine, and its files). This file lists a set's summary as
 jobs (its typesetting and pages: round 41) and gives their public names to its callers.
 """
 
@@ -29,6 +23,7 @@ from runner import plugins
 _here = Path(__file__).parent
 summary_tables = plugins.load(_here / "summary_tables.py", "summary_tables")
 summary = plugins.load(_here / "summary_model.py", "summary_model")
+engine = plugins.load(_here / "summary_engine.py", "summary_engine")     # the documents engine's side (round 43 P5.5)
 document, webpage, typeset, layout = summary.document, summary.webpage, summary.typeset, summary.layout
 M = summary.M
 
@@ -37,9 +32,9 @@ shown_value, latex_label, default_names = (summary_tables.shown_value, summary_t
 COMPARED, rows_of, means_of, point_labels, distance = (summary_tables.COMPARED, summary_tables.rows_of,
                                                        summary_tables.means_of, summary_tables.point_labels,
                                                        summary_tables.distance)
-summary_model, summary_of, Typesetting, NO_TEX = summary.summary_model, summary.summary_of, summary.Typesetting, summary.NO_TEX
-FALLBACK = summary.FALLBACK
-summary_files, summary_jobs, summary_typeset = summary.summary_files, summary.summary_jobs, summary.summary_typeset
+summary_model, summary_of, Typesetting, NO_TEX = summary.summary_model, engine.summary_of, engine.Typesetting, engine.NO_TEX
+FALLBACK = engine.FALLBACK
+summary_files, summary_jobs, summary_typeset = engine.summary_files, engine.summary_jobs, engine.summary_typeset
 METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summary.facts_of, summary.metrics_on
 
 

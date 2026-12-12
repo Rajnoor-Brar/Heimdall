@@ -1,12 +1,12 @@
 """framework/plot/figures/typeset.py — document.py's document typeset in LaTeX: a report's statistics as its own
 text, not pictures of other pages.
 
-The model's LaTeX renderer (beside webpage.render, one HTML page): a set's summary and a report's statistics,
-the same facts, items and notes, set in the report's fonts and colours (the macros PREAMBLE defines: `\\hdItem`,
+The report's LaTeX renderer until round 57 (beside webpage.render, one HTML page): a report's statistics, the
+same facts, items and notes, set in the report's fonts and colours (the macros PREAMBLE defines: `\\hdItem`,
 `\\hdSub`, `\\hdFacts`, `\\hdNotes`, the colours `hdink`, `hdmuted`, `hdrule`, `hdband`, `hdaccent`).
 
 * `PREAMBLE`, filled by `preamble(font, accent, size, title, density)`: the look every typeset document shares, the
-  report's and a set's summary's; each sets its own links after it. `DENSITY`, documents.toml's [density.<level>]: the
+  report's; it sets its own links after it. A set's summary is the documents engine's (round 43, V599). `DENSITY`, documents.toml's [density.<level>]: the
   body, a table's text, the lines and the gaps of each level (`density_of`); `measured(scale, level)` measures a
   table's text at its level's size.
 
@@ -201,32 +201,5 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
 
 
 
-#: A set's summary's look: its font, its body's size in pt (None: its density's); its accent is its scale's (the look's).
-LOOK = {"font": "sans", "size": None}
 #: The text's width in bp, as PREAMBLE's geometry leaves it: A4, 18 mm each side.
 TEXT_W = 595.28 - 2 * 18 * 72 / 25.4
-#: The summary's sections: each starts a page, is in the contents and heads its pages, over PREAMBLE's \hdStatSection.
-SECTIONS = (r"\let\hdStatSectionBase\hdStatSection",
-            r"\renewcommand\hdStatSection[1]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1}\markboth{#1}{}"
-            r"\hdStatSectionBase{#1}}")
-
-
-def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | None = None,
-            density: str = "normal") -> str:
-    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys and the accent, `scale`'s by default; a
-    size None is the density's body) and
-    `density`, its links coloured in the accent; a title, the contents (a line a section, each a link), then the
-    document as `document` sets it, its tables measured at the density's size, each section on a page of its own."""
-    look = {**LOOK, "accent": scale.ACCENT, **(look or {})}
-    scale = measured(scale, density)
-    heading = tex(doc.heading) if doc.heading else "Statistics"
-    lines = [preamble(look["font"], look["accent"], look["size"], heading, density),
-             r"\hypersetup{colorlinks,linkcolor=hdaccent,urlcolor=hdaccent,pdftitle={Statistics" +
-             (": " + heading if doc.heading else "") + "}}", *SECTIONS, r"\begin{document}", r"\thispagestyle{front}",
-             r"\hdKicker{Heimdall statistics}\par\vspace{8pt}", r"\hdTitle{Statistics}"]
-    if doc.heading:
-        lines += [r"\vspace{5pt}", rf"\hdSubtitle{{{heading}}}"]
-    if sum(1 for section in doc.sections if section.items) > 1:
-        lines += [r"\vspace{14pt}", r"\hdKicker{Contents}\par\vspace{4pt}", r"\hdContents", r"\vspace{10pt}"]
-    lines += [*document(doc, numbers, scale, tex, width), r"\end{document}", ""]
-    return "\n".join([lines[0], *unicode(lines[1:]), *lines[1:]])

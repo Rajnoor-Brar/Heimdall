@@ -1,5 +1,5 @@
-"""framework/plot/figures/webpage.py — document.py's document as one self-contained HTML page (V199):
-statistics/<set>/summary.html beside summary.pdf.
+"""framework/plot/figures/webpage.py — document.py's document as one self-contained HTML page (V199): a report's
+statistics, until round 57 (a set's summary.html is the documents engine's, round 43, V599).
 
 The same facts, contents, sections, tables, rankings and notes, without pages: a table is whole, however wide, and
 scrolls on its own, its header row and its label column sticky. A click on a column's header sorts the table by

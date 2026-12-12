@@ -115,7 +115,7 @@ def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, mo
     """W6: a stored stamp without the form (a bare sha256) is measured again once, saying so."""
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     for set_ in SETS:
         (tmp_path / "run" / "statistics" / set_ / "numbers" / statstable.STAMP).write_text("ab" * 32 + "\n", encoding="utf-8")
@@ -364,7 +364,7 @@ WEB_ONLY = {"distribution.look", "distribution.columns", "distribution.aspect", 
 
 def uses() -> dict:
     from runner import statstable as table
-    return {"summary": table.summary().summary.USES}
+    return {"summary": table.summary().engine.USES}
 
 
 def expected(section: str, key: str, views: set[str] = frozenset()) -> set[str]:

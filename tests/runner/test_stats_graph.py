@@ -83,7 +83,7 @@ def test_a_set_gives_the_same_files_and_bytes_at_one_worker_and_at_six(tmp_path,
 def test_without_pdflatex_the_web_page_alone_and_no_summary_job(tmp_path, monkeypatch):
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     pages, numbers = a_set(tmp_path)
     said = []
     outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf"], 1, tmp_path / "work", said.append)
@@ -99,7 +99,7 @@ def test_a_tex_error_is_typesetting_with_its_first_error_and_its_log(tmp_path):
         page.document["curve"][1]["label"] = r"$\mathdefault{p2}$"     # mathtext's, not LaTeX's
     with pytest.raises(drawer.Typesetting) as raised:
         drawn(pages, numbers, ["png", "pdf"], 2, tmp_path / "work")
-    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "summary" / "main.log"
+    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "main.log"
     assert (numbers.parent / "summary.html").is_file() and not (numbers / "bars").exists()
 
 
@@ -187,7 +187,7 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
     from draw.graph import Graph
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     say = progress.of(lambda line: None)
     drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), say)
@@ -209,7 +209,7 @@ def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
     from draw.graph import Graph
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), print)
     plot.run_passes([drawn], errand, progress.of(print))
@@ -256,6 +256,6 @@ def test_the_summary_pages_are_jobs_with_the_serial_calls_bytes_and_old_pages_go
         f"stats:summary:{fmt}:{n:02d}" for fmt in ("png", "svg") for n in range(1, count + 1)}
     serial = tmp_path / "serial" / "summary"
     dpi = look.resolve("stats")["page"]["dpis"][-1]
-    pages_of(tmp_path / "work" / "summary" / "main.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
-    pages_of(tmp_path / "work" / "summary" / "main.pdf", serial, "svg", ["pdftocairo", "-svg"])
+    pages_of(tmp_path / "work" / "main.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
+    pages_of(tmp_path / "work" / "main.pdf", serial, "svg", ["pdftocairo", "-svg"])
     assert files(numbers.parent / "summary") == files(serial)

@@ -65,9 +65,9 @@ def test_a_statistics_csv_reads_back_as_the_rows_it_was_written_from(tmp_path):
 
 
 def project_text(work: Path) -> str:
-    """The summary's TeX project (round 43 P4, under the set's working folder): its sections in order, its tables, then
-    its heimdall.sty."""
-    folder = work / "summary"
+    """The summary's TeX project (round 43 P4: the set's working folder): its sections in order, its tables, then its
+    heimdall.sty."""
+    folder = work
     return "\n".join(p.read_text(encoding="utf-8") for p in [*sorted((folder / "sections").glob("*.tex")),
                                                              *sorted((folder / "tables").glob("*.tex")), folder / "heimdall.sty"])
 
@@ -345,8 +345,8 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
     with pytest.raises(drawer.Typesetting) as raised:
         statstable.write_set(pages, numbers, ["png", "pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work,
                              say=lambda line: None)
-    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "summary" / "main.log"
-    assert (work / "summary" / "main.tex").is_file() and (work / "summary" / "main.log").is_file()
+    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "main.log"
+    assert (work / "main.tex").is_file() and (work / "main.log").is_file()
     assert (numbers / "statistics.csv").is_file() and (numbers.parent / "summary.html").is_file()
     assert not (numbers.parent / "summary.pdf").exists()
 

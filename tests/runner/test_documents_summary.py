@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 from documents import blocks, build, model, prose  # noqa: E402
 from documents import html as dhtml  # noqa: E402
 from documents import tex as dtex  # noqa: E402
-from plot.figures import document, summary_model  # noqa: E402
+from plot.figures import document, summary_engine, summary_model  # noqa: E402
 from runner.look import resolve  # noqa: E402
 from stats import ranking  # noqa: E402
 
@@ -51,7 +51,7 @@ VIEWS = [{"view": "strata", "title": "Strata", "path": "views/strata/strata_01.s
 def made():
     rs = rows()
     ranked = ranking.rank(summary_model.rows_of(rs), ranking.settings_of({}), None, VALUES)
-    inputs = summary_model.summary_inputs(rs, "a study · its set", ranked, views=VIEWS)
+    inputs = summary_engine.summary_inputs(rs, "a study · its set", ranked, views=VIEWS)
     tree = build.keep(build.build("summary"), inputs.facts_of_set)
     filled = blocks.fill(tree, inputs)
     return ranked, inputs, model.shown(tree, filled), filled

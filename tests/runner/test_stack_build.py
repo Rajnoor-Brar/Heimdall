@@ -1152,17 +1152,21 @@ def test_pinned_checksums_are_sha256s(bs):
     assert len(pinned) >= 26 and all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in pinned.values())
 
 
-def test_the_mac_madgraph_patches_heptools_installers(tmp_path):
+def test_madgraphs_loop_tools_apply_the_heptools_patch(monkeypatch, tmp_path):
+    """Its offline installers made to build on macOS, by a patch: a rewrite read the tarball's ._*.sh forks as text."""
     mg = plugins.load(REPO / "recipes" / "madgraph.py", "madgraph")
-    (tmp_path / "installNinja.sh").write_text(
-        "    cd Ninja\n    ./configure CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC'\n", encoding="utf-8")
-    (tmp_path / "installCOLLIER.sh").write_text(
-        "      sed -i '' 's;a;b;g' CMakeLists.txt\n", encoding="utf-8")
-    mg._patch_heptools_installers(tmp_path)
-    ninja = (tmp_path / "installNinja.sh").read_text(encoding="utf-8")
-    assert 'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"' in ninja
-    assert "#include <exception>" in ninja
-    assert "sed -i.bak " in (tmp_path / "installCOLLIER.sh").read_text(encoding="utf-8")
+    assert mg.HEPTOOLS_PATCH == REPO / "recipes" / "packages" / "madgraph" / "heptools-installers.patch"
+    text = mg.HEPTOOLS_PATCH.read_text(encoding="utf-8")
+    assert {line.split()[1] for line in text.splitlines() if line.startswith("--- ")} == {
+        f"HEPToolsInstallers/{f}" for f in ("installCOLLIER.sh", "installNinja.sh", "installOneLOop.sh",
+                                            "installPYTHIA8.sh", "installPYTHIA8_hepmc3.sh")}
+    assert '+\t./configure' in text and 'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"' in text
+    assert "#include <exception>" in text and "+      sed -i.bak " in text
+    calls = []
+    monkeypatch.setattr(mg.subprocess, "run", lambda argv, **kw: calls.append((list(argv), kw.get("cwd"))))
+    mg.loop_tools(tmp_path, None)
+    heptools = tmp_path / "HEPTools"
+    assert calls[0][0][:2] == ["tar", "xzf"] and calls[1] == (["patch", "-p0", "-i", str(mg.HEPTOOLS_PATCH)], heptools)
 
 
 def test_a_recipes_exports_reach_the_shell_after_its_defaults(bs, tmp_path):

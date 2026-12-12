@@ -1,0 +1,69 @@
+--- HEPToolsInstallers/installCOLLIER.sh
++++ HEPToolsInstallers/installCOLLIER.sh
+@@ -16,8 +16,8 @@
+ 	echo "Enter COLLIER directory and installing COLLIER"
+     cd COLLIER-*
+ 	if [ "$(uname)" == "Darwin" ]; then
+-#      sed -i '' 's;set (basic "-Dcollierdd -DSING");set (basic "${extra_fortran_flags} -Dcollierdd -DSING");g' CMakeLists.txt		
+-      sed -i '' 's;add_definitions(-Dcollierdd -DSING);add_definitions(-Dcollierdd -DSING -fPIC);g' CMakeLists.txt
++#      sed -i.bak 's;set (basic "-Dcollierdd -DSING");set (basic "${extra_fortran_flags} -Dcollierdd -DSING");g' CMakeLists.txt		
++      sed -i.bak 's;add_definitions(-Dcollierdd -DSING);add_definitions(-Dcollierdd -DSING -fPIC);g' CMakeLists.txt
+ 	else
+ #	    sed -i 's;set (basic "-Dcollierdd -DSING");set (basic "${extra_fortran_flags} -Dcollierdd -DSING");g' CMakeLists.txt
+ 	    sed -i 's;add_definitions(-Dcollierdd -DSING);add_definitions(-Dcollierdd -DSING -fPIC);g' CMakeLists.txt
+--- HEPToolsInstallers/installNinja.sh
++++ HEPToolsInstallers/installNinja.sh
+@@ -14,13 +14,14 @@
+ 	tar xzvf ${TARBALLPATH} -C Ninja --strip-components 1
+ 	echo "Entering Ninja directory and installing Ninja"
+     cd Ninja
++    awk 'BEGIN{done=0} !done && /#include <limits>/{print "#include <exception>"; done=1} 1' src/ninja/types.hh > src/ninja/types.hh.tmp && mv src/ninja/types.hh.tmp src/ninja/types.hh
+     if [ -f VERSION ]; then
+         mv VERSION TEMPVERSION
+     fi
+     if [ "$(uname)" == "Darwin" ]; then
+-	./configure --prefix=${NINJAINSTALLD} --enable-higher_rank --with-avholo='-L'"${ONELOOPPATH}"' -lavh_olo' FCINCLUDE=-I${ONELOOPPATH} CXX=${CXX} CXXFLAGS="${COMPILATIONFLAGS}" CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC' --disable-quadninja LIBS=${CPPSTANDARDLIB}
++	./configure --prefix=${NINJAINSTALLD} --enable-higher_rank --with-avholo='-L'"${ONELOOPPATH}"' -lavh_olo' FCINCLUDE=-I${ONELOOPPATH} CXX=${CXX} CXXFLAGS="${COMPILATIONFLAGS}" CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC" --disable-quadninja LIBS=${CPPSTANDARDLIB}
+     else
+-	./configure --prefix=${NINJAINSTALLD} --enable-higher_rank --with-avholo='-L'"${ONELOOPPATH}"' -lavh_olo' FCINCLUDE=-I${ONELOOPPATH} CXX=${CXX} CXXFLAGS="${COMPILATIONFLAGS}" CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC' --enable-quadninja LIBS=${CPPSTANDARDLIB}
++	./configure --prefix=${NINJAINSTALLD} --enable-higher_rank --with-avholo='-L'"${ONELOOPPATH}"' -lavh_olo' FCINCLUDE=-I${ONELOOPPATH} CXX=${CXX} CXXFLAGS="${COMPILATIONFLAGS}" CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC" --enable-quadninja LIBS=${CPPSTANDARDLIB}
+     fi
+     
+ 	echo "== Content of config.log =="
+--- HEPToolsInstallers/installOneLOop.sh
++++ HEPToolsInstallers/installOneLOop.sh
+@@ -13,9 +13,9 @@
+     cd OneLOop-${VERSION}
+ 	echo "Modding Config file to activate quadruple precision"
+ 	if [ "$(uname)" == "Darwin" ]; then
+-	  sed -i '' 's;#QPKIND = 16;QPKIND = 16;g' Config
+-	  sed -i '' 's;FFLAGS = -O;FFLAGS = -O -fPIC;g' Config	  
+-	  sed -i '' 's;FC = gfortran;FC = '"$FC"';g' Config
++	  sed -i.bak 's;#QPKIND = 16;QPKIND = 16;g' Config
++	  sed -i.bak 's;FFLAGS = -O;FFLAGS = -O -fPIC;g' Config	  
++	  sed -i.bak 's;FC = gfortran;FC = '"$FC"';g' Config
+     else
+ 	  sed -i 's;#QPKIND = 16;QPKIND = 16;g' Config
+ 	  sed -i 's;FFLAGS = -O;FFLAGS = -O -fPIC;g' Config	  
+--- HEPToolsInstallers/installPYTHIA8_hepmc3.sh
++++ HEPToolsInstallers/installPYTHIA8_hepmc3.sh
+@@ -48,7 +48,7 @@
+   unamestr=`uname`
+   echo $CXX
+   if [[ "$unamestr" == 'Darwin' && "$CXX" != 'clang' ]]; then
+-	sed -i '' 's/-Qunused-arguments//g' Makefile.inc 
++	sed -i.bak 's/-Qunused-arguments//g' Makefile.inc 
+   fi
+ 
+   echo " >> Compile PYTHIA8"
+--- HEPToolsInstallers/installPYTHIA8.sh
++++ HEPToolsInstallers/installPYTHIA8.sh
+@@ -48,7 +48,7 @@
+   unamestr=`uname`
+   echo $CXX
+   if [[ "$unamestr" == 'Darwin' && "$CXX" != 'clang' ]]; then
+-	sed -i '' 's/-Qunused-arguments//g' Makefile.inc 
++	sed -i.bak 's/-Qunused-arguments//g' Makefile.inc 
+   fi
+ 
+   echo " >> Compile PYTHIA8"

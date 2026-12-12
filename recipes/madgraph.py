@@ -49,32 +49,17 @@ def configure(mg: Path, pairs: list[str]) -> None:
     card.write_text(text, encoding="utf-8")
 
 
-def _patch_heptools_installers(folder: Path) -> None:
-    """Adapt MadGraph's bundled HEPToolsInstallers for GNU sed on macOS and libc++ 23."""
-    for script in folder.glob("*.sh"):
-        text = script.read_text(encoding="utf-8")
-        updated = text.replace("sed -i '' ", "sed -i.bak ")
-        if script.name == "installNinja.sh":
-            updated = updated.replace(
-                "CPPFLAGS='-DNINJA_NO_EXCEPTIONS -fPIC'",
-                'CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-DNINJA_NO_EXCEPTIONS -fPIC"',
-            )
-            updated = updated.replace(
-                "    cd Ninja\n",
-                "    cd Ninja\n"
-                "    awk 'BEGIN{done=0} !done && /#include <limits>/{print \"#include <exception>\"; done=1} 1' "
-                "src/ninja/types.hh > src/ninja/types.hh.tmp && mv src/ninja/types.hh.tmp src/ninja/types.hh\n",
-                1,
-            )
-        if updated != text:
-            script.write_text(updated, encoding="utf-8")
+#: MadGraph's offline HEPToolsInstallers made to build on macOS (GNU sed's `-i.bak`, the base's CPPFLAGS kept, Ninja's
+#: types.hh given <exception> for libc++); applied, -p0 in HEPTools/, as each loop-tools unpacks the installer afresh.
+#: A file this script names under recipes/packages/ is in the digest of every recipe that runs it (recipe.py).
+HEPTOOLS_PATCH = Path(__file__).resolve().parent / "packages/madgraph/heptools-installers.patch"
 
 
 def loop_tools(mg: Path, qcdloop: str | None) -> None:
     vendor, heptools = mg / "vendor", mg / "HEPTools"
     heptools.mkdir(exist_ok=True)
     subprocess.run(["tar", "xzf", str(vendor / "OfflineHEPToolsInstaller.tar.gz")], cwd=heptools, check=True)
-    _patch_heptools_installers(heptools / "HEPToolsInstallers")
+    subprocess.run(["patch", "-p0", "-i", str(HEPTOOLS_PATCH)], cwd=heptools, check=True)
     installer = heptools / "HEPToolsInstallers" / "HEPToolInstaller.py"
     extra = []
     if fc := os.environ.get("FC"):

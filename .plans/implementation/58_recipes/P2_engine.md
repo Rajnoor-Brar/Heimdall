@@ -24,7 +24,7 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
 - Files: `recipes/recipe.py` (new), `recipes/build_stack.py` (`FIELDS`, `options()`), `tests/runner/test_recipes.py` (new).
 - Seam: `bs.options([...])` with a scratch machine root, as `test_stack_build.py`'s `bs` fixture does.
 - Check: `python -m pytest -q tests/runner/test_recipes.py tests/runner/test_stack_build.py -m 'not slow'`
-- Log:
+- Log: 2026-12-12 done. `recipe.apply_when`, laid in `options()` step 8 after the base's step; `--arch`. Tests failed on HEAD (worktree run): 18 of 19 (the one passing guards the old form).
 
 ## P2.2 · `[releases]`, `default`, `status`, the nearest (M)
 
@@ -41,7 +41,7 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
   - `--list` shows the release, its status, and the other listed releases.
 - Files: `recipes/recipe.py`, `recipes/build_stack.py` (`options()`, `show`), `tests/runner/test_recipes.py`.
 - Check: `python -m pytest -q tests/runner/test_recipes.py`
-- Log:
+- Log: 2026-12-12 done. `recipe.take_release`/`pick`; `--try`; `--list @kit` prints `release <v> (<status>); also listed: …` and each block laid.
 
 ## P2.3 · `patches`, a list (S)
 
@@ -53,7 +53,7 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
   - `patch = "<path>"` still read: one entry, first.
 - Files: `recipes/recipe.py`, `recipes/build_stack.py` (`build()` `:1240-1243`), tests.
 - Check: `python -m pytest -q tests/runner/test_recipes.py -k patch tests/runner/test_stack_build.py -k "patch or mac"`
-- Log:
+- Log: 2026-12-12 done. `recipe.patch_paths`; `build()` names the patch, release and the layers that set `patch`/`patches` (ORIGINS) when one is missing or fails.
 
 ## P2.4 · What a build reads, in its digest (S, I-61)
 
@@ -69,7 +69,7 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
 - Files: `recipes/recipe.py`, `recipes/build_stack.py` (`digest()`), `recipes/madgraph.py`, the new patch, tests
   (`test_the_mac_madgraph_patches_heptools_installers` rewritten to the patch).
 - Check: `python -m pytest -q tests/runner/test_recipes.py -k digest tests/runner/test_stack_build.py -k madgraph`
-- Log:
+- Log: 2026-12-12 done. One patch hashes as `recipes/patches/<file>` wherever it lives (test). `helpers_sha256`, with the files a helper names. MadGraph's patch file; its rewrite crashed on Linux (Implementation_Notes). The old test moved to `test_recipes.py`.
 
 ## P2.5 · `{cc}`, `{cxx}`, `{fc}` (XS)
 
@@ -77,7 +77,7 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
   else `cc`, `c++`, `gfortran`. Listed in the format's placeholders.
 - Files: `recipes/build_stack.py` (`context()` `:675`, `scope()`), tests.
 - Check: `python -m pytest -q tests/runner/test_recipes.py -k placeholder`
-- Log:
+- Log: 2026-12-12 done. `recipe.compilers(env)` from `etc/conda/activate.d/*.sh` (first CC/CXX/FC each), `${CONDA_PREFIX}` filled; spread into `context()`.
 
 ## P2.6 · The baseline holds (XS)
 
@@ -85,4 +85,4 @@ into `recipes/recipe.py` (one job: a recipe's resolution: conditions, releases, 
   P1's `-before.sh` but for lines P2's own changes explain (in `Implementation_Notes.md`).
 - Check: `python3 forge/scratch/round58/baseline.py --compare && diff forge/scratch/round58/dryrun-primary-before.sh <(…)`
   (the same three dry-run commands as P1.1)
-- Log:
+- Log: 2026-12-12 done. `--compare`: 23 same, 3 moved by the helper hash (Implementation_Notes). The three dry runs byte-equal to P1's (stdout). 148 passed (recipes, stack, load); test_docs: rt2yd only (before the round).

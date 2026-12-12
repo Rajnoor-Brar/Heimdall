@@ -18,3 +18,20 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   (the plan said `{install}/pdfs:{install}/data/LHAPDF`). `--with-pdfsets-path` stays (gate 2: the args kept) and does
   nothing: for the developer, in `Notes.md` at the close. `pdfsets` needs no `env`: the build's environment drops
   `LHAPDF_DATA_PATH` (`clean_environment`), so `lhapdf install` takes the compiled folder.
+- **2026-12-12 · P1.2 · HEAD's digests are the baseline** (the developer: "Go on, HEAD as baseline"). `baseline.py
+  --compare` loads the working tree's engine and checks each stamp's digest against `baseline.tsv`'s `head` column.
+- **2026-12-12 · P2.4 · the helper hash moves three digests beyond gate 7's.** Hashing the helper scripts a recipe runs
+  (I-61) moves `hdf5` (`h5cc_plain.py`), `madanalysis5` and `madgraph` (`madgraph.py`, and the patch it names):
+  `--compare` shows those three `MOVED`, the other 23 `same`. Taken as I-61 asks: the lab PC rebuilds all three anyway
+  (P1: their stamps already differ from HEAD). `python`'s stamp is not compared (`SKIP`).
+- **2026-12-12 · P2.4 · MadGraph's HEPToolsInstallers rewrite crashed on Linux.** MadGraph 3.8.1's vendored
+  `OfflineHEPToolsInstaller.tar.gz` holds macOS `._*.sh` resource forks; `_patch_heptools_installers` (`b5d8c250`) read
+  every `*.sh` as UTF-8 and raised `UnicodeDecodeError` on `._installBOOST.sh`, so every MadGraph build after
+  `b5d8c250` would have stopped at `loop-tools`. The patch file replaces it: made from the lab PC's cached tarball by
+  running the old rewrite on a scratch copy (the `._` files left out), and checked to give byte-equal files
+  (`patch -p0` on a fresh copy, `diff -r`). It changes the Linux branches too, as the rewrite did (gate: nothing new).
+- **2026-12-12 · P2.4 · a helper's own files are hashed with it.** `recipe.helpers()` adds each file a helper names
+  under `recipes/packages/<name>/` (a `packages/…/….patch|py|sh|txt` string in its text): `madgraph.py`'s patch moves
+  the madgraph and madanalysis5 digests when it changes, as the plan asked ("its hash is the helper's and the patch's").
+- **2026-12-12 · P2 · code cites `doc:live-recipes`** until P6 writes `doc:recipe-format` (test_docs refuses a page
+  that is not there); P6 moves the citations.

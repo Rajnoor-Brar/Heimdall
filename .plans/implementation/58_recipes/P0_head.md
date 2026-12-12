@@ -9,7 +9,7 @@ Blocked by: — · Size: S
 - Files: `recipes/toolkits/standard.toml:434-435`; new `tests/runner/test_recipes_load.py`.
 - Seam: the files on disk.
 - Check: `python -m pytest -q tests/runner/test_recipes_load.py tests/runner/test_stack_build.py -m 'not slow'`
-- Log:
+- Log: 2026-12-12 done, `37efd2fa` (with `py.py` out: Implementation_Notes). The load test failed on the old file; 106 passed after.
 
 ## P0.2 · `pdf_sets` keeps what the recipes and fixtures need (XS)
 
@@ -23,7 +23,7 @@ Blocked by: — · Size: S
 - Check: `python -m pytest -q tests/runner/test_recipes_load.py`
 - Note: the `pdfsets` digest moves (its sets are in it, `build_stack.py:775`): on the lab PC it shows `changed`, and
   `lhapdf install` of the added sets is all a rebuild does. Say so in `Implementation_Notes.md`.
-- Log:
+- Log: 2026-12-12 done, `9b31bc98`. The test failed on the old list. `test_docs`: one failure from before the round (rt2yd, Implementation_Issues).
 
 ## P0.3 · A recipe's `exports`; `LHAPDF_DATA_PATH` follows LHAPDF's recipe (S)
 
@@ -42,11 +42,11 @@ Blocked by: — · Size: S
 - Seam: a scratch stack with a stamp folder; `bash -c 'HEIMDALL_INSTALL=… source env/heimdall_env.sh; echo $LHAPDF_DATA_PATH'`.
 - Check: `python -m pytest -q tests/runner/test_stack_build.py -k "exports or pdfsets" ; python -m pytest -q tests/runner -k heimdall_env`
 - Never: write `~/Himinbjorg/stack/.stamps/exports`. The lab PC has none until its LHAPDF is rebuilt (gate 8).
-- Log:
+- Log: 2026-12-12 done, `05bf8656`. The folder is `{install}/data/LHAPDF` (Implementation_Notes: `--with-pdfsets-path` is no option). 154 passed (stack, load, complete).
 
 ## P0.4 · The live doc (XS)
 
 - Acceptance: `docs/live/recipes.md` (format: work.md § Live docs; `affects: stack, base, build-fixes, platforms`;
   `issue: I-80, I-60, I-61`), holding P0's facts: `exports`, `pdf_sets`' rule, LHAPDF's data folders.
 - Check: `python -m pytest -q tests/runner/test_docs.py`
-- Log:
+- Log: 2026-12-12 done with P0.2 and P0.3.

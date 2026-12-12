@@ -186,3 +186,4 @@ The step is marked `blocked`; the round goes on with the steps that do not need 
 
 - 2026-12-12: written.
 - 2026-12-12: ordered built ("Implement"). P0.1 done (`37efd2fa`). Paused at P0.2 by the developer ("Wait"); gate 5 (images) answered, P5b added.
+- 2026-12-12: P0 done (`37efd2fa`, `9b31bc98`, `05bf8656`). P1 run: **⏸ at its milestone**: 24 of the lab PC's 26 stamps already differ at HEAD (Implementation_Issues). Waiting for the developer.

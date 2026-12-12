@@ -91,9 +91,12 @@ except ModuleNotFoundError:                                        # Python < 3.
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent                                                 # Heimdall: recipes/ is in it
+if str(HERE) not in sys.path:                                      # its sibling modules (recipe.py), also when
+    sys.path.insert(0, str(HERE))                                  # loaded by path (bifrost, the tests)
+import recipe as recipes                                           # noqa: E402
 FIELDS = {"release", "url", "sha256", "kind", "needs", "group", "install", "probe", "args", "extra", "optional",
           "patch", "strip", "env", "pre", "post", "cores", "status", "how", "apt", "verify", "conda", "conda_std",
-          "from", "base", "exports"}
+          "from", "base", "exports", "when", "releases", "default", "patches"}
 KINDS = ("autotools", "cmake", "unpack", "none", "external")
 #: CMake on the conda base (Linux): the OS's prefixes ignored, so a find_package or find_path never takes a header
 #: from /usr that conda's compiler, searching its own sysroot, cannot see (ROOT found gl2ps, libxml2 and
@@ -364,6 +367,7 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
     packages = copy.deepcopy(kit_load(STANDARD).get("packages", {}))
     mode, given, configs = "build", [], []
     platform = "mac" if MAC else ""             # the fixes under every toolkit (platforms/<platform>/); --platform
+    arch = os.uname().machine
     args = list(argv)
 
     def value(option: str) -> str:
@@ -407,6 +411,10 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
             settings["_update_base"] = True
         elif arg == "--platform":
             platform = value(arg)
+        elif arg == "--arch":                                     # the host the [[when]] blocks read (with --platform)
+            arch = value(arg)
+        elif arg == "--try":                                      # an unlisted release, or one marked broken
+            settings["_try"] = True
         elif arg == "--config":
             configs.append(Path(value(arg)))
         elif "=" in arg:
@@ -520,6 +528,7 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
         # whose conda-forge package is in the base and which the stack has not built, is taken from there.
         own = root / "stacks" / settings["_stack"] if settings["_stack"] else root
         held = conda_meta(own / "base" / ".pixi" / "envs" / "default")
+        settings["_meta"] = held
         settings["_held"] = []                                     # what the base keeps, whatever the run's set
         for name, p in packages.items():
             if (p.get("from", "conda-forge") == "conda-forge" and p.get("conda") and conda_name(p) in held
@@ -528,6 +537,21 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
                 if "from" not in p:
                     p["from"] = "conda-forge"
                     ORIGINS.setdefault(f"{name}.from", []).append("the base (ready-made there)")
+    # 8. each recipe as this host builds it: its release's table, then its [[when]] blocks (recipe.py)
+    host = {"os": "mac" if platform == "mac" else "linux", "arch": recipes.arch_of(arch)}
+    meta = settings.get("_meta", {})
+    host["compiler"], host["compiler_version"] = (("clang", meta.get("clang", "")) if host["os"] == "mac"
+                                                  else ("gcc", meta.get("gcc", meta.get("gcc_impl_linux-64", ""))))
+    settings["_host"], settings["_said"] = host, {}
+    for name, p in packages.items():
+        def over(target, values, where, name=name):
+            lay(target, values, where, FIELDS, where, f"{name}.")
+        try:
+            said = recipes.take_release(name, p, over, settings.get("_try", False))
+            said["when"] = recipes.apply_when(name, p, host, over, version_ok, FIELDS)
+        except recipes.Refused as refusal:
+            die(str(refusal))
+        settings["_said"][name] = said
     for name, p in packages.items():
         if unknown := sorted(set(p) - FIELDS):
             die(f"[packages.{name}] has no key {', '.join(unknown)}")
@@ -708,7 +732,8 @@ def context(s: dict) -> dict:
          "conda_meta": conda_meta(env) if env else {},
          "arch": {"x86_64": "x64"}.get(machine, machine),
          "machine": machine, "dylib": "dylib" if MAC else "so",
-         "repo": str(REPO), "cmake_prefix": ""}                   # filled in main(): every install folder
+         "repo": str(REPO), "cmake_prefix": "",                  # filled in main(): every install folder
+         **recipes.compilers(env)}                                 # {cc} {cxx} {fc}: the base's, never a triple
     if env and not c["conda_platform"]:
         die(f"base = \"conda\" knows no conda platform for {system} {machine}: set base=system")
     c["base_hash"] = base_hash(c)
@@ -779,8 +804,20 @@ def digest(name: str, p: dict, c: dict) -> str:
                        ("openloops_processes", "openloops")):
         if name == owner:
             recipe[key] = c.get(key)
-    if p.get("patch") and (REPO / p["patch"]).is_file():
-        recipe["patch_sha256"] = sha256_of(REPO / p["patch"])
+    # Its patches by name and content. One is hashed as `patch` always was, named as it was under recipes/patches/,
+    # wherever it is now and whichever key gave it; more: each, in order. None: `patch` as the recipe has it.
+    patches = recipes.patch_paths(name, p)
+    named = [f"recipes/patches/{f.name}" if f.parent in (HERE / "patches", recipes.PACKAGES / name) else
+             str(f.relative_to(REPO)) for f in patches]
+    if len(patches) == 1:
+        recipe["patch"] = named[0]
+        if patches[0].is_file():
+            recipe["patch_sha256"] = sha256_of(patches[0])
+    elif patches:
+        recipe["patch"], recipe["patches"] = None, named
+        recipe["patches_sha256"] = [sha256_of(f) if f.is_file() else "" for f in patches]
+    if scripts := recipes.helpers(p):                              # what its commands run of Heimdall's
+        recipe["helpers_sha256"] = {str(f.relative_to(REPO)): sha256_of(f) if f.is_file() else "" for f in scripts}
     return hashlib.sha256(json.dumps(recipe, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
@@ -1254,8 +1291,15 @@ def build(name: str, p: dict, c: dict, shell: Shell, have: set[str]) -> None:
             shell.run(["rm", "-rf", k["build"]])                    # (in /usr, say) is found again from scratch
         shell.run(["tar", "xf", str(tarball(name, p, c)[0]), "-C", into, f"--strip-components={p.get('strip', 1)}"])
     where = {"unpack": k["install"], "none": c["prefix"]}.get(kind, k["src"])
-    if p.get("patch"):
-        shell.run(["patch", "-d", where, "-p0", "-i", str(REPO / expand(p["patch"], k))])
+    chosen = ", ".join(ORIGINS.get(f"{name}.patches", []) + ORIGINS.get(f"{name}.patch", [])) or "its recipe"
+    for file in recipes.patch_paths(name, p):                      # each in order; one that fails stops the build
+        if not file.is_file() and not shell.script:                # naming it, the release, and what chose it
+            die(f"{name} {p.get('release', '')}: no patch {file} (named by {chosen})")
+        try:
+            shell.run(["patch", "-d", where, "-p0", "-i", str(file)])
+        except SystemExit as failure:
+            die(f"{name} {p.get('release', '')}: the patch {file.name} did not apply (named by {chosen})",
+                re.sub(r"\x1b\[[0-9;]*m", "", str(failure.code)).removeprefix("heimdall: "))
     env = {key: expand(value, k) for key, value in p.get("env", {}).items()}
     for text in p.get("pre", []):
         shell.run(words(shlex.split(text), k), where, env)
@@ -1579,6 +1623,13 @@ def show(order: list[str], added: list[str], packages: dict, c: dict, s: dict) -
             release = c["conda_meta"].get(conda_name(p), "conda-").split("-")[0] or "(conda)"
         print(f"{name:13} {release:10} {p.get('group') or '-':6} {now:18} {run:9} {reason}{flag}")
         if s.get("_list_kit"):
+            said = s.get("_said", {}).get(name, {})
+            if said.get("listed"):                                 # its releases; the one taken, and how it stands
+                others = ", ".join(r for r in said["listed"] if r != str(p.get("release")))
+                print(f"{'':15}release {p.get('release')} ({said['status']}{': ' + said['why'] if said['why'] else ''})"
+                      + (f"; also listed: {others}" if others else "") + (f"; {said['note']}" if said["note"] else ""))
+            for block in said.get("when", []):
+                print(f"{'':15}{block}: laid")
             for key, labels in ORIGINS.items():
                 if key.startswith(name + "."):
                     print(f"{'':15}{key.split('.', 1)[1]} ← {', '.join(labels)}")

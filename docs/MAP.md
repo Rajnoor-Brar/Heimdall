@@ -18,13 +18,14 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
 - [commands](reference/commands.md): every heimdall command and its arguments (30 KB) ⟵ live: live-formats
+- [documents-keys](reference/documents.md): every key of a document preset, a section preset, a block, a recipe and [layout] (7 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)
 
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm] (once [cluster]), for running a job on Slurm (8 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (33 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB) ⟵ live: live-stats-folders
+- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB) ⟵ live: live-documents, live-stats-folders
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB) ⟵ live: live-stats-folders
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (22 KB)
@@ -47,7 +48,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB) ⟵ live: live-stats-folders
 - [metrics](stable/guide/metrics.md): the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges (2 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB) ⟵ live: live-stats-folders
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB) ⟵ live: live-documents, live-stats-folders
 - [overlay](stable/guide/overlay.md): heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file (2 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
@@ -55,9 +56,9 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (2 KB) ⟵ live: live-formats
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-stats-folders
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (11 KB)
-- [plots-statistics](stable/guide/plots-statistics.md): a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics (12 KB) ⟵ live: live-stats-folders
+- [plots-statistics](stable/guide/plots-statistics.md): a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics (12 KB) ⟵ live: live-documents, live-stats-folders
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style (11 KB) ⟵ live: live-view-layout
-- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its questions and sections, its look and density, its words, and what happens without TeX (8 KB) ⟵ live: live-stats-folders
+- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its questions and sections, its look and density, its words, and what happens without TeX (8 KB) ⟵ live: live-documents, live-stats-folders
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere (12 KB) ⟵ live: live-formats, live-stats-folders
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (2 KB)
@@ -110,7 +111,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (3 KB)
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (6 KB)
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB)
-- [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
+- [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB) ⟵ live: live-documents
 - [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
 - [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (11 KB)
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
@@ -138,7 +139,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [decisions-drawing](stable/design/decisions/drawing.md): why pages are drawn as they are: the backends there were, Paint and its retirement, one drawer and one style, the engine's port (10 KB)
 - [decisions-errand-file](stable/design/decisions/errand-file.md): why an errand file is read as it is: forms, imports, vars, defaults, paths (9 KB)
 - [decisions-identity](stable/design/decisions/identity.md): why identity, seeds and skipping work as they do (5 KB)
-- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (10 KB) ⟵ live: live-stats-folders
+- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (10 KB) ⟵ live: live-documents, live-stats-folders
 - [decisions-quantities](stable/design/decisions/quantities.md): why sweeps, quantities and points work as they do (2 KB)
 - [decisions-reports](stable/design/decisions/reports.md): why heimdall u-res report works as it does (3 KB)
 - [decisions-run](stable/design/decisions/run.md): why a run plans and records as it does: records, logs, serials, stages, the command line (12 KB)
@@ -156,6 +157,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
+- [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset (3 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)

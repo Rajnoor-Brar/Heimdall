@@ -271,6 +271,30 @@ def views_page() -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def documents_page() -> str:
+    """The documents' keys (round 43 P1.3, V597), from framework/schema/documents.toml: a table a kind of TOML."""
+    spec = tomllib.loads((heimdall_root() / "framework" / "schema" / "documents.toml").read_text(encoding="utf-8"))
+    out = _head("documents-keys", "every key of a document preset, a section preset, a block, a recipe and [layout]",
+                "framework/schema/documents.toml, framework/documents/build.py")
+    out += ["# Documents' keys", "", "Generated from `framework/schema/documents.toml`; change it there. A summary's recipe "
+            "is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.", ""]
+    titles = {"document": "A document preset", "part": "A part (`[[part]]`, `[[appendix]]`)",
+              "section": "A section preset", "block": "A block (`[[block]]`)", "recipe": "A recipe (`[stats.summary]`)",
+              "layout": "`[layout]`"}
+    for kind, title in titles.items():
+        out += [f"## {title}", "", "| Key | Type | Default | Choices | What it is |", "|---|---|---|---|---|"]
+        for key, entry in spec[kind].items():
+            kind_of = entry["type"] + (f" of {entry['items']}" if "items" in entry else "")
+            default = f"`{_value(entry['default'])}`" if "default" in entry else ("required" if entry.get("required") else "")
+            choices = ", ".join(f"`{c}`" for c in entry.get("choices", ()) if c != "")
+            out.append(f"| `{key}` | {kind_of} | {default} | {choices} | {_cell(entry['doc'])} |")
+        out.append("")
+    out += ["## Densities", "", "| Level | " + " | ".join(next(iter(spec["density"].values()))) + " |",
+            "|---|" + "---|" * len(next(iter(spec["density"].values())))]
+    out += [f"| `{level}` | " + " | ".join(f"{v:g}" for v in values.values()) + " |" for level, values in spec["density"].items()]
+    return "\n".join(out).rstrip() + "\n"
+
+
 def context_page() -> str:
     """docs/client/CONTEXT.md: what an AI in a work dir needs first. The model's page and the first errand file are the
     guide's own, so this cannot contradict them; the rest is the CLI's words and where to look."""
@@ -315,7 +339,7 @@ def generated() -> dict[str, str]:
     out = {f"reference/settings/{name}.md": settings_page(name) for name in SETTINGS}
     return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(),
                   "reference/colormaps.md": colormaps_page(), "reference/views.md": views_page(),
-                  "client/CONTEXT.md": context_page()}
+                  "reference/documents.md": documents_page(), "client/CONTEXT.md": context_page()}
 
 
 def write_generated() -> list[str]:

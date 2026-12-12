@@ -6,7 +6,7 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 `\\hdSub`, `\\hdFacts`, `\\hdNotes`, the colours `hdink`, `hdmuted`, `hdrule`, `hdband`, `hdaccent`).
 
 * `PREAMBLE`, filled by `preamble(font, accent, size, title, density)`: the look every typeset document shares, the
-  report's and a set's summary's; each sets its own links after it. `DENSITY`, latex.toml's [density.<level>]: the
+  report's and a set's summary's; each sets its own links after it. `DENSITY`, documents.toml's [density.<level>]: the
   body, a table's text, the lines and the gaps of each level (`density_of`); `measured(scale, level)` measures a
   table's text at its level's size.
 
@@ -41,8 +41,8 @@ ROW = 14.0                      # bp: a table's row, about (\\arraystretch 1.3 o
 WHOLE = 14                      # a table of this many rows or fewer starts on a page that holds it whole; a longer one
 HEAD_ROWS = 4                   # its title, header and this many rows
 
-#: latex.toml's [density.<level>]: compact, dense, normal (the default), roomy, spacious.
-DENSITY = tomllib.loads((Path(__file__).resolve().parents[2] / "schema" / "latex.toml").read_text(encoding="utf-8"))["density"]
+#: documents.toml's [density.<level>] (latex.toml's until round 43 P1.3): compact, dense, normal (the default), roomy, spacious.
+DENSITY = tomllib.loads((Path(__file__).resolve().parents[2] / "schema" / "documents.toml").read_text(encoding="utf-8"))["density"]
 #: A table's line over its text, as normal sets it (8 pt on 10.5): every level's tables keep it, \arraystretch spacing
 #: their rows, so a level's stretch is its body's alone.
 TABLE_LEAD = 10.5 / 8.0

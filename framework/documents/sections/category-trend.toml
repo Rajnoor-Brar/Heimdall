@@ -1,0 +1,7 @@
+id    = "category-trend"
+title = "Trend"
+when  = "category_trend"
+
+[[block]]
+kind  = "table"
+table = "category-trend"

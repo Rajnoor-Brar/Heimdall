@@ -1,0 +1,46 @@
+# framework/documents/presets/summary.toml — a stat set's summary (round 43 P5.2, R43 § The summary's organisation, D6):
+# results first, the method last. Each part names its sections (sections/<id>.toml); an errand's [stats.summary]
+# lays a recipe over it (schema/documents.toml [recipe.*]). A section or block whose `when` a set rules out, or that
+# has nothing to show for it, is left out, and the numbers close up.
+id    = "summary"
+title = "Statistics"
+front = ["title", "contents"]
+
+[[part]]
+id       = "overview"
+title    = "Overview"
+sections = ["overview"]
+
+[[part]]
+id       = "marginals"
+title    = "Marginals"
+sections = ["marginals", "best-by-value"]
+
+[[part]]
+id       = "wrong"
+title    = "Where it goes wrong"
+sections = ["strata", "pages", "baseline", "head-to-head"]
+
+[[part]]
+id       = "tradeoffs"
+title    = "Trade-offs"
+sections = ["tradeoffs"]
+
+[[part]]
+id       = "categories"
+title    = "Categories"
+sections = ["category-compatibility", "category-normalisation", "category-accuracy", "category-similarity",
+            "category-trend", "category-defects", "category-integrity", "category-quality"]
+
+[[part]]
+id       = "method"
+title    = "Method"
+sections = ["method"]
+
+[[appendix]]
+id       = "details"
+title    = "Each metric in detail"
+sections = ["metric-detail"]
+
+[layout]
+numbering = "part.section"

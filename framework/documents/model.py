@@ -246,8 +246,13 @@ class Document:
         return [(None, b) for b in self.front] + [(s, b) for _, s in self.sections() for b in s.blocks]
 
 
+def anchor(part: Part) -> str:
+    """A part's anchor and its key in `numbered`: `part-<id>` (a part and a section may share an id)."""
+    return f"part-{part.id}"
+
+
 def numbered(document: Document) -> dict[str, str]:
-    """Each part's and section's number by id, as `layout.numbering` says: "part.section" (a part 1, its sections 1.1,
+    """Each part's number by its anchor (`part-<id>`) and each section's by its id, as `layout.numbering` says: "part.section" (a part 1, its sections 1.1,
     1.2), "section" (sections 1, 2, … across parts; parts unnumbered), "none" (none). Appendices lettered A, B, … and
     their sections A.1. An id with no number is left out."""
     style = document.layout.get("numbering", "part.section")
@@ -263,7 +268,7 @@ def numbered(document: Document) -> dict[str, str]:
             body += 1
             head = str(body)
         if style == "part.section" or part.appendix:
-            out[part.id] = head
+            out[anchor(part)] = head
             for k, section in enumerate(part.sections, 1):
                 out[section.id] = f"{head}.{k}"
         else:

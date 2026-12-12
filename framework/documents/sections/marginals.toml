@@ -1,0 +1,56 @@
+id    = "marginals"
+title = "Marginals"
+ask   = "marginals.ask"
+when  = "varied >= 1"
+
+[[block]]
+kind = "view"
+view = "marginals"
+
+[[block]]
+kind     = "prose"
+template = "marginals.finding"
+
+[[block]]
+kind = "view"
+view = "forest"
+
+[[block]]
+kind = "view"
+view = "rank_spread"
+
+[[block]]
+kind  = "table"
+table = "marginals"
+
+[[block]]
+kind = "view"
+view = "parallel"
+
+[[block]]
+kind = "view"
+view = "profile"
+
+[[block]]
+kind = "view"
+view = "duet"
+
+[[block]]
+kind = "view"
+view = "duet_matrix"
+
+[[block]]
+kind = "view"
+view = "sensitivity"
+
+[[block]]
+kind = "view"
+view = "duet_slices"
+
+[[block]]
+kind = "view"
+view = "metric"
+
+[[block]]
+kind     = "prose"
+template = "marginals.reading"

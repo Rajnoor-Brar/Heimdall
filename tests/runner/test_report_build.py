@@ -386,7 +386,7 @@ def test_the_reports_preamble_is_the_one_every_typeset_document_shares(trees):
 
 @pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
 def test_each_density_builds_the_report_with_its_lengths(trees, level):
-    """[report] density: the body, a table's text, the lines and gaps of latex.toml's level in report.tex, and its
+    """[report] density: the body, a table's text, the lines and gaps of documents.toml's level in report.tex, and its
     figure columns; the report built."""
     recipe(trees, "dense", f'[report]\nfrom = ["P/validation/01_pdf"]\ndensity = "{level}"\n'
                            '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')

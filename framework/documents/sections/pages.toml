@@ -1,0 +1,7 @@
+id    = "pages"
+title = "Pages"
+ask   = "pages.ask"
+
+[[block]]
+kind  = "table"
+table = "pages"

@@ -737,7 +737,7 @@ Ids from `heimdall utils explain ranking`; each becomes a column of statistics.c
 |---|---|---|
 | table | — | — |
 
-The summary's look: { density = "compact" | "dense" | "normal" | "roomy" | "spacious" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps.
+The summary is the documents engine's `summary` preset (framework/documents/presets/summary.toml), results first, the method last. `drop = ["pages"]` leaves a section out, `add` and `include` bring one in (`{ section = "<id>", part = "<part>", after = "<id>" }`), `order` puts parts first, and `[stats.summary.layout]` sets the paper, the engine (lualatex, or pdflatex), the numbering, the contents' depth. Every key is checked as the errand is read, a typo refused naming the key.
 
 ## `best_n`
 

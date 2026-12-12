@@ -95,18 +95,16 @@ def _one_line(value, where: str) -> None:
             _one_line(item, f"{where}.{key}")
 
 
-#: A typeset document's densities (framework/schema/latex.toml's [density]; report.toml's [report].density).
+#: A typeset document's densities (framework/schema/documents.toml's [density]; report.toml's [report].density).
 DENSITIES = ("compact", "dense", "normal", "roomy", "spacious")
 
 
 def stats_rules(stats: dict, where: str) -> None:
     """[stats]'s rules beyond its keys: its metrics, summary and reference (a filter when a table)."""
     _check_stats_metrics(stats, where)
-    for key, value in (stats.get("summary") or {}).items():
-        if key != "density":
-            raise HeimdallError(f"[stats.summary] has no key {key}", where=f"{where}.summary.{key}", hint="density")
-        if value not in DENSITIES:
-            raise HeimdallError(f"no density {value!r}", where=f"{where}.summary.density", hint=", ".join(DENSITIES))
+    if stats.get("summary"):                        # a recipe over the summary preset (round 43 P1.3): built, so checked
+        from documents import build
+        build.build("summary", stats["summary"], where=f"{where}.summary")
     if isinstance(stats.get("reference"), dict):
         from .sweep_sets import _filter_shape
         _filter_shape(stats["reference"], f"{where}.reference")

@@ -52,7 +52,7 @@ def nested_keys(name: str, data, where: str = "") -> list[tuple[str, str, bool]]
 def every_key() -> list[tuple[str, str, bool]]:
     base = REPO / "framework" / "plot" / "style" / "base.toml"
     classes = REPO / "framework" / "schema" / "figure_classes.toml"
-    return (schema_keys("run.toml") + schema_keys("report.toml")
+    return (schema_keys("run.toml") + schema_keys("report.toml") + schema_keys("documents.toml")
             + nested_keys("base.toml", tomllib.loads(base.read_text(encoding="utf-8")))
             + nested_keys("figure_classes.toml", tomllib.loads(classes.read_text(encoding="utf-8"))))
 

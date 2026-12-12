@@ -113,7 +113,7 @@ A grid's columns when its section names none, 1 to 4 (default: the density's, 2 
 |---|---|---|
 | string | `"normal"` | `"compact"`, `"dense"`, `"normal"`, `"roomy"`, `"spacious"` |
 
-How tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/latex.toml's [density]); size and columns, when given, win for themselves.
+How tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/documents.toml's [density]); size and columns, when given, win for themselves.
 
 ## `method`
 

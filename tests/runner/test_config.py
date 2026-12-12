@@ -231,14 +231,16 @@ def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
         config.load(written(scratch, bad, "a.toml"))
 
 
-def test_the_summarys_density_is_checked_with_stats():
-    """[stats.summary]: one key, density, one of the five levels."""
-    config_check.stats_rules({"summary": {"density": "compact"}}, "t.toml: [stats]")
-    with pytest.raises(HeimdallError, match="no density 'tight'") as caught:
+def test_the_summarys_recipe_is_checked_with_stats():
+    """[stats.summary]: a recipe over the summary preset (round 43 P1.3), density one of the five levels, any other key
+    refused naming the known ones."""
+    config_check.stats_rules({"summary": {"density": "compact", "drop": ["pages"]}}, "t.toml: [stats]")
+    with pytest.raises(HeimdallError, match="takes no 'tight'") as caught:
         config_check.stats_rules({"summary": {"density": "tight"}}, "t.toml: [stats]")
-    assert caught.value.where == "t.toml: [stats].summary.density" and "spacious" in caught.value.hint
-    with pytest.raises(HeimdallError, match=r"\[stats.summary\] has no key size"):
+    assert caught.value.where == "t.toml: [stats].summary: density" and "'spacious'" in caught.value.hint
+    with pytest.raises(HeimdallError, match="recipe has no key 'size'") as caught:
         config_check.stats_rules({"summary": {"size": 10}}, "t.toml: [stats]")
+    assert "layout" in caught.value.hint
 
 
 def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(scratch):

@@ -45,14 +45,14 @@ def _document(numbering: str) -> model.Document:
 
 def test_numbering_by_part_and_section_with_appendices_lettered():
     assert model.numbered(_document("part.section")) == {
-        "results": "1", "overview": "1.1", "marginals": "1.2", "method": "2", "record": "2.1",
-        "details": "A", "metric-chi2": "A.1"}
+        "part-results": "1", "overview": "1.1", "marginals": "1.2", "part-method": "2", "record": "2.1",
+        "part-details": "A", "metric-chi2": "A.1"}
 
 
 def test_numbering_by_section_runs_across_parts():
     numbers = model.numbered(_document("section"))
     assert (numbers["overview"], numbers["marginals"], numbers["record"]) == ("1", "2", "3")
-    assert "results" not in numbers and numbers["metric-chi2"] == "A.1"
+    assert "part-results" not in numbers and numbers["metric-chi2"] == "A.1"
 
 
 def test_no_numbering():

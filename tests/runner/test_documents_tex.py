@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import sys
+from pathlib import Path
 
 import documents_fixture as fx
 import pytest
@@ -180,12 +181,34 @@ def test_the_fixture_compiles_and_its_bookmarks_and_pages_follow_the_tree(tmp_pa
     assert order == sorted(order) and len(set(order)) == len(order) and pages["part-overview"] == pages["overview"]
 
 
-@engine_here("pdflatex")
-def test_the_same_input_gives_the_same_pdf_bytes(tmp_path):
+def trees() -> list:
+    """The TeX trees here (round 43 P6.3): Heimdall's own (recipes/texlive.py, <stack>/texlive/<year>/bin/<arch>/) and the
+    system's (/usr/bin), each with each engine it can typeset with; each a param, skipped when it lacks it."""
+    from runner.paths import installs_dir
+    ours = sorted((installs_dir() / "texlive").glob("*/bin/*/latexmk"))
+    out = []
+    for name, folder in (("heimdall", ours[-1].parent if ours else None), ("system", Path("/usr/bin"))):
+        for engine in typeset.SWITCH:
+            there = folder is not None and all(shutil.which(p, path=str(folder)) for p in NEEDS_PROGRAMS[engine])
+            out.append(pytest.param(str(folder), engine, id=f"{name}-{engine}",
+                                    marks=pytest.mark.skipif(not there, reason=f"no {engine} in the {name} TeX")))
+    return out
+
+
+NEEDS_PROGRAMS = {engine: typeset.NEEDS[engine]["programs"] for engine in typeset.SWITCH}
+
+
+@pytest.mark.parametrize("folder, engine", trees())
+def test_the_same_input_gives_the_same_pdf_bytes(tmp_path, monkeypatch, folder, engine):
+    """Under each TeX here, Heimdall's and the system's (P6.3), two builds of the same input give the same bytes."""
+    import os
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ.get('PATH', '')}")
+    if typeset.missing(engine):
+        pytest.skip(f"{engine} in {folder} lacks {', '.join(typeset.missing(engine))}")
     made = []
     for where in ("a", "b"):
-        built(tmp_path / where)
-        made.append(typeset.run(tmp_path / where / "summary", "pdflatex", epoch=1765497600).read_bytes())
+        built(tmp_path / where, engine)
+        made.append(typeset.run(tmp_path / where / "summary", engine, epoch=1765497600).read_bytes())
     assert made[0] == made[1]
 
 

@@ -115,8 +115,8 @@ class Summary:
     target: Path
     formats: list
     look: dict
-    follows: tuple = ()                             # the view jobs whose figures the PDF sets (round 44 P5.3)
-    drawn: tuple = ()                               # their stamps, in its own
+    follows: tuple = ()                             # the view jobs whose figures it shows (round 44 P5.3; the web page's too, round 43)
+    drawn: tuple = ()                               # the printed ones' stamps, in its own: the PDF's figures
     printed: dict = field(default_factory=dict)     # a view job → the figures of it the PDF sets
     retex: Callable[[set], str] | None = None       # the project again, these figures said not drawn (round 50 P0.1): its hash
     engine: str = "pdflatex"                        # [layout] engine
@@ -181,7 +181,11 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     images = [i for _, b in shown.blocks() if b.KIND == "view" and b.id in filled.data for i in filled.data[b.id]]
     printed = {path for item in images for path, *_ in item.printed}
     used = [e for e in views if e.get("printed") in printed]
-    made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in used)),
+    # The typesetting follows every view the summary shows, the web page's own too: once it is done its page is written
+    # again (summary_jobs' after) with every view settled, so its figures' links are the same however the pass ran.
+    on_page = {path for item in images for path, *_ in item.files}
+    shown_views = [e for e in views if e["path"] in on_page]
+    made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in shown_views)),
                    tuple(dict.fromkeys(e["stamp"] for e in used)), engine=shown.layout["engine"], epoch=epoch)
     for e in used:
         if e["printed"] not in made.printed.get(e["job"], []):      # a view's PDF once, however many of its pages

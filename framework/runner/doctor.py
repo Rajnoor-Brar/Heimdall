@@ -119,15 +119,30 @@ def system_rows() -> list[tuple[str, str, str, str]]:
 
 
 #: Where a missing TeX piece comes from, said with it (round 43 P4.5): the system's TeX until Heimdall's own lands (P6).
-TEX_HINT = {"lualatex": "apt: latexmk texlive-luatex (recipes/settings.toml); or [stats.summary.layout] engine = \"pdflatex\"",
-            "pdflatex": "apt: latexmk texlive-latex-recommended texlive-latex-extra (recipes/settings.toml)"}
+TEX_HINT = {"lualatex": "Heimdall's own: python3 recipes/texlive.py install; or apt: latexmk texlive-luatex "
+                        "(recipes/settings.toml); or [stats.summary.layout] engine = \"pdflatex\"",
+            "pdflatex": "Heimdall's own: python3 recipes/texlive.py install; or apt: latexmk "
+                        "texlive-latex-recommended texlive-latex-extra (recipes/settings.toml)"}
+
+
+def tex_in_use() -> tuple[str, str]:
+    """Which TeX latexmk is (round 43 P6.3): Heimdall's own (recipes/texlive.py, under <stack>/texlive/), preferred,
+    or the system's; Heimdall's there but not first on PATH is said."""
+    from .paths import installs_dir
+    found = shutil.which("latexmk")
+    ours = sorted((installs_dir() / "texlive").glob("*/bin/*/latexmk"))
+    if found and ours and Path(found).resolve().parent == ours[-1].resolve().parent:
+        return "ok", f"Heimdall's TeX Live {ours[-1].parents[2].name} ({ours[-1].parents[2]})"
+    if ours:
+        return "MISSING", f"Heimdall's TeX Live is in {ours[-1].parents[2]} but not first on PATH: source gjallarhorn.sh"
+    return ("ok", f"the system's ({Path(found).parent})") if found else ("MISSING", "no TeX: latexmk not on PATH")
 
 
 def tex_rows() -> list[tuple[str, str, str, str]]:
-    """The documents' TeX (round 43 P4.5, V598): latexmk and each engine with its version, then each engine's packages
+    """The documents' TeX (round 43 P4.5, V598): which TeX (tex_in_use), latexmk and each engine with its version, then each engine's packages
     and files, by kpsewhich (documents/typeset.py's NEEDS). A document whose engine lacks one is its web page alone."""
     from documents import typeset
-    rows = []
+    rows = [("tex", "in use", *tex_in_use())]
     for program in ("latexmk", *typeset.SWITCH):
         rows.append(("tex", program, "ok", first_line([program, "--version"])) if shutil.which(program)
                     else ("tex", program, "MISSING", "not on PATH"))

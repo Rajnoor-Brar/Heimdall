@@ -83,7 +83,7 @@ def test_a_set_gives_the_same_files_and_bytes_at_one_worker_and_at_six(tmp_path,
 def test_without_pdflatex_the_web_page_alone_and_no_summary_job(tmp_path, monkeypatch):
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool in ("pdflatex", "lualatex", "latexmk") else real(tool))
     pages, numbers = a_set(tmp_path)
     said = []
     outcome, (rows, images), jobs = drawn(pages, numbers, ["png", "pdf"], 1, tmp_path / "work", said.append)
@@ -187,7 +187,7 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
     from draw.graph import Graph
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool in ("pdflatex", "lualatex", "latexmk") else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     say = progress.of(lambda line: None)
     drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), say)
@@ -209,7 +209,7 @@ def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
     from draw.graph import Graph
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool in ("pdflatex", "lualatex", "latexmk") else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), print)
     plot.run_passes([drawn], errand, progress.of(print))

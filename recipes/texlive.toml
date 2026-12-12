@@ -1,0 +1,23 @@
+# Heimdall's own TeX Live (round 43 P6, R43 § TeX and latexmk): what recipes/texlive.py installs under
+# <stack>/texlive/<year>/, and env/heimdall_env.sh puts first on PATH when it is there. Each package is what
+# framework/documents/latex/heimdall.sty.j2 loads, or a font it names, or what latexmk and the engines need
+# (framework/documents/typeset.py's NEEDS and PACKAGES); tlmgr adds each one's dependencies.
+
+[texlive]
+year       = 2026                                       # the release the installer installs (its release-texlive.txt)
+repository = "https://mirror.ctan.org/systems/texlive/tlnet"
+installer  = "install-tl-unx.tar.gz"                    # fetched by hand into <forge>/downloads/texlive/ (a download is asked)
+scheme     = "scheme-infraonly"                         # tlmgr and kpathsea alone; the packages below are the rest
+
+packages = [
+  # the engines and the typesetter
+  "latex-bin", "luatex", "luaotfload", "latexmk",
+  # lualatex's fonts and maths
+  "fontspec", "unicode-math", "tex-gyre", "tex-gyre-math", "lm", "lm-math", "dejavu",
+  # heimdall.sty's packages, both engines
+  "geometry", "xcolor", "colortbl", "graphics", "tools", "booktabs", "fvextra", "fancyvrb", "upquote", "lineno", "enumitem",
+  "titlesec", "fancyhdr", "lastpage", "microtype", "hyperref", "bookmark", "url", "sansmath", "etoolbox",
+  "xstring", "iftex", "pdftexcmds", "kvoptions",
+  # a sheet's grid (plot/figures/layout.py)
+  "standalone",
+]

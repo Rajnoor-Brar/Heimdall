@@ -129,3 +129,20 @@ def test_the_tex_rows_name_each_engine_and_what_it_lacks(monkeypatch):
     assert rows["latexmk"] == ("ok", "latexmk 1.0") and rows["lualatex"] == ("MISSING", "not on PATH")
     assert rows["lualatex's packages"][0] == "MISSING" and "luaotfload-main.lua not found" in rows["lualatex's packages"][1]
     assert "texlive-luatex" in rows["lualatex's packages"][1] and rows["pdflatex's packages"] == ("ok", "all found by kpsewhich")
+    assert "recipes/texlive.py install" in rows["lualatex's packages"][1]
+
+
+def test_the_tex_in_use_is_heimdalls_when_first_on_path_else_said(monkeypatch, tmp_path):
+    """Round 43 P6.3: Heimdall's TeX Live (<stack>/texlive/<year>/bin/<arch>/) named when latexmk is it; there but
+    not first on PATH, said; none, the system's."""
+    from runner import paths
+    monkeypatch.setattr(paths, "installs_dir", lambda: tmp_path)
+    monkeypatch.setattr(doctor.shutil, "which", lambda program: "/usr/bin/latexmk")
+    assert doctor.tex_in_use() == ("ok", "the system's (/usr/bin)")
+    ours = tmp_path / "texlive" / "2026" / "bin" / "x86_64-linux"
+    ours.mkdir(parents=True)
+    (ours / "latexmk").write_text("")
+    state, said = doctor.tex_in_use()
+    assert state == "MISSING" and "not first on PATH" in said
+    monkeypatch.setattr(doctor.shutil, "which", lambda program: str(ours / "latexmk"))
+    assert doctor.tex_in_use() == ("ok", f"Heimdall's TeX Live 2026 ({tmp_path / 'texlive' / '2026'})")

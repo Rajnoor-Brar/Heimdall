@@ -24,6 +24,7 @@ r"""framework/documents/tex.py — a document as a TeX project (round 43 P4, R43
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import re
 import tomllib
 from pathlib import Path
@@ -405,7 +406,8 @@ def _env() -> jinja2.Environment:
 def style(document: m.Document, scale, engine: str, title: str, meta: dict | None = None, texts=()) -> str:
     """heimdall.sty: `document`'s layout (paper, margins, density, font, size, head and foot, parts, contents depth),
     the look's colours (`scale`'s ink, muted and accent), `title` (TeX) heading its pages, a part for `engine`; under
-    pdflatex each character of `texts` it cannot set declared (`unicode`)."""
+    pdflatex each character of `texts` it cannot set declared (`unicode`). Under lualatex the PDF's /ID is the
+    document's own (its id, title and stamp), not LuaTeX's, made from the file's path: the same input, the same bytes."""
     if engine not in ENGINES:
         raise ValueError(f"no TeX engine {engine!r}: one of {', '.join(ENGINES)}")
     layout, meta = document.layout, meta or {}
@@ -421,7 +423,8 @@ def style(document: m.Document, scale, engine: str, title: str, meta: dict | Non
         table=f"{table_size:g}", tableline=f"{round(table_size * TABLE_LEAD, 1):g}", parskip=f"{level['parskip']:g}",
         display=f"{gap:g}", displayplus=f"{round(gap / 3, 1):g}", short=f"{round(gap / 2, 1):g}",
         tocdepth=max(0, layout["contents_depth"] - 1), parts=layout["parts"],
-        head=_places(layout["header"], meta, "L"), foot=_places(layout["footer"], meta, "C"))
+        head=_places(layout["header"], meta, "L"), foot=_places(layout["footer"], meta, "C"),
+        trailer="<" + hashlib.md5(f"{document.id}\0{title}\0{meta.get('stamp', '')}".encode()).hexdigest().upper() + ">")
 
 
 # ── the walk ───────────────────────────────────────────────────────────────────────────────────────────────────────

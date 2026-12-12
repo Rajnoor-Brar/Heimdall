@@ -86,7 +86,7 @@ def test_a_stop_during_the_plot_stage_ends_its_drawing(scratch, run_of, monkeypa
 def test_a_stop_during_the_stats_stage_stamps_only_the_whole_sets(scratch, run_of, monkeypatch):
     drawer = statstable.summary()
     real = shutil.which
-    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    monkeypatch.setattr(drawer.engine.shutil, "which", lambda tool: None if tool in ("pdflatex", "lualatex", "latexmk") else real(tool))
     errand, groups, outcomes = three_sets(scratch, ["png"])
 
     def listed(doc, configuration, members, say, **_):

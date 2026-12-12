@@ -1,0 +1,80 @@
+# Round 57 · Documents: the report on the engine, the gallery, the explorer
+
+Stage 3. Written 2026-12-12 from [design plan 20](../../design_plans/20_stats/00_Plan.md)'s [R43](../../design_plans/20_stats/R43_documents.md), steps E-6 to E-8, and [R42](../../design_plans/20_stats/R42_stats.md)'s A14 and § Where they are used (the explorer), against `a6d15c7`. Round 43 built the engine and the summary on it, and was reviewed at its hand-over (its Progress, 2026-12-12: no defect).
+
+Not ordered built yet: the developer's order starts it. One pause, at P8.3: the rewrite script's real run is asked, never assumed.
+
+**Phase 0 closes round 43.**
+
+## The gate
+
+Design 20's decisions bind: D2–D22, T1, A1–A17, round 43's W1–W3 and D1–D5. The developer answered this round's own questions on 2026-12-12:
+- **U1 All three in this round:** the report on the engine (E-6), the gallery on the shell (E-7), the explorer (E-8). The round is L+: it is sliced so each part lands green alone (P1–P3 the report, P4 the gallery, P5–P7 the explorer).
+- **U2 The report's old keys are refused naming the new,** by a short old → new table, as round 50's three are; `docs/rules/code.md` is changed to allow it, which settles round 50's open finding (I-242). The rewrite script is extended; its dry run over every work dir is shown at the round's end; the real run is asked then.
+- **U3 The explorer re-weighs weights only:** category and observable weights over the recorded category costs, by the chain's own `over_categories` and `over_objects` means. Vetoes stay as recorded. A chain the page cannot follow (`aggregate` other than `rms`, `debias`, `trim`, strata ranked apart, a mean the JS does not hold) shows the recorded images and says why.
+
+Planner's decisions (D), each the developer's to overturn at the order:
+- **D1 The report keeps its command, sources and recipes** (`report.py`, `report_sources.py`: V207, V208, V210, V211, V214). What moves onto the engine is its plan, its layout and its two renderers (`report_plan`'s sections, `report_place`, `report_tex`, `report_html`, `viewer`).
+- **D2 The report's figures stay its own jobs** (V211: it draws what a source has not), in the command's one graph, as today; `drawn.key` and the incremental rebuild keep their behaviour.
+- **D3 The default report is results first** (R43 D22): Overview (tiles of what was run), Results (each measured set's `summary.overview` and `summary.marginals`, included by id), Pages (each drawn set's pages as a grid), Compare (when there are compare figures), Tools; the method record and the user's files in an appendix.
+- **D4 The explorer's data are a new stats table,** `numbers/costs.csv`: (point, stratum, observable, category, cost), with each observable's recorded weight and each point's veto in `numbers/explorer.json`. Writing it moves the numbers stamp, so every set is measured once more when next run, said once (as round 43's P5.4 was).
+- **D5 The explorer's JS holds `rms`, `mean` and the power means** (`stats/means.py`'s `power_mean` family) for `over_categories` and `over_objects`. Any other mean the chain names puts the page in recorded mode (U3).
+- **D6 One `heimdall.js`:** the explorer's behaviours (`data-explorer`, `data-copy`) join it, each switched on by its attribute; the page inlines it, as every page does (D15).
+
+Assumptions standing:
+- **No identity moves.**
+- **A Run's report folder keeps its place** (`reports/` mirroring `results/`).
+- **The report's PDF and page change once**: its order (D3), its numbering, the engine's style. They are compared before and after by text and numbers (P3.4), not bytes.
+- **Other sessions commit in this tree:** commits staged by path; another session's hunks (today `.plans/implementation/00_Index.md`'s round 58 row) are left alone.
+
+## Found while planning (at `a6d15c7`)
+
+- **The report's code:** `report.py` (240), `report_sources.py` (533), `report_plan.py` (940), `report_place.py` (600), `report_tex.py` (273), `report_html.py` (114), `viewer.py` (172). `report_place.py:285` still calls `summary_model()`; the report keeps `plot/figures/typeset.py`, `webpage.py`, `document.py` and `summary_model.py`'s report half (round 43's P5.5).
+- **`viewer.py` serves only the report's page** (`report_html.py:80-114`). The set's gallery is `runner/plot.py`'s own writers: a set's `index.html` (`:136-180`, V70) and `plots/index.html` (`:444`, V164).
+- **`report_sources.HEADLINE`** (`:45`) names the summary's parts the report embeds; `presets/default.toml`'s report has Tools, Leaderboard (`stats = [...]`), Marginals, `Pages: {set}`.
+- **The report's look keys:** `[report] font`, `size`, `accent`, `contents`, `columns`, `density` (`schema/report.toml:45-75`); a section's `columns` and `layout` (`:117-127`).
+- **Rename tables today:** `plot_figures.RENAMED = {"cell": "batch"}`, `config_check.RENAMED = {"cells": "batches"}`, `groups.RETIRED` (round 47's flags); `docs/rules/code.md:16` says "no rename table". U2 changes code.md.
+- **The rewrite scripts:** `forge/rewrites/stats_forms.py` (round 50's, gitignored) and `mpl_only.py`.
+- **A set's numbers hold no category costs per observable:** `observables.csv` is (point, label, stratum, observable, loss). The chain computes them (`stats/chain.py:fill`, `o.categories`) and drops them. D4 writes them.
+- **The chain's last two means** (`stats/chain.py:156-171`) are `rms` with weights or `means.evaluate(name, …)`; the defaults are `rms`.
+- **Node 26 is in the base;** round 43's `tests/js/` and `test_documents_js.py` run `node --test`.
+
+## Phases
+
+| Phase | What | Check | Blocked by | Size |
+|---|---|---|---|---|
+| [P0](P0_close.md) | round 43 closed; code.md's rule on renames (U2) | docs | — | XS |
+| [P1](P1_report_tree.md) | the report as a document preset: its blocks `pages`, `compare`, `tools`, `files`; `include`; `HEADLINE` gone | documents build, report | P0 | M |
+| [P2](P2_report_render.md) | the report rendered by the engine; `report_place`, `report_tex`, `report_html`, `viewer` and the old summary leftovers gone | report, report draw | P1 | M |
+| [P3](P3_report_keys.md) | `[report.layout]`; old keys refused naming the new; the script extended; the default report results first; milestone | report, config, the script | P2 | S |
+| [P4](P4_gallery.md) | the gallery on the shell | plot, plot stage | P0 | S |
+| [P5](P5_costs.md) | the explorer's data: `costs.csv`, `explorer.json` | stats stage, statstable | P0 | S |
+| [P6](P6_explorer_js.md) | the explorer's chain in JS, held to Python by Node | documents js | P5 | M |
+| [P7](P7_explorer_page.md) | the explorer page: its views live, its snippet, recorded mode | documents html, views stage | P6, P4 | M |
+| [P8](P8_close.md) | docs, suites, the dry run (⏸), hand-over | docs, fast, slow | P3, P7 | S |
+
+The frontier at the order: P0. After it: P1, P4 and P5 together.
+
+Milestones (checkpoints in Progress; no pause but ⏸):
+- **P3.4:** the copy's report on the engine beside the old one, compared by text and numbers.
+- **P7.4:** the copy's explorer page, for the developer to open.
+- **P8.3 ⏸:** the script's dry run shown; its real run asked.
+
+## Not yet specified
+
+- **P1:** whether a report section's `stats = [...]` (round 50's views and tables by id) stays as it is or becomes `include` and `view` blocks only (planned: it stays, read into `view` and `table` blocks, so no work dir's section changes).
+- **P6:** the parity test's tolerance (planned: 1e-12 relative on losses, the same order exactly).
+- **P7:** the explorer's size past which it embeds no `costs` (planned: `[web] explorer_max_kb`, 2000, then recorded mode, said).
+
+## Always / Never
+
+- Always: each step's check before the next; one concern per commit, staged by path; each change's live doc with it; the HTML tested from Python and the JS by Node.
+- Never: a work dir written (the dry run reads); an identity or seed's parts; `tests/reference/`; an app or plugin rebuilt; a download; a stable doc edited unordered; another session's hunks staged; a push.
+
+## Decision and issue numbers
+
+From V600. Issues from I-246 (round 43's P0.1 set it; read `.plans/Issues.md` at pickup for the last).
+
+## Progress
+
+- 2026-12-12: written. Waiting for the developer's order.

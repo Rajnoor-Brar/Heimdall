@@ -101,4 +101,5 @@ Each round's own list is in its file. Across rounds: nothing.
 - [x] Rounds 44 and 47 (Slurm watch) quick-reviewed; round 50 written as an implementation round (2026-12-08; R42's phases 6–7, the developer's Z1–Z3)
 - [x] Round 44 closed in round 50's P0.2 (2026-12-08; its record in [Notes](../../Notes.md#round-44-stats-views-2026-12-05-to-08-stages-3-to-5))
 - [x] Round 43 written as an implementation round (2026-12-12; R43's E-1 to E-5, E-4b; E-6 to E-8 are round 57)
+- [x] Round 43 built and reviewed (2026-12-12: no defect); round 57 written (2026-12-12; R43's E-6 to E-8 and R42's A14, the developer's U1–U3)
 - [ ] Rounds 40, 41, 42, 44, 50, 43, 57 built and closed

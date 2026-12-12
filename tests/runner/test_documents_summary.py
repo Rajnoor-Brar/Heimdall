@@ -33,7 +33,7 @@ def rows() -> list[dict]:
             scale = 1.0 + abs(float(shower) - 1.0)
             for k in range(1, 5):
                 out.append({"page": f"d{k:02d}", "stratum": "", "object": f"/RIVET_TEST/d{k:02d}-x01-y01",
-                            "curve": f"tune{tune}_shower{shower}", "point": f"tune{tune}_shower{shower}", "reference": "data",
+                            "curve": f"tune {tune}, $k_{{T}}$ {shower}", "point": f"tune{tune}_shower{shower}", "reference": "data",
                             "is_reference": False, "bins": 10, "chi2": 0.0, "ndf": 10,
                             "chi2_ndf": scale * draw.uniform(1.0, 4.0), "log_yield_ratio": scale * draw.uniform(0.0, 0.3),
                             "log_dev_shrunk": scale * draw.uniform(0.0, 0.3), "tilt": draw.uniform(0.0, 0.3),
@@ -71,7 +71,7 @@ def test_the_findings_are_the_rankings_own_numbers(made):
     leader = next(p for p in ranked.points if p.rank == 1)
     second = next(p for p in ranked.points if p.rank == 2)
     said = inputs.fields["overview"]
-    assert (said["leader"], said["leader_loss"], said["second_loss"]) == (leader.point, leader.loss, second.loss)
+    assert (said["leader_loss"], said["second_loss"]) == (leader.loss, second.loss) and "$k_{T}$" in said["leader"]
     assert said["ratio"] == pytest.approx(second.loss / leader.loss)
     assert inputs.fields["marginals"]["quantities"] == len(ranked.marginals)
     assert inputs.fields["strata"]["page"] == leader.worst_page
@@ -100,3 +100,14 @@ def test_the_pdfs_and_the_pages_findings_say_the_same_numbers(made):
     said = inputs.fields["overview"]
     for number in (said["leader_loss"], said["second_loss"], said["ratio"]):
         assert prose.shown(number) in page and prose.shown(number) in tex, number
+
+
+def test_a_points_label_in_a_finding_is_set_as_its_tables_set_it(made):
+    """A label's mathtext (the copy's anti-$k_{T}$, round 43 P5.4) is math in the PDF and HTML on the page, never the raw dollars."""
+    _, _, shown, filled = made
+    page = dhtml.render(shown, filled, document.Scale(LOOK), Path("."))
+    files = dtex.project(shown, filled, document.Scale(LOOK), "pdflatex")
+    finding = re.search(r'<div class="prose" id="overview\.2">(.*?)</div>', page, re.S)[1]
+    assert "$" not in finding and "<sub>" in finding, finding
+    tex = next(text for name, text in files.items() if name.startswith("sections/") and "overview" in name)
+    assert r"$k_{T}$" in tex and r"\$k" not in tex

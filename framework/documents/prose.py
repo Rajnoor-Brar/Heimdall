@@ -10,7 +10,7 @@ inside Jinja2 templates, to TeX and to HTML.
 * **Filters and macros:** `num` (a number as the summary shows it), `term(name)` (terms.toml's; its first use in a
   document links to its definition, `term-<name>`, later ones do not), `math(tex, unicode)` (written twice, V377: TeX's
   `$…$` in the PDF, the Unicode on the web page), `method(text, stage)` (a number linked to its line of the method
-  record, `method-<stage>`). A macro's output is raw for its renderer: the markup does not touch it.
+  record, `method-<stage>`), `label(text)` (a point's label, its `$…$` mathtext set as the tables set it). A macro's output is raw for its renderer: the markup does not touch it.
 """
 
 from __future__ import annotations
@@ -179,6 +179,14 @@ class Prose:
     def math(self, tex: str, unicode: str) -> str:
         return self._hold(f"${tex}$" if self.out == "tex" else f'<span class="math">{_html.escape(unicode)}</span>')
 
+    def label(self, text) -> str:
+        """A point's or a quantity's label, its `$…$` mathtext set as the tables set it (tex.tex, html.text_of)."""
+        if self.out == "tex":
+            from .tex import tex
+            return self._hold(tex(str(text)))
+        from .html import text_of
+        return self._hold(text_of(str(text)))
+
     def method(self, text, stage: str) -> str:
         said, target = escape(str(text), self.out), anchor_of("method", stage)
         return self._hold(rf"\hyperlink{{{target}}}{{{said}}}" if self.out == "tex" else f'<a href="#{target}">{said}</a>')
@@ -189,7 +197,8 @@ class Prose:
         section, _, slot = template.partition(".")
         name = f"{section}/{slot}.j2"
         try:
-            text = environment().get_template(name).render(**fields, term=self.term, math=self.math, method=self.method)
+            text = environment().get_template(name).render(**fields, term=self.term, math=self.math, method=self.method,
+                                                               label=self.label)
         except jinja2.TemplateNotFound:
             raise HeimdallError(f"no template {template!r}", where=f"framework/documents/templates/{name}") from None
         except jinja2.UndefinedError as error:

@@ -1,7 +1,7 @@
 {% if strata %}
-Each {{ term("stratum") }} is ranked apart. Its leaders: {% for s, name, loss in strata %}**{{ name }}** in {{ s }} ({{ term("loss") }} {{ method(loss|num, loss_stage) }}){{ "; " if not loop.last else "." }}{% endfor %}
+Each {{ term("stratum") }} is ranked apart. Its leaders: {% for s, name, loss in strata %}**{{ label(name) }}** in {{ s }} ({{ term("loss") }} {{ method(loss|num, loss_stage) }}){{ "; " if not loop.last else "." }}{% endfor %}
 {% else %}
-**{{ leader }}** leads the {{ ranked }} ranked {{ term("point") }}s, with a {{ term("loss") }} of {{ method(leader_loss|num, loss_stage) }}{% if second %}; the next, **{{ second }}**, has {{ method(second_loss|num, loss_stage) }}{% if ratio %}, {{ ratio|num }} times as much{% endif %}{% endif %}.
+**{{ label(leader) }}** leads the {{ ranked }} ranked {{ term("point") }}s, with a {{ term("loss") }} of {{ method(leader_loss|num, loss_stage) }}{% if second %}; the next, **{{ label(second) }}**, has {{ method(second_loss|num, loss_stage) }}{% if ratio %}, {{ ratio|num }} times as much{% endif %}{% endif %}.
 {% endif %}
 {% if vetoed %}
 {{ vetoed }} {{ "point is" if vetoed == 1 else "points are" }} {{ term("vetoed") }}: ranked after every point that passes.

@@ -450,15 +450,21 @@ def _view(item, numbers: dict, views, cut: int, columns: int) -> list[str]:
     """A view's printed pages, the first `cut` (0: all), said when cut; `columns` of them a row (layout.grid)."""
     printed = [(_local(path, views), caption, *page) for path, caption, *page in item.printed]
     shown = printed[:cut] if cut else printed
-    item = dataclasses.replace(item, printed=shown)
+    missing = {_local(path, views) for path in getattr(item, "missing", ())}     # its job failed this pass
+
+    def holding(printed: list):
+        made = dataclasses.replace(item, printed=printed)
+        made.missing = missing
+        return made
+    item = holding(shown)
     if columns <= 1:
         out = images(item, numbers, tex)
     else:
         lead = 1 + len(_title(item, numbers, tex))
-        out = images(dataclasses.replace(item, printed=[]), numbers, tex)
+        out = images(holding([]), numbers, tex)
         width = rf"\dimexpr(\linewidth-{columns - 1}\columnsep)/{columns}\relax"
         for k, entry in enumerate(shown):
-            figure = images(dataclasses.replace(item, printed=[entry]), numbers, tex)[lead:]
+            figure = images(holding([entry]), numbers, tex)[lead:]
             out += [rf"\begin{{minipage}}[t]{{{width}}}", *figure, r"\end{minipage}"]
             out.append(r"\par\vspace{6pt}" if (k + 1) % columns == 0 or k + 1 == len(shown) else r"\hfill")
     if len(shown) < len(printed):
@@ -511,6 +517,8 @@ class Walk:
     def block(self, block, section) -> list[str]:
         """A block's TeX; a table block's items in their own file, `tables/<block>.tex`, which it inputs."""
         data, kind = self.filled.data[block.id], block.KIND
+        if kind in ("view", "table"):                                    # an item the web page's alone (round 34)
+            data = [item for item in data if getattr(item, "only", "") != "html"]
         if kind == "prose":
             return [self.voice.render(block.template, data), r"\par"]
         if kind == "tiles":

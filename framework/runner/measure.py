@@ -98,9 +98,9 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
         group = f"{prefix}:{one.name}"
         books[group] = book = Stamps(numbers.parent, formats, redraw=redraw, fresh=not same,     # its views and summary
                                      path=numbers / STAMPS)                                       # beside its numbers
-        heard = say if not same else (lambda line: line == summary.NO_TEX or say(line))   # said when it was measured
+        heard = say if not same else (lambda line: line in (summary.NO_TEX, summary.FALLBACK) or say(line))   # said when measured
         jobs, finished = statstable.jobs(made, formats, summary, look=look, work=one.work, say=heard,
-                                         group=group, stamp=stamp)
+                                         group=group, stamp=stamp, recipe=(errand.stats or {}).get("summary"))
         listed += jobs
         sets.append((one.name, numbers, stamp, group, finished, not same))
         if same:                                                # its numbers kept; its drawings whose stamps moved drawn

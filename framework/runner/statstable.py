@@ -43,8 +43,12 @@ DRAWING_CODE = ("framework/plot/figures/summary*.py",
                 "framework/plot/figures/views.py", "framework/plot/figures/forms/*.py",
                 "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
                 "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
-#: Every file of either: each in exactly one (a test holds it).
-CODE_FILES = NUMBERS_CODE + DRAWING_CODE
+#: The documents engine's code (round 43 P5.3): its modules, presets, sections, templates, terms, web and TeX files, and
+#: its schema; a change to it typesets a summary again and draws and measures nothing.
+DOCUMENT_CODE = ("framework/documents/**/*.py", "framework/documents/**/*.toml", "framework/documents/**/*.j2",
+                 "framework/documents/web/*.js", "framework/schema/documents.toml")
+#: Every file of the three: each in exactly one (a test holds it).
+CODE_FILES = NUMBERS_CODE + DRAWING_CODE + DOCUMENT_CODE
 #: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
 STAMP = "inputs.sha256"
 #: The stamp's form, its first part (`<form>:<sha256>`): a stored stamp of another form (round 40's, a bare sha256, which
@@ -532,13 +536,13 @@ def _whole_text(path: Path, text: str) -> None:
     _whole(path, text)
 
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
-         group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
+         group: str = "stats", stamp: str = "", recipe: dict | None = None) -> tuple[list, Callable]:
     """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
     plot_style.stats_look): each view the set chose (`made.views`) a job an item (view_jobs), shown in the summary by
     its questions (round 44 P5.3); then the summary (summary.jobs; `module`: summary, loaded once by the caller),
     typeset in `work`, the set's working folder under .cache/; `say`, its line when pdflatex is not on PATH, and each
     drawing that failed. `stamp`: the set's numbers' stamp, every view's and the summary's stamp holding it and the
-    drawing code (draw.stamps, V545); none without. A set's landscape/ of before round 44 and bars/ of before round 50
+    drawing code (draw.stamps, V545); none without. `recipe`: the errand's [stats.summary], laid over the summary preset. A set's landscape/ of before round 44 and bars/ of before round 50
     are removed, said. (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
     summary.Typesetting.)"""
     numbers = made.numbers
@@ -557,7 +561,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     drawing, finished = module.jobs([r for _, rows in made.drawn for r in rows], summary_folder(numbers) / "summary", formats,
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say,
                                     best_n=made.best_n, views=shown, labels=quantity_labels(numbers),
-                                    look=look, group=group, stamped=stamped)
+                                    look=look, group=group, stamped=stamped, recipe=recipe)
 
     def finish(outcome) -> tuple[int, int]:
         for job in listed + drawing:                           # a drawing that failed is said; the rest are kept
@@ -628,7 +632,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     made = tables(pages, numbers, names, ranking, over=over, set_name=set_name, preset=preset, best_n=best_n)
     if made is None:
         return 0, 0
-    listed, finish = jobs(made, formats, module or summary(), look=stats_look(stats), work=work, say=say)
+    listed, finish = jobs(made, formats, module or summary(), look=stats_look(stats), work=work, say=say,
+                          recipe=(stats or {}).get("summary"))
     return finish(pool.run(Graph(listed), workers=workers))
 
 

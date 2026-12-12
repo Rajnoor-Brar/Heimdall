@@ -66,9 +66,23 @@ def test_numbers_code_and_drawing_code_split_every_file_once():
     numbers = set(statstable.code_files(statstable.NUMBERS_CODE))
     drawing = set(statstable.code_files(statstable.DRAWING_CODE))
     assert all(glob.glob(str(root / pattern)) for pattern in statstable.CODE_FILES)
-    assert not numbers & drawing and numbers | drawing == set(statstable.code_files(statstable.CODE_FILES))
+    document = set(statstable.code_files(statstable.DOCUMENT_CODE))
+    assert not numbers & drawing and not (numbers | drawing) & document
+    assert numbers | drawing | document == set(statstable.code_files(statstable.CODE_FILES))
     assert root / "framework" / "plot" / "figures" / "summary_tables.py" in drawing
     assert root / "framework" / "stats" / "table.py" in numbers
+
+
+def test_every_documents_file_is_the_document_code_alone():
+    """Round 43 P5.3: every file of framework/documents/ (its modules, presets, sections, templates, terms, web and TeX
+    files) and its schema is DOCUMENT_CODE's, and in neither other code: a change to it typesets again, and draws and
+    measures nothing."""
+    root = heimdall_root()
+    document = set(statstable.code_files(statstable.DOCUMENT_CODE))
+    every = {p for p in (root / "framework" / "documents").rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    assert every and every | {root / "framework" / "schema" / "documents.toml"} == document
+    others = set(statstable.code_files(statstable.NUMBERS_CODE)) | set(statstable.code_files(statstable.DRAWING_CODE))
+    assert not document & others and all(glob.glob(str(root / pattern), recursive=True) for pattern in statstable.DOCUMENT_CODE)
 
 
 def test_every_stats_module_is_in_one_stamps_code():

@@ -157,7 +157,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset (9 KB)
+- [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset (11 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)

@@ -6,7 +6,6 @@ summary.py loads it.
 from __future__ import annotations
 
 import math
-import os
 import re
 import shutil
 import subprocess
@@ -15,7 +14,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
-from documents import typeset as dtypeset
 from runner import plugins
 from runner.errors import HeimdallError
 from stats import metrics as M
@@ -563,7 +561,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), 
 
 
 class Typesetting(ValueError):
-    """pdflatex failed on a summary: `line`, the log's first error; `log`, the log kept beside the .tex."""
+    """latexmk failed on a summary: `line`, the log's first error; `log`, the log kept in its project."""
 
     def __init__(self, line: str, log: Path):
         super().__init__(f"{line} (log: {log})")
@@ -571,13 +569,85 @@ class Typesetting(ValueError):
 
 
 #: What a summary says when it cannot be typeset (Functional §1): the drawing goes on.
-NO_TEX = "stats: summary.pdf not made: latexmk and pdflatex typeset it, and one is not on PATH (summary.html is)"
+NO_TEX = ("stats: summary.pdf not made: its TeX is not all here (heimdall u-env stack doctor says what is missing); "
+          "summary.html is")
+#: What a summary says when the default engine cannot run here and pdflatex can (round 43): typeset by pdflatex. An
+#: engine the recipe names ([stats.summary.layout] engine) is never swapped.
+FALLBACK = ("stats: summary.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall u-env "
+            "stack doctor says what)")
+
+
+# ── the summary on the documents engine (round 43 P5, V599) ──────────────────────────────────────────────────────────
+
+def _record(rows: list[dict], names: list[str], st, ranked) -> list:
+    """The method record (round 43 P5.1): where each choice comes from, then a document.Text a stage keyed
+    `method-<stage>` (the prose's number links' targets), the cost's with one row worked through."""
+    out = [document.Text("method-sources", "Where each choice comes from", [("", S.SOURCES, "", False)])]
+    for stage in S.Method.STAGES:
+        choices = getattr(ranked.method, stage)
+        if not choices:
+            continue
+        lines = [("", S.Method.line(c), "", c.lead or False, (c.formula, c.formula_text) if c.formula else ()) for c in choices]
+        if stage == "cost" and (worked := _worked(rows_of(rows), names, st, ranked)):
+            lines.append(("", worked, "", False))
+        out.append(document.Text(f"method-{stage}", S.Method.TITLES[stage], lines))
+    return out
+
+
+def summary_inputs(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5, views=(), labels=None,
+                   meta: dict | None = None, root: Path | None = None):
+    """What the documents engine fills the summary preset from (round 43 P5.1: documents.blocks.Inputs), made by this
+    module's builders from the set's rows and ranking: its tables by the preset's ids (`leaderboard`, `marginals`,
+    `best-by-value`, `pages`, `category-<id>`, `detail`, `baseline`, `head-to-head`), its views' figures (none without a
+    leaderboard), the method record a stage, the findings' fields (documents/findings.py), the tiles and facts, the
+    notes, `meta` (the web page's) and the set's facts for `when` (documents/build.WHEN). None without rows. The
+    arguments are summary_model's."""
+    from documents import blocks, findings
+    if not rows:
+        return None
+    ranked = ranking or S.rank(rows_of(rows))
+    st, notes, tables, record, fields = ranked.settings, {}, {}, [], {}
+    names = metrics_on(rows_of(rows), st)
+    points = point_labels(rows_of(rows))
+    if names:
+        notes["legend"] = LEGEND
+        tables["leaderboard"] = _leaderboard(rows, names, st, notes, ranked)
+        for part in (_marginals(rows, st, notes, ranked, names), _best_by_value(rows, ranked, best_n, labels),
+                     _pages(rows, ranked, best_n)):
+            tables.update({section.key: section.items for section in part})
+        for section in _category_sections(rows, names, st, notes, ranked, set(detail)):
+            if section.key.startswith("category-"):
+                tables[section.key] = section.items
+            else:                                           # a metric's own: the appendix, each metric's in turn
+                tables.setdefault("detail", []).extend(section.items)
+        others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]
+        for k in others:
+            if any(number_or_none(r.get(k)) is not None for r in rows_of(rows)) and (d := _detail(rows, k, notes, st, ranked)):
+                tables.setdefault("detail", []).extend(d.items)
+        for section in (*_baseline(rows, st, notes, ranked), *_matches(rows, st, notes, ranked)):
+            tables[section.key] = section.items
+        record = _record(rows, names, st, ranked)
+        fields = findings.fields(ranked, points, [LEGEND, *ranked.method.made_by("key")])
+    tables = {k: v for k, v in tables.items() if v}
+    objects = {r["object"] for r in rows_of(rows)}
+    pages = {r["page"] for r in rows_of(rows)}
+    varied = len(S.varied(ranked.values)) if ranked.values else 0
+    categories = {M.REGISTRY[n].category for n in names}
+    facts = {"points": len(points), "varied": varied, "categories": len(categories), "observables": len(objects),
+             "detail": "detail" in tables, "baseline": "baseline" in tables, "head_to_head": "head-to-head" in tables,
+             **{f"category_{c}": True for c in categories}}
+    tiles = [(len(points), "points"), (len(objects), "observables"), (len(pages), "pages")]
+    tiles += [(varied, "varied quantities")] if varied else []
+    return blocks.Inputs(title={"title": "Statistics", "subtitle": heading, "kicker": "Heimdall statistics"},
+                         tiles=tiles, facts=facts_of(rows), tables=tables,
+                         views=list(views) if tables.get("leaderboard") else [], record=record, fields=fields,
+                         notes=notes, meta=dict(meta or {}), root=root, facts_of_set=facts)
 
 
 @dataclass
 class Summary:
-    """A summary written but not yet typeset (round 41): its files so far (the web page), its `source` (summary.tex in
-    its working folder; None without pdflatex), and where its PDF and pages go."""
+    """A summary written but not yet typeset (round 41; round 43 P5.3 on the engine): its files so far (the web page),
+    its `source` (its project's main.tex in the set's working folder; None without its TeX), and where its PDF and pages go."""
     written: list
     source: Path | None
     target: Path
@@ -585,54 +655,107 @@ class Summary:
     look: dict
     follows: tuple = ()                             # the view jobs whose figures the PDF sets (round 44 P5.3)
     drawn: tuple = ()                               # their stamps, in its own
-    printed: dict = field(default_factory=dict)     # a view job → the figures of it the PDF sets, from its working folder
-    retex: Callable[[set], str] | None = None       # summary.tex again, these figures said not drawn (round 50 P0.1)
+    printed: dict = field(default_factory=dict)     # a view job → the figures of it the PDF sets
+    retex: Callable[[set], str] | None = None       # the project again, these figures said not drawn (round 50 P0.1): its hash
+    engine: str = "pdflatex"                        # [layout] engine
+    epoch: int | None = None                        # SOURCE_DATE_EPOCH: the set's measuring day
+    project_hash: str = ""                          # the project's files, notes too: the typesetting's stamp holds it
+    rerender: Callable | None = None                # the web page again, its sections linked to their PDF pages
+
+
+def _day(folder: Path) -> tuple[int, str]:
+    """The set's measuring day, from its statistics.csv (today when there is none): (its midnight, UTC, as an epoch;
+    its ISO date). The PDF's date, so the same set gives the same bytes that day and after."""
+    import datetime as dt
+    found = sorted(folder.glob("**/statistics.csv"))
+    when = dt.datetime.fromtimestamp(found[0].stat().st_mtime if found else dt.datetime.now().timestamp(), dt.timezone.utc)
+    day = dt.datetime(when.year, when.month, when.day, tzinfo=dt.timezone.utc)
+    return int(day.timestamp()), day.date().isoformat()
+
+
+def _project_hash(folder: Path, listed: list[str]) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    for name in listed:
+        path = folder / name
+        if path.is_file() and not path.is_symlink():
+            digest.update(name.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
 
 
 def summary_files(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
                   work: Path | None = None, say=print, best_n: int = 5, views=(), labels=None, *,
-                  look: dict) -> Summary | None:
-    """The summary's model, and what is written in this process: `target`.html the document as one page (V199), whatever
-    the formats, then summary.tex in `work` (the set's working folder; a folder of its own when none is given), set in
-    `look` (stats', resolved: its colours and maps, its [summary] density) by typeset.summary. Without pdflatex, the web
-    page alone, and `say` says NO_TEX. None when the rows give nothing to say. `best_n`, `views` and `labels`:
-    summary_model's; the PDF's views are typeset once their jobs have settled (Summary.follows, an order: one failed, its
-    figures are said not drawn and the summary typeset all the same), and its stamp holds theirs."""
-    model = summary_model(rows, heading, ranking, best_n=best_n, views=views, labels=labels)
-    if not (model.sections or model.facts or model.notes or model.front):
+                  look: dict, recipe: dict | None = None, stamp: str = "") -> Summary | None:
+    """The summary on the documents engine (round 43 P5, V599), what is written in this process: the summary preset
+    with the errand's `recipe` ([stats.summary]) laid over it, kept for the set's facts and filled (summary_inputs);
+    `target`.html the tree as one page in the shell, whatever the formats; then its TeX project in `work`/summary (the
+    set's working folder; a folder of its own when none is given), the work dir's notes copied in, its figures linked.
+    Without its engine's TeX, the web page alone, and `say` says NO_TEX. None when the rows give nothing to say. The PDF's
+    views are typeset once their jobs have settled (Summary.follows; one failed, its figures said not drawn)."""
+    from documents import blocks, build
+    from documents import html as dhtml
+    from documents import model as dmodel
+    from documents import project as dproject
+    from documents import tex as dtex
+    from documents import typeset as dtypeset
+    from runner import record
+    from runner.paths import find_work, heimdall_root
+    epoch, date = _day(target.parent)
+    revision = record.git_state(heimdall_root()).get("revision", "")[:12]
+    meta = {"crumbs": [(part, "") for part in heading.split(" · ")] if heading else [], "links": [],
+            "version": revision, "date": date, "stamp": stamp.partition(":")[2][:12] if stamp else "",
+            "colours": look["colours"]}
+    work_dir = find_work()
+    inputs = summary_inputs(rows, heading, ranking, (), best_n, views, labels, meta, work_dir)
+    if inputs is None:
         return None
+    recipe = dict(recipe or {})
+    if (look.get("summary") or {}).get("density") and "density" not in recipe.get("layout", {}):
+        recipe["density"] = look["summary"]["density"]           # the look's, resolved: the house's, then the errand's
+    tree = build.keep(build.build("summary", recipe), inputs.facts_of_set)
+    filled = blocks.fill(tree, inputs)
+    shown = dmodel.shown(tree, filled)
     scale = document.Scale(look)
-    printed = {i.key for s in model.sections for i in s.items if getattr(i, "printed", None)}
-    used = [e for e in views if f"view-{e['view'].replace(':', '-')}" in printed and "S" in e["where"] and e["printed"]]
+    images = [i for _, b in shown.blocks() if b.KIND == "view" and b.id in filled.data for i in filled.data[b.id]]
+    printed = {path for item in images for path, *_ in item.printed}
+    used = [e for e in views if e.get("printed") in printed]
     made = Summary([], None, target, list(formats), look, tuple(dict.fromkeys(e["job"] for e in used)),
-                   tuple(dict.fromkeys(e["stamp"] for e in used)))
+                   tuple(dict.fromkeys(e["stamp"] for e in used)), engine=shown.layout["engine"], epoch=epoch)
     for e in used:
         if e["printed"] not in made.printed.get(e["job"], []):      # a view's PDF once, however many of its pages
             made.printed.setdefault(e["job"], []).append(e["printed"])
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if model.sections:                                                   # the facts alone make no web page
+    if not shown.parts:
+        return made
+    if inputs.tables:                                              # the facts alone make no web page, only a PDF
+        target.parent.mkdir(parents=True, exist_ok=True)
         page_ = target.with_suffix(".html")
-        page_.write_text(webpage.render(model, document.note_numbers(model), scale), encoding="utf-8")
+
+        def rerender(pages: dict | None = None, pdf: str = "") -> None:
+            page_.write_text(dhtml.render(shown, filled, scale, target.parent, pages, pdf), encoding="utf-8")
+        rerender()
         made.written.append(page_)
-    if dtypeset.lacking("pdflatex"):
-        if model.sections:
-            say(NO_TEX)
+        made.rerender = rerender
+    chosen = ((recipe or {}).get("layout") or {}).get("engine")
+    if dtypeset.missing(made.engine) and not chosen and made.engine != "pdflatex" and not dtypeset.missing("pdflatex"):
+        say(FALLBACK)
+        made.engine = "pdflatex"
+    if dtypeset.missing(made.engine):
+        say(NO_TEX)
         return made
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
-    work.mkdir(parents=True, exist_ok=True)
-    made.source = work / "summary.tex"
-    figures = [i for section in model.sections for i in section.items if getattr(i, "printed", None)]
-    for item in figures:
-        # each figure from where pdflatex runs: the TeX, and so its stamp, the same wherever the run is
-        item.printed = [(os.path.relpath(path, work), caption, page) for path, caption, page in item.printed]
-    made.printed = {job: [os.path.relpath(path, work) for path in paths] for job, paths in made.printed.items()}
+    folder, views_folder = work / "summary", target.parent / "views"
+    notes = work_dir / "notes" / "summary" if work_dir is not None else None
 
     def retex(missing: set) -> str:
-        for item in figures:
-            item.missing = {path for path, _, _ in item.printed if path in missing}
-        return typeset.summary(model, document.note_numbers(model), scale, layout.tex, density=look["summary"]["density"])
+        for item in images:
+            item.missing = {path for path, *_ in item.printed if path in missing}
+        files = dtex.project(shown, filled, scale, made.engine, views=views_folder)
+        listed = dproject.write(folder, files, notes=notes, views=views_folder)
+        made.project_hash = _project_hash(folder, listed)
+        return made.project_hash
     made.retex = retex
-    made.source.write_text(retex(set()), encoding="utf-8")
+    retex(set())
+    made.source = folder / "main.tex"
     return made
 
 
@@ -641,26 +764,31 @@ USES = ("colours", "page", "summary")
 
 
 def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict | None = None) -> list:
-    """The summary's typesetting as a drawing job (round 41, draw.graph): one command, latexmk with pdflatex in its
-    working folder (documents/typeset.py: as many runs as the contents' pages need), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is
-    done (or kept), in this process, a job is added a page and format: a PNG (pdftoppm, at the look's last resolution)
-    or an SVG (pdftocairo), <target name>_<NN>.<fmt> in the folder `target`, in the PDF's order, and any other page file
-    there removed; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `stamped`: what every
-    stamp holds (draw.stamps, V545): the typesetting's stamp it, summary.tex's bytes and whether the PDF is copied; a
-    page's, the PDF's bytes, its format and resolution. No job without summary.tex."""
+    """The summary's typesetting as a drawing job (round 41, draw.graph; round 43 P5.3): latexmk with its engine in its
+    project's folder (documents/typeset.py), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is done
+    (or kept), in this process, its web page is written again, each section linked to its PDF page, and a job is added a
+    page and format: a PNG (pdftoppm, at the look's last resolution) or an SVG (pdftocairo), <target name>_<NN>.<fmt> in
+    the folder `target`, in the PDF's order, and any other page file there removed; without pdftoppm or pdftocairo, `say`
+    says so and those pages are not made. `stamped`: what every stamp holds (draw.stamps, V545): the typesetting's, the
+    project's files (its notes too), the engine and the documents' code; a page's, the PDF's bytes, its format and
+    resolution. No job without a project."""
     import hashlib
 
+    from documents import typeset as dtypeset
     from draw.graph import Job
     from draw.stamps import sliced, stamp_of
+    from runner.statstable import DOCUMENT_CODE, code_hash
     if summary is None or summary.source is None:
         return []
-    source, target, formats = summary.source, summary.target, summary.formats
-    pdf, latex = source.with_suffix(".pdf"), dtypeset.argv("pdflatex", source.name)
+    folder, target, formats = summary.source.parent, summary.target, summary.formats
+    pdf, latex = folder / "main.pdf", dtypeset.argv(summary.engine, "main.tex", summary.epoch)
     copied = [(["cp", str(pdf), str(target.with_suffix(".pdf"))], None)] if "pdf" in formats else []
     typeset_id = f"{group}:summary"
     dpi = summary.look["page"]["dpis"][-1]
 
     def pages(_result) -> list:
+        if summary.rerender is not None:
+            summary.rerender(dtypeset.pages(folder), "summary.pdf" if "pdf" in formats else "")
         tools = [(fmt, tool) for fmt, tool in (("png", ["pdftoppm", "-r", str(dpi), "-png"]),
                                                 ("svg", ["pdftocairo", "-svg"])) if fmt in formats]
         for fmt, tool in tools:
@@ -685,35 +813,36 @@ def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict |
         return listed
 
     def stamp(missing=()) -> str:
-        return (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats,
-                         what="summary", **({"views": list(summary.drawn)} if summary.drawn else {}),
+        return (stamp_of(**stamped, document=code_hash(DOCUMENT_CODE), project=summary.project_hash,
+                         engine=summary.engine, pdf="pdf" in formats, what="summary",
+                         **({"views": list(summary.drawn)} if summary.drawn else {}),
                          **({"missing": list(missing)} if missing else {})) if stamped else "")
 
     def prepare(outcome) -> Job:
-        """Its views settled: those not drawn this pass (failed, skipped, stopped) said `(not drawn)` in summary.tex and
+        """Its views settled: those not drawn this pass (failed, skipped, stopped) said `(not drawn)` in its project and
         named in its stamp, so the pass that draws them typesets it again (round 50 P0.1)."""
         missing = [job for job in summary.follows if job not in outcome.done]
         if missing and summary.retex is not None:
-            source.write_text(summary.retex({p for job in missing for p in summary.printed.get(job, ())}), encoding="utf-8")
+            summary.retex({p for job in missing for p in summary.printed.get(job, ())})
         return replace(typesetting, stamp=stamp(missing))
-    typesetting = Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] + copied),
-                  writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
-                  follows=summary.follows, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp(),
-                  prepare=prepare if summary.follows else None)   # first in its set: the longest
+    typesetting = Job(typeset_id, "cmd", tuple([(latex, str(folder))] + copied),
+                      writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
+                      follows=summary.follows, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp(),
+                      prepare=prepare if summary.follows else None)   # first in its set: the longest
     return [typesetting]
 
 
 def summary_typeset(summary: Summary | None, outcome, group: str) -> list[Path]:
     """The summary's files once its pass is over: the web page, the PDF and the pages its jobs made. Its typesetting
-    failed: Typesetting, with TeX's first error and the log left in its working folder."""
+    failed: Typesetting, with the log's first error and the log left in its project."""
+    from documents import typeset as dtypeset
     if summary is None:
         return []
     written = list(summary.written)
     why = outcome.failed.get(f"{group}:summary")
     if why is not None:
-        log = summary.source.with_suffix(".log")
-        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else why[1]
-        raise Typesetting(next((line for line in text.splitlines() if line.startswith("!")), why[0]), log)
+        log = summary.source.with_name("main.log")
+        raise Typesetting(dtypeset.failure(log, why[0]), log)
     if f"{group}:summary" in outcome.done:
         written += [summary.target.with_suffix(".pdf")] if "pdf" in summary.formats else []
         written += sorted(p for job, p in _page_files(summary, group) if job in outcome.done)
@@ -733,12 +862,12 @@ def _page_count(pdf: Path) -> int:
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
                work: Path | None = None, say=print, best_n: int = 5, views=(), labels=None, *,
-               look: dict, workers: int = 1) -> list[Path]:
+               look: dict, workers: int = 1, recipe: dict | None = None) -> list[Path]:
     """The summary (V174, V196), in `look`, as one pass of its own (summary_files, summary_jobs, summary_typeset): the
-    files written. A TeX error is Typesetting, its .tex and .log left in `work`."""
+    files written. A TeX error is Typesetting, its project and log left in `work`."""
     from draw import pool
     from draw.graph import Graph
-    made = summary_files(rows, target, formats, heading, ranking, work, say, best_n, views, labels, look=look)
+    made = summary_files(rows, target, formats, heading, ranking, work, say, best_n, views, labels, look=look, recipe=recipe)
     jobs = summary_jobs(made, "summary", say)
     outcome = pool.run(Graph(jobs), workers=workers) if jobs else None
     return summary_typeset(made, outcome, "summary") if outcome else (made.written if made else [])

@@ -64,6 +64,14 @@ def test_a_statistics_csv_reads_back_as_the_rows_it_was_written_from(tmp_path):
     assert all(math.isnan(r[k]) for r in back for k in later)                 # no measured bins in these numbers
 
 
+def project_text(work: Path) -> str:
+    """The summary's TeX project (round 43 P4, under the set's working folder): its sections in order, its tables, then
+    its heimdall.sty."""
+    folder = work / "summary"
+    return "\n".join(p.read_text(encoding="utf-8") for p in [*sorted((folder / "sections").glob("*.tex")),
+                                                             *sorted((folder / "tables").glob("*.tex")), folder / "heimdall.sty"])
+
+
 def test_a_sets_numbers_are_its_csv_and_summary(tmp_path):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality" / "numbers"
@@ -324,7 +332,7 @@ def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monk
     count, images = statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
                                          work=tmp_path / "work", say=lines.append)
     assert count == 4 and images == 1 and (numbers.parent / "summary.html").is_file()
-    assert lines == ["stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"]
+    assert lines == [statstable.summary().NO_TEX]
     assert not (numbers.parent / "summary.pdf").exists() and not (numbers.parent / "summary").exists() and not (tmp_path / "work").exists()
 
 
@@ -337,8 +345,8 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
     with pytest.raises(drawer.Typesetting) as raised:
         statstable.write_set(pages, numbers, ["png", "pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work,
                              say=lambda line: None)
-    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "summary.log"
-    assert (work / "summary.tex").is_file() and (work / "summary.log").is_file()
+    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "summary" / "main.log"
+    assert (work / "summary" / "main.tex").is_file() and (work / "summary" / "main.log").is_file()
     assert (numbers / "statistics.csv").is_file() and (numbers.parent / "summary.html").is_file()
     assert not (numbers.parent / "summary.pdf").exists()
 
@@ -348,7 +356,7 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
     statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work)
-    tex = (work / "summary.tex").read_text(encoding="utf-8")
+    tex = project_text(work)
     record = tex[tex.index(drawer.METHOD):]
     for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
         assert formula in record
@@ -360,13 +368,14 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
 
 @pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
 def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
-    """[stats.summary] density: the summary's .tex holds the level's body, table text and gaps, and is typeset."""
+    """[stats.summary] density: the summary's project (its heimdall.sty) holds the level's body, table text and gaps, and is
+    typeset."""
     drawer = statstable.summary()
     lengths = drawer.typeset.density_of(level)
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
     statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
-    tex = (work / "summary.tex").read_text(encoding="utf-8")
+    tex = project_text(work)
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex
     assert rf"\setlength{{\parskip}}{{{lengths['parskip']:g}pt}}" in tex and (numbers.parent / "summary.pdf").is_file()
@@ -389,7 +398,7 @@ def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not
     numbers, lines = tmp_path / "statistics" / "totality" / "numbers", []
     statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, work=tmp_path / "work",
                          say=lines.append)
-    assert lines == ["stats: summary PNG pages not made: pdftoppm is not on PATH"]
+    assert [line for line in lines if line != statstable.summary().FALLBACK] == ["stats: summary PNG pages not made: pdftoppm is not on PATH"]
     assert (numbers.parent / "summary.pdf").is_file() and not list(numbers.parent.glob("summary/summary_*.png"))
 
 

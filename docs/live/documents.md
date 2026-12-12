@@ -3,7 +3,7 @@ id: live-documents
 summary: the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset
 affects: plots-summary, plots-statistics, outputs, decisions-plots, settings-plot, docs-system, fresh-machine, reports
 issue: none
-code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/documents/tex.py, framework/documents/latex/heimdall.sty.j2, framework/documents/project.py, framework/documents/typeset.py, framework/schema/documents.toml
+code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/documents/tex.py, framework/documents/latex/heimdall.sty.j2, framework/documents/project.py, framework/documents/typeset.py, framework/schema/documents.toml, framework/documents/blocks/__init__.py, framework/documents/findings.py, framework/plot/figures/summary_model.py
 ---
 
 # Documents (live)
@@ -28,7 +28,15 @@ code: framework/documents/__init__.py, framework/documents/model.py, framework/d
 - **latexmk is the one typesetter** (`documents/typeset.py`): `latexmk -lualatex` or `-pdf`, nonstop, halting at the first error, under `SOURCE_DATE_EPOCH` and `FORCE_SOURCE_DATE` when given a time, so the same input gives the same PDF bytes. A failure is the log's first error with its line. Each section's page is read from the `.aux`. The report, a sheet's grid and the old summary run pdflatex through it too; nothing calls pdflatex itself.
 - **`heimdall u-env stack doctor`** has a `tex` row for latexmk and each engine (its version), and one for each engine's packages and files by kpsewhich (`typeset.NEEDS`), saying where a missing one comes from. **`heimdall utils check`** warns, never fails, where an errand's summary is a PDF and its engine lacks something: the summary is its web page alone. `recipes/settings.toml`'s apt list gains `latexmk`, `texlive-luatex` and the fonts `heimdall.sty` names.
 
+- **The summary is the `summary` preset** (`plot/figures/summary_model.py`'s `summary_files`): the errand's `[stats.summary]` laid over it, kept for the set's facts, filled from the set (`summary_inputs`: its tables by the preset's ids, the views' figures as the stats stage lists them, the method record a stage, the findings, the tiles), the web page `summary.html` written whatever the formats, then its TeX project in the set's working folder, `summary/`. Results first: Overview, Marginals, Where it goes wrong, Trade-offs, Categories, then the Method; each metric in detail an appendix. No title page by default.
+- **Each block's fill** (`documents/blocks/<kind>.py`) reads what the caller hands it (`blocks.Inputs`) and draws nothing: the views are drawn by the stats stage. A block with nothing to show is left out, and a section with nothing but prose with it.
+- **The findings** (`documents/findings.py`): the leader, its loss and the next point's; the varied quantity whose values spread the points' loss most; the leader's worst observable. Each is the ranking's own number, each linked to the method record's line that made it.
+- **The summary's typesetting** is one latexmk job in its project, its stamp the project's files (your notes too), the engine and the documents' code (`statstable.DOCUMENT_CODE`, beside `NUMBERS_CODE` and `DRAWING_CODE`, each file of `documents/` in one); once done, the web page is written again, each section linked to its PDF page. The PDF is `summary/main.pdf`, copied to `summary.pdf` when `pdf` is a format.
+- **Without lualatex's TeX** and with no engine chosen in `[stats.summary.layout]`, the summary is typeset by pdflatex, said once; without either, the web page alone, said.
+
 ## No longer holds
+
+- The summary's TeX is one generated `summary.tex`, typeset by pdflatex three times.
 
 - `[stats.summary]` holds `density` alone: it is a recipe.
 - `latex.toml` holds the densities.
@@ -38,6 +46,7 @@ code: framework/documents/__init__.py, framework/documents/model.py, framework/d
 ## Decisions
 
 - **V597** A document is one tree built from TOML presets and walked by two renderers, TeX and HTML; the summary and (round 57) the report are presets of it. Gave up: two pipelines, each walking a structure of its own.
+- **V599** The summary is a preset of the documents engine, results first, the method last; its findings are computed from the analyses' tables, never restated. Gave up: a summary laid out in code (`QUESTIONS`), its sentences written beside the numbers they read.
 - **V598** latexmk is the one typesetter; lualatex by default, pdflatex an option; a document's TeX is a project of named files, and Heimdall writes only its manifest's. Gave up: pdflatex called directly, as many times as each caller guessed; one generated .tex file nobody could keep notes in.
 
 ## Stable pages need

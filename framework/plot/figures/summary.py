@@ -38,21 +38,23 @@ COMPARED, rows_of, means_of, point_labels, distance = (summary_tables.COMPARED, 
                                                        summary_tables.means_of, summary_tables.point_labels,
                                                        summary_tables.distance)
 summary_model, summary_of, Typesetting, NO_TEX = summary.summary_model, summary.summary_of, summary.Typesetting, summary.NO_TEX
+FALLBACK = summary.FALLBACK
 summary_files, summary_jobs, summary_typeset = summary.summary_files, summary.summary_jobs, summary.summary_typeset
 METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summary.facts_of, summary.metrics_on
 
 
 def jobs(rows: list[dict], folder: Path, formats: list[str], heading: str = "", ranking=None,
          work: Path | None = None, say=print, best_n: int = 5, views=(), labels=None, *, look: dict,
-         group: str = "stats", stamped: dict | None = None) -> tuple[list, Callable]:
+         group: str = "stats", stamped: dict | None = None, recipe: dict | None = None) -> tuple[list, Callable]:
     """The summary of a set's `rows` as one pass's jobs in `group` (round 41, V542), into `folder`: its web page and
     summary.tex written here, its typesetting and its pages `cmd` jobs (summary_jobs). `stamped`: what every stamp
     holds (the numbers' stamp, the drawing code; draw.stamps, V545); none without. `best_n`: its Best by value
     ([stats] best_n); `views`: the set's views' figures (statstable.view_jobs', round 44 P5.3); `labels`: {quantity:
-    its label} (round 40, V539). (the jobs, `finish(outcome)`: 1 when the summary was made; its typesetting's failure
-    raised as Typesetting.)"""
+    its label} (round 40, V539); `recipe`: the errand's [stats.summary] over the summary preset (round 43). (the jobs,
+    `finish(outcome)`: 1 when the summary was made; its typesetting's failure raised as Typesetting.)"""
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
-    made = summary_files(rows, folder, formats, heading, ranking, work, say, best_n, views, labels, look=look)
+    made = summary_files(rows, folder, formats, heading, ranking, work, say, best_n, views, labels, look=look,
+                         recipe=recipe, stamp=(stamped or {}).get("numbers", ""))
     listed = summary_jobs(made, group, say, stamped)
 
     def finish(outcome) -> int:

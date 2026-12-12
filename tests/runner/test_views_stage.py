@@ -158,26 +158,34 @@ def test_where_it_goes_wrong_leads_with_the_strata_view(one):
     assert {key: parts for key, _, parts in QUESTIONS}["wrong"][0] == "view:strata"
     assert "strata" in drew(first)
     page = (folder.parent / "summary.html").read_text(encoding="utf-8")
-    wrong, after = page.index("<h2>Where it goes wrong</h2>"), page.find("<h2>Trade-offs</h2>")
-    assert wrong < page.index('views/strata/') < (after if after > 0 else len(page))
+    heads = {m[1]: m.start() for m in re.finditer(r'<h3>(?:<span class=n>[^<]*</span> )?([^<]+)</h3>', page)}
+    wrong, after = heads["Where it goes wrong"], heads.get("Trade-offs", len(page))   # the tree's sections (round 43)
+    assert wrong < page.index('views/strata/') < after
+
+
+def project_sections(folder) -> str:
+    """The summary's project's sections (round 43 P4: <its working folder>/summary/sections/), in order."""
+    main = next(folder.parents[3].rglob("summary/main.tex"))
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted((main.parent / "sections").glob("*.tex")))
 
 
 def test_the_summary_pdf_holds_its_questions_in_order_and_each_s_view(one):
-    """The PDF's sections are the questions, in order; every view the set drew for the summary (S) is in it, by its
-    title; the web page's own views (H) are on the web page alone, loaded lazily, each linked to its CSV."""
+    """The PDF's sections are the tree's (round 43: the summary preset), in the web page's order; every view the set drew
+    for the summary (S) is in it, by its title; the web page's own views (H) are on the web page alone, loaded lazily,
+    each linked to its CSV."""
     import shutil
     import subprocess
-    from plot.figures.summary_model import QUESTIONS
     from stats import views
     errand, groups, outcomes, folder, first = one
     if not shutil.which("pdftotext"):
         pytest.skip("poppler's pdftotext reads the PDF")
-    pdf = next(folder.parents[3].rglob("summary/summary.pdf"))      # typeset in its working folder (png alone here)
+    pdf = next(folder.parents[3].rglob("summary/main.pdf"))         # typeset in its project (png alone here)
     text = " ".join(subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True,
                                    text=True, encoding="utf-8", check=True).stdout.replace("’", "'").split())
     page = (folder.parent / "summary.html").read_text(encoding="utf-8")
-    at = [text.find(title) for _, title, _ in QUESTIONS if f">{title}<" in page]
-    assert len(at) >= 3 and -1 not in at and at == sorted(at)
+    titles = re.findall(r'<section class="section" id="[^"]+" data-section>\s*<h3>(?:<span class=n>[^<]*</span> )?([^<]+)</h3>', page)
+    at = [text.find(title) for title in titles if title != "How the numbers are made"]   # the record's title is said twice
+    assert len(at) >= 3 and -1 not in at and at == sorted(at), (titles, at)
     catalogue = views.catalogue()
     for v in drew(first):
         where = catalogue[v].where
@@ -220,12 +228,12 @@ def test_a_failed_view_leaves_the_summary_typeset_saying_it_is_not_drawn(one, mo
     said, outcome = measured(errand, groups, outcomes)
     assert list(outcome.failed) == ["stats:s1:view:leaderboard:leaderboard"] and not outcome.skipped
     assert "stats:s1:summary" in set(outcome.done) - outcome.kept
-    tex = next(folder.parents[3].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    tex = project_sections(folder)
     assert "\\par\\hdSub{(not drawn)}\\par" in tex and "leaderboard/leaderboard" not in tex
     assert any("view leaderboard failed: RuntimeError: drawn wrong on purpose" in line for line in said)
     monkeypatch.setattr(views, "draw_item", real)
     said, outcome = measured(errand, groups, outcomes)
     again = set(outcome.done) - outcome.kept
     assert not outcome.failed and drew(outcome) == {"leaderboard"} and "stats:s1:summary" in again
-    tex = next(folder.parents[3].rglob("summary/summary.tex")).read_text(encoding="utf-8")
+    tex = project_sections(folder)
     assert "\\par\\hdSub{(not drawn)}\\par" not in tex and "leaderboard/leaderboard" in tex

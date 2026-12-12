@@ -19,7 +19,7 @@ from test_statstable import NUMBERS, page_with_numbers
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the affinity and the forkserver are Linux's")
 
-TEX = all(shutil.which(tool) for tool in ("pdflatex", "pdfinfo", "pdftoppm", "pdftocairo"))
+TEX = all(shutil.which(tool) for tool in ("latexmk", "pdflatex", "pdfinfo", "pdftoppm", "pdftocairo"))
 
 
 @pytest.fixture
@@ -99,7 +99,7 @@ def test_a_tex_error_is_typesetting_with_its_first_error_and_its_log(tmp_path):
         page.document["curve"][1]["label"] = r"$\mathdefault{p2}$"     # mathtext's, not LaTeX's
     with pytest.raises(drawer.Typesetting) as raised:
         drawn(pages, numbers, ["png", "pdf"], 2, tmp_path / "work")
-    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "summary.log"
+    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == tmp_path / "work" / "summary" / "main.log"
     assert (numbers.parent / "summary.html").is_file() and not (numbers / "bars").exists()
 
 
@@ -256,6 +256,6 @@ def test_the_summary_pages_are_jobs_with_the_serial_calls_bytes_and_old_pages_go
         f"stats:summary:{fmt}:{n:02d}" for fmt in ("png", "svg") for n in range(1, count + 1)}
     serial = tmp_path / "serial" / "summary"
     dpi = look.resolve("stats")["page"]["dpis"][-1]
-    pages_of(tmp_path / "work" / "summary.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
-    pages_of(tmp_path / "work" / "summary.pdf", serial, "svg", ["pdftocairo", "-svg"])
+    pages_of(tmp_path / "work" / "summary" / "main.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
+    pages_of(tmp_path / "work" / "summary" / "main.pdf", serial, "svg", ["pdftocairo", "-svg"])
     assert files(numbers.parent / "summary") == files(serial)

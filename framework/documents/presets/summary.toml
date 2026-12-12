@@ -43,4 +43,5 @@ title    = "Each metric in detail"
 sections = ["metric-detail"]
 
 [layout]
-numbering = "part.section"
+numbering  = "part.section"
+title_page = false                # the title and the contents on the first page, as the summary has been

@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(rows, folder, formats, heading="", ranking=None, work=None, say=print, best_n=5, views=(),
-                labels=None, *, look, group="stats", stamped=None) -> tuple:
+                labels=None, *, look, group="stats", stamped=None, recipe=None) -> tuple:
     """summary.jobs listing no drawing: the report (a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return [], lambda outcome: 0
@@ -1272,7 +1272,8 @@ def test_the_summary_is_scored_by_category(stage):
     sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+) pts", info, re.M)
     assert len(sizes) == count and {(float(w), float(h)) for w, h in sizes} == {(595.276, 841.89)}   # A4, every page
     assert len(list((numbers.parent / "summary").glob("summary_*.png"))) == count
-    assert "<h2>Head to head</h2>" in (numbers.parent / "summary.html").read_text(encoding="utf-8")   # V199: the same, a page
+    assert re.search(r"<h3>(<span class=n>[^<]*</span> )?Head to head</h3>",                # V199: the same, a page; round 43:
+                     (numbers.parent / "summary.html").read_text(encoding="utf-8"))           # the tree's numbered sections
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["ranking"] == scored and set(names) <= set(side["columns"])        # the table says how it was scored
     drawer = plugins.load(plot.heimdall_root() / "framework" / "plot" / "figures" / "summary.py", "summary")

@@ -2,6 +2,8 @@
 
 [Plan](00_Plan.md). The developer's, 2026-12-03: the summary, its HTML and JS and the report designed from the ground up, with default layouts from presets, prose from section presets, and a proper contents. Decided 2026-12-04: D2–D6, D9–D22 (D19 without Overleaf), T1. Overleaf is out (D7, D8 dropped): latexmk is the core tool. Written in full as an implementation round when round 42 closes (R5). The data rules that bind every round (D1, D3, D5) are in [00_Plan](00_Plan.md) § Data, not code; the looks are in [R41](R41_drawing.md) § Looks; drawing in parallel is in R41.
 
+**Corrected 2026-12-12 (round 43's P0.3):** steps E-1 to E-5 and E-4b are implementation round [43](../../implementation/43_documents/00_Plan.md) (W1, W2), E-6 to E-8 round 57. Since this page was written: the set's folder is round 53's (`statistics/<set>/` holding `numbers/`, `views/` and the summary; `figures/<view>.*` below is superseded, round 43's D2); a view is one PDF of pages, its CSV naming them (round 52); Jinja2 and Node are in the base (round 44's P1.0). The rest stands as decided.
+
 ## The documents, from the ground up
 
 ### What is wrong today (checked)

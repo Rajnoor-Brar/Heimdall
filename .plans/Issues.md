@@ -212,6 +212,21 @@ From round 50's P8: the plot-set page path has had no production caller since ro
 ### I-245 The sites and slurm pages' claims rest on an emulated Slurm · P3 · open
 From round 50's P8: workers, the mix and `spread` are tested against an emulated Slurm only; one real site ran a job a point. **Done when:** a real site runs a mixed submission, or the pages say what is emulated.
 
+### I-246 `standard.toml` holds `release` twice · P1 · open
+From round 43's P7.2. `recipes/toolkits/standard.toml` sets a second `release` at line 435 (since `b5d8c25`), so the file does not parse and about 80 tests fail (doctor, context, tool packages among them). **Done when:** the duplicate goes, and the fast suite loses those failures.
+
+### I-247 `py.py` at the root shadows pytest's `py` · P3 · open
+From round 43's pickup. `python -m pytest` from the root imports `./py.py` for pytest's `py`, and fails; the `pytest` binary works. **Done when:** the file is moved or deleted (its owner asked), and `python -m pytest` runs from the root.
+
+### I-248 `test_runs`' lost-run case is bound to the calendar · P3 · open
+From round 43's P7.2. Its fixture's date is now past `KEEP_DAYS = 30`, so the run it expects listed is pruned. **Done when:** the fixture's dates are relative to today, or the clock is pinned.
+
+### I-249 The system's lualatex lacks luaotfload · P3 · idea
+From round 43's P4. Without Heimdall's TeX Live first on PATH, lualatex fails (no `texlive-luatex`), and its test is skipped; Heimdall's own TeX Live answers it (P6). **Done when:** doctor's `tex` row says so when the system's TeX is the one in use, or the skip is accepted.
+
+### I-250 Round 43's stable pages' needs · P3 · open
+From round 43's P7.1. `docs/live/documents.md` and `documents-tex.md` list, under "Stable pages need", what stable pages must say (the glossary's words, environment, verify, extending), not edited unordered. **Done when:** the next crystallise writes them.
+
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
 

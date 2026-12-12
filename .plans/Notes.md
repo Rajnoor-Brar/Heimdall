@@ -44,6 +44,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
 
 Each is what the code does now. The live docs that marked them "Off the plan" were merged into the stable pages at the crystallise of round 24 (`27565fd`, the live docs deleted in `9b5a5db`), where they read as plain fact; their old wording is in git at `9b5a5db^:docs/live/<file>`. A yes needs nothing; a no becomes an issue.
 
+- **Brigid (2026-12-12, from round 43's Postponed):** `~/Github/Brigid`, the developer's LaTeX template suite, weighed as the base of Heimdall's document TeX (its `report`/`article` class copied in as one standalone file and pinned, `\BrigidSetup` written from `[layout]`, `heimdall.sty` on top), and as a target for exporting views and tables into papers. Deferred by the developer until Brigid is mature. `heimdall.sty` stands on its own; the TeX writer is one module (`documents/tex.py`), so the switch stays cheap.
 - **Rounds 36–37 (2026-12-02):** each in its live doc's Decisions or Now holds (`runs-controls`, `command-groups`):
   - V484 force jobs: a shed point's end is its own point event, `state: "requeued"`, its attempt `stopped`, cause `requeued`; V485 clean; V486 the grand queue: a relaunched member keeps its place by `HEIMDALL_GRAND_PLACE`, and `run --queue` is not a `[heimdall]` preference; V489 the recent runs listed before the current list (your word).
   - V487 the groups, with round 37's three assumptions: an alias's `now …` line on a terminal only, never in a worker; a stored argv in the group form, a bare `stats` read as `u-res stats`; the table in `groups.py`, at rank 5 (not 0: doc:runner's cap). Also: `heimdall list` and `heimdall archive`, never top-level, refused with their new spelling, not aliased; an image's launch line keeps the user's command as typed.
@@ -78,6 +79,15 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 - **Rounds 01–04 (2026-11-30):** V457, the folder's name built in `config_model.name_of`. (V462 accepted 2026-12-01.)
 
 ## Rounds
+
+### Round 43, documents: the engine and the summary, 2026-12-12 (stages 3 to 5)
+- **Source:** design plan 20's R43, E-1 to E-5 and E-4b (W1, W2), with round 50's close as its P0; on the developer's order. In git at the close commit's parent: `.plans/implementation/43_documents/` (kept as `forge/scratch/round57/closed/43_documents.tar.gz` in the checkout).
+- **Commits:** P0 `191385b` `98a18e2` `7df6c90` `506f479`; P1 `8ae11a9` `b198c4e` `d0dce73`; P2 `b790c19`; P3 `bac564a`; P4 `98db6da`; P5 `2a41209` `da65a55` `269e0b1`; P6 `7bbf8d3`; P7 `8b65ea3` `a6d15c7`.
+- **Built:** `framework/documents/`, one engine for documents (V597–V599): a tree from TOML (Document → Part → Section → block), prose as a Markdown subset, one web page in the one shell, a TeX project typeset by latexmk alone; the stats summary on it (`plot/figures/summary_engine.py`), results first, its sections numbered, three findings; the old summary pipeline gone. Heimdall's own TeX Live (`recipes/texlive.toml`, `.py`; `<stack>/texlive/2026/`, 202 MB), first on the stack's PATH, named by doctor's `tex · in use`. Landing it measures every set again once (the bootstrap is seeded by the numbers stamp).
+- **Suites at the build** (P7.2, each alone): fast 4793 passed, 141 failed (38 the round's, fixed and rerun green; the rest known: `standard.toml`'s 77, I-207's 6, rt2yd, `test_runs`' calendar case), 7 skipped; slow 173 passed.
+- **Review** (stage 4, at `a6d15c7`, in a clean worktree): **no defect against the plan.** Targeted tests: 983 passed, 1 failed (round 51's `rt2yd` tools page), 1 skipped (the system's lualatex).
+- **Implementer's choices, for your yes:** blocks' fill returns data, no jobs (P5.1); the summary's caller stays in `plot/figures/summary_engine.py`, no runner module; prose alone keeps no section; the findings' three sentences; lualatex's PDF `/ID` from the document (`\pdfvariable trailerid`), not its path; the summary's typesetting follows its web-only views, its stamp the printed ones'; the glossary's words listed in `live/documents.md`'s "Stable pages need", not written into the stable glossary. Answered at P6.1: the pdflatex fallback kept, the report's renderers left for round 57.
+- **Filed:** I-246 to I-250.
 
 ### Round 50, stats on the plot side, 2026-12-08 to 12 (stages 3 to 5)
 - **Source:** design plan 20's R42, phases 6 and 7 (S-22 to S-28, A13; Z1–Z3), with round 44's summary defect and rounds 44 and 47's close as its P0; on the developer's order. In git at the close commit's parent: `.plans/implementation/50_plot_side/` (its untracked P7, P8 and Postponed kept as `forge/scratch/round43/closed/50_plot_side.tar.gz` in the checkout).

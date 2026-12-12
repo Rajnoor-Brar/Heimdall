@@ -1,0 +1,109 @@
+# P5 · The installer
+
+Blocked by: P3 · Size: L
+
+The mock (`.plans/design_plans/28_recipes/mock_install.py`) is the look: its questions, wording, tables, summary and
+progress lines are what the real one shows. It reads the real recipes now, and builds.
+
+## P5.1 · `./install.sh` (M)
+
+- Acceptance:
+  - POSIX sh at the repo's root. In order: refuse Rosetta on Apple Silicon and a Mac without Xcode's tools (`build.sh:24-28`);
+    find a Python ≥ 3.9 (`bootstrap.sh`'s search: `$HEIMDALL_PYTHON`, `python3.14`…`python3.9`, `python3`; each
+    `--module`; else pixi's Python, pixi fetched as `base.toml [pixi]` pins it, checked by sha256); then
+    `exec "$PY" recipes/install.py "$@"`.
+  - `--slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch ARGS]` as `bootstrap.sh`'s, the job running
+    `install.py --answers <machine.toml> --yes` (no questions in a job). `--sbatch` passes words to `sbatch` (I-222).
+  - `-h` prints its header.
+  - `recipes/bootstrap.sh` and `recipes/platforms/mac/build.sh` deleted; `recipes/platforms/mac/launch.sh` kept (the
+    shell, not the build).
+- Files: `install.sh` (new), `recipes/bootstrap.sh`, `recipes/platforms/mac/build.sh`, `tests/runner/test_install.py`
+  (from `test_bootstrap.py`: its 10 tests moved and pointed at `install.sh`).
+- Seam: `sh install.sh` with `PATH` of fake Pythons, as `test_bootstrap.py` does.
+- Check: `python -m pytest -q tests/runner/test_install.py`
+- Log:
+
+## P5.2 · `recipes/install.py`: the questions (M)
+
+- Acceptance, as the mock:
+  - The header (host, CPUs, memory, base, compiler).
+  - 1/4 where: "put Himinbjorg in [~]"; a path ending `Himinbjorg` taken as the folder; a missing or unwritable parent
+    asked again; free space shown; then downloads, default `{Himinbjorg}/forge/downloads` (a new setting `downloads`,
+    read by `context()`'s `stash` `:697`).
+  - 2/4 what: a toolkit, tools, or both; the toolkits from `--toolkits`; the tools table from the recipes (default
+    release and status, other releases, group, ready-made); numbers, ranges, names; `did_you_mean` for a typo (the
+    framework's, or `difflib` if the framework cannot be imported); what is needed added and said; ready-made y/n;
+    releases `name=version` with §P2.2's rules.
+  - 3/4 how: `cores`, `root_cores` (each showing what 0 gives now), `graphics`.
+  - On a pipe (no terminal) and no answers: refuse, naming `--answers` and `key=value`; never hang on `input()`.
+- Files: `recipes/install.py` (new; one job: the questions and the summary), `tests/runner/test_install.py`.
+- Seam: `install.main(argv, ask=<scripted answers>)` (an `ask` callable, the default `input`), a scratch root.
+- Check: `python -m pytest -q tests/runner/test_install.py`
+- Log:
+
+## P5.3 · The summary, the choice, `[install]` (S)
+
+- Acceptance:
+  - 4/4: each package, release, status, from, what this host's `when` blocks add (patches by name, args), `(needed)`;
+    size and time from each recipe's `gb` and `minutes` keys (new, optional, not in the digest; absent: not counted, and
+    the total says "at least"); a warning for `new` releases and for free space below the estimate.
+  - `b`/`d`/`s`/`q`. `d` runs the engine's `--dry-run`; `b` the build; `s` saves only.
+  - Saved into `<Himinbjorg>/machine.toml`: `[install] toolkit, tools, from`, `[settings] cores, root_cores, graphics,
+    downloads`, and `[packages.<n>] release` for a release not the default. Comments kept, as `bifrost.set_list` /
+    `set_key` do (`bifrost.py:67-107`: reuse them, moved to `recipes/` if the framework is not importable). The file
+    written from `machine.template.toml` when missing.
+  - `MACHINE_TABLES` gains `install`.
+  - A rerun with `[install]` asks nothing, prints the summary, and takes `b` (or `--yes`); `--ask` asks with the saved
+    answers as defaults; `--answers FILE` reads another `machine.toml`'s `[install]` and `[settings]`.
+- Files: `recipes/install.py`, `recipes/build_stack.py` (`MACHINE_TABLES`), tests.
+- Check: `python -m pytest -q tests/runner/test_install.py tests/runner/test_stack_build.py -k machine`
+- Never: a test writes a real `~/Himinbjorg/machine.toml`.
+- Log:
+
+## P5.4 · Download progress (S, I-60)
+
+- Acceptance:
+  - `download()` (`build_stack.py:1119`) reports bytes as they come (`Content-Length` and a resumed `.part`'s size) to a
+    `progress` object; `fetch()`'s four threads share it.
+  - On a terminal (stderr, not `HEIMDALL_PLAIN`): a bar per live file (bytes, total, rate, time left) and a total bar,
+    redrawn in place; a finished file settles as `✓ name-release  size  sha256 ok  time`. Off a terminal: that settled
+    line only. A file without `Content-Length`: bytes and rate, no bar.
+  - pixi's base step: one line with pixi's own progress hidden behind a bar of its phases (solve, download, link) read
+    from its output; off a terminal, its lines as now.
+- Files: `recipes/progress.py` (new; one job: the drawing: `Board`, `bar`, as the mock's), `recipes/build_stack.py`
+  (`download`, `fetch`, the base step), tests (a local HTTP server as `test_downloads_try_mirrors…` uses; the drawn
+  frames captured with a fake terminal).
+- Check: `python -m pytest -q tests/runner/test_stack_build.py -k download tests/runner/test_progress.py`
+- Log:
+
+## P5.5 · Build progress (S)
+
+- Acceptance:
+  - `Progress` (`build_stack.py:999`) draws, on a terminal: `name release  stage` (unpack, `patch <file>` each, configure,
+    compile, install, check) with objects done of all when the log's last lines show make's or ninja's `[k/n]` or
+    CMake's `[ p%]` (`PERCENT`), and under it `[i/n]`, a bar weighted by `minutes`, elapsed, time left, the log's path.
+    The three-line log window stays, under them.
+  - A finished package settles as `✓ name release  time  checks ok  patched: …`.
+  - A package's real time is written into its stamp beside the digest (a second line, `minutes=<n>`), and is the next
+    estimate when the recipe has no `minutes`; the digest reader takes the first line only.
+- Files: `recipes/progress.py`, `recipes/build_stack.py` (`Progress`, `build()`, the stamp), tests.
+- Check: `python -m pytest -q tests/runner/test_progress.py tests/runner/test_stack_build.py -k "stamp or progress"`
+- Log:
+
+## P5.6 · One way in (S)
+
+- Acceptance: `heimdall u-env stack build` runs `install.py` (with its words; `--yes` when given packages or settings
+  on the line, so scripted calls never ask) on every platform (`cli.py:405-415`: the Mac branch gone); `bifrost -b`
+  keeps calling the engine (it names its tools: no questions). The Slurm build job (`site.py:122-131`) runs
+  `install.py --yes`. The help text (`cli.py:253-259`) names `./install.sh`.
+- Files: `framework/runner/cli.py`, `framework/runner/site.py`, their tests (`grep -ln "build.sh\|bootstrap" tests/runner`).
+- Check: `python -m pytest -q tests/runner/test_cli.py tests/runner/test_site.py -k "stack or build" -m 'not slow'`
+- Log:
+
+## P5.7 · A scripted session (XS)
+
+- Acceptance: the mock's scripted sessions, rerun against the real installer with `machine=forge/scratch/round58/root`
+  and `d` at the end: the dry run printed, `machine.toml` written there with `[install]`; `--saved`'s path: a rerun asks
+  nothing. Under `script -qec` (a terminal) and through a pipe.
+- Check: the two commands, recorded in this log with their outputs' last 30 lines.
+- Log:

@@ -1,0 +1,83 @@
+# P3 · The recipes: one file each, the layers dissolved, the lab PC's releases the defaults
+
+Blocked by: P4 · Size: L
+
+## P3.1 · `recipes/packages/<name>.toml` (M)
+
+- Acceptance:
+  - Each of `standard.toml`'s 56 `[packages.<name>]` tables becomes `recipes/packages/<name>.toml` (its keys at the top
+    level), its patches moved into `recipes/packages/<name>/` by `git mv`.
+  - Build order, today standard.toml's file order (`chosen_of`, `plan()`), becomes an explicit `recipes/order.toml`
+    (`order = [...]`), read by the engine; a package file not in it, or a name in it with no file, is refused.
+  - `standard.toml` keeps only what makes it a toolkit (`description`, `[standard]`); `STANDARD`'s recipe loading
+    (`options()` `:364`) reads `packages/` instead. A machine's `recipes.toml` is read as now.
+  - `env/packages.sh` regenerated (`make registry`), unchanged in content.
+  - The format's spec, standard.toml's header (`:1-58`), moves to `docs/stable/setup/recipe-format.md` (P6.2 writes it;
+    here the header is replaced by a line naming the doc).
+- Files: `recipes/packages/*` (new), `recipes/order.toml`, `recipes/toolkits/standard.toml`, `recipes/patches/*` (moved),
+  `recipes/build_stack.py` (`STANDARD`, `options()`, `--packages-sh`), `tests/runner/test_stack_build.py`,
+  `tests/runner/test_recipes_load.py`.
+- Check: `python -m pytest -q tests/runner/test_stack_build.py tests/runner/test_recipes.py tests/runner/test_recipes_load.py -m 'not slow'`
+  and P2.6's check.
+- Log:
+
+## P3.2 · Releases and defaults (M)
+
+- Acceptance:
+  - For each package P1 found installed at a release older than HEAD's: `default` = the installed release, with its
+    `sha256` (`git show <P1's commit>`) and `status = "proven"`; HEAD's release listed with its `sha256`,
+    `status = "new"`, and every key that differs between the two recipes (P1.1's `differs` column) in the newer
+    release's table, so the default resolves to the recipe the lab PC built.
+  - Expected from the stamps: ROOT 6.40.04 / 6.42.00, FastJet 3.5.0 / 3.5.3, YODA 2.1.4 / 2.1.5, Rivet 4.1.4 / 4.1.5,
+    MadAnalysis 5 1.11.1 / 1.11.3, ONNX Runtime 1.29.0 / 1.32.0. P1's table is the authority.
+  - Every other package: its one release as `default`, `status = "proven"` if a stamp exists for it, else `"new"`.
+  - FastJet: the SISCone patch for 3.5.0 (`fastjet-3.5.0-siscone-thread-local-ranlux.patch`) and 3.5.3 each in their
+    release table.
+- Files: `recipes/packages/*.toml`, tests.
+- Check: P2.6's check: every `match` row of P1 still matches; `--list @primary` shows the defaults above.
+- Log:
+
+## P3.3 · The platform and base layers into the recipes (M)
+
+- Acceptance:
+  - `platforms/mac/mac.toml`'s `[packages.*]` → `[[when]] os = "mac"` blocks in each recipe (with `why` lines naming
+    `build-fixes-mac`); its `[settings]` (`graphics`, `setup_extra`) → a new `recipes/platforms.toml` holding
+    `[mac.settings]` and `[mac.env]`, laid where the platform layer is today.
+  - `platforms/mac/conda.toml`: the `FC`/`F77` and MadGraph compiler words → `{fc}` / `{cxx}` in the recipes themselves
+    (no `when` needed: right on every platform); ThePEG's and Herwig's `-lc++` → `os = "mac"`; its `[env]`'s
+    `_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23` → `platforms.toml` `[mac.env]` under a compiler condition
+    (`compiler = "clang >=23"`).
+  - FastJet's `pre` running `patch` → a `patches` entry in its `os = "mac"` block.
+  - QCDLoop's patch: `os = "mac"`, `arch = "arm64"`.
+  - ROOT: `mac-llvm-headers.patch` (CrashRecoveryContext, rmain) for every release on the Mac; `ProgramStack.cpp`'s hunk
+    split into `mac-llvm-programstack.patch` under `release = ">=6.42"`.
+  - `base.toml`'s `[packages.*]` (ROOT's xrootd `pre`, YODA/Rivet/Pythia8/ThePEG/Herwig `--with-*={base}`, the libtool
+    `sed`, Whizard's `GPROF`) → each recipe, unconditional (the base is the only base after P4). `base.toml` keeps
+    `[pixi]`, `[base]`, `[settings]`, `[env]`.
+  - `platforms/mac/{mac,conda}.toml` deleted; the engine's platform layer (`options()` `:454-466`) reads
+    `platforms.toml`.
+- Files: `recipes/packages/*`, `recipes/platforms.toml` (new), `recipes/base.toml`, `recipes/platforms/mac/*.toml`,
+  `recipes/build_stack.py`, tests (`test_the_mac_overlay`, `test_the_mac_on_the_conda_base_needs_no_homebrew`,
+  `test_the_macs_fixes_are_recipe_lines`, `test_a_platform_is_laid_only_where_it_is`).
+- Check: the mac dry run (`--platform mac --arch arm64 --dry-run packages=@primary`) equals P1's `dryrun-mac-before.sh`
+  but for lines this step explains: the patch paths, FastJet's patch now a `patch` line, `{fc}`'s value. P2.6's check.
+- Log:
+
+## P3.4 · Each patch on each release it is chosen for (S)
+
+- Acceptance: for every `patches` entry and every listed release whose `when` blocks choose it, `patch --dry-run -p0`
+  applies cleanly to that release's tarball. A patch that does not apply to a default release is remade for it
+  (a separate file under its `release` condition), the original kept for the release it was made on.
+- Tarballs: the lab PC's cache (`~/Himinbjorg/forge/downloads/`, read only, extracted into `forge/scratch/round58/src/`);
+  one not cached is listed in `Postponed.md` as unchecked (no download: ask-first).
+- Files: patches as needed; a script `forge/scratch/round58/patches.py` (not committed); its table into
+  `Implementation_Notes.md`.
+- Check: `python3 forge/scratch/round58/patches.py` (every row `applies`, or `not cached`)
+- Log:
+
+## P3.5 · The baseline holds (XS)
+
+- Check: P2.6's, and `--list @primary` on Linux shows every package at the lab PC's release, `built` against a copy
+  of the lab PC's `.stamps/` in a scratch root (`cp -r ~/Himinbjorg/stack/.stamps forge/scratch/round58/root/stack/`),
+  but LHAPDF and pdfsets (`changed`, gates 8–9).
+- Log:

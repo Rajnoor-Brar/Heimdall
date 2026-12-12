@@ -1,6 +1,7 @@
 """framework/plot/figures/document.py — a document's model and what any renderer of it needs (V196).
 
-* The model, pure data (summary_model.py builds it; this module knows no statistic): a `Document(heading, sections,
+* The model, pure data (summary_model.py builds it; this module knows no statistic; its items are documents/model.py's
+  since round 43, re-exported): a `Document(heading, sections,
   notes, facts)`, each `Section(key, title, items)` a flow of items, each a `Table(key, title, headers, rows,
   …)` of `Row(label, cells, bold, band, pinned, only)` and `Cell(text, fill, ink, bold, align)`, a `Ranking(key, title,
   names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`, a line of which may carry a formula. An item names its notes by key
@@ -22,6 +23,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from functools import lru_cache
+
+# The items, moved to documents/model.py (round 43 P1.2), re-exported here until the report moves (round 57).
+from documents.model import INK, MUTED, SERIES, SURFACE, Cell, Images, Paint, Ranking, Row, Table, Text  # noqa: F401
+
 SIDE, EDGE = 0.5, 0.45                              # the margins: left and right, top and bottom, inches
 OUTLIER = 20.0                                      # a bar this many times the bars' median, or more, is cut (V205)
 ABSURD = 1e6                                        # … this many times, or more, or infinite: absurd
@@ -29,83 +34,6 @@ CUT = ("» ", " «")                                  # beside a cut bar's value
 CUT_KEY = ("Too big, cut at the axis's end (20 times the others' median or more): violet above, golden yellow below. "
            "Absurd (a million times or more, or infinite): pink above, red below.")
 SAFETY = 1.01                                       # measured text, widened a little
-
-
-@dataclass(frozen=True)
-class Paint:
-    """A colour by its role in a look: `role` a key of its [colours] ("ink", "surface", "series", …), or with `at`
-    (0 to 1) a place along one of its [summary] maps ("map", "ratio_map"). A Scale paints it."""
-    role: str
-    at: float | None = None
-
-
-INK, MUTED, SURFACE, SERIES = Paint("ink"), Paint("muted"), Paint("surface"), Paint("series")
-
-
-@dataclass
-class Cell:
-    text: str
-    fill: object = SURFACE
-    ink: str = INK
-    bold: bool = False
-    align: str = "center"                           # or "left": a name, not a number
-
-
-@dataclass
-class Row:
-    label: str
-    cells: list = field(default_factory=list)
-    bold: bool = False
-    band: bool = False                              # a group's name across the table, no cells
-    pinned: bool = False                            # a summing row (a mean): last however the table is sorted
-    only: str = ""                                  # "html": on the web page alone; "pdf": in the PDF alone
-
-
-@dataclass
-class Table:
-    key: str
-    title: str
-    headers: list
-    rows: list
-    subtitle: str = ""
-    tail: int = 0                                   # the last columns, kept together on the last block
-    notes: tuple = ()
-
-
-@dataclass
-class Ranking:
-    key: str
-    title: str
-    names: list
-    values: list
-    subtitle: str = ""
-    base: float = 0.0                               # bars from here: 0, or 1 for a ratio
-    colours: tuple = (SERIES, SERIES)               # above the base, below it
-    notes: tuple = ()
-
-
-@dataclass
-class Text:
-    key: str
-    title: str
-    lines: list                                     # (number, text, page, bold[, formula]) a line: a note's number or
-    subtitle: str = ""                              # "", the line, a page number or "", bold (True: the whole line; a
-                                                    # string: the lead the line starts with) or not, and a formula set
-                                                    # after it, (LaTeX, plain) or ()
-    notes: tuple = ()
-    aside: bool = False                             # not in the contents: a table's "Made by"
-
-
-@dataclass
-class Images:
-    key: str
-    title: str
-    files: list                                     # (path relative to the summary, caption[, csv, lazy]) an image
-    subtitle: str = ""
-    notes: tuple = ()
-    aside: bool = False
-    only: str = "html"                              # the web page alone: the PDF names no image file (round 34)
-    printed: list = field(default_factory=list)     # (absolute path, caption) the PDF sets (round 44 P5.3)
 
 
 @dataclass

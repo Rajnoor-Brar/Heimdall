@@ -1,0 +1,273 @@
+"""framework/documents/model.py — a document's tree and the items its blocks' data are made of (round 43 P1.2, R43 § One
+model, two renderers, D12).
+
+* **The tree:** a `Document` holds its front blocks (a title, the contents) and its `Part`s, each of `Section`s, each a
+  flow of blocks; an appendix is a part with `appendix` set. A block is one of the twelve kinds (BLOCKS): a frozen
+  dataclass with its `id` (unique in its document), `only` ("" both renderers, "html" the web page alone, "pdf" the PDF
+  alone) and `when` (a condition on the set, build.WHEN). A section's anchor is its id. The tree holds no data: a
+  block's `fill` (documents/blocks) gives it, kept apart in a {block id: data} map, so a built tree is the same
+  whatever it is filled from.
+* **The items** a block's data is made of, moved here from plot/figures/document.py (which re-exports them until round
+  57): a `Table` of `Row`s of `Cell`s, a `Ranking` (sorted bars from a base), a `Text` (lines, each maybe a formula),
+  `Images` (a view's figures); a colour named by its role, a `Paint`, which the renderer's look paints.
+* **Numbering** (`numbered`): each part and section its number as the layout's `numbering` says; appendices lettered.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import ClassVar
+
+# ── the items (moved from plot/figures/document.py, round 43 P1.2) ─────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Paint:
+    """A colour by its role in a look: `role` a key of its [colours] ("ink", "surface", "series", …), or with `at`
+    (0 to 1) a place along one of its [summary] maps ("map", "ratio_map"). A Scale paints it."""
+    role: str
+    at: float | None = None
+
+
+INK, MUTED, SURFACE, SERIES = Paint("ink"), Paint("muted"), Paint("surface"), Paint("series")
+
+
+@dataclass
+class Cell:
+    text: str
+    fill: object = SURFACE
+    ink: str = INK
+    bold: bool = False
+    align: str = "center"                           # or "left": a name, not a number
+
+
+@dataclass
+class Row:
+    label: str
+    cells: list = field(default_factory=list)
+    bold: bool = False
+    band: bool = False                              # a group's name across the table, no cells
+    pinned: bool = False                            # a summing row (a mean): last however the table is sorted
+    only: str = ""                                  # "html": on the web page alone; "pdf": in the PDF alone
+
+
+@dataclass
+class Table:
+    key: str
+    title: str
+    headers: list
+    rows: list
+    subtitle: str = ""
+    tail: int = 0                                   # the last columns, kept together on the last block
+    notes: tuple = ()
+
+
+@dataclass
+class Ranking:
+    key: str
+    title: str
+    names: list
+    values: list
+    subtitle: str = ""
+    base: float = 0.0                               # bars from here: 0, or 1 for a ratio
+    colours: tuple = (SERIES, SERIES)               # above the base, below it
+    notes: tuple = ()
+
+
+@dataclass
+class Text:
+    key: str
+    title: str
+    lines: list                                     # (number, text, page, bold[, formula]) a line: a note's number or
+    subtitle: str = ""                              # "", the line, a page number or "", bold (True: the whole line; a
+                                                    # string: the lead the line starts with) or not, and a formula set
+                                                    # after it, (LaTeX, plain) or ()
+    notes: tuple = ()
+    aside: bool = False                             # not in the contents: a table's "Made by"
+
+
+@dataclass
+class Images:
+    key: str
+    title: str
+    files: list                                     # (path relative to the summary, caption[, csv, lazy]) an image
+    subtitle: str = ""
+    notes: tuple = ()
+    aside: bool = False
+    only: str = "html"                              # the web page alone: the PDF names no image file (round 34)
+    printed: list = field(default_factory=list)     # (absolute path, caption) the PDF sets (round 44 P5.3)
+
+
+# ── the blocks ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#: Where a block or section shows: both renderers, the web page alone, the PDF alone.
+ONLY = ("", "html", "pdf")
+
+
+@dataclass(frozen=True)
+class Block:
+    """What every block has: its id (unique in its document), where it shows (ONLY) and when (build.WHEN; "" always)."""
+    KIND: ClassVar[str] = ""
+    id: str
+    only: str = ""
+    when: str = ""
+
+
+@dataclass(frozen=True)
+class Title(Block):
+    """The title page, or the title over the front when the layout has none: its kicker, title and subtitle."""
+    KIND: ClassVar[str] = "title"
+    title: str = ""
+    subtitle: str = ""
+    kicker: str = ""
+
+
+@dataclass(frozen=True)
+class Contents(Block):
+    """The contents, from the tree, to `depth` (0: the layout's contents_depth)."""
+    KIND: ClassVar[str] = "contents"
+    depth: int = 0
+
+
+@dataclass(frozen=True)
+class Prose(Block):
+    """A template, `<section>.<slot>` (documents/templates/<section>/<slot>.j2), rendered from its section's fields."""
+    KIND: ClassVar[str] = "prose"
+    template: str = ""
+
+
+@dataclass(frozen=True)
+class Tiles(Block):
+    """The facts of what the document covers, as tiles."""
+    KIND: ClassVar[str] = "tiles"
+
+
+@dataclass(frozen=True)
+class View(Block):
+    """A stats view's figures, by its id; `cut`: the PDF's first so many of its pages (0: all), the web page all."""
+    KIND: ClassVar[str] = "view"
+    view: str = ""
+    cut: int = 0
+
+
+@dataclass(frozen=True)
+class TableBlock(Block):
+    """An analysis' table (or today's tables of that name), by id."""
+    KIND: ClassVar[str] = "table"
+    table: str = ""
+
+
+@dataclass(frozen=True)
+class Record(Block):
+    """The method record: how every number was made, stage by stage."""
+    KIND: ClassVar[str] = "record"
+
+
+@dataclass(frozen=True)
+class Pages(Block):
+    """A set's plot pages as a grid (round 57)."""
+    KIND: ClassVar[str] = "pages"
+    set: str = ""
+
+
+@dataclass(frozen=True)
+class Compare(Block):
+    """A compare figure's pages (round 57)."""
+    KIND: ClassVar[str] = "compare"
+    figure: str = ""
+
+
+@dataclass(frozen=True)
+class Tools(Block):
+    """What the tools were given (round 57)."""
+    KIND: ClassVar[str] = "tools"
+
+
+@dataclass(frozen=True)
+class Files(Block):
+    """Your own PDF or PNG files, under the work dir, each placed with `caption`."""
+    KIND: ClassVar[str] = "files"
+    files: tuple = ()
+    caption: str = ""
+
+
+@dataclass(frozen=True)
+class Raw(Block):
+    """Your own LaTeX or HTML, for the one renderer `only` names."""
+    KIND: ClassVar[str] = "raw"
+    text: str = ""
+
+
+#: The twelve block kinds, each its class (R43's table).
+BLOCKS = {cls.KIND: cls for cls in (Title, Contents, Prose, Tiles, View, TableBlock, Record, Pages, Compare, Tools,
+                                    Files, Raw)}
+#: The kinds this round's build refuses in a document: their fill is round 57's.
+ROUND_57 = ("pages", "compare", "tools")
+
+
+# ── the tree ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class Section:
+    """A section: its id (its anchor), title, blocks in order; `ask`, the template of the question it answers (""
+    none); `only` and `when` as a block's."""
+    id: str
+    title: str
+    blocks: tuple = ()
+    ask: str = ""
+    only: str = ""
+    when: str = ""
+
+
+@dataclass(frozen=True)
+class Part:
+    """A part: its id, title and sections; an appendix is lettered, not numbered."""
+    id: str
+    title: str
+    sections: tuple = ()
+    appendix: bool = False
+
+
+@dataclass(frozen=True)
+class Document:
+    """A document: its id (a preset's name), title, front blocks (before the first part), parts, and resolved layout."""
+    id: str
+    title: str
+    front: tuple = ()
+    parts: tuple = ()
+    layout: dict = field(default_factory=dict, hash=False, compare=False)
+
+    def sections(self):
+        """(part, section) for each section, in order."""
+        return [(part, section) for part in self.parts for section in part.sections]
+
+    def blocks(self):
+        """(section or None for the front, block) for each block, in order."""
+        return [(None, b) for b in self.front] + [(s, b) for _, s in self.sections() for b in s.blocks]
+
+
+def numbered(document: Document) -> dict[str, str]:
+    """Each part's and section's number by id, as `layout.numbering` says: "part.section" (a part 1, its sections 1.1,
+    1.2), "section" (sections 1, 2, … across parts; parts unnumbered), "none" (none). Appendices lettered A, B, … and
+    their sections A.1. An id with no number is left out."""
+    style = document.layout.get("numbering", "part.section")
+    out: dict[str, str] = {}
+    if style == "none":
+        return out
+    body, appendix, running = 0, 0, 0
+    for part in document.parts:
+        if part.appendix:
+            appendix += 1
+            head = chr(ord("A") + appendix - 1)
+        else:
+            body += 1
+            head = str(body)
+        if style == "part.section" or part.appendix:
+            out[part.id] = head
+            for k, section in enumerate(part.sections, 1):
+                out[section.id] = f"{head}.{k}"
+        else:
+            for section in part.sections:
+                running += 1
+                out[section.id] = str(running)
+    return out

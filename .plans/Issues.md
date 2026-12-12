@@ -200,9 +200,6 @@ From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, 
 ### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
 From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
 
-### I-242 code.md's "no rename table" against round 50's rename tables · P3 · decision
-From round 50's P8. `docs/rules/code.md` says an old form is refused "with no rename table"; round 50's Z1 built tables naming each new form (`config_check.RENAMED`, `plot_figures.RENAMED`, `groups.RETIRED`, `refuse_over_pages`, `plot_set_named`, `refuse_page_weights`). **Done when:** the developer chooses, and code.md or the tables change to agree.
-
 ### I-243 "stratum" names two things · P3 · decision
 From round 50's P8. A stat set's `within` strata and the marginals' peer groups (`[ranking] stratum_weights`, older) are both "stratum"; the glossary gives both. **Done when:** one is renamed, or the developer keeps both.
 

@@ -27,6 +27,9 @@ Status: **written 2026-12-12; not ordered built.**
 10. **`LHAPDF_DATA_PATH` follows the recipe**: a recipe's `exports` are written at install into `stack/.stamps/exports`,
     which `env/heimdall_env.sh` reads; the old `share/LHAPDF` stays when the file has no entry (today's lab PC unchanged).
 11. **The Mac keeps its newer releases**, pinned in its own `machine.toml`; the round gives the developer the lines.
+12. **Image setups** (gate 5, 2026-12-12): the installer's first question is the mode: native, build an image (just
+    the file, or used here too), or from an image (a path or `host:path`); building is preflighted and runs here or as
+    a Slurm job. Tested with the fake runtime; the real build end to end stays I-85 (its downloads are ask-first).
 
 Assumptions that stand:
 
@@ -81,7 +84,8 @@ Assumptions that stand:
 | [P4](P4_system_base.md) | `base = "system"` retired (before P3: the base's tables then go into the recipes unconditionally) | test_stack_build, test_bifrost, test_doctor | P2 | M |
 | [P3](P3_recipes.md) | `recipes/packages/`; layers dissolved; defaults to the lab PC's; patches per release | P1's check; every patch `--dry-run` on its releases | P4 | L |
 | [P5](P5_installer.md) | `install.sh`, `recipes/install.py`, progress, `[install]`; cli and bifrost through it | test_install; a scripted session | P3 | L |
-| [P6](P6_clutter_docs.md) | clutter out; docs; `.plans/fixes/` deleted | test_docs; `make docs` clean | P5 | M |
+| [P5b](P5b_images.md) | the installer's modes: build an image (alone or used here), from an image | test_install, test_image with the fake runtime | P5 | M |
+| [P6](P6_clutter_docs.md) | clutter out; docs; `.plans/fixes/` deleted | test_docs; `make docs` clean | P5b | M |
 | [P7](P7_suites.md) | the suites; the report with the Mac's pin lines | fast, then slow, alone | P0–P6 | — |
 
 ⏸ **Milestone:** after P1, stop **only if** a stamp other than LHAPDF's and pdfsets' does not match its recipe at
@@ -139,6 +143,7 @@ The step is marked `blocked`; the round goes on with the steps that do not need 
 | §2 progress bars (I-60) | P5.4, P5.5 |
 | §2 `[install]` in machine.toml; `--ask`; `--answers` | P5.3 |
 | §2 `heimdall u-env stack build`, `bifrost -b` through one entry | P5.6 |
+| §2a image modes, image alone, from `host:path`, preflight, Slurm job | P5b.1–P5b.4 |
 | §3 machine.toml `[[packages.<n>.when]]` | P2.1 |
 | §4 clutter table | P4 (system base), P6.1 |
 | §4 reasons into build-fixes docs | P6.2 |
@@ -174,8 +179,10 @@ The step is marked `blocked`; the round goes on with the steps that do not need 
 | I-82 the Mac on the conda base | Postponed: the rebuild and suites there are the developer's |
 | I-222 `bootstrap.sh --slurm` `--exclude` | P5.1 (`--sbatch ARGS`) |
 | I-55, I-56 | overlap, not closed (Found while planning) |
+| I-85 a real Apptainer image | Postponed: the installer's image modes are built and tested with the fake runtime; a real build downloads Ubuntu and the stack (ask-first) |
 | I-209 | unchanged (December's releases listed `new`) |
 
 ## Progress
 
 - 2026-12-12: written.
+- 2026-12-12: ordered built ("Implement"). P0.1 done (`37efd2fa`). Paused at P0.2 by the developer ("Wait"); gate 5 (images) answered, P5b added.

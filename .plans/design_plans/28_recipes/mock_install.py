@@ -7,6 +7,7 @@ nothing: its recipes are a sample written here (the plan's design, the lab PC's 
     python3 .plans/design_plans/28_recipes/mock_install.py --saved      # a rerun: saved answers, nothing asked
     python3 .plans/design_plans/28_recipes/mock_install.py --saved --ask  # a rerun that asks again
     python3 .plans/design_plans/28_recipes/mock_install.py --saved --fast # b at the end: the progress, 4x faster
+    (the first question, "how": n native, i build an image, f from an image)
 """
 
 from __future__ import annotations
@@ -324,6 +325,75 @@ def fetch_and_build(a: dict, h: dict, order: list[str]) -> None:
     print(f"  {OK('done')}: {len(built)} built, {len(ready)} ready-made, in {a['himinbjorg']}  {DIM('(mock: nothing was built)')}")
     print(f"  load it with: source gjallarhorn.sh")
 
+# ── the image modes (a mock: no runtime is called) ───────────────────────────────────────────────────────────────
+def preflight(rows: list[tuple[str, bool, str]]) -> bool:
+    for what, ok, said in rows:
+        print(f"  {OK('✓') if ok else BAD('✗')} {pad(what, 14)} {DIM(said)}")
+    return all(ok for _, ok, _ in rows)
+
+def image_build(a: dict, h: dict, order: list[str]) -> int:
+    name = ask("the image's name", a["kit"] or "heimdall")
+    print("  j  just the file       nothing installed or changed here")
+    print("  u  use it here too     then installed as 'from an image' (the shim)")
+    use = ask("j or u", "j").lower()[:1] == "u"
+    default = f"{a['himinbjorg']}/images/{name}.sif"
+    out = os.path.expanduser(ask("write it to", default))
+    runtime = shutil.which("apptainer") or shutil.which("singularity")
+    rule("preflight")
+    free = shutil.disk_usage(os.path.dirname(out) if os.path.isdir(os.path.dirname(out)) else os.path.expanduser("~")).free / 2**30
+    ok = preflight([("runtime", bool(runtime), runtime or "no apptainer or singularity on PATH"),
+                    ("--fakeroot", True, "a test build passed (mock)"),
+                    ("free space", free > 25, f"{free:.0f} GB under {os.path.dirname(out)}; 25 GB while building"),
+                    ("checkout", True, "clean (mock)"),
+                    ("architecture", True, f"{h['arch']}: the image runs on {h['arch']} Linux only")])
+    if not ok:
+        print(f"  {WARN('the preflight failed')}: fix what it names, or choose native"); return 1
+    print()
+    print("  where  h here          s a Slurm job (this machine's [slurm])")
+    where = ask("h or s", "h").lower()[:1]
+    print()
+    print(DIM(f"  {runtime or 'apptainer'} build --fakeroot --bind {a['himinbjorg']}/forge/downloads:/mnt {out} <stage>/heimdall.def"))
+    print(DIM("  inside: python3 /opt/heimdall/recipes/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg"))
+    print(DIM(f"  labels: heimdall.revision, .packages = {'@' + a['kit'] if a['kit'] else ' '.join(a['tools'])}, .built, .arch = {h['arch']}, .answers"))
+    if where == "s":
+        print(f"  {OK('submitted')} {DIM('(mock) as one Slurm job: its progress in heimdall runs and its log')}"); return 0
+    if ask("build now? y/n", "y").lower().startswith("y"):
+        fetch_and_build(a, h, order)
+        print(f"  {OK('made')} {out}  {DIM('(mock)')}")
+        if use:
+            print(f"  then installed here as from an image: {DIM('apptainer run ' + out + ' --install-shim ~/bin --shell')}")
+    return 0
+
+def from_image(a: dict, h: dict) -> int:
+    rule("the image", "1/2")
+    print(DIM("  a .sif on this machine, or host:path (a Host of ~/.ssh/config: lab:Himinbjorg/images/primary.sif)"))
+    source = ask("image", "lab:Himinbjorg/images/primary.sif")
+    if source.startswith(("http://", "https://", "docker://", "oras://", "library://")):
+        print(f"    {BAD('not from a registry')}: images stay private (doc:images); a path or host:path"); return 1
+    remote = ":" in source and not os.path.exists(source)
+    parent = os.path.abspath(os.path.expanduser(ask("put Himinbjorg in", "~")))
+    a["himinbjorg"] = os.path.join(parent, "Himinbjorg")
+    name = os.path.basename(source.split(":")[-1])
+    target = f"{a['himinbjorg']}/images/{name}"
+    shim = ask("the shim's folder", "~/bin")
+    rule("checks and copy", "2/2")
+    preflight([("runtime", bool(shutil.which("apptainer") or shutil.which("singularity")), "apptainer"),
+               ("labels", True, "revision 37efd2fa, packages @primary, built 2026-12-12 (mock)"),
+               ("architecture", True, f"image x86_64, this machine {h['arch']}")])
+    if remote:
+        board, mb, got, t0 = Board(), 9800.0, 0.0, time.time()
+        while got < mb:
+            got = min(mb, got + 180 * SPEED)
+            board.draw([f"    {pad(name, 26)} {bar(got / mb, 20)} {got / mb * 100:>3.0f}%  {size(got):>7} / {size(mb):<7}  "
+                        f"{DIM('rsync from ' + source.split(':')[0])}"])
+            time.sleep(0.03)
+        board.settle(f"  {OK('✓')} {pad(name, 26)} {size(mb):>8}  {DIM('copied to ' + target)}")
+    print(f"  {OK('✓')} shim         {DIM(os.path.expanduser(shim) + '/heimdall, gjallarhorn in ~/.bashrc and ~/.zshrc')}")
+    print()
+    print(DIM(f"  would write {a['himinbjorg']}/machine.toml:  [install] mode = \"from-image\", image = \"{name}\", source = \"{source}\""))
+    print(f"  {OK('done')} {DIM('(mock)')}: heimdall now runs in the image; gjallarhorn <title> opens a shell in it")
+    return 0
+
 # ── the flow ──────────────────────────────────────────────────────────────────────────────────────
 def main(argv: list[str]) -> int:
     global SPEED
@@ -346,6 +416,21 @@ def main(argv: list[str]) -> int:
         print()
         print(f"  {OK('saved answers')} in {a['himinbjorg']}/machine.toml [install]: nothing asked {DIM('(--ask asks again)')}")
         return summary_and_act(a, h, closure(KITS[a["kit"]][1]))
+
+    # 0 — how
+    rule("how", "0/4")
+    print("  n  native here         build the stack on this machine, into Himinbjorg (the default)")
+    print("  i  build an image      the stack compiled into one Apptainer image: just the file, or used here too")
+    print("  f  from an image       a ready image (a path, or host:path over ssh): no compile, a shim installed")
+    while True:
+        mode = ask("n, i or f", "n").lower()[:1]
+        if mode in ("i", "f") and h["os"] == "mac":
+            print(f"    {BAD('an image runs on Linux of its own architecture')}: on a Mac, native"); continue
+        if mode in ("n", "i", "f"):
+            break
+    a["mode"] = {"n": "native", "i": "image", "f": "from-image"}[mode]
+    if a["mode"] == "from-image":
+        return from_image(a, h)
 
     # 1 — where
     rule("where it goes", "1/4")
@@ -493,6 +578,8 @@ def summary_and_act(a: dict, h: dict, plan: tuple[list[str], list[str]]) -> int:
         print(f"  {WARN('new releases')} {', '.join(new)}: never proven by a build; a failure stops there and names its log")
 
     print()
+    if a.get("mode") == "image":
+        return image_build(a, h, order)
     print("  b  build      d  dry run (the whole build as a bash script)      s  save the answers only      q  quit")
     choice = ask("b, d, s or q", "d").lower()[:1]
     if choice in ("b", "d", "s"):

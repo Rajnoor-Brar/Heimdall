@@ -122,6 +122,26 @@ The answers are written to Himinbjorg's `machine.toml` (`[settings]` and a new `
 
 "The closest recipe": a tool asked by a name not a recipe's gets the nearest names offered (`did_you_mean`); a version asked as a prefix (`root=6.40`) takes the newest listed release it matches; an unlisted one is §1a's.
 
+### 2a. Image setups
+
+The installer's first question is **how**: native here (§2), an image, or from an image.
+
+- **Build an image**: the same questions (what goes in, releases, cores), then `apptainer build --fakeroot` with
+  `heimdall.def`, whose build runs `install.py --answers <the answers> --yes` instead of `build_stack.py` (one path for
+  native and image). Then: **just the file** (asked where to write the `.sif`, default `<Himinbjorg>/images/<name>.sif`,
+  or any folder when there is no Himinbjorg; nothing installed or written here but the file and its download cache), or
+  **use it here** (as "from an image" with that file).
+  - Preflight first: the runtime (`apptainer`, else `singularity`), `--fakeroot` (a tiny test build; else it names
+    `/etc/subuid`, `/etc/subgid`, and offers the native compile), free space (25 GB while building), the CPU's
+    architecture written into the labels. On a login node (`[slurm]` in machine.toml) it runs as one Slurm job, as
+    `install.sh --slurm` does.
+- **From an image**: a local path or `host:path` (a Host of `~/.ssh/config`, copied by `rsync`/`scp`; never a
+  registry). Checked: its labels (revision, packages, built, arch) against this machine's architecture; copied into
+  `<Himinbjorg>/images/`; then the shim and the rc block (`--install-shim ~/bin --shell`). No compile.
+- Saved as `[install] mode = "native" | "image" | "from-image"`, `image = "<name>"`, `source = "<path or host:path>"`.
+- An image runs on Linux of its own architecture only; on a Mac the modes other than native are refused with that
+  reason. Points in an image pool only with the same image's (doc:images).
+
 ### 3. The options TOML
 
 The machine's own changes stay where they are: `machine.toml`'s `[packages.<name>]`, which now accepts the same `[[packages.<name>.when]]` blocks: "if ROOT is there, give my tool these args", "on this node's compiler, that flag". A `--config` file is the same format. No new file kind.
@@ -163,6 +183,7 @@ The machine's own changes stay where they are: `machine.toml`'s `[packages.<name
 - 2026-12-12, gate 3 (the developer's word): recipes hold **several releases with version-specific patches**, and the default is the proven older release (ROOT 6.40.04, not 6.42.00).
 - 2026-12-12, gate 4: the Mac **keeps its newer releases** (ROOT 6.42.00, FastJet 3.5.3, YODA 2.1.5, Rivet 4.1.5, MadAnalysis 5 1.11.3), pinned in its own `machine.toml` `[packages.<name>] release`. Never written by the round (live state on another machine): P6 gives the developer the lines, and those releases stay listed so the pin resolves; their Mac patches keep `release` conditions that cover them.
 - 2026-12-12, after the mock: the installer asks **where to put Himinbjorg** (its parent, `~` by default), never the folder's name; and it draws **download and build progress bars** (§2).
+- 2026-12-12, gate 5 (images): **three modes** (native, build an image, from an image); an image **from a path or `host:path`**; building on location **preflighted, here or as a Slurm job**; **an image may be built alone, installing nothing** (the developer's addition); in round 58 as **P5b**, tested with the fake runtime; the real build end to end stays I-85.
 - 2026-12-12, gate 2: LHAPDF's `--datadir` / `--with-pdfsets-path` **stay for every platform**; the lab PC's LHAPDF, Pythia8 and App_Pythia rebuild at the next ordered build (with I-209), not in this round. `pdf_sets` is **the developer's new list plus every set the recipes' checks, Whizard and the fixtures name** (`CT14lo`, `CT10`, `cteq6l1`, and those P0 finds).
 
 ## Not yet specified

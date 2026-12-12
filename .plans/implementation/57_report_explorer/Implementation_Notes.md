@@ -31,3 +31,11 @@ What the implementer found or chose while building, each dated with its step. Th
 - **`[report.layout]` takes every documents `[layout]` key** (paper, margins, header, footer, numbering, engine, …), checked by `documents.build` as a document's are, plus the report's own `accent` and `figure_columns`. The plan's `columns` is `figure_columns`: the documents' `columns` means the prose's columns (1–2), and a grid's default is another thing. The plan's `contents` is `contents_depth` (`contents = false` → `0`, `true` → `2`).
 - **`size` keeps the report's 8–12 bound** under `[report.layout]`.
 - **The rewrite script** (`forge/rewrites/stats_forms.py`, gitignored) gains the form "report look": in `configs/**`, each Run's snapshot config (digest recomputed) and, newly, `results/**/report.toml` (the recipe a run writes); its verify loads that as a recipe (`config_check.check_report`). A `[report]` with old keys and a `[report.layout]` both, or old keys written dotted or inline, is by hand. Its tests: 12 passed.
+
+## P4 (2026-12-12)
+
+- **The live doc is a page of its own,** `docs/live/documents-web.md`, not `documents.md` § The gallery: that page is at `knowledge.PAGE_CAP` (12000 bytes) less 50. The explorer's section (P7.4) goes there too.
+- **A grid's S, M, L now apply** (`style.css.j2`): S and M fill the row with as many pages as fit (160 px, 260 px), L keeps its columns. The report's grids follow.
+- **A panel whose only file is a PDF is embedded** (`<object>`), as the old index did; a gallery's page links EPS too where drawn.
+- **A gallery links the set's summary only when it exists at drawing:** measuring after drawing rewrites the sets' index (it did already), not each set's gallery. The summary's own link back to its pages is left to P7, with the explorer's links.
+

@@ -10,7 +10,7 @@ code: framework/documents/__init__.py, framework/documents/model.py, framework/d
 
 ## Now holds
 
-The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](documents-tex.md).
+The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](documents-tex.md). The galleries: [documents-web](documents-web.md).
 
 - **`framework/documents/`** is the documents engine, of `stats/`'s standing: the standard library, jinja2, numpy, `stats` and `runner.errors` only (test_imports).
 - **A document is a tree:** front blocks (a title, the contents), then parts, each of sections, each a flow of blocks; appendices are parts lettered A, B. A section's anchor is its id, a part's `part-<id>`.

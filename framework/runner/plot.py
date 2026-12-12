@@ -20,7 +20,6 @@ doc:plots. After the points, from the complete ones:
 from __future__ import annotations
 
 import fnmatch
-import html
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -132,41 +131,46 @@ def _board(curves: list, reference, numbers, observable: str) -> list[int]:
     return ([reference] if reference is not None else []) + on + [i for i in rest if place(i) is None]
 
 
-def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
-    """V70: <where>/index.html, a set's pages: a section per
-    plot_points batch, each page shown by its PNG or SVG (an embedded PDF otherwise) and linked to every
-    format drawn. `pages`: (batch, name, output without extension), in order."""
-    def rel(path: Path) -> str:
-        return html.escape(str(path.relative_to(where)) if path.is_relative_to(where) else str(path), quote=True)
+def _shell_meta(crumbs: list, links: list) -> dict:
+    """A gallery's meta (V601): its crumbs and links, Heimdall's revision and today's date for its footer."""
+    from datetime import date
+    from . import record
+    return {"crumbs": crumbs, "links": links, "version": record.git_state(heimdall_root()).get("revision", "")[:12],
+            "date": date.today().isoformat(), "stamp": ""}
 
-    body, batches = [], {}
+
+def _set_links(where: Path) -> list[tuple[str, str]]:
+    """A set's index's links (V601): the sets' index when it is plots/<set>/, its statistics' summary.html when there."""
+    from stats import folders as stat_folders
+    if where.parent.name != "plots":
+        return []
+    measured = stat_folders.found(where.parent.parent / "statistics")
+    summary = stat_folders.summary_of(measured[where.name]) / "summary.html" if where.name in measured else None
+    return [("all sets", "../index.html")] + ([("summary", "../../" + summary.relative_to(where.parent.parent).as_posix())]
+                                              if summary is not None and summary.is_file() else [])
+
+
+def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
+    """V70, V601: <where>/index.html, a set's pages in the one shell (documents.html.gallery): a section per
+    plot_points batch, each page shown by its SVG or PNG (an embedded PDF otherwise) and linked to every format
+    drawn. `pages`: (batch, name, output without extension), in order."""
+    from documents import html as dhtml, model as dm
+
+    def rel(path: Path) -> str:
+        return (path.relative_to(where) if path.is_relative_to(where) else path).as_posix()
+
+    batches: dict[str, list] = {}
     for batch, name, output in pages:
-        batches.setdefault(batch, []).append((name, output))
-    for batch, members in batches.items():
-        if batch:
-            body.append(f"<h2>{html.escape(batch)}</h2>")
-        body.append('<div class="grid">')
-        for name, output in members:
-            made = [output.with_name(f"{output.name}.{f}") for f in FORMATS]
-            made = [m for m in made if m.is_file()]
-            shown = next((m for m in made if m.suffix in (".png", ".svg")), None)
-            pdf = next((m for m in made if m.suffix == ".pdf"), None)
-            if shown:
-                view = f'<a href="{rel(pdf or shown)}"><img src="{rel(shown)}" alt="{html.escape(name)}"></a>'
-            elif pdf:
-                view = f'<object data="{rel(pdf)}" type="application/pdf"><a href="{rel(pdf)}">{html.escape(name)}</a></object>'
-            else:
-                continue
-            links = " ".join(f'<a href="{rel(m)}">{m.suffix[1:]}</a>' for m in made)
-            body.append(f"<figure>{view}<figcaption>{html.escape(name.rsplit('/', 1)[-1])} · {links}</figcaption></figure>")
-        body.append("</div>")
+        made = [m for m in (output.with_name(f"{output.name}.{f}") for f in FORMATS) if m.is_file()]
+        shown = next((m for m in made if m.suffix in (".png", ".svg")), None)
+        pdf = next((m for m in made if m.suffix == ".pdf"), None)
+        if shown or pdf:
+            batches.setdefault(batch, []).append((rel(pdf or shown), rel(shown or pdf), name.rsplit("/", 1)[-1], 0, ""))
+    sections = [(batch, dm.Grid(f"b-{batch}", f"{len(figures)} page{'s' if len(figures) != 1 else ''}", figures, 3))
+                for batch, figures in batches.items()]
+    crumbs = [(part, "") for part in title.split(" · ")]
     index = where / "index.html"
-    index.write_text(
-        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + html.escape(title) + "</title><style>"
-        "body{font-family:sans-serif;margin:1.5em}.grid{display:flex;flex-wrap:wrap;gap:1em}"
-        "figure{margin:0;width:22em}img,object{width:100%;height:auto;min-height:18em;border:1px solid #ddd}"
-        "figcaption{font-size:.85em;color:#444}</style></head><body><h1>" + html.escape(title) + "</h1>\n"
-        + "\n".join(body) + "\n</body></html>\n", encoding="utf-8")
+    index.write_text(dhtml.gallery(title, sections, where, _shell_meta(crumbs, _set_links(where))), encoding="utf-8")
     return index
 
 
@@ -441,25 +445,23 @@ def _clear(folder: Path, keep: tuple[str, ...] = ()) -> None:
 
 
 def write_sets_index(plots: Path, title: str) -> Path | None:
-    """plots/index.html (V164): every set drawn there, linked to its index.html and to its statistics'
-    summary.html (V199)."""
+    """plots/index.html (V164, V601): every set drawn there, linked to its index.html and to its statistics'
+    summary.html (V199), in the one shell."""
+    from documents import html as dhtml
     from stats import folders as stat_folders
     rows, measured = [], stat_folders.found(plots.parent / "statistics")
     for folder in sorted(p for p in plots.iterdir() if p.is_dir()) if plots.is_dir() else ():
-        links = [f'<a href="{html.escape(folder.name)}/index.html">pages</a>'] \
-            if (folder / "index.html").is_file() else []
+        links = [("pages", f"{folder.name}/index.html")] if (folder / "index.html").is_file() else []
         summary = stat_folders.summary_of(measured[folder.name]) / "summary.html" if folder.name in measured else None
         if links and summary is not None and summary.is_file():
-            href = summary.relative_to(plots.parent).as_posix()
-            links.append(f'<a href="../{html.escape(href)}">statistics</a>')
+            links.append(("statistics", "../" + summary.relative_to(plots.parent).as_posix()))
         if links:
-            rows.append(f"<li>{html.escape(folder.name)}: {' · '.join(links)}</li>")
+            rows.append((folder.name, links))
     if not rows:
         return None
     index = plots / "index.html"
-    index.write_text("<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + html.escape(title)
-                     + "</title><style>body{font-family:sans-serif;margin:1.5em}</style></head><body><h1>"
-                     + html.escape(title) + "</h1>\n<ul>\n" + "\n".join(rows) + "\n</ul>\n</body></html>\n", encoding="utf-8")
+    crumbs = [(part, "") for part in title.split(" · ")]
+    index.write_text(dhtml.gallery(title, [("", rows)], plots, _shell_meta(crumbs, [])), encoding="utf-8")
     return index
 
 

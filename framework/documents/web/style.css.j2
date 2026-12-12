@@ -52,6 +52,10 @@ figure.view[data-size="S"] img { max-width: 45%; }
 figure.view[data-size="M"] img { max-width: 70%; }
 figure.grid .panels { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr)); gap: 10px; }
 figure.grid .panel img { width: 100%; height: auto; background: #fff; }
+figure.grid .panel object { width: 100%; min-height: 18em; border: 1px solid var(--grid); }
+figure.grid[data-size="S"] .panels { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+figure.grid[data-size="M"] .panels { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+ul.sets { padding-left: 18px; }
 .head { margin: 18px 0 4px; }
 .head dl { margin: 2px 0; display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; font-size: 12px; }
 .head dt { color: var(--muted); }

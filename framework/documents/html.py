@@ -5,7 +5,7 @@ D17, D20, D21).
   (`data-toc`: the tree's numbers, each section's anchor its id, each linked to its page in the PDF when the typeset's
   pages are known), each part and section (its number, title and ask), each block as its kind shows it, then the
   notes and the terms used. Every id unique; every internal link resolves.
-* **The shell** (`web/shell.html.j2`, kind `document`; the gallery and the explorer are round 57's): a header with the
+* **The shell** (`web/shell.html.j2`, kind `document`, `gallery` (V601); the explorer is round 57's): a header with the
   breadcrumbs and the set's links, a footer with Heimdall's version, the date and the stamp; light and dark following
   the system, with a toggle (`data-theme`). The CSS (`web/style.css.j2`, from the look's colours) and `web/heimdall.js`
   are inlined: the page is self-contained but for its figures (D15).
@@ -213,7 +213,7 @@ def web_file(path: str, folder: Path, max_kb: int = SVG_MAX_KB) -> str:
 
 def _links(path: str, csv: str, folder: Path) -> str:
     given = Path(path)
-    found = [(fmt.upper(), given.with_suffix(f".{fmt}").as_posix()) for fmt in ("pdf", "svg", "png")
+    found = [(fmt.upper(), given.with_suffix(f".{fmt}").as_posix()) for fmt in ("pdf", "svg", "png", "eps")
              if (folder / given.with_suffix(f".{fmt}")).is_file()]
     found += [("CSV", csv)] if csv else []
     return " · ".join(f'<a href="{html.escape(at, quote=True)}">{name}</a>' for name, at in found)
@@ -236,8 +236,8 @@ def _view(item, folder: Path, max_kb: int, cut: int) -> list[str]:
 
 def _grid(item, folder: Path, max_kb: int) -> list[str]:
     """A grid (a report's pages, compare figures, files; round 57): its set's head when it starts one, its caption, then
-    its figures, `columns` a row, each its image (loaded lazily past the first row) linked to its file, its label under
-    it with its other formats and its CSV."""
+    its figures, `columns` a row, each its image (loaded lazily past the first row; a PDF alone embedded) linked to its
+    file, its label under it with its other formats and its CSV."""
     out = [f'<figure class="item grid" id="{anchor("i", item.key)}" data-figure style="--columns:{max(1, item.columns)}">']
     if item.head:
         facts = "".join(f"<dt>{html.escape(what)}</dt><dd>{'<br>'.join(text_of(line) for line in lines)}</dd>"
@@ -250,7 +250,9 @@ def _grid(item, folder: Path, max_kb: int) -> list[str]:
         shown = html.escape(web_file(image or file, folder, max_kb), quote=True)
         to = html.escape(file + (f"#page={page}" if page else ""), quote=True)
         later = ' loading="lazy"' if k >= item.columns else ""
-        out.append(f'<div class="panel"><a href="{to}"><img src="{shown}" alt="{html.escape(label, quote=True)}"{later}></a>'
+        view = f'<object data="{shown}" type="application/pdf"><a href="{to}">{text_of(label)}</a></object>' \
+            if shown.endswith(".pdf") else f'<a href="{to}"><img src="{shown}" alt="{html.escape(label, quote=True)}"{later}></a>'
+        out.append(f'<div class="panel">{view}'
                    f'<p class="caption">{text_of(label)}<span class="formats">{_links(file, csv, folder)}</span></p></div>')
     out += ["</div>", "</figure>"]
     return out
@@ -410,4 +412,29 @@ def render(document: m.Document, filled, scale, folder: Path, pages: dict | None
         kicker=title.get("kicker", ""), crumbs=meta.get("crumbs", ()), links=meta.get("links", ()),
         version=meta.get("version", ""), date=meta.get("date", ""), stamp=meta.get("stamp", ""),
         css=style(meta.get("colours") or {}), js=script(), main=main, sidebar=sidebar)
+    return page.rstrip() + "\n"
+
+
+def gallery(title: str, sections: list, folder: Path, meta: dict) -> str:
+    """A gallery (round 57 P4, V601) in the shell (kind `gallery`): a set's pages or the sets drawn in a folder.
+    `sections`: (heading, what) in order, `what` a model.Grid (a batch's pages) or a list of (label, [(text, href)])
+    (a set each, its links); each section a `data-section`, the sidebar their list (`data-toc`). `meta` as a
+    document's: crumbs, links, version, date, stamp, colours."""
+    main, toc = [], []
+    for heading, what in sections:
+        ident = anchor("s", heading or "pages")
+        out = [f'<section class="section" id="{ident}" data-section>'] + ([f"<h3>{text_of(heading)}</h3>"] if heading else [])
+        if isinstance(what, m.Grid):
+            out += _grid(what, folder, SVG_MAX_KB)
+        else:
+            out += ['<ul class="sets">'] + [f"<li>{text_of(label)}: " + " · ".join(
+                f'<a href="{html.escape(href, quote=True)}">{html.escape(text)}</a>' for text, href in links) + "</li>"
+                for label, links in what] + ["</ul>"]
+        main += out + ["</section>"]
+        toc.append(f'<li><a href="#{ident}">{text_of(heading or title)}</a></li>')
+    sidebar = ['<nav id="contents" data-toc>', "<ol>", *toc, "</ol>", "</nav>"] if len(toc) > 1 else []
+    page = _env().get_template("shell.html.j2").render(
+        kind="gallery", title=title, subtitle="", kicker="", crumbs=meta.get("crumbs", ()), links=meta.get("links", ()),
+        version=meta.get("version", ""), date=meta.get("date", ""), stamp=meta.get("stamp", ""),
+        css=style(meta.get("colours") or {}), js=script(), main="\n".join(main), sidebar="\n".join(sidebar))
     return page.rstrip() + "\n"

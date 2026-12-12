@@ -699,7 +699,7 @@ def test_a_band_must_be_a_curve_axis(scratch):
 
 
 def test_the_root_pages_get_an_index(scratch):
-    """V70: a section per cell, each page by its PNG (linked to its PDF), else an embedded PDF."""
+    """V70, V601: in the one shell, a section per cell, each page by its PNG (linked to its PDF), else an embedded PDF."""
     for name in ("cell_a/d01.png", "cell_a/d01.pdf", "cell_b/d01.pdf"):
         (scratch / name).parent.mkdir(parents=True, exist_ok=True)
         (scratch / name).write_bytes(b"x")
@@ -707,9 +707,29 @@ def test_the_root_pages_get_an_index(scratch):
                                                   ("cell_b", "cell_b/d01", scratch / "cell_b" / "d01"),
                                                   ("cell_b", "cell_b/gone", scratch / "cell_b" / "gone")])
     text = index.read_text(encoding="utf-8")
-    assert "<title>run &lt;1&gt;</title>" in text and text.count("<h2>") == 2
+    assert "<title>run &lt;1&gt;</title>" in text and 'data-shell="gallery"' in text and text.count("<h3>") == 2
+    assert text.index('id="s-cell_a"') < text.index('id="s-cell_b"') and 'href="#s-cell_b"' in text   # its contents
     assert '<a href="cell_a/d01.pdf"><img src="cell_a/d01.png"' in text
     assert '<object data="cell_b/d01.pdf"' in text and "gone" not in text
+
+
+def test_a_sets_gallery_links_its_sets_and_its_summary_and_every_link_resolves(scratch):
+    """V601: plots/<set>/index.html links the sets' index and the set's summary.html; every href resolves."""
+    import re
+    run = scratch / "linked"
+    for name in ("plots/totality/em/d01.png", "plots/totality/em/d01.svg", "plots/totality/em/d01.pdf",
+                 "statistics/totality/summary.html"):
+        (run / name).parent.mkdir(parents=True, exist_ok=True)
+        (run / name).write_bytes(b"x")
+    (run / "statistics/totality/numbers").mkdir(parents=True)
+    where = run / "plots" / "totality"
+    index = plot.write_index(where, "run · totality", [("em", "em/d01", where / "em" / "d01")])
+    assert plot.write_sets_index(run / "plots", "run") is not None
+    for page in (index, run / "plots" / "index.html"):
+        hrefs = [h for h in re.findall(r'(?:href|src|data)="([^"#]+)', page.read_text(encoding="utf-8"))]
+        assert hrefs and all((page.parent / h).is_file() for h in hrefs), hrefs
+    text = index.read_text(encoding="utf-8")
+    assert 'href="../index.html">all sets' in text and 'href="../../statistics/totality/summary.html">summary' in text
 
 
 def test_mpl_draws_a_texts_lines_apart(scratch):

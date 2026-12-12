@@ -16,7 +16,7 @@ sections = ["report-overview"]
 [[part]]
 id       = "results"
 title    = "Results"
-sections = ["overview", "marginals"]
+sections = ["overview", "marginals", "best-by-value"]
 
 [[part]]
 id       = "pages"

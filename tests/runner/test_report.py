@@ -180,7 +180,7 @@ def test_the_default_report_is_the_headline_and_each_set_its_document_draws(tree
     assert plan.name == "P/validation/01_pdf" and plan.out == trees / "reports" / "P" / "validation" / "01_pdf"
     results, pages = plan.sections                                    # round 57: the report preset, results first (D22)
     assert results.title == "Results" and results.part == "results"
-    assert [(p.keys, p.include, p.set) for p in results.parts] == [(["overview", "marginals"], True, "all")]
+    assert [(p.keys, p.include, p.set) for p in results.parts] == [(["overview", "marginals", "best-by-value"], True, "all")]
     assert pages.title == "Pages: totality" and pages.part == "pages"
     assert [g.caption for g in pages.grids] == ["P/validation/01_pdf · totality · 18x275", "P/validation/01_pdf · totality · 27x920"]
     assert [f.page for f in pages.grids[0].figures] == ["18x275/d01-x01-y01", "18x275/d02-x01-y01", "18x275/d10-x01-y01"]
@@ -212,7 +212,7 @@ def test_the_default_reports_results_are_the_summarys_sections_by_id():
     an include naming no summary section is refused naming them."""
     from runner import config_check
     (results,) = [s for s in report_plan.default_specs() if "include" in s]
-    assert results == {"title": "Results", "include": ["summary.overview", "summary.marginals"], "optional": True,
+    assert results == {"title": "Results", "include": ["summary.overview", "summary.marginals", "summary.best-by-value"], "optional": True,
                        "part": "results"}
     assert not hasattr(report_sources, "HEADLINE")
     with pytest.raises(HeimdallError, match="no summary section 'summary.margnals'") as refused:
@@ -432,7 +432,7 @@ def test_the_default_report_is_the_report_presets_sections():
     figures and the tools, each optional and in its part."""
     assert report_sources.preset_sections() == []
     results, pages, compare, tools = report_plan.default_specs()
-    assert results["include"] == ["summary.overview", "summary.marginals"]
+    assert results["include"] == ["summary.overview", "summary.marginals", "summary.best-by-value"]
     assert pages == {"title": "Pages: {set}", "set": "*", "pages": ["*"], "optional": True, "part": "pages"}
     assert compare == {"title": "Compare", "compare": ["*"], "optional": True, "part": "compare"}
     assert tools == {"title": "Tools", "tools": ["*"], "optional": True, "part": "tools"}
@@ -517,8 +517,8 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
     assert cli_plot.cmd_report(args) == 0
     said = capsys.readouterr().out
     assert said.startswith("report P/validation/01_pdf → ") and \
-        "1 Results: the summary's sections of P/validation/01_pdf · all: overview, marginals" in said
-    assert "    Results: Results: overview, marginals of P/validation/01_pdf · all" in said            # the tree
+        "1 Results: the summary's sections of P/validation/01_pdf · all: overview, marginals, best-by-value" in said
+    assert "    Results: Results: overview, marginals, best-by-value of P/validation/01_pdf · all" in said            # the tree
     assert "2 of 2 point(s), 10M events" in said and not (trees / "reports").exists()
     made = cli_parse.parse(["report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
     assert cli_plot.cmd_report(made) == 0 and (trees / "configs" / "P" / "weekly.toml").is_file()
@@ -528,7 +528,7 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
         cli_plot.cmd_report(cli_parse.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
     plan = report_plan.planned("P/weekly.toml", [])
     assert [s.title for s in plan.sections] == ["Results", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
-    assert plan.sections[0].parts[0].keys == ["overview", "marginals"]
+    assert plan.sections[0].parts[0].keys == ["overview", "marginals", "best-by-value"]
     assert report_sources.recipes("P") == ["P/weekly.toml"]
     assert "# accent         = \"#2a78d6\"" in (trees / "configs" / "P" / "weekly.toml").read_text(encoding="utf-8")
 

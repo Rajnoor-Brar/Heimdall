@@ -48,3 +48,10 @@ What the implementer found or chose while building, each dated with its step. Th
 - **`costs.csv` writes each cost by `repr`,** not the analyses' 10 digits, so a loss made from it is the chain's to 1e-12.
 - **Vetoes stay recorded:** `veto_loss` reads an observable's loss, which a re-weighing moves; the page does not gate again (U3).
 
+## P6 (2026-12-12)
+
+- **The fixtures are made when the test runs,** in its scratch (`test_documents_js.explorer_fixtures`), not committed under `tests/js/fixtures/`: made from chains ranked now, they cannot drift from Python; `explorer.test.js` reads their folder from `HEIMDALL_EXPLORER_FIXTURES`.
+- **The truth of a weight change is the chain itself,** ranked again with those weights (`category_weights`, the page weights), not `explorer.reweighed`; so the order, the ranks and the losses are the ones a set with those weights would record.
+- **Where Python refuses, the JS gives NaN** (a geometric mean over a zero, rms with every category weight 0): a page shows such a point without a loss, last, as the order puts it.
+- **Ties** read the loss to three figures by `toPrecision(3)`, as Python's `{:.3g}`.
+

@@ -1,19 +1,89 @@
 """heimdall.js's logic by Node's own tests (round 43 P3.3, W3, D20): `node --test tests/js/`, run when node is on PATH
-(the base has it) and skipped, naming it, otherwise."""
+(the base has it) and skipped, naming it, otherwise. Round 57 P6: the explorer's chain held to Python's, its fixtures
+made here from chains ranked now (`explorer_fixtures`) and read by tests/js/explorer.test.js."""
 
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import subprocess
 
 import pytest
 
 from support import REPO
+from test_chain import OBSERVABLES, cube_rows
+
+NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH: heimdall.js's tests need it")
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH: heimdall.js's tests need it")
-def test_heimdall_js_passes_its_node_tests():
-    run = subprocess.run(["node", "--test", "--test-reporter=tap", str(REPO / "tests" / "js" / "heimdall.test.js")], capture_output=True,
-                         text=True, encoding="utf-8", timeout=120)
+def node(test: str, env: dict | None = None) -> str:
+    run = subprocess.run(["node", "--test", "--test-reporter=tap", str(REPO / "tests" / "js" / test)], capture_output=True,
+                         text=True, encoding="utf-8", timeout=120, env={**os.environ, **(env or {})})
     assert run.returncode == 0, run.stdout + run.stderr
-    assert "# fail 0" in run.stdout and "# pass 10" in run.stdout, run.stdout
+    return run.stdout
+
+
+@NODE
+def test_heimdall_js_passes_its_node_tests():
+    out = node("heimdall.test.js")
+    assert "# fail 0" in out and "# pass 10" in out, out
+
+
+#: Each fixture: the set's [ranking], its recorded observable weights, and the weight changes the page is held to:
+#: (category weights, observable weights), None keeping the recorded ones. The D5 means each appear.
+CASES = {
+    "default": ({}, None, [({"compatibility": 3.0}, None), ({"accuracy": 0.0, "normalisation": 2.0}, None),
+                           (None, {OBSERVABLES[0]: 4.0, OBSERVABLES[2]: 0.0}), ({"compatibility": 0.5}, {OBSERVABLES[1]: 0.1})]),
+    "weighted": ({"category_weights": {"compatibility": 2.0}}, {OBSERVABLES[3]: 3.0},
+                 [({"compatibility": 1.0}, None), (None, {OBSERVABLES[3]: 1.0, OBSERVABLES[4]: 5.0})]),
+    "linear-cubic": ({"over_categories": "linear", "over_objects": "cubic"}, None,
+                     [({"accuracy": 3.0}, {OBSERVABLES[0]: 2.0})]),
+    "max-linear": ({"over_categories": "max", "over_objects": "linear"}, None, [({"accuracy": 0.0}, {OBSERVABLES[4]: 0.0})]),
+    "geometric-harmonic": ({"cost": "mad", "over_categories": "geometric", "over_objects": "harmonic"}, None,
+                           [({"compatibility": 4.0}, {OBSERVABLES[1]: 3.0})]),
+    "power-min": ({"cost": "mad", "over_categories": "power", "over_objects": "min"}, None,
+                  [({"normalisation": 0.2}, {OBSERVABLES[0]: 0.0})]),
+    "rms-max": ({"over_objects": "max"}, None, [({"compatibility": 2.0}, None)]),
+    "veto": ({"gates": True}, None, [({"compatibility": 3.0}, {OBSERVABLES[2]: 2.0})]),
+}
+
+
+def _points(ranked) -> list[dict]:
+    return [{"stratum": p.stratum, "point": p.point, "loss": None if p.loss != p.loss else p.loss, "rank": p.rank,
+             "vetoed": p.vetoed} for p in ranked.points]
+
+
+def explorer_fixtures(folder) -> list:
+    """explorer-<case>.json under `folder`: the set's explorer.json and costs.csv rows as the stats stage writes them,
+    and for each weight change the order and losses the chain itself gives (ranked again with those weights)."""
+    from stats import chain, explorer, ranking
+    rows, values = cube_rows()
+    made = []
+    for name, (table, weights, changes) in CASES.items():
+        ranked = chain.rank(rows, ranking.settings_of(table), weights, values)
+        explorer.write(folder, ranked)
+        data = json.loads((folder / explorer.EXPLORER).read_text(encoding="utf-8"))
+        assert data["follows"], (name, data["why"])
+        cases = []
+        for category_weights, observable_weights in changes:
+            moved_c = {**data["category_weights"], **(category_weights or {})}
+            moved_w = {**data["weights"], **(observable_weights or {})}
+            truth = chain.rank(rows, ranking.settings_of({**table, "category_weights": moved_c}), moved_w, values)
+            cases.append({"category_weights": moved_c, "weights": moved_w, "expect": _points(truth)})
+        fixture = folder / f"explorer-{name}.json"
+        fixture.write_text(json.dumps({"name": name, "data": data, "costs": explorer.read_costs(folder / explorer.COSTS),
+                                       "recorded": _points(ranked), "cases": cases}), encoding="utf-8")
+        made.append(fixture)
+    return made
+
+
+@NODE
+def test_the_explorers_chain_is_pythons_to_1e_12(scratch):
+    """P6.2: each fixture's set re-weighed by heimdall.js gives the chain's order and losses (1e-12 relative)."""
+    folder = scratch / "explorer"
+    folder.mkdir()
+    made = explorer_fixtures(folder)
+    assert any(p["vetoed"] for p in json.loads(made[-1].read_text(encoding="utf-8"))["recorded"])     # a veto held
+    out = node("explorer.test.js", {"HEIMDALL_EXPLORER_FIXTURES": str(folder)})
+    assert "# fail 0" in out and f"# pass {len(CASES) + 2}" in out, out

@@ -1,7 +1,7 @@
 """framework/plot/figures/layout.py — figures laid out in a grid: a sheet's pages (V89), and the LaTeX a report's grids
 are placed with (`picture`, `tex`, `pdflatex`).
 
-One PDF, drawn by pdflatex: each panel (a page's PDF, or a PNG) placed in its cell by graphicx, vector as
+One PDF, typeset by latexmk with pdflatex (documents/typeset.py): each panel (a page's PDF, or a PNG) placed in its cell by graphicx, vector as
 it is, with an optional label above it and an optional title above the grid. The PNG is that PDF
 rendered by pdftoppm, so the two are one picture.
 
@@ -20,26 +20,13 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from documents import typeset
+
+# The escaper, moved to documents/tex.py (round 43 P4.1): one for the engine and the report.
+from documents.tex import SPECIALS as _SPECIALS  # noqa: F401
+from documents.tex import tex  # noqa: F401
+
 PNG_DPI = 300                                # a PNG panel's resolution, when it says none (Paint's, base.toml)
-
-_SPECIALS = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#", "_": r"\_", "{": r"\{",
-             "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
-
-
-def tex(text: str) -> str:
-    """Text for LaTeX: its specials escaped, `$…$` kept as math (an odd `$` is escaped too), and `--` two hyphens, not
-    TeX's en dash (a flag: `--json`)."""
-    parts = text.split("$")
-    if len(parts) % 2 == 0:                  # an odd count of $: no math, all text
-        parts = [text.replace("$", "\0")]
-    out = []
-    for number, part in enumerate(parts):
-        if number % 2:
-            out.append(f"${part}$")
-        else:
-            out.append("".join(_SPECIALS.get(c, c) for c in part).replace("\0", r"\$").replace("--", "-{}-"))
-    return "".join(out)
-
 
 def _pdf_size(info: str) -> tuple[float, float]:
     """pdfinfo's text → the page's shown (width, height) in pt: its size, turned by its rotation."""
@@ -106,29 +93,18 @@ def picture(files: list[str], labels: list[str], box: tuple[float, float], colum
     return lines
 
 
-def pdflatex(source: Path, what: str, runs: int = 1) -> Path:
-    """`source` (.tex) made into its PDF by pdflatex in its own folder, `runs` times (2: a contents' pages); the
-    PDF. A failure is a ValueError naming `what`, with the log's first error."""
-    if not shutil.which("pdflatex"):
-        raise ValueError("a layout's PDF is made by pdflatex, which is not on PATH")
-    made = source.with_suffix(".pdf")
-    for _ in range(runs):
-        done = subprocess.run(["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name],
-                              cwd=source.parent, capture_output=True, text=True, encoding="utf-8")
-        if done.returncode != 0 or not made.is_file():
-            log = source.with_suffix(".log")
-            text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else done.stdout
-            errors = [line for line in text.splitlines() if line.startswith("!")]
-            raise ValueError(f"pdflatex could not lay out {what}: "
-                             f"{errors[0] if errors else (text.strip().splitlines() or [done.returncode])[-1]}")
-    return made
+def pdflatex(source: Path, what: str) -> Path:
+    """`source` (.tex) made into its PDF in its own folder by latexmk with pdflatex (documents/typeset.py, the one
+    typesetter: as many runs as its references need); the PDF. A failure is a ValueError naming `what`, with the log's
+    first error."""
+    return typeset.run(source.parent, "pdflatex", source.name, what=what)
 
 
 def _draw(panels: list[tuple[Path, str]], target: Path, box: tuple[float, float], columns: int, rows: int,
           cw: float, ch: float, label: float, title: str, title_h: float, gap: float) -> None:
     """The picture: each panel in its cell (aspect kept, centred), its label above, the title on top."""
-    if not shutil.which("pdflatex"):
-        raise ValueError("a layout's PDF is made by pdflatex, which is not on PATH")
+    if typeset.lacking("pdflatex"):
+        raise ValueError(f"a layout's PDF is made by latexmk and pdflatex: {', '.join(typeset.lacking('pdflatex'))} not on PATH")
     width, height = box
     with tempfile.TemporaryDirectory() as work:
         names = []

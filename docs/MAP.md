@@ -63,7 +63,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (2 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (11 KB)
-- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (9 KB)
+- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (9 KB) ⟵ live: live-documents
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (8 KB) ⟵ live: live-spare-shards
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
@@ -96,7 +96,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (6 KB)
 - [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB)
-- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB)
+- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB) ⟵ live: live-documents
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (5 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)
 - [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (7 KB) ⟵ live: live-rebuild-all
@@ -157,7 +157,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset (5 KB)
+- [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary is its preset (9 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)

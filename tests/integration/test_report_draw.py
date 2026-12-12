@@ -27,7 +27,7 @@ from helpers import parse, raw  # noqa: E402
 from test_plot_stage import BUILT, BY_PDF, LEGACY, completed  # noqa: E402
 
 pytestmark = [pytest.mark.slow, pytest.mark.skipif(not BUILT, reason="heimdall utils build --framework"),
-              pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex makes report.pdf")]
+              pytest.mark.skipif(not (shutil.which("latexmk") and shutil.which("pdflatex")), reason="latexmk and pdflatex make report.pdf")]
 
 def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
     """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
@@ -219,8 +219,8 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
 
 def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     """A run's drawing on its bus: `measuring` (stats first, round 42), the store's jobs then the one drawing pass's
-    counted on its draw row as they settle (round 41 W2: plot's pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then pass 1 of 2
-    and pass 2 of 2 around pdflatex; one block a stage."""
+    counted on its draw row as they settle (round 41 W2: plot's pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then
+    `typesetting` as latexmk runs (round 43 P4.4); one block a stage."""
     from runner import events, progress
     from runner.watch_reducer import State
     errand, configuration, plans, address = folder
@@ -240,7 +240,7 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
                and not e.get("extra")]
     assert ("report", "started") in [r[1:3] for r in reporting] and reporting[-1][1:3] == ("", "ended")   # its own
     # drawing first, if it draws for itself (its steps under `reporting` too)
-    assert [s[3] for s in reporting if s[3]] == ["pass 1 of 2", "pass 2 of 2"] and len(figures) >= 1
+    assert [s[3] for s in reporting if s[3]] == ["typesetting"] and len(figures) >= 1
     assert steps.index(("drawing", "", "ended", None)) < steps.index(reporting[0])  # the drawing, then reporting
     state, blocks = State(), []
     for event in heard:

@@ -1,0 +1,49 @@
+{
+"table": [
+"\\hdKeep{120bp}",
+"\\hdItem{Leaderboard\\textsuperscript{1}}",
+"\\hdSub{shaded by cost}",
+"\\begin{hdTable}{@{}>{\\raggedright\\arraybackslash}p{51.6bp}>{\\centering\\arraybackslash}p{19.5bp}>{\\centering\\arraybackslash}p{19.5bp}}",
+"\\toprule",
+" & \\textbf{rank} & \\textbf{loss ↓0}\\\\",
+"\\midrule",
+"\\endfirsthead",
+"\\multicolumn{3}{@{}l}{\\hdContinued}\\\\",
+"\\toprule",
+" & \\textbf{rank} & \\textbf{loss ↓0}\\\\",
+"\\midrule",
+"\\endhead",
+"\\bottomrule",
+"\\endfoot",
+"point\\_a & 1 & 0.42\\\\",
+"point\\_b \\& co & 2 & \\cellcolor[HTML]{6C8BAE}1.3\\\\",
+"\\midrule",
+"mean &  & 0.86\\\\",
+"\\end{hdTable}"
+],
+"ranking": [
+"\\hdKeep{94bp}",
+"\\hdItem{Trend: each point's cost\\textsuperscript{1}}",
+"\\begin{hdTable}{@{}>{\\raggedright\\arraybackslash}p{60.0bp}>{\\raggedright\\arraybackslash}p{190.0bp}>{\\raggedleft\\arraybackslash}p{48.0bp}}",
+"\\toprule",
+"\\textbf{point (pages)} & & \\textbf{value}\\\\",
+"\\midrule",
+"\\endfirsthead",
+"\\multicolumn{3}{@{}l}{\\hdContinued}\\\\",
+"\\toprule",
+"\\textbf{point (pages)} & & \\textbf{value}\\\\",
+"\\midrule",
+"\\endhead",
+"\\bottomrule",
+"\\endfoot",
+"point\\_a & \\begin{picture}(190.0,7.0)\\put(0.00,1){\\textcolor[HTML]{2A78D6}{\\rule{0.93bp}{5.0bp}}}\\put(0.00,0){\\textcolor{hdrule}{\\rule{0.5bp}{7.0bp}}}\\end{picture} & 0.2\\\\",
+"point\\_b & \\begin{picture}(190.0,7.0)\\put(0.00,1){\\textcolor[HTML]{2A78D6}{\\rule{190.00bp}{5.0bp}}}\\put(0.00,0){\\textcolor{hdrule}{\\rule{0.5bp}{7.0bp}}}\\end{picture} & 41\\\\",
+"\\end{hdTable}"
+],
+"text": [
+"\\hdKeep{80bp}",
+"\\hdItem{Cost}",
+"\\hdMuted{1.}~\\textbf{Each metric's value: $y_{\\mathrm{ref}}$ \\& $\\Delta x$}\\par",
+"\\[ c = \\min(1, z) \\]"
+]
+}

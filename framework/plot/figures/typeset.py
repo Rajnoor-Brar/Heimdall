@@ -28,45 +28,12 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 
 from __future__ import annotations
 
-import tomllib
-from pathlib import Path
-
-SIZE = 8.0                      # pt: a table's text, as the preamble's \hdTable sets it
-PAD = 5.0                       # bp: a cell's padding, each side (\tabcolsep)
-LABEL_MOST = 170.0              # bp: a row label's column, at most (its text wraps)
-HEAD_LINES = 3                  # a column header's most lines
-RANK_BAR = 190.0                # bp: a ranking's bar track
-BAR_HEIGHT = 5.0                # bp
-ROW = 14.0                      # bp: a table's row, about (\\arraystretch 1.3 of 10.5)
-WHOLE = 14                      # a table of this many rows or fewer starts on a page that holds it whole; a longer one
-HEAD_ROWS = 4                   # its title, header and this many rows
-
-#: documents.toml's [density.<level>] (latex.toml's until round 43 P1.3): compact, dense, normal (the default), roomy, spacious.
-DENSITY = tomllib.loads((Path(__file__).resolve().parents[2] / "schema" / "documents.toml").read_text(encoding="utf-8"))["density"]
-#: A table's line over its text, as normal sets it (8 pt on 10.5): every level's tables keep it, \arraystretch spacing
-#: their rows, so a level's stretch is its body's alone.
-TABLE_LEAD = 10.5 / 8.0
-
-
-def density_of(level: str) -> dict:
-    """A level's lengths (DENSITY), refused by name when it is not one."""
-    if level not in DENSITY:
-        raise ValueError(f"no density {level!r}: one of {', '.join(DENSITY)}")
-    return DENSITY[level]
-
-
-class measured:
-    """`scale` (a document.Scale) with a table's text measured at `level`'s table size, where typeset measures at SIZE."""
-
-    def __init__(self, scale, level: str = "normal"):
-        self._scale, self._factor = scale, density_of(level)["table"] / SIZE
-
-    def __getattr__(self, name: str):
-        return getattr(self._scale, name)
-
-    def width(self, text: str, size: float, bold: bool = False) -> float:
-        return self._scale.width(text, size * self._factor, bold)
-
+# The items, the density and the escaper's characters, moved to documents/tex.py (round 43 P4.1); read from there
+# until the report moves (round 57).
+from documents.tex import (BAR_HEIGHT, DENSITY, FIGURE_HEIGHT, FONTS, HEAD_LINES, HEAD_ROWS, LABEL_MOST,  # noqa: F401
+                           MATH, PAD, PROSE_MATH, RANK_BAR, ROW, SAFE, SIZE, TABLE_LEAD, WHOLE, _bar, _blocks, _cell,
+                           _hex, _inches, _item, _marks, _shown, _title, _width, definition, density_of, display,
+                           images, keep, measured, paragraph, prose, ranking, table, text, unicode)
 
 # The look of every document Heimdall typesets (a report, a set's summary): fonts, colours, sizes and spaces as
 # macros (\hd…), which the body uses alone. @FONT@, @ACCENT@, @SIZE@, @LINE@, @TITLE@ and the density's @TABLE@,
@@ -192,262 +159,21 @@ PREAMBLE = r"""\documentclass[a4paper]{article}
 \newcommand\hdRB{\char`\}}
 """
 
-FONTS = {"sans": "\n".join([r"\renewcommand{\familydefault}{\sfdefault}", r"\usepackage[T1]{sansmath}",
-                            r"\SetSymbolFont{letters}{sans}{OML}{lmm}{m}{it}", r"\SetSymbolFont{symbols}{sans}{OMS}{lmsy}{m}{n}",
-                            r"\SetMathAlphabet{\mathsfsl}{sans}{T1}{qhv}{m}{it}", r"\DeclareSymbolFont{hdgreek}{OT1}{lmss}{m}{n}",
-                            *(rf'\DeclareMathSymbol{{\{name}}}{{\mathord}}{{hdgreek}}{{"{k:02X}}}' for k, name in
-                              enumerate("Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega".split())),
-                            r"\sansmath"]),
-         "serif": "\n".join([r"\usepackage{tgtermes}", r"\renewcommand{\familydefault}{\rmdefault}"])}
-
 def preamble(font: str, accent: str, size: float | None, title: str, density: str = "normal") -> str:
     """PREAMBLE with a document's look filled in: its font ("sans" or "serif", FONTS), its accent (#rrggbb), its body's
     size in pt (None: the density's body), its running title, already TeX, and its density's table text, lines and gaps
     (the body's line `stretch` times its size). The report's and the summary's."""
     level = density_of(density)
     size = level["body"] if size is None else size
-    stretch, table, display = level["stretch"], level["table"], level["display"]
+    stretch, table_size, gap = level["stretch"], level["table"], level["display"]
     filled = {"@FONT@": FONTS[font], "@ACCENT@": accent.lstrip("#").upper(), "@SIZE@": f"{size:g}",
-              "@LINE@": f"{round(size * stretch, 1):g}", "@TABLELINE@": f"{round(table * TABLE_LEAD, 1):g}",
-              "@TABLE@": f"{table:g}", "@PARSKIP@": f"{level['parskip']:g}", "@DISPLAYPLUS@": f"{round(display / 3, 1):g}",
-              "@DISPLAY@": f"{display:g}", "@SHORT@": f"{round(display / 2, 1):g}", "@TITLE@": title}
+              "@LINE@": f"{round(size * stretch, 1):g}", "@TABLELINE@": f"{round(table_size * TABLE_LEAD, 1):g}",
+              "@TABLE@": f"{table_size:g}", "@PARSKIP@": f"{level['parskip']:g}", "@DISPLAYPLUS@": f"{round(gap / 3, 1):g}",
+              "@DISPLAY@": f"{gap:g}", "@SHORT@": f"{round(gap / 2, 1):g}", "@TITLE@": title}
     out = PREAMBLE
     for key, value in filled.items():
         out = out.replace(key, value)
     return out
-
-
-def _hex(value) -> str:
-    """A colour as xcolor's HTML model takes it (RRGGBB): from #rrggbb, (r, g, b) of 0–1, or a name Matplotlib knows
-    ("white")."""
-    if isinstance(value, (tuple, list)):
-        return "".join(f"{max(0, min(255, round(255 * c))):02X}" for c in value[:3])
-    text = str(value)
-    if len(text) == 7 and text.startswith("#"):
-        return text[1:].upper()
-    from matplotlib.colors import to_hex
-    return to_hex(text)[1:].upper()
-
-
-def _inches(text: str, scale) -> float:
-    return scale.width(text, SIZE) if text else 0.0
-
-
-def _width(text: str, scale, lines: int = 1) -> float:
-    """bp a text takes at SIZE, over at most `lines` lines (its longest word at least)."""
-    if not text:
-        return 0.0
-    whole = _inches(text, scale)
-    longest = max((_inches(w, scale) for w in text.split()), default=whole)
-    return 72.0 * max(longest, whole / lines)
-
-
-def _marks(item, numbers: dict) -> str:
-    named = sorted({numbers[k] for k in getattr(item, "notes", ()) if k in numbers})
-    return "\\textsuperscript{" + ",".join(str(n) for n in named) + "}" if named else ""
-
-
-#: A view's figure in the PDF: at most this share of the text's height, its width the text's (round 44 P5.3).
-FIGURE_HEIGHT = 0.42
-
-
-def keep(item) -> float:
-    """bp an item's start needs on its page: its title and its rows, all of a short table's, else HEAD_ROWS; a view's
-    title and its first figure."""
-    if getattr(item, "printed", None):
-        return 24.0 + FIGURE_HEIGHT * 700.0
-    rows = len(getattr(item, "rows", None) or getattr(item, "names", None) or getattr(item, "lines", None) or [])
-    return 24.0 + (12.0 if getattr(item, "subtitle", "") else 0.0) + 3 * ROW + (rows if rows <= WHOLE else HEAD_ROWS) * ROW
-
-
-def _title(item, numbers: dict, tex) -> list[str]:
-    lines = [f"\\hdKeep{{{keep(item):.0f}bp}}", f"\\hdItem{{{tex(item.title)}{_marks(item, numbers)}}}"]
-    if getattr(item, "subtitle", ""):
-        lines.append(f"\\hdSub{{{tex(item.subtitle)}}}")
-    return lines
-
-
-def _cell(cell, tex, scale) -> str:
-    """A table's cell in TeX, its ink and fill painted by `scale`; the look's own ink and surface go without saying."""
-    ink, fill = scale.paint(cell.ink), scale.paint(cell.fill)
-    text = tex(cell.text) if cell.text not in ("", None) else ""
-    if cell.bold and text:
-        text = f"\\textbf{{{text}}}"
-    if _hex(ink) != _hex(scale.INK) and text:
-        text = f"\\textcolor[HTML]{{{_hex(ink)}}}{{{text}}}"
-    if getattr(cell, "align", "center") == "left":
-        text = "\\raggedright\\arraybackslash " + text
-    fill = "" if _hex(fill) == _hex(scale.SURFACE) else f"\\cellcolor[HTML]{{{_hex(fill)}}}"
-    return fill + text
-
-
-def _blocks(widths: list[float], room: float, tail: int) -> list[list[int]]:
-    """Column indices a block, the fewest that fit `room` bp, in order; the last `tail` columns together on the
-    last block."""
-    body = list(range(len(widths) - tail)) if tail else list(range(len(widths)))
-    kept = list(range(len(widths) - tail, len(widths))) if tail else []
-    blocks: list[list[int]] = [[]]
-    for j in body:
-        if blocks[-1] and sum(widths[i] for i in blocks[-1]) + widths[j] > room:
-            blocks.append([])
-        blocks[-1].append(j)
-    if kept:
-        if blocks[-1] and sum(widths[i] for i in blocks[-1] + kept) > room:
-            blocks.append([])
-        blocks[-1] += kept
-    return [b for b in blocks if b]
-
-
-def table(item, numbers: dict, scale, tex, width: float) -> list[str]:
-    """A table as `longtable` column blocks (see the module's doc)."""
-    headers, rows = list(item.headers), [r for r in item.rows if getattr(r, "only", "") != "html"]     # the PDF's rows
-    cells = [r for r in rows if not r.band]
-    label_w = min(LABEL_MOST, max([_width(r.label, scale) for r in rows] + [_width("point", scale)])) + 2 * PAD
-    widths = []
-    for j, head in enumerate(headers):
-        texts = [r.cells[j].text for r in cells if j < len(r.cells)]
-        widths.append(max([_width(head, scale, HEAD_LINES)] + [_width(t, scale) for t in texts]) * 1.06 + 2 * PAD)
-    blocks = _blocks(widths, width - label_w - 1, getattr(item, "tail", 0)) if headers else [[]]
-    out = _title(item, numbers, tex)
-    for k, block in enumerate(blocks):
-        spec = f"@{{}}>{{\\raggedright\\arraybackslash}}p{{{label_w - 2 * PAD:.1f}bp}}" + \
-            "".join(f">{{\\centering\\arraybackslash}}p{{{widths[j] - 2 * PAD:.1f}bp}}" for j in block)
-        head = " & " + " & ".join(f"\\textbf{{{tex(headers[j])}}}" for j in block) + "\\\\"
-        span = len(block) + 1
-        if k:
-            out.append("\\hdBlockGap")
-        out += [f"\\begin{{hdTable}}{{{spec}}}", "\\toprule", head, "\\midrule", "\\endfirsthead",
-                f"\\multicolumn{{{span}}}{{@{{}}l}}{{\\hdContinued}}\\\\", "\\toprule", head, "\\midrule", "\\endhead",
-                "\\bottomrule", "\\endfoot"]
-        for row in rows:
-            if row.band:
-                out.append(f"\\multicolumn{{{span}}}{{@{{}}>{{\\columncolor{{hdband}}[0pt][\\tabcolsep]}}l}}{{\\textbf{{{tex(row.label)}}}}}\\\\")
-                continue
-            if getattr(row, "pinned", False):
-                out.append("\\midrule")
-            label = tex(row.label)
-            label = f"\\textbf{{{label}}}" if row.bold else label
-            out.append(label + " & " + " & ".join(_cell(row.cells[j], tex, scale)
-                                                  if j < len(row.cells) else "" for j in block) + "\\\\")
-        out.append("\\end{hdTable}")
-    return out
-
-
-def _shown(value: float) -> str:
-    return f"{value:,.0f}" if 100 <= abs(value) < 1e6 else f"{value:.3g}"
-
-
-def _bar(offset: float, span: float, track: float, both: bool, colour: str) -> str:
-    """A bar in a picture `track` bp wide: from its left, or both ways from its middle; an axis line at 0."""
-    drawn = min(span, max(-span if both else 0.0, offset))
-    if both:
-        middle = track / 2
-        length = abs(drawn) / span * middle if span else 0.0
-        x = middle - length if drawn < 0 else middle
-        axis = middle
-    else:
-        length = drawn / span * track if span else 0.0
-        x, axis = 0.0, 0.0
-    return (f"\\begin{{picture}}({track:.1f},{BAR_HEIGHT + 2:.1f})"
-            f"\\put({x:.2f},1){{\\textcolor[HTML]{{{_hex(colour)}}}{{\\rule{{{max(length, 0.0):.2f}bp}}{{{BAR_HEIGHT}bp}}}}}}"
-            f"\\put({axis:.2f},0){{\\textcolor{{hdrule}}{{\\rule{{0.5bp}}{{{BAR_HEIGHT + 2:.1f}bp}}}}}}"
-            "\\end{picture}")
-
-
-def ranking(item, numbers: dict, scale, tex, width: float) -> list[str]:
-    """A ranking as a table of bars (see the module's doc)."""
-    values = list(item.values)
-    base = item.base
-    offsets = [v - base if base else max(v, 0.0) for v in values]
-    span = scale.reach(offsets) or (0.05 if base else 1.0)
-    absurd = scale.absurd_from(offsets)
-    label_w = min(LABEL_MOST + 40, max([_width(n, scale) for n in item.names] + [60.0])) + 2 * PAD
-    value_w = max([_width(_shown(v), scale) for v in values] + [30.0]) + 18 + 2 * PAD
-    track = max(60.0, min(RANK_BAR, width - label_w - value_w - 2 * PAD))
-    spec = (f"@{{}}>{{\\raggedright\\arraybackslash}}p{{{label_w - 2 * PAD:.1f}bp}}"
-            f">{{\\raggedright\\arraybackslash}}p{{{track:.1f}bp}}>{{\\raggedleft\\arraybackslash}}p{{{value_w - 2 * PAD:.1f}bp}}")
-    head = "\\textbf{point (pages)} & & \\textbf{value}\\\\"
-    out = _title(item, numbers, tex)
-    out += [f"\\begin{{hdTable}}{{{spec}}}", "\\toprule", head, "\\midrule", "\\endfirsthead",
-            "\\multicolumn{3}{@{}l}{\\hdContinued}\\\\", "\\toprule", head, "\\midrule", "\\endhead", "\\bottomrule", "\\endfoot"]
-    for name, value, offset in zip(item.names, values, offsets):
-        both = bool(base)
-        drawn = min(span, max(-span if both else 0.0, offset))
-        colour = scale.colour_of(offset, span, absurd, *item.colours)
-        said = _shown(value) if drawn == offset else (scale.CUT[0] + _shown(value) if drawn >= 0 else _shown(value) + scale.CUT[1])
-        out.append(f"{tex(name)} & {_bar(offset, span, track, both, colour)} & {tex(said)}\\\\")
-    out.append("\\end{hdTable}")
-    return out
-
-
-def text(item, numbers: dict, tex) -> list[str]:
-    out = _title(item, numbers, tex)
-    for line in item.lines:
-        number, said, _, bold, formula = (list(line) + ["", "", "", False, ()])[:5]
-        if not said:
-            continue
-        if isinstance(bold, str) and said.startswith(bold):            # a lead: bold, the rest as it is
-            said = "\\textbf{" + prose(bold, tex) + "}" + prose(said[len(bold):], tex)
-        else:
-            said = "\\textbf{" + prose(said, tex) + "}" if bold else prose(said, tex)
-        out.append((f"\\hdMuted{{{number}.}}~" if number else "") + said + "\\par")
-        if formula:
-            out.append(display(formula[0]))
-    return out
-
-
-#: The notes' plain-text symbols, set as math in prose (the longest first).
-PROSE_MATH = (("|log10 r|", r"$|\log_{10} r|$"), ("log10 x", r"$\log_{10} x$"), ("y_ref", r"$y_{\mathrm{ref}}$"),
-              ("σ_ref", r"$\sigma_{\mathrm{ref}}$"), ("Δx", r"$\Delta x$"))
-
-
-def prose(text: str, tex) -> str:
-    """A note's text for a paragraph: its symbols as math, the rest escaped."""
-    for word, latex in PROSE_MATH:
-        text = text.replace(word, latex)
-    return tex(text)
-
-
-def paragraph(text: str, tex) -> str:
-    return f"\\hdPara{{{prose(text, tex)}}}"
-
-
-def display(formula: str) -> str:
-    """A formula (LaTeX math, as given) on its own line, after the prose it belongs to."""
-    return f"\\[ {formula} \\]"
-
-
-def definition(name: str, formula: str, text: str, tex) -> list[str]:
-    """A statistic defined: its name, its formula (LaTeX math, set in display), then what it sums over and means."""
-    return ["\\hdKeep{120bp}", f"\\hdDefinition{{{tex(name)}}}{{{formula}}}{{{prose(text, tex)}}}"]
-
-
-def images(item, numbers: dict, tex) -> list[str]:
-    """A view's figures the PDF sets (its `printed`), each the text's width at most, FIGURE_HEIGHT of its height, its
-    caption under it; a file not drawn (none there, or in `item.missing`: its job failed this pass) is said, not
-    typeset. An included PDF's file name and page are kept out of the summary (pdfTeX's PTEX keys), so its bytes are the
-    same wherever the set is."""
-    out = [r"\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=14\fi", *_title(item, numbers, tex)]
-    for path, caption, *page in item.printed:
-        if path in getattr(item, "missing", ()):            # its job failed this pass: an older file is not set either
-            out += ["\\par\\hdSub{(not drawn)}\\par", *([f"\\hdSub{{{tex(caption)}}}"] if caption else [])]
-            continue
-        which = f",page={page[0]}" if page and str(path).endswith(".pdf") else ""   # a view's one PDF: its page (round 52)
-        shown = (f"\\includegraphics[width=\\linewidth,height={FIGURE_HEIGHT}\\textheight,keepaspectratio{which}]"
-                 f"{{{Path(path).as_posix()}}}")
-        out += [f"\\par\\IfFileExists{{{Path(path).as_posix()}}}{{\\noindent{shown}}}{{\\hdSub{{(not drawn)}}}}\\par",
-                *([f"\\hdSub{{{tex(caption)}}}"] if caption else [])]
-    return out
-
-
-def _item(item, numbers: dict, scale, tex, width: float) -> list[str]:
-    if getattr(item, "printed", None):
-        return images(item, numbers, tex)
-    if hasattr(item, "headers"):
-        return table(item, numbers, scale, tex, width)
-    if hasattr(item, "values"):
-        return ranking(item, numbers, scale, tex, width)
-    return text(item, numbers, tex)
 
 
 def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
@@ -474,28 +200,6 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
     return out
 
 
-
-#: Characters pdflatex sets as they are (T1, textcomp); MATH's as math; any other is declared, shown as ?, so a
-#: card in any script never stops a document.
-SAFE = set("–—‘’“”…•·±×÷→←€µ")
-MATH = {**{c: f"\\{n}" for c, n in zip("αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΥΦΨΩ",
-                                        ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho "
-                                         "sigma tau upsilon phi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon "
-                                         "Phi Psi Omega").split())},
-        "∞": r"\infty", "−": "-", "≤": r"\leq", "≥": r"\geq", "≈": r"\approx", "≠": r"\neq", "≡": r"\equiv",
-        "√": r"\surd", "∑": r"\sum", "∫": r"\int", "∂": r"\partial", "∈": r"\in", "⊕": r"\oplus", "⊗": r"\otimes",
-        "∝": r"\propto", "∼": r"\sim", "↔": r"\leftrightarrow", "↑": r"\uparrow", "↓": r"\downarrow",
-        "⌈": r"\lceil", "⌉": r"\rceil", "⌊": r"\lfloor", "⌋": r"\rfloor", "○": r"\circ", "⇒": r"\Rightarrow", "ℓ": r"\ell", "ħ": r"\hbar",
-        "⁺": "^{+}", "⁻": "^{-}", "⁰": "^{0}", "⁴": "^{4}", "⁵": "^{5}", "⁶": "^{6}", "⁷": "^{7}", "⁸": "^{8}",
-        "⁹": "^{9}", "₀": "_{0}", "₁": "_{1}", "₂": "_{2}", "₃": "_{3}", "₄": "_{4}"}
-
-
-def unicode(texts: list[str]) -> list[str]:
-    """Each character pdflatex would stop at (outside Latin-1, Latin Extended-A and SAFE): as its math when MATH
-    knows it (χ, Δ, ≤, …), else as ?."""
-    odd = sorted({c for text in texts for c in text if ord(c) >= 0x180 and c not in SAFE})
-    return [f"\\DeclareUnicodeCharacter{{{ord(c):04X}}}{{" + (f"\\ensuremath{{{MATH[c]}}}" if c in MATH else "?") + "}"
-            for c in odd]
 
 #: A set's summary's look: its font, its body's size in pt (None: its density's); its accent is its scale's (the look's).
 LOOK = {"font": "sans", "size": None}

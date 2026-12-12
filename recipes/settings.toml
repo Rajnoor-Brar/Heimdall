@@ -70,6 +70,9 @@ apt_packages = [
   "libtomlplusplus-dev", "libzstd-dev", "zlib1g-dev", "texlive-latex-base", "texlive-latex-extra",
   # sheets and reports: poppler's pdftoppm and pdfinfo, TeX's recommended set; pandoc, kept from heimdall deck (retired)
   "pandoc", "poppler-utils", "texlive-latex-recommended",
+  # documents (round 43, V598): latexmk the one typesetter; LuaTeX (luaotfload) for lualatex, the default engine; the
+  # OpenType fonts heimdall.sty names (TeX Gyre and its maths, Latin Modern's maths, DejaVu Sans the fallback)
+  "latexmk", "texlive-luatex", "fonts-texgyre", "fonts-texgyre-math", "fonts-lmodern", "fonts-dejavu-core",
 ]
 
 # The build's environment. Besides these, every install's bin/, lib/ and Python directory is put on

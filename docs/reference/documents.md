@@ -80,7 +80,7 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 | `paper` | str | `"a4"` | `a4`, `letter` | the paper |
 | `orientation` | str | `"portrait"` | `portrait`, `landscape` | the paper's orientation |
 | `margins` | list of float | `[18.0, 18.0, 22.0, 20.0]` |  | the margins in mm: left, right, top, bottom |
-| `columns` | int | `1` |  | the body's columns |
+| `columns` | int | `1` |  | the prose's columns: 1, or 2 (multicol); tables and figures always across the page |
 | `density` | str | `"normal"` | `compact`, `dense`, `normal`, `roomy`, `spacious` | how tightly it is set: the body's size, a table's text, the lines and the gaps ([density.<level>] below) |
 | `font` | str | `"sans"` | `sans`, `serif` | the body's family |
 | `size` | float |  |  | the body's size in pt (default: the density's) |

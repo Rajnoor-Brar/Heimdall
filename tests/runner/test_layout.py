@@ -13,8 +13,8 @@ import pytest
 from runner import plugins
 
 REPO = Path(__file__).resolve().parents[2]
-TOOLS = all(shutil.which(t) for t in ("pdflatex", "pdftoppm", "pdfinfo"))
-needs_tools = pytest.mark.skipif(not TOOLS, reason="pdflatex and poppler (pdftoppm, pdfinfo) lay out the figures")
+TOOLS = all(shutil.which(t) for t in ("latexmk", "pdflatex", "pdftoppm", "pdfinfo"))
+needs_tools = pytest.mark.skipif(not TOOLS, reason="latexmk, pdflatex and poppler (pdftoppm, pdfinfo) lay out the figures")
 
 
 @pytest.fixture(scope="module")

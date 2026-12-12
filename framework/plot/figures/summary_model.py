@@ -15,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
+from documents import typeset as dtypeset
 from runner import plugins
 from runner.errors import HeimdallError
 from stats import metrics as M
@@ -570,7 +571,7 @@ class Typesetting(ValueError):
 
 
 #: What a summary says when it cannot be typeset (Functional §1): the drawing goes on.
-NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"
+NO_TEX = "stats: summary.pdf not made: latexmk and pdflatex typeset it, and one is not on PATH (summary.html is)"
 
 
 @dataclass
@@ -613,7 +614,7 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
         page_ = target.with_suffix(".html")
         page_.write_text(webpage.render(model, document.note_numbers(model), scale), encoding="utf-8")
         made.written.append(page_)
-    if not shutil.which("pdflatex"):
+    if dtypeset.lacking("pdflatex"):
         if model.sections:
             say(NO_TEX)
         return made
@@ -640,8 +641,8 @@ USES = ("colours", "page", "summary")
 
 
 def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict | None = None) -> list:
-    """The summary's typesetting as a drawing job (round 41, draw.graph): one command, pdflatex three times in its
-    working folder (the contents move the pages), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is
+    """The summary's typesetting as a drawing job (round 41, draw.graph): one command, latexmk with pdflatex in its
+    working folder (documents/typeset.py: as many runs as the contents' pages need), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is
     done (or kept), in this process, a job is added a page and format: a PNG (pdftoppm, at the look's last resolution)
     or an SVG (pdftocairo), <target name>_<NN>.<fmt> in the folder `target`, in the PDF's order, and any other page file
     there removed; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `stamped`: what every
@@ -654,7 +655,7 @@ def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict |
     if summary is None or summary.source is None:
         return []
     source, target, formats = summary.source, summary.target, summary.formats
-    pdf, latex = source.with_suffix(".pdf"), ["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name]
+    pdf, latex = source.with_suffix(".pdf"), dtypeset.argv("pdflatex", source.name)
     copied = [(["cp", str(pdf), str(target.with_suffix(".pdf"))], None)] if "pdf" in formats else []
     typeset_id = f"{group}:summary"
     dpi = summary.look["page"]["dpis"][-1]
@@ -695,7 +696,7 @@ def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict |
         if missing and summary.retex is not None:
             source.write_text(summary.retex({p for job in missing for p in summary.printed.get(job, ())}), encoding="utf-8")
         return replace(typesetting, stamp=stamp(missing))
-    typesetting = Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
+    typesetting = Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] + copied),
                   writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
                   follows=summary.follows, cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp(),
                   prepare=prepare if summary.follows else None)   # first in its set: the longest

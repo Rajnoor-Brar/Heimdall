@@ -54,7 +54,7 @@ GAP, LABEL = 6.0, 12.0
 
 
 #: What pdflatex leaves beside report.tex, removed once report.pdf is made.
-LEFTOVERS = (".aux", ".log", ".out", ".toc")
+LEFTOVERS = (".aux", ".log", ".out", ".toc", ".fls", ".fdb_latexmk")
 
 
 BUILT = "\0built\0"

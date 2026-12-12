@@ -17,6 +17,8 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+from documents import typeset
+
 from . import measure, plotdoc, progress, record
 from . import plot as plotting
 from . import plot_checks
@@ -157,31 +159,26 @@ def _pages_of(pdf: Path) -> int:
 
 
 def _typeset(source: Path, phase) -> None:
-    """report.tex made into its PDF as drawing jobs (round 41 P4.4, W1): pdflatex twice in its folder (the contents'
-    pages), a `cmd` job a pass, the second needing the first, in a pass of their own through the command's pool;
-    `phase(n)` as pass n begins. A failure is a ValueError with the log's first error, as layout.pdflatex says it."""
+    """report.tex made into its PDF as a drawing job (round 41 P4.4, W1; round 43 P4.4): latexmk with pdflatex in its
+    folder (documents/typeset.py, the one typesetter: as many runs as the contents' pages need), one `cmd` job in a
+    pass of its own through the command's pool; `phase()` as it begins. A failure is a ValueError with the log's first
+    error (typeset.failure). Its preamble is pdflatex's until the report moves onto the engine (round 57)."""
     from draw import pool
     from draw.graph import Graph, Job
-    latex = ((["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name], str(source.parent)),)
-    jobs = [Job("report:typeset:1", "cmd", latex, group="report", label="report"),
-            Job("report:typeset:2", "cmd", latex, needs=("report:typeset:1",), writes=(source.with_suffix(".pdf"),),
-                group="report", label="report")]
-    phase(1)
-    outcome = pool.run(Graph(jobs), workers=1,
-                       say_done=lambda job, state: job.id == "report:typeset:1" and state == "done" and phase(2))
-    why = next((outcome.failed[job.id] for job in jobs if job.id in outcome.failed), None)
+    job = Job("report:typeset", "cmd", ((typeset.argv("pdflatex", source.name), str(source.parent)),),
+              writes=(source.with_suffix(".pdf"),), group="report", label="report")
+    phase()
+    outcome = pool.run(Graph([job]), workers=1)
+    why = outcome.failed.get(job.id)
     if why is not None:
-        log = source.with_suffix(".log")
-        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else why[1]
-        errors = [line for line in text.splitlines() if line.startswith("!")]
-        raise ValueError(f"pdflatex could not lay out the report: {errors[0] if errors else why[0]}")
+        raise ValueError(f"pdflatex could not lay out the report: {typeset.failure(source.with_suffix('.log'), why[0])}")
 
 
 def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     """The report, into plan.out (P6): first what it draws for itself, into its cache (_draw_for); then
     figures/ (each figure copied as drawn, its PNG beside it), stats/ (the chosen statistics, drawn
     from each source's statistics.csv, or the numbers measured for it), report.tex (A4, naming only files in the
-    folder), report.pdf (pdflatex, twice: the contents) and index.html. Only what changed is copied or drawn again
+    folder), report.pdf (latexmk with pdflatex) and index.html. Only what changed is copied or drawn again
     (`.stamps.json`, a drawing's drawn.key), and what no section holds any more is removed. The files made; none when
     `should_stop` (a run's stop) cut its drawing, which the next build draws again."""
     out = plan.out
@@ -220,18 +217,19 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
         made.insert(0, pdf)
     else:
         source.write_text(text.replace(BUILT, when), encoding="utf-8")
-        if shutil.which("pdflatex"):
+        if not typeset.lacking("pdflatex"):
             try:
-                _typeset(source, lambda number: say.count("report", figures, phase=f"pass {number} of 2"))
+                _typeset(source, lambda: say.count("report", figures, phase="typesetting"))
             except ValueError as error:
-                raise HeimdallError(str(error), where=str(source), hint=f"pdflatex's log: {source.with_suffix('.log')}") from None
+                raise HeimdallError(str(error), where=str(source), hint=f"its log: {source.with_suffix('.log')}") from None
             for suffix in LEFTOVERS:
                 source.with_suffix(suffix).unlink(missing_ok=True)
             books.new["report.pdf"] = {"key": key}
             say(f"report: report.pdf, {_pages_of(pdf)} A4 page(s)")
             made.insert(0, pdf)
         else:
-            say("report: no pdflatex on PATH, so no report.pdf: report.tex compiles anywhere else as it is (Overleaf)")
+            say(f"report: no {' or '.join(typeset.lacking('pdflatex'))} on PATH, so no report.pdf: report.tex compiles "
+                "anywhere else as it is (Overleaf)")
     _index(plan, placed, method, out)
     books.save()
     for why in plan.left:

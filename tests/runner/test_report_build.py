@@ -17,8 +17,8 @@ from runner import report, report_place, report_plan, report_sources, statstable
 from runner.errors import HeimdallError
 from stats import table
 
-TOOLS = all(shutil.which(t) for t in ("pdflatex", "pdftoppm", "pdfinfo", "pdftotext"))
-pytestmark = pytest.mark.skipif(not TOOLS, reason="pdflatex and poppler make and read the report")
+TOOLS = all(shutil.which(t) for t in ("latexmk", "pdflatex", "pdftoppm", "pdfinfo", "pdftotext"))
+pytestmark = pytest.mark.skipif(not TOOLS, reason="latexmk, pdflatex and poppler make and read the report")
 
 DOCUMENT = """[source]
 format = 2

@@ -118,6 +118,28 @@ def system_rows() -> list[tuple[str, str, str, str]]:
     return rows
 
 
+#: Where a missing TeX piece comes from, said with it (round 43 P4.5): the system's TeX until Heimdall's own lands (P6).
+TEX_HINT = {"lualatex": "apt: latexmk texlive-luatex (recipes/settings.toml); or [stats.summary.layout] engine = \"pdflatex\"",
+            "pdflatex": "apt: latexmk texlive-latex-recommended texlive-latex-extra (recipes/settings.toml)"}
+
+
+def tex_rows() -> list[tuple[str, str, str, str]]:
+    """The documents' TeX (round 43 P4.5, V598): latexmk and each engine with its version, then each engine's packages
+    and files, by kpsewhich (documents/typeset.py's NEEDS). A document whose engine lacks one is its web page alone."""
+    from documents import typeset
+    rows = []
+    for program in ("latexmk", *typeset.SWITCH):
+        rows.append(("tex", program, "ok", first_line([program, "--version"])) if shutil.which(program)
+                    else ("tex", program, "MISSING", "not on PATH"))
+    for engine in typeset.SWITCH:
+        lacking = typeset.missing(engine)
+        files = [f for f in lacking if "." in f]
+        said = (f"{', '.join(files[:4])}{' …' if len(files) > 4 else ''} not found by kpsewhich" if files
+                else "all found by kpsewhich") + (f"; {TEX_HINT[engine]}" if lacking else "")
+        rows.append(("tex", f"{engine}'s packages", "MISSING" if lacking else "ok", said))
+    return rows
+
+
 def heimdall_rows() -> list[tuple[str, str, str, str]]:
     work = find_work()
     rows = [("heimdall", "where", "ok", f"heimdall={heimdall_root()} work={work or '-'}")]
@@ -132,7 +154,7 @@ def heimdall_rows() -> list[tuple[str, str, str, str]]:
 def report(quick: bool = False) -> list[tuple[str, str, str, str]]:
     bs = builder()
     _, packages, c = loaded(bs)
-    return [*system_rows(), *bs.doctor_rows(packages, c, dict(os.environ), quick=quick), *heimdall_rows()]
+    return [*system_rows(), *tex_rows(), *bs.doctor_rows(packages, c, dict(os.environ), quick=quick), *heimdall_rows()]
 
 
 def render(rows: list[tuple[str, str, str, str]], colour: bool) -> list[str]:

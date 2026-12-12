@@ -413,3 +413,21 @@ def test_bundles_are_read_with_their_quantity(scratch):
 ])
 def test_a_bad_bundle_is_refused_naming_it(bundles, match, scratch):
     fails(_pdf_bundles(bundles), scratch, match)
+
+
+def test_check_says_when_the_summarys_engine_lacks_its_tex(scratch, monkeypatch):
+    """`heimdall utils check` (round 43 P4.5): where the summary is a PDF too, its engine's missing TeX said (the summary
+    its web page alone), never failed; nothing said when all is here, or when no PDF is made."""
+    from documents import typeset
+    from runner import cli_plot, config
+    from test_errand_file import V3, written
+    errand = config.load(written(scratch, V3 + '\n[stats.summary.layout]\nengine = "pdflatex"\n', "a.toml"))
+    monkeypatch.setattr(cli_plot, "_formats", lambda errand: ["pdf", "png"])
+    monkeypatch.setattr(typeset, "missing", lambda engine: ["latexmk"] if engine == "pdflatex" else [])
+    said = cli_plot.tex_notes(errand)
+    assert len(said) == 1 and "latexmk with pdflatex, which lacks latexmk here: summary.html alone" in said[0]
+    monkeypatch.setattr(typeset, "missing", lambda engine: [])
+    assert cli_plot.tex_notes(errand) == []
+    monkeypatch.setattr(typeset, "missing", lambda engine: ["latexmk"])
+    monkeypatch.setattr(cli_plot, "_formats", lambda errand: ["png"])
+    assert cli_plot.tex_notes(errand) == []

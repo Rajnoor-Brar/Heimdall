@@ -116,3 +116,16 @@ def test_stack_status_takes_json_with_a_key_per_column(capsys):
     rows = json.loads(capsys.readouterr().out)
     assert rows and all(set(r) == {k for k, _ in doctor.STACK_COLUMNS} for r in rows)
     assert {r["package"] for r in rows} == {r["package"] for r in doctor.stack_rows()}
+
+
+def test_the_tex_rows_name_each_engine_and_what_it_lacks(monkeypatch):
+    """Round 43 P4.5: latexmk and each engine with its version, then each engine's packages by kpsewhich; a lack said
+    with where it comes from."""
+    from documents import typeset
+    monkeypatch.setattr(doctor.shutil, "which", lambda program: None if program == "lualatex" else f"/usr/bin/{program}")
+    monkeypatch.setattr(doctor, "first_line", lambda argv: f"{argv[0]} 1.0")
+    monkeypatch.setattr(typeset, "missing", lambda engine: ["lualatex", "luaotfload-main.lua"] if engine == "lualatex" else [])
+    rows = {name: (state, said) for _, name, state, said in doctor.tex_rows()}
+    assert rows["latexmk"] == ("ok", "latexmk 1.0") and rows["lualatex"] == ("MISSING", "not on PATH")
+    assert rows["lualatex's packages"][0] == "MISSING" and "luaotfload-main.lua not found" in rows["lualatex's packages"][1]
+    assert "texlive-luatex" in rows["lualatex's packages"][1] and rows["pdflatex's packages"] == ("ok", "all found by kpsewhich")

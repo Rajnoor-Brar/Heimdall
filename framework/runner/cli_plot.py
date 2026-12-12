@@ -574,7 +574,7 @@ def cmd_check(args) -> int:
                 planned = session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
-            for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
+            for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand), *tex_notes(errand)]:   # said, never failed
                 print(f"      warning: {warning}")
         except HeimdallError as error:
             if importers.get(name) and not args.configs and not _has_configurations(name):
@@ -593,6 +593,25 @@ def cmd_check(args) -> int:
             print(f"FAIL  {name}")
             print("      " + error.render().replace("\n", "\n      "))
     return 2 if failed else 0
+
+
+def tex_notes(errand) -> list[str]:
+    """The summary's TeX (round 43 P4.5, V598): where the errand's summary is a PDF too ([stats] formats), what its
+    engine ([stats.summary.layout] engine) lacks here, said and never failed: the summary is its web page alone."""
+    from documents import build, typeset
+    if "pdf" not in _formats(errand):
+        return []
+    engine = build.build("summary", (errand.stats or {}).get("summary")).layout["engine"]
+    lacking = typeset.missing(engine)
+    if not lacking:
+        return []
+    return [f"its summary.pdf is typeset by latexmk with {engine}, which lacks {', '.join(lacking[:4])}"
+            f"{' …' if len(lacking) > 4 else ''} here: summary.html alone (heimdall u-env stack doctor says what is missing)"]
+
+
+def _formats(errand) -> list[str]:
+    from .plot_style import stats_formats
+    return stats_formats(errand)
 
 
 def _has_configurations(name: str) -> bool:

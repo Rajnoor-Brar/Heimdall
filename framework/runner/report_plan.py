@@ -301,23 +301,25 @@ def _drawing(drawings: list[Drawing], source: Source, look: dict) -> Drawing:
 
 @dataclass(frozen=True)
 class Look:
-    """A report's look, from [report]'s look keys: the body's font and size, the accent (section
-    numbers, kickers, ranking bars, code keys), whether the front page holds the contents, a grid's columns, and the
-    density its lines, gaps and tables are set at (typeset.DENSITY)."""
-    font: str = "sans"           # "sans": TeX Gyre Heros throughout; "serif": TeX Gyre Termes for the body
-    size: float = 9.5            # the body's pt (its line the density's stretch times it)
+    """A report's look, from [report.layout] (round 57, V600): the accent (section numbers, kickers, ranking bars, code
+    keys), a grid's columns when its section names none, and the documents' [layout] keys given (schema/documents.toml:
+    font, size, density, contents_depth, paper, …), laid over the report preset's."""
     accent: str = field(default_factory=lambda: load_palettes().report["accent"])   # palettes.toml's [report]
-    contents: bool = True
     columns: int = 2
-    density: str = "normal"
+    layout: dict = field(default_factory=dict)
+
+
+#: [report.layout]'s own keys, beside the documents' [layout] keys.
+LOOK_KEYS = ("accent", "figure_columns")
 
 
 def look_of(recipe: dict) -> Look:
-    """[report]'s look keys over the defaults; a size or columns not given are the density's."""
-    given = {k: recipe[k] for k in ("font", "size", "accent", "contents", "columns", "density") if k in recipe}
+    """[report.layout] over the defaults; a grid's columns not given are the density's."""
+    given = dict(recipe.get("layout") or {})
     from documents.tex import density_of
     level = density_of(given.get("density", "normal"))
-    return dataclasses.replace(Look(), **{"size": level["body"], "columns": level["columns"], **given})
+    own = {"accent": given.pop("accent")} if "accent" in given else {}
+    return Look(**own, columns=given.pop("figure_columns", level["columns"]), layout=given)
 
 
 @dataclass
@@ -937,11 +939,13 @@ def starter(name: str, source: Source) -> str:
              "# The sources on the command line replace `from`; each [[report.section]] shows one of pages, compare,",
              "# stats, bars or files.", "", "[report]", f'title = "{source.doc.name} · {source.name}"',
              '# subtitle = "for the group, <date>"', f'from  = ["{source.address}"]',
-             "# its look, each key's default (docs/stable/guide/reports.md):", '# font     = "sans"      # "serif": TeX Gyre Termes for the body',
-             "# size     = 9.5         # the body's pt, 8 to 12", '# accent   = "#2a78d6"   # section numbers, kickers, code\'s keys',
-             "# columns  = 2           # a grid's, when its section names none", "# contents = true        # the contents on the front page",
-             "# context  = \"first\"     # what was run and How the numbers are made: before the results, or \"last\"",
-             "# method   = true        # How the numbers are made: each metric's formula and meaning, a paragraph each",
+             "# context  = \"first\"     # what was run: before the results, or \"last\"",
+             "# method   = true        # How the numbers are made: the method record, an appendix", "",
+             "# its look, each key's default (docs/reference/documents.md's [layout], and these two):", "# [report.layout]",
+             '# font           = "sans"      # "serif": TeX Gyre Termes for the body',
+             "# density        = \"normal\"    # compact, dense, roomy, spacious", "# size           = 9.5         # the body's pt, 8 to 12",
+             '# accent         = "#2a78d6"   # section numbers, kickers, code\'s keys',
+             "# figure_columns = 2           # a grid's, when its section names none", "# contents_depth = 2           # 0: no contents",
              "", "# what each tool was given, from the records: the card's lines every point had, then what varied (shown first)",
              "[[report.section]]", 'title = "Tools"', 'tools = ["*"]', '# hide  = ["Random:seed", "RANDOM_SEED"]',
              "optional = true", ""]

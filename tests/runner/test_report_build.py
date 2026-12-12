@@ -339,10 +339,10 @@ def test_a_tools_section_holds_its_cards_and_tables_and_compiles(trees, tmp_path
 
 
 def test_a_recipes_look_is_its_layout_and_a_set_has_its_sub_header(trees):
-    """[report]'s look keys in its heimdall.sty (the fonts, the body's size, the accent, no contents) and a grid's
+    """[report.layout] in its heimdall.sty (the fonts, the body's size, the accent, no contents) and a grid's
     columns; a set's sub-header over its first grid, each grid captioned by its batch."""
-    recipe(trees, "look", '[report]\nfrom = ["P/validation/01_pdf"]\nfont = "serif"\nsize = 10.5\naccent = "#d62728"\n'
-                          'columns = 3\ncontents = false\n\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
+    recipe(trees, "look", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[report.layout]\nfont = "serif"\nsize = 10.5\n'
+                          'accent = "#d62728"\nfigure_columns = 3\ncontents_depth = 0\n\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
     built("P/look.toml", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf"
     sty, body = (out / "tex" / "heimdall.sty").read_text(encoding="utf-8"), project(out)
@@ -358,9 +358,9 @@ def test_a_recipes_look_is_its_layout_and_a_set_has_its_sub_header(trees):
 
 @pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
 def test_each_density_builds_the_report_with_its_lengths(trees, level):
-    """[report] density: the body, a table's text and the display gaps of documents.toml's level in its heimdall.sty,
-    and its figure columns; the report built."""
-    recipe(trees, "dense", f'[report]\nfrom = ["P/validation/01_pdf"]\ndensity = "{level}"\n'
+    """[report.layout] density: the body, a table's text and the display gaps of documents.toml's level in its
+    heimdall.sty, and its figure columns; the report built."""
+    recipe(trees, "dense", f'[report]\nfrom = ["P/validation/01_pdf"]\n\n[report.layout]\ndensity = "{level}"\n'
                            '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
     plan, _ = built("P/dense.toml", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf"
@@ -369,18 +369,19 @@ def test_each_density_builds_the_report_with_its_lengths(trees, level):
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in sty
     assert rf"\abovedisplayskip {lengths['display']:g}pt" in sty
-    assert plan.look.columns == lengths["columns"] and plan.look.size == lengths["body"] and (out / "report.pdf").is_file()
+    assert plan.look.columns == lengths["columns"] and (out / "report.pdf").is_file()
 
 
 def test_a_reports_size_and_columns_win_over_its_density(trees):
-    recipe(trees, "dense", '[report]\nfrom = ["P/validation/01_pdf"]\ndensity = "compact"\nsize = 10\ncolumns = 1\n'
+    recipe(trees, "dense", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[report.layout]\ndensity = "compact"\nsize = 10\n'
+                           'figure_columns = 1\n'
                            '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
     plan, _ = built("P/dense.toml", [])
     sty = (trees / "reports" / "P" / "validation" / "01_pdf" / "tex" / "heimdall.sty").read_text(encoding="utf-8")
     assert r"\@setfontsize\normalsize{10}{12.5}" in sty                                       # compact's stretch
     spacious = dtex.density_of("spacious")
-    assert plan.look.columns == 1 and report_plan.look_of({"density": "spacious"}) == report_plan.Look(
-        size=spacious["body"], columns=spacious["columns"], density="spacious")
+    assert plan.look.columns == 1 and report_plan.look_of({"layout": {"density": "spacious"}}) == report_plan.Look(
+        columns=spacious["columns"], layout={"density": "spacious"})
     assert report_plan.look_of({}) == report_plan.Look()                                     # normal: as the report was
 
 

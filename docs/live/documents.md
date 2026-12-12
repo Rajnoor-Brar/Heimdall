@@ -3,7 +3,7 @@ id: live-documents
 summary: the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary and the report (round 57) are its presets
 affects: plots-summary, plots-statistics, outputs, decisions-plots, settings-plot, docs-system, fresh-machine, reports
 issue: none
-code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, framework/documents/blocks/__init__.py, framework/documents/findings.py, framework/plot/figures/summary_engine.py, framework/documents/cards.py, framework/runner/report_fill.py, framework/documents/presets/report.toml
+code: framework/documents/__init__.py, framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, framework/documents/blocks/__init__.py, framework/documents/findings.py, framework/plot/figures/summary_engine.py, framework/documents/cards.py, framework/runner/report_fill.py, framework/documents/presets/report.toml, framework/schema/report.toml
 ---
 
 # Documents (live)
@@ -34,6 +34,7 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 - **The report is the `report` preset** (round 57; `presets/report.toml`): an Overview (the tiles, what was run), then Results, Pages, Compare and Tools as parts, the method record and your files as appendices; numbered `part.section`, no title page. `heimdall u-res report` still finds its sources, reads its recipe and draws what a source lacks (`report_sources`, `report_plan`); `runner/report_fill.py` turns the plan into the tree and its inputs, and the engine renders it: `index.html`, and a TeX project in `tex/` (its `figures` linked to the report's), typeset by latexmk into `report.pdf`. A rebuild with the same files, engine and stamps typesets nothing.
 - **The default report** (a recipe naming no sections) is the preset's: Results are the summary's own sections (`overview`, `marginals`) of each measured set, by id, each section's ids and tables prefixed by its source; then the totality set's pages; then the tools, last (`context = "first"` puts them first, as a recipe's are by default). An included section leaves its tiles to the Overview.
 - **A report's `include`** names summary sections by id (`summary.marginals`) for a set; the blocks `pages` (a set's pages, as a grid), `compare` (a figure across sources) and `tools` (the run's cards) are the report's alone, refused in any other document. A grid's figures carry their head (the page's facts) and caption; a card's options are highlighted as `documents/cards.py` reads them.
+- **`[report.layout]`** is the report's look (round 57): the documents' `[layout]` keys over the report preset's, and two of its own, `accent` (`#rrggbb`, palettes.toml's `[report]` accent by default) and `figure_columns` (a grid's when its section names none; the density's by default). `[report]`'s `font`, `size`, `accent`, `density`, `columns` and `contents` are refused, each naming its new key (`config_check.REPORT_LAYOUT`; `contents = false` is `contents_depth = 0`), and `forge/rewrites/stats_forms.py` rewrites them. The report's statistics keep palettes.toml's `[report]` colours (`report.report_look`).
 - **A section may carry a `note`**, the sentence under its title (a report's reason for an optional section).
 
 - **The summary's typesetting follows every view it shows**, the web page's own too, so its page, written again once the PDF is typeset, links each figure's formats however the pass ran.
@@ -44,6 +45,7 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 
 - `[stats.summary]` holds `density` alone: it is a recipe.
 - `latex.toml` holds the densities.
+- `[report]` holds the report's look keys: `font`, `size`, `accent`, `density`, `columns`, `contents`.
 - The report has its own model and writers: `summary_model.summary_model` (ordered by `QUESTIONS`), `plot/figures/document.py`, `typeset.py`, `webpage.py`, `runner/report_place.py`, `report_tex.py`, `report_html.py`, `viewer.py`.
 
 ## Decisions
@@ -57,4 +59,5 @@ The TeX side (the project, latexmk, Heimdall's TeX Live) is [documents-tex](docu
 - plots-summary: the summary as a preset, its recipe in `[stats.summary]`.
 - docs-system: `docs/reference/documents.md`, generated from `schema/documents.toml`.
 - glossary: document (a tree of parts, sections and blocks, built from a preset), part, section, block, preset (`presets/<name>.toml`), recipe (what lays over a preset: `[stats.summary]`), finding (a template's sentence of the set's numbers, each linked to its method line).
+- reports: the report as the `report` preset, results first (its default: the summary's `overview` and `marginals` of each measured set, pages, compare, tools last); `include`; `[report.layout]` and the old keys' moves; `tex/` and `index.html`.
 - extending: the summary's code is `summary_engine.py` (the engine's side) and `summary_model.py` (the table builders), `scale.py` (the look painted and measured); `summary_model()`, `typeset.py`, `webpage.py` and `document.py` are gone (round 57).

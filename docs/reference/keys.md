@@ -227,12 +227,7 @@ report.output | string | -
 report.template | string | -
 report.section | list of tables | -
 report.tools | list of strings | -
-report.font | string | "sans"
-report.size | number | -
-report.accent | string | "#2a78d6"
-report.contents | true or false | true
-report.columns | integer | -
-report.density | string | "normal"
+report.layout | table | -
 report.method | true or false | true
 report.context | string | "first"
 report.section.title | string | required

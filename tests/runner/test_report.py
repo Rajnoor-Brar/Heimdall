@@ -530,7 +530,7 @@ def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
     assert [s.title for s in plan.sections] == ["Results", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
     assert plan.sections[0].parts[0].keys == ["overview", "marginals"]
     assert report_sources.recipes("P") == ["P/weekly.toml"]
-    assert "# accent   = \"#2a78d6\"" in (trees / "configs" / "P" / "weekly.toml").read_text(encoding="utf-8")
+    assert "# accent         = \"#2a78d6\"" in (trees / "configs" / "P" / "weekly.toml").read_text(encoding="utf-8")
 
 
 PYTHIA = """! from {base}
@@ -708,15 +708,25 @@ def test_a_sets_sub_header_names_its_axes_and_what_is_fixed_and_a_cell_its_label
 
 
 def test_a_recipes_look_is_kept_and_checked(trees):
-    """[report]'s look keys on the plan; a bad one refused."""
+    """[report.layout] on the plan (round 57): accent and figure_columns its own, the rest the documents' [layout] keys;
+    a bad one refused, and [report]'s look keys before round 57 refused naming their new place."""
     assert report_plan.planned("P/validation/01_pdf", []).look == report_plan.Look()
-    recipe(trees, "look", '[report]\nfont = "serif"\nsize = 10.5\naccent = "#d62728"\ncolumns = 3\ncontents = false\n')
-    assert report_plan.planned("P/look.toml", ["P/validation/01_pdf"]).look == report_plan.Look("serif", 10.5, "#d62728", False, 3)
-    for line, message in (('accent = "red"', "accent is a colour as #rrggbb"), ("size = 13", "size is at most 12"),
-                          ("columns = 0", "columns"), ('font = "mono"', "mono"), ("size = 7", "size")):
-        recipe(trees, "bad", f"[report]\n{line}\n")
+    recipe(trees, "look", '[report.layout]\nfont = "serif"\nsize = 10.5\naccent = "#d62728"\nfigure_columns = 3\n'
+                          'contents_depth = 0\n')
+    assert report_plan.planned("P/look.toml", ["P/validation/01_pdf"]).look == report_plan.Look(
+        "#d62728", 3, {"font": "serif", "size": 10.5, "contents_depth": 0})
+    for line, message in (('accent = "red"', "accent is a colour as #rrggbb"), ("size = 13", "size is 8 to 12"),
+                          ("figure_columns = 0", "figure_columns"), ('font = "mono"', "mono"), ("size = 7", "size"),
+                          ("fnot = 1", "did you mean 'font'")):
+        recipe(trees, "bad", f"[report.layout]\n{line}\n")
         with pytest.raises(HeimdallError, match=message):
             report_plan.planned("P/bad.toml", ["P/validation/01_pdf"])
+    for old, new in (('font = "serif"', '[report.layout] font = "serif"'), ("columns = 3", "[report.layout] figure_columns = 3"),
+                     ("contents = false", "[report.layout] contents_depth = 0"), ("density = \"dense\"", "density")):
+        recipe(trees, "old", f"[report]\n{old}\n")
+        with pytest.raises(HeimdallError, match=r"is \[report.layout\] .*stats_forms.py rewrites it") as error:
+            report_plan.planned("P/old.toml", ["P/validation/01_pdf"])
+        assert new in str(error.value.hint)
 
 
 def test_a_cards_lines_are_highlighted():

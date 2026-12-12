@@ -2127,3 +2127,4 @@ notes = """\
 ""             = { table = "report" }
 "section[]"    = { table = "section" }
 "section[].plot" = { tree = "plot" }
+"layout"       = { checked_by = "config_check" }

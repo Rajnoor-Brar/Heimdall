@@ -472,8 +472,6 @@ def fill(books: Books, plan: Plan, say) -> tuple[dm.Document, blocks.Inputs]:
     built = [dm.Part(p, titles.get(p, p.title()), tuple(parts[p]), p in APPENDICES) for p in order if parts.get(p)]
     built += [dm.Part(p, t, tuple(parts[p]), True) for p, t in APPENDICES.items() if parts.get(p) and p not in order]
     built.sort(key=lambda p: p.appendix)
-    look = plan.look                                                    # [report]'s look keys
-    layout = dbuild.build("report", {"layout": {"font": look.font, "size": float(look.size), "density": look.density,
-                                                "contents_depth": 2 if look.contents else 0}}).layout
+    layout = dbuild.build("report", {"layout": dict(plan.look.layout)}).layout          # [report.layout] over the preset's
     tree = dm.Document("report", plan.title, (dm.Title(id="title"), dm.Contents(id="contents")), tuple(built), layout)
     return tree, inputs

@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[report]`
 
-[`title`](#title) · [`subtitle`](#subtitle) · [`from`](#from) · [`output`](#output) · [`template`](#template) · [`section`](#section) · [`tools`](#tools) · [`font`](#font) · [`size`](#size) · [`accent`](#accent) · [`contents`](#contents) · [`columns`](#columns) · [`density`](#density) · [`method`](#method) · [`context`](#context)
+[`title`](#title) · [`subtitle`](#subtitle) · [`from`](#from) · [`output`](#output) · [`template`](#template) · [`section`](#section) · [`tools`](#tools) · [`layout`](#layout) · [`method`](#method) · [`context`](#context)
 
 ## `title`
 
@@ -67,53 +67,13 @@ Its sections, [[report.section]] each, in order: each shows one of pages, compar
 
 The tools whose configurations the default sections (a preset's) show, in their Tools section: names ([tools.<name>]) or globs; default: every tool given a card or options; [] none.
 
-## `font`
+## `layout`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"sans"` | `"sans"`, `"serif"` |
+| table | — | — |
 
-The report's font: sans sets everything in TeX Gyre Heros (Helvetica's metrics, as the pages are drawn), math too; serif sets the body (notes, prose) in TeX Gyre Termes, the titles, tables and labels still sans.
-
-## `size`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| number | — | at least 8 |
-
-The body's size in pt, 8 to 12 (default: the density's, 9.5 at normal), its line the density's stretch times it; titles, tables, captions and labels keep their own sizes.
-
-## `accent`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"#2a78d6"` | — |
-
-The accent colour, #rrggbb: section numbers, kickers, code's keys.
-
-## `contents`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-A table of contents on the front page, under the sources.
-
-## `columns`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer | — | at least 1 |
-
-A grid's columns when its section names none, 1 to 4 (default: the density's, 2 at normal; a grid of one figure: 1; a side-by-side grid of three or more sources: 3)
-
-## `density`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"normal"` | `"compact"`, `"dense"`, `"normal"`, `"roomy"`, `"spacious"` |
-
-How tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/documents.toml's [density]); size and columns, when given, win for themselves.
+The report's look (round 57): the documents' [layout] keys (docs/reference/documents.md: font, size, density, contents_depth, paper, margins, header, footer, numbering, engine, …) over the report preset's, and two of its own: accent, #rrggbb (section numbers, kickers, code's keys; default palettes.toml's [report] accent), and figure_columns, a grid's columns when its section names none, 1 to 4 (default the density's, 2 at normal)
 
 ## `method`
 
@@ -133,7 +93,7 @@ Where what was run (the tools sections) and How the numbers are made go: first, 
 
 ## `[[report.section]]`
 
-[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`batches`](#batches) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`include`](#include) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
+[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`batches`](#batches) · [`layout`](#layout-1) · [`columns`](#columns) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`include`](#include) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
 
 ### `title`
 

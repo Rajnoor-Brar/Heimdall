@@ -226,6 +226,12 @@ NOT_IN_A_RUN = ("from", "output")
 RENAMED = {"cells": "batches"}
 
 
+#: [report]'s look keys before round 57 (V600): each refused, naming its key under [report.layout], before the schema
+#: would call it unknown. forge/rewrites/stats_forms.py rewrites them.
+REPORT_LAYOUT = {"font": "font", "size": "size", "accent": "accent", "density": "density", "columns": "figure_columns",
+                 "contents": "contents_depth"}
+
+
 def check_report(table, where: str, run_toml: bool = False) -> None:
     """[report], a report's recipe (V209): every key against schema/report.toml, each [[report.section]]
     titled and showing one item, its stats keys known and its plot keys checked as [plot]'s. An errand file's
@@ -234,16 +240,32 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
         for old in (k for k in RENAMED if isinstance(section, dict) and k in section):
             raise HeimdallError(f"a section's {old} is {RENAMED[old]} (round 50): a set's page folders are its batches",
                                 where=f"{where} section {number}.{old}", hint=f"{RENAMED[old]} = {section[old]!r}")
+    for old in (k for k in REPORT_LAYOUT if isinstance(table, dict) and k in table):
+        new = REPORT_LAYOUT[old]
+        value = (2 if table[old] else 0) if old == "contents" else table[old]
+        raise HeimdallError(f"[report] {old} is [report.layout] {new} (round 57): forge/rewrites/stats_forms.py rewrites it",
+                            where=f"{where}.{old}", hint=f"[report.layout] {new} = {value!r}".replace("'", '"'))
     schema.walk(table, "report", where)
+    _report_layout(table.get("layout", {}) if isinstance(table, dict) else {}, f"{where}.layout")
     _report_rules(table, where, run_toml)
 
 
+def _report_layout(layout, where: str) -> None:
+    """[report.layout]: its own keys (accent, figure_columns), and the documents' [layout] keys checked as a
+    document's are (schema/documents.toml)."""
+    from documents import build as dbuild
+    if not isinstance(layout, dict):
+        raise HeimdallError("[report.layout] is a table", where=where)
+    if "accent" in layout and not (isinstance(layout["accent"], str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", layout["accent"])):
+        raise HeimdallError(f"accent is a colour as #rrggbb, not {layout['accent']!r}", where=f"{where}.accent", hint='accent = "#2a78d6"')
+    for key, least, most in (("size", 8, 12), ("figure_columns", 1, 4)):
+        if key in layout and not (isinstance(layout[key], (int, float)) and least <= layout[key] <= most):
+            raise HeimdallError(f"{key} is {least} to {most}, not {layout[key]!r}", where=f"{where}.{key}")
+    rest = {k: v for k, v in layout.items() if k not in ("accent", "figure_columns")}
+    dbuild.build("report", {"layout": rest}, where=where.rsplit(".layout", 1)[0])     # an unknown key, a bad value
+
+
 def _report_rules(table: dict, where: str, run_toml: bool = False) -> None:
-    if "accent" in table and not re.fullmatch(r"#[0-9A-Fa-f]{6}", table["accent"]):
-        raise HeimdallError(f"accent is a colour as #rrggbb, not {table['accent']!r}", where=f"{where}.accent", hint='accent = "#2a78d6"')
-    for key, most in (("size", 12), ("columns", 4)):
-        if key in table and table[key] > most:
-            raise HeimdallError(f"{key} is at most {most}, not {table[key]}", where=f"{where}.{key}")
     for key in NOT_IN_A_RUN if run_toml else ():
         if key in table:
             raise HeimdallError(f"an errand file's [report] takes no {key}: each folder it writes is its report's source, "

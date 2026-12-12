@@ -7628,46 +7628,9 @@
       "type": "string"
      }
     },
-    "font": {
-     "description": "the report's font: sans sets everything in TeX Gyre Heros (Helvetica's metrics, as the pages are drawn), math too; serif sets the body (notes, prose) in TeX Gyre Termes, the titles, tables and labels still sans",
-     "type": "string",
-     "enum": [
-      "sans",
-      "serif"
-     ],
-     "default": "sans"
-    },
-    "size": {
-     "description": "the body's size in pt, 8 to 12 (default: the density's, 9.5 at normal), its line the density's stretch times it; titles, tables, captions and labels keep their own sizes",
-     "type": "number",
-     "minimum": 8
-    },
-    "accent": {
-     "description": "the accent colour, #rrggbb: section numbers, kickers, code's keys",
-     "type": "string",
-     "default": "#2a78d6"
-    },
-    "contents": {
-     "description": "a table of contents on the front page, under the sources",
-     "type": "boolean",
-     "default": true
-    },
-    "columns": {
-     "description": "a grid's columns when its section names none, 1 to 4 (default: the density's, 2 at normal; a grid of one figure: 1; a side-by-side grid of three or more sources: 3)",
-     "type": "integer",
-     "minimum": 1
-    },
-    "density": {
-     "description": "how tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/documents.toml's [density]); size and columns, when given, win for themselves",
-     "type": "string",
-     "enum": [
-      "compact",
-      "dense",
-      "normal",
-      "roomy",
-      "spacious"
-     ],
-     "default": "normal"
+    "layout": {
+     "description": "the report's look (round 57): the documents' [layout] keys (docs/reference/documents.md: font, size, density, contents_depth, paper, margins, header, footer, numbering, engine, …) over the report preset's, and two of its own: accent, #rrggbb (section numbers, kickers, code's keys; default palettes.toml's [report] accent), and figure_columns, a grid's columns when its section names none, 1 to 4 (default the density's, 2 at normal)",
+     "type": "object"
     },
     "method": {
      "description": "a section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each metric shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own",

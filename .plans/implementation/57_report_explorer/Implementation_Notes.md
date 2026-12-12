@@ -24,3 +24,10 @@ What the implementer found or chose while building, each dated with its step. Th
 - **`statstable.DRAWING_CODE`** loses the three removed files and gains `scale.py`: every set's drawings are made again once.
 - **Tests moved onto `summary_inputs`:** `test_summary_layout.py` reads the tables by the preset's ids (`best-by-value` its own table, each metric's in `detail`), the engine's item renderers for its HTML and TeX; the old page-level checks (doctype, section anchors, every link landing) are `test_documents_html`'s and `test_documents_summary`'s. `test_report.py`'s `_sentence` (gone with the old titles) and `_hex`/`keep` (`test_documents_tex`'s) tests went.
 - **Stable edits, as `test_docs` requires:** `docs/stable/internals/runner.md` (the rank rows of the removed modules), `docs/stable/guide/reports.md` and `plots-summary.md` (their `code:` named removed files).
+
+## P3.1–P3.3 (2026-12-12)
+
+- **`accent` stays a `#rrggbb` colour, not "a token":** R43's token had nothing to resolve against since R41's S1 (no shared value tokens). Its default stays palettes.toml's `[report]` accent.
+- **`[report.layout]` takes every documents `[layout]` key** (paper, margins, header, footer, numbering, engine, …), checked by `documents.build` as a document's are, plus the report's own `accent` and `figure_columns`. The plan's `columns` is `figure_columns`: the documents' `columns` means the prose's columns (1–2), and a grid's default is another thing. The plan's `contents` is `contents_depth` (`contents = false` → `0`, `true` → `2`).
+- **`size` keeps the report's 8–12 bound** under `[report.layout]`.
+- **The rewrite script** (`forge/rewrites/stats_forms.py`, gitignored) gains the form "report look": in `configs/**`, each Run's snapshot config (digest recomputed) and, newly, `results/**/report.toml` (the recipe a run writes); its verify loads that as a recipe (`config_check.check_report`). A `[report]` with old keys and a `[report.layout]` both, or old keys written dotted or inline, is by hand. Its tests: 12 passed.

@@ -46,8 +46,17 @@ ufo_models = []
 # crossing: ppllj serves DIS (e q → e q, + a jet), pplljj two jets; ppajj photoproduction.
 openloops_processes = ["ppllj"]
 
-# What the `pdfsets` package installs: the sets the configs and the tests use (the lab PC's).
-pdf_sets = ["MSHT20lo_as130", "NNPDF23_lo_as_0130_qed", "MSHT20qed_lo", "PDF4LHC21_40_pdfas", "NNPDF40_lo_as_01180", "NNPDF23_nlo_as_0119_qed", "NNPDF40MC_lo_as_01180_qed", "MSTW2008lo68cl", "NNPDF40MC_nlo_as_01180_qed", "MSHT20nlo_as118", "MSHT20nlo_as120", "NNPDF31_nlo_pdfas", "HERAPDF20_Jets_NLO_EIG", "HERAPDF20_LO_EIG", "HERAPDF20_NLO_EIG", "HERAPDF20_NLO_VAR", "MSTW2008lo90cl", "NNPDF23_nlo_as_0118_qed", "NNPDF31_nlo_as_0118", "NNPDF31_nlo_as_0118_luxqed", "NNPDF31_nnlo_as_0118_luxqed", "NNPDF40MC_lo_as_01180", "NNPDF40_lo_pch_as_01180", "NNPDF40_nlo_as_01180", "NNPDF40_nlo_as_01180_qed", "NNPDF40_nnlo_as_01180_mhou", "NNPDF40_nnlo_as_01180_qed", "NNPDF40_nnlo_hessian_pdfas", "PDF4LHC21_mc_pdfas"]
+# What the `pdfsets` package installs: the developer's sets (2026-12-11), then those Heimdall reads itself:
+# CT14lo (Pythia8's and pdfsets' checks), CT10 and cteq6l1 (Whizard's configure turns LHAPDF off without them),
+# CT14nlo, CT18NLO, PDF4LHC21_40 (the tests and the Demo fixtures). tests/runner/test_recipes_load.py keeps the second part.
+pdf_sets = ["MSHT20lo_as130", "NNPDF23_lo_as_0130_qed", "MSHT20qed_lo", "PDF4LHC21_40_pdfas", "NNPDF40_lo_as_01180",
+            "NNPDF23_nlo_as_0119_qed", "NNPDF40MC_lo_as_01180_qed", "MSTW2008lo68cl", "NNPDF40MC_nlo_as_01180_qed",
+            "MSHT20nlo_as118", "MSHT20nlo_as120", "NNPDF31_nlo_pdfas", "HERAPDF20_Jets_NLO_EIG", "HERAPDF20_LO_EIG",
+            "HERAPDF20_NLO_EIG", "HERAPDF20_NLO_VAR", "MSTW2008lo90cl", "NNPDF23_nlo_as_0118_qed", "NNPDF31_nlo_as_0118",
+            "NNPDF31_nlo_as_0118_luxqed", "NNPDF31_nnlo_as_0118_luxqed", "NNPDF40MC_lo_as_01180", "NNPDF40_lo_pch_as_01180",
+            "NNPDF40_nlo_as_01180", "NNPDF40_nlo_as_01180_qed", "NNPDF40_nnlo_as_01180_mhou", "NNPDF40_nnlo_as_01180_qed",
+            "NNPDF40_nnlo_hessian_pdfas", "PDF4LHC21_mc_pdfas",
+            "CT14lo", "CT10", "cteq6l1", "CT14nlo", "CT18NLO", "PDF4LHC21_40"]
 # base = "system": the system packages (Ubuntu 24.04 names), by what needs them. (base = "conda": recipes/base.toml.)
 apt_packages = [
   # build

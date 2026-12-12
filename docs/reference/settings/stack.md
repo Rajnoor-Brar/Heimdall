@@ -197,9 +197,9 @@ What the `openloops` package installs: OpenLoops' process libraries, by name (op
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | 29 entries, in the file | — |
+| list | 35 entries, in the file | — |
 
-What the `pdfsets` package installs: the sets the configs and the tests use (the lab PC's).
+What the `pdfsets` package installs: the developer's sets (2026-12-11), then those Heimdall reads itself: CT14lo (Pythia8's and pdfsets' checks), CT10 and cteq6l1 (Whizard's configure turns LHAPDF off without them), CT14nlo, CT18NLO, PDF4LHC21_40 (the tests and the Demo fixtures). tests/runner/test_recipes_load.py keeps the second part.
 
 ## `apt_packages`
 

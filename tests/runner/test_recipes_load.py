@@ -18,3 +18,17 @@ def test_every_recipe_file_loads(file):
         tomllib.loads(file.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as error:                       # names the file and the line
         pytest.fail(f"{file.relative_to(REPO)}: {error}")
+
+
+#: The sets Heimdall reads itself, and who reads them: pdf_sets must hold each, whatever else it holds.
+READ_HERE = {"CT14lo": "Pythia8's and pdfsets' checks", "CT10": "Whizard's configure", "cteq6l1": "Whizard's configure",
+             "CT14nlo": "the stack tests", "CT18NLO": "the generator and report tests",
+             "PDF4LHC21_40": "the Demo fixtures"}
+
+
+def test_the_pdf_sets_hold_what_heimdall_reads():
+    sets = tomllib.loads((REPO / "recipes" / "settings.toml").read_text(encoding="utf-8"))["pdf_sets"]
+    missing = {name: why for name, why in READ_HERE.items() if name not in sets}
+    assert not missing, f"pdf_sets lacks {missing}"
+    standard = (REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8")
+    assert re.search(r"mkPDF\('CT14lo'", standard)                 # the check this list keeps working

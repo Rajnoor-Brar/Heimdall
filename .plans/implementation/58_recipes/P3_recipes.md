@@ -91,7 +91,12 @@ Blocked by: P4 · Size: L
 - Files: patches as needed; a script `forge/scratch/round58/patches.py` (not committed); its table into
   `Implementation_Notes.md`.
 - Check: `python3 forge/scratch/round58/patches.py` (every row `applies`, or `not cached`)
-- Log:
+- Log: 2026-12-13 done. `patches.py`'s table (Implementation_Notes): every patch chosen on a cached release applies;
+  each that fails is on a release it is not chosen for. The Mac patches made on the newer releases (YODA, Rivet,
+  MadAnalysis 5, FastJet's iterator) apply to the older defaults too: their `release` conditions are gone. ROOT's
+  `rmain.cxx` hunk did not apply to 6.40.04 (no `<cstdio>` line; it calls `std::getenv` all the same): remade as
+  `root-6.40.04-mac-cstdlib.patch` (`release = "<6.42"`); 6.42's ProgramStack and rmain hunks are
+  `root-6.42.00-mac-cstdlib.patch`. Not cached, unchecked here (Postponed): the newer releases' own runs.
 
 ## P3.5 · The baseline holds (XS)
 
@@ -100,4 +105,6 @@ Blocked by: P4 · Size: L
 - Check: P2.6's, and `--list @primary` on Linux shows every package at the lab PC's release, `built` against a copy
   of the lab PC's `.stamps/` in a scratch root (`cp -r ~/Himinbjorg/stack/.stamps forge/scratch/round58/root/stack/`),
   but LHAPDF and pdfsets (`changed`, gates 8–9).
-- Log:
+- Log: 2026-12-13 done. `--compare`: 21 of 26 the same; the five that move are P3.2's (fastjet and root: the default
+  is now the lab PC's own recipe at that release; hdf5, madanalysis5, madgraph: helper hashing, P2.4). Every one of the
+  lab PC's 26 stamps is at its recipe's default release (`options()` on Linux, @primary). `@lab` dry run byte-equal.

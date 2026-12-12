@@ -53,9 +53,10 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes
   MadAnalysis 5 1.11.1 (1.11.3), Whizard 3.1.8 (3.2.0), ONNX Runtime 1.29.0 (1.32.0), Geant4 11.4.2 (11.4.3). A machine
   takes the newer with `<name>.release = "…"` in its machine.toml. A release's table lies under every layer.
 
-- The Mac's fixes are the recipes' own `[[when]] os = "mac"` blocks, each with its `why` (patches under `release`
-  conditions where they were made on one release: ROOT's `root-mac-llvm-headers.patch` on every release, its
-  ProgramStack.cpp one from 6.42). `recipes/platforms.toml` holds what is not a recipe's: `[mac.settings]` (`graphics`,
+- The Mac's fixes are the recipes' own `[[when]] os = "mac"` blocks, each with its `why`. Each Mac patch applies to
+  every cached release it is chosen for (`patch --dry-run`); where a release's code differs, the patch is remade for it
+  under a `release` condition: ROOT's `<cstdlib>` fix is `root-6.42.00-mac-cstdlib.patch` from 6.42 (with
+  ProgramStack.cpp) and `root-6.40.04-mac-cstdlib.patch` before it; `root-mac-llvm-headers.patch` on every release. `recipes/platforms.toml` holds what is not a recipe's: `[mac.settings]` (`graphics`,
   `setup_extra`) and, under `compiler = "clang >=23"`, libc++ 23's `_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23` in the
   build's `CPPFLAGS` and `CXXFLAGS`; it is laid after the base's layer, before the toolkits. On the Mac, FC and
   MadGraph's compilers are `{fc}` and `{cxx}`, the base's names. The base's per-recipe lines (the `--with-zlib={base}`

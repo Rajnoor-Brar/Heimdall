@@ -24,7 +24,6 @@ sha256 = "72c24b2ae0fbd69cfb672b21a220ab9507f9740e5024d7b470a7e0040bf76fe7"
 
 [[when]]
 os      = "mac"
-release = ">=2.1.5"
 why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
 patch   = "yoda-2.1.5-mac-python.patch"
 

@@ -22,7 +22,6 @@ sha256 = "5347922f59e3badbff16863ae72a6d4add5bba2ac2b5b87f1fec7ae978ba0129"
 
 [[when]]
 os      = "mac"
-release = ">=4.1.5"
 why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
 patch   = "rivet-4.1.5-mac-python.patch"
 

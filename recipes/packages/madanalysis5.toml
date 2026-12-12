@@ -23,7 +23,6 @@ sha256 = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 
 [[when]]
 os      = "mac"
-release = ">=1.11.3"
 why     = "HEPData.cpp calls std::lower_bound without <algorithm>; its Makefile generator drops CXXFLAGS (doc:live-recipes)"
 patch   = "madanalysis5-1.11.3-algorithm.patch"
 

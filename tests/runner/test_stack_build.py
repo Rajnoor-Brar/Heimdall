@@ -270,7 +270,7 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-iterator.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/fastjet/fastjet-3.5.3-siscone-thread-local-ranlux.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-mac-llvm-headers.patch" in script
-    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-6.42.00-mac-llvm-programstack.patch" in script
+    assert f"-p0 -i {bs.REPO}/recipes/packages/root/root-6.42.00-mac-cstdlib.patch" in script
     assert f"-d {prefix}/stack/madanalysis5 -p0 -i {bs.REPO}/recipes/packages/madanalysis5/madanalysis5-1.11.3-algorithm.patch" in script
     assert f"-p0 -i {bs.REPO}/recipes/packages/qcdloop/qcdloop-1.9.0-mac-arm64.patch" in script
     qcdloop = next(line for line in script.splitlines() if "./configure" in line and "/qcdloop " in line)

@@ -8,3 +8,6 @@ Each item read and not built, and why.
 - **I-55, I-56:** the stack builder as a library and one registry: advanced by `recipe.py`, `install.py`, `progress.py`,
   `stack/.stamps/exports`; not closed.
 - **I-57, downloads out of `forge/`:** the `downloads` setting makes it a one-line change; the move needs the developer's yes.
+- **P3.4's newer releases:** FastJet 3.5.3, Rivet 4.1.5, YODA 2.1.5 and ROOT 6.42.00 are not in the lab PC's cache, so
+  their patches were not run here (no download: ask-first). They were made on those releases by the Mac's build; the
+  older releases' patches were checked (Implementation_Notes).

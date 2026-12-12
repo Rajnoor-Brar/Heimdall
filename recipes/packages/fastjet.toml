@@ -22,7 +22,6 @@ patch  = "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 
 [[when]]
 os      = "mac"
-release = ">=3.5.3"
 why     = "CompositeJetStructure.cc and Recluster.cc miss <iterator> under libc++ (doc:live-recipes)"
 patches = ["fastjet-3.5.3-iterator.patch"]
 

@@ -67,3 +67,24 @@ Each decision made off the plan: its date, step, why, and where it is stated.
 - **2026-12-13 · P3.3 · Mac patches made on one release carry its `release` condition** (YODA >=2.1.5, Rivet >=4.1.5,
   MadAnalysis 5 >=1.11.3, FastJet's iterator >=3.5.3, ROOT's ProgramStack >=6.42); LHAPDF's, HepMC3's and QCDLoop's
   recipes list one release, so none. P3.4 checks each on the older releases.
+- **2026-12-13 · P3.4 · the patches on their releases** (`patch --dry-run -p0` on the lab PC's cached tarballs; "chosen":
+  where the recipe's blocks pick it):
+
+  | patch | release | chosen | result |
+  |---|---|---|---|
+  | blackhat-0.9.9-gcc15 | 0.9.9 | linux, mac | applies |
+  | fastjet-3.5.0-siscone-thread-local-ranlux | 3.5.0 | linux, mac | applies |
+  | fastjet-3.5.3-iterator | 3.5.0 | mac | applies |
+  | fastjet-3.5.3-siscone-thread-local-ranlux | 3.5.0 | no | fails (3.5.3's) |
+  | hepmc3-3.3.1-iterator | 3.3.1 | mac | applies |
+  | lhapdf-6.5.6-mac-python | 6.5.6 | mac | applies |
+  | madanalysis5-1.11.3-algorithm | 1.11.1, 1.11.3 | mac | applies |
+  | qcdloop-1.9.0-mac-arm64 | 1.9.0 | mac arm64 | applies |
+  | rivet-4.1.5-mac-python | 4.1.4 | mac | applies |
+  | yoda-2.1.5-mac-python | 2.1.4 | mac | applies |
+  | root-mac-llvm-headers | 6.40.04 | mac | applies |
+  | root-6.40.04-mac-cstdlib | 6.40.04 | mac | applies |
+  | root-6.42.00-mac-cstdlib | 6.40.04 | no | fails (no ProgramStack.cpp) |
+
+  Not cached: FastJet 3.5.3, Rivet 4.1.5, YODA 2.1.5, ROOT 6.42.00 (the patches made on them by the Mac's build).
+  MadGraph's patch is applied in HEPTools/ and was checked in P2.4.

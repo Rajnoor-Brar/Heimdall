@@ -41,8 +41,7 @@ NUMBERS_CODE = ("framework/stats/**/*.py", "framework/plot/engine/*.py", "framew
 #: the views and their forms: round 44 P5.1); a change to it draws again and measures nothing (a drawing's stamp, P5.2).
 DRAWING_CODE = ("framework/plot/figures/summary*.py",
                 "framework/plot/figures/views.py", "framework/plot/figures/forms/*.py",
-                "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
-                "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
+                "framework/plot/figures/scale.py", "framework/plot/figures/layout.py")
 #: The documents engine's code (round 43 P5.3): its modules, presets, sections, templates, terms, web and TeX files, and
 #: its schema; a change to it typesets a summary again and draws and measures nothing.
 DOCUMENT_CODE = ("framework/documents/**/*.py", "framework/documents/**/*.toml", "framework/documents/**/*.j2",
@@ -104,8 +103,8 @@ def stamp_of(pages: list, errand, set_: str, measured=None) -> str:
 
 
 def summary():
-    """framework/plot/figures/summary.py, loaded (V174): the summary (its siblings summary_tables.py and
-    summary_model.py loaded by it)."""
+    """framework/plot/figures/summary.py, loaded (V174): the summary (its siblings summary_tables.py, summary_model.py,
+    summary_engine.py and scale.py loaded by it)."""
     return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "summary.py", "summary")
 
 

@@ -14,3 +14,13 @@ What the implementer found or chose while building, each dated with its step. Th
 - **A section measured with its own plot keys** says so in its note: "Its numbers as this report measures them: curves.normalise = "area" over the source's [plot]." (the old report's "as this report measures it" subtitle).
 - **Fixed in passing:** the TeX escapers (`documents/tex.py`, `prose.py`) now write `"` as `\textquotedbl{}`, so a key's quotes print as typed (lualatex set them as ”); round 43's `build.py` said its did-you-mean twice ("did you mean 'did you mean …'"), now once.
 - **Stable edit, as `test_docs` requires:** `docs/stable/internals/runner.md`'s rank row gains `report_fill.py` (held to `RANKS`), its description shortened to keep the page at its 12000-byte cap.
+
+## P2.2 (2026-12-12)
+
+- **Found: the plan's "moves to `documents/` first" contradicts `test_imports`.** `Scale` (a look painted, text measured) needs matplotlib and `runner.colormaps`, which `documents/` may not import. It moved instead to `plot/figures/scale.py`, with the bar helpers (`reach`, `absurd_from`, `side_of`, `shown`); `documents/`' renderers take it as their `scale`, as before. `document.py`'s old model (`Document`, `note_numbers`) went; a builder's output is `summary_model.Section(key, title, items)`.
+- **Removed:** `runner/report_place.py`, `report_tex.py`, `report_html.py`, `viewer.py` (no other user); `plot/figures/typeset.py`, `webpage.py`, `document.py`; `summary_model()`, `QUESTIONS`, `_questions`, `_front`.
+- **The report keeps its own colours:** `report.report_look(accent)`, palettes.toml's `[report]` over stats' defaults, as `report_place._scale` did (P2.1 had used stats' look).
+- **A card's table header breaks a setting's name between words** (`documents/tex._setting`), as `report_tex._setting` did.
+- **`statstable.DRAWING_CODE`** loses the three removed files and gains `scale.py`: every set's drawings are made again once.
+- **Tests moved onto `summary_inputs`:** `test_summary_layout.py` reads the tables by the preset's ids (`best-by-value` its own table, each metric's in `detail`), the engine's item renderers for its HTML and TeX; the old page-level checks (doctype, section anchors, every link landing) are `test_documents_html`'s and `test_documents_summary`'s. `test_report.py`'s `_sentence` (gone with the old titles) and `_hex`/`keep` (`test_documents_tex`'s) tests went.
+- **Stable edits, as `test_docs` requires:** `docs/stable/internals/runner.md` (the rank rows of the removed modules), `docs/stable/guide/reports.md` and `plots-summary.md` (their `code:` named removed files).

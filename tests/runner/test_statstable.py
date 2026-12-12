@@ -371,7 +371,8 @@ def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     """[stats.summary] density: the summary's project (its heimdall.sty) holds the level's body, table text and gaps, and is
     typeset."""
     drawer = statstable.summary()
-    lengths = drawer.typeset.density_of(level)
+    from documents.tex import density_of
+    lengths = density_of(level)
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
     statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
@@ -450,9 +451,8 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     values = {"py8_a": {"generator": "py8", "pdf": "a"}, "py8_b": {"generator": "py8", "pdf": "b"},
               "hw7_a": {"generator": "hw7", "pdf": "a"}}
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
-    model = statstable.summary().summary_model(rows, "h", ranked, best_n=1)
-    section = next(s for s in model.sections if s.key == "marginals")    # Best by value in Marginals (round 44 P5.3)
-    best = [t for t in section.items if t.key.startswith("best-")]
+    tables = statstable.summary().engine.summary_inputs(rows, "h", ranked, best_n=1).tables
+    best = [t for t in tables["best-by-value"] if t.key.startswith("best-")]           # the summary's best-by-value table
     assert [t.key for t in best] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
     assert [r.label for r in best[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]
 
@@ -474,12 +474,11 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
     assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.csv")) == ["c/d01.csv", "c/d02.csv"]
     lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "place,point,stratum,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
-    model = statstable.summary().summary_model(rows, "h", ranked, best_n=1)
-    section = next(s for s in model.sections if s.key == "wrong")         # Where it goes wrong (round 44 P5.3)
-    table = section.items[0]
+    items = statstable.summary().engine.summary_inputs(rows, "h", ranked, best_n=1).tables["pages"]   # Where it goes wrong's
+    table = items[0]
     assert table.key == "pages" and [r.label for r in table.rows] == ["c/d01", "c/d02"]
     assert [c.text.split(" (")[0] for r in table.rows for c in r.cells] == ["c · a", "c · b"]
-    assert [i.key for i in section.items if not i.key.endswith("-made")] == ["pages", "page-1", "page-2"]
+    assert [i.key for i in items if not i.key.endswith("-made")] == ["pages", "page-1", "page-2"]
 
 
 def test_stats_landscape_turns_the_duet_on_or_off():

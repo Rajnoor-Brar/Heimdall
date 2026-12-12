@@ -153,9 +153,10 @@ def test_a_sets_old_landscape_folder_is_removed_and_said(one):
 def test_where_it_goes_wrong_leads_with_the_strata_view(one):
     """Round 50 P2.2: the per-page bar graphs gone, "Where it goes wrong" leads with the strata view, its
     figures on the summary's web page under that heading, before the next question's."""
-    from plot.figures.summary_model import QUESTIONS
+    from documents import build
     errand, groups, outcomes, folder, first = one
-    assert {key: parts for key, _, parts in QUESTIONS}["wrong"][0] == "view:strata"
+    wrong = {p["id"]: p["sections"] for p in build.preset("summary")["part"]}["wrong"]
+    assert wrong[0] == "strata" and build.section("strata").blocks[0].view == "strata"     # the summary preset's
     assert "strata" in drew(first)
     page = (folder.parent / "summary.html").read_text(encoding="utf-8")
     heads = {m[1]: m.start() for m in re.finditer(r'<h3>(?:<span class=n>[^<]*</span> )?([^<]+)</h3>', page)}

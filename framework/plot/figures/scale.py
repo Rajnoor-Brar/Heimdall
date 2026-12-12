@@ -1,31 +1,23 @@
-"""framework/plot/figures/document.py — a document's model and what any renderer of it needs (V196).
+"""framework/plot/figures/scale.py — a look painted and measured, for the documents engine's renderers (V196; cut from
+document.py, round 57 P2.2: its model is documents/model.py's, and what is here needs matplotlib, which documents/ may
+not import).
 
-* The model, pure data (summary_model.py builds it; this module knows no statistic; its items are documents/model.py's
-  since round 43, re-exported): a `Document(heading, sections,
-  notes, facts)`, each `Section(key, title, items)` a flow of items, each a `Table(key, title, headers, rows,
-  …)` of `Row(label, cells, bold, band, pinned, only)` and `Cell(text, fill, ink, bold, align)`, a `Ranking(key, title,
-  names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`, a line of which may carry a formula. An item names its notes by key
-  (`Document.notes`). A row `only` on "html" is the web page's alone, one `only` on "pdf" the PDF's alone; an `aside`
-  text (a table's "Made by") is left out of the contents. A text's lines are sentences, wrapped in the PDF.
 * The numbers' helpers, shared by every renderer so a bar looks the same in each: `shown` (a value at its bar's
-  tip), `reach`, `absurd_from`, `any_cut` and `side_of` (V205: a bar far beyond the rest cut, and coloured so);
-  `note_numbers` (each note's number, in the order the items first name it).
+  tip), `reach`, `absurd_from`, `any_cut` and `side_of` (V205: a bar far beyond the rest cut, and coloured so).
 * The text measure: `measure(text, size, bold, dpis)` as matplotlib's Agg draws it (hinted, at each resolution;
   mathtext included), never guessed from its length.
 * A colour is named by its role, a `Paint` ("ink", a map's "map" at 0.4): the model holds no colour. A `Scale(look)`,
   stats' look (`look.resolve("stats", …)`'s, round 41 V544) or the report's, paints them and holds the page's size,
-  the text's sizes and resolutions, and `width` and `wrap` at them. typeset.py and webpage.py take one as their
+  the text's sizes and resolutions, and `width` and `wrap` at them. documents/tex.py and html.py take one as their
   `scale`, as the views' forms take its look.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
 from functools import lru_cache
 
-# The items, moved to documents/model.py (round 43 P1.2), re-exported here until the report moves (round 57).
-from documents.model import INK, MUTED, SERIES, SURFACE, Cell, Images, Paint, Ranking, Row, Table, Text  # noqa: F401
+from documents.model import Paint
 
 SIDE, EDGE = 0.5, 0.45                              # the margins: left and right, top and bottom, inches
 OUTLIER = 20.0                                      # a bar this many times the bars' median, or more, is cut (V205)
@@ -34,23 +26,6 @@ CUT = ("» ", " «")                                  # beside a cut bar's value
 CUT_KEY = ("Too big, cut at the axis's end (20 times the others' median or more): violet above, golden yellow below. "
            "Absurd (a million times or more, or infinite): pink above, red below.")
 SAFETY = 1.01                                       # measured text, widened a little
-
-
-@dataclass
-class Section:
-    key: str
-    title: str
-    items: list
-
-
-@dataclass
-class Document:
-    heading: str
-    sections: list
-    notes: dict = field(default_factory=dict)       # key → text
-    facts: list = field(default_factory=list)       # what it holds, a sentence each
-    front: list = field(default_factory=list)       # Text items the front matter holds after the contents
-
 
 
 # ── text, measured ─────────────────────────────────────────────────────────────────────────────────
@@ -149,20 +124,6 @@ def side_of(offset: float, reach: float, absurd: float) -> tuple[str, int]:
     return ("bar_too_big" if abs(offset) > reach else None), side
 
 
-def note_numbers(document: Document) -> dict[str, int]:
-    """Each note's number: in the order the document's items first name it."""
-    numbers = document.__dict__.get("_numbers")
-    if numbers is None:
-        numbers = {}
-        for section in document.sections:
-            for item in section.items:
-                for key in item.notes:
-                    if key in document.notes and key not in numbers:
-                        numbers[key] = len(numbers) + 1
-        document.__dict__["_numbers"] = numbers
-    return numbers
-
-
 # ── a look, painted and measured ────────────────────────────────────────────────────────────────────
 
 class Scale:
@@ -172,7 +133,7 @@ class Scale:
 
     CUT, CUT_KEY, SIDE, EDGE = CUT, CUT_KEY, SIDE, EDGE
     reach, absurd_from, any_cut = staticmethod(reach), staticmethod(absurd_from), staticmethod(any_cut)
-    shown, note_numbers = staticmethod(shown), staticmethod(note_numbers)
+    shown = staticmethod(shown)
 
     def __init__(self, look: dict):
         colours, page, summary = look["colours"], look["page"], look.get("summary") or {}

@@ -8,10 +8,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from documents import model as dm
 from runner import plugins
 from stats import metrics as M
 
-document = plugins.load(Path(__file__).with_name("document.py"), "document")
+scale = plugins.load(Path(__file__).with_name("scale.py"), "scale")
 
 
 def is_finite(value) -> bool:
@@ -45,7 +46,7 @@ def default_names() -> list[str]:
     from stats import presets
     return list(presets.ranking_metrics())
 
-INK, MUTED, SURFACE, SERIES = document.INK, document.MUTED, document.SURFACE, document.SERIES     # Paints: the look's
+INK, MUTED, SURFACE, SERIES = dm.INK, dm.MUTED, dm.SURFACE, dm.SERIES     # Paints: the look's
 
 #: What each summary page's number is and how the engine computes it (as Paint did, in the deleted
 #: src/Apps/Paint/Transform.hh), as its footnote.
@@ -66,7 +67,7 @@ CROSSED_NOTE = ("Strata against curves: each entry a point's median over the pag
 # ── the summary's tables: a metric each (V174) ───────────────────────────────────────────────────────────
 
 #: A ratio's bars: dark above its 1, warm below, the ends of the look's [summary] ratio_map.
-DARK, WARM = document.Paint("ratio_map", 1.0), document.Paint("ratio_map", 0.0)
+DARK, WARM = dm.Paint("ratio_map", 1.0), dm.Paint("ratio_map", 0.0)
 
 #: How a table's cells are shaded, by its rule, as its subtitle says.
 SHADING = {"cost": "Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; the darkest is "
@@ -90,16 +91,16 @@ def _short(objects: list[str]) -> dict[str, str]:
     return trimmed if len(set(trimmed.values())) == len(objects) else names
 
 
-def _shade(fraction: float) -> document.Paint:
+def _shade(fraction: float) -> dm.Paint:
     """A cell's shade, `fraction` (0 to 1) along the look's [summary] map."""
-    return document.Paint("map", fraction)
+    return dm.Paint("map", fraction)
 
 
-def _toward(fraction: float, dark: bool) -> document.Paint:
+def _toward(fraction: float, dark: bool) -> dm.Paint:
     """A ratio's or a difference's shade: `fraction` (0 to 1) from the look's [summary] ratio_map's middle (a ratio's
     1) toward its dark end, or toward its warm one."""
     f = min(max(fraction, 0.0), 1.0)
-    return document.Paint("ratio_map", 0.5 + f / 2 if dark else 0.5 - f / 2)
+    return dm.Paint("ratio_map", 0.5 + f / 2 if dark else 0.5 - f / 2)
 
 
 def _fraction(name: str, st, rule: str, found: list[float]):
@@ -186,9 +187,9 @@ def _table(key: str, title: str, labels: list[str], headers: list[str], cells: l
     for i, (label, line) in enumerate(zip(labels, cells)):
         if groups is not None and groups[i] != current:
             current = groups[i]
-            rows.append(document.Row(current, band=True))
-        rows.append(document.Row(label, [document.Cell(*cell) for cell in line], bold=i in bold, pinned=i in pinned))
-    return document.Table(key, head, list(headers), rows, subtitle=rest, tail=tail, notes=tuple(notes))
+            rows.append(dm.Row(current, band=True))
+        rows.append(dm.Row(label, [dm.Cell(*cell) for cell in line], bold=i in bold, pinned=i in pinned))
+    return dm.Table(key, head, list(headers), rows, subtitle=rest, tail=tail, notes=tuple(notes))
 
 
 def _parts(rows: list[dict]) -> dict[str, tuple[str, str]]:
@@ -235,9 +236,9 @@ def _ranking(rows: list[dict], key: str, notes: dict, st, ranked=None):
     _notes_of(key, st, notes)
     notes["compared"] = COMPARED
     values = [means[p][0] for p in ranked]
-    if document.any_cut([v - 1.0 if ratio else max(v, 0.0) for v in values]):
-        order += ". " + document.CUT_KEY                                       # V205
-    return document.Ranking(f"{key}-ranking", f"{name}: each point's median over its pages (pages compared)",
+    if scale.any_cut([v - 1.0 if ratio else max(v, 0.0) for v in values]):
+        order += ". " + scale.CUT_KEY                                       # V205
+    return dm.Ranking(f"{key}-ranking", f"{name}: each point's median over its pages (pages compared)",
                          [f"{points[p]}  ({means[p][1]})" for p in ranked], values,
                          subtitle=order, base=1.0 if ratio else 0.0,
                          colours=(DARK, WARM) if ratio else (SERIES, SERIES),

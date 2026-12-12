@@ -1,7 +1,7 @@
 ---
 id: plots-summary
 summary: a set's summary: summary.pdf typeset by pdflatex, summary.html, its questions and sections, its look and density, its words, and what happens without TeX
-code: framework/plot/figures/summary.py, framework/plot/figures/summary_model.py, framework/plot/figures/summary_tables.py, framework/plot/figures/typeset.py, framework/plot/figures/document.py, framework/plot/figures/webpage.py, framework/schema/latex.toml
+code: framework/plot/figures/summary.py, framework/plot/figures/summary_model.py, framework/plot/figures/summary_tables.py, framework/plot/figures/summary_engine.py, framework/plot/figures/scale.py, framework/schema/latex.toml
 ---
 
 # The summary

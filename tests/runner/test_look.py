@@ -155,7 +155,7 @@ def test_formats_stats_drawings_take_stats_formats_else_plots():
 # ── stats' drawings take their look (P3.3) ───────────────────────────────────────────────────────────
 
 #: The modules under framework/plot/figures/ that may read palettes.toml or name its [report]: none. The report's own
-#: path (runner/report_*.py) reads [report] and hands the drawings its look (report_place._scale).
+#: path (runner/report_*.py) reads [report] and hands the drawings its look (report.report_look).
 REPORT_READERS: set[str] = set()
 
 
@@ -168,14 +168,15 @@ def test_no_stats_drawing_reads_the_palettes_or_report():
 
 
 def test_a_look_paints_the_models_roles_and_the_report_keeps_its_own():
-    from runner import report_place, statstable
+    from documents import model as dm
+    from runner import report, statstable
     drawer = statstable.summary()
     stats = look.resolve("stats", {"colours": {"ink": "#123456"}, "summary": {"map": ["#000000", "#ffffff"]}})
-    scale = drawer.document.Scale(stats)
-    assert scale.paint(drawer.document.INK) == "#123456" and scale.paint("white") == "white"
-    assert scale.paint(drawer.document.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
-    assert scale.colour_of(1.0, 2.0, 100.0, drawer.document.SERIES, None) == stats["colours"]["series"]
+    scale = drawer.scale.Scale(stats)
+    assert scale.paint(dm.INK) == "#123456" and scale.paint("white") == "white"
+    assert scale.paint(dm.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
+    assert scale.colour_of(1.0, 2.0, 100.0, dm.SERIES, None) == stats["colours"]["series"]
     assert scale.colour_of(-1e9, 2.0, 100.0) == stats["colours"]["bar_wild"][1]
     from runner.palettes import load
-    report = report_place._scale(drawer)
-    assert report.INK == load().report["ink"] and report.maps["map"] == load().report["scale"]
+    own = drawer.scale.Scale(report.report_look("#2a78d6"))
+    assert own.ACCENT == "#2a78d6" and own.INK == load().report["ink"] and own.maps["map"] == load().report["scale"]

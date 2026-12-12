@@ -1,37 +1,69 @@
-"""The summary's model and its pictures (V196, V197): the document drawer.summary_model builds (its sections, tables,
-rankings, facts and notes, numbered once) and its web page. LaTeX sets the
-summary's pages (typeset.py; tests/integration/test_plot_stage.py). The worst case is shaped like a real one
-(76 points in 38 page cells, 12 objects, 57-character labels), made here."""
+"""The summary's tables and their pictures (V196, V197): what the table builders make for the documents engine
+(summary_engine.summary_inputs: its tables by the preset's ids, facts, notes and method record), and how the engine's
+item renderers (documents/html.py, tex.py) set them. The summary's own page and PDF are test_documents_summary's and
+tests/integration/test_plot_stage.py's. The worst case is shaped like a real one (76 points in 38 page cells,
+12 objects, 57-character labels), made here."""
 
 from __future__ import annotations
 
 import random
 import re
+from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 matplotlib = pytest.importorskip("matplotlib")
 matplotlib.use("Agg")
 
+from documents import html as dhtml  # noqa: E402
+from documents import model  # noqa: E402
+from documents import tex as dtex  # noqa: E402
 from runner import plugins  # noqa: E402
 from runner.look import resolve  # noqa: E402
 from stats import metrics, ranking  # noqa: E402
 
 FIGURES = Path(__file__).resolve().parents[2] / "framework" / "plot" / "figures"
 drawer = plugins.load(FIGURES / "summary.py", "summary")
-model = drawer.document
 LOOK = resolve("stats")                                 # stats' look: framework/stats/style.toml's (round 41, V544)
-SCALE = model.Scale(LOOK)
+SCALE = drawer.scale.Scale(LOOK)
+TEXT_W = 595.28 - 2 * 18 * 72 / 25.4                    # A4, 18 mm each side: the summary's text
 PDFS = ("NNPDF23lo", "NNPDF23nlo", "MSTW08lo", "PDF4LHC21", "MSHT20lo_as130", "MSHT20qed_lo",
         "NNPDF40nnlo_hessian_pdfas", "MSTW08lo90cl", "MSHT20nlo_as120", "MSHT20nlo_as118", "NNPDF40MClo_as01180qed",
         "NNPDF40MCnlo_as01180qed", "NNPDF40MClo_as01180", "NNPDF40lopch_as01180", "NNPDF40lo_as01180",
         "HERAPDF20loEig", "HERAPDF20nloEig", "HERAPDF20nloVar", "HERAPDF20JetsNLOEig")
 
 
-def summary(rows: list[dict], heading: str = "", st=None, values: dict | None = None):
+@dataclass
+class Summary:
+    """summary_inputs as these tests read it (round 57: the old `summary_model()` went with the report's own pipeline):
+    its tables by the preset's ids, each a section here; its notes, facts and method record."""
+    tables: dict
+    notes: dict
+    facts: list
+    record: list
+    heading: str = ""
+
+    @property
+    def sections(self) -> list:
+        return [SimpleNamespace(key=k, items=v) for k, v in self.tables.items()]
+
+
+def made(given) -> Summary:
+    return Summary(given.tables, given.notes, given.facts, given.record, given.title.get("subtitle", "")) if given \
+        else Summary({}, {}, [], [])
+
+
+def summary(rows: list[dict], heading: str = "", st=None, values: dict | None = None) -> Summary:
     """The summary of `rows`, ranked as `st` says with the points' `values`, as statstable ranks a set before drawing it."""
-    return drawer.summary_model(rows, heading, ranking.rank(drawer.rows_of(rows), st, None, values))
+    return made(drawer.engine.summary_inputs(rows, heading, ranking.rank(drawer.rows_of(rows), st, None, values)))
+
+
+def numbered(document: Summary) -> dict[str, int]:
+    """Each note's number, in the order the tables first name it (as documents.model.note_numbers numbers them)."""
+    named = [k for s in document.sections for i in s.items for k in i.notes if k in document.notes]
+    return {k: n for n, k in enumerate(dict.fromkeys(named), 1)}
 
 
 def worst_rows() -> list[dict]:
@@ -97,11 +129,9 @@ def test_the_facts_come_first_and_every_note_is_numbered_once_in_the_order_first
     assert document.facts == ["76 points, each a run of the generator with one choice of settings. They are drawn on 456 pages: "
                               "12 observables (objects) in each of 38 page groups (strata). Every page was measured.",
                               "Each curve is compared with the reference, ZEUS 2012, on all 456 pages."]
-    assert [t.title for t in document.front] == ["Reading key", "How the numbers are made"]
-    numbers = model.note_numbers(document)
-    assert sorted(numbers.values()) == list(range(1, len(numbers) + 1)) and set(numbers) <= set(document.notes)
-    named = [k for s in document.sections for i in s.items for k in i.notes]
-    assert list(numbers) == list(dict.fromkeys(k for k in named if k in document.notes))   # in the order first named
+    assert document.record[0].key == "method-sources" and len(document.record) > 2      # the method record, a stage each
+    numbers = numbered(document)
+    assert list(numbers)[0] == "legend" and set(numbers) <= set(document.notes)
 
 
 def test_rows_in_curve_order_are_grouped_under_their_cells():
@@ -140,8 +170,7 @@ def test_cells_against_curves_hold_each_points_median_the_longer_list_down():
     rows = worst_rows()
     document = summary(rows, "", ALL)
     items = {i.key: i for s in document.sections for i in s.items}
-    keys = [i.key for s in document.sections if s.key == "yield_ratio" for i in s.items
-            if i.key.startswith("yield_ratio") and not i.key.endswith("-made")]
+    keys = [i.key for i in document.tables["detail"] if i.key.startswith("yield_ratio") and not i.key.endswith("-made")]
     assert keys == ["yield_ratio-ranking", "yield_ratio-crossed", "yield_ratio"]
     crossed = items["chi2_ndf-crossed"]
     assert crossed.headers == ["lepton QED shower on", "lepton QED shower off", "rms"]   # 38 cells down, 2 across
@@ -174,9 +203,11 @@ def test_cells_against_curves_turn_and_leave_gaps_and_are_left_out_when_nothing_
 # ── summary.html (V199) ──────────────────────────────────────────────────────────────────────────────
 
 def page_of(document) -> tuple[str, dict]:
-    """The document's HTML, and what is in it: ids, local links, other references, each item's <tbody> count."""
+    """The document's items as the engine's page sets them (documents/html.py), and what is in them: ids, local links,
+    other references, each item's <tbody> count."""
     from html.parser import HTMLParser
-    text = drawer.webpage.render(document, model.note_numbers(document), SCALE)
+    numbers = numbered(document)
+    text = "\n".join(line for s in document.sections for i in s.items for line in dhtml._item(i, numbers, SCALE))
     found = {"ids": set(), "links": [], "others": [], "bodies": {}, "pins": set()}
 
     class Reader(HTMLParser):
@@ -199,17 +230,14 @@ def page_of(document) -> tuple[str, dict]:
     return text, found
 
 
-def test_the_page_holds_every_section_and_item_its_links_resolve_and_it_needs_nothing_else(worst):
+def test_the_page_holds_every_item_its_links_are_its_notes_and_it_needs_nothing_else(worst):
     document = worst
     text, found = page_of(document)
-    assert text.startswith("<!DOCTYPE html>") and '<meta charset="utf-8">' in text
     for section in document.sections:
-        assert drawer.webpage.anchor("s", section.key) in found["ids"]
-        assert all(drawer.webpage.anchor("i", i.key) in found["ids"] for i in section.items)
-    assert found["links"] and all(link[1:] in found["ids"] for link in found["links"])    # every link lands
-    assert found["others"] == [] and "http" not in text and "<script src" not in text      # self-contained
-    numbers = model.note_numbers(document)
-    assert {f"note-{n}" for n in numbers.values()} <= found["ids"]
+        assert all(dhtml.anchor("i", i.key) in found["ids"] for i in section.items)
+    numbers = numbered(document)
+    assert found["links"] and {link[1:] for link in found["links"]} <= {f"note-{n}" for n in numbers.values()}  # to its notes
+    assert found["others"] == [] and "http" not in text and "<script" not in text      # self-contained
     assert found["bodies"]["i-chi2_ndf"] == 38                                   # a <tbody> a cell's band
     assert found["pins"] == {f"i-{k}-crossed" for k in ALL.metrics}              # the mean row stays last
 
@@ -217,12 +245,12 @@ def test_the_page_holds_every_section_and_item_its_links_resolve_and_it_needs_no
 def test_the_page_escapes_its_text_and_reads_mathtext():
     table = model.Table("t", "A <b> & title", ["$\\chi^{2}$/ndf", "x_{1}"],
                         [model.Row("<script>alert(1)</script> & co", [model.Cell("1.5"), model.Cell("<2")])])
-    text, _ = page_of(model.Document("a & b", [model.Section("s", "S", [table])], {"n": "x < y"}, ["4 < 5"]))
+    text, _ = page_of(Summary({"s": [table]}, {"n": "x < y"}, ["4 < 5"], []))
     assert "<script>alert" not in text and "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co" in text
-    assert "A &lt;b&gt; &amp; title" in text and "&lt;2" in text and "4 &lt; 5" in text
-    assert drawer.webpage.text_of("$\\chi^{2}$/ndf") == "χ<sup>2</sup>/ndf"
-    assert drawer.webpage.text_of("$p_{T}$ [GeV]") == "p<sub>T</sub> [GeV]"
-    assert drawer.webpage.text_of("costs $5") == "costs $5"                      # a lone dollar is a dollar
+    assert "A &lt;b&gt; &amp; title" in text and "&lt;2" in text
+    assert dhtml.text_of("$\\chi^{2}$/ndf") == "χ<sup>2</sup>/ndf"
+    assert dhtml.text_of("$p_{T}$ [GeV]") == "p<sub>T</sub> [GeV]"
+    assert dhtml.text_of("costs $5") == "costs $5"                              # a lone dollar is a dollar
 
 
 def test_the_summary_writes_its_page_whatever_the_formats(scratch):
@@ -248,21 +276,20 @@ def test_the_sets_index_links_each_sets_statistics(scratch):
 def test_a_bar_far_beyond_the_rest_is_cut_in_the_summarys_tables():
     """V205: a curve gone wild (Sherpa with one PDF: σ 10⁹ times the rest, a mean ratio of −3.8·10⁸): its bar is cut at
     the track's end, its value said (the per-page bar graphs that drew it too are gone, round 50)."""
-    assert model.reach([0.3, 0.8, 0.5, 0.2, 3.8e8]) == 0.8 and model.reach([1.0, 30.0]) == 30.0
-    assert model.reach([0.0, 0.0, 5.0]) == 5.0 and model.reach([]) == 0.0
+    assert SCALE.reach([0.3, 0.8, 0.5, 0.2, 3.8e8]) == 0.8 and SCALE.reach([1.0, 30.0]) == 30.0
+    assert SCALE.reach([0.0, 0.0, 5.0]) == 5.0 and SCALE.reach([]) == 0.0
     shown = model.Ranking("r", "mean ratio", [f"p{i}" for i in range(7)], [0.9, 1.1, 0.8, 1.2, 0.95, 1.05, -3.8e8],
                             base=1.0)
-    document = model.Document("heading", [model.Section("s", "S", [shown])])
-    typeset = drawer.typeset.ranking(shown, {}, SCALE, drawer.layout.tex, drawer.typeset.TEXT_W)
+    typeset = dtex.ranking(shown, {}, SCALE, dtex.tex, TEXT_W)
     assert any(line.endswith(r"& -3.8e+08 «\\") and r"\rule{95.00bp}" in line for line in typeset)   # cut at the track's end
-    page = drawer.webpage.render(document, model.note_numbers(document), SCALE)
+    page = "".join(dhtml._item(shown, {}, SCALE))
     assert "-3.8e+08 «" in page and f"background:{SCALE.colours['bar_wild'][1]}" in page
 
 
 def test_a_bar_is_blue_or_orange_by_its_side_violet_or_golden_when_cut_pink_or_red_when_absurd():
     """The user, 2026-10-26: "blue, indigo/violet, pink for positive; orange, golden yellow, red for negative"."""
     values = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 0.95, -0.5, 40.0, -40.0, 2e7, -2e7, float("inf")]
-    colours = [SCALE.colour_of(v, model.reach(values), model.absurd_from(values)) for v in values]
+    colours = [SCALE.colour_of(v, SCALE.reach(values), SCALE.absurd_from(values)) for v in values]
     big, wild = SCALE.colours["bar_too_big"], SCALE.colours["bar_wild"]
     assert colours == [SCALE.ABOVE] * 10 + [SCALE.BELOW, big[0], big[1], wild[0], wild[1], wild[0]]
 
@@ -290,7 +317,7 @@ def shown_keys(document):
 def test_the_default_summary_is_the_leaderboard_then_a_section_per_category_with_a_metric_on():
     document = summary(worst_rows(), "", ranking.settings_of())
     keys = shown_keys(document)
-    assert list(keys) == ["leaderboard", "wrong", "category-compatibility", "category-normalisation", "category-accuracy",
+    assert list(keys) == ["leaderboard", "pages", "category-compatibility", "category-normalisation", "category-accuracy",
                           "category-trend", "category-defects"]                # the nine defaults; no similarity, no quality
     assert keys["leaderboard"] == ["leaderboard", "metric-values"]
     for category in ("compatibility", "normalisation", "accuracy", "trend", "defects"):
@@ -347,25 +374,25 @@ def test_a_head_to_head_is_played_for_the_pages_asked_and_counts_no_wins():
     assert not any(s.key == "head-to-head" for s in none.sections)
 
 
-def test_each_metric_has_its_own_section_after_its_category_with_detail_or_when_named():
-    detailed = shown_keys(summary(worst_rows(), "", ranking.settings_of({"detail": True})))
+def test_each_metric_has_its_detail_in_its_categorys_order_with_detail_or_when_named():
+    """Each metric's own tables are the appendix's (round 43: `detail`), in its category's order."""
+    document = summary(worst_rows(), "", ranking.settings_of({"detail": True}))
     pairs = {"compatibility": ("chi2_sigma", "poisson_dev"), "normalisation": ("log_yield_ratio",),
              "accuracy": ("log_dev_shrunk", "log_dev_l4"), "trend": ("tilt", "pull_autocorr"),
              "defects": ("peak_pull2", "log_ratio_roughness")}                  # 02's pairs
-    expected = [k for c, ms in pairs.items() for k in (f"category-{c}", *ms)]
-    assert list(detailed)[2:] == expected                                       # each metric's section after its category's (Pages first)
-    for m in (m for ms in pairs.values() for m in ms):
-        assert detailed[m] == [f"{m}-ranking", f"{m}-crossed", m]
-    alone = shown_keys(summary_detail(["chi2_ndf"]))                            # named and not scored: its column's tables
-    assert list(alone)[-1] == "chi2_ndf" and alone["chi2_ndf"] == ["chi2_ndf-ranking", "chi2_ndf-crossed", "chi2_ndf"]
+    detail = shown_keys(document)["detail"]
+    assert detail == [k for ms in pairs.values() for m in ms for k in (f"{m}-ranking", f"{m}-crossed", m)]
+    assert [k for k in shown_keys(document) if k.startswith("category-")] == [f"category-{c}" for c in pairs]
+    alone = shown_keys(summary_detail(["chi2_ndf"]))["detail"]                   # named and not scored: its column's tables
+    assert alone[-3:] == ["chi2_ndf-ranking", "chi2_ndf-crossed", "chi2_ndf"]
     named = summary_detail(["tilt"])
-    assert [k for k in shown_keys(named) if k in ("tilt", "pull_autocorr")] == ["tilt"]       # the one named alone
+    assert {k.split("-")[0] for k in shown_keys(named)["detail"]} == {"tilt"}    # the one named alone
     assert "detail: off (default)." in " ".join(line[1] for line in item_of(named, "tilt-crossed-made").lines)
 
 
 def summary_detail(metrics_named):
     rows = worst_rows()
-    return drawer.summary_model(rows, "", ranking.rank(drawer.rows_of(rows), ranking.settings_of()), metrics_named)
+    return made(drawer.engine.summary_inputs(rows, "", ranking.rank(drawer.rows_of(rows), ranking.settings_of()), metrics_named))
 
 
 def test_a_table_past_bad_still_tells_its_worst_from_its_next():
@@ -408,10 +435,10 @@ def test_marginals_and_a_baseline_are_sections_when_the_points_axes_are_known():
     document = summary(rows, "", st, axes)
     keys = shown_keys(document)
     assert keys["marginals"] == ["marginal-headlines", "marginal-pdf", "key-metrics-pdf", "marginal-lepton",
-                                  "key-metrics-lepton", "marginal-shower", "key-metrics-shower",
-                                  "best-pdf", "best-lepton", "best-shower"]      # Best by value in Marginals (round 44 P5.3)
+                                  "key-metrics-lepton", "marginal-shower", "key-metrics-shower"]
+    assert keys["best-by-value"] == ["best-pdf", "best-lepton", "best-shower"]     # its own table (round 43)
     assert keys["baseline"] == ["baseline"]
-    assert list(keys)[:2] == ["leaderboard", "marginals"] and list(keys)[-1] == "baseline"
+    assert list(keys)[:3] == ["leaderboard", "marginals", "best-by-value"] and list(keys)[-1] == "baseline"
     pdf = item_of(document, "marginal-pdf")
     assert pdf.subtitle == "Each value against its peers: the points equal to it in every other varied quantity. Below 1 is better."
     assert pdf.headers[:2] == ["× vs peers ↓", "± standard error"] and len([r for r in pdf.rows]) == len(PDFS)
@@ -442,8 +469,8 @@ def test_a_confounded_marginal_says_so_and_an_unmatched_point_is_listed():
     rows = [r for r in rows if r["point"] != "NNPDF23lo_lpdfon_on"]
     st = ranking.settings_of({"by": ["shower"], "baseline": {"shower": "on"}})
     document = summary(rows, "", st, axes)
-    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower", "best-pdf",
-                                                  "best-lepton", "best-shower"]     # Best by value: every quantity
+    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower"]
+    assert shown_keys(document)["best-by-value"] == ["best-pdf", "best-lepton", "best-shower"]     # every quantity
     shower = item_of(document, "marginal-shower")
     unmatched = {r.label: r.cells[shower.headers.index("groups with no peer")].text for r in shower.rows}
     assert unmatched == {"on": "0", "off": "1"}                                   # NNPDF23lo_lpdfon holds its "off" point alone
@@ -491,19 +518,17 @@ def full():
     return summary(rows, "", FULL, axes), ranking.rank(drawer.rows_of(rows), FULL, None, axes)
 
 
-def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_the_record(full):
+def test_the_tables_are_the_presets_ids_and_the_record_holds_every_line(full):
     import math
     document, ranked = full
-    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "wrong", "category-compatibility", "category-normalisation",
-                                                  "category-accuracy", "category-trend", "category-defects", "baseline",
-                                                  "head-to-head"]
-    assert [i.key for i in document.front] == ["front-key", "front-method"]
-    assert document.front[0].lines[0][1] == document.notes["legend"]
-    record = document.front[1].lines
+    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "best-by-value", "pages", "category-compatibility",
+                                                  "category-normalisation", "category-accuracy", "category-trend",
+                                                  "category-defects", "baseline", "head-to-head"]
+    record = [line for stage in document.record for line in stage.lines]
     assert record[0][1] == ranking.SOURCES and record[0][1].startswith("Where each choice below comes from: (default) ")
-    titles = [line[1] for line in record if line[3] is True]
     assert all(line[1].startswith(line[3]) for line in record if isinstance(line[3], str))      # a lead, set bold
-    assert titles == [ranking.Method.TITLES[s] for s in ranking.Method.STAGES if getattr(ranked.method, s)]
+    assert [t.title for t in document.record[1:]] == [ranking.Method.TITLES[s] for s in ranking.Method.STAGES
+                                                       if getattr(ranked.method, s)]
     said = [line[1] for line in record]
     assert all(line in said for line in ranked.method.lines())                   # the whole record, every line
     worked = next(line for line in said if line.startswith("Worked: "))
@@ -565,7 +590,7 @@ HAVE = [n for n in drawer.default_names() if n not in ("peak_bin_ratio", "yield_
 def test_no_title_says_lower_is_better_and_each_number_column_carries_its_glyph(full):
     from stats import metrics
     document, _ = full
-    for item in [i for s in document.sections for i in s.items] + document.front:
+    for item in [i for s in document.sections for i in s.items] + document.record:
         assert "lower is better" not in item.title + getattr(item, "subtitle", ""), item.key
     board = item_of(document, "leaderboard")
     assert board.headers[:8] == ["rank", "pdf", "lepton", "shower", "loss ↓0", "worst page (highest loss)",
@@ -587,16 +612,9 @@ def test_the_metric_values_are_each_points_median_over_its_pages_in_the_leaderbo
     assert "Metric values (default). Beside each point's loss" in made_by(document, "metric-values")
 
 
-def test_a_section_titled_as_its_first_table_is_not_headed_again_in_the_pdf():
-    document = summary(worst_rows(), "", ranking.settings_of())
-    lines = drawer.typeset.document(document, {}, SCALE, drawer.layout.tex, drawer.typeset.TEXT_W)
-    assert not any(line == r"\hdStatSection{Leaderboard}" for line in lines)
-    assert any(line.startswith(r"\hdItem{Leaderboard") for line in lines)
-
-
 def test_a_made_by_sets_the_notes_symbols_as_maths_as_the_method_section_does():
-    made = drawer.document.Text("x-made", "Made by", [("", "its value is 1 + (σ/σ_ref)², p97 3.0", "", False)], aside=True)
-    (line,) = [l for l in drawer.typeset.text(made, {}, drawer.layout.tex) if "p97" in l]
+    said = model.Text("x-made", "Made by", [("", "its value is 1 + (σ/σ_ref)², p97 3.0", "", False)], aside=True)
+    (line,) = [l for l in dtex.text(said, {}, dtex.tex) if "p97" in l]
     assert r"$\sigma_{\mathrm{ref}}$" in line and r"\_ref" not in line
 
 
@@ -606,12 +624,12 @@ def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_man
     assert sum(1 for r in board.rows if r.only == "html") == 76 - 25
     (more,) = [r for r in board.rows if r.only == "pdf"]
     assert more.band and more.label == "51 more points in the HTML page and heimdall u-res rank --json"
-    lines = drawer.typeset.table(board, {}, SCALE, drawer.layout.tex, drawer.typeset.TEXT_W)
+    lines = dtex.table(board, {}, SCALE, dtex.tex, TEXT_W)
     first = lines[:lines.index("\\end{hdTable}")]                                 # the PDF's first column block
     shown = [r for r in board.rows if not r.band and r.only != "html"]
-    assert len(shown) == 25 and sum(1 for line in first if any(line.startswith(drawer.layout.tex(r.label) + " & ")
+    assert len(shown) == 25 and sum(1 for line in first if any(line.startswith(dtex.tex(r.label) + " & ")
                                                                  for r in shown)) == 25
-    assert any(drawer.layout.tex(more.label) in line for line in first)
+    assert any(dtex.tex(more.label) in line for line in first)
     text, _ = page_of(document)
     assert "51 more points" not in text                                          # the web page holds them all
 

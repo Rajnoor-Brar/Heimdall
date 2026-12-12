@@ -20,7 +20,6 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `formats.py` | the files plot reads, by their ending: YODA's as they are, the others converted |
 | 0 | `palettes.py`, `colormaps.py` | palettes.toml read once: the palettes, grid, report and terminal colours, each checked; the colour maps, one registry for every key that takes one: matplotlib's (generated, `make colormaps`), `colormaps.toml`'s, a style layer's own |
 | 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `provider.py`, the figures' plugins |
-| 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
 | 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, `heimdall u-env image build` (heimdall.def filled, a clean copy of the checkout, `--fakeroot`) and the listing, the image a point runs in for provenance |
 | 0 | `fileio.py` | records' one writer and reader |
 | 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
@@ -51,7 +50,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 4 | `statstable.py` | what of a stat set needs the runner: its stamp, ranking and sources, its tables written and read back (`read`), the analyses and views chosen, the points' labels and values |
 | 4 | `rankcmd.py` | `heimdall u-res rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
 | 4 | `post.py` | the pre, combined and post stages |
-| 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_fill.py`, `report_place.py`, `report_tex.py`, `report_html.py` | `heimdall u-res report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, filled as a document (V600), and what a source lacks drawn for it (V211) |
+| 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_fill.py` | `heimdall u-res report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, filled as a document (V600), and what a source lacks drawn for it (V211) |
 | 4 | `cluster.py`, `cluster_probe.py`, `site.py` | `run --with slurm`: [slurm]'s layers, the Slurm scripts (pre, workers, finish, sync), the mix, `jobs.toml`, a submission's state and cancel, the probe (stdlib, paths, errors); the machine's role, a build job, a client's sites and twins, a site's clients |
 | 5 | `cli.py`, `cli_parse.py`, `groups.py`, `cli_plot.py`, `cli_runs.py`, `cluster_watch.py`, `cli_house.py` | `argparse`: the parser (binding no handler), its groups (V487), `RunRequest.of`, each command's handler by its name (`HANDLERS`: drawing, a job's, house), and printing; a run's handler hands its request to `session` |
 | 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py` | a run from a `RunRequest`: plan and refusals (`build_plans`), `run_command` (`run_one`), signals, its worker (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |

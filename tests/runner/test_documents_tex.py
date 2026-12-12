@@ -48,10 +48,9 @@ def test_the_moved_items_give_the_tex_they_gave():
     assert t.text(line, numbers, t.tex) == GOLDEN["text"]
 
 
-def test_the_report_reads_the_moved_items_and_the_escaper():
+def test_the_sheets_read_the_moved_escaper():
     from plot.figures import layout
-    from plot.figures import typeset as old
-    assert old.table is t.table and old.unicode is t.unicode and old.FONTS is t.FONTS and layout.tex is t.tex
+    assert layout.tex is t.tex
     assert t.tex("a_b $x^2$ --json 50%") == r"a\_b $x^2$ -{}-json 50\%"
     assert t.text_width({"paper": "a4", "orientation": "portrait", "margins": [18, 18, 22, 20]}) == TEXT_W
 

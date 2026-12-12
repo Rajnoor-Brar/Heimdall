@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 from documents import blocks, build, model, prose  # noqa: E402
 from documents import html as dhtml  # noqa: E402
 from documents import tex as dtex  # noqa: E402
-from plot.figures import document, summary_engine, summary_model  # noqa: E402
+from plot.figures import scale, summary_engine, summary_model  # noqa: E402
 from runner.look import resolve  # noqa: E402
 from stats import ranking  # noqa: E402
 
@@ -87,15 +87,15 @@ def test_where_it_goes_wrong_says_the_leaders_worst_observable_beside_its_view(m
 
 def test_each_findings_number_links_its_method_line_and_that_line_is_there(made):
     _, inputs, shown, filled = made
-    page = dhtml.render(shown, filled, document.Scale(LOOK), Path("."))
+    page = dhtml.render(shown, filled, scale.Scale(LOOK), Path("."))
     links = set(re.findall(r'href="#(method-[a-z_]+)"', page))
     assert links and all(f'id="{link}"' in page for link in links), links
 
 
 def test_the_pdfs_and_the_pages_findings_say_the_same_numbers(made):
     _, inputs, shown, filled = made
-    page = dhtml.render(shown, filled, document.Scale(LOOK), Path("."))
-    files = dtex.project(shown, filled, document.Scale(LOOK), "pdflatex")
+    page = dhtml.render(shown, filled, scale.Scale(LOOK), Path("."))
+    files = dtex.project(shown, filled, scale.Scale(LOOK), "pdflatex")
     tex = "\n".join(text for name, text in files.items() if name.startswith("sections/"))
     said = inputs.fields["overview"]
     for number in (said["leader_loss"], said["second_loss"], said["ratio"]):
@@ -105,8 +105,8 @@ def test_the_pdfs_and_the_pages_findings_say_the_same_numbers(made):
 def test_a_points_label_in_a_finding_is_set_as_its_tables_set_it(made):
     """A label's mathtext (the copy's anti-$k_{T}$, round 43 P5.4) is math in the PDF and HTML on the page, never the raw dollars."""
     _, _, shown, filled = made
-    page = dhtml.render(shown, filled, document.Scale(LOOK), Path("."))
-    files = dtex.project(shown, filled, document.Scale(LOOK), "pdflatex")
+    page = dhtml.render(shown, filled, scale.Scale(LOOK), Path("."))
+    files = dtex.project(shown, filled, scale.Scale(LOOK), "pdflatex")
     finding = re.search(r'<div class="prose" id="overview\.2">(.*?)</div>', page, re.S)[1]
     assert "$" not in finding and "<sub>" in finding, finding
     tex = next(text for name, text in files.items() if name.startswith("sections/") and "overview" in name)

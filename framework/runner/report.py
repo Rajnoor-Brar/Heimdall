@@ -183,6 +183,17 @@ def _project_key(files: dict[str, str], date: str, shas: dict[str, str]) -> str:
                 *(f"{rel}:{sha}" for rel, sha in sorted(shas.items())))
 
 
+def report_look(accent: str) -> dict:
+    """The report's statistics' look (W8): stats' defaults (framework/stats/style.toml), their colours and maps the
+    report's own, palettes.toml's [report], its accent [report] accent's: as before round 57."""
+    from . import look
+    from .palettes import load as load_palettes
+    report, base = load_palettes().report, look.defaults("stats")
+    colours = {key: report["grid" if key == "gridline" else key] for key in base["colours"]}
+    maps = {"map": report["scale"], "ratio_map": report["ratio"]}
+    return {**base, "colours": {**colours, "accent": accent}, "summary": {**base["summary"], **maps}}
+
+
 def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     """The report, into plan.out (P6; round 57 on the documents engine, V600): first what it draws for itself, into its
     cache (_draw_for); then its figures copied into figures/ (each with its PNG and its data), its sets' numbers into
@@ -198,7 +209,6 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     from documents import tex as dtex
 
     from .paths import find_work
-    from .plot_style import stats_look
     out = plan.out
     for place in (results_root(), *(s.folder for s in plan.sources)):
         if out.resolve().is_relative_to(Path(place).resolve()):
@@ -222,12 +232,11 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
         + f", {books.copied} file(s) copied or written; "
         f"{sum(len(s.parts) for s in plan.sections)} statistics part(s), {books.drawn} drawn"
         + (f"; {tools} tool configuration(s)" if tools else ""))
-    look = stats_look(None)
-    look = {**look, "colours": {**look["colours"], "accent": plan.look.accent}}       # [report] accent
+    look = report_look(plan.look.accent)
     inputs.meta["colours"] = look["colours"]
     filled = blocks.fill(tree, inputs)
     shown = dm.shown(tree, filled)
-    scale = statstable.summary().engine.document.Scale(look)
+    scale = statstable.summary().scale.Scale(look)
     engine = shown.layout["engine"]
     if typeset.missing(engine) and engine != "pdflatex" and not typeset.missing("pdflatex"):
         say(FALLBACK)

@@ -14,12 +14,13 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
+from documents import model as dm
 from runner import plugins
 from stats import metrics as M
 from stats import ranking as S
 
 model = plugins.load(Path(__file__).with_name("summary_model.py"), "summary_model")
-document = model.document
+scales = plugins.load(Path(__file__).with_name("scale.py"), "scale")       # the look painted and measured (round 57)
 
 
 class Typesetting(ValueError):
@@ -42,9 +43,9 @@ FALLBACK = ("stats: summary.pdf typeset by pdflatex: lualatex, the default engin
 # ── the summary on the documents engine (round 43 P5, V599) ──────────────────────────────────────────────────────────
 
 def _record(rows: list[dict], names: list[str], st, ranked) -> list:
-    """The method record (round 43 P5.1): where each choice comes from, then a document.Text a stage keyed
+    """The method record (round 43 P5.1): where each choice comes from, then a documents.model Text a stage keyed
     `method-<stage>` (the prose's number links' targets), the cost's with one row worked through."""
-    out = [document.Text("method-sources", "Where each choice comes from", [("", S.SOURCES, "", False)])]
+    out = [dm.Text("method-sources", "Where each choice comes from", [("", S.SOURCES, "", False)])]
     for stage in S.Method.STAGES:
         choices = getattr(ranked.method, stage)
         if not choices:
@@ -52,7 +53,7 @@ def _record(rows: list[dict], names: list[str], st, ranked) -> list:
         lines = [("", S.Method.line(c), "", c.lead or False, (c.formula, c.formula_text) if c.formula else ()) for c in choices]
         if stage == "cost" and (worked := model._worked(model.rows_of(rows), names, st, ranked)):
             lines.append(("", worked, "", False))
-        out.append(document.Text(f"method-{stage}", S.Method.TITLES[stage], lines))
+        out.append(dm.Text(f"method-{stage}", S.Method.TITLES[stage], lines))
     return out
 
 
@@ -156,7 +157,6 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     views are typeset once their jobs have settled (Summary.follows; one failed, its figures said not drawn)."""
     from documents import blocks, build
     from documents import html as dhtml
-    from documents import model as dmodel
     from documents import project as dproject
     from documents import tex as dtex
     from documents import typeset as dtypeset
@@ -176,8 +176,8 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
         recipe["density"] = look["summary"]["density"]           # the look's, resolved: the house's, then the errand's
     tree = build.keep(build.build("summary", recipe), inputs.facts_of_set)
     filled = blocks.fill(tree, inputs)
-    shown = dmodel.shown(tree, filled)
-    scale = document.Scale(look)
+    shown = dm.shown(tree, filled)
+    scale = scales.Scale(look)
     images = [i for _, b in shown.blocks() if b.KIND == "view" and b.id in filled.data for i in filled.data[b.id]]
     printed = {path for item in images for path, *_ in item.printed}
     used = [e for e in views if e.get("printed") in printed]

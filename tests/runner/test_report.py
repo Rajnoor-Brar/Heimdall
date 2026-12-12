@@ -13,8 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from runner import (
-    cli_parse, cli_plot, report_html, report_place, report_plan, report_sources, report_tex, stages)
+from documents import cards
+from documents import tex as dtex
+from runner import cli_parse, cli_plot, report_fill, report_plan, report_sources, stages
 from runner.errors import HeimdallError
 
 DOCUMENT = """[source]
@@ -122,15 +123,10 @@ def recipe(trees, name: str, text: str):
     return path
 
 
-def test_a_sentence_upper_cases_a_latin_letter_and_leaves_a_symbol():
-    assert report_place._sentence("tilt, Δ ln ratio") == "Tilt, Δ ln ratio"
-    assert report_place._sentence("χ² significance (σ)") == "χ² significance (σ)" and report_place._sentence("") == ""
-
-
-def test_a_setting_s_name_and_value_break_after_a_colon_and_a_header_also_between_words():
-    assert report_tex._literal("LHAPDF6:MSTW2008lo68cl") == r"LHAPDF6:\allowbreak{}MSTW2008lo68cl"
-    assert report_tex._setting("MultipartonInteractions:pT0Ref") == r"Multiparton\allowbreak{}Interactions:\allowbreak{}pT0Ref"
-    assert report_tex._setting("TimeShower:QEDshowerByL") == r"Time\allowbreak{}Shower:\allowbreak{}QEDshower\allowbreak{}ByL"
+def test_a_setting_s_name_breaks_after_a_colon_and_between_words():
+    """A card's table of what varied (documents/tex.py's card): its header's names in narrow columns."""
+    assert dtex._setting("MultipartonInteractions:pT0Ref") == r"Multiparton\allowbreak{}Interactions:\allowbreak{}pT0Ref"
+    assert dtex._setting("TimeShower:QEDshowerByL") == r"Time\allowbreak{}Shower:\allowbreak{}QEDshower\allowbreak{}ByL"
 
 
 def test_a_source_is_a_folder_a_run_a_path_or_a_glob(trees):
@@ -175,7 +171,8 @@ def test_a_marked_source_names_its_mark(trees):
     listed = report_plan.listing(plan)
     assert any(line.startswith("  source P/validation/01_pdf: pdf [nlo_v2], 2 of 2") for line in listed)
     assert any(line.startswith("  source P/validation/02_events: events, ") for line in listed)
-    assert r"\hdSmall\color{hdmuted} mark nlo\_v2" in "\n".join(report_tex._front(plan))
+    _, _, table = report_fill._overview(plan, 0)                                  # What was run: its sources
+    assert any("[nlo_v2]" in cell.text for cell in table.rows[0].cells)
 
 
 def test_the_default_report_is_the_headline_and_each_set_its_document_draws(trees):
@@ -724,31 +721,15 @@ def test_a_recipes_look_is_kept_and_checked(trees):
 
 def test_a_cards_lines_are_highlighted():
     """keys, = and :, numbers, words and comments marked for Verbatim's commandchars; \\, { and } escaped."""
-    assert report_tex.highlight("Beams:eCM = 318. ! the energy") == r"\hdK{Beams:eCM} \hdP{=} \hdN{318.} {\hdC ! the energy}"
-    assert report_tex.highlight("HadronLevel:all = off") == r"\hdK{HadronLevel:all} \hdP{=} \hdB{off}"
-    assert report_tex.highlight("    Order: {QCD: 2}") == r"    \hdK{Order}\hdP{:} \hdLB{}QCD: 2\hdRB{}"
-    assert report_tex.highlight("- 93 93 -> 93 93:") == "- 93 93 -> 93 93:"
-    assert report_tex.highlight("set /Herwig/Gen:NumberOfEvents 1000") == r"\hdB{set} /Herwig/Gen:NumberOfEvents \hdN{1000}"
-    assert report_tex.highlight(r"# a \path {x}") == r"{\hdC # a \hdBS{}path \hdLB{}x\hdRB{}}"
-    assert report_tex.highlight('PDF:pSet = "a ! b" # yaml') == r'\hdK{PDF:pSet} \hdP{=} "a ! b" {\hdC # yaml}'
+    assert cards.tex_line("Beams:eCM = 318. ! the energy") == r"\hdK{Beams:eCM} \hdP{=} \hdN{318.} {\hdC ! the energy}"
+    assert cards.tex_line("HadronLevel:all = off") == r"\hdK{HadronLevel:all} \hdP{=} \hdB{off}"
+    assert cards.tex_line("    Order: {QCD: 2}") == r"    \hdK{Order}\hdP{:} \hdLB{}QCD: 2\hdRB{}"
+    assert cards.tex_line("- 93 93 -> 93 93:") == "- 93 93 -> 93 93:"
+    assert cards.tex_line("set /Herwig/Gen:NumberOfEvents 1000") == r"\hdB{set} /Herwig/Gen:NumberOfEvents \hdN{1000}"
+    assert cards.tex_line(r"# a \path {x}") == r"{\hdC # a \hdBS{}path \hdLB{}x\hdRB{}}"
+    assert cards.tex_line('PDF:pSet = "a ! b" # yaml') == r'\hdK{PDF:pSet} \hdP{=} "a ! b" {\hdC # yaml}'
 
 
-def test_typeset_takes_any_colour_and_keeps_a_short_table_whole():
-    """a cell's ink or fill as Matplotlib names it ("white"); a table of a few rows asks for room for all of
-    them on its page, a long one for its head and a few rows."""
-    typeset, model = report_plan._typeset(), report_place.statstable.summary().document
-    assert [typeset._hex(c) for c in ("white", "#2a78d6", (1.0, 0.5, 0.0))] == ["FFFFFF", "2A78D6", "FF8000"]
-    short = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(5)])
-    long = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(40)])
-    assert typeset.keep(short) == 24 + 3 * typeset.ROW + 5 * typeset.ROW
-    assert typeset.keep(long) == 24 + 3 * typeset.ROW + typeset.HEAD_ROWS * typeset.ROW
-
-
-def test_index_titles_show_labels_as_text():
-    """index.html's titles and a set's facts: a label's $…$ as Unicode, as the statistics' own pages read it."""
-    assert report_html.shown_text("Inclusive $k_T$ jets") == "Inclusive kT jets"
-    assert report_html.shown_text("$e^{+}p$ at $\\sqrt{s}$ = 318 GeV") == "e+p at √s = 318 GeV"
-    assert report_html.shown_text("a & b") == "a & b"
 
 
 def test_what_was_run_comes_first_and_how_the_numbers_are_made_after_it(trees):

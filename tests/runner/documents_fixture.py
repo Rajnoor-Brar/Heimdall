@@ -62,10 +62,10 @@ def figures(folder: Path) -> dict[str, model.Images]:
 
 
 def scale():
-    """A Scale in stats' look (plot/figures/document.Scale; the engine is handed one)."""
-    from plot.figures import document
+    """A Scale in stats' look (plot/figures/scale.Scale; the engine is handed one)."""
+    from plot.figures import scale as scales
     from runner.plot_style import stats_look
-    return document.Scale(stats_look())
+    return scales.Scale(stats_look())
 
 
 def leaderboard() -> list:

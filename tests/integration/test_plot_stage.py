@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from documents import tex as dtex
 from runner import (
     cli_parse, cli_plot, identity, labels, look, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
     sweep, tools)
@@ -815,12 +816,9 @@ def test_a_run_draws_from_its_plot_document(stage):
     doc, kept, members = plotdoc.load(target)
     assert [m.point.name for m in members] == [p.point.name for p in plans] and kept.plot_points == ["lepton"]
     assert [p.document for p in plot_pages.pages(doc, kept, members)] == [p.document for p in plot_pages.pages(errand, configuration, plans)]
-    recipe = tomllib.loads(target.with_name("report.toml").read_text(encoding="utf-8"))
-    given, standings, marginals, pages = recipe["report"]["section"]                         # V218: what was run first
-    assert [s["title"] for s in (given, standings, marginals, pages)] == ["Tools", "Leaderboard", "Marginals", "Pages: totality"]
-    assert standings["set"] == "all" and pages["set"] == "totality" and given["tools"] == ["*"]   # V210; the leaderboard a stat set's (V549)
-    assert marginals["stats"] == ["marginals"] and marginals["set"] == "all"                    # round 50 P2.2
-    assert all(s["optional"] for s in (standings, marginals, pages, given))
+    text = target.with_name("report.toml").read_text(encoding="utf-8")
+    assert "section" not in tomllib.loads(text).get("report", {})          # round 57: the report preset's sections (V600)
+    assert "names no sections: framework/documents/presets/report.toml's" in text
 
 
 def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
@@ -1280,29 +1278,28 @@ def test_the_summary_is_scored_by_category(stage):
     st = ranking.settings_of(scored)
     rows = statstable.read(numbers / "statistics.csv")                         # the set's rows: a point and an observable each
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
-    document = drawer.summary_model(rows, statstable.heading_of(numbers), ranking.rank(drawer.rows_of(rows), st))
+    given = drawer.engine.summary_inputs(rows, statstable.heading_of(numbers), ranking.rank(drawer.rows_of(rows), st))
+    tables = given.tables                                                           # the summary's tables, by the preset's ids
     text = subprocess.run(["pdftotext", "-layout", str(numbers.parent / "summary.pdf"), "-"], capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout                     # not the locale's: a run may leave it ASCII                                   # set by pdflatex: its text is text
     letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
-    assert all(letters(section.title.split(",")[0]) in letters(text) for section in document.sections)
+    assert all(letters(items[0].title.split(",")[0]) in letters(text) for items in tables.values())
     assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers.parent / "summary.pdf"))
-    assert document.heading.endswith(" · all")
-    assert document.facts[0].startswith("4 points, each a run of the generator with one choice of settings. ") \
-        and "1 observable (objects)" in document.facts[0]                     # V197: up front; d01 alone has data (K6)
-    sections = {s.key: s for s in document.sections}
-    assert [k for k in sections if not k in names] == ["leaderboard", "wrong", "category-compatibility", "category-normalisation",
-                                                       "category-accuracy", "category-defects", "head-to-head"]
+    assert given.title["subtitle"].endswith(" · all")
+    assert given.facts[0].startswith("4 points, each a run of the generator with one choice of settings. ") \
+        and "1 observable (objects)" in given.facts[0]                     # V197: up front; d01 alone has data (K6)
+    assert list(tables) == ["leaderboard", "pages", "category-compatibility", "detail", "category-normalisation",
+                            "category-accuracy", "category-defects", "head-to-head"]        # detail: keyed at its first
     # no trend: tilt needs three bins, and d01, the one observable with data, compares two (K6: no curve is a reference)
     measured = [n for n in names if n != "tilt"]
-    items = {item.key: item for s in document.sections for item in s.items}
-    assert [i.key for i in sections["category-compatibility"].items] == [
+    items = {item.key: item for found in tables.values() for item in found}
+    assert [i.key for i in tables["category-compatibility"]] == [
         "category-compatibility-asks", "category-compatibility-ranking", "category-compatibility-ranking-made"]
-    assert list(sections).index("chi2_ndf") == list(sections).index("category-compatibility") + 1      # its detail after it
-    assert [i.key for i in sections["chi2_ndf"].items] == ["chi2_ndf-ranking", "chi2_ndf-ranking-made", "chi2_ndf",
-                                                           "chi2_ndf-made"]   # no cells against curves: a set has no cell
+    assert [i.key for i in tables["detail"]][:4] == ["chi2_ndf-ranking", "chi2_ndf-ranking-made", "chi2_ndf",
+                                                     "chi2_ndf-made"]   # the first in detail; no cells against curves: a set has no cell
 
     def notes(item):
-        return " ".join(document.notes[k] for k in item.notes)
+        return " ".join(given.notes[k] for k in item.notes)
     for key in measured:
         assert metrics.describe(key, st.thresholds.get(key)) in notes(items[key])
     assert "Compared bins" in notes(items["chi2_ndf"])
@@ -1310,12 +1307,13 @@ def test_the_summary_is_scored_by_category(stage):
     table = items["chi2_ndf"]
     assert table.headers == ["d01", "median"]                                  # a column an observable, then the engine's value
     assert len(table.rows) == 4 and not any(r.band for r in table.rows)        # a row a point; no cell, no band
+    from documents import build as dbuild
+    TEXT_W = dtex.text_width(dbuild.build("summary").layout)                 # the summary's text
     for key in measured:                                   # every block fits the page; the mean on the last
-        lines = drawer.typeset.table(items[key], {}, drawer.document.Scale(look.resolve("stats")), drawer.layout.tex,
-                                   drawer.typeset.TEXT_W)
+        lines = dtex.table(items[key], {}, drawer.scale.Scale(look.resolve("stats")), dtex.tex, TEXT_W)
         specs = [[float(w) for w in re.findall(r"p\{([\d.]+)bp\}", line)] for line in lines if line.startswith(r"\begin{hdTable}")]
         assert sum(len(spec) - 1 for spec in specs) == 2                          # the label column, then the data's
-        assert all(sum(w + 2 * drawer.typeset.PAD for w in spec) <= drawer.typeset.TEXT_W for spec in specs)
+        assert all(sum(w + 2 * dtex.PAD for w in spec) <= TEXT_W for spec in specs)
         assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{median}\\")
 
     scores = ranking.rank(drawer.rows_of(rows), st)                                # the standings are the engine's
@@ -1335,7 +1333,7 @@ def test_the_summary_is_scored_by_category(stage):
         assert all(re.search(r"  \(\d+\)$", n) for n in shown.names)         # the pages it was compared on, in brackets
         assert "the engine's value, the median" in notes(shown)
         assert shown.base == (1.0 if ratio else 0.0)
-    match, _ = sections["head-to-head"].items                                   # the one observable asked, and its "Made by"
+    match, _ = tables["head-to-head"]                                           # the one observable asked, and its "Made by"
     labels = {"em_MSTW08lo": "MSTW 2008 LO, em", "em_NNPDF23lo": "NNPDF 2.3 LO, em",                # round 50: by their labels
               "ep_MSTW08lo": "MSTW 2008 LO, ep", "ep_NNPDF23lo": "NNPDF 2.3 LO, ep"}
     assert match.headers == [labels[p.point.name] for p in plans] + ["loss ↓0"] and match.title.endswith("photo_eic/d01-x01-y01")

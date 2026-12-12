@@ -5,7 +5,7 @@
 # docs/reference/documents.md from it. Entries as in run.toml: type, items, choices, min, default, doc.
 #
 # [density.<level>] (at the end) is data, not keys: each level's lengths, moved here from latex.toml (round 43 P1.3),
-# read by plot/figures/typeset.py (the report, until round 57) and documents/tex.py.
+# read by documents/tex.py.
 
 # ── a document preset ─────────────────────────────────────────────────────────────────────────────────
 

@@ -12,8 +12,6 @@ import pytest
 
 from documents import html as page
 from documents import model
-from runner import plugins
-from support import REPO
 
 
 class Read(HTMLParser):
@@ -149,9 +147,7 @@ def test_a_web_page_alone_block_and_a_pdf_alone_one(tmp_path):
     assert "<b>web</b>" in text and "textbf" not in text
 
 
-def test_the_moved_items_render_as_before_but_for_data_sort():
-    old = plugins.load(REPO / "framework" / "plot" / "figures" / "webpage.py", "webpage")
+def test_a_table_is_sortable_and_its_pinned_row_stays_last():
     table = fx.leaderboard()[0]
-    assert old._table is page._table
     lines = page._table(table, {"legend": 1}, fx.scale())
     assert '<table class="sortable" data-sort>' in "".join(lines) and '<tr data-i="2" class="pin">' in "".join(lines)

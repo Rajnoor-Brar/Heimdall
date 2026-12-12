@@ -1,7 +1,7 @@
 r"""framework/documents/tex.py — a document as a TeX project (round 43 P4, R43 § TeX and latexmk, D11, D18, D19).
 
-* **The items** (a table, a ranking, a text, a view's figures), moved from plot/figures/typeset.py (which the report
-  reads until round 57), their TeX unchanged for the same item:
+* **The items** (a table, a ranking, a text, a view's figures), moved from plot/figures/typeset.py (gone with the
+  report's own pipeline, round 57), their TeX unchanged for the same item:
   * a **table** is one `longtable` a column block: the fewest blocks that fit the width (its data columns in order,
     its last `tail` columns on the last block), each with the row labels; its header again on each page, a band (a
     group's name) across it, a cell's fill, ink and weight as the model says, a summing row after a rule;
@@ -499,6 +499,12 @@ def _breakable(text: str) -> str:
     return tex(text).replace("/", "/\\allowbreak{}").replace("\\_", "\\_\\allowbreak{}")
 
 
+def _setting(name: str) -> str:
+    """A setting's name in a narrow column: it may break after a : and between words (Multiparton|Interactions:|pT0Ref,
+    as report_tex's did)."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z][a-z])", r"\\allowbreak{}", _breakable(name).replace(":", r":\allowbreak{}"))
+
+
 def _graphic(file: str, page: int) -> str:
     return (r"\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio" + (f",page={page}" if page else "")
             + f"]{{{file}}}")
@@ -557,7 +563,7 @@ def card(item) -> list[str]:
         width = (0.98 - point) / len(keys)
         spec = (rf"@{{}}>{{\raggedright\arraybackslash}}p{{{point}\linewidth}}" +
                 "".join(rf">{{\raggedright\arraybackslash\ttfamily}}p{{{width:.3f}\linewidth}}" for _ in keys))
-        head = r"\textbf{Point} & " + " & ".join(r"\textbf{\texttt{" + _breakable(k).replace(":", r":\allowbreak{}") + "}}"
+        head = r"\textbf{Point} & " + " & ".join(r"\textbf{\texttt{" + _setting(k) + "}}"
                                                  for k in keys) + r"\\"
         out += ([r"\hdBlockGap"] if start else []) + [
             rf"\begin{{hdTable}}{{{spec}}}", r"\toprule", head, r"\midrule", r"\endfirsthead",

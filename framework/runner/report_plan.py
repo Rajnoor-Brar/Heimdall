@@ -19,10 +19,10 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import plotdoc, plugins
+from . import plotdoc
 from .errors import HeimdallError, did_you_mean
 from .palettes import load as load_palettes
-from .paths import cache_root, heimdall_root, reports_root, work_root
+from .paths import cache_root, reports_root, work_root
 from .report_sources import (
     GLOB, NOT_OPTIONS, NO_SECTIONS, NoSections, PER_PAGE, RECIPE, Source, _address, _dotted, _is_comment,
     _matches, _read, _value, expanded, filled, key_value, labels, load_recipe, looked, natural, plain, preset_sections,
@@ -315,7 +315,8 @@ class Look:
 def look_of(recipe: dict) -> Look:
     """[report]'s look keys over the defaults; a size or columns not given are the density's."""
     given = {k: recipe[k] for k in ("font", "size", "accent", "contents", "columns", "density") if k in recipe}
-    level = _typeset().density_of(given.get("density", "normal"))
+    from documents.tex import density_of
+    level = density_of(given.get("density", "normal"))
     return dataclasses.replace(Look(), **{"size": level["body"], "columns": level["columns"], **given})
 
 
@@ -975,10 +976,6 @@ def slug(text: str) -> str:
 
 def _key(*parts: str) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
-
-
-def _typeset():
-    return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "typeset.py", "typeset")
 
 
 METHOD_TITLE = "How the numbers are made"

@@ -10,8 +10,8 @@ D17, D20, D21).
   the system, with a toggle (`data-theme`). The CSS (`web/style.css.j2`, from the look's colours) and `web/heimdall.js`
   are inlined: the page is self-contained but for its figures (D15).
 * **Figures** are SVG, PNG past `svg_max_kb` (D17), each linked to its PDF, SVG, PNG and CSV where they are.
-* **The items** (a table, a ranking, a text, images), moved from plot/figures/webpage.py (which the report reads until
-  round 57), unchanged for the same item but for the table's `data-sort`: `scale` (the caller's: a look's paints, its
+* **The items** (a table, a ranking, a text, images), moved from plot/figures/webpage.py (gone with the report's own
+  pipeline, round 57), unchanged for the same item but for the table's `data-sort`: `scale` (the caller's: a look's paints, its
   bars' reach and colours) colours them.
 """
 

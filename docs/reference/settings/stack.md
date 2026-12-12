@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[settings]`
 
-[`machine`](#machine) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`python`](#python) · [`system`](#system) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets) · [`apt_packages`](#apt_packages)
+[`machine`](#machine) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets)
 
 ## `machine`
 
@@ -25,7 +25,7 @@ Himinbjorg: "": $HIMINBJORG, else ~/Himinbjorg (forge/ base/ stack/ apps/ machin
 |---|---|---|
 | string | `"conda"` | — |
 
-What the stack is built with: "conda", a conda-forge base made by pixi (recipes/base.toml: compilers, libraries, Python; no root needed); "system", apt_packages (or Homebrew) and a venv.
+What the stack is built with: a conda-forge base made by pixi (recipes/base.toml: compilers, libraries, Python; no root needed); the only one ("system", apt and a venv, is retired)
 
 ## `base_python`
 
@@ -104,22 +104,6 @@ One C++ standard for the whole stack: ROOT, Rivet and Pythia8 share ABIs.
 | Type | Default | Acceptable |
 |---|---|---|
 | string | `"-O2"` | — |
-
-## `python`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"python3"` | — |
-
-Base = "system": the interpreter the venv is made from (with "conda": the base's)
-
-## `system`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-Base = "system": apt-get install apt_packages first (sudo when not root); false: they are there.
 
 ## `graphics`
 
@@ -200,14 +184,6 @@ What the `openloops` package installs: OpenLoops' process libraries, by name (op
 | list | 35 entries, in the file | — |
 
 What the `pdfsets` package installs: the developer's sets (2026-12-11), then those Heimdall reads itself: CT14lo (Pythia8's and pdfsets' checks), CT10 and cteq6l1 (Whizard's configure turns LHAPDF off without them), CT14nlo, CT18NLO, PDF4LHC21_40 (the tests and the Demo fixtures). tests/runner/test_recipes_load.py keeps the second part.
-
-## `apt_packages`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list | 61 entries, in the file | — |
-
-Base = "system": the system packages (Ubuntu 24.04 names), by what needs them. (base = "conda": recipes/base.toml.)
 
 # `env`
 

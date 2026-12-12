@@ -1,7 +1,6 @@
 # recipes/platforms/mac/mac.toml — what build_stack.py does differently on macOS (Apple's libc++).
 # A platform's fixes: build_stack.py lays it on macOS by itself, under every toolkit (--platform mac shows
-# it anywhere, for a dry run), then this folder's file for the base: system.toml (Homebrew, a venv) or
-# conda.toml (the conda base, doc:base). The recipes are recipes/toolkits/standard.toml's; this changes
+# it anywhere, for a dry run), then this folder's file for the base, conda.toml (doc:base). The recipes are recipes/toolkits/standard.toml's; this changes
 # them as a toolkit would: a list appends to the recipe's (so root's extra comes after its args), a table
 # merges.
 
@@ -73,7 +72,7 @@ url = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onn
 #   THEPEG_DYNAMIC_TYPE_INFO_BUG    ThePEG keys class descriptions by type_info address, which is not
 #                                   one object across its plugin libraries on arm64 macOS: a class lost
 #                                   its base's interfaces ("AlphaQCDISR:ScaleFactor was not found")
-# (system.toml and conda.toml give each the GSL and the -lc++ link line: libtool links them
+# (conda.toml gives each the GSL and the -lc++ link line: libtool links them
 # -flat_namespace, so libThePEG recorded no libc++ dependency and its static initialisers ran before
 # libc++'s; macOS 27 aborted: "typed operator new … before its static initializer".)
 [packages.thepeg]

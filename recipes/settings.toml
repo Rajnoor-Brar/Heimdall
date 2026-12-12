@@ -6,8 +6,8 @@
 # the toolkits, and Himinbjorg's machine.toml are layers between (doc:stack).
 
 machine     = ""           # Himinbjorg: "": $HIMINBJORG, else ~/Himinbjorg (forge/ base/ stack/ apps/ machine.sh)
-base        = "conda"      # what the stack is built with: "conda", a conda-forge base made by pixi (recipes/base.toml:
-                           # compilers, libraries, Python; no root needed); "system", apt_packages (or Homebrew) and a venv
+base        = "conda"      # what the stack is built with: a conda-forge base made by pixi (recipes/base.toml: compilers,
+                           # libraries, Python; no root needed); the only one ("system", apt and a venv, is retired)
 base_python = "3.12"       # the base's Python, which the stack's bindings are built against
 base_gcc    = "15"         # the base's GCC on Linux (a major version)
 base_glibc  = ""           # the oldest glibc the base may need on Linux ("2.17" for a CentOS 7 site): its manifest's
@@ -22,8 +22,6 @@ root_cores  = 0            # the same for ROOT and Rivet; 0: one per 1.3 GB of t
                            # build starts, at most cores (12 on the idle 16 GB lab PC; fewer beside runs)
 cxx_std     = 17           # one C++ standard for the whole stack: ROOT, Rivet and Pythia8 share ABIs
 opt_flags   = "-O2"
-python      = "python3"    # base = "system": the interpreter the venv is made from (with "conda": the base's)
-system      = true         # base = "system": apt-get install apt_packages first (sudo when not root); false: they are there
 graphics    = "ON"         # ROOT's x11/opengl/webgui/asimage and Geant4's OpenGL; "OFF" when headless
 geant4_data = "ON"         # Geant4's datasets (~4 GB), downloaded during its build
 cuda_arch   = "native"     # CMAKE_CUDA_ARCHITECTURES for the GPU packages (@gpu-sim): "native", or e.g. "86;89"
@@ -57,36 +55,9 @@ pdf_sets = ["MSHT20lo_as130", "NNPDF23_lo_as_0130_qed", "MSHT20qed_lo", "PDF4LHC
             "NNPDF40_nlo_as_01180", "NNPDF40_nlo_as_01180_qed", "NNPDF40_nnlo_as_01180_mhou", "NNPDF40_nnlo_as_01180_qed",
             "NNPDF40_nnlo_hessian_pdfas", "PDF4LHC21_mc_pdfas",
             "CT14lo", "CT10", "cteq6l1", "CT14nlo", "CT18NLO", "PDF4LHC21_40"]
-# base = "system": the system packages (Ubuntu 24.04 names), by what needs them. (base = "conda": recipes/base.toml.)
-apt_packages = [
-  # build
-  "build-essential", "gfortran", "cmake", "git", "curl", "ca-certificates", "patch", "pkg-config",
-  "libtool", "autoconf", "automake",
-  # Python
-  "python3-venv", "python3-dev",
-  # ROOT
-  "libxml2-dev", "libfftw3-dev", "libsqlite3-dev", "libx11-dev", "libxpm-dev", "libxft-dev",
-  "libxext-dev", "liblzma-dev", "libpcre2-dev", "libglew-dev", "libgif-dev", "libftgl-dev",
-  "libgl2ps-dev", "nlohmann-json3-dev", "libxxhash-dev", "libcfitsio-dev",
-  "libgraphviz-dev", "libcurl4-openssl-dev", "uuid-dev", "libkrb5-dev", "libssl-dev",
-  # ThePEG, Herwig; LHAPDF; Sherpa
-  "libgsl-dev", "libboost-all-dev", "libyaml-cpp-dev", "libzip-dev", "libbz2-dev",
-  # Whizard (O'Mega)
-  "ocaml", "ocaml-findlib", "libgc-dev",
-  # Geant4
-  "libxerces-c-dev", "libgl1-mesa-dev", "libglu1-mesa-dev", "libxmu-dev", "libxi-dev",
-  # the framework: App_Pythia, the module kit; pdflatex for sheet figures
-  "libtomlplusplus-dev", "libzstd-dev", "zlib1g-dev", "texlive-latex-base", "texlive-latex-extra",
-  # sheets and reports: poppler's pdftoppm and pdfinfo, TeX's recommended set; pandoc, kept from heimdall deck (retired)
-  "pandoc", "poppler-utils", "texlive-latex-recommended",
-  # documents (round 43, V598): latexmk the one typesetter; LuaTeX (luaotfload) for lualatex, the default engine; the
-  # OpenType fonts heimdall.sty names (TeX Gyre and its maths, Latin Modern's maths, DejaVu Sans the fallback)
-  "latexmk", "texlive-luatex", "fonts-texgyre", "fonts-texgyre-math", "fonts-lmodern", "fonts-dejavu-core",
-]
-
 # The build's environment. Besides these, every install's bin/, lib/ and Python directory is put on
-# PATH, LD_LIBRARY_PATH (DYLD_LIBRARY_PATH on macOS) and PYTHONPATH, the venv's (the base's) bin/ first:
-# what gjallarhorn.sh gives later. With base = "conda", recipes/base.toml's [env] is laid over these. A value
+# PATH, LD_LIBRARY_PATH (DYLD_LIBRARY_PATH on macOS) and PYTHONPATH, the base's bin/ first:
+# what gjallarhorn.sh gives later. recipes/base.toml's [env] is laid over these. A value
 # "" leaves the variable unset.
 [env]
 CXXFLAGS         = "{cxxflags}"

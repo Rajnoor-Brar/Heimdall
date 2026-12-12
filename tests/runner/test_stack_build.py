@@ -204,49 +204,39 @@ def test_the_dry_run_is_a_bash_script_and_writes_nothing(bs, tmp_path, capsys):
     assert script.index("# == root") < script.index("# == pythia8")
 
 
-def test_the_old_way_is_apt_and_a_venv(bs, tmp_path, capsys):
-    """base=system: apt_packages and a venv, as before the base."""
-    prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=all", "base=system", "root_cores=2"])
-    script = capsys.readouterr().out
-    for line in (f"-m venv --prompt HEP {prefix}/venv", f"{prefix}/venv/bin/python {REPO}/recipes/pth.py",
-                 "apt-get install", f"--with-root={prefix}/stack/root", f"-DPython3_EXECUTABLE={prefix}/venv/bin/python"):
-        assert line in script, line
-    assert not any(word in script for word in ("pixi install", "pixi run", "pixi.toml"))       # no pixi command (a
-    assert "-isystem" not in script and "--with-zlib" not in script            # conda root's paths may name pixi)
-
-
-def test_a_himinbjorg_made_before_the_base_stays_on_the_system(bs, tmp_path):
-    """Nothing is converted (the user, 2026-10-14): a root with a venv/ and no base/ builds as it did,
-    unless base= says otherwise; a new root gets the base."""
+def test_the_system_base_is_retired(bs, tmp_path):
+    """Heimdall builds on its conda base only: base=system, or a Himinbjorg made before the base (a venv/, no base/),
+    is refused with how to make the base; never switched over silently."""
+    with pytest.raises(SystemExit, match='base = "system" is retired.*--base'):
+        bs.options([f"machine={tmp_path / 'new'}", "base=system"])
     (tmp_path / "old" / "venv").mkdir(parents=True)
-    assert bs.options([f"machine={tmp_path / 'old'}"])[1]["base"] == "system"
-    assert bs.options([f"machine={tmp_path / 'old'}", "base=conda"])[1]["base"] == "conda"
+    with pytest.raises(SystemExit, match="retired.*has a venv/ and no base/"):
+        bs.options([f"machine={tmp_path / 'old'}"])
+    (tmp_path / "old" / "base").mkdir()
+    assert bs.options([f"machine={tmp_path / 'old'}"])[1]["base"] == "conda"
     assert bs.options([f"machine={tmp_path / 'new'}"])[1]["base"] == "conda"
     with pytest.raises(SystemExit, match="base is"):
         bs.options([f"machine={tmp_path}", "base=brew"])
+    settings = bs.read(REPO / "recipes" / "settings.toml")
+    assert not {"apt_packages", "system", "python"} & set(settings) and "apt" not in bs.FIELDS
 
 
 def test_the_mac_overlay(bs, tmp_path, monkeypatch, capsys):
-    """recipes/platforms/mac/mac.toml, laid by itself with macOS switched on, and system.toml with
-    base=system: no apt, Homebrew's paths, ROOT through Cocoa, absolute install names, DYLD_LIBRARY_PATH,
-    the macOS ONNX Runtime."""
+    """recipes/platforms/mac/mac.toml, laid by itself with macOS switched on: ROOT through Cocoa, absolute
+    install names, DYLD_LIBRARY_PATH, the macOS ONNX Runtime."""
     monkeypatch.setattr(bs, "MAC", True)
-    monkeypatch.setenv("HOMEBREW_PREFIX", "/opt/homebrew")
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=all", "base=system"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=all"])
     script = capsys.readouterr().out
     root = next(line for line in script.splitlines() if line.startswith(f"cmake -S {prefix}/forge/src/root "))
     assert root.index("-Dx11=OFF") < root.index("-Dcocoa=ON")        # the overlay's come last, and win
-    assert "-DOPENSSL_ROOT_DIR=/opt/homebrew/opt/openssl@3" in root
     assert f"-DCMAKE_INSTALL_NAME_DIR={prefix}/stack/hepmc3/lib" in script
     assert "-DCMAKE_INSTALL_NAME_DIR" not in next(line for line in script.splitlines()
                                                   if line.startswith(f"cmake -S {prefix}/forge/src/sherpa "))
-    for line in ("export DYLD_LIBRARY_PATH=", "export CPPFLAGS=-I/opt/homebrew/include", "onnxruntime-osx-",
-                 "recipes/madgraph.py configure", "export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH",
-                 "PATH=/opt/homebrew/opt/$_g/libexec/gnubin:$PATH", f"cat > {prefix}/machine.sh"):
+    for line in ("export DYLD_LIBRARY_PATH=", "onnxruntime-osx-", "recipes/madgraph.py configure",
+                 "export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH", f"cat > {prefix}/machine.sh"):
         assert line in script, line
-    assert "apt-get" not in script and "export LD_LIBRARY_PATH=" not in script
+    assert "homebrew" not in script.lower() and "export LD_LIBRARY_PATH=" not in script
     assert subprocess.run(["bash", "-n"], input=script, text=True, encoding="utf-8").returncode == 0
 
 
@@ -282,11 +272,9 @@ def test_the_mac_on_the_conda_base_needs_no_homebrew(bs, tmp_path, monkeypatch, 
     assert 'platforms = ["osx-arm64"]' in script and "clangxx_osx-arm64" in script and "gcc_linux-64" not in script
 
 
-def test_the_system_packages_carry_what_decks_need(bs, tmp_path):
-    """The decks group, named for heimdall deck (retired, V212), kept as the base's is until it is next rebuilt
-: poppler for a page's PNG (sheets, reports), TeX's recommended set, pandoc."""
-    _, s, _ = bs.options([f"machine={tmp_path}"])
-    assert {"pandoc", "poppler-utils", "texlive-latex-recommended"} <= set(s["apt_packages"])
+def test_the_base_carries_what_decks_need(bs):
+    """The decks group, named for heimdall deck (retired, V212): poppler for a page's PNG (sheets, reports), pandoc."""
+    assert {"pandoc", "poppler"} <= set(bs.read(bs.BASE_FILE)["base"]["tools"]["decks"])
 
 
 # ── toolkits (recipes/toolkits/, doc:toolkits) ─────────────────────────────────────────────────
@@ -336,17 +324,15 @@ def test_the_shells_package_list_is_the_recipes(bs):
 
 def test_every_stack_toml_library_is_a_recipe_or_the_systems(bs):
     """env/stack.toml stays written by hand (its hash keys flags.mk: an edit rebuilds every app and module);
-    each of its entries is a recipe's library, or one the system provides."""
+    each of its entries is a recipe's library, or one the base provides."""
     import tomllib
     stack = tomllib.loads((REPO / "env" / "stack.toml").read_text(encoding="utf-8"))
     recipes = bs.read(REPO / "recipes" / "toolkits" / "standard.toml")["packages"]
-    system = {"toml": "libtomlplusplus-dev", "zstd": "libzstd-dev", "zlib": "zlib1g-dev"}
-    conda = {"toml": "tomlplusplus", "zstd": "zstd", "zlib": "zlib"}             # the same, in the base
+    conda = {"toml": "tomlplusplus", "zstd": "zstd", "zlib": "zlib"}             # the base's
     base = {e for group in bs.read(bs.BASE_FILE)["base"]["libraries"].values() for e in group}
     named = {"onnx": "onnxruntime"}
     for entry in stack:
-        if entry in system:
-            assert system[entry] in bs.read(REPO / "recipes" / "settings.toml")["apt_packages"], entry
+        if entry in conda:
             assert conda[entry] in base, entry
         else:
             assert named.get(entry, entry) in recipes, entry
@@ -370,24 +356,22 @@ def test_an_unknown_toolkit_is_refused(bs, tmp_path, arg):
 
 def test_external_packages_are_never_built(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@key4hep @cms @fluka", "base=system", "system=false"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=@key4hep @cms @fluka"])
     out = capsys.readouterr()
-    assert "# == key4hep" not in out.out and "curl" not in out.out   # nothing fetched, nothing run
+    fetched = [line for line in out.out.splitlines() if "curl -fL" in line]
+    assert "# == key4hep" not in out.out and all("/pixi-" in line for line in fetched)   # but the base's pixi
     for name in ("key4hep", "cmssw", "fluka"):
         assert f"{name}: external" in out.err, name
     _, _, packages = bs.options([f"machine={tmp_path}"])
     assert all(p.get("how") for p in packages.values() if p["kind"] == "external")
 
 
-def test_new_recipes_say_so_and_bring_their_system_packages(bs, tmp_path, capsys):
+def test_new_recipes_say_so_and_bring_their_base_packages(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@detector", "base=system"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=@detector"])           # the base: conda-forge's names
     out = capsys.readouterr()
     assert "dd4hep 01-38  (a recipe not yet proven by a build)" in out.err
-    install = next(line for line in out.out.splitlines() if "apt-get install" in line)
-    assert "libeigen3-dev" in install and "nlohmann-json3-dev" in install and "libxerces-c-dev" in install
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@detector"])           # the base: conda-forge's names
-    manifest = capsys.readouterr().out
+    manifest = out.out
     assert 'eigen = "*"' in manifest and 'nlohmann_json = "*"' in manifest and 'xerces-c = "*"' in manifest
     _, _, packages = bs.options([f"machine={tmp_path}"])
     proven = [n for n, p in packages.items() if p.get("group") in ("core", "extra")]
@@ -587,11 +571,11 @@ def test_the_dry_run_prints_the_whole_build_unless_resumed(bs, tmp_path, capsys)
     stamps = prefix / "stack" / ".stamps"
     stamps.mkdir(parents=True)
     (stamps / f"hepmc3-{release('hepmc3')}").touch()
-    bs.main(["--dry-run", f"machine={prefix}", "packages=rivet", "system=false"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=rivet"])
     whole = capsys.readouterr().out
     assert "# == hepmc3" in whole and "--retry-all-errors" in whole and "-C -" in whole
     assert f"cedar-tools.web.cern.ch/downloads/Rivet-{release('rivet')}.tar.gz" in whole and "yoda.hepforge.org" in whole
-    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=rivet", "system=false"])
+    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=rivet"])
     assert "# == hepmc3" not in capsys.readouterr().out
 
 
@@ -631,9 +615,8 @@ def test_the_build_keeps_openmpis_root_permission(bs, tmp_path, monkeypatch):
 
 
 def test_a_mac_build_goes_through_build_sh(bs, tmp_path, monkeypatch):
-    """On macOS the platform's fixes are laid by themselves; Homebrew and the GNU tools are build.sh's."""
+    """On macOS the platform's fixes are laid by themselves; pixi and its Python are build.sh's."""
     monkeypatch.setattr(bs, "MAC", True)
-    monkeypatch.setenv("HOMEBREW_PREFIX", "/opt/homebrew")
     monkeypatch.delenv("HEIMDALL_BUILD_SH", raising=False)
     _, s, packages = bs.options([f"machine={tmp_path}"])
     assert "platform mac" in s["_layers"] and "-Dcocoa=ON" in packages["root"]["extra"]
@@ -654,10 +637,10 @@ def test_a_platform_is_laid_only_where_it_is(bs, tmp_path):
 
 def test_yoda_takes_hdf5_only_from_the_stack(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=yoda", "system=false"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=yoda"])
     alone = next(line for line in capsys.readouterr().out.splitlines() if "./configure" in line and "/yoda " in line)
     assert "--disable-h5" in alone and "--enable-h5" not in alone
-    bs.main(["--dry-run", f"machine={prefix}", "packages=yoda hdf5", "system=false"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=yoda hdf5"])
     script = capsys.readouterr().out
     assert script.index("# == hdf5") < script.index("# == yoda")    # the optional one first
     yoda = next(line for line in script.splitlines() if "./configure" in line and "/yoda " in line)
@@ -710,7 +693,7 @@ def test_installed_is_used_failed_is_built_again(bs, tmp_path, capsys):
     (Path(c["inst"]) / "fastjet").mkdir(parents=True)                # installed some other way: used
     stamped(bs, prefix, "hepmc3", packages=packages, c=c)
     bs.building("python", packages["python"], c).touch()             # an attempt that did not finish
-    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=fastjet hepmc3 python", "system=false"])
+    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=fastjet hepmc3 python"])
     script = capsys.readouterr().out
     assert "# == fastjet" not in script and "# == hepmc3" not in script and "# == python" in script
 
@@ -722,7 +705,7 @@ def test_rebuild_takes_what_depends_on_it(bs, tmp_path, capsys):
     for name in ("python", "lhapdf", "hepmc3", "fastjet", "thepeg", "herwig", "rivet"):
         stamped(bs, prefix, name, packages=packages, c=c)
     assert bs.rebuild_set(["thepeg"], packages, c) == ["thepeg", "herwig"]
-    bs.main(["--dry-run", "--resume", "--rebuild", "thepeg", f"machine={prefix}", "system=false"])
+    bs.main(["--dry-run", "--resume", "--rebuild", "thepeg", f"machine={prefix}"])
     script = capsys.readouterr().out
     assert "# == thepeg" in script and "# == herwig" in script and "# == rivet" not in script
     with pytest.raises(SystemExit):
@@ -732,17 +715,16 @@ def test_rebuild_takes_what_depends_on_it(bs, tmp_path, capsys):
 def test_rebuild_all_rebuilds_set_or_installed_and_refuses_rebuild_all_word(bs, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(bs, "MAC", False)
     prefix = tmp_path / "heimdall"
-    _, s, packages = bs.options([f"machine={prefix}", "base=system"])
+    _, s, packages = bs.options([f"machine={prefix}"])
     c = bs.context(s)
     for name in ("python", "lhapdf", "pdfsets", "hepmc3", "fastjet", "pythia8"):
         stamped(bs, prefix, name, packages=packages, c=c)
     capsys.readouterr()
 
     # 1. packages= given: rebuilds every non-ready-made, non-external package in the planned order (including python & pdfsets)
-    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=@primary", "--rebuild-all",
-             "system=false", "base=system"])
+    bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=@primary", "--rebuild-all"])
     script = capsys.readouterr().out
-    (_, s_primary, p_primary) = bs.options([f"machine={prefix}", "packages=@primary", "base=system"])
+    (_, s_primary, p_primary) = bs.options([f"machine={prefix}", "packages=@primary"])
     order, _ = bs.plan(s_primary, p_primary, bs.context(s_primary))
     expected = [n for n in order if not bs.ready_made(p_primary[n]) and p_primary[n]["kind"] != "external"]
     assert "python" in expected and "pdfsets" in expected
@@ -751,13 +733,13 @@ def test_rebuild_all_rebuilds_set_or_installed_and_refuses_rebuild_all_word(bs, 
 
     # 2. packages= omitted: rebuilds every non-ready-made, non-external installed or failed package, skipping absent ones
     partial = tmp_path / "partial"
-    _, sp, pp = bs.options([f"machine={partial}", "base=system"])
+    _, sp, pp = bs.options([f"machine={partial}"])
     cp = bs.context(sp)
     for name in ("python", "lhapdf", "qcdloop"):
         stamped(bs, partial, name, packages=pp, c=cp)
     bs.building("fastjet", pp["fastjet"], cp).touch()
     capsys.readouterr()
-    bs.main(["--dry-run", "--resume", f"machine={partial}", "--rebuild-all", "system=false", "base=system"])
+    bs.main(["--dry-run", "--resume", f"machine={partial}", "--rebuild-all"])
     partial_script = capsys.readouterr().out
     assert all(f"# == {name}" in partial_script for name in ("python", "lhapdf", "fastjet", "qcdloop"))
     assert "# == rivet" not in partial_script and "# == pythia8" not in partial_script
@@ -765,18 +747,17 @@ def test_rebuild_all_rebuilds_set_or_installed_and_refuses_rebuild_all_word(bs, 
     # 3. packages= omitted on an empty prefix: reports nothing installed and does not fall back to core
     empty = tmp_path / "empty"
     capsys.readouterr()
-    bs.main(["--dry-run", "--resume", f"machine={empty}", "--rebuild-all", "system=false", "base=system"])
+    bs.main(["--dry-run", "--resume", f"machine={empty}", "--rebuild-all"])
     captured = capsys.readouterr()
     assert captured.out == "" and "nothing is installed to rebuild" in captured.err
 
     # 4. --rebuild all (space, not --rebuild-all) is still refused as an unknown package
     with pytest.raises(SystemExit) as stop:
-        bs.main(["--dry-run", "--rebuild", "all", f"machine={prefix}", "base=system"])
+        bs.main(["--dry-run", "--rebuild", "all", f"machine={prefix}"])
     assert "no package 'all'" in str(stop.value)
 
 
 def test_overrides_append_and_reach_the_environment(bs, tmp_path, monkeypatch):
-    monkeypatch.setenv("HOMEBREW_PREFIX", "/opt/homebrew")
     _, s, packages = bs.options(["--platform", "mac", f"machine={tmp_path}",
                                  "root.extra+=-Dfoo=ON", "thepeg.extra+='LDFLAGS=-L/x -lc++'",
                                  "delphes.env.EXTRA=1", "env.MY_FLAG=yes", "pdf_sets=CT10,cteq6l1"])
@@ -796,7 +777,7 @@ def test_the_build_s_library_path_has_lib64_as_the_shell_s_does(bs, monkeypatch)
 
 def test_a_cmake_install_goes_into_lib_never_lib64(bs, tmp_path, capsys):
     """What needs HepMC3 names hepmc3/lib: Pythia's configure, ThePEG's, rivet-build's flags."""
-    bs.main(["--dry-run", f"machine={tmp_path / 'heimdall'}", "packages=hepmc3", "base=system"])
+    bs.main(["--dry-run", f"machine={tmp_path / 'heimdall'}", "packages=hepmc3"])
     [line] = [x for x in capsys.readouterr().out.splitlines() if x.lstrip().startswith("cmake -S") and "/hepmc3" in x]
     assert "-DCMAKE_INSTALL_LIBDIR=lib " in line
 
@@ -807,19 +788,18 @@ def test_another_cxx_standard_on_a_built_stack_is_refused(bs, tmp_path):
     stamps.mkdir(parents=True)
     (stamps / "cxx_std").write_text("17\n", encoding="utf-8")
     with pytest.raises(SystemExit) as stop:
-        bs.main([f"machine={prefix}", "cxx_std=20", "system=false", "packages=fastjet"])
+        bs.main([f"machine={prefix}", "cxx_std=20", "packages=fastjet"])
     assert "would mix ABIs" in str(stop.value)
 
 
 def test_the_macs_fixes_are_recipe_lines(bs, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(bs, "MAC", True)
-    monkeypatch.setenv("HOMEBREW_PREFIX", "/opt/homebrew")
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@primary", "base=system"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=@primary"])
     lines = capsys.readouterr().out.splitlines()
     thepeg = next(line for line in lines if "./configure" in line and "/thepeg " in line)
-    for part in ("THEPEG_DYNAMIC_TYPE_INFO_BUG", "_LIBCPP_ENABLE_CXX17_REMOVED_BINDERS", "--with-gsl=/opt/homebrew/opt/gsl",
-                 "'LDFLAGS=-L/opt/homebrew/lib -lc++'"):
+    env = prefix / "base" / ".pixi" / "envs" / "default"
+    for part in ("THEPEG_DYNAMIC_TYPE_INFO_BUG", "_LIBCPP_ENABLE_CXX17_REMOVED_BINDERS", f"--with-gsl={env}", "-lc++'"):
         assert part in thepeg, part
     herwig = next(line for line in lines if "./configure" in line and "/herwig " in line)
     assert "-fdefault-integer-8" in herwig and "THEPEG_DYNAMIC_TYPE_INFO_BUG" in herwig
@@ -856,7 +836,7 @@ def test_rebuild_broken_takes_what_lost_a_library_and_what_needs_it(bs, tmp_path
 
     monkeypatch.setattr(bs, "checker", lambda: Scan())
     assert bs.broken(packages, c) == {"root": ["libgsl.so.27 (libMathMore.so)"]}
-    bs.main(["--dry-run", "--resume", "--rebuild-broken", f"machine={prefix}", "system=false"])
+    bs.main(["--dry-run", "--resume", "--rebuild-broken", f"machine={prefix}"])
     out = capsys.readouterr()
     assert "root: needs libgsl.so.27" in out.err
     assert "# == root" in out.out and "# == delphes" in out.out and "# == rivet" not in out.out
@@ -959,8 +939,6 @@ def test_a_ready_made_package_brings_what_it_needs_ready_made_too(bs, tmp_path):
                  "yoda.from=conda-forge", "hepmc3.from=conda-forge"])
     with pytest.raises(SystemExit, match="names no conda package"):
         bs.options([f"machine={tmp_path}", "whizard.from=conda-forge"])
-    with pytest.raises(SystemExit, match='needs base = "conda"'):
-        bs.options([f"machine={tmp_path}", "base=system", "root.from=conda-forge"])
     with pytest.raises(SystemExit, match="from is"):
         bs.options([f"machine={tmp_path}", "root.from=brew"])
 
@@ -979,7 +957,7 @@ def test_a_ready_made_package_is_where_conda_forge_put_it(bs, tmp_path):
 
 def test_a_change_in_the_bases_libraries_marks_what_was_built_on_them(bs, tmp_path):
     """A stamp holds the base's libraries (doc:base): gsl's build changing makes every package built
-    here "changed"; pandoc's (a tool) changes nothing; the system base never had any."""
+    here "changed"; pandoc's (a tool) changes nothing; a base not made yet has none."""
     _, s, packages = bs.options([f"machine={tmp_path}"])
     c = bs.context(s)
     a_base(c, python="3.12.15", gsl="2.8", pandoc="3.12.1", libstdcxx="15.3.0")
@@ -990,8 +968,8 @@ def test_a_change_in_the_bases_libraries_marks_what_was_built_on_them(bs, tmp_pa
     assert bs.state("fastjet", packages["fastjet"], bs.context(s)) == "built"
     a_base(c, python="3.12.15", gsl="2.9", pandoc="3.13.0", libstdcxx="15.3.0")
     assert bs.state("fastjet", packages["fastjet"], bs.context(s)) == "changed"
-    _, old, _ = bs.options([f"machine={tmp_path / 'old'}", "base=system"])
-    assert bs.context(old)["base_hash"] == "" and bs.context(old)["base"] == ""
+    _, new, _ = bs.options([f"machine={tmp_path / 'new'}"])
+    assert bs.context(new)["base_hash"] == ""
 
 
 def test_the_activation_is_conda_s_less_the_compile_flags(bs, tmp_path):
@@ -1035,8 +1013,6 @@ def test_what_the_base_holds_ready_made_stays_so(bs, tmp_path):
     (tmp_path / "stack" / "fastjet").mkdir(parents=True)                        # built here: the stack's
     _, s, packages = bs.options([f"machine={tmp_path}", "root.from=source"])    # a layer's `from` wins
     assert not bs.ready_made(packages["fastjet"]) and not bs.ready_made(packages["root"]) and s["cxx_std"] == 17
-    _, s, packages = bs.options([f"machine={tmp_path}", "base=system"])
-    assert not bs.ready_made(packages["root"])
 
 
 def test_the_base_gets_the_pkg_config_files_conda_forge_lacks(bs, tmp_path):
@@ -1087,7 +1063,7 @@ def test_the_machine_s_recipes_are_as_standard_s(bs, tmp_path, capsys):
         '\n[packages.fastjet]\nextra = ["--enable-mine"]\n', encoding="utf-8")
     (order, _), packages, c = planned(bs, tmp_path, "packages=mytool fastjet")
     assert order[-1] == "mytool" and "hepmc3" in order and bs.ORIGINS["mytool.release"] == ["recipes.toml"]
-    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool fastjet", "base=system", "system=false"])
+    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool fastjet"])
     script = capsys.readouterr().out
     assert f"-DHEPMC3={tmp_path}/stack/hepmc3" in script and "-DTOOL=3.3.1" in script
     assert f"-DBIN={tmp_path}/stack/hepmc3/bin" in script and "--enable-mine" in script
@@ -1101,11 +1077,10 @@ def test_optional_flags_are_gated_by_the_package_and_its_version(bs, tmp_path, c
         '[packages.mytool]\nrelease = "1"\nurl = "https://example.org/m-{release}.tgz"\nkind = "autotools"\n'
         'needs = ["root"]\noptional = { "root >=6.30" = ["--new-root"], "root <6.30" = ["--old-root"], '
         '"hdf5" = ["--h5={dir_hdf5}"] }\n', encoding="utf-8")
-    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool", "base=system", "system=false"])
+    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool"])
     configure = next(l for l in capsys.readouterr().out.splitlines() if "./configure" in l and "/mytool" in l)
     assert "--new-root" in configure and "--old-root" not in configure and "--h5" not in configure
-    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool hdf5", "root.release=6.28.12", "base=system",
-             "system=false"])
+    bs.main(["--dry-run", f"machine={tmp_path}", "packages=mytool hdf5", "root.release=6.28.12"])
     configure = next(l for l in capsys.readouterr().out.splitlines() if "./configure" in l and "/mytool" in l)
     assert "--old-root" in configure and "--new-root" not in configure and f"--h5={tmp_path}/stack/hdf5" in configure
     for version, spec, ok in (("6.40.04", ">=6.30,<7", True), ("3.03.01", "3.3.*", True), ("8318", ">8312", True),
@@ -1124,10 +1099,10 @@ def test_a_ready_made_package_s_version_is_the_base_s(bs, tmp_path):
 
 def test_a_tool_is_built_with_a_toolkit_s_changes_but_not_its_set(bs, tmp_path, capsys):
     write_kit(tmp_path, "mine", '[standard]\nall = true\n\n[packages.rivet]\nextra = ["--enable-mine"]\n')
-    (order, _), packages, c = planned(bs, tmp_path, "packages=rivet@mine", "base=system")
+    (order, _), packages, c = planned(bs, tmp_path, "packages=rivet@mine")
     assert "rivet" in order and "sherpa" not in order and "geant4" not in order
-    assert packages["rivet"]["extra"] == ["--enable-mine"]
-    (order, _), packages, c = planned(bs, tmp_path, "packages=geant4@gpu-sim", "base=system")
+    assert packages["rivet"]["extra"][-1:] == ["--enable-mine"]                 # after the base's
+    (order, _), packages, c = planned(bs, tmp_path, "packages=geant4@gpu-sim")
     assert c["stack"] == "gpu-sim" and "geant4" in order and "adept" not in order       # isolated: its own stack
     with pytest.raises(SystemExit):
         planned(bs, tmp_path, "packages=rivet@")

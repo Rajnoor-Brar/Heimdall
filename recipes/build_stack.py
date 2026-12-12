@@ -23,7 +23,6 @@
     python3 recipes/build_stack.py --base                   # make (or bring up to date) the base only
     python3 recipes/build_stack.py --update-base            # the base's packages to their newest, then the build
     python3 recipes/build_stack.py packages=@core-conda     # the core ready-made from conda-forge: minutes, not hours
-    python3 recipes/build_stack.py base=system              # the old way: apt (or Homebrew) and a venv
 
 A key=value sets; key+=value appends to a list. A list value is split like a shell line (quote an item
 with spaces: thepeg.extra+="'LDFLAGS=-L/x -lc++'"), or on commas when it has no spaces.
@@ -42,8 +41,8 @@ The base (base = "conda", the default; doc:base): before any build, pixi (fetche
 makes base/ a conda-forge environment from recipes/base.toml: the compilers, the build tools, the
 libraries the stack links, Python and its packages. The stack is built inside it, from source, into
 stack/; a recipe taken ready-made (from = "conda-forge") is installed into the base instead. gjallarhorn.sh
-loads the base through base/activate.sh. base = "system": apt_packages (sudo) or Homebrew, and a venv in
-venv/, as before.
+loads the base through base/activate.sh. It is the only base: base = "system" (apt or Homebrew, and a venv) is
+retired.
 A toolkit is one file (recipes/toolkits/<name>.toml, and your own in <Himinbjorg>/toolkits/, which
 come first): which recipes it takes ([standard]), what it extends, what it changes. One that
 changes the C++ standard is isolated: it builds a whole stack of its own in Himinbjorg's
@@ -57,7 +56,7 @@ download resumes and retries, and an archive is kept only when it is one (a web 
 file is refused, and a sha256 is checked when the recipe gives one). Each package logs to
 forge/logs/<name>.log.
 
-Linux and macOS (recipes/platforms/mac/ adds Homebrew and mac.toml). Standard library only: Python
+Linux and macOS (recipes/platforms/mac/: mac.toml and conda.toml). Standard library only: Python
 3.11+ (tomllib), or an older Python with tomli.
 """
 
@@ -95,7 +94,7 @@ if str(HERE) not in sys.path:                                      # its sibling
     sys.path.insert(0, str(HERE))                                  # loaded by path (bifrost, the tests)
 import recipe as recipes                                           # noqa: E402
 FIELDS = {"release", "url", "sha256", "kind", "needs", "group", "install", "probe", "args", "extra", "optional",
-          "patch", "strip", "env", "pre", "post", "cores", "status", "how", "apt", "verify", "conda", "conda_std",
+          "patch", "strip", "env", "pre", "post", "cores", "status", "how", "verify", "conda", "conda_std",
           "from", "base", "exports", "when", "releases", "default", "patches"}
 KINDS = ("autotools", "cmake", "unpack", "none", "external")
 #: CMake on the conda base (Linux): the OS's prefixes ignored, so a find_package or find_path never takes a header
@@ -114,7 +113,10 @@ STANDARD = SHIPPED / "standard.toml"
 KIT_FIELDS = {"description", "note", "extends", "isolated", "standard", "settings", "env", "packages"}
 #: The base (base = "conda"): its packages, pixi, and the layer its builds get (doc:base).
 BASE_FILE = HERE / "base.toml"
-BASES = ("conda", "system")
+BASES = ("conda",)
+#: What a build on the retired system base is told (a setting, or a Himinbjorg with venv/ and no base/).
+RETIRED = ('base = "system" is retired: Heimdall builds on its conda base; '
+           "`python3 recipes/build_stack.py --base` makes it")
 #: Where a recipe comes from: built here, or ready-made from conda-forge into the base.
 FROM = ("source", "conda-forge")
 #: python_packages under their conda-forge names, where pip's differ.
@@ -438,13 +440,13 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
                   next((d["settings"]["packages"] for _, d in reversed(extras) if "packages" in d.get("settings", {})),
                        machine.get("settings", {}).get("packages", settings["packages"])))
     settings["_want"] = wanted.split() if isinstance(wanted, str) else list(wanted)
-    # The base, chosen as the set is: what the build is made with decides the layers under every toolkit.
-    # A Himinbjorg made before the base (a venv/, no base/) stays "system" unless told: nothing is
-    # converted (the user, 2026-10-14). A new one gets settings.toml's, "conda".
-    older = (root / "venv").exists() and not (root / "base").exists()
+    # The base, chosen as the set is. Only conda's: a setting of "system", or a Himinbjorg made before the base
+    # (a venv/, no base/), is refused, never switched over silently.
     base = next((text for key, text, _ in reversed(given) if key == "base"),
                 next((d["settings"]["base"] for _, d in reversed(extras) if "base" in d.get("settings", {})),
-                     machine.get("settings", {}).get("base", "system" if older else settings["base"])))
+                     machine.get("settings", {}).get("base", settings["base"])))
+    if base == "system" or (root / "venv").exists() and not (root / "base").exists():
+        die(RETIRED + (f" ({root} has a venv/ and no base/)" if base != "system" else ""))
     if base not in BASES:
         die(f"base is {' or '.join(repr(b) for b in BASES)}, not {base!r}")
     settings["base"] = base
@@ -455,13 +457,12 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
         if unknown := sorted(set(data) - {"packages"}):
             die(f"{custom}: no table [{'], ['.join(unknown)}] (it holds [packages.<name>], as standard.toml)")
         layer(settings, packages, data, str(custom), "recipes.toml", set())
-    if base == "conda":                                            # 1. the base's layer (recipes/base.toml)
-        data = read(BASE_FILE)
-        layer(settings, packages, {k: v for k, v in data.items() if k in LAYER_TABLES}, str(BASE_FILE),
-              "base conda", settable(settings, "base"))
+    data = read(BASE_FILE)                                         # 1. the base's layer (recipes/base.toml)
+    layer(settings, packages, {k: v for k, v in data.items() if k in LAYER_TABLES}, str(BASE_FILE),
+          "base conda", settable(settings, "base"))
     if platform:                                                   # 2. the platform's fixes, under every toolkit,
-        file = HERE / "platforms" / platform / f"{platform}.toml"  # then its own for this base (platforms/mac/
-        if not file.is_file():                                     # system.toml: Homebrew)
+        file = HERE / "platforms" / platform / f"{platform}.toml"  # then its own for the base (platforms/mac/
+        if not file.is_file():                                     # conda.toml)
             die(f"no platform '{platform}': {file} is not there")
         for file in (file, file.with_name(f"{base}.toml")):
             if not file.is_file():
@@ -576,8 +577,6 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
         if p.get("from") == "conda-forge" and not p.get("conda"):
             die(f"[packages.{name}] is taken from conda-forge, but its recipe names no conda package (conda = …): "
                 "conda-forge does not carry it; build it from source")
-        if p.get("from") == "conda-forge" and settings["base"] != "conda":
-            die(f"{name} is taken from conda-forge, which needs base = \"conda\" (not {settings['base']!r})")
         # conda-forge builds some packages for given C++ standards only (ROOT: 20 or 23). Taken ready-made, such
         # a package sets the stack's standard, so what is built here against it matches (doc:build-fixes); its
         # `conda` pins that build ({cxx_std}). A standard set by a layer and not among them is refused.
@@ -692,7 +691,7 @@ def base_hash(c: dict) -> str:
     """What a package built from source on the base depends on there: the installed versions of the base's
     libraries, its compilers and C++ runtime, and Python (doc:base). A tool's change
     (pandoc, cmake) changes nothing."""
-    if not c["base"] or not c["conda_meta"]:                           # (c's base is the prefix: "" without one)
+    if not c["conda_meta"]:                                        # not made yet
         return ""
     names = sorted({"python", *map(spec_name, base_lists(c, "libraries"))})
     text = ";".join(f"{n}={c['conda_meta'].get(n, '-')}" for n in names)
@@ -706,19 +705,13 @@ def context(s: dict) -> dict:
     base = prefix / "stacks" / stack if stack else prefix
     system, machine = os.uname().sysname, os.uname().machine
     opt, std = s["opt_flags"], s["cxx_std"]
-    if s.get("base") == "conda":                                   # the base is the Python environment
-        env = base / "base" / ".pixi" / "envs" / "default"
-        venv, py = str(env), s["base_python"]
-        python, pyinc = f"{env}/bin/python", f"{env}/include/python{py}"
-        # -isystem joined to its path: rivet-build sorts and dedups its flags word by word (`xargs -n1 | sort -u`),
-        # which split "-isystem <path>" and left the bare path on the linker's command line (2026-10-15)
-        include, lib = f"-isystem{env}/include", f"-L{env}/lib -Wl,-rpath,{env}/lib"
-        ldflags = lib if MAC else f"{lib} -Wl,-rpath-link,{env}/lib"   # (Apple's ld has no -rpath-link)
-    else:
-        env, venv, include, ldflags = None, str(base / "venv"), "", ""
-        python = shutil.which(s["python"]) or die(f"no {s['python']}: install Python 3, or set python=")
-        py = probe([python, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"])
-        pyinc = probe([python, "-c", "import sysconfig; print(sysconfig.get_paths()['include'])"])
+    env = base / "base" / ".pixi" / "envs" / "default"             # the base is the Python environment
+    venv, py = str(env), s["base_python"]
+    python, pyinc = f"{env}/bin/python", f"{env}/include/python{py}"
+    # -isystem joined to its path: rivet-build sorts and dedups its flags word by word (`xargs -n1 | sort -u`),
+    # which split "-isystem <path>" and left the bare path on the linker's command line (2026-10-15)
+    include, lib = f"-isystem{env}/include", f"-L{env}/lib -Wl,-rpath,{env}/lib"
+    ldflags = lib if MAC else f"{lib} -Wl,-rpath-link,{env}/lib"       # (Apple's ld has no -rpath-link)
     cores, root_cores = compilers(s)
     c = {**s, "prefix": str(prefix), "inst": str(base / "stack"), "venv": venv,
          "stash": str(prefix / "forge" / "downloads"), "sources": str(prefix / "forge" / "src"),
@@ -727,15 +720,15 @@ def context(s: dict) -> dict:
          "cores": cores, "root_cores": root_cores,
          "python": python, "py": py, "pyxy": py.replace(".", ""), "pyinc": pyinc,
          "cflags": f"{opt} {include}".strip(), "cxxflags": f"{opt} -std=c++{std} {include}".strip(), "ldflags": ldflags,
-         "base": str(env or ""), "base_dir": str(base / "base"), "pixi": str(prefix / "forge" / "pixi" / "bin" / "pixi"),
+         "base": str(env), "base_dir": str(base / "base"), "pixi": str(prefix / "forge" / "pixi" / "bin" / "pixi"),
          "pixi_target": PIXI_TARGETS.get((system, machine), ""), "conda_platform": CONDA_PLATFORMS.get((system, machine), ""),
-         "conda_meta": conda_meta(env) if env else {},
+         "conda_meta": conda_meta(env),
          "arch": {"x86_64": "x64"}.get(machine, machine),
          "machine": machine, "dylib": "dylib" if MAC else "so",
          "repo": str(REPO), "cmake_prefix": "",                  # filled in main(): every install folder
          **recipes.compilers(env)}                                 # {cc} {cxx} {fc}: the base's, never a triple
-    if env and not c["conda_platform"]:
-        die(f"base = \"conda\" knows no conda platform for {system} {machine}: set base=system")
+    if not c["conda_platform"]:
+        die(f"the base knows no conda platform for {system} {machine}: conda-forge builds none for it")
     c["base_hash"] = base_hash(c)
     ready = set(s.get("_ready", []))
     for name, install in s.get("_installs", {}).items():           # {dir_<package>}: where it is installed,
@@ -762,7 +755,7 @@ def scope(name: str, p: dict, c: dict) -> dict:
 
 def expand(text: str, k: dict) -> str:
     def one(match: re.Match) -> str:
-        if match[1] not in k and match[1] not in os.environ:      # an environment variable: {HOMEBREW_PREFIX}
+        if match[1] not in k and match[1] not in os.environ:      # an environment variable: {HOME}
             die(f"no placeholder {{{match[1]}}} (in '{text}')")
         value = k.get(match[1], os.environ.get(match[1]))
         return " ".join(map(str, value)) if isinstance(value, list) else str(value)
@@ -1328,28 +1321,6 @@ def build(name: str, p: dict, c: dict, shell: Shell, have: set[str]) -> None:
         shell.run(words(shlex.split(text), k), where, env)
 
 
-def system(s: dict, c: dict, shell: Shell, extra: list[str] = ()) -> None:
-    """apt_packages and the chosen packages' own (`apt`), through sudo when not root; stamped like a
-    package, by what it installed: a run that adds packages installs again."""
-    wanted = list(dict.fromkeys([*s["apt_packages"], *extra]))
-    done = Path(c["inst"], ".stamps", "system" + (f"-{len(wanted)}" if extra else ""))
-    if done.exists():
-        say("system packages: done already")
-        return
-    if not shutil.which("apt-get"):
-        die("no apt-get: install settings.toml's apt_packages (under this system's names), then system=false")
-    sudo = [] if os.geteuid() == 0 else ["sudo"]
-    say("system packages (apt)")
-    shell.name, shell.log = "system", Path(c["forge"], "logs", "system.log")
-    if sudo and not shell.script and subprocess.run(["sudo", "-v"]).returncode:    # its prompt, not in the log
-        die("sudo failed: run as root, or install the system packages and set system=false")
-    shell.run([*sudo, "apt-get", "update"])
-    shell.run([*sudo, "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y",
-               "--no-install-recommends", *wanted])
-    if not shell.script:
-        done.touch()
-
-
 # ── the base (base = "conda"; doc:base) ─────────────────────────────────────────
 
 def check_ready_made(order: list[str], packages: dict) -> None:
@@ -1472,7 +1443,7 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
     conf = read(BASE_FILE)["pixi"]
     target, release = c["pixi_target"], conf["release"]
     if not target or target not in conf.get("sha256", {}):
-        die(f"pixi has no release for {os.uname().sysname} {os.uname().machine} here (recipes/base.toml): set base=system")
+        die(f"pixi has no release for {os.uname().sysname} {os.uname().machine} here (recipes/base.toml): no base can be made on this machine")
     archive = Path(c["stash"], f"pixi-{release}-{target}.tar.gz")
     binary, mark = Path(c["pixi"]), Path(c["pixi"]).with_name(".release")
     shell.name, shell.log = "base", Path(c["forge"], "logs", "base.log")
@@ -1541,7 +1512,7 @@ KEEP_ENV = ("HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "TZ", 
             "SSL_CERT_FILE", "SSL_CERT_DIR", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE",
             "CC", "CXX", "FC", "F77", "SUDO_ASKPASS",
             "OMPI_ALLOW_RUN_AS_ROOT", "OMPI_ALLOW_RUN_AS_ROOT_CONFIRM")      # an image's build is root (heimdall.def)
-KEEP_PREFIXES = ("LC_", "HOMEBREW_", "XDG_")
+KEEP_PREFIXES = ("LC_", "XDG_")
 #: Programs that mark another HEP stack's bin/ on PATH: such an entry is left out of the build's PATH.
 FOREIGN = ("root-config", "thisroot.sh", "rivet-config", "yoda-config", "pythia8-config", "lhapdf-config",
            "fastjet-config", "HepMC3-config", "geant4-config")
@@ -1576,7 +1547,7 @@ def clean_environment(c: dict) -> tuple[dict[str, str], list[str]]:
 def preflight(s: dict, c: dict, order: list[str]) -> None:
     """What will cause trouble, said before anything is downloaded."""
     if MAC and not os.environ.get("HEIMDALL_BUILD_SH"):
-        die("on macOS, build through recipes/platforms/mac/build.sh (Homebrew's packages, GNU tools first): "
+        die("on macOS, build through recipes/platforms/mac/build.sh (it fetches pixi, whose Python runs this): "
             f"bash recipes/platforms/mac/build.sh {' '.join(sys.argv[1:])}".rstrip())
     notes = []
     if os.environ.get("ROOTSYS"):
@@ -1644,9 +1615,7 @@ def show(order: list[str], added: list[str], packages: dict, c: dict, s: dict) -
 
 
 def base_line(c: dict) -> str:
-    """What the stack is built with: the base (its prefix, Python, how many packages), or the system."""
-    if c["base"] == "":
-        return "base:    the system (apt or Homebrew) and a venv (base = \"system\")"
+    """What the stack is built with: the base (its prefix, Python, how many packages)."""
     if not c["conda_meta"]:
         return f"base:    conda-forge, not made yet ({c['base_dir']}): the next build makes it"
     python = c["conda_meta"].get("python", "?").split("-")[0]
@@ -1763,7 +1732,7 @@ def main(argv: list[str]) -> None:
     shell = Shell(script, dict(env))                               # the base is made in the cleaned environment
     prefix = Path(c["prefix"])
     folders = [Path(c["stash"]), Path(c["sources"]), Path(c["forge"], "logs"), Path(c["inst"], ".stamps"),
-               Path(c["venv"]).parent if s["base"] == "system" else Path(c["base_dir"])]
+               Path(c["base_dir"])]
     if script:
         print("#!/usr/bin/env bash\n# The HEP stack's build, as `build_stack.py --dry-run` printed it"
               + (" (--resume: what this prefix still lacks)." if not c["fresh"] else ": the whole build, for a fresh\n"
@@ -1786,17 +1755,14 @@ def main(argv: list[str]) -> None:
     say(f"HEP stack → {prefix}: {' '.join(order)}" + (f"  (added, as needed: {' '.join(added)})" if added else ""))
     say(f"C++{c['cxx_std']} {c['opt_flags']}, {c['cores']} cores (ROOT {c['root_cores']})"
         + (", dry run: nothing is run" if script else ""))
-    if s["base"] == "conda":                                       # the base first: the builds run inside it
-        make_base(s, c, packages, order, shell)
-        if script:
-            print(f"source {shlex.quote(str(Path(c['base_dir'], 'activate.sh')))}")
-        else:
-            env = activation(c, env)
-        if mode == "base":
-            say(f"done: the base is {c['base']}" + (f"; source {REPO / 'gjallarhorn.sh'}" if not script else ""))
-            return
-    elif mode == "base":
-        die("--base makes a conda base: base = \"conda\" (this build's is \"system\")")
+    make_base(s, c, packages, order, shell)                        # the base first: the builds run inside it
+    if script:
+        print(f"source {shlex.quote(str(Path(c['base_dir'], 'activate.sh')))}")
+    else:
+        env = activation(c, env)
+    if mode == "base":
+        say(f"done: the base is {c['base']}" + (f"; source {REPO / 'gjallarhorn.sh'}" if not script else ""))
+        return
     for key, items in paths.items():
         env[key] = ":".join([*items, *([env[key]] if env.get(key) else [])])
     for key, value in fixed.items():                               # "" leaves a variable unset
@@ -1810,8 +1776,6 @@ def main(argv: list[str]) -> None:
             print(f'export {key}={shlex.quote(":".join(items))}"${{{key}:+:${key}}}"')
         for key, value in fixed.items():
             print(f"unset {key}" if value == "" else f"export {key}={shlex.quote(value)}")
-    if s["system"] and s["base"] == "system":
-        system(s, c, shell, [a for n in order for a in packages[n].get("apt", [])])
     todo = [n for n in order if not ready_made(packages[n])
             and (c["fresh"] or n in c["rebuild"] or state(n, packages[n], c) in ("", "failed"))]
     for n in order:

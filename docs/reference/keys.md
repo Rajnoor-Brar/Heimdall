@@ -393,8 +393,6 @@ stack.cores | integer | 0
 stack.root_cores | integer | 0
 stack.cxx_std | integer | 17
 stack.opt_flags | string | "-O2"
-stack.python | string | "python3"
-stack.system | true or false | true
 stack.graphics | string | "ON"
 stack.geant4_data | string | "ON"
 stack.cuda_arch | string | "native"
@@ -405,7 +403,6 @@ stack.python_packages | list | (a long list)
 stack.ufo_models | list | []
 stack.openloops_processes | list | ["ppllj"]
 stack.pdf_sets | list | (a long list)
-stack.apt_packages | list | (a long list)
 stack.env.CXXFLAGS | string | "{cxxflags}"
 stack.env.VIRTUAL_ENV | string | "{venv}"
 stack.env.LHAPDF_DATA_PATH | string | "{dir_lhapdf}/share/LHAPDF"

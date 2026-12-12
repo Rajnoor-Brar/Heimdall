@@ -2,7 +2,7 @@
 # Written once from recipes/machine.template.toml (by build_stack.py or machine.py adopt); yours to edit;
 # never in git, so editing it leaves Heimdall's checkout clean.
 #
-# Himinbjorg holds what this machine built: stack/ (installs), venv/, apps/ (Heimdall's compiled
+# Himinbjorg holds what this machine built: base/ (the conda base), stack/ (installs), apps/ (Heimdall's compiled
 # apps), forge/ (downloads, sources, builds, logs), stacks/<toolkit>/, and machine.sh (this machine's
 # shell lines, which gjallarhorn.sh sources). Several checkouts of Heimdall may share one root.
 #

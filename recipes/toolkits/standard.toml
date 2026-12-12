@@ -43,8 +43,7 @@
 #   status    "new": a recipe no build has proven yet
 #   verify    [[packages.<name>.verify]]: what it must be able to do, checked after it installs and by
 #             `heimdall stack doctor` (recipes/verify.py says how)
-#   apt       base = "system": the system packages it needs besides apt_packages
-#   base      base = "conda": the conda-forge packages it needs in the base besides recipes/base.toml's
+#   base      the conda-forge packages it needs in the base besides recipes/base.toml's
 #   conda     its conda-forge package, when it is taken ready-made ("fastjet-cxx"; a version spec may follow),
 #             or a list: the package, then specs that pin its build ("root_base * cxx{cxx_std}*")
 #   conda_std the C++ standards conda-forge builds it for, when only some: taken ready-made, it sets the
@@ -58,7 +57,7 @@
 # {repo}; {base}, the base's prefix (base = "conda"; {venv} is the same there); {dir_<package>}, where a
 # package is installed: stack/<its install>, or the base when it is ready-made ({dir_lhapdf}); {bin_<package>},
 # its programs' folder; {version_<package>}, its version (as optional's specs read it); and any
-# environment variable ({HOMEBREW_PREFIX}). A word that is only a list setting ({pdf_sets}) becomes its
+# environment variable ({HOME}). A word that is only a list setting ({pdf_sets}) becomes its
 # words.
 
 description = "every recipe; @standard builds the core: generators, Rivet, ROOT, LHAPDF, Delphes"
@@ -66,14 +65,13 @@ description = "every recipe; @standard builds the core: generators, Rivet, ROOT,
 [standard]
 core = true
 
+# The base is the Python environment (its packages are the base's, python_packages): only heimdall.pth in its
+# site-packages, $HEIMDALL/framework on its path.
 [packages.python]
 kind  = "none"
 group = "core"
-probe = "{venv}/bin/python"
-pre   = ["{python} -m venv --prompt {venv_prompt} {venv}",
-         "{venv}/bin/python -m pip install --timeout 60 --retries 10 --upgrade pip",
-         "{venv}/bin/python -m pip install --timeout 60 --retries 10 {python_packages}",
-         "{venv}/bin/python {repo}/recipes/pth.py {repo}"]       # heimdall.pth: $HEIMDALL/framework on the venv's path
+probe = "{venv}/lib/python{py}/site-packages/heimdall.pth"
+pre   = ["{venv}/bin/python {repo}/recipes/pth.py {repo}"]
 
 [packages.lhapdf]
 release = "6.5.6"
@@ -173,7 +171,7 @@ args = [
 ]
 # Since 6.42, ROOT takes pcre2, civetweb (http), vdt and GSL (mathmore) from the system and no longer falls back to
 # its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash, cfitsio). They come from the base
-# (recipes/base.toml), apt (settings.toml) or Homebrew (platforms/mac/Brewfile); civetweb is not on conda-forge, and
+# (recipes/base.toml); civetweb is not on conda-forge, and
 # vdt's builtin keeps one argument list for every base: both fetched from SPI during the build (release notes, 6.42).
 
 [packages.hdf5]
@@ -532,7 +530,6 @@ kind    = "unpack"
 conda   = "professor"
 status  = "new"
 needs   = ["yoda"]
-apt     = ["libeigen3-dev"]
 base    = ["eigen"]
 post    = ["{venv}/bin/pip install cython iminuit", "{venv}/bin/pip install {install}"]
 
@@ -571,7 +568,6 @@ kind    = "cmake"
 conda   = "geomodel"
 status  = "new"
 needs   = ["geant4"]
-apt     = ["libeigen3-dev", "nlohmann-json3-dev"]
 base    = ["eigen", "nlohmann_json"]
 env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
 args    = ["-DGEOMODEL_BUILD_FULLSIMLIGHT=ON", "-DGEOMODEL_BUILD_TOOLS=ON"]
@@ -656,7 +652,6 @@ kind    = "cmake"
 conda   = "gaudi"
 status  = "new"
 needs   = ["root", "python"]
-apt     = ["libtbb-dev", "librange-v3-dev", "libfmt-dev", "libmsgsl-dev", "nlohmann-json3-dev", "libunwind-dev"]
 base    = ["tbb-devel", "range-v3", "fmt", "ms-gsl", "nlohmann_json", "libunwind"]
 env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
 args = [
@@ -684,7 +679,6 @@ kind    = "cmake"
 conda   = "vecgeom"
 status  = "new"
 needs   = ["veccore", "cuda"]
-apt     = ["libxerces-c-dev"]
 base    = ["xerces-c"]
 env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
 args    = ["-DVECGEOM_ENABLE_CUDA=ON", "-DVECGEOM_GDML=ON", "-DVECGEOM_USE_NAVINDEX=ON", "-DBUILD_TESTING=OFF",

@@ -20,8 +20,7 @@ BY_ID = {p.id: p for p in PAGES}
 AUTHORED = [p for p in PAGES if p.meta.get("generated") != "true"]
 ROWS = re.compile(r"^- \*\*((?:V|L|F|R)\d+)\*\* (.*)$", re.M)
 FRONT_DOORS = [REPO / "AGENTS.md", REPO / "CLAUDE.md", REPO / "README.md", knowledge.docs_root() / "README.md",
-               REPO / ".plans" / "Issues.md", REPO / ".plans" / "Notes.md", REPO / "recipes" / "README.md",
-               REPO / "recipes" / "platforms" / "mac" / "README.md"]
+               REPO / ".plans" / "Issues.md", REPO / ".plans" / "Notes.md", REPO / "recipes" / "README.md"]
 
 
 def text(path: Path) -> str:
@@ -190,7 +189,7 @@ def test_keys_lists_every_setting_and_stack_entries_read_the_file():
         assert needle in body, needle
     stack = {k: c for k, _, c in schema.stack_entries()}
     assert "UFO" in stack["ufo_models"], "the comment above a key is its comment"
-    assert "apt_packages" in stack and "libxml2-dev" not in stack
+    assert "pdf_sets" in stack and "CT14lo" not in stack                   # a list's items are no keys
 
 
 def test_explain_answers_every_setting():

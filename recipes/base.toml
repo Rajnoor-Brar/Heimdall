@@ -1,12 +1,11 @@
 # recipes/base.toml — the base: what the stack is built with and runs on, from conda-forge (doc:base).
 #
-# With base = "conda" (settings.toml; the default), build_stack.py makes <Himinbjorg>/base/ a pixi
+# build_stack.py makes <Himinbjorg>/base/ a pixi
 # workspace from this file before it builds anything: the compilers, the build tools, the libraries the
 # stack links, Python and its packages (settings.toml's python_packages), the utilities Heimdall runs.
 # The OS gives only glibc, the kernel, the drivers and TeX. The stack is still built from source, inside
 # the base (its compilers; /usr/include and /usr/lib are not searched), into stack/ as before; a
 # recipe taken ready-made (from = "conda-forge", the @…-conda toolkits) is installed into the base instead.
-# With base = "system", apt_packages (settings.toml) or Homebrew (platforms/mac/) instead, and a venv.
 #
 # More packages: base_packages = [...] in machine.toml's [settings] (or on the command line); a recipe's
 # own, `base = [...]` in its table. Each entry is a conda-forge name, optionally with a version spec
@@ -95,20 +94,11 @@ tools     = ["cctools", "sed", "coreutils", "bash"]     # cctools for Darwin ar/
 # libraries (a program finds the base's libstdc++ without LD_LIBRARY_PATH, which the base never joins).
 # The activation (base/activate.sh) gives the rest: CC, CXX, FC (conda's GCC, whose sysroot keeps /usr out),
 # CMAKE_PREFIX_PATH (the base and its sysroot).
-[settings]
-system = false                               # no apt-get: the base is the system
-
 [env]
 CPPFLAGS    = "-isystem{base}/include"                   # joined: rivet-build sorts its flags word by word
 CFLAGS      = "{cflags}"
 LDFLAGS     = "{ldflags}"
 VIRTUAL_ENV = ""                             # "": not set (the base is no venv)
-
-# The base is the Python environment: no venv to make, only heimdall.pth in its site-packages.
-[packages.python]
-probe   = "{venv}/lib/python{py}/site-packages/heimdall.pth"
-replace = ["pre"]
-pre     = ["{venv}/bin/python {repo}/recipes/pth.py {repo}"]
 
 # Configure scripts that look for a library in /usr/local and /usr (the zlib check of YODA, Rivet,
 # Pythia8 and ThePEG adds -I/usr/include, which mixes the OS's glibc headers into the base's), or "on the system"

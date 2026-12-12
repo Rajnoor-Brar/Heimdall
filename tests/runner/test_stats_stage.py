@@ -4,6 +4,8 @@ statistics/[<set>/]numbers/ (round 53); a set no plot set has is ranked; a plot 
 
 from __future__ import annotations
 
+import json
+
 import shutil
 from pathlib import Path
 
@@ -71,6 +73,11 @@ def test_all_and_a_set_no_plot_set_has_are_measured_and_ranked(staged):
     assert len(statstable.read(statistics / "all" / "numbers" / "statistics.csv")) == 8
     assert (statistics / "sherpa" / "numbers" / statstable.SET_JSON).is_file() and (statistics / "sherpa" / "numbers" / statstable.BEST).is_file()
     assert (statistics / "all" / "numbers" / statstable.OBSERVABLES / "ana" / "d01-x01-y01.csv").is_file()
+    sherpa = statistics / "sherpa" / "numbers"                    # round 57 P5: the explorer's data
+    from stats import explorer
+    costs = explorer.read_costs(sherpa / explorer.COSTS)
+    assert costs and {r["observable"] for r in costs} == {"ana/d01-x01-y01", "ana/d02-x01-y01"}
+    assert json.loads((sherpa / "explorer.json").read_text(encoding="utf-8"))["over_objects"] == "rms"
     assert (statistics / "table" / "drawn.csv").is_file()
     assert any(line.startswith("stats: statistics of 12 row(s), 2 set(s)") for line in said), said
 

@@ -122,7 +122,7 @@ def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, mo
     said = []
     drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     assert [line for line in said if "form" in line] == [
-        f"stats: {set_}: numbers' stamp changed form (round 42: stat sets): measured again" for set_ in SETS]
+        f"stats: {set_}: numbers' stamp changed form ({statstable.FORM_WHY}): measured again" for set_ in SETS]
     from runner import plot
     plot.run_passes([drawn], errand, progress.of(said.append))
     said.clear()

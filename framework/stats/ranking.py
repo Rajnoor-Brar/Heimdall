@@ -65,6 +65,7 @@ class Ranking:
     marginals: list = field(default_factory=list)     # Marginal, when `values` is given
     baseline: object = None                           # Baseline, when settings.baseline is set and `values` given
     values: dict = field(default_factory=dict)        # {point: {quantity: value}}, as given: the leaderboard's quantity columns
+    observations: list = field(default_factory=list, repr=False)   # the chain's Obs, as rank left them (stats/explorer)
 
     def of(self, stratum: str | None = None) -> list[PointLoss]:
         """A stratum's points in order; every point when `stratum` is None."""
@@ -118,7 +119,7 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
     for ps in out:
         ps.of_pages = len(held.get(ps.stratum, ()))
     result = Ranking(settings=st, points=out, strata=list(dict.fromkeys(r["stratum"] for r in rows)), flat=True, method=Method(),
-                     weights=used, values=dict(values or {}))
+                     weights=used, values=dict(values or {}), observations=obs)
     if st.aggregate != "rms":
         aggregated(result, obs, groups)
     if st.dominated:                                    # not in the categories' first front (analyses.pareto)

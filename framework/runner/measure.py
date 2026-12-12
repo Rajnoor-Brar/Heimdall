@@ -78,7 +78,7 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
         same = not force and stored == stamp and (numbers / "statistics.csv").is_file()
         if not same:
             if not force and stored is not None and not statstable.stamp_form(stored):    # W6: once, after a form change
-                say(f"stats: {one.name}: numbers' stamp changed form (round 42: stat sets): measured again")
+                say(f"stats: {one.name}: numbers' stamp changed form ({statstable.FORM_WHY}): measured again")
             stamped.unlink(missing_ok=True)                     # out first, in last: a torn pair is measured again (V444)
             plot._clear(numbers)
             for drawn in (stat_folders.views_of(numbers), *(stat_folders.summary_of(numbers) / n for n in stat_folders.SUMMARY)):

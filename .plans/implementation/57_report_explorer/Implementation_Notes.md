@@ -39,3 +39,12 @@ What the implementer found or chose while building, each dated with its step. Th
 - **A panel whose only file is a PDF is embedded** (`<object>`), as the old index did; a gallery's page links EPS too where drawn.
 - **A gallery links the set's summary only when it exists at drawing:** measuring after drawing rewrites the sets' index (it did already), not each set's gallery. The summary's own link back to its pages is left to P7, with the explorer's links.
 
+## P5 (2026-12-12)
+
+- **Found: U3's "trim" is not a gate here.** `[ranking].trim` (0.2 by default) is the marginals' trimmed means (`analyses/marginals.py`); the chain has no trim, and no view the explorer redraws (P7.2: leaderboard, parallel, duet, the observables' boards) reads a marginal. Gating on it would put every default set in recorded mode. A trimmed mean named as `over_categories` or `over_objects` (`trimmed`, `trimmed_geometric`, `winsorized`) is outside `FOLLOWED` and is recorded mode. **For the developer:** if "trim" meant `[ranking].trim` itself, it is one line in `explorer.unfollowed`.
+- **`debias` is a gate, as U3 says,** though it moves no cost (the chain shows debiased values beside, never in a cost).
+- **The means followed** are the power means by their registry names: `linear` (D5's "mean"), `rms`, `cubic`, `geometric`, `harmonic`, `min`, `max`, `power` (p = 1: `[ranking]` passes no mean's settings).
+- **The file is `stats/explorer.py`** (the plan left it to the implementer); `stats/table.py` untouched.
+- **`costs.csv` writes each cost by `repr`,** not the analyses' 10 digits, so a loss made from it is the chain's to 1e-12.
+- **Vetoes stay recorded:** `veto_loss` reads an observable's loss, which a re-weighing moves; the page does not gate again (U3).
+

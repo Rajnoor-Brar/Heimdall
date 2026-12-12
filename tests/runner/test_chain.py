@@ -281,3 +281,63 @@ def test_each_chain_step_lists_its_weights_not_at_one():
     assert [c["name"] for c in record["page_loss"]][1] == "weight of category trend"
     plain = chain.rank(rows, ranking.settings_of({}), None, values).method.as_dict()
     assert not [c for s in plain.values() for c in s if c["name"] == "metric weights not at 1"]
+
+
+# ── round 57 P5: the explorer's data ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("table, weights", [
+    ({}, None),
+    ({"category_weights": {"compatibility": 3.0, "normalisation": 0.5}}, None),
+    ({"over_objects": "linear", "over_categories": "cubic"}, {"ana/d01-x01-y01": 2.0, "ana/d02-x01-y01": 0.25}),
+    ({"over_objects": "geometric", "over_categories": "max", "objects_by": "decorrelated"}, None),
+], ids=["default", "category-weights", "observable-weights", "decorrelated"])
+def test_costs_csv_and_explorer_json_give_back_each_points_loss(scratch, table, weights):
+    """P5.1: the loss the chain recorded for each point is over_objects of over_categories over costs.csv with
+    explorer.json's weights, to 1e-12."""
+    import json
+    from stats import explorer
+    rows, values = cube_rows()
+    ranked = chain.rank(rows, ranking.settings_of(table), weights, values)
+    explorer.write(scratch, ranked, {"pair": ["ana/d01-x01-y01", "ana/d02-x01-y01"]})
+    data = json.loads((scratch / explorer.EXPLORER).read_text(encoding="utf-8"))
+    costs = explorer.read_costs(scratch / explorer.COSTS)
+    again = explorer.reweighed(costs, data)
+    assert data["follows"] and not data["why"] and data["groups"]["pair"] == ["ana/d01-x01-y01", "ana/d02-x01-y01"]
+    assert [p["point"] for p in data["points"]] == [p.point for p in ranked.points]
+    for p in ranked.points:
+        assert again[("", p.point)] == pytest.approx(p.loss, rel=1e-12, abs=0)
+    assert {(r["point"], r["observable"]) for r in costs} <= {(r["point"], r["page"]) for r in rows}
+
+
+def test_reweighing_a_category_is_the_chain_ranked_with_its_weight():
+    """The page's arithmetic is the chain's: a category's weight moved in reweighed is the chain ranked with it."""
+    from stats import explorer
+    rows, values = cube_rows(missing=0.0)
+    ranked = chain.rank(rows, ranking.settings_of({}), None, values)
+    data = explorer.data_of(ranked)
+    assert {"accuracy", "compatibility", "normalisation"} <= set(data["category_weights"])     # the weights move something
+    moved = {**data["category_weights"], "accuracy": 4.0}
+    again = explorer.reweighed(explorer.cost_rows(ranked.observations), data, category_weights=moved)
+    truth = chain.rank(rows, ranking.settings_of({"category_weights": {"accuracy": 4.0}}), None, values)
+    assert all(again[("", p.point)] == pytest.approx(p.loss, rel=1e-12, abs=0) for p in truth.points)
+
+
+@pytest.mark.parametrize("table, said", [
+    ({"aggregate": "fisher"}, '[ranking].aggregate is "fisher"'),
+    ({"debias": True}, "[ranking].debias is on"),
+    ({"over_objects": "median"}, '[ranking].over_objects is "median", a mean the page does not hold'),
+])
+def test_a_chain_the_page_cannot_follow_says_why(table, said):
+    from stats import explorer
+    rows, values = cube_rows(missing=0.0)
+    data = explorer.data_of(chain.rank(rows, ranking.settings_of(table), None, values))
+    assert not data["follows"] and any(why.startswith(said) for why in data["why"]), data["why"]
+
+
+def test_strata_ranked_apart_are_not_followed():
+    from stats import explorer
+    rows, values = cube_rows(missing=0.0)
+    for row in rows:
+        row["stratum"] = row["point"].split("_")[0]
+    data = explorer.data_of(chain.rank(rows, ranking.settings_of({}), None, values))
+    assert data["why"] == ["its strata are ranked apart, a leaderboard each"]

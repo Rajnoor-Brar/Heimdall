@@ -52,7 +52,9 @@ CODE_FILES = NUMBERS_CODE + DRAWING_CODE + DOCUMENT_CODE
 STAMP = "inputs.sha256"
 #: The stamp's form, its first part (`<form>:<sha256>`): a stored stamp of another form (round 40's, a bare sha256, which
 #: held the looks) is measured again once, and says so (W6).
-FORM = 3
+FORM = 4
+#: Why the form last moved, said once a set as it is measured again.
+FORM_WHY = "round 57: the explorer's costs.csv and explorer.json"
 #: [stats]'s keys that choose how a set is drawn, not what its numbers are: in no numbers' stamp.
 DRAWING_KEYS = ("summary", "landscape_map", "landscape", "formats")
 
@@ -464,6 +466,8 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
                                     "best_n": int(best_n)})
     registry.write(numbers, results)
+    from stats import explorer
+    explorer.write(numbers, ranked, groups)                     # round 57: the explorer's costs.csv and explorer.json
     if described is not None:
         _whole_text(numbers / SET_JSON, json.dumps(described, indent=1, sort_keys=True, default=str) + "\n")
     return Tables(numbers, list(drawn.items()), count, ranked, values, int(best_n), views=tuple(chosen))

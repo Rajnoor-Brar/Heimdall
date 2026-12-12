@@ -70,7 +70,7 @@ class Progress:
     points_total: int
     shards: int = 0
     shards_total: int = 0
-    spares: int = 0                                  # spare shards (V592), beside shards_total: not needed to merge
+    spares: int = 0                                  # spare shards (V596), beside shards_total: not needed to merge
     events: int = 0
     events_total: int = 0
     rate: float = 0.0
@@ -152,7 +152,7 @@ def progress(folder: Path, running: bool = True) -> Progress:
                 if (cluster.recorded_complete(run, unit, given[unit]) if unit in given else unit_complete(run, unit))}
     seen.running = [r for r in running_units(folder) if r.unit in units and r.unit not in complete] if running else []
     shards = [unit for unit in units if "/shards/" in unit]
-    needed: dict[str, int] = {}                     # a point's shards it merges: with spares (V592), all but its spares
+    needed: dict[str, int] = {}                     # a point's shards it merges: with spares (V596), all but its spares
     done: dict[str, int] = {}
     for unit in shards:
         point = unit.split("/shards/")[0]

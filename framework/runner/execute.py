@@ -130,7 +130,7 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
 
     A point made of shards (design 22 P4) runs as its shards, each a unit as a point is: the thread that completes
     its last shard merges it (`merge_ready`), and a point whose shards were all complete merges as a unit of its own.
-    The counts are of points: one merged is done, one whose shard or merge failed has failed. With spares (V592), see
+    The counts are of points: one merged is done, one whose shard or merge failed has failed. With spares (V596), see
     quorum: a point merges on its quorum, its other shards stop as spares, and a failed shard may leave it possible."""
     bus = _bus(bus)
     todo: list[tuple[PointPlan, PointPlan | None]] = []         # (the unit, the merged point a shard is of)
@@ -248,7 +248,7 @@ def _run_unit(unit: PointPlan, point: PointPlan | None, errand, configuration, m
 def merge_ready(point: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None, logs: bool = False,
                 rerun: bool = False, merging: _Merging | None = None) -> PointResult | None:
     """A merged point's merges and what runs once, if its shards are all complete (with spares, its quorum's count:
-    the first complete, quorum.chosen) and it is not (design 22 P4, X4, V592): under its lock taken without waiting
+    the first complete, quorum.chosen) and it is not (design 22 P4, X4, V596): under its lock taken without waiting
     (another holding it merges it), its completeness read again there. None when there is nothing to merge yet, or
     nothing left to; else run_point's result. A worker and the finish job's sweep (`merge_left`) call it too."""
     stopper = stopper or Stopper()
@@ -737,7 +737,7 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
     """A point ended: its attempt recorded (V200), then said."""
     verdict = "ok" if result.ok else "stopped" if result.stopped else "failed"
     blamed, cause = blame(result)
-    said = result.cause if result.stopped and result.cause in ("requeued", "spare") else verdict      # V484, V592
+    said = result.cause if result.stopped and result.cause in ("requeued", "spare") else verdict      # V484, V596
     try:
         append_attempt(plan, {"started": started, "finished": now(), "identity": plan.identity, "cards": card_hashes(plan),
                               "verdict": verdict, "cause": cause, "blamed": blamed, "message": result.message,

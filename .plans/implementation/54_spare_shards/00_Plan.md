@@ -67,7 +67,7 @@ job on hpc has ended (`squeue -u $USER` shows none).
 
 - Read the step's files first. Write a test that fails on the old code, then the code, then the step's check.
 - One concern per commit, staged by named paths. Each commit carries its live doc ([live/spare-shards](../../../docs/live/spare-shards.md),
-  written in P1 and grown each phase). The decision is V592.
+  written in P1 and grown each phase). The decision is V596.
 - Run with `source gjallarhorn.sh` and `taskset -c 0-5 nice -n 10`, after `pgrep -af pytest` shows no other session's run.
 
 **Stop rule:** a check that fails outside the step's scope becomes an `Implementation_Issues.md` entry with its output.

@@ -351,7 +351,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             from .cluster_watch import progress                   # its shards' too (round 47 P2); no event file read
             seen = progress(Path(e.submission), running=False)
             completed, total, shards_done, shards_total = seen.points, seen.points_total, seen.shards, seen.shards_total
-            spares = seen.spares                                   # V592: beside the shards it merges
+            spares = seen.spares                                   # V596: beside the shards it merges
         shown_state = state.text + (" (newer Heimdall)" if e.newer else "")
         parts = [paint(shown_state, STATE_STYLE.get(look, ""), color) if look in STATE_STYLE else shown_state]
         active = e.active_parallel_points
@@ -744,7 +744,7 @@ def shards_said(points: list) -> str:
     if not shards:
         return ""
     done = sum(state_of(s)[0] == "complete" for s in shards)
-    spares = sum(len(plan.shards) - plan.quorum for plan in points if getattr(plan, "quorum", 0))      # V592
+    spares = sum(len(plan.shards) - plan.quorum for plan in points if getattr(plan, "quorum", 0))      # V596
     return f"; {len(points)} points ({len(shards)} shards{f', {spares} spare' if spares else ''}): {done} shards done"
 
 

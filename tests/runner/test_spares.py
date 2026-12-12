@@ -1,4 +1,4 @@
-"""Spare shards (round 54, V592): `spares = K` beside a plain split runs K more shards of the same size, and the first N
+"""Spare shards (round 54, V596): `spares = K` beside a plain split runs K more shards of the same size, and the first N
 complete are merged. P1: the setting and the shards; P2: identity and --plan; P3: the quorum run directly; P4: on Slurm;
 P5: the counts and records."""
 

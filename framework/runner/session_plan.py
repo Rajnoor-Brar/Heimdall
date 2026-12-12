@@ -328,7 +328,7 @@ def tree_lines(plan, errand) -> list[str]:
     state (`library <key16>`, complete or to run); each merge with its level, mode and argv; then what runs once."""
     modes = ", ".join(f"{level['mode']} {'+'.join(level['combines'])}" for level in plan.tree)
     spares = (f", {plan.quorum} of them merged: the first {plan.quorum} complete of {len(plan.shards)} "
-              f"({len(plan.shards) - plan.quorum} spare)") if plan.quorum else ""         # V592
+              f"({len(plan.shards) - plan.quorum} spare)") if plan.quorum else ""         # V596
     lines = [f"point {plan.point.index} {plan.point.name}   identity {plan.identity[:12]}   {plan.events:,} events, "
              f"{len(plan.shards)} shards ({modes}){spares}"]
     for k, shard in enumerate(plan.shards):

@@ -373,7 +373,7 @@ def _member(plan) -> dict:
     if texts:
         entry["texts"] = texts
     shards = getattr(plan, "shards", None) or []                # design 22 P5: a set may draw one, <point>/<shard>
-    if getattr(plan, "quorum", 0) and complete:                 # spares (V592): the shards its curve holds, as run
+    if getattr(plan, "quorum", 0) and complete:                 # spares (V596): the shards its curve holds, as run
         entry["merged_shards"] = _provenance(plan.folders, point.name).get("shards_merged", [])
     if shards:
         entry["shards"] = {shard.point.name.rsplit("/", 1)[1]: {k: v for k, v in _member(shard).items() if k in SHARD_KEYS}

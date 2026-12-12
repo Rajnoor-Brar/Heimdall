@@ -47,7 +47,7 @@ class Stopper:
 
 class PointStop:
     """One point's view of its run's Stopper (V484): the run's every field, and `shed`, a stop of this point alone (a
-    `--jobs … --force` that puts it back in the run's todo). Its tools' states give its progress. `spare` (V592): a
+    `--jobs … --force` that puts it back in the run's todo). Its tools' states give its progress. `spare` (V596): a
     shard whose point was merged without it, set by its run or found by `unwanted` (quorum.unwanted), stops it too."""
 
     OWN = ("run", "shed", "states", "spare", "unwanted")
@@ -70,7 +70,7 @@ class PointStop:
 
     @property
     def spared(self) -> bool:
-        """Stopped as a spare: its point was merged without it (V592)."""
+        """Stopped as a spare: its point was merged without it (V596)."""
         if not self.spare and self.unwanted is not None and self.unwanted():
             self.spare = True
         return self.spare
@@ -101,7 +101,7 @@ REQUEUED = "requeued by heimdall runs --jobs … --force: it runs again from its
 
 
 def cause_of(stopper, blamed: str) -> str:
-    """A point's cause: `spare` when its point was merged without it (V592), `requeued` when its own shed stopped it
+    """A point's cause: `spare` when its point was merged without it (V596), `requeued` when its own shed stopped it
     (the run goes on), else the tool blamed."""
     if getattr(stopper, "spare", False) is True:
         return "spare"

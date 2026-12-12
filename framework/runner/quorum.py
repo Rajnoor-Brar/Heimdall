@@ -1,4 +1,4 @@
-"""A point with spare shards (V592, round 54): which of its shards it merges, the merges for them, and when a shard is
+"""A point with spare shards (V596, round 54): which of its shards it merges, the merges for them, and when a shard is
 no longer wanted (rank 3).
 
 A plain split with `spares = K` plans N + K shards and a quorum of N (tools.units, tools.plan_unit). The point merges once

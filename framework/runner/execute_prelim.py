@@ -245,7 +245,7 @@ def merge_record(plan) -> tuple[dict, str]:
     from .hepfiles import xsec
     out = {"format": MERGE_FORMAT, "point": plan.point.name, "events": plan.events, "tree": plan.tree, "shards": [],
            "merges": []}
-    if plan.quorum:                                     # spares (V592): the first `quorum` complete were merged
+    if plan.quorum:                                     # spares (V596): the first `quorum` complete were merged
         out.update(quorum=plan.quorum, used=list(plan.used))
     failed = []
     counted: dict[str, float | None] = {}               # a path's count, read once

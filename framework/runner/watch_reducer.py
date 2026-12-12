@@ -79,7 +79,7 @@ def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, lis
     hints = {"complete": "--rerun to run them again", "done": "",
              "failed": f"heimdall log {record or '<A>/<E>/<R>'}/<point> says why",
              "stopped": "partial outputs keep their .partial names",
-             "spare": "their point merged without them (V592)"}
+             "spare": "their point merged without them (V596)"}
     found: dict[tuple[str, str], list[dict]] = {}
     for event in records:
         word = verdict_of(event)
@@ -237,7 +237,7 @@ class State:
             if state == "stopped":
                 return [("block", part, "stopped", seconds, [*part.notes, *part.failed, *said,
                                                              "   partial outputs keep their .partial names"], ended)]
-            if state == "spare":                         # its point merged without it (V592): neither failed nor stopped
+            if state == "spare":                         # its point merged without it (V596): neither failed nor stopped
                 return [("block", part, "spare", seconds, [*part.notes, *said, f"   {event.get('msg', '')}"], ended)]
             blame = f" [{event['cause']}]" if event.get("cause") else ""
             return [("block", part, f"FAILED{blame}", seconds,

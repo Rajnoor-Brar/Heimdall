@@ -450,7 +450,7 @@ def _combine_modes(given, at: str) -> dict[str, str]:
 
 
 def _split(events, shards, shard_events, spares, at: str) -> tuple[int, int, int, int, str]:
-    """A plain split and its spares (V592): (events, shards, shard_events, spares, what --plan says). Spares need a
+    """A plain split and its spares (V596): (events, shards, shard_events, spares, what --plan says). Spares need a
     split of shards of one size: the first N complete are merged, whichever they are, so each must hold as many."""
     events, shards, shard_events, note = _split_sizes(events, shards, shard_events, at)
     spares = int(spares or 0)

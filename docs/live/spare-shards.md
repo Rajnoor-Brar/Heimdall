@@ -1,6 +1,6 @@
 ---
 id: live-spare-shards
-summary: spare shards (V592): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54
+summary: spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54
 affects: scale, identity, run-flow, slurm
 issue: none
 code: framework/runner/config.py, framework/runner/tools.py, framework/runner/quorum.py, framework/runner/execute.py, framework/runner/stopping.py, framework/runner/cluster.py, framework/runner/cluster_watch.py, framework/runner/watch_reducer.py
@@ -49,7 +49,7 @@ lean. Compare once against a run with `spares = 0`; `merge.json` names which wer
 
 ## Decisions
 
-- **V592 · Spare shards: merge the first N complete of N + K.** A slow or stuck seed no longer holds its point, its
+- **V596** **Spare shards: merge the first N complete of N + K.** A slow or stuck seed no longer holds its point, its
   Run or a Slurm finish job. Only a plain split has spares (its shards differ only by seed); `combine` has none. The
   merged set is recorded, not in the identity: the identity is known at planning, the set only once N are complete.
 

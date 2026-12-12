@@ -6,7 +6,7 @@
 - **The method record of a drawn merged curve** (the engine's own record) names the merged shards and the dropped ones.
 - **The live doc** is complete:
   - **Now holds:** the setting, the quorum, the record, the counts.
-  - **Decisions:** V592.
+  - **Decisions:** V596.
   - **The physics caution:** dropped seeds are chosen by run time, so they may not be a random sample; compare against
     one run with `spares = 0`.
   - **Stable pages need:** scale, identity, run-flow, slurm.

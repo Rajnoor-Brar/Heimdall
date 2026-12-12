@@ -297,7 +297,7 @@ doc   = "a plain split: the point run as shards of this many events, âŒˆevents Ã
 type  = "int"
 min   = 0
 inherit = true
-doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V592)"
+doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V596)"
 notes = """\
   `events` stays what the merged point holds: `shard_events = 500_000` and `spares = 5` at 10M events run 25 shards \
   and merge the first 20 complete, so a slow or stuck seed holds nothing. The shards must be of one size. Which \
@@ -485,7 +485,7 @@ doc   = "a plain split: the point run as shards of this many events, âŒˆevents Ã
 [cfg.spares]
 type  = "int"
 min   = 0
-doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V592)"
+doc   = "a plain split's spare shards: this many more of the same size run beside its shards, and the first shards' count of them complete are merged, the rest stopped (V596)"
 
 [cfg.chain]
 type = "list"

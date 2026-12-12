@@ -521,7 +521,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
               "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
               "units": {u.point.name: int(u.events or 0) for u in every},     # each shard's events: its progress (round 47 P2)
-              "spares": [s.point.name for p in planned.plans if p.quorum for s in p.shards[p.quorum:]],   # V592
+              "spares": [s.point.name for p in planned.plans if p.quorum for s in p.shards[p.quorum:]],   # V596
               "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}, "sync": clients}
 
     def keep(state: str) -> None:                      # written before the first sbatch, after each: the guard reads it

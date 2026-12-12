@@ -38,3 +38,4 @@ The engine and its document page: [documents](documents.md).
 
 - outputs: `plots/<set>/index.html` and `plots/index.html` in the one shell, the set's links over them; `statistics/<set>/explorer.html` and `explorer.data.json`.
 - plots-statistics: the explorer, its sliders, its snippet, its recorded mode.
+- glossary: gallery (a set's pages in the shell, `plots/<set>/index.html`), explorer (a stat set's page that weighs its categories and observables again, `explorer.html`), recorded mode (the explorer showing the set as recorded, saying why).

@@ -5,6 +5,7 @@ made here from chains ranked now (`explorer_fixtures`) and read by tests/js/expl
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -87,3 +88,46 @@ def test_the_explorers_chain_is_pythons_to_1e_12(scratch):
     assert any(p["vetoed"] for p in json.loads(made[-1].read_text(encoding="utf-8"))["recorded"])     # a veto held
     out = node("explorer.test.js", {"HEIMDALL_EXPLORER_FIXTURES": str(folder)})
     assert "# fail 0" in out and f"# pass {len(CASES) + 2}" in out, out
+
+
+GROUP = {"pair": [OBSERVABLES[0], OBSERVABLES[1]]}
+
+
+@NODE
+def test_the_explorers_views_and_snippet_are_the_chains(scratch):
+    """P7.2, P7.3: from a page's own data, Node's standing at the recorded weights is the recorded order; the duet's
+    cells, an observable's board and a brushed parallel axis are Python's; and the snippet for a weight change (a
+    category, a group, an observable), read as [stats.sets.s] reads it, ranks as the page does."""
+    import tomllib
+    from documents import explorer as dexplorer
+    from stats import chain, explorer, ranking, spec
+    rows, values = cube_rows()
+    folder = scratch / "explorer-page"
+    numbers = folder / "numbers"
+    numbers.mkdir(parents=True)
+    weights = spec.group_weights(spec.StatSet("s", groups=tuple((g, tuple(m)) for g, m in GROUP.items())), OBSERVABLES)
+    ranked = chain.rank(rows, ranking.settings_of({"gates": True}), weights, values)
+    explorer.write(numbers, ranked, GROUP)
+    data = dexplorer.payload(numbers, "s", "", values, {}, [])
+    (folder / "page.json").write_text(json.dumps(data), encoding="utf-8")
+    shown = [p for p in ranked.points if not p.vetoed and p.loss == p.loss]
+    best = {}
+    for p in shown:
+        key = f"{values[p.point]['generator']}|{values[p.point]['pdf']}"
+        best[key] = min(best.get(key, math.inf), p.loss)
+    board = sorted(((o.loss, o.point) for o in ranked.observations if o.page == OBSERVABLES[2] and o.loss == o.loss))
+    pdfs = sorted({v["pdf"] for v in values.values()})
+    (folder / "expect.json").write_text(json.dumps({
+        "duet": best, "board": [p for _, p in board],
+        "brushed": sorted(p.point for p in ranked.points if p.loss == p.loss and pdfs.index(values[p.point]["pdf"]) <= 1)}),
+        encoding="utf-8")
+    out = node("explorer_page.test.js", {"HEIMDALL_EXPLORER_PAGE": str(folder)})
+    assert "# fail 0" in out and "# pass 5" in out, out
+    made = json.loads((folder / "made.json").read_text(encoding="utf-8"))
+    stats = tomllib.loads(made["snippet"])["stats"]
+    stats["sets"]["s"]["groups"] = GROUP                          # the set's own, which the snippet leaves as they are
+    sets, _ = spec.sets_of(stats)
+    one = sets["s"]
+    again = chain.rank(rows, ranking.settings_of({"gates": True, **one.ranking}), spec.group_weights(one, OBSERVABLES), values)
+    assert [p.point for p in again.points] == made["order"]
+    assert all(abs(p.loss - loss) <= 1e-12 * abs(loss) for p, loss in zip(again.points, made["losses"]) if loss is not None)

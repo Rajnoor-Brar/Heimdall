@@ -570,8 +570,43 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
         for job in listed + drawing:                           # a drawing that failed is said; the rest are kept
             if job.id in outcome.failed and job.label != "summary":
                 say(f"stats: {set_named(numbers)}: {job.label} {job.id.rpartition(':')[2]} failed: {outcome.failed[job.id][0]}")
+        write_explorer(made, shown, look, recipe)               # round 57 P7: its views settled
         return made.count, finished(outcome)
     return listed + drawing, finish
+
+
+def set_links(numbers: Path, here: str) -> list[tuple[str, str]]:
+    """A set's pages' links to each other (round 57, V601), from its statistics/<set>/ (`here`, the page's own name,
+    left out): its plot set's pages, its summary, its explorer, each where it is."""
+    import os
+    folder, run = summary_folder(numbers), run_folder(numbers)
+    found = [("pages", run / "plots" / set_named(numbers) / "index.html"), ("summary", folder / "summary.html"),
+             ("explorer", folder / "explorer.html")]
+    out = []
+    for name, path in found:                       # the explorer is written once its set's views settle: linked ahead
+        there = path.is_file() or name == "explorer" and (numbers / "explorer.json").is_file()
+        if there and not (path.parent == folder and path.name == here):
+            out.append((name, os.path.relpath(path, folder).replace(os.sep, "/")))
+    return out
+
+
+def write_explorer(made: Tables, shown: list, look: dict, recipe: dict | None = None) -> Path | None:
+    """statistics/<set>/explorer.html and explorer.data.json (round 57 P7, D9): the set's explorer, live or recorded
+    (documents/explorer.py), its views as drawn; None when the set has no explorer.json."""
+    from documents import explorer as dexplorer
+
+    from . import record
+    numbers = made.numbers
+    max_kb = int(((recipe or {}).get("web") or {}).get("explorer_max_kb", dexplorer.MAX_KB))
+    data = dexplorer.payload(numbers, set_named(numbers), heading_of(numbers), made.values or point_values(numbers),
+                             quantity_labels(numbers), shown, max_kb)
+    if data is None:
+        return None
+    heading = heading_of(numbers)
+    meta = {"crumbs": [(part, "") for part in heading.split(" · ")] if heading else [],
+            "links": set_links(numbers, dexplorer.PAGE), "version": record.git_state(heimdall_root()).get("revision", "")[:12],
+            "date": datetime.now().strftime("%Y-%m-%d"), "stamp": "", "colours": look.get("colours") or {}}
+    return dexplorer.write(summary_folder(numbers), data, meta)
 
 
 def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> tuple[list, list]:

@@ -302,7 +302,8 @@ def test_costs_csv_and_explorer_json_give_back_each_points_loss(scratch, table, 
     data = json.loads((scratch / explorer.EXPLORER).read_text(encoding="utf-8"))
     costs = explorer.read_costs(scratch / explorer.COSTS)
     again = explorer.reweighed(costs, data)
-    assert data["follows"] and not data["why"] and data["groups"]["pair"] == ["ana/d01-x01-y01", "ana/d02-x01-y01"]
+    assert data["follows"] == (table.get("objects_by") != "decorrelated") and data["groups"]["pair"] == ["ana/d01-x01-y01", "ana/d02-x01-y01"]
+    assert data["split"] == {"ana/d01-x01-y01": 2, "ana/d02-x01-y01": 2}
     assert [p["point"] for p in data["points"]] == [p.point for p in ranked.points]
     for p in ranked.points:
         assert again[("", p.point)] == pytest.approx(p.loss, rel=1e-12, abs=0)
@@ -326,6 +327,7 @@ def test_reweighing_a_category_is_the_chain_ranked_with_its_weight():
     ({"aggregate": "fisher"}, '[ranking].aggregate is "fisher"'),
     ({"debias": True}, "[ranking].debias is on"),
     ({"over_objects": "median"}, '[ranking].over_objects is "median", a mean the page does not hold'),
+    ({"objects_by": "decorrelated"}, '[ranking].objects_by is "decorrelated"'),
 ])
 def test_a_chain_the_page_cannot_follow_says_why(table, said):
     from stats import explorer

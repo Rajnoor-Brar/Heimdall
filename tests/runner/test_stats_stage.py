@@ -5,6 +5,7 @@ statistics/[<set>/]numbers/ (round 53); a set no plot set has is ranked; a plot 
 from __future__ import annotations
 
 import json
+import re
 
 import shutil
 from pathlib import Path
@@ -78,6 +79,14 @@ def test_all_and_a_set_no_plot_set_has_are_measured_and_ranked(staged):
     costs = explorer.read_costs(sherpa / explorer.COSTS)
     assert costs and {r["observable"] for r in costs} == {"ana/d01-x01-y01", "ana/d02-x01-y01"}
     assert json.loads((sherpa / "explorer.json").read_text(encoding="utf-8"))["over_objects"] == "rms"
+    page = statistics / "sherpa" / "explorer.html"                # P7.1: beside the summary, its data embedded and beside it
+    text = page.read_text(encoding="utf-8")
+    embedded = re.search(r'<script type="application/json" id="explorer-data">(.*?)</script>', text, re.S).group(1)
+    assert json.loads(embedded.replace("<\\/", "</")) == json.loads((statistics / "sherpa" / "explorer.data.json").read_text(encoding="utf-8"))
+    assert 'data-shell="explorer"' in text and "data-explorer" in text and 'id="snippet-text"' in text
+    hrefs = re.findall(r'(?:href|src)="([^"#]+)"', text)
+    assert all((page.parent / h).is_file() for h in hrefs), [h for h in hrefs if not (page.parent / h).is_file()]
+    assert 'href="explorer.html">explorer' in (statistics / "sherpa" / "summary.html").read_text(encoding="utf-8")
     assert (statistics / "table" / "drawn.csv").is_file()
     assert any(line.startswith("stats: statistics of 12 row(s), 2 set(s)") for line in said), said
 
@@ -140,5 +149,5 @@ def test_an_older_folder_no_set_owns_is_removed_and_said(staged, monkeypatch):
     said = run_stage(errand, plans)
     assert "stats: removed statistics/both/, a plot set's measuring from before round 42 (format 2)" in said
     assert "stats: removed statistics/totality/, a plot set's measuring from before round 42 (format 3)" in said
-    assert sorted(p.name for p in statistics.iterdir()) == ["numbers", "someone", "summary.html", "summary.pdf",
-                                                            "table", "views"] and kept.is_dir()       # `all` alone: flat
+    assert sorted(p.name for p in statistics.iterdir()) == ["explorer.data.json", "explorer.html", "numbers", "someone",
+                                                            "summary.html", "summary.pdf", "table", "views"] and kept.is_dir()   # flat

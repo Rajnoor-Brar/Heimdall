@@ -315,6 +315,12 @@ min     = 1
 default = 400
 doc     = "a figure on the web page is its SVG up to this many KB, past it its PNG (D17): a scatter of thousands of points"
 
+[web.explorer_max_kb]
+type    = "int"
+min     = 1
+default = 2000
+doc     = "a stat set's explorer embeds its costs up to this many KB (round 57 P7.1); past it, it opens as recorded, saying why"
+
 # ── [density.<level>]: data (moved from latex.toml, round 43 P1.3) ────────────────────────────────────
 # body: the body's pt; table: a table's text, pt (its line 10.5/8 of it, as at normal); stretch: the body's line over
 # its text; parskip: the gap between paragraphs, pt; display: the gap around display math, pt; columns: a report's

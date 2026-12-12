@@ -56,6 +56,21 @@ figure.grid .panel object { width: 100%; min-height: 18em; border: 1px solid var
 figure.grid[data-size="S"] .panels { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 figure.grid[data-size="M"] .panels { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 ul.sets { padding-left: 18px; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 18px; max-height: 420px;
+  overflow: auto; }
+.sliders h4 { grid-column: 1 / -1; margin: 10px 0 2px; }
+.slider { display: grid; grid-template-columns: 1fr 120px 3em; gap: 6px; align-items: center; font-size: 12px; }
+.slider span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slider output { font-variant-numeric: tabular-nums; text-align: right; }
+.shift { color: var(--accent); }
+.why { color: var(--accent); font-weight: 600; }
+figure.live .canvas { overflow-x: auto; }
+.live-svg { width: 100%; max-width: 900px; height: auto; font-size: 11px; fill: var(--ink); }
+.live-svg .tick, .duet-svg .tick { font-size: 9px; fill: var(--muted); }
+.duets { display: flex; flex-wrap: wrap; gap: 16px; }
+.duet-svg { font-size: 11px; fill: var(--ink); width: 100%; height: auto; }
+table.board { font-size: 12px; }
+figure.recorded figcaption .sub { text-transform: uppercase; letter-spacing: .05em; }
 .head { margin: 18px 0 4px; }
 .head dl { margin: 2px 0; display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; font-size: 12px; }
 .head dt { color: var(--muted); }

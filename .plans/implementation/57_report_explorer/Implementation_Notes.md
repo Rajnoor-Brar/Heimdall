@@ -55,3 +55,14 @@ What the implementer found or chose while building, each dated with its step. Th
 - **Where Python refuses, the JS gives NaN** (a geometric mean over a zero, rms with every category weight 0): a page shows such a point without a loss, last, as the order puts it.
 - **Ties** read the loss to three figures by `toPrecision(3)`, as Python's `{:.3g}`.
 
+## P7.1–P7.3 (2026-12-12)
+
+- **The page is written in the stage's process, not as a job:** once a set's views have settled (`statstable.jobs`' finish, `write_explorer`), each time the set is drawn: it is milliseconds of JSON and HTML, and so needs no stamp. The plan's "a drawing job of its own stamped by…" would only have skipped that.
+- **Its data beside it is `explorer.data.json`,** not a second `explorer.json`: `numbers/explorer.json` is the stats stage's, and two files of one name in one set would mislead.
+- **Found: `objects_by = "decorrelated"` cannot be followed** and is recorded mode (`stats/explorer.unfollowed`): the chain finds each observable's factor again from the new losses, which the page does not. U3 did not name it; this is its spirit ("a chain the page cannot follow").
+- **The observables' sliders are the set's own weights** (before groups split them: `explorer.json`'s `split`); a group has one slider, a factor on its members. So the snippet's `objects` is what the set reads, and with its groups it ranks as the page does (`test_documents_js`, read by `spec.sets_of`).
+- **The snippet's `objects` names every observable** (a set's `objects` naming some leaves the rest out), said in its comment line.
+- **A quantity's values on an axis** are in numeric order, else text order.
+- **`explorer_max_kb` is read from `[stats.summary.web]`** (the summary's recipe), its default the schema's; the costs' size is their compact JSON's.
+- **`stats/folders.SUMMARY`** gains `explorer.html` and `explorer.data.json`: no set may take those names, and a flat folder's are moved and cleared with the summary.
+

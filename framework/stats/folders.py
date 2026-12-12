@@ -17,7 +17,7 @@ from pathlib import Path
 ALL = "all"
 NUMBERS, VIEWS, TABLE = "numbers", "views", "table"
 #: What a set's folder holds beside numbers/ and views/: its summary.
-SUMMARY = ("summary.html", "summary.pdf", "summary")
+SUMMARY = ("summary.html", "summary.pdf", "summary", "explorer.html", "explorer.data.json")   # round 57: the explorer beside it
 #: Names no stat set may take: they are a flat statistics/'s own.
 RESERVED = (NUMBERS, VIEWS, TABLE, *SUMMARY)
 

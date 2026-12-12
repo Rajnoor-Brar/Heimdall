@@ -151,3 +151,67 @@ def test_a_table_is_sortable_and_its_pinned_row_stays_last():
     table = fx.leaderboard()[0]
     lines = page._table(table, {"legend": 1}, fx.scale())
     assert '<table class="sortable" data-sort>' in "".join(lines) and '<tr data-i="2" class="pin">' in "".join(lines)
+
+
+# ── round 57 P7: the explorer ─────────────────────────────────────────────────────────────────────
+
+def explorer_page(scratch, table=None, max_kb=2000, rename=None):
+    """A stat set's explorer from a ranked cube (test_chain's), with one drawn view; (page, its text, its data)."""
+    import json
+    from documents import explorer as dexplorer
+    from stats import chain, explorer, ranking
+    from test_chain import cube_rows
+    rows, values = cube_rows()
+    if rename:
+        for row in rows:
+            row["point"] = rename.get(row["point"], row["point"])
+        values = {rename.get(p, p): v for p, v in values.items()}
+    folder = scratch / "statistics" / "s"
+    numbers = folder / "numbers"
+    numbers.mkdir(parents=True)
+    explorer.write(numbers, chain.rank(rows, ranking.settings_of(table or {}), None, values),
+                   {"pair": ["ana/d01-x01-y01", "ana/d02-x01-y01"]})
+    (folder / "views" / "leaderboard").mkdir(parents=True)
+    (folder / "views" / "leaderboard" / "leaderboard.png").write_bytes(b"x")
+    views = [{"view": "leaderboard", "title": "Leaderboard", "path": "views/leaderboard/leaderboard.png", "caption": "all",
+              "csv": ""}, {"view": "gone", "title": "Gone", "path": "views/gone/gone.png", "caption": "", "csv": ""}]
+    data = dexplorer.payload(numbers, "s", "run · s", values, {"pdf": "PDF"}, views, max_kb)
+    page = dexplorer.write(folder, data, {"crumbs": [("run", ""), ("s", "")], "links": [("summary", "summary.html")],
+                                          "version": "0", "date": "2026-12-12", "stamp": ""})
+    return page, page.read_text(encoding="utf-8"), json.loads((folder / dexplorer.DATA).read_text(encoding="utf-8"))
+
+
+def test_the_explorer_is_one_page_its_data_embedded_and_beside_it(scratch):
+    """P7.1, P7.2: the shell's explorer kind; a slider a category, a group, an observable in no group; the live views;
+    the snippet; each drawn view recorded (one not drawn left out); the JSON embedded parses to the one beside it."""
+    import json
+    page, text, data = explorer_page(scratch)
+    assert 'data-shell="explorer"' in text and data["live"] and not data["recorded"]
+    embedded = re.search(r'<script type="application/json" id="explorer-data">(.*?)</script>', text, re.S).group(1)
+    assert json.loads(embedded) == data
+    assert text.count('data-weight="category"') == len(data["categories"]) and text.count('data-weight="group"') == 1
+    assert text.count('data-weight="observable"') == len(data["observables"]) - 2          # the pair's two by their group
+    assert all(f'data-live="{v}"' in text for v in ("leaderboard", "parallel", "duet", "observables"))
+    assert [q["name"] for q in data["quantities"]] == ["generator", "pdf", "tune"] and data["quantities"][1]["label"] == "PDF"
+    assert [v["view"] for v in data["views"]] == ["leaderboard"] and "<span class=\"sub\">recorded</span>" in text
+    ids = re.findall(r'\bid="([^"]+)"', text)
+    assert len(ids) == len(set(ids)) and all(f'id="{h[1:]}"' in text for h in re.findall(r'href="(#[^"]+)"', text))
+    for h in re.findall(r'(?:href|src)="([^"#]+)"', text):
+        assert h == "summary.html" or (page.parent / h).is_file(), h
+
+
+def test_the_explorer_is_recorded_naming_why(scratch):
+    """P7.3, U3: a chain the page cannot follow, or costs past explorer_max_kb: no sliders, no costs, the reason at the top."""
+    _, text, data = explorer_page(scratch / "a", {"aggregate": "fisher"})
+    assert not data["live"] and not data["costs"] and "<input" not in text and " data-explorer>" not in text
+    assert 'id="recorded-mode"' in text and '[ranking].aggregate is "fisher"' in text.replace("&quot;", '"')
+    _, text, data = explorer_page(scratch / "b", max_kb=1)
+    assert not data["live"] and any("past [web] explorer_max_kb (1)" in why for why in data["recorded"])
+
+
+def test_no_point_closes_the_explorers_script(scratch):
+    """D16: the embedded JSON has no `</`; a point named so is still read back whole."""
+    import json
+    _, text, data = explorer_page(scratch, rename={"py8_a_t1": "</script><b>x"})
+    embedded = re.search(r'<script type="application/json" id="explorer-data">(.*?)</script>', text, re.S).group(1)
+    assert "</" not in embedded and "</script><b>x" in json.loads(embedded)["points"]

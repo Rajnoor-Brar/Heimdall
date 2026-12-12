@@ -102,6 +102,7 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 | Key | Type | Default | Choices | What it is |
 |---|---|---|---|---|
 | `svg_max_kb` | int | `400` |  | a figure on the web page is its SVG up to this many KB, past it its PNG (D17): a scatter of thousands of points |
+| `explorer_max_kb` | int | `2000` |  | a stat set's explorer embeds its costs up to this many KB (round 57 P7.1); past it, it opens as recorded, saying why |
 
 ## Densities
 

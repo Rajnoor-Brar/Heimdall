@@ -438,3 +438,76 @@ def gallery(title: str, sections: list, folder: Path, meta: dict) -> str:
         version=meta.get("version", ""), date=meta.get("date", ""), stamp=meta.get("stamp", ""),
         css=style(meta.get("colours") or {}), js=script(), main="\n".join(main), sidebar="\n".join(sidebar))
     return page.rstrip() + "\n"
+
+
+def _slider(kind: str, key: str, label: str, value: float) -> str:
+    shown = f"{value:g}"
+    return (f'<label class="slider"><span title="{html.escape(key, quote=True)}">{text_of(label)}</span>'
+            f'<input type="range" min="0" max="{max(4.0, 2 * value):g}" step="0.05" value="{shown}" '
+            f'data-weight="{kind}" data-key="{html.escape(key, quote=True)}" data-recorded="{shown}"><output>{shown}</output></label>')
+
+
+def explorer(data: dict, meta: dict, folder: Path) -> str:
+    """A stat set's explorer (round 57 P7, D9) in the shell (kind `explorer`), `data` documents/explorer.payload's,
+    embedded (D16). Live: the weights (a slider a category, a group, an observable in no group), the order's shift from
+    the recorded one, the live views (`data-live`: leaderboard, parallel, duet, the observables' boards), the snippet
+    (`data-copy`); recorded: the reasons, at the top. Then every view of the set as drawn, each marked recorded."""
+    from . import explorer as dexplorer
+    chain, main, toc = data["chain"], [], []
+
+    def section(ident: str, title: str, body: list, extra: str = "") -> None:
+        main.extend([f'<section class="section" id="{ident}" data-section{extra}>', f"<h3>{text_of(title)}</h3>", *body,
+                     "</section>"])
+        toc.append(f'<li><a href="#{ident}">{text_of(title)}</a></li>')
+    if not data["live"]:
+        section("recorded-mode", "Recorded", ['<p class="why">This page shows the set as it was recorded: '
+                                             + "; ".join(text_of(w) for w in data["recorded"]) + ".</p>"])
+    else:
+        grouped = {o for members in chain["groups"].values() for o in members}
+        sliders = ['<div class="sliders"><h4>Categories</h4>']
+        sliders += [_slider("category", k, k, w) for k, w in chain["category_weights"].items()]
+        if chain["groups"]:
+            sliders.append("<h4>Groups</h4>")
+            sliders += [_slider("group", g, g, 1.0) for g in chain["groups"]]
+        sliders.append("<h4>Observables</h4>")
+        sliders += [_slider("observable", o, o.rsplit("/", 1)[-1], w * chain["split"].get(o, 1))
+                    for o, w in chain["weights"].items() if o not in grouped]
+        sliders += ["</div>", '<p><button type="button" data-reset>Recorded weights</button></p>',
+                    '<p class="shift" data-shift>The order is the recorded one.</p>']
+        section("weights", "Weights", sliders, " data-explorer")
+        titles = {"leaderboard": "Leaderboard", "parallel": "Parallel coordinates", "duet": "Duets",
+                  "observables": "Each observable's board"}
+        notes = {"leaderboard": "Each point's loss, its bar split by its categories' shares; ★ the leader; vetoed points "
+                                "last, as recorded.",
+                 "parallel": "A line a point over each quantity and its loss; drag along an axis to keep the points within.",
+                 "duet": "Each pair of quantities: a cell each pair of values, its best loss (darker is lower).",
+                 "observables": "One observable's points by their loss on it, under the weights above."}
+        for view in dexplorer.LIVE:
+            if view == "parallel" and not data["quantities"] or view == "duet" and len(data["quantities"]) < 2:
+                continue
+            picker = ('<select data-board>' + "".join(f'<option value="{html.escape(o, quote=True)}">{html.escape(o)}</option>'
+                                                      for o in data["observables"]) + "</select>") if view == "observables" else ""
+            section(f"live-{view}", titles[view], [f'<figure class="item live" data-live="{view}">',
+                                                   f'<figcaption><span class="sub">{notes[view]}</span></figcaption>',
+                                                   picker, '<div class="canvas"></div>', "</figure>"])
+        section("snippet", "Snippet", [f'<p>These weights as <code>[stats.sets.{html.escape(data["set"])}]</code> reads them: '
+                                       "put them in the errand and run its statistics again.</p>",
+                                       '<pre id="snippet-text" data-snippet></pre>',
+                                       '<p><button type="button" data-copy="snippet-text">Copy</button></p>'])
+    figures = []
+    for k, entry in enumerate(data["views"]):
+        at, csv, ident = html.escape(entry["path"], quote=True), entry.get("csv", ""), anchor("r", f"{entry['view']}-{k}")
+        figures += [f'<figure class="item view recorded" id="{ident}" data-figure>',
+                    f'<figcaption><span class="title">{text_of(entry["title"])}</span><span class="sub">recorded</span></figcaption>',
+                    f'<div class="figure"><a href="{at}"><img src="{at}" alt="{html.escape(entry["caption"], quote=True)}" loading="lazy"></a>'
+                    f'<p class="caption">{text_of(entry["caption"])}<span class="formats">{_links(entry["path"], csv, folder)}</span></p></div>',
+                    "</figure>"]
+    if figures:
+        section("recorded", "Recorded views", figures)
+    main.append(f'<script type="application/json" id="explorer-data">{dexplorer.embedded(data)}</script>')
+    sidebar = ['<nav id="contents" data-toc>', "<ol>", *toc, "</ol>", "</nav>"]
+    page = _env().get_template("shell.html.j2").render(
+        kind="explorer", title="Explorer", subtitle=data["heading"] or data["set"], kicker="", crumbs=meta.get("crumbs", ()),
+        links=meta.get("links", ()), version=meta.get("version", ""), date=meta.get("date", ""), stamp=meta.get("stamp", ""),
+        css=style(meta.get("colours") or {}), js=script(), main="\n".join(main), sidebar="\n".join(sidebar))
+    return page.rstrip() + "\n"

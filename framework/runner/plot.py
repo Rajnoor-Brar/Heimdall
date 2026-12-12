@@ -140,14 +140,16 @@ def _shell_meta(crumbs: list, links: list) -> dict:
 
 
 def _set_links(where: Path) -> list[tuple[str, str]]:
-    """A set's index's links (V601): the sets' index when it is plots/<set>/, its statistics' summary.html when there."""
+    """A set's index's links (V601): the sets' index when it is plots/<set>/, its statistics' summary.html and
+    explorer.html when there."""
     from stats import folders as stat_folders
     if where.parent.name != "plots":
         return []
     measured = stat_folders.found(where.parent.parent / "statistics")
-    summary = stat_folders.summary_of(measured[where.name]) / "summary.html" if where.name in measured else None
-    return [("all sets", "../index.html")] + ([("summary", "../../" + summary.relative_to(where.parent.parent).as_posix())]
-                                              if summary is not None and summary.is_file() else [])
+    folder = stat_folders.summary_of(measured[where.name]) if where.name in measured else None
+    pages = [(name, folder / f"{name}.html") for name in ("summary", "explorer")] if folder is not None else []
+    return [("all sets", "../index.html")] + [(name, "../../" + page.relative_to(where.parent.parent).as_posix())
+                                              for name, page in pages if page.is_file()]
 
 
 def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:

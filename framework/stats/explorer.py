@@ -5,9 +5,11 @@ again without the chain's first steps.
   `over_metrics`), in the chain's own order, each cost written to the last bit (`repr`), so the losses made from it
   are the chain's to 1e-12.
 - `explorer.json`: the chain's last two means (`over_categories`, `over_objects`), each category's weight, each
-  observable's weight as the chain used it (its figure's or the set's, groups split, × `objects_by`'s factor), the
-  set's groups, each point's veto and why, the recorded order and ranks, and whether a page can follow the chain
-  (U3: `aggregate = "rms"`, no `debias`, one leaderboard, both means among `FOLLOWED`), with why not.
+  observable's weight as the chain used it (its figure's or the set's, groups split, × `objects_by`'s factor) and how
+  many ways its groups split it (`split`: the set's own weight is the chain's × it), the set's groups, each point's
+  veto and why, the recorded order and ranks, and whether a page can follow the chain (U3: `aggregate = "rms"`, no
+  `debias`, one leaderboard, both means among `FOLLOWED`; and `objects_by = "equal"`, since a decorrelated factor is
+  found again from the new losses), with why not.
 
 `reweighed` is the page's arithmetic in Python: the reference the explorer's JS is held to (tests/js).
 """
@@ -44,6 +46,8 @@ def unfollowed(st, flat: bool) -> list[str]:
         why.append("[ranking].debias is on")
     if not flat:
         why.append("its strata are ranked apart, a leaderboard each")
+    if st.objects_by != "equal":
+        why.append(f'[ranking].objects_by is "{st.objects_by}": each observable\'s factor is found again from the new losses')
     for key in ("over_categories", "over_objects"):
         name = getattr(st, key)
         if name not in FOLLOWED:
@@ -64,6 +68,8 @@ def data_of(ranked, groups: dict | None = None) -> dict:
         "over_categories": st.over_categories, "over_objects": st.over_objects,
         "category_weights": {k: float(st.category_weights.get(k, 1.0)) for k in present},
         "weights": {o.page: float(o.weight) for o in obs},
+        "split": {o: n for o in dict.fromkeys(o.page for o in obs)
+                  if (n := math.prod(len(m) for m in (groups or {}).values() if o in m)) != 1},
         "objects_by": st.objects_by,
         "groups": {g: list(members) for g, members in (groups or {}).items()},
         "points": [{"point": p.point, "stratum": p.stratum, "loss": _number(p.loss), "rank": p.rank,

@@ -14,7 +14,7 @@ from helpers import parse, plan, raw, file_text
 
 
 #: What the default preset gives a file that sets neither key (--show-config's "from heimdall:default").
-PRESET_GAVE = {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default", "report.section": "heimdall:default"}
+PRESET_GAVE = {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default"}   # round 57: no report sections
 
 
 def configurations(**tables) -> dict:

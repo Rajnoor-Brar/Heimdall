@@ -48,6 +48,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 4 | `measure.py`, `measures.py`, `measure_job.py` | the stats stage: the store (V548), its job a point (`measure_job.py`), each stat set's tables, analyses, views and summary; it imports `plot`, `plot` never it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | what of a stat set needs the runner: its stamp, ranking and sources, its tables written and read back (`read`), the analyses and views chosen, the points' labels and values |
+| 4 | `stats_pages.py` | a stat set's pages linked to each other, and its explorer written (V601, V602) |
 | 4 | `rankcmd.py` | `heimdall u-res rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
 | 4 | `post.py` | the pre, combined and post stages |
 | 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_fill.py` | `heimdall u-res report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, filled as a document (V600), and what a source lacks drawn for it (V211) |

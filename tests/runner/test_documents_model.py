@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from documents import model
-from runner import plugins
 from support import REPO
 
 
@@ -27,10 +26,11 @@ def test_a_reports_kinds_are_in_the_model():
     assert set(model.REPORT_ONLY) <= set(model.BLOCKS)
 
 
-def test_the_items_moved_and_document_py_reexports_them():
-    old = plugins.load(REPO / "framework" / "plot" / "figures" / "document.py", "document")
+def test_the_items_are_the_models_and_document_py_is_gone():
+    """Round 57 P2.2: plot/figures/document.py, which re-exported them, is gone with the report's own pipeline."""
+    assert not (REPO / "framework" / "plot" / "figures" / "document.py").exists()
     for name in ("Cell", "Row", "Table", "Ranking", "Text", "Images", "Paint", "INK", "MUTED", "SURFACE", "SERIES"):
-        assert getattr(old, name) is getattr(model, name), name
+        assert hasattr(model, name), name
     table = model.Table("t", "T", ["a"], [model.Row("r", [model.Cell("1")])])
     assert table.rows[0].cells[0].fill == model.SURFACE
 

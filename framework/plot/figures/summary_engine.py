@@ -160,12 +160,12 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     from documents import project as dproject
     from documents import tex as dtex
     from documents import typeset as dtypeset
-    from runner import record, statstable
+    from runner import record, stats_pages
     from runner.paths import find_work, heimdall_root
     epoch, date = _day(target.parent)
     revision = record.git_state(heimdall_root()).get("revision", "")[:12]
     numbers = target.parent / "numbers"                          # round 57: the set's pages and explorer (V601)
-    links = statstable.set_links(numbers, "summary.html") if numbers.is_dir() else []
+    links = stats_pages.set_links(numbers, "summary.html") if numbers.is_dir() else []
     meta = {"crumbs": [(part, "") for part in heading.split(" · ")] if heading else [], "links": links,
             "version": revision, "date": date, "stamp": stamp.partition(":")[2][:12] if stamp else "",
             "colours": look["colours"]}

@@ -1,0 +1,7 @@
+# P3 · `heimdall runs -w` reads the tree
+
+Blocked by: P2. Size: M. Verified when: the watch of a test launch shows its jobs and points from the state files alone; piped, only what changed and a line a minute.
+
+**3.1 The reader (M).** A module reading a launch: `launch.json`, the jobs' `state.json` (by `stat` first), a running point's `live.json` on demand; lost (heartbeat older than `[runs] lost_after`, default 180 s, and the scheduler says it is gone: `kill -0`, or `squeue` at most once a minute); stalled (`live.json` older than 6 intervals, its job alive); a failed point's reason from its `attempts.jsonl`'s last line, read once. The totals as the plan says. Files: new `launch_read.py`; `cluster_watch.progress` (`cluster_watch.py:137`) moves onto it. Check: `python -m pytest -q tests/runner/test_launch_read.py`. Seam: a launch folder written by hand in the test.
+
+**3.2 The views (M).** On a terminal, fitted to its height (the run, a line a job, the running points slowest first and "… and N more", the ended by verdict); piped, the changes between two reads and a line a minute. `runs -w JOB/<point>`: its `live.json`, then its tool logs followed. `follow_submission` (`cluster_watch.py:205`) and the socket's watch (`cli_runs.watch_job`, `cli_runs.py:747`) both give way to it. Files: `watch.py`, `watch_reducer.py`, `cli_runs.py`, `cluster_watch.py`. Check: `python -m pytest -q tests/runner/test_watch*.py tests/runner/test_cluster_watch*.py tests/runner/test_runs*.py`. Fog: the terminal's exact layout, drawn at the pickup against a real 17-task launch.

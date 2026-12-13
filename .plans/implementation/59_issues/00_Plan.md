@@ -1,0 +1,33 @@
+# Round 59 · The accumulated issues, groups 1–4
+
+Stage 3, from the triage of 2026-12-13 (Notes, "Issues triage"). Ordered by the developer, 2026-12-13: "lets deal with groups 1-4".
+
+## The gate (2026-12-13, every answer the recommendation)
+
+- **I-207:** the developer's colours stay; the floors are lowered to what the palettes measure, and the tests read the colour counts from `palettes.toml`.
+- **I-187:** `run --with slurm --plan` writes nothing (the 2026-11-29 decision; V569 reversed): each script and its sbatch line printed. `report --init` refused with `--plan`. A test runs every `--plan` under a read-only work dir.
+- **I-251** rt2yd's page is born stable (as hadd's). **I-210** reinstate refuses a non-empty `reports/<A>/`. **I-214** the look's file owns the colour map's default; the schema says `default`. **I-252** HEPData fetches send `User-Agent: Heimdall/<revision>`. **I-253** a record naming a Rivet analysis takes the analysis's names. **I-228** dropped. **I-243** both "stratum"s kept, the glossary tells them apart. **I-133** one merge a job: a set's `merge` at drawing, `combine` recorded; the `merge` post tool and `plotmerge` retired, the `merged` figure a set.
+- **Stacks:** kept as built, no newer releases (the developer): I-209 and I-233 close by decision; I-204 stays held.
+- **Ordered:** crystallise the live docs (I-219, I-231, I-250, I-266); fix work dir 2's card (I-150, backed up first); TAB completion by hand (I-131).
+- **Standing:** no identity or seed moves; no rebuild; nothing pushed; `tests/reference/` untouched; go light.
+
+## The execution map
+
+| Phase | What | Verified when | Size |
+|---|---|---|---|
+| P1 | the fast suite's known failures: I-207, I-248, I-235 | their files pass | S |
+| P2 | small fixes: I-257, D4 of design 29 (the Slurm script's HIMINBJORG and ROOTS written resolved), I-154, I-244, I-200, I-29, I-139, I-193, I-194, I-172, I-229, I-169, I-256, I-255 | each touched file's tests | M |
+| P3 | CLI and session: I-187, I-188, I-189, I-190, I-191, I-132, I-210 | their tests | M |
+| P4 | stack and cluster: I-223, I-225, I-226 | test_stack_build, test_cluster* | S |
+| P5 | the decisions' code: I-214, I-252, I-253, I-133 | their tests | M–L |
+| P6 | I-130's note; the crystallise with rt2yd's page and the glossary (I-251, I-243) | test_docs green | M |
+| P7 | work dir 2's card (I-150); TAB by hand (I-131) | `--plan` of its configurations; completion seen | S |
+| P8 | the suites; hand-over for review | fast, then slow | S |
+
+**Stop rule:** a check failing outside a step's scope goes to Implementation_Issues, the step `blocked`, the work on.
+
+## Progress
+
+- 2026-12-13: written; gate answered.
+- 2026-12-13: P1 done (`37668104`, `1076a8b3`, `93854492`); P2: I-257 (`b40c6fa5`), I-154 (`2151532a`), I-244 (`c62172bd`); I-200's dead items in the tree, uncommitted, with `test_docs` failing on round 59's own live doc and comment.
+- 2026-12-14: design 29's gate moved its D4 here (P2).

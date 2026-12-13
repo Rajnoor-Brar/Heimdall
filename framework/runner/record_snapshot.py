@@ -205,6 +205,8 @@ def _point_given(errand, plan: PointPlan) -> dict:
 #: A configuration folder's mark (V223): records/<A>/<E>/<R>/mark, the source of truth; its plot document's
 #: [source].mark is written from it. No file, no mark.
 MARK_FILE = "mark"
+#: The mark's name before round 10: its file and its label are refused when read, as they would be lost unsaid.
+OLD_MARK = "tag"
 
 
 #: A label's key: what an across axis `@<key>` is called (lower case, so a quantity's name never collides by case alone).
@@ -219,6 +221,9 @@ def check_label_key(key, where: str | None = None) -> str:
     if not isinstance(key, str) or not LABEL_KEY.fullmatch(key):
         raise HeimdallError(f"the label name {key!r} is not one: a lower-case letter, then lower-case letters, digits and '_', at most 30",
                             where=where, hint="e.g. shower=new, pdfset=v2")
+    if key == OLD_MARK:
+        raise HeimdallError(f"'{OLD_MARK}' was the mark's name: it cannot be a label", where=where,
+                            hint=f"the mark is '{MARK_FILE}'; for a label, pick another name")
     if key in RESERVED_LABELS:
         raise HeimdallError(f"'{key}' is an attribute of every across page already: it cannot be a label", where=where,
                             hint="pick another name: " + f"{key}_ or a more particular one")
@@ -231,6 +236,9 @@ def read_labels(record: Path) -> dict[str, str] | None:
     its configuration's `mark` key does not give it again)."""
     from .config_model import check_mark
     where = str(record / MARK_FILE)
+    if (record / OLD_MARK).exists():
+        raise HeimdallError(f"a '{OLD_MARK}' file, the mark's file before round 10: it is not read", where=str(record / OLD_MARK),
+                            hint=f"heimdall u-rec mark RUN <its mark> writes '{MARK_FILE}'; then remove '{OLD_MARK}'")
     try:
         text = (record / MARK_FILE).read_text(encoding="utf-8")
     except OSError:

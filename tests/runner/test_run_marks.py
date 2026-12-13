@@ -243,6 +243,19 @@ def test_the_mark_file_is_toml_with_labels(tmp_path):
         record_snapshot.read_labels(folder)
 
 
+def test_an_old_records_tag_is_refused_naming_it_never_lost_unsaid(tmp_path):
+    folder = tmp_path / "r"
+    folder.mkdir()
+    (folder / record_snapshot.MARK_FILE).write_text(f"format = {record.FORMAT}\n[labels]\ntag = \"lo\"\n", encoding="utf-8")
+    with pytest.raises(HeimdallError, match="'tag' was the mark's name"):
+        record_snapshot.read_labels(folder)
+    (folder / record_snapshot.MARK_FILE).unlink()
+    (folder / "tag").write_text("lo\n", encoding="utf-8")                                      # a record from before round 10
+    with pytest.raises(HeimdallError, match="a 'tag' file") as caught:
+        record_snapshot.read_labels(folder)
+    assert caught.value.where == str(folder / "tag")
+
+
 def test_heimdall_mark_sets_labels_and_a_bare_word_is_the_mark(configs, capsys):
     path = study(configs, "labels")
     assert run(path, "--rerun") == 0

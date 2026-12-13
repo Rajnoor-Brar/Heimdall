@@ -688,17 +688,19 @@ def test_a_history_list_is_ordered_by_when_each_run_ended_and_a_lost_one_by_its_
 
 
 def test_a_lost_run_without_a_log_ends_at_its_entrys_last_write_never_now(tmp_path):
-    day = time.mktime((2026, 11, 9, 8, 0, 0, 0, 0, -1))
+    when = time.localtime(time.time() - 2 * 86400)         # two days ago at 08:00: inside KEEP_DAYS whatever today is (I-248)
+    day = time.mktime((when.tm_year, when.tm_mon, when.tm_mday, 8, 0, 0, 0, 0, -1))
+    stamp, md = time.strftime("%Y%m%d", time.localtime(day)), time.strftime("%m-%d", time.localtime(day))
     base = {"kind": "run", "config": "/w/configs/P/a.toml", "configurations": ["c"], **runs.here()}
     run_id = runs.new_id(day)
     runs.begin(run_id, {**base, "started": day, "pid": 2 ** 22 + 7, "pstart": 1.0})
     os.utime(runs.folder() / f"{run_id}.json", (day + 3600, day + 3600))      # its last progress, an hour in
     lost = runs.entry(run_id)
-    done = runs.RunEntry.parse({**base, "id": "20261109-090000-pp-bbbb", "started": day + 1800, "finished": day + 2 * 3600,
+    done = runs.RunEntry.parse({**base, "id": f"{stamp}-090000-pp-bbbb", "started": day + 1800, "finished": day + 2 * 3600,
                                 "verdict": "done"})
-    lines = house_status.runs_listing([lost, done], [], {}, now=day + 30 * 86400, limit=5)
-    assert [line.split()[0] for line in lines if line.startswith("20261109-")] == [run_id, done.id]   # not last: not now
-    assert "    11-09 08:00 · 1h 00m · lost ~09:00" in lines
+    lines = house_status.runs_listing([lost, done], [], {}, now=day + 2 * 86400, limit=5)
+    assert [line.split()[0] for line in lines if line.startswith(f"{stamp}-")] == [run_id, done.id]   # not last: not now
+    assert f"    {md} 08:00 · 1h 00m · lost ~09:00" in lines
     (runs.folder() / f"{run_id}.json").unlink()
     assert house_status.ended_at(lost, runs.RunState("lost")) == (day, True)        # nothing left of it: its start
 
@@ -1175,10 +1177,10 @@ def _clean_registry() -> dict[str, list[str]]:
 
 def test_clean_removes_whole_ended_chains_and_keeps_the_going_and_the_named(capsys):
     ids = _clean_registry()
-    before = sorted(p.name for p in runs.folder().iterdir())
+    before = sorted(p.name for p in runs.folder().glob("*.json"))          # the entries; a queue lock is none (I-235)
     assert cli.main(["runs", "--clean", "--plan"]) == 0
     out = capsys.readouterr().out
-    assert sorted(p.name for p in runs.folder().iterdir()) == before                     # --plan removes nothing
+    assert sorted(p.name for p in runs.folder().glob("*.json")) == before                  # --plan removes nothing
     assert f"{ids['done'][0]} · done" in out and "3 attempts" in out and f"{ids['lost'][0]} · lost" in out
     assert f"ends heimdall runs --again {ids['lost'][0]}" in out
     assert f"kept {ids['followed'][0]} · {ids['waiter'][0]} is live and names it (queued to)" in out

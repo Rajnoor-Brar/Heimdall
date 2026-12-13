@@ -11,9 +11,9 @@ The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/
 | 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) | not written |
 | 15 session and CLI | I-187, I-188, I-189, I-190, I-132, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 (I-197, I-184 and I-203 moved to round 21) | M | none | not written |
 | 16 ranking | I-154, I-159, I-169, I-136's notes | M | none | not written; I-155, I-156, I-192 closed by round 42 |
-| 17 plot model | I-200's Paint parts, I-44, I-133, I-185, I-168 | L | none | not written; **to be rewritten without Paint** (round 24: I-162 closed as moot, I-195 and I-148 done; I-168's bars are round 26's) |
+| 17 plot model | I-200's Paint parts, I-133, I-185, I-168 | L | none | not written; **to be rewritten without Paint** (round 24: I-162 closed as moot, I-195 and I-148 done; I-168's bars are round 26's) |
 | 18 packages | I-50, I-51, I-52 | L | none | not written |
-| 19 stack | I-55, I-56, I-58, I-59, I-60, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) | not written |
+| 19 stack | I-55, I-56, I-58, I-59, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) | not written |
 | 20 roots | I-75 (I-86 built by round 46) | M | none | not written |
 
 ## Design plan 16's rounds (matplotlib only, approved 2026-11-30)
@@ -49,7 +49,7 @@ Every answer took the recommendation.
 ## Not a round's
 
 - **The developer's hands:** I-07 (detach, watch, ssh, `--resume-queue` after a real reboot), I-131 (TAB completion on the lab PC and the cluster), I-88's GL viewers; I-82 (the Mac), I-85 (a real Apptainer image), I-87 (a real Slurm); I-180, I-181, I-182 (work dirs 1 and 2); Notes' list of scratch and backups to delete.
-- **Waiting, by decision:** I-80 on I-82; I-95 and I-96 change the identity, so they stay ideas; I-103 and I-104 are physics set-ups the developer chooses.
+- **Waiting, by decision:** I-95 and I-96 change the identity, so they stay ideas; I-103 and I-104 are physics set-ups the developer chooses.
 
 ## Design plans 17 and 18 (runs control; command groups and the archive)
 

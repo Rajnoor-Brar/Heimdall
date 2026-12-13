@@ -99,6 +99,11 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 
 ## Rounds
 
+### Issues triage, 2026-12-13 (every open issue checked against the code at `1fdd9630`)
+- **Closed, done:** I-44 (one `<!DOCTYPE`, in `documents/web/shell.html.j2`); I-60 (round 58: bytes, rate and time left; the base's bar read from disk); I-80 (round 58: `base = "system"` refused, `build_stack.RETIRED`); I-215 (round 43: the documents' colours from the look in `heimdall.sty.j2`, latexmk and lualatex; `palettes.toml`'s `[report]` kept by round 57's choice); I-222 (`install.sh --slurm --sbatch "--exclude=…"`; `bootstrap.sh` is gone); I-224 (the installer asks before the rc block, and a scripted build never writes it); I-230 (`guide/ranking.md`'s `code:` names the files).
+- **Closed, no longer reproduces:** I-202 (`p` at a live drawing) and I-206 (rounds 22–24's slow failure): the whole slow suite passed at `1c884bdf` and at `1c866840` on a quiet tree. Cause of I-202 never found: reopen it if the test fails again.
+- **Corrected:** I-187 (`clean --plan --yes` refused since; round 46's V569 contradicts the decided `cluster --plan` that writes nothing: your call), I-25 and I-29 (parts gone), I-214 (both defaults `viridis_r` now).
+
 ### Rounds 40, 45, 46, 48, 49, 51–58 and design 21, 2026-12-04 to 13 (stages 3 to 5, one review)
 - **The review** (stage 4, 2026-12-13, at `1c866840`, by a session that built none of them): each round's notes, issues and phase logs read; the riskiest diffs read (`1c884bdf` the installer's `~/.pixi` removal, `f9d026ab` K1's re-read under the lock, `41d771b0` the contour duet, which came after the rounds' suites at `1c884bdf`); probes on a scratch copy of the fixture work dir: `spares = 2` beside `combine` refused naming `shard_events`, `shards = 4, spares = 2` planned as 6 shards of 250,000 with the first 4 merged and nothing written, `--with slurm --plan` refused without `[slurm] time`; `usable_cores` under `taskset` and `$SLURM_CPUS_PER_TASK`. Not every one of the rounds' ~330 commits was read line by line. Nothing else ran on the machine during the suites.
 - **Suites at `1c866840`** (alone, light): fast 8 failed, 5115 passed, 7 skipped, 25:07, every failure known before the rounds (I-207's six, I-251's rt2yd page, I-248's calendar case); slow 173 passed, 20:03.

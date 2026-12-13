@@ -4,7 +4,7 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02; rounds 38–39 (the cluster on `hpc`, a site's role) closed 2026-12-05; rounds 40, 45, 46, 48, 49, 51–58 and design 21 closed 2026-12-13 (their records in [Notes](Notes.md), their findings I-251 to I-266). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots (I-75; I-86 built by round 46 as a relay, V583) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-81.
+**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02; rounds 38–39 (the cluster on `hpc`, a site's role) closed 2026-12-05; rounds 40, 45, 46, 48, 49, 51–58 and design 21 closed 2026-12-13 (their records in [Notes](Notes.md), their findings I-251 to I-266). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots (I-75; I-86 built by round 46 as a relay, V583) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-82, I-85, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -48,7 +48,7 @@ Round 09's seam overwrote the backup; it was rebuilt for 408 of 415 files and is
 Each proven by its review, with the proof in its verdict (reviews of 2026-11-29, in git at the close of the wrap-up's reviews (`.plans/design_plans/13_wrap_up/reviews/<X>_verdict.md`)). Its round is in [the implementation index](implementation/00_Index.md).
 
 ### I-187 `--plan` writes: `cluster`, `report --init`; `clean --plan --yes` taken · P2 · open
-Against V434. `cluster.submit` (`cluster.py:250-319`) makes `records/<A>/<E>/<R>/cluster/<stamp>/` and its scripts under `--plan`, which also moves the next Run's number; `cmd_report`'s `--init` branch (`cli_plot.py:56-67`) writes the recipe before `--plan` is read; `cmd_clean` (`cli_house.py:156`) never refuses `--plan` with `--yes`, as `library` does. **Decided (2026-11-29):** `cluster --plan` writes nothing and prints each script's text with the sbatch lines. **Done when:** so, and a test runs every command's `--plan` under a read-only work dir.
+Against V434. `cluster.submit` (`cluster.py:250-319`) makes `records/<A>/<E>/<R>/cluster/<stamp>/` and its scripts under `--plan`, which also moves the next Run's number; `cmd_report`'s `--init` branch (`cli_plot.py:56-67`) writes the recipe before `--plan` is read; (`clean --plan --yes` is refused since.) **Decided (2026-11-29):** `cluster --plan` writes nothing and prints each script's text with the sbatch lines. **A contradiction, said (2026-12-13):** round 46's V569 made `run --with slurm --plan` write its scripts into a folder with no record (`cluster.submit`, `cluster.py:445-447`), against that decision: yours to say which holds. **Done when:** so, and a test runs every command's `--plan` under a read-only work dir.
 
 ### I-188 `[errand] stages = ["plot"]` is a job where `--stages plot` is a look · P2 · open
 Whether a run only looks is decided three times: `session_plan.looks` (`:130-132`) and `session.run_command` (`:93`) read `--stages` alone, `run_one` (`:343-346`) the configuration too. So the key configures, registers a job and rewrites `config/snapshot.toml`, and takes `--detach` and `--queued-to`, which the flag refuses. Also `run_stages`' verdict (`stages.py:218`) names the stages asked, not run: `combine done` and `pre, post done` where nothing ran. **Done when:** one function decides a look from both, the key and the flag behave alike, and the verdict names what ran.
@@ -98,10 +98,10 @@ From round 44 (P6.2). (Its other half, `test_the_runs_of_a_run_toml_draw_togethe
 ## Retirements
 
 ### I-25 Retire what is left for retired names · P2 · open
-Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename tables and the old top-level `[master]` table's refusals. (`[file].master`, the assignment master, is live and stays: `run.toml`'s `[file.master]`, `config.py:183`; review B found this text said otherwise.) Left: `recipes/machine.py`'s adopt; `recipes/build_by_hand.txt` (drifted: 404s, no base); the shell's `heimdall_status`, `heimdall_stash`, `heimdall_forge`, `heimdall_stack` (`env/heimdall_env.sh:199`, "kept for a release"); `strict=False`. **Done when:** gone.
+Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename tables and the old top-level `[master]` table's refusals. (`[file].master`, the assignment master, is live and stays: `run.toml`'s `[file.master]`, `config.py:183`; review B found this text said otherwise.) Left (2026-12-13; `build_by_hand.txt` and `strict=False` are gone): `recipes/machine.py`'s adopt; the shell's `heimdall_status`, `heimdall_stash`, `heimdall_forge`, `heimdall_stack` (`env/heimdall_env.sh:199`, "kept for a release"); `strict=False`. **Done when:** gone.
 
 ### I-29 Leftover names and stale hints · P3 · open
-`plot.BACKENDS` beside `report_sources.BACKENDS`; `tools.ENV` (the shipped tool folders, under a name that reads as the environment); wrappers `plot_data.objects_of`, `raws_of`, two `_sha` (`plot_data.py`, `report_place.py`); `{repo}` in `recipes/build_stack.py:136`. **Done when:** gone or named for what they are.
+`tools.ENV` (the shipped tool folders, under a name that reads as the environment); wrappers `plot_data.objects_of`, `raws_of`, `_sha` (`plot_data.py`; `report_place.py` and both `BACKENDS` gone by 2026-12-13). **Done when:** gone or named for what they are.
 
 ### I-30 Mark unproven toolkits · P3 · open
 `proven = [...]` in a toolkit file after a recorded build; `--toolkits` shows "unproven". **Done when:** listing says so.
@@ -110,9 +110,6 @@ Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename ta
 `workdirs.toml`, `.stamps/` carry no version. **Done when:** a `format` key, a reader kept per change, and a backup beside itself before a rewrite.
 
 ## Session and CLI
-
-### I-202 `p` at a live drawing gets no answer · P2 · open
-`tests/integration/test_detached_runs.py::test_p_at_a_live_drawing_pauses_nothing_and_says_so` times out waiting for "a drawing has nothing to resume" after `p`. It fails alone, every time: in round 13's slow suite (2026-11-30), twice alone, at the round's base `85ce241` and at `0d1d5f3` (the commit that brought `NOTHING_TO_RESUME` into `session_queue.py`, a file split, so the history before it was not bisected), and in the review's slow suite. In the pty the follower's hint is "d or Ctrl-C: leave it drawing · s: stop it", the drawing goes on to "34 of 34 page(s) drawn", and no line answers the `p`; `follow_worker`'s `on_key` (`session_queue.py:347`) would say it under `drawing_only`. So either the key never reaches `on_key` while a drawing is followed, or its line is drawn over. It failed alone again in the slow suites of the config forms' rounds 02–04 (2026-11-30). **Done when:** the cause is found, the test passes in the slow suite, and nothing in it is weakened.
 
 ### I-204 `Status.hh` and App_Pythia at the next rebuild · P3 · held
 Held until App_Pythia is rebuilt for another reason (a rebuild reruns every point that ran it: the invariants). Three fixes at the source of what round 21 bounds in the reader (the records audit's R8 and its volume file's Not findings, in git at round 21's close's parent, `.plans/audits/records/`): `Status::Reporter::send` cuts a message so its line fits PIPE_BUF, so a full pipe drops whole lines and never cuts one (the reader resynchronises a cut line since round 21, `status_lines_lost`); it sends `dropped()` in its last `summary`; App_Pythia's running `xsec` is throttled as `progress` is (`App_Pythia.cc:308-309`, one a chunk today). **Done when:** built, and a status line over PIPE_BUF arrives whole.
@@ -149,14 +146,8 @@ V487 keeps `heimdall stats …`, `heimdall library ACTION …`, `heimdall watch`
 ### I-41 Sets as the one grouping; retire `plot_points` · P2 · decided
 `[cfgs.x] plot = [...]` and `totality` carry what it said; a file with it is refused with the set that says the same. **Done when:** so.
 
-### I-206 Rounds 22–24's slow suite, again on a quiet tree · P2 · open
-At the review (`d611c72`, 2026-12-01) the slow suite ran 16:36–17:02: 123 passed, 1 failed, `test_process_generators_p4.py::test_three_generators_one_page_per_spectrum` (`hw7`: Herwig `could not open output file: events.hepmc`, `spectra` exit 4, `Parent path of output histogram file does not exist: …/points/hw7`). From 16:54 another session's uncommitted edits entered the checkout (`stages.py`, `framework/tools/rivet/`, `cli_parse.py`, …), and that test ran 16:55–16:57, while a user's run held 24 Rivet processes. Rerun alone at 17:03 (with those edits), it passed. So the failure is not attributed to the rounds, nor cleared. **Done when:** the slow suite passes at a commit with no other session's edits in the tree, or the failure is reproduced and filed with its cause.
-
 ### I-205 `overlay` of a ROOT file voids no bin by `min_entries` · P3 · open
 Since round 24 (P3.5), a `.root` input is read with uproot and written as YODA Scatter2Ds beside the overlay's documents; its raw entries (App_yd2rt's `<path>__entries`) are skipped (`overlay.py:58`, `:65`), so `min_entries` voids nothing on such a page, where Paint's merge read them. A YODA input is unaffected. **Done when:** the entries are read into the engine's raw twin and a test voids a ROOT input's bin, or the limit is said in `overlay`'s help.
-
-### I-44 One HTML index writer · P3 · open
-Five writers today: `plot.write_index`, `write_sets_index`, `report._index`, `figures/webpage.py`, `viewer.py`. **Done when:** one page helper, one `<!DOCTYPE` in framework Python.
 
 ### I-133 Five ways to merge points · P2 · decision
 `combine` (recorded, rivet-merge `-e`), the `merge` post tool (rivet-merge of every point), `plotmerge` (every point in one file, merging nothing), the `merged` figure, and a set's `merge` and `band`. Proposed: a set's `merge` is the one merge at drawing time, the `merged` figure becomes a set (with I-41), `combine` stays the recorded merge. Yours: is there a use of the `merge` post tool `combine` does not cover. `plotmerge` is not renamed `bundle`: since 2026-11-30 a bundle is a quantity's group of values (V452). **Done when:** a decision note names one mechanism a job, the rest front ends or gone.
@@ -173,10 +164,7 @@ Rounds 45–58 found the same at their ends; the suites of 2026-12-13 at `1c8668
 Design plan 16's catalogue (in git at rounds 25–35's close commit's parent, `.plans/design_plans/16_mpl_only/P7_catalogue.md`) had 60 ideas; Q18 picked C1–C9, R1, F1, F5 and H6, all built. The rest wait: R2–R7, R9 (R8 is I-185); H1–H5, H7–H9; P1–P8; F2–F4, F6; U2–U5; C10. **Done when:** each is picked into a plan or dropped.
 
 ### I-214 The landscape's colour map has two defaults · P2 · decision
-Found by round 41 (P3.3). The schema's `[stats.landscape_map]` default (`viridis` at HEAD; `viridis_r` in the developer's uncommitted `run.toml`) and `framework/stats/style.toml`'s `[landscape] map` (`viridis` at HEAD; `viridis_r` uncommitted too since 2026-12-05). Since round 41 an errand without `landscape_map` draws the style file's, so the schema's default reaches no landscape. One fact, one owner: the schema's default would become `default` (the look's), as `[stats] formats`' is. **Done when:** the developer says where the default lives, and the other names `default`.
-
-### I-215 The documents' colours written in code, and their engine · P2 · held (round 43)
-From round 41 (P3.3, Postponed): `typeset.PREAMBLE`'s `\definecolor{hdink}…{hdband}` and `webpage.CSS`'s `--ink … --link` equal stats' and `[report]`'s defaults but read neither, so `[stats] colours.ink` recolours cells and bars, not a summary's body text (and its stamp, its TeX, does not move: round 41 P5.4's `NOT_IN_TEX`). Also round 43's: latexmk and lualatex for the summary (pdflatex three times today, one job), the documents' own look (`framework/documents/style.toml`), and `palettes.toml`'s `[report]` retired (W8). **Done when:** round 43 builds them (design 20's R43).
+Found by round 41 (P3.3). The schema's `[stats.landscape_map]` default (`viridis` at HEAD; `viridis_r` in the developer's uncommitted `run.toml`) and `framework/stats/style.toml`'s `[landscape] map` (`viridis` at HEAD; `viridis_r` uncommitted too since 2026-12-05). Since round 41 an errand without `landscape_map` draws the style file's, so the schema's default reaches no landscape. One fact, one owner: the schema's default would become `default` (the look's), as `[stats] formats`' is. Since `e221a53f` both say `viridis_r`, so nothing drawn disagrees; two owners remain. **Done when:** the developer says where the default lives, and the other names `default`.
 
 ### I-218 Plot pages on per-job stamps; one drawing budget for the machine · P3 · idea
 Round 41's Postponed (R41 G7, G2). Plot pages are cleared and drawn whole each time, where stats' drawings keep what did not move (`stamps.json`); and `[plot] workers` bounds one command, not the machine (a budget across commands needs a daemon or a lock file). **Done when:** each is planned after round 42's close, or dropped.
@@ -192,9 +180,6 @@ From round 42 (P4.2). `chain.NULLS` holds the fixed nulls only (χ²/ndf less 1,
 
 ### I-229 `stats/metrics.py` and `means.py` do not open "One job:" · P3 · open
 From round 42 (P4.4): 755 and 549 lines, under `test_sizes`' 800 but over the round's 300; neither cut nor reworded. **Done when:** each is cut, or its docstring opens "One job:".
-
-### I-230 The stable `guide/ranking.md` names `stats/ranking.py` · P3 · open
-From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, `chain`, `aggregate`, `method`, `order`, `ranking` and `stats/analyses/`; `docs/live/stats-chain.md` says the need. A stable page. **Done when:** the next crystallise names the files.
 
 ### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
 From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
@@ -305,9 +290,6 @@ Since round 58 the `downloads` setting makes the move a one-line change.
 ### I-59 `stack doctor --record` into Himinbjorg · P3 · decided
 It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row is a removed system's. **Done when:** `~/Himinbjorg/support.toml`, `--publish` copies it, the old row dropped or dated.
 
-### I-60 Download progress · P3 · open
-**Done when:** bytes, rate and ETA live; a line per file when plain; pixi's too.
-
 ### I-62 A base change marks only what it touches · P3 · open
 **Done when:** a digest takes compilers, runtime, and the base libraries a package builds against.
 
@@ -334,9 +316,6 @@ From round 44 (P1.0): both are base libraries in the recipes since `5f6c3a9` (20
 ### I-75 A `WorkDir` value · P2 · open
 Eight root variables, `os.environ` mutated for a record's configs. **Done when:** resolved once and passed down; the variables go.
 
-### I-80 Retire `base = "system"` · P3 · blocked on I-82
-**Done when:** the venv, apt and Homebrew paths are gone.
-
 ### I-81 `editor/`'s roadmap · P3 · idea
 Stays here (decided); check the icon bank's Vecteezy licence before any public repository. Left: `.cmnd` PDG subscope, C++ string injection, snippets; theme's ROOT tokens; new packages `pythia-hover`, `hep-snippets`, `hep-tasks`, `hep-statusbar`, `yoda-syntax`.
 
@@ -353,14 +332,8 @@ Measured by round 38's probe: +61.5 s on n38, at least +4.6 s on n87. What compa
 ### I-221 ROOT's configure turns builtins off silently on a node without network · P3 · open
 On `hpc`'s n76 (no DNS) ROOT 6.42 switched `clad` and `builtin_vdt` off and went on (round 38 P6.3), so a build could finish with less than the recipe asks. **Done when:** the ROOT recipe passes `-Dfail-on-missing=ON` and a build without network stops naming the feature.
 
-### I-222 `bootstrap.sh --slurm` has no `--exclude` · P3 · open
-A node without network (n76) took the bootstrap's job; `[cluster] sbatch` is read by Heimdall's jobs, not the bootstrap's. **Done when:** `--exclude` (or `--sbatch ARGS`) passes to its `sbatch`, tested.
-
 ### I-223 A rebuild installs over the old install folder · P2 · open
 Round 38 P6.4: Rivet's configure found a stale `stack/hepmc3/lib64/` beside the new `lib/` and linked against it. **Done when:** a package's install folder is cleared (moved aside, then removed on success) before it is installed again, and a test sees a stale file gone.
-
-### I-224 The stack build writes the rc block unasked · P3 · decision
-A build ends by writing `# >>> Heimdall >>>` into `~/.bashrc` and `~/.zshrc` (shell_rc's default), as it did on `hpc` (round 38 P6.3). The invariants ask first for the rc block. **Done when:** you choose: the build asks (or says `--shell install` instead) on a machine whose rc has no block, or the default stays and the docs say it.
 
 ### I-225 The probe asks for `[cluster] time`, not its own 5 minutes · P3 · open
 Round 38 P6.4: the probe's job asked for the work dir's 04:00:00, so it waited longer in the queue. **Done when:** the probe asks for its own time whatever `[cluster] time` says, or `[cluster.probe] time` is a layer.

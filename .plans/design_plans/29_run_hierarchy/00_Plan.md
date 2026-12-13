@@ -1,6 +1,6 @@
 # Design 29 · A run as a tree: run manager, jobs, point workers, tools
 
-Stage 2, for the developer. Source: the developer's order of 2026-12-13, "run heimdall runs -w 1 on hpc, see the outputs, look at the mess, and figure out a way to fix it", and the design talk that followed (2026-12-13/14). **Status: gate answered 2026-12-14, every answer the recommendation; awaiting approval.**
+Stage 2, for the developer. Source: the developer's order of 2026-12-13, "run heimdall runs -w 1 on hpc, see the outputs, look at the mess, and figure out a way to fix it", and the design talk that followed (2026-12-13/14). **Status: approved 2026-12-14 ("implement this"); built after round 59.**
 
 ## What was seen (hpc, 2026-12-13; hpc's checkout `b5d8c250`, 75 commits behind `main`, whose files on this path differ by 16 lines of renames)
 

@@ -29,9 +29,9 @@ import site
 import subprocess
 import sys
 import tomllib
-import urllib.request
 from pathlib import Path
 
+from . import formats
 from .errors import HeimdallError
 from .record import git_state
 from .paths import MARKER_FILE, STACK_VAR, find_work, forget_work, heimdall_root, is_work, himinbjorg, stack_dir, work_meta
@@ -356,7 +356,7 @@ def fetch_datasets(target: Path, out=print) -> list[str]:
         dest.parent.mkdir(parents=True, exist_ok=True)
         partial = dest.with_name(dest.name + ".partial")
         try:
-            with urllib.request.urlopen(entry["url"], timeout=60) as answer, partial.open("wb") as handle:
+            with formats.open_url(entry["url"]) as answer, partial.open("wb") as handle:
                 shutil.copyfileobj(answer, handle)
         except (OSError, ValueError) as error:
             partial.unlink(missing_ok=True)

@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214, I-252
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml, framework/runner/formats.py, framework/runner/setup.py
 ---
 
 # Round 59: the accumulated issues
@@ -27,6 +27,7 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **The probe's job asks for its own five minutes** (`cluster_probe.OWN`), whatever `[slurm] time` says in `machine.toml` or `heimdall.toml`: a work dir's hours held it in the queue. Its other keys (`cpus`, `account`, `partition`, `setup`, …) are still theirs (I-225).
 - **`pixi install` is tried `base_tries` times** (`recipes/settings.toml`, default 3), `base_wait` seconds (60) before the second try and doubled before each next: a stream cut from conda-forge fails a try, not the build. Each retry is said and written in `forge/logs/base.log`; the dry run's script loops alike. `build_stack.py --fetch-only` stays postponed, as round 38 left it (I-226).
 - **The landscape's colour map has one default, the look's**: `framework/stats/style.toml`'s `[landscape] map` (`viridis_r`); `[stats] landscape_map`'s schema default is `default`, which names it, and may be written so (I-214, the developer's choice 2026-12-13).
+- **Heimdall asks HEPData as itself**: `utils hepdata` and `utils setup`'s dataset fetches send `User-Agent: Heimdall/<revision>` (its first 12 characters; `Heimdall/local` from a checkout with changes), `formats.open_url`: HEPData answered urllib's own with 403 (I-252, the developer's choice 2026-12-13).
 
 ## Decisions
 

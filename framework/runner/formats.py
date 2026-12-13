@@ -422,12 +422,24 @@ def hepdata_served(record: str, disposition: str) -> tuple[str, str]:
     return f"ins{number}v{version}{found.group(3)}", hepdata_url(f"ins{number}v{version}")
 
 
+def user_agent() -> str:
+    """Heimdall's own User-Agent: HEPData answers Python's urllib default with 403. `Heimdall/<revision>`, its first 12
+    characters; `Heimdall/local` from a checkout with changes (setup.revision says none)."""
+    from .setup import revision
+    return f"Heimdall/{revision()[:12] or 'local'}"
+
+
+def open_url(url: str, timeout: float = 60):
+    """urllib's answer for `url`, asked as Heimdall (user_agent)."""
+    import urllib.request
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": user_agent()}), timeout=timeout)
+
+
 def fetch_hepdata(record: str, folder: Path, *, opener=None, out=print) -> tuple[Path, str, str]:
     """`record`'s YAML archive into `folder` (datasets/hepdata/): its size said before it is kept, written through a
     .partial; (the file, its pinned url, its sha256). One already there with the same bytes is kept as it is."""
     import hashlib
-    import urllib.request
-    opener = opener or (lambda url: urllib.request.urlopen(url, timeout=60))
+    opener = opener or open_url
     url = hepdata_url(record)
     with opener(url) as answer:
         name, pinned = hepdata_served(record, answer.headers.get("Content-Disposition", ""))

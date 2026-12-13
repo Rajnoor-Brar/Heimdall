@@ -394,6 +394,23 @@ def test_a_record_is_fetched_as_its_served_version(scratch):
     assert formats.hepdata_url("ins1v3") == "https://www.hepdata.net/record/ins1?format=yaml&version=3"
 
 
+def test_heimdall_asks_as_itself(scratch, monkeypatch):
+    """HEPData answers urllib's own User-Agent with 403: every fetch sends Heimdall's, by default."""
+    import urllib.request
+    from runner import setup
+    asked = []
+
+    def urlopen(request, timeout):
+        asked.append((request.full_url, request.get_header("User-agent"), timeout))
+        return _served(b"archive", "HEPData-ins1116258-v1-yaml.tar.gz")
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(setup, "revision", lambda root=None: "0123456789abcdef")
+    formats.fetch_hepdata("ins1116258", scratch / "hepdata", out=lambda _: None)
+    assert asked == [("https://www.hepdata.net/record/ins1116258?format=yaml", "Heimdall/0123456789ab", 60)]
+    monkeypatch.setattr(setup, "revision", lambda root=None: "")
+    assert formats.user_agent() == "Heimdall/local"
+
+
 @pytest.mark.parametrize("record,name,said", [
     ("ins1116258", None, "is not its YAML archive"),
     ("ins1116258", "HEPData-ins999-v1-yaml.tar.gz", "is not its YAML archive"),

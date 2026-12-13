@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import time
@@ -183,8 +184,10 @@ def test_mix_said_by_plan(work):
     assert "2 point(s) to run of 2, 6 shard(s)" in done.stdout
     assert "  workers: 1 × 4 CPUs (4 shard(s) at once each): stopped by max_jobs { 4 = 1 }" in done.stdout
     assert "  workers: 1 × 2 CPUs (2 shard(s) at once each): stopped by the 6 shard(s) to run have their slots" in done.stdout
-    (folder,) = (work / "records" / "P" / "s").glob("*/cluster/*")
-    four = (folder / "workers-4.sbatch").read_text(encoding="utf-8")
+    from test_cluster import printed
+    assert not (work / "records" / "P").exists()                                  # a dry run writes nothing
+    folder = re.search(r" → (\S+) \(not made\)", done.stdout).group(1)            # the folder a submission would make
+    four = printed(done.stdout)["workers-4.sbatch"]
     assert "#SBATCH --cpus-per-task=4" in four and "#SBATCH --signal=B:USR1@600" in four and "--array" not in four
     assert f"export {cluster.WORKER_VAR}=workers-4" in four and f"export {cluster.SUBMISSION_VAR}={folder}" in four
     assert "exec " in four
@@ -293,6 +296,6 @@ def test_spread_by_plan_a_job_a_node(work, scratch):
                           text=True, encoding="utf-8", env=env)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "workers: 1 worker(s), one a node, 24 CPUs: n1 24" in done.stdout     # six shards fit n1's 24
-    (folder,) = (work / "records" / "P" / "s").glob("*/cluster/*")
-    text = (folder / "worker-n1.sbatch").read_text(encoding="utf-8")
+    from test_cluster import printed
+    text = printed(done.stdout)["worker-n1.sbatch"]
     assert "#SBATCH --nodelist=n1" in text and "#SBATCH --cpus-per-task=24" in text

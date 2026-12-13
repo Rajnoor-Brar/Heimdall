@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py
 ---
 
 # Round 59: the accumulated issues
@@ -16,7 +16,13 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **A Run's mark before round 10**, a `tag` file in `records/<A>/<E>/<R>/` or a `tag` label in its `mark` file, is refused when read, naming the file: it was lost unsaid. `tag` is no label's name (I-194).
 - **`plot <A>/<E>/<R>` naming no Run**, or a `results/…/<R>/plot.toml` that is not there, says `no Run <A>/<E>/<R>` and names the errand's Runs nearest it (else all of them, else `heimdall utils ls <A>/<E>`), never a missing errand file (I-172).
 - **`u-lib reinstate`** refuses a work dir whose `reports/<A>/` holds anything, as its `records/<A>/` and `results/<A>/`, naming each: an archive's report is never merged over one there (I-210, the developer's choice 2026-12-13).
+- **`run --with slurm --plan` writes nothing**: no `cluster/<stamp>/` folder, no `.dry` Run, no script. It prints each script, headed `── <job>.sbatch (not written) ──` and indented four spaces, then the sbatch lines and `dry run: nothing written, nothing submitted`; the folder a submission would make is said `(not made)`. A Run's number does not move. `tests/runner/test_plan_writes_nothing.py` runs every command's `--plan` under a read-only work dir (I-187).
+- **`u-res report --init` with `--plan`** is refused before anything is written (I-187).
 
 ## Decisions
 
+- **V569's dry run reversed** (I-187, the developer's gate 2026-12-13): the 2026-11-29 decision, `--plan` writes nothing, holds for a submission too. A `.dry` Run an older dry run left is still taken back by the next real run.
+
 ## Stable pages need
+
+- `slurm`: line 33's "write the job scripts" and line 57's dry-run paragraph become this page's I-187 line; `decisions/cluster.md`'s V569 gains "its dry run writes nothing (I-187)".

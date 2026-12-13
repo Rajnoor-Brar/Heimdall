@@ -439,8 +439,8 @@ def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: st
 
 
 def submit(planned, args, out=print, entry: str | None = None) -> int:
-    """Write a submission's scripts and submit them (--plan: write them, and print the sbatch lines). `entry`: the
-    registry entry configuration began for it (configure.commit), given its jobs; else one is begun."""
+    """Write a submission's scripts and submit them (--plan: write nothing, print each script and its sbatch line).
+    `entry`: the registry entry configuration began for it (configure.commit), given its jobs; else one is begun."""
     errand, configuration = planned.errand, planned.configuration
     merged = settings(configuration)
     rerun, dry = bool(getattr(args, "rerun", False)), bool(getattr(args, "plan", False))
@@ -448,12 +448,17 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
     refusals(planned, args)
     clients = site.checked(merged.get("sync"))   # a client machine.toml does not know: refused before writing
-    made = not base(planned).parent.exists()           # a dry run that makes its Run marks it (round 47 P5)
     folder = _stamp(base(planned))
-    (folder / "logs").mkdir(parents=True)              # a dry run's folder has no record: never a submission
-    if dry and made:
-        write_atomic(base(planned).parent / tools_point.DRY, "a dry run of heimdall run --with slurm made this Run; "
-                     "the next run of its configuration takes it back\n")
+    if not dry:
+        (folder / "logs").mkdir(parents=True)
+
+    def put(path: Path, text: str) -> None:            # a script: written, or under --plan printed (the 2026-11-29 decision)
+        if dry:
+            out(f"── {path.name} (not written) ──")
+            for line in text.rstrip("\n").splitlines():
+                out(f"    {line}")
+        else:
+            write_atomic(path, text)
     name = f"heimdall-{run_name(errand, configuration)}-{configuration.key}"
     jobs: dict[str, tuple[Path, list[str]]] = {}       # job → (its script, its sbatch line once known)
     asked: dict[str, tuple[int, str]] = {}             # job → its CPUs, and how they were reached
@@ -463,7 +468,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         text = script(directives(keys, name=f"{name}-pre", log=folder / "logs" / "pre-%j.log", cpus=asked["pre"][0]),
                       keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre")
         jobs["pre"] = (folder / "pre.sbatch", [])
-        write_atomic(folder / "pre.sbatch", text)
+        put(folder / "pre.sbatch", text)
     every = shards_of(planned.plans)
     spared = {p.point.name for p in planned.plans if p.quorum and not rerun and is_complete(p)}   # its spares run no more
     units = [u for u in every if rerun or not (is_complete(u) or u.point.name.split("/shards/")[0] in spared)]
@@ -490,14 +495,14 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                           title=f"{run_name(errand, configuration)} · {configuration.key}: {label}", worker=label,
                           submission=folder)
             jobs[label] = (folder / f"{label}.sbatch", [])
-            write_atomic(folder / f"{label}.sbatch", text)
+            put(folder / f"{label}.sbatch", text)
     keys = job_settings(merged, "finish")
     asked["finish"] = cpus(merged, "finish", [])
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log", cpus=asked["finish"][0]),
                   keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish",
                   submission=folder)
     jobs["finish"] = (folder / "finish.sbatch", [])
-    write_atomic(folder / "finish.sbatch", text)
+    put(folder / "finish.sbatch", text)
     if clients:                                            # design 19 P5: after the finish job, whatever it did
         keys = job_settings(merged, "sync_job")
         q = shlex.quote
@@ -506,13 +511,13 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                       [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "runs", "--sync", q(str(run))],
                       title=f"{run_name(errand, configuration)} · {configuration.key}: sync")
         jobs["sync"] = (folder / "sync.sbatch", [])
-        write_atomic(folder / "sync.sbatch", text)
+        put(folder / "sync.sbatch", text)
 
     for note in notes(planned):
         out(f"note: {note}")
     out(f"{run_name(errand, configuration)} · {configuration.key}: {len(todo)} point(s) to run of {len(planned.plans)}"
         + (f", {len(units)} shard(s)" if len(units) != len(todo) else "")
-        + (", and the pre tools" if pre is not None else "") + f" → {folder}")
+        + (", and the pre tools" if pre is not None else "") + f" → {folder}" + (" (not made)" if dry else ""))
     for line in said:
         out(f"  workers: {line}")
     if not todo:
@@ -559,7 +564,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         keep("submitting")
         out(f"  {job}: job {ids[job]}")
     if dry:
-        out("dry run: nothing submitted; the scripts are in the folder above")
+        out("dry run: nothing written, nothing submitted")
         return 0
     keep("submitted")
     given = {"jobs": list(ids.values()), "submission": str(folder), "points": len(todo)}

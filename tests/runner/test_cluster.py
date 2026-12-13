@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -107,6 +108,21 @@ class Work:
         return sorted(p for p in (self.root / "records" / "P" / "c" / RUN / "cluster").glob("*") if p.is_dir())
 
 
+def printed(out: str) -> dict[str, str]:
+    """The scripts a dry run printed (it writes none), by their file's name: a header, then its lines indented 4."""
+    found, name = {}, None
+    for line in out.splitlines():
+        head = re.fullmatch(r"── (\S+) \(not written\) ──", line)
+        if head:
+            name = head.group(1)
+            found[name] = ""
+        elif name is not None and line.startswith("    "):
+            found[name] += line[4:] + "\n"
+        else:
+            name = None
+    return found
+
+
 @pytest.fixture
 def work(scratch):
     return Work(scratch)
@@ -204,36 +220,37 @@ def test_a_jobs_partition_is_the_shortest_that_holds_its_time_and_a_given_one_wi
     work.config(cluster_lines='time = "2-00:00:00"\n[slurm.finish]\ntime = "01:00:00"')
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
-    folder = work.submissions()[-1]
-    assert "#SBATCH --partition=week" in (folder / "workers-3.sbatch").read_text(encoding="utf-8")
-    assert "#SBATCH --partition=day" in (folder / "finish.sbatch").read_text(encoding="utf-8")
+    scripts = printed(done.stdout)
+    assert "#SBATCH --partition=week" in scripts["workers-3.sbatch"]
+    assert "#SBATCH --partition=day" in scripts["finish.sbatch"]
     work.config(cluster_lines='time = "2-00:00:00"\npartition = "infinite"')
-    assert work.heimdall("run", "--with", "slurm", "P/c", "--plan").returncode == 0
-    assert "#SBATCH --partition=infinite" in (work.submissions()[-1] / "workers-3.sbatch").read_text(encoding="utf-8")
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 0 and "#SBATCH --partition=infinite" in printed(done.stdout)["workers-3.sbatch"]
     work.config(cluster_lines='time = "31-00:00:00"')
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode != 0 and "no partition holds time 31-00:00:00: the longest is infinite" in done.stdout + done.stderr
 
 
-def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
+def test_a_dry_run_prints_the_scripts_and_writes_and_submits_nothing(work):
     work.heimdall_toml('[work]\nname = "t"\n[slurm]\naccount = "lab"\nsetup = ["echo node"]\n')
     work.config(cluster_lines='time = "00:10:00"\nmax_running = 2')
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
-    assert "dry run: nothing submitted" in done.stdout and work.calls() == []
-    [folder] = work.submissions()
-    assert not (folder / cluster.RECORD).exists()                       # a dry run is never a submission
-    assert not (folder / "points.txt").exists()                         # workers, no points array (design 19 P2)
-    text = (folder / "workers-3.sbatch").read_text(encoding="utf-8")   # max_running, read as max_jobs: two workers
+    assert "dry run: nothing written, nothing submitted" in done.stdout and work.calls() == []
+    assert not (work.root / "records" / "P").exists()                   # no folder, no script, no Run (the 2026-11-29 decision)
+    scripts = printed(done.stdout)
+    assert set(scripts) == {"workers-3.sbatch", "finish.sbatch"}         # workers, no points array (design 19 P2)
+    text = scripts["workers-3.sbatch"]                                  # max_running, read as max_jobs: two workers
     for line in ("#SBATCH --array=1-2", "#SBATCH --cpus-per-task=3", "#SBATCH --time=00:10:00",
                  "#SBATCH --account=lab", "echo node", f"source {paths.heimdall_root() / 'gjallarhorn.sh'}",
                  f"export HIMINBJORG={paths.himinbjorg()}",
                  f"export HEIMDALL_WORK={work.root}", f"export {cluster.WORKER_VAR}=workers-3", "--stages points --plain"):
         assert line in text, line
     assert "--points" not in text and text.index("echo node") < text.index("source ")   # the setup lines first
-    assert f"export {cluster.WORKER_VAR}" not in (folder / "finish.sbatch").read_text(encoding="utf-8")
-    assert "--stages combine,post,stats,plot" in (folder / "finish.sbatch").read_text(encoding="utf-8")
-    assert "#SBATCH --cpus-per-task=1" in (folder / "finish.sbatch").read_text(encoding="utf-8")
+    assert f"export {cluster.WORKER_VAR}" not in scripts["finish.sbatch"]
+    assert "--stages combine,post,stats,plot" in scripts["finish.sbatch"]
+    assert "#SBATCH --cpus-per-task=1" in scripts["finish.sbatch"]
+    assert any(line.startswith("  sbatch --parsable ") and line.endswith("finish.sbatch") for line in done.stdout.splitlines())
 
 
 def test_the_cpus_a_job_asks_for_say_how_they_were_reached(work):
@@ -281,7 +298,7 @@ def test_complete_points_are_not_submitted(work):
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0 and "1 point(s) to run of 3" in done.stdout
-    text = (work.submissions()[-1] / "workers-3.sbatch").read_text(encoding="utf-8")
+    text = printed(done.stdout)["workers-3.sbatch"]
     assert "--array" not in text and "1 × 3 CPUs (1 shard(s) at once each): stopped by the 1 shard(s)" in done.stdout
 
 
@@ -443,20 +460,19 @@ def _edit(config: Path) -> None:
     config.write_text(config.read_text(encoding="utf-8").replace("events = 10", "events = 20"), encoding="utf-8")
 
 
-def test_dry_runs_keep_no_serial_the_next_real_run_takes_their_run_back(work):
+def test_dry_runs_make_no_run_so_the_next_real_run_takes_the_first_number(work):
     """Round 47 P5: a dry run of a configuration with no Run yet made one, and the real run after it took the next
-    number (a real study's work dir got two such Runs); now the dry Run is marked and taken back."""
+    number (a real study's work dir got two such Runs); a dry run now writes nothing at all (the 2026-11-29 decision)."""
     _auto_serial(work)
     for _ in range(2):
         dry = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
         assert dry.returncode == 0 and "no recorded baseline" not in dry.stdout + dry.stderr, dry.stdout + dry.stderr
-    assert sorted(p.name for p in (work.root / "records" / "P" / "c").iterdir()) == [RUN]
-    assert (work.root / "records" / "P" / "c" / RUN / tools_point.DRY).is_file()
+    assert not (work.root / "records" / "P").exists()
     done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0 and "no recorded baseline" not in done.stdout + done.stderr, done.stdout + done.stderr
     assert sorted(p.name for p in (work.root / "records" / "P" / "c").iterdir()) == [RUN]
     run = work.root / "records" / "P" / "c" / RUN
-    assert not (run / tools_point.DRY).exists() and (run / "config").is_dir() and len(work.submissions()) == 3
+    assert not (run / tools_point.DRY).exists() and (run / "config").is_dir() and len(work.submissions()) == 1
 
 
 def test_finding_a_submission_after_its_errand_changed(work):
@@ -669,7 +685,7 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
 def test_heimdall_cluster_is_run_with_slurm_said_as_retired(work):
     done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
-    assert "heimdall cluster is now heimdall run --with slurm" in done.stderr and "dry run: nothing submitted" in done.stdout
+    assert "heimdall cluster is now heimdall run --with slurm" in done.stderr and "dry run: nothing written" in done.stdout
     assert work.calls() == []
 
 
@@ -679,7 +695,7 @@ def test_the_old_cluster_table_is_read_as_slurm_and_said(work):
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert done.stderr.count("[cluster] is now [slurm]") == 1                      # once a process, both files read
-    assert "#SBATCH --account=lab" in (work.submissions()[0] / "workers-3.sbatch").read_text(encoding="utf-8")
+    assert "#SBATCH --account=lab" in printed(done.stdout)["workers-3.sbatch"]
 
 
 @pytest.mark.parametrize("where", ["errand", "heimdall.toml"])

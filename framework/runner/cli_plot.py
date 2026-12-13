@@ -57,6 +57,9 @@ def cmd_report(args) -> int:
     from . import report as reportmod
     from .paths import configs_root
     if args.init:
+        if args.plan:                                       # --plan writes nothing (V434): --init's one write is its whole act
+            raise HeimdallError("--init writes a recipe; --plan writes nothing: one or the other",
+                                hint="heimdall u-res report <A>/<E>.toml --init SOURCE, then --plan with the recipe")
         name = args.names[0] if len(args.names) == 1 else ""
         if not name.endswith(".toml") or name.count("/") != 1 or name.startswith(("./", "/")):
             raise HeimdallError("--init writes a recipe under configs/: name it, <A>/<E>.toml",

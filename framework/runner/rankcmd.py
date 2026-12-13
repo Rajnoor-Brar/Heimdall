@@ -216,7 +216,8 @@ def report_of(table: Table, flags: dict | None = None) -> dict:
 
 def runs_of(tables: list[Table], flags: dict | None = None) -> list[dict]:
     """An errand's Runs, a row each: the Run's loss over the pages its Runs share (the objects every Run has), with its serial:
-    the `[ranking].over_objects` mean of its points' losses, its best point and its worst page."""
+    the `[ranking].over_objects` mean of its passing points' losses, its best point and its worst page; a vetoed point is
+    counted beside, never in the loss nor the best."""
     from stats import means
     by_set: dict = {}
     for t in tables:
@@ -228,10 +229,11 @@ def runs_of(tables: list[Table], flags: dict | None = None) -> list[dict]:
         for t in group:
             keep = [r for r in statstable.read(t.csv) if str(r["object"]).rsplit("/", 1)[-1] in shared]
             _, st, _, result = ranked(t, flags, keep)
-            good = [p for p in result.points if p.loss == p.loss]
+            good = [p for p in result.points if p.loss == p.loss and not p.vetoed]     # a vetoed point is counted beside
             best = min(good, key=lambda p: p.loss, default=None)
             worst = max(good, key=lambda p: p.worst_loss, default=None)
             out.append({"run": t.run, "serial": t.serial, "set": set_, "points": len(good), "pages": len(shared),
+                        "vetoed": sum(1 for p in result.points if p.vetoed),
                         "loss": means.evaluate(st.over_objects, [p.loss for p in good]) if good else math.nan,
                         "best": best.point if best else "", "best_loss": best.loss if best else math.nan,
                         "worst_page": worst.worst_page if worst else ""})
@@ -380,9 +382,9 @@ def run(args) -> int:
         for set_ in dict.fromkeys(r["set"] for r in runs):
             mine = [r for r in runs if r["set"] == set_]
             say(f"{args.target} · {set_}: each Run's loss over the {mine[0]['pages']} page(s) its Runs share (lower is better)")
-            rows = [[r["serial"] or "–", r["run"], str(r["points"]), _num(r["loss"]), r["best"], _num(r["best_loss"]),
-                     r["worst_page"].rsplit("/", 1)[-1] or "–"] for r in mine]
-            say("\n".join(_grid(["run", "folder", "points", "loss", "best point", "best", "worst page"], rows, 2)) + "\n")
+            rows = [[r["serial"] or "–", r["run"], str(r["points"]), str(r["vetoed"]), _num(r["loss"]), r["best"] or "–",
+                     _num(r["best_loss"]), r["worst_page"].rsplit("/", 1)[-1] or "–"] for r in mine]
+            say("\n".join(_grid(["run", "folder", "points", "vetoed", "loss", "best point", "best", "worst page"], rows, 2)) + "\n")
         return 0
     if getattr(args, "by_value", False):
         return _by_value(args, tables, flags)

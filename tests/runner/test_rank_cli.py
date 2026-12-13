@@ -212,6 +212,23 @@ def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(re
     assert text.index("fine") < text.index("blown") and "vetoed: blown: a bin 10^10.7 × reference on 1 of 1 page" in text
 
 
+def test_an_errands_run_row_never_names_a_vetoed_point_its_best(results, capsys):
+    """I-154: a Run's best and loss are over its passing points; the vetoed are counted beside."""
+    names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", "peak_bin_ratio", "yield_sign"]
+    rows = [reference(), row("blown", 1.0, peak_bin_ratio=10.7, yield_sign=0.0), row("fine", 3.0, peak_bin_ratio=0.1, yield_sign=0.0)]
+    for name, serial in (("A/E/R1", 1), ("A/E/R2", 2)):
+        out = make_run(results, name, [reference()], serial=serial, axes={}, ranking={"gates": True}) / "statistics" / "totality" / "numbers"
+        with open(out / "statistics.csv", "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=table.columns_for(names), restval="")
+            writer.writeheader()
+            writer.writerows(rows)
+    assert rankcmd.run(args("A/E", json=True)) == 0
+    for run in json.loads(capsys.readouterr().out)["runs"]:
+        assert (run["best"], run["points"], run["vetoed"]) == ("fine", 1, 1) and run["loss"] == run["best_loss"]
+    assert rankcmd.run(args("A/E")) == 0
+    assert "vetoed" in capsys.readouterr().out
+
+
 # ── the record shown (grand-ranking 5.4) ──────────────────────────────────────────────────────────────
 
 def test_each_terminal_table_has_its_made_by_line_under_it(results, capsys):

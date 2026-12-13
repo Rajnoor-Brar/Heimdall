@@ -1,9 +1,9 @@
 ---
 id: live-issues-59
-summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, and what each fix changes for a reader
-affects: run, cluster
-issue: I-257
-code: framework/runner/paths.py
+summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
+affects: run, cluster, rank
+issue: I-257, I-154
+code: framework/runner/paths.py, framework/runner/rankcmd.py
 ---
 
 # Round 59: the accumulated issues
@@ -11,6 +11,7 @@ code: framework/runner/paths.py
 ## Now holds
 
 - **The cores a process may use** (`paths.usable_cores`) in a Slurm job are the smaller of `$SLURM_CPUS_PER_TASK` and the process's affinity, so a `taskset` inside a job is heard; a site that binds no affinity still gives the allocation (I-257).
+- **`rank <A>/<E>`**, a row an errand's Run: the Run's loss and its best point are over its passing points; a vetoed point (`gates = true`) is counted in a `vetoed` column (JSON: `vetoed`) and is never a Run's best (I-154).
 
 ## Decisions
 

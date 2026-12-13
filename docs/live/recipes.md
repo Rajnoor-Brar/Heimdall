@@ -94,7 +94,5 @@ code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes
 
 ## Stable pages need
 
-- `setup/stack.md`: the PDF sets' rule.
-- `setup/build-fixes-generators.md` (or the Mac's): MadGraph's installers patched by a patch file.
-- `setup/platforms.md`, `setup/base.md`, `setup/stack.md`: the system base and Homebrew path are gone.
-- `setup/build-fixes-mac.md`: the Mac's fixes are recipe `when` blocks and `platforms.toml` (its code line names the deleted files' successors).
+- None left: round 58 P6.2 wrote them (stack, platforms, base, toolkits, fresh-machine, environment, cluster,
+  images, layout, build-fixes, build-fixes-generators, and the new recipe-format and build-fixes-mac).

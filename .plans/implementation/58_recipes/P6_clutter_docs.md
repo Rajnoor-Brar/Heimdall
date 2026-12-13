@@ -44,7 +44,18 @@ Blocked by: P5 · Size: M
   - Generated: `make docs`, `make registry`; `docs/MAP.md` lists the new pages.
   - The live doc `docs/live/recipes.md` holds what this round changed, for the crystallise.
 - Check: `python -m pytest -q tests/runner/test_docs.py && heimdall docs --drift`
-- Log:
+- Log: done 2026-12-13. `recipe-format.md` and `build-fixes-mac.md` came with P6.1. `build-fixes-mac.md` has a row
+  per fix of `.plans/fixes/build_mac.md` §1–14 (§2, a network failure, as "no recipe change"), the toolchain as their
+  cause, and what is proven: what was built on the Mac and what only in dry runs (ROOT's whole build, Rivet, Whizard,
+  MadGraph), from that file's Verification sections. Updated: `stack.md` (the files, the layers with `platforms.toml`
+  and the recipes' releases and `when` blocks, `order.toml`, `from=conda-forge`, the PDF sets' rule, the system base's
+  line gone, "a new package" links the format), `platforms.md` (the Mac built in part, linking what is proven),
+  `base.md` (one base), `toolkits.md` (no `-conda` kits; ready-made the run's choice), `fresh-machine.md`
+  (`./install.sh` the way in, what it asks), `environment.md`, `cluster.md` (no `bootstrap.sh`), `images.md`
+  (P6.1), `internals/layout.md` (`recipes/`), `build-fixes.md` and `build-fixes-generators.md` (`code:`; old paths),
+  `README.md` and `recipes/README.md`. `verify.md` and `internals/cxx-kits.md` needed nothing. The live docs' "Stable
+  pages need" are emptied. `make docs` (`heimdall utils build --framework docs`) and `make registry` (no change) run.
+  `pytest -q tests/runner/test_docs.py`: 707 passed, 1 failed (`rt2yd`'s page, failing before the round).
 
 ## P6.3 · `.plans/` (XS)
 

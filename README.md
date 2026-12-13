@@ -8,7 +8,7 @@ This folder is `$HEIMDALL`: what is authored. What it builds goes in Himinbjorg,
 
 ```bash
 git clone <Heimdall's URL> ~/Github/Heimdall && cd ~/Github/Heimdall
-python3 recipes/build_stack.py packages=@primary   # a conda base, then the stack from source (hours); from=conda-forge: minutes
+./install.sh                                       # asks where, what and how; a conda base, then the stack (hours; ready-made: minutes)
 source gjallarhorn.sh                              # the environment (later: gjallarhorn)
 heimdall build --framework                         # Heimdall's apps
 heimdall stack doctor                                    # what the stack can do, checked

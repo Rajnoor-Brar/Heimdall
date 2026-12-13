@@ -30,7 +30,6 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 
 - **A switch** between built and ready-made changes the programs, so recorded points run again and apps rebuild. It says how many, and asks; `--yes` otherwise. The built copy goes to `forge/retired/`.
 - **Refused:** a package whose recipe the stack built (two copies would clash); a ready-made tool that needs one being built. A failure puts `machine.toml` back.
-- With `base = "system"`, `-python` goes in the venv by pip; others are refused.
 - It downloads.
 
 ## The work dirs this machine knows

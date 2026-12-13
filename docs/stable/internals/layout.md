@@ -13,7 +13,7 @@ Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, n
 | Path | Holds |
 |---|---|
 | `gjallarhorn.sh`, `launch.sh` | the environment, bash only: sets `HEIMDALL`, Himinbjorg and the loaded stack (`HEIMDALL_INSTALL`, `HEIMDALL_VENV`, `HEIMDALL_BASE`, `HEIMDALL_APPS`, `HEIMDALL_FORGE`, `HEIMDALL_STACK`), then sources `env/heimdall_env.sh`. `launch.sh` is it from any shell |
-| `recipes/` | how the stack is built: `build_stack.py`, `machine.py`, `verify.py`, `toolkits/`, `settings.toml`, `base.toml`, `patches/`, `platforms/` |
+| `recipes/` | how the stack is built: `install.py` (the installer), `build_stack.py` (the engine), `images.py`, `machine.py`, `verify.py`, `packages/` (one recipe a file), `order.toml`, `toolkits/`, `settings.toml`, `base.toml`, `platforms.toml`, `platforms/container/` |
 | `env/` | `heimdall_env.sh`, `flags.sh`, `stack.toml` and `stack.py` (each library's flags and version) |
 | `framework/bin/` | `heimdall`, `bifrost`, `run` |
 | `framework/runner/` | the runner, one flat package: [runner](runner.md) |

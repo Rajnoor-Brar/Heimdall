@@ -1,14 +1,14 @@
 ---
 id: fresh-machine
 summary: from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks
-code: recipes/build_stack.py, gjallarhorn.sh, framework/runner/setup.py
+code: install.sh, recipes/install.py, recipes/build_stack.py, gjallarhorn.sh, framework/runner/setup.py
 ---
 
 # A fresh machine
 
 ## What you need
 
-`git`, `curl`, and `python3` 3.11 or newer (3.9 with `tomli`; `./install.sh` finds one, or fetches pixi's: [cluster](cluster.md)). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes with a ready-made toolkit. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
+`git`, `curl`, and `python3` 3.11 or newer (3.9 with `tomli`; `./install.sh` finds one, or fetches pixi's: [cluster](cluster.md)). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes taken ready-made. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
 
 Per platform: [platforms](platforms.md). In an image: [images](images.md). On a cluster: [cluster](cluster.md).
 
@@ -16,14 +16,13 @@ Per platform: [platforms](platforms.md). In an image: [images](images.md). On a 
 
 ```bash
 git clone <Heimdall's URL> ~/Github/Heimdall && cd ~/Github/Heimdall
-python3 recipes/build_stack.py --list                 # each package: release, state, what this run builds
-python3 recipes/build_stack.py packages=@primary      # a conda base, then the stack from source (hours)
+./install.sh                                          # where, what, how; a summary; then b(uild), d(ry run), s(ave)
 source gjallarhorn.sh                                 # the environment, in bash (any shell: ./launch.sh)
 heimdall utils build --framework                            # Heimdall's apps, into Himinbjorg's apps/
 heimdall u-env stack doctor                                       # what every package can do, checked
 ```
 
-`from=conda-forge` takes the tools ready-made instead, in minutes. Which toolkit: [toolkits](toolkits.md). What the build does and how it resumes: [stack](stack.md). Start a long build detached (`setsid nohup … < /dev/null &`), or a session's end kills it.
+The installer asks where Himinbjorg goes (the folder that holds it; it is always named `Himinbjorg`), a toolkit or tools, whether to take what conda-forge carries ready-made (minutes, not hours), and each package's release where there are several (the proven one by default); then it shows what will be built, its size and time, and saves the answers into Himinbjorg's `machine.toml`, so `./install.sh --yes` reruns them asking nothing. It can also build an Apptainer image, or install from one: [images](images.md). Which toolkit: [toolkits](toolkits.md). What the build does and how it resumes: [stack](stack.md). Start a long build detached (`setsid nohup … < /dev/null &`), or a session's end kills it.
 
 Everything goes in Himinbjorg, `~/Himinbjorg` (`$HIMINBJORG`, or `machine=`), outside git.
 

@@ -18,8 +18,8 @@ Every build runs inside it: its compilers, whose sysroot keeps `/usr/include` an
 
 Nothing keeps a separate list of what is installed: the stamps, the base's `conda-meta` and `machine.toml` are the record. `heimdall u-env stack status` shows it.
 
-## `base=system`
+## One base
 
-The way before, and what a Himinbjorg made before the base stays on: the run installs `settings.toml`'s `apt_packages` with apt-get, through sudo (or Homebrew on a Mac), and makes a venv. On a distribution without apt, install the same packages under its names and run with `system=false`.
+The conda base is the only one. `base = "system"` (apt's packages or Homebrew's, and a venv) is retired: `build_stack.py`, `gjallarhorn.sh` and bifrost refuse it, and refuse a Himinbjorg with a `venv/` and no `base/`, naming `python3 recipes/build_stack.py --base`, which makes the base.
 
 Why a conda base, and what it cost: [decisions](../design/decisions/stack.md).

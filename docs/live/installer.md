@@ -85,5 +85,5 @@ code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py
 
 ## Stable pages need
 
-- `setup/fresh-machine.md`, `setup/cluster.md`, `setup/platforms.md`, `setup/stack.md`: `./install.sh` the way in.
-- `setup/images.md`: the installer's modes `i` and `f`; the labels `heimdall.arch` and `heimdall.answers`.
+- None left: round 58 P6.2 wrote them (stack, platforms, base, toolkits, fresh-machine, environment, cluster,
+  images, layout, build-fixes, build-fixes-generators, and the new recipe-format and build-fixes-mac).

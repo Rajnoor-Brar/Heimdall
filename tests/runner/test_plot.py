@@ -360,21 +360,6 @@ def test_a_figure_band_must_be_a_curve_axis_too(scratch):
         plot_checks.check_figures(errand, conf)
 
 
-def test_a_merged_figure_merges_curve_axes_it_does_not_band(scratch):
-    """V82: over names curve axes, checked at plan time, and is not banded too."""
-    from helpers import plan
-    errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__plot_points=["pdf"],
-                               plot={"figures": {"m": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"]}}}), scratch)
-    with pytest.raises(HeimdallError, match=r"\[plot.figures.m\].over names pdf, which is not a curve axis"):
-        plot_checks.check_figures(errand, conf)
-    errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"],
-                               plot={"figures": {"m": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"], "curves": {"band": ["pdf"]}}}}), scratch)
-    with pytest.raises(HeimdallError, match="both merges and bands pdf"):
-        plot_checks.check_figures(errand, conf)
-    errand.plot["figures"]["m"].pop("curves")
-    plot_checks.check_figures(errand, conf)
-
-
 def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
     """V83: two configurations or more, the sweep_runs ones by default, each with the same axes."""
     from helpers import plan
@@ -399,9 +384,9 @@ def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
     ({"class": "overlay", "objects": ["d01-*", "d02-*"], "labels": ["a"]}, "one label per object"),
     ({"class": "stacked", "objects": ["d01-*"]}, "class must be one of defined, overlay"),
     ({"objects": ["d01-*"], "formats": ["png"]}, "unknown key 'formats'"),
-    ({"class": "merged", "objects": ["d01-*"]}, "is a merged figure's, and it needs one"),
-    ({"class": "merged", "objects": ["d01-*"], "over": ["pdf"], "labels": ["a"]}, "a merged figure takes no labels"),
-    ({"class": "overlay", "objects": ["d01-*"], "over": ["pdf"]}, "an overlay figure merges nothing"),
+    ({"class": "merged", "objects": ["d01-*"]}, 'class "merged" is gone; a set merges at drawing, by the same rivet-merge'),
+    ({"class": "merged", "objects": ["d01-*"], "over": ["pdf"]}, 'class "merged" is gone'),
+    ({"class": "overlay", "objects": ["d01-*"], "labels": ["a"], "over": ["pdf"]}, "unknown key 'over'"),
     ({"objects": ["d01-*"], "configurations": ["a", "b"]}, "configurations is a compare figure's"),
     ({"class": "derived", "objects": ["d01-*", "d05-*"]}, "is a derived figure's, and it needs one"),
     ({"objects": ["d01-*"], "op": "ratio"}, "a defined figure derives nothing"),

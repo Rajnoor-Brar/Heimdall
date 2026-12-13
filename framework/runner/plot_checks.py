@@ -187,27 +187,22 @@ def axes_of(configuration) -> tuple[list, list]:
 
 
 def check_figures(errand, configuration) -> None:
-    """At plan time too: a band (V69), [plot]'s or a figure's, and a merged figure's `over` (V82) name
-    curve axes of the configuration, and a figure does not band what it merges."""
+    """At plan time too: a band (V69), [plot]'s or a figure's, names curve axes of the configuration."""
     curve_groups = axes_of(configuration)[1]
     listed = {name for group in axes(configuration) if isinstance(group, Listed) for name in group}
     settings = errand.plot or {}
     hint = f"curve axes: {', '.join(g[0] for g in curve_groups) or 'none'} (swept, not plot_points or combined)"
-    tables = [("[plot]", settings, ())] + [(f.where.split(": ", 1)[1], f.table, f.over) for f in figures(errand)]
-    for at, table, over in tables:
+    tables = [("[plot]", settings)] + [(f.where.split(": ", 1)[1], f.table) for f in figures(errand)]
+    for at, table in tables:
         band = schema.at_path(table, "curves.band", [])
-        for key, names in (("curves.band", band if isinstance(band, list) else []), ("over", over)):
-            for name in names:
-                if not any(name in g for g in curve_groups):
-                    raise HeimdallError(f"{at}.{key} names {name}, which is not a curve axis of {configuration.key}",
-                                   where=f"{errand.path}: {at}.{key}", hint=hint)
-                if name in listed:
-                    raise HeimdallError(f"{at}.{key} names {name}, a quantity of a sum of points' terms",
-                                   where=f"{errand.path}: {at}.{key}",
-                                   hint="a sum's points are not a grid to band or merge across: write points as one product")
-        if set(band if isinstance(band, list) else []) & set(over):
-            raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.curves.band",
-                           hint="a merged axis is one curve already: band another, or merge less")
+        for name in band if isinstance(band, list) else []:
+            if not any(name in g for g in curve_groups):
+                raise HeimdallError(f"{at}.curves.band names {name}, which is not a curve axis of {configuration.key}",
+                               where=f"{errand.path}: {at}.curves.band", hint=hint)
+            if name in listed:
+                raise HeimdallError(f"{at}.curves.band names {name}, a quantity of a sum of points' terms",
+                               where=f"{errand.path}: {at}.curves.band",
+                               hint="a sum's points are not a grid to band across: write points as one product")
     from .quantities import static_values
     from .sweep_sets import TOTALITY, named_sets
     from .sweep import points as sweep_points
@@ -229,7 +224,7 @@ def check_figures(errand, configuration) -> None:
     made = None
     built = derived.axes(settings, errand.quantities, f"{errand.path}: [plot]")    # a set names them as quantities
     named_by = replace(errand, quantities={**errand.quantities, **{n: q for n, (q, _) in built.items()}}) if built else errand
-    for at, table, _ in tables:                                                     # V159, V163: what each set names
+    for at, table in tables:                                                        # V159, V163: what each set names
         if table.get("sets") and table.get("sets") != DEFAULT:
             made = made if made is not None else sweep_points(errand, configuration)
             static = static_values(errand, configuration)

@@ -1619,21 +1619,17 @@ doc     = "the summary's per-metric sections, each after its category's: a metri
 type    = "str"
 choices = ["figure_classes"]           # figure_classes.toml's tables
 default = "defined"
-doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), view (a stat set's view, as the stats stage drew it)"
-gone    = { metric = "class \"metric\" is gone; a metric over a quantity's values is the stats view metric: [stats.sets.<s>] views = [\"+metric:<name>:<quantity>\"]" }
+doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), view (a stat set's view, as the stats stage drew it)"
+gone    = { metric = "class \"metric\" is gone; a metric over a quantity's values is the stats view metric: [stats.sets.<s>] views = [\"+metric:<name>:<quantity>\"]", merged = "class \"merged\" is gone; a set merges at drawing, by the same rivet-merge: [plot.sets.<s>] merge = { <quantity> = \"all\", how = \"combine\" }, its pages a set's (docs/stable/guide/plots-sets.md)" }
 notes = """\
   how the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its \
   curves the batch's points (and option variants). `overlay`: several objects of each point on one \
   page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, \
-  when the page has several); a ratio divides by the first curve. `merged`: the objects' \
-  pages, `<batch>/<name>/<object>`, with the points merged over the `over` axes: per value of the \
-  other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics \
-  add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The \
-  run keeps its points apart; the figure alone merges them (`combine` merges them for the whole \
-  configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a \
+  when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a \
   stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the \
   stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a \
-  quantity's values is the stats view `metric`. \
+  quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with \
+  `how = \"combine\"` merges by the same rivet-merge. \
   `compare`: the objects' pages across configurations, \
   `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and \
   `results/`). A curve per configuration and point (or combined group), \
@@ -1649,7 +1645,7 @@ notes = """\
   (`.cache/…/derived/`, remade when the product or the figures change, by \
   `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: \
   its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or \
-  a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a \
+  a compare figure may name it (`\"r15\"`). `scan`: one number per point against a \
   swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), \
   `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one \
   object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a \
@@ -1676,7 +1672,7 @@ notes = """\
 type = "str"
 doc  = "its pages' file stem (default: the figure's key; a defined figure's pages keep the object's name)"
 notes = """\
-  an overlay's page file stem, a merged figure's folder. A defined figure takes none: its pages \
+  an overlay's page file stem. A defined figure takes none: its pages \
   are the objects' own"""
 
 [figure.objects]
@@ -1747,14 +1743,6 @@ notes = """\
   and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG \
   where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). A sheet takes no page keys (its pages' figures set those); a glob naming no page \
   fails the sheet"""
-
-[figure.over]
-type  = "list"
-items = "str"
-doc   = "a merged figure's: the curve axes whose points it merges, by the combine folder's command"
-notes = """\
-  a merged figure's: curve axes of the configuration (swept, not `plot_points`, not combined), \
-  checked at plan time; it may not also `band` them"""
 
 [figure.configurations]
 type  = "list"

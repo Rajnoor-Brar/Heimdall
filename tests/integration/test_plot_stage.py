@@ -484,24 +484,6 @@ def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
         plot_checks.check_figures(errand, configuration)
 
 
-@pytest.mark.skipif(not shutil.which("rivet-merge"), reason="gjallarhorn: rivet-merge")
-def test_a_merged_figure_merges_the_points_for_itself(stage):
-    """V82: per plot_points cell, the pdf points merged (rivet-merge -e) into one curve, on the objects'
-    pages under the figure's folder; the other pages keep the points apart; a second draw merges nothing."""
-    errand, configuration, plans = stage
-    errand.plot["figures"]["avg"] = {"class": "merged", "objects": ["d01-*", "d05-*"], "over": ["pdf"], "titles": {"top_center": "both PDFs"}}
-    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
-    assert {n for n in by if "/avg/" in n} == {"em/avg/d01-x01-y01", "em/avg/d05-x01-y01", "ep/avg/d01-x01-y01", "ep/avg/d05-x01-y01"}
-    page = tomllib.loads(by["em/avg/d01-x01-y01"].config.read_text(encoding="utf-8"))
-    assert [c["point"] for c in page["curve"]] == ["em"] and page["page"]["titles"]["top_center"] == "both PDFs"
-    assert "data" in page and len(tomllib.loads(by["em/d01-x01-y01"].config.read_text(encoding="utf-8"))["curve"]) == 2
-    merged = plans[0].folders.pages / "merged" / "avg" / "em.yoda"
-    stamp = merged.stat().st_mtime_ns
-    assert painted(errand, configuration, plans, lambda line: None) == 0
-    assert merged.stat().st_mtime_ns == stamp                                        # nothing changed: not merged again
-    assert (plans[0].folders.plots / "totality" / "em" / "avg" / "d01-x01-y01.png").is_file()
-
-
 def test_a_pages_output_is_its_sets_folder_and_name(stage):
     """V164, round 24 P3.3: a page is drawn to plots/<set>/<batch>/<object>, its document's output the same."""
     errand, configuration, plans = stage
@@ -641,12 +623,12 @@ def test_a_set_that_names_no_point_is_refused_at_plan_time(stage):
         plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": ["all", "all"]}), configuration)
 
 
-def test_a_merged_figure_takes_no_sets(scratch):
+def test_a_merged_figure_is_refused_naming_the_set_that_does_it(scratch):
     from runner.errors import HeimdallError
-    data = raw(errand__cfgs__one__sweeps=["pdf"],
-               plot={"figures": {"avg": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"], "sets": ["all"]}}})
-    with pytest.raises(HeimdallError, match="a merged figure pages by plot_points"):
+    data = raw(errand__cfgs__one__sweeps=["pdf"], plot={"figures": {"avg": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"]}}})
+    with pytest.raises(HeimdallError, match=r'class "merged" is gone; a set merges at drawing') as refused:
         parse(data, scratch)
+    assert 'merge = { <quantity> = "all", how = "combine" }' in refused.value.message
 
 
 
@@ -1458,12 +1440,18 @@ def test_a_set_with_a_merged_curve_and_its_band_draws(stage):
     assert len(drawn) == 2 * 17 and all(p.stat().st_size > 1000 for p in drawn)
 
 
-def test_how_combine_pools_the_members_statistics_as_the_merged_figure_does(stage):
+@pytest.mark.skipif(not shutil.which("rivet-merge"), reason="gjallarhorn: rivet-merge")
+def test_how_combine_pools_the_members_statistics_once(stage):
+    """A set's merge with how = "combine": the pdf points merged by rivet-merge -e into one curve a lepton page (the
+    retired merged figure's merge); a second drawing merges nothing again."""
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "how": "combine", "tag": "pooled"}}}}
     pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
     assert len(pages) == 2 * 17
-    assert (plans[0].folders.pages / "sets" / "em_pooled.yoda").is_file()
+    merged = plans[0].folders.pages / "sets" / "em_pooled.yoda"
+    stamp = merged.stat().st_mtime_ns
+    plot_pages.pages(errand, configuration, plans)
+    assert merged.stat().st_mtime_ns == stamp
 
 
 def test_a_merged_curve_is_plots_and_no_row_of_a_stat_set(stage):

@@ -39,7 +39,7 @@ TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "output"
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
-FIGURE_OWN = ("class", "type", "name", "objects", "labels", "over", "configurations", "op", "x", "y", "pages", "columns",
+FIGURE_OWN = ("class", "type", "name", "objects", "labels", "configurations", "op", "x", "y", "pages", "columns",
               "view", "stats", "weight")
 
 

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import execute, identity, progress, record, schema, tools, tools_argv, tools_cards, tools_point
+from . import execute, identity, progress, record, schema, tools, tools_argv, tools_cards, tools_folders, tools_point
 from .config_model import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
@@ -124,9 +124,22 @@ def run_pre(pre: tools_point.PointPlan | None, errand, configuration, *, bus=Non
     return result is None or result.ok
 
 
+def _no_merger(errand, configuration) -> None:
+    """One merge a job (the developer's choice, 2026-12-13): a merger in post would merge every point, which combine
+    does in the record and a set's merge at drawing; refused, naming both."""
+    for tag in (t for group in configuration.post for t in group if not t.startswith("@") and t in errand.tools):
+        folder = tools_folders.folder_of(errand.tools[tag])
+        if folder.get("tool", "category") == tools_folders.MERGER:
+            raise HeimdallError(f"[tools.{tag}] is {errand.tools[tag].uses}, a merger, in post: the points are merged by "
+                                "combine, or at drawing by a set", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'post')}",
+                                hint='combine = ["<quantity>"] merges its points in the record (rivet-merge -e); '
+                                     '[plot.sets.<s>] merge = { <quantity> = "all", how = "combine" } at drawing')
+
+
 def plan(errand, configuration, master: dict, plans: list) -> tools_point.PointPlan | None:
     if not configuration.post:
         return None
+    _no_merger(errand, configuration)
     _reserved(errand, configuration, {p.point.name for p in plans}, NAME, "post")
     products: dict[str, list] = {}                  # name → [(point, path)], in point order
     for p in plans:

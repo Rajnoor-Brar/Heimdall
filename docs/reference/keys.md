@@ -171,7 +171,6 @@ plot.figures.<name>.x | string | -
 plot.figures.<name>.y | string | -
 plot.figures.<name>.pages | list of strings | -
 plot.figures.<name>.columns | integer | -
-plot.figures.<name>.over | list of strings | -
 plot.figures.<name>.configurations | list of strings | -
 plot.figures.<name>.labels | list of strings | -
 plot.across_from.runs | list of strings | ["*"]

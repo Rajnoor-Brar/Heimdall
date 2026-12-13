@@ -309,7 +309,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
                      f"documents in {here.pages}/<set>/")
     for figure in figures(errand):
         what = schema.figure_classes()[figure.kind].plan.format(
-            name=figure.name, over=", ".join(figure.over) or "?", y=figure.y, x=figure.x, view=figure.view, stats=figure.stats,
+            name=figure.name, y=figure.y, x=figure.x, view=figure.view, stats=figure.stats,
             configurations=", ".join(figure.configurations) or "the swept configurations")
         objects = f", objects {', '.join(figure.objects)}" if figure.objects else ""
         lines.append(f"figure {figure.key} ({figure.kind}{objects}): {what}")
@@ -587,7 +587,7 @@ def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until finished (a stop names them)
     _with_statistics(todo, errand, say)                      # V160, V592: a legend's numbers, from its stat set
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
-    batches: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a batch's, or a merged figure's in it)
+    batches: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a batch's, or a figure's in it)
     for page in todo:
         batches.setdefault(page.name.rpartition("/")[0], []).append(page)
     listed = mpl().jobs(batches, plot_figures.drawing_settings(errand.plot), group)

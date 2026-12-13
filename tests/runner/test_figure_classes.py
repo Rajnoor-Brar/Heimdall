@@ -19,7 +19,6 @@ CASES = {
  "view is a view figure's": {"class": "overlay", "objects": O, "labels": ["a"], "view": "leaderboard"},
  "stats is a view figure's": {"objects": O, "stats": "all"},
  "view takes only its keys": {"class": "view", "view": "leaderboard", "ratio": {"show": True}},
- "merged pages by plot_points": {"class": "merged", "objects": O, "over": ["q"], "split": ["q"]},
  "compare pages by plot_points": {"class": "compare", "objects": O, "sets": {"a": {}}},
  "x and y are a scan's": {"class": "overlay", "objects": O, "labels": ["a"], "x": "q"},
  "scan needs x and y": {"class": "scan", "objects": O},
@@ -40,15 +39,11 @@ CASES = {
  "derived ratio takes two": {"class": "derived", "op": "ratio", "objects": O},
  "derived projection takes one": {"class": "derived", "op": "projection_x", "objects": O + ["d02"]},
  "derived takes no labels": {"class": "derived", "op": "ratio", "objects": O + ["d02"], "labels": ["a", "b"]},
- "merged takes no labels": {"class": "merged", "over": ["q"], "objects": O, "labels": ["a"]},
- "merged needs over": {"class": "merged", "objects": O},
- "over is a merged's": {"class": "overlay", "objects": O, "labels": ["a"], "over": ["q"]},
  "overlay labels per object": {"class": "overlay", "objects": O + ["d02"], "labels": ["a"]},
 }
 OK = {"defined": {"objects": O}, "overlay": {"class": "overlay", "objects": O, "labels": ["a"]},
       "derived": {"class": "derived", "op": "ratio", "objects": O + ["d02"]},
       "projection": {"class": "derived", "op": "projection_x", "objects": O},
-      "merged": {"class": "merged", "over": ["q"], "objects": O},
       "scan": {"class": "scan", "x": "q", "y": "sigma"}, "scan bin": {"class": "scan", "x": "q", "y": "bin:3", "objects": O},
       "compare": {"class": "compare", "objects": O, "configurations": ["a", "b"], "labels": ["x", "y"]},
       "sheet": {"class": "sheet", "pages": ["*/d01"], "columns": 2},
@@ -63,7 +58,6 @@ REFUSED = [
     ("view is a view figure's", "view and stats are a view figure's, not an overlay figure's", '.view', 'class = "view", view = "leaderboard"'),
     ("stats is a view figure's", "view and stats are a view figure's, not a defined figure's", '.view', 'class = "view", view = "leaderboard"'),
     ('view takes only its keys', "a view figure takes no ratio: it copies a stat set's view as the stats stage drew it", '.ratio', 'set it on the view: [stats.sets.<s>] views = ["<view>"], and its look in stats'),
-    ('merged pages by plot_points', "a merged figure pages by plot_points: split is a defined or overlay figure's (or [plot]'s)", '.split', "its members are groups the figure makes, not the run's points"),
     ('compare pages by plot_points', "a compare figure pages by plot_points: sets is a defined or overlay figure's (or [plot]'s)", '.sets', "its members are groups the figure makes, not the run's points"),
     ("x and y are a scan's", "x and y are a scan figure's", '', 'class = "scan", x = "<swept quantity>", y = "sigma"'),
     ('scan needs x and y', 'a scan figure needs x and y', '', 'class = "scan", x = "<swept quantity>", y = "sigma"'),
@@ -84,16 +78,13 @@ REFUSED = [
     ('derived ratio takes two', 'op = "ratio" takes 2 objects, not 1', '.objects', None),
     ('derived projection takes one', 'op = "projection_x" takes 1 object, not 2', '.objects', None),
     ('derived takes no labels', 'a derived figure takes no labels', '.labels', 'its object is drawn as any object: its curves are the points'),
-    ('merged takes no labels', 'a merged figure takes no labels', '.labels', "its pages are the objects' own, their curves the merged groups"),
-    ('merged needs over', 'over = ["<quantity>", …] is a merged figure\'s, and it needs one', '.over', 'class = "merged", over = ["replica"]: the points merged over replica'),
-    ("over is a merged's", "an overlay figure merges nothing: over is a merged figure's", '.over', 'class = "merged", over = ["replica"]: the points merged over replica'),
     ('overlay labels per object', 'labels must give one label per object (2)', '.labels', None),
 ]
 
 
-def test_the_shipped_file_holds_the_eight_classes_and_names_the_class_keys_choices():
+def test_the_shipped_file_holds_the_seven_classes_and_names_the_class_keys_choices():
     names = list(schema.figure_classes())
-    assert names == ["defined", "overlay", "merged", "compare", "derived", "scan", "sheet", "view"]
+    assert names == ["defined", "overlay", "compare", "derived", "scan", "sheet", "view"]
     assert schema.keys("figure")["class"]["choices"] == names
 
 
@@ -124,18 +115,16 @@ def test_a_figure_that_keeps_its_class_rules_passes(case):
 
 def test_every_class_has_a_plan_line_naming_only_the_figures_fields():
     for cls in schema.figure_classes().values():
-        cls.plan.format(name="n", over="o", y="y", x="x", view="v", stats="s", configurations="c")
+        cls.plan.format(name="n", y="y", x="x", view="v", stats="s", configurations="c")
 
 
 def test_plan_says_what_each_figure_makes_by_its_class(scratch):
     """--plan's figure lines (plot._plan_outputs), each its class's plan line with the figure's fields."""
     from test_plot import validated
     from runner import plot
-    errand = validated(scratch, figures={"s": {"class": "scan", "x": "pdf", "y": "sigma"},
-                                         "m": {"class": "merged", "over": ["pdf"], "objects": ["d01-*"]}})
+    errand = validated(scratch, figures={"s": {"class": "scan", "x": "pdf", "y": "sigma"}})
     lines = plot._plan_outputs(errand, errand.configurations[errand.configuration or next(iter(errand.configurations))], [])
     assert "figure s (scan): sigma per point against pdf: plots/totality/<batch>/s" in lines
-    assert "figure m (merged, objects d01-*): the points merged over pdf: plots/totality/<batch>/m/<object>" in lines
 
 
 def test_a_metric_figure_is_refused_naming_the_stats_view_that_took_its_place(scratch):

@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214, I-252, I-253
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml, framework/runner/formats.py, framework/runner/setup.py, framework/runner/plot_pages.py, framework/runner/measures.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214, I-252, I-253, I-133
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml, framework/runner/formats.py, framework/runner/setup.py, framework/runner/plot_pages.py, framework/runner/measures.py, framework/runner/post.py, framework/runner/plot_checks.py, framework/schema/figure_classes.toml
 ---
 
 # Round 59: the accumulated issues
@@ -29,11 +29,13 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **The landscape's colour map has one default, the look's**: `framework/stats/style.toml`'s `[landscape] map` (`viridis_r`); `[stats] landscape_map`'s schema default is `default`, which names it, and may be written so (I-214, the developer's choice 2026-12-13).
 - **Heimdall asks HEPData as itself**: `utils hepdata` and `utils setup`'s dataset fetches send `User-Agent: Heimdall/<revision>` (its first 12 characters; `Heimdall/local` from a checkout with changes), `formats.open_url`: HEPData answered urllib's own with 403 (I-252, the developer's choice 2026-12-13).
 - **A HEPData record that is a Rivet analysis takes the analysis's names**: when the stack's Rivet has exactly one analysis whose `.info` gives the record's Inspire id, its objects are `/REF/ZEUS_2012_I1116258/…`, as HEPData's own YODA export names them, not `/REF/ins1116258v1/…` (`formats.ref_name`); a map's `hepdata:<record>/<object>` still names the record. A record of two analyses keeps its own name, said in what `utils hepdata --list` skips. A converted file is converted again when the name changes (I-253, the developer's choice 2026-12-13).
+- **One merge a job**: `combine` merges a configuration's points in the record, a set's `merge` merges them at drawing (`how = "combine"` by the same rivet-merge -e). The `merged` figure is gone: `class = "merged"` is refused, naming the set entry `[plot.sets.<s>] merge = { <quantity> = "all", how = "combine" }`, and `over` is no figure key. A merger (`merge`) in a configuration's `post` (`after`) is refused, naming both (I-133, the developer's choice 2026-12-13). `plotmerge` stays for now, asked at the hand-over: it merges nothing, and nothing else makes its one file.
 
 ## Decisions
 
 - **The look's file owns the landscape map's default** (I-214, the developer's gate 2026-12-13): the schema says `default`, as `[stats] formats` does.
 - **A record Rivet has takes the analysis's names** (I-253, the developer's gate 2026-12-13); Rivet's catalogue (`.info`'s `InspireID`) tells, since HEPData's YAML archive does not name its analysis.
+- **One merge a job** (I-133, the developer's gate 2026-12-13): `combine` in the record, a set's `merge` at drawing; the `merged` figure (V82) and a merger in post retired.
 - **V569's dry run reversed** (I-187, the developer's gate 2026-12-13): the 2026-11-29 decision, `--plan` writes nothing, holds for a submission too. A `.dry` Run an older dry run left is still taken back by the next real run.
 
 ## Stable pages need
@@ -43,3 +45,5 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - `setup/cluster`: line 43's "It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone" gains "its time its own five minutes" (I-225).
 - `setup/base`: the base's paragraph gains `base_tries` and `base_wait` (I-226).
 - `decisions/drawing`: V534's "`[stats] landscape_map` `viridis`" gains "its default since I-214 `default`: the look's `[landscape] map`, `viridis_r`".
+- `guide/plots-figures`: the `merged` row of the classes table (line 23) and its section (line 45) go, to a line that it is gone and the set that does it; `guide/scale`: line 57's "use a `merged` figure" becomes a set's `merge` with `how = "combine"`; `tools/merge`: its summary's and line 16's "merged figures use it" go, and "in post" becomes "in combine"; `decisions/plots`: V82 gains "retired (I-133): a set's merge".
+- `tools/plotmerge`: "The plot stage makes the same file itself in `.cache/`" is false: nothing calls `App_yd2rt --merge` but this tool (I-133).

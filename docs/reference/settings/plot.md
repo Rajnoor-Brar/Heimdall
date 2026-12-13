@@ -497,15 +497,15 @@ Which of the quantities that differ among a page's curves its legend entries nam
 
 ## `[plot.figures.<name>]`
 
-[`class`](#class) · [`type`](#type) · [`name`](#name) · [`objects`](#objects-1) · [`view`](#view) · [`stats`](#stats) · [`weight`](#weight) · [`op`](#op) · [`x`](#x) · [`y`](#y) · [`pages`](#pages) · [`columns`](#columns) · [`over`](#over) · [`configurations`](#configurations) · [`labels`](#labels)
+[`class`](#class) · [`type`](#type) · [`name`](#name) · [`objects`](#objects-1) · [`view`](#view) · [`stats`](#stats) · [`weight`](#weight) · [`op`](#op) · [`x`](#x) · [`y`](#y) · [`pages`](#pages) · [`columns`](#columns) · [`configurations`](#configurations) · [`labels`](#labels)
 
 ### `class`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"defined"` | `"defined"`, `"overlay"`, `"merged"`, `"compare"`, `"derived"`, `"scan"`, `"sheet"`, `"view"` |
+| string | `"defined"` | `"defined"`, `"overlay"`, `"compare"`, `"derived"`, `"scan"`, `"sheet"`, `"view"` |
 
-How the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<batch>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a merged or compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
+How the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = "combine"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
 
 ### `type`
 
@@ -521,7 +521,7 @@ What is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its c
 |---|---|---|
 | string | — | — |
 
-An overlay's page file stem, a merged figure's folder. A defined figure takes none: its pages are the objects' own.
+An overlay's page file stem. A defined figure takes none: its pages are the objects' own.
 
 ### `objects`
 
@@ -594,14 +594,6 @@ A sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`
 | integer | — | at least 1 |
 
 A sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet.
-
-### `over`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of strings | — | — |
-
-A merged figure's: curve axes of the configuration (swept, not `plot_points`, not combined), checked at plan time; it may not also `band` them.
 
 ### `configurations`
 

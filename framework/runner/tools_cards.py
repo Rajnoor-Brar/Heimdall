@@ -144,8 +144,8 @@ def merger_argv(handler: str, shards: list[Path], target: Path, settings: dict |
 
 def merge_files(sources: list[Path], target: Path, handler: str = "", settings: dict | None = None) -> Path:
     """`sources` merged into `target` by a merger folder's own command (the combine folder's by default, its
-    options at their defaults; else `handler` with a [shard] mode's `settings`), outside any point (V82: a merged
-    figure); written beside the target and moved into place."""
+    options at their defaults; else `handler` with a [shard] mode's `settings`), outside any point (a set's merge with
+    `how = "combine"`); written beside the target and moved into place."""
     argv, env, partial = merger_argv(handler or combiner()[0], sources, target, settings)
     target.parent.mkdir(parents=True, exist_ok=True)
     done = subprocess.run(argv, capture_output=True, text=True, env={**os.environ, **env}, encoding="utf-8")

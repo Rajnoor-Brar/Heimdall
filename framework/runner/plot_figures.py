@@ -118,14 +118,13 @@ class Page:
 class Figure:
     """A recipe for pages (V80): [plot.figures.<key>]."""
     key: str
-    kind: str                # its class: defined, overlay, merged, compare, derived, scan, sheet, view
+    kind: str                # its class: defined, overlay, compare, derived, scan, sheet, view
     type: str                # what is drawn; "" from the objects
     name: str                # its pages' file stem (an overlay's; a defined figure's pages are the objects')
     objects: tuple           # globs
     labels: tuple            # an overlay's, one per object
     table: dict              # what it sets for its pages: [plot]'s page keys, x_label, y_label, style
     where: str
-    over: tuple = ()         # a merged figure's: the axes it merges (V82)
     configurations: tuple = ()   # a compare figure's (V83); () under sweep_runs: its configurations
     op: str = ""             # a derived figure's (V84)
     x: str = ""              # a scan figure's quantity … (V85)
@@ -176,7 +175,7 @@ def _parsed(errand, plot: dict) -> list[Figure]:
         out.append(Figure(key=key, kind=table.get("class", schema.default("figure", "class")), type=table.get("type", ""), name=table.get("name", key),
                           objects=tuple(table.get("objects", ())), labels=tuple(table.get("labels", ())),
                           table={k: v for k, v in table.items() if k not in schema.FIGURE_OWN}, where=f"{errand.path}: {written}",
-                          over=tuple(table.get("over", ())), configurations=tuple(table.get("configurations", ())),
+                          configurations=tuple(table.get("configurations", ())),
                           op=table.get("op", ""), x=table.get("x", ""), y=table.get("y", ""),
                           table_pages=tuple(table.get("pages", ())), columns=table.get("columns", 0),
                           view=table.get("view", ""), stats=table.get("stats", ""), weight=table.get("weight")))

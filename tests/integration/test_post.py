@@ -208,6 +208,15 @@ def test_a_point_may_not_be_named_pre(scratch):
                       sweep.points(errand, configuration))
 
 
+def test_a_merger_in_post_is_refused_naming_combine_and_a_set(scratch):
+    """One merge a job: combine merges the points in the record, a set's merge at drawing; post merges none."""
+    errand, configuration, master, plans = stage(scratch, name="postmerge", errand__cfgs__one__post=["m"],
+                                                 tools__m={"tool": "merge", "input": "jets.yoda", "output_file": "m.yoda"})
+    with pytest.raises(HeimdallError, match=r"\[tools.m\] is merge, a merger, in post") as refused:
+        post.plan(errand, configuration, master, plans)
+    assert "combine = " in refused.value.hint and 'how = "combine"' in refused.value.hint
+
+
 # ── plotmerge: one file for a sweep ───────────────────────────────────────────────────────────
 
 LEGACY = REPO / "tests" / "reference" / "legacy_run"

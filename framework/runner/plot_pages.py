@@ -89,12 +89,6 @@ def pages(errand, configuration, plans, notes: list | None = None) -> list[Page]
     made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
                   standins=standins)
-    for figure in classes["merged"]:        # V82: points merged over an axis, for it alone
-        members, yodas = _merged(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "merged" / figure.name)
-        kept = [g for g in curve_groups if not set(g) & set(figure.over)]
-        made += _pages(errand, members, yodas, [replace(figure, kind="defined")], page_groups, kept,
-                       out_dir, here.plots, here.statistics, implicit=False,
-                       folder=figure.name, grouped=False)
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
@@ -274,28 +268,6 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
     return stand
 
 
-def _merged(errand, figure: Figure, complete: list, sources: dict, groups: list, where: Path) -> tuple[list, dict]:
-    """A merged figure's members: per value of the axes it does not merge, one stand-in plan named by
-    their tags, its YODA the members' merged by the combine folder's command; rebuilt only when a
-    member's YODA changed (a stamp of their sha256, as merge's)."""
-    kept = [g for g in groups if not set(g) & set(figure.over)]
-    by: dict[tuple, list] = {}
-    for plan in complete:
-        by.setdefault(tuple(group_key(g, plan.point.choice) for g in kept), []).append(plan)
-    members, yodas = [], {}
-    for key, plans in by.items():
-        name = "_".join(group_tag(errand.quantities, g, plans[0].point.choice) for g in kept) or "merged"
-        target = where / f"{name}.yoda"
-        stamp = where / f"{name}.sha256"
-        digest = "\n".join(f"{p.point.name} {sha256_file(sources[p.point.name])}" for p in plans)
-        _cached(target, stamp, digest, lambda plans=plans, target=target: merge_files([sources[p.point.name] for p in plans], target))
-        first = plans[0]
-        members.append(replace(first, point=replace(first.point, name=name),
-                               values={q: i for q, i in first.values.items() if q not in figure.over}))
-        yodas[name] = target
-    return members, yodas
-
-
 @dataclass
 class _Paging:
     """What the stages of `_pages` share: the call's arguments, then what each stage adds (the members' objects, the
@@ -338,10 +310,10 @@ def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: lis
            out_dir: Path, plots_dir: Path, stats_dir: Path, *, implicit: bool, folder: str = "",
            labels_from: dict | None = None, grouped: bool = True, notes: list | None = None,
            set_name: str = "totality", standins: dict | None = None) -> list[Page]:
-    """The pages of these figures from these members (a point, or a merged figure's stand-in), their YODAs
+    """The pages of these figures from these members (a point, or a stand-in: a set's merged curve, a scan's), their YODAs
     `yodas` by name. `implicit`: [plot].objects's
     pages too. `folder`: the figure's own, between the batch and the object. `grouped`: the members may be
-    paged by `sets` and `split` (V159, V163); a merged, scan or compare figure's stand-ins page by plot_points.
+    paged by `sets` and `split` (V159, V163); a scan or compare figure's stand-ins page by plot_points.
     `notes`: what the sets say (an axis they page by themselves, a reference matching nothing). V164: a page is
     drawn into <plots_dir>/<set>/<batch>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""

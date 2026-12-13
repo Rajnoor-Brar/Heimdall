@@ -1,9 +1,9 @@
 ---
 id: live-installer
-summary: round 58: ./install.sh and recipes/install.py, one way in; the questions, the saved answers, the progress drawn
+summary: round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn
 affects: stack, platforms, cluster, environment
 issue: I-60, I-222
-code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.py, recipes/build_stack.py
+code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py, recipes/progress.py, recipes/build_stack.py, recipes/platforms/container/heimdall.def, framework/runner/image.py
 ---
 
 # One installer (live)
@@ -19,7 +19,10 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
   words go to `sbatch` (`--exclude=n76`, I-222). It exports `HEIMDALL_INSTALL_SH=1`, which `build_stack.py`'s macOS
   preflight asks for (`HEIMDALL_BUILD_SH` before).
 
-- `recipes/install.py` asks, as the design's mock: 1/4 where (the parent of a folder always named `Himinbjorg`; a path
+- `recipes/install.py` asks first how it is installed: `n` native here (the default), `i` build an image, `f` from
+  an image (`--mode native|image|from-image`; saved as `[install] mode`, written only when not native). On a Mac `i`
+  and `f` are refused: an image runs on Linux of its own architecture.
+- Native, it asks, as the design's mock: 1/4 where (the parent of a folder always named `Himinbjorg`; a path
   ending `Himinbjorg` is taken as the folder; a missing or unwritable parent asked again; the downloads' folder, the new
   setting `downloads`, "" for `<Himinbjorg>/forge/downloads`), 2/4 what (a toolkit, tools from the recipes' table, or
   both; a typo gets the near names; what they need is added and said; ready-made y/n; a release per package of the run,
@@ -32,6 +35,28 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
   `[settings] cores, root_cores, graphics` (and `downloads` when given), `[packages.<n>] release` for a release not
   the default. A rerun with `[install]` asks nothing (`--ask` asks again; `--answers FILE` reads another's); `--yes`
   builds without the choice. With no terminal, only `--yes` runs. `key=value` words go to the engine after the answers.
+- `i`, an image: 1/4 what and 2/4 how as natively, 3/4 the image: its name (the toolkit's, else `heimdall`), then
+  `f` just the file (any folder; nothing else is made, and with no Himinbjorg nothing is saved) or `u` used here too
+  (Himinbjorg's `images/`, then its shim, as `f` below). `d` prints the filled `heimdall.def` and the build's command
+  and builds nothing. `b` preflights, each refusal with what to do: the runtime; `build --fakeroot` of a
+  `Bootstrap: scratch` definition (refused: `/etc/subuid` and `/etc/subgid`); 25 GB free under the image's folder and
+  the temp folder; a clean checkout (`--dirty`). On a login node it asks before building there, naming
+  `./install.sh --slurm`. The build (`recipes/images.py`, standard library, Python 3.9) copies the checkout's tracked
+  files and the answers (native, no host's path) into a stage; `heimdall.def`'s `%post` runs
+  `install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg shell_rc=false` and the line's `key=value`
+  words, and writes the label `heimdall.arch` (`uname -m`, through `$APPTAINER_LABELS`); `heimdall.answers` is the
+  answers' sha256, 12 characters. Its output goes to `<image>.log`; the stack's `==>` and `✓` lines settle on the board.
+  Flags: `--name`, `--to FOLDER`, `--use-here`, `--dirty`.
+- `heimdall u-env image build [key=value…] [--name N] [--dirty] [--here]` is `install.py --mode image --yes …`
+  (`packages=@primary` unless given); on a login node it is the build job, its command that. `framework/runner/image.py`
+  keeps the listing, the labels and `inside()`; rendering and building moved to `recipes/images.py`.
+- `f`, from an image: 1/3 where, 2/3 the source (a `.sif` path, or `host:path`, copied by `rsync --partial --progress`,
+  else `scp`, into a temp folder beside Himinbjorg; a registry is refused) and the shim's folder (`~/bin`) and whether
+  gjallarhorn goes in the shell's rc (asked; a scripted call never writes it). Checked before anything is written: the
+  runtime, and `heimdall.arch` equal to this machine's (an image without it is refused). Then copied into
+  `<Himinbjorg>/images/`, and `<runtime> run <sif> --install-shim <folder> [--shell]`. Saved: `[install] mode, image,
+  source, shim, rc`. A rerun checks the image is there and the shim names it; nothing is copied unless `--ask`.
+  Scripted: `--mode from-image --image SOURCE [--shim DIR] --yes`.
 - Downloads draw their progress (`recipes/progress.py`): on a terminal (stderr, `HEIMDALL_PLAIN` unset) a bar per
   live file (bytes of its total, rate, time left; no bar when the server gives no length) and the whole under them,
   redrawn in place; each finished file settles as `✓ <archive>  <size>  sha256 ok  <time>` (or `✗ … failed`), which is
@@ -55,7 +80,10 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
 ## Decisions
 
 - The engine runs after the questions in the installer's place (`os.execv`), with the answers as its words.
+- An image's build lives in `recipes/` (`images.py`), not the framework: the installer runs on Python 3.9, before any
+  stack, and `framework/runner/paths.py` needs 3.11's `tomllib`.
 
 ## Stable pages need
 
 - `setup/fresh-machine.md`, `setup/cluster.md`, `setup/platforms.md`, `setup/stack.md`: `./install.sh` the way in.
+- `setup/images.md`: the installer's modes `i` and `f`; the labels `heimdall.arch` and `heimdall.answers`.

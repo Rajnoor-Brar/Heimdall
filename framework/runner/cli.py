@@ -263,7 +263,8 @@ def cmd_help(args) -> int:
 
 
 def cmd_image(args) -> int:
-    """`heimdall u-env image [list]` and `heimdall u-env image build [packages=@kit cores=N root_cores=N]` (image.py, V150)."""
+    """`heimdall u-env image [list]` (image.py, V150), and `heimdall u-env image build [packages=@kit cores=N …]`: the
+    installer's image mode (recipes/install.py --mode image --yes), on a login node as one Slurm job."""
     from . import image
     if args.action == "list":
         if args.settings:
@@ -271,12 +272,19 @@ def cmd_image(args) -> int:
         for line in image.listing():
             print(line)
         return 0
-    given = dict(item.split("=", 1) for item in args.settings if "=" in item)
     if unknown := [s for s in args.settings if "=" not in s]:
         raise HeimdallError(f"heimdall u-env image build takes key=value words, not {', '.join(unknown)}")
-    rest = [f"{k}={v}" for k, v in given.items() if k not in ("packages", "cores", "root_cores")]   # build_stack.py's
-    return image.build(given.get("packages", "@primary"), given.get("cores", "0"), given.get("root_cores", "0"),
-                       name=args.name, allow_dirty=args.dirty, settings=rest)
+    words = ["--mode", "image", *(["--name", args.name] if args.name else []), *(["--dirty"] if args.dirty else []),
+             *args.settings]                                       # the installer's, as ./install.sh's mode i
+    if not any(w.startswith("packages=") for w in words):
+        words.append("packages=@primary")
+    if site.on_login(args.here):
+        site.submit_build(words)                                   # doc:cluster: a login node builds in a job
+        return 0
+    from .paths import heimdall_root
+    argv = [site.builder_python(), str(heimdall_root() / "recipes" / "install.py"), "--yes", *words]
+    os.environ["HEIMDALL_INSTALL_SH"] = "1"
+    os.execvp(argv[0], argv)
 
 
 def cmd_recognise(args) -> int:

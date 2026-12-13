@@ -1,11 +1,14 @@
 # recipes/platforms/container/heimdall.def — an Apptainer (or SingularityCE) image of Heimdall and a Himinbjorg
 # built inside it: /opt/heimdall and /opt/himinbjorg, read-only. No Docker: Apptainer pulls the stock Ubuntu.
-# `heimdall u-env image build` fills the {{ … }} below and runs the build (doc:environment):
+# The installer fills the {{ … }} below and runs the build (./install.sh, mode i; doc:live-installer):
 #   heimdall u-env image build packages=@core-conda       # → <Himinbjorg>/images/core-conda.sif
 #   heimdall u-env image build packages=@lab whizard.release=3.1.8 …   # other words: build_stack.py's settings
-# By hand (Apptainer 1.2+, which fills them from --build-arg; every one is needed), from a clean copy of Heimdall:
-#   apptainer build --fakeroot --build-arg HEIMDALL=/tmp/heimdall --build-arg PACKAGES=@primary --build-arg CORES=0 \
-#       --build-arg ROOT_CORES=0 --build-arg SETTINGS= --build-arg REVISION=$(git rev-parse --short=12 HEAD) --build-arg BUILT=$(date +%F) \
+# Inside, the installer runs again on the answers it was given (/opt/answers.toml), natively, nothing asked.
+# By hand (Apptainer 1.2+, which fills them from --build-arg; every one is needed), from a clean copy of Heimdall and a
+# machine.toml with an [install] table:
+#   apptainer build --fakeroot --build-arg HEIMDALL=/tmp/heimdall --build-arg ANSWERS=/tmp/answers.toml \
+#       --build-arg PACKAGES=@primary --build-arg SETTINGS= --build-arg REVISION=$(git rev-parse --short=12 HEAD) \
+#       --build-arg ANSWERS_SHA=$(sha256sum /tmp/answers.toml | cut -c1-12) --build-arg BUILT=$(date +%F) \
 #       primary.sif heimdall.def
 # Run it: `gjallarhorn --image <name> [title]` (a shell, in a work dir), `launch.sh --image <name> <command…>`, its shim
 # on a host with no stack (`apptainer run <name>.sif --install-shim ~/bin`, then `heimdall …` as natively), or
@@ -15,6 +18,7 @@ From: ubuntu:24.04
 
 %files
     {{ HEIMDALL }} /opt/heimdall
+    {{ ANSWERS }} /opt/answers.toml
 
 %post
     export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
@@ -25,8 +29,9 @@ From: ubuntu:24.04
     # The host's download cache, when the build binds it at /mnt (heimdall u-env image build does): read and added to,
     # never emptied (the link goes before forge/ does)
     if [ -n "$(ls -A /mnt 2>/dev/null)" ]; then mkdir -p /opt/himinbjorg/forge && ln -sfn /mnt /opt/himinbjorg/forge/downloads; fi
-    python3 /opt/heimdall/recipes/build_stack.py machine=/opt/himinbjorg packages="{{ PACKAGES }}" \
-        cores={{ CORES }} root_cores={{ ROOT_CORES }} shell_rc=false {{ SETTINGS }}
+    python3 /opt/heimdall/recipes/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \
+        shell_rc=false {{ SETTINGS }}
+    echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"   # what it runs on: checked when taken
     HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall build --framework
     [ -L /opt/himinbjorg/forge/downloads ] && rm /opt/himinbjorg/forge/downloads
     rm -rf /opt/himinbjorg/forge
@@ -44,3 +49,4 @@ From: ubuntu:24.04
     heimdall.revision {{ REVISION }}
     heimdall.packages {{ PACKAGES }}
     heimdall.built {{ BUILT }}
+    heimdall.answers {{ ANSWERS_SHA }}

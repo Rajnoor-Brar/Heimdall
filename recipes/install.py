@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """recipes/install.py — one job: the installer's questions, its summary, and the answers saved into Himinbjorg's
-machine.toml ([install], [settings], a release pinned); the build itself is build_stack.py's, run after (doc:live-recipes).
-./install.sh finds the Python and runs this.
+machine.toml ([install], [settings], a release pinned); the build itself is build_stack.py's, run after, and an
+image's is images.py's (doc:live-installer). ./install.sh finds the Python and runs this.
 
     python3 recipes/install.py                  # the questions, a summary, then b(uild), d(ry run), s(ave) or q(uit)
     python3 recipes/install.py --yes            # the saved answers, nothing asked: the build
@@ -10,6 +10,11 @@ machine.toml ([install], [settings], a release pinned); the build itself is buil
     python3 recipes/install.py machine=PATH cores=8 root.release=6.42   # build_stack.py's words, over the answers
     python3 recipes/install.py --yes packages=@lab   # a scripted call: that set, nothing asked, the answers kept
     python3 recipes/install.py --dry-run        # the saved answers' build as a bash script; nothing written
+    python3 recipes/install.py --mode image --yes packages=@core-conda [--name N] [--to FOLDER] [--use-here] [--dirty]
+    python3 recipes/install.py --mode from-image --image host:path/x.sif [--shim ~/bin] --yes
+
+The first question is the mode: n native here, i build an image (the file alone, or used here too), f from an image
+(a path, or host:path). An image runs on Linux of its own architecture: on a Mac, native only.
 
 A rerun of a Himinbjorg with saved answers asks nothing: it shows the summary, then b, d, s or q (--yes: b). With no
 terminal, only --yes runs. Standard library only, as build_stack.py.
@@ -28,7 +33,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_stack as bs                                           # noqa: E402
+import images                                                      # noqa: E402
 import machine_toml                                                # noqa: E402
+import progress                                                    # noqa: E402
 import recipe as recipes                                           # noqa: E402
 
 COLOUR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -37,6 +44,8 @@ ANSI = re.compile(r"\033\[[0-9;]*m")
 DEFAULT_KIT = "primary"
 #: What the base and the downloads take besides the packages, in GB (the base: about 2; the archives: about 6).
 BASE_GB, DOWNLOADS_GB = 2, 6
+#: The modes, by the key that answers the first question.
+MODES = {"n": "native", "i": "image", "f": "from-image"}
 
 
 def paint(code: str, text: str) -> str:
@@ -99,7 +108,11 @@ def defaults(root: Path, saved: dict, s: dict) -> dict:
             "toolkit": str(install.get("toolkit", DEFAULT_KIT)), "tools": list(install.get("tools", [])),
             "from": str(install.get("from", "source")), "releases": dict(saved["releases"]),
             "cores": int(settings.get("cores", s["cores"])), "root_cores": int(settings.get("root_cores", s["root_cores"])),
-            "graphics": str(settings.get("graphics", s["graphics"])).upper()}
+            "graphics": str(settings.get("graphics", s["graphics"])).upper(),
+            "mode": str(install.get("mode", "native")), "name": str(install.get("name", "")),
+            "image": str(install.get("image", "")), "here": bool(install.get("here", False)),
+            "source": str(install.get("source", "")), "shim": str(install.get("shim", "~/bin")),
+            "rc": install.get("rc"), "dirty": False}
 
 
 def default_release(name: str, packages: dict) -> str:
@@ -161,8 +174,8 @@ def header(s: dict) -> None:
     print(f"  Python     {sys.version.split()[0]} (runs the installer only; the stack gets its own)")
 
 
-def where(a: dict, ask: Asker) -> None:
-    rule("where it goes", "1/4")
+def where(a: dict, ask: Asker, step: str = "1/4", downloads: bool = True) -> None:
+    rule("where it goes", step)
     print(DIM("  Himinbjorg holds the base, the stack, the apps and the runs; several checkouts may share it."))
     print(DIM("  It is always a folder named Himinbjorg: say where to put it."))
     default = str(Path(a["himinbjorg"]).parent).replace(str(Path.home()), "~", 1)
@@ -178,6 +191,8 @@ def where(a: dict, ask: Asker) -> None:
     print(f"    → {B(str(a['himinbjorg']))}   {shutil.disk_usage(parent).free / 2**30:.0f} GB free there")
     print(f"    {WARN('exists')}: what is built there is kept; a package builds only if its recipe changed"
           if a["himinbjorg"].is_dir() else "    new: made when the build starts")
+    if not downloads:
+        return
     shown = a["downloads"] or str(a["himinbjorg"] / "forge" / "downloads")
     answer = os.path.expanduser(ask(f"downloads (about {DOWNLOADS_GB} GB, kept across rebuilds)", shown))
     a["downloads"] = "" if Path(answer) == a["himinbjorg"] / "forge" / "downloads" else answer
@@ -211,8 +226,8 @@ def tool_table(packages: dict) -> list[str]:
     return rows
 
 
-def what(a: dict, ask: Asker, s: dict, packages: dict, words: list[str], trying: bool) -> None:
-    rule("what to build", "2/4")
+def what(a: dict, ask: Asker, s: dict, packages: dict, words: list[str], trying: bool, step: str = "2/4") -> None:
+    rule("what to build", step)
     print("  a  a toolkit           a named set, with its own changes to the recipes")
     print("  t  tools               ticked from the list; what each needs comes with it")
     print("  b  both                a toolkit, then tools added to it")
@@ -298,8 +313,8 @@ def what(a: dict, ask: Asker, s: dict, packages: dict, words: list[str], trying:
             return
 
 
-def how(a: dict, ask: Asker) -> None:
-    rule("how hard to work the machine", "3/4")
+def how(a: dict, ask: Asker, step: str = "3/4") -> None:
+    rule("how hard to work the machine", step)
     idle = bs.idle_cpus()
     print(f"  cores: compilers at once; 0 takes the CPUs idle when it starts ({idle} now)")
     a["cores"] = number(ask, "cores", a["cores"])
@@ -321,7 +336,11 @@ def number(ask: Asker, prompt: str, now: int) -> int:
 
 def summary(a: dict, s: dict, packages: dict, order: list[str], added: list[str]) -> None:
     rule("what will happen", "4/4")
-    print(f"  into {a['himinbjorg']}   downloads {a['downloads'] or Path(a['himinbjorg']) / 'forge' / 'downloads'}")
+    if a["mode"] == "image":
+        print(f"  an image  {a['image']}   for {images.arch()} Linux, {images.runtime() or BAD('no apptainer here')}"
+              + ("" if not a["here"] else f"; then used here (Himinbjorg {a['himinbjorg']})"))
+    else:
+        print(f"  into {a['himinbjorg']}   downloads {a['downloads'] or Path(a['himinbjorg']) / 'forge' / 'downloads'}")
     chosen = " + ".join(filter(None, [f"@{a['toolkit']}" if a["toolkit"] else "", " ".join(a["tools"])]))
     print(f"  set  {chosen}   cores {a['cores']}, root_cores {a['root_cores']}, graphics {a['graphics']}")
     print()
@@ -345,7 +364,7 @@ def summary(a: dict, s: dict, packages: dict, order: list[str], added: list[str]
     hours = f"{least}{minutes / 60:.1f} h at full cores" if minutes else "time not known"
     print(f"  {least}{gb + BASE_GB:.0f} GB and {hours}, with the base"
           + (DIM(f"  ({len(unknown)} of {len(order)} recipes give no gb or minutes: not counted)") if unknown else ""))
-    parent = Path(a["himinbjorg"]).parent
+    parent = images.existing(Path(a["image"]).parent if a["mode"] == "image" else Path(a["himinbjorg"]).parent)
     if parent.is_dir():
         free = shutil.disk_usage(parent).free / 2**30
         if free < gb + BASE_GB + DOWNLOADS_GB:
@@ -356,14 +375,18 @@ def summary(a: dict, s: dict, packages: dict, order: list[str], added: list[str]
         print(f"  {WARN('new releases')} {', '.join(new)}: never proven by a build; a failure stops there and names its log")
 
 
-def save(a: dict, packages: dict) -> Path:
-    """The answers into Himinbjorg's machine.toml (written from the template when missing), its comments kept."""
-    root = Path(a["himinbjorg"])
-    file = root / "machine.toml"
-    root.mkdir(parents=True, exist_ok=True)
-    text = file.read_text(encoding="utf-8") if file.is_file() else (HERE / "machine.template.toml").read_text(encoding="utf-8")
+#: Each mode's own keys in [install], after toolkit, tools and from.
+MODE_KEYS = {"native": (), "image": ("name", "image", "here"), "from-image": ("image", "source", "shim", "rc")}
+
+
+def with_answers(text: str, a: dict, packages: dict) -> str:
+    """`text` (a machine.toml's) with the answers set, its comments kept: [install], the settings asked, releases."""
     for key, value in (("toolkit", a["toolkit"]), ("tools", list(a["tools"])), ("from", a["from"])):
         text = machine_toml.set_value(text, "install", key, value)
+    if a["mode"] != "native" or re.search(r"(?m)^\s*mode\s*=", text):    # a mode saved before is changed back
+        text = machine_toml.set_value(text, "install", "mode", a["mode"])
+    for key in MODE_KEYS[a["mode"]]:
+        text = machine_toml.set_value(text, "install", key, bool(a[key]) if key in ("here", "rc") else str(a[key]))
     for key in ("cores", "root_cores", "graphics"):
         text = machine_toml.set_value(text, "settings", key, a[key])
     if a["downloads"]:
@@ -371,8 +394,217 @@ def save(a: dict, packages: dict) -> Path:
     for name, release in a["releases"].items():
         if release != default_release(name, packages):
             text = machine_toml.set_value(text, f"packages.{name}", "release", release)
-    file.write_text(text, encoding="utf-8")
+    return text
+
+
+def save(a: dict, packages: dict) -> Path:
+    """The answers into Himinbjorg's machine.toml (written from the template when missing), its comments kept."""
+    root = Path(a["himinbjorg"])
+    file = root / "machine.toml"
+    root.mkdir(parents=True, exist_ok=True)
+    text = file.read_text(encoding="utf-8") if file.is_file() else (HERE / "machine.template.toml").read_text(encoding="utf-8")
+    file.write_text(with_answers(text, a, packages), encoding="utf-8")
     return file
+
+
+def image_answers(a: dict, packages: dict) -> str:
+    """The answers an image is built from (/opt/answers.toml): native inside, no host's path in them."""
+    return with_answers("# the answers this image was built from (recipes/install.py, mode i)\n",
+                        {**a, "mode": "native", "downloads": ""}, packages)
+
+
+# ── the modes: native, an image built, an image taken ──────────────────────────────────────────
+
+MAC_IMAGE = "an image runs on Linux of its own architecture; on a Mac, native"
+
+
+def mode(a: dict, ask: Asker, mac: bool) -> None:
+    """The first question: native here, build an image, or from an image."""
+    rule("how it is installed")
+    print("  n  native here         the stack built in a Himinbjorg on this machine")
+    print("  i  build an image      an Apptainer image of Heimdall and its stack: the file alone, or used here too")
+    print("  f  from an image       an image built elsewhere (a path, or host:path), run here through a shim")
+    if mac:
+        print(DIM(f"  ({MAC_IMAGE})"))
+    keys = {v: k for k, v in MODES.items()}
+    while True:
+        key = ask("n, i or f", keys.get(a["mode"], "n")).lower()[:1]
+        if key not in MODES:
+            print(f"    {BAD('n, i or f')}")
+        elif mac and key != "n":
+            print(f"    {BAD(MAC_IMAGE)}")
+        else:
+            a["mode"] = MODES[key]
+            return
+
+
+def image_name(a: dict) -> str:
+    return a["name"] or a["toolkit"] or "heimdall"
+
+
+def image_file(a: dict, folder: str = "") -> str:
+    """The image's file: <folder>/<name>.sif, the folder Himinbjorg's images/ unless given."""
+    return str(Path(os.path.expanduser(folder or str(Path(a["himinbjorg"]) / "images"))).resolve() / f"{image_name(a)}.sif")
+
+
+def image_step(a: dict, ask: Asker, step: str) -> None:
+    """An image's own questions: its name; the file alone (where) or used here too (Himinbjorg's images/)."""
+    rule("the image", step)
+    print(DIM(f"  built for this machine's architecture, {images.arch()}: it runs on Linux of that architecture"))
+    a["name"] = ask("its name", image_name(a))
+    print("  f  just the file       written where you say; nothing else is made")
+    print("  u  use it here too     into Himinbjorg's images/, then a shim runs it here")
+    while (key := ask("f or u", "u" if a["here"] else "f").lower()[:1]) not in ("f", "u"):
+        print(f"    {BAD('f or u')}")
+    a["here"] = key == "u"
+    if a["here"]:
+        where(a, ask, step="", downloads=False)
+        a["image"] = image_file(a)
+        shim_questions(a, ask)
+    else:
+        folder = ask("write it in", str(Path(a["image"]).parent if a["image"] else Path(image_file(a)).parent))
+        a["image"] = image_file(a, folder)
+        print(f"    → {B(a['image'])}")
+
+
+def shim_questions(a: dict, ask: Asker) -> None:
+    a["shim"] = ask("the shim's folder (its `heimdall` runs the image)", a["shim"])
+    a["rc"] = ask("gjallarhorn and bifrost in ~/.bashrc and ~/.zshrc (a marked block)? y/n",
+                  "n" if a["rc"] is False else "y").lower().startswith("y")
+
+
+def login_node(root: Path) -> bool:
+    """A Slurm login node: [slurm] in Himinbjorg's machine.toml, and not inside a job."""
+    file = root / "machine.toml"
+    return bool(file.is_file() and "slurm" in bs.read(file) and not os.environ.get("SLURM_JOB_ID"))
+
+
+def say_refused(refusal: images.Refused) -> None:
+    print(f"  {BAD('✗')} {refusal}")
+    if refusal.todo:
+        print(f"    {DIM(refusal.todo)}")
+
+
+def build_image(a: dict, packages: dict, words: list[str], ask: Asker, terminal: bool) -> int:
+    """Preflight, then the image (a refusal names what to do); used here too when asked. 0, or 2 refused."""
+    target = Path(a["image"])
+    root = Path(a["himinbjorg"])
+    problems = images.preflight(target, a["dirty"])
+    if problems:
+        print()
+        for problem in problems:
+            say_refused(problem)
+        print(f"  {DIM('nothing was built; installing natively here needs none of these')}")
+        return 2
+    if login_node(root) and terminal and not ask("a login node: an image build takes hours. build here anyway? y/n",
+                                                 "n").lower().startswith("y"):
+        print(f"  as one Slurm job: ./install.sh --slurm --time 23:00:00 -- --yes   "
+              f"{DIM('(the answers saved in ' + str(root / 'machine.toml') + ')')}")
+        return 0
+    chosen = " ".join(([f"@{a['toolkit']}"] if a["toolkit"] else []) + list(a["tools"]))
+    stash = Path(a["downloads"]) if a["downloads"] else root / "forge" / "downloads"
+    print()
+    try:
+        images.build(image_answers(a, packages), chosen, words, target, stash, a["dirty"], board=progress.Board())
+    except images.Refused as refusal:
+        say_refused(refusal)
+        return 2
+    print(f"  {OK('made')} {target}")
+    return use_here(a, target) if a["here"] else 0
+
+
+def use_here(a: dict, sif: Path) -> int:
+    """An image in Himinbjorg's images/: checked, then its shim (and the rc block when asked)."""
+    try:
+        held = images.check(sif)
+        print(f"  {OK('✓')} {sif.name}: revision {held.get('heimdall.revision', '?')}, "
+              f"{held.get('heimdall.packages', '?')}, built {held.get('heimdall.built', '?')}, {held['heimdall.arch']}")
+        images.install_shim(sif, Path(os.path.expanduser(a["shim"])), Path(a["himinbjorg"]), bool(a["rc"]))
+    except images.Refused as refusal:
+        say_refused(refusal)
+        return 2
+    return 0
+
+
+def taken(a: dict, ask: Asker, asking: bool, sure: bool, scripted: bool, answers: Path | None, packages: dict) -> int:
+    """From an image: where Himinbjorg goes, the source and the shim; checked before anything is written, then
+    copied into Himinbjorg's images/ and its shim written. A rerun checks the image is there and the shim names it."""
+    if asking:
+        where(a, ask, step="1/3", downloads=False)
+        rule("the image", "2/3")
+        print(DIM("  a .sif here, or host:path (a Host of ~/.ssh/config): copied into Himinbjorg's images/"))
+        while True:
+            source = ask("the image", a["source"])
+            if not source:
+                continue
+            if images.REGISTRY.match(source):
+                print(f"    {BAD(f'{source}: a registry')}: an image comes from a file, here or on a host (doc:images)")
+            elif not images.remote(source) and not Path(source).expanduser().is_file():
+                print(f"    {BAD(f'no file {source}')}")
+            else:
+                a["source"] = source
+                break
+        shim_questions(a, ask)
+    if not a["source"]:
+        return refuse("from an image: --image SOURCE (a .sif, or host:path)")
+    name = Path(a["source"].split(":", 1)[1] if images.remote(a["source"]) else a["source"]).name
+    sif = Path(a["himinbjorg"]) / "images" / (name if name.endswith(".sif") else f"{name}.sif")
+    a["image"] = str(sif)
+    rule("what will happen", "3/3" if asking else "")
+    print(f"  the image {a['source']}  →  {sif}")
+    print(f"  its shim  {Path(os.path.expanduser(a['shim'])) / 'heimdall'}"
+          + ("   gjallarhorn in the shell's rc" if a["rc"] else ""))
+    there = sif.is_file() and not asking
+    if there:
+        print(f"  {DIM('already here: checked, not copied again (--ask asks again)')}")
+    print()
+    if sure:
+        choice = "d" if a.get("dry") else "b"
+    else:
+        print("  b  take it      d  dry run (what would be done)      s  save the answers only      q  quit")
+        while (choice := ask("b, d, s or q", "b").lower()[:1]) not in ("b", "d", "s", "q"):
+            print(f"    {BAD('b, d, s or q')}")
+    if choice == "q":
+        print("  nothing written")
+        return 0
+    if choice == "d":
+        print(f"  would check {a['source']} (its heimdall.arch against {images.arch()}), copy it to {sif}, and run "
+              f"`{images.runtime() or 'apptainer'} run {sif} --install-shim {a['shim']}{' --shell' if a['rc'] else ''}`")
+        return 0
+    if choice == "b":
+        try:
+            if there:
+                if images.shim_names(Path(os.path.expanduser(a["shim"])), sif):
+                    images.check(sif)
+                    print(f"  {OK('✓')} {sif} and its shim are in place")
+                    return 0
+            else:
+                take(a["source"], sif)
+        except images.Refused as refusal:
+            say_refused(refusal)
+            return 2
+        if use_here(a, sif):
+            return 2
+        file = Path(a["himinbjorg"]) / "machine.toml"
+        if not file.is_file():                                     # a Himinbjorg's own, whatever is saved in it
+            file.write_text((HERE / "machine.template.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    if not (sure and scripted):
+        print(f"  {OK('saved')} in {save(a, packages)}")
+    return 0
+
+
+def take(source: str, sif: Path) -> None:
+    """`source` checked (copied first beside where it goes, when on a host), then put at `sif`."""
+    folder = images.existing(sif.parent)
+    with images.tempfile.TemporaryDirectory(prefix=".heimdall-image-", dir=folder) as stage:
+        local = Path(source).expanduser()
+        if images.remote(source):
+            local = Path(stage) / sif.name
+            images.fetch(source, local)
+        held = images.check(local)
+        print(f"  {OK('✓')} {source}: built for {held['heimdall.arch']}")
+        sif.parent.mkdir(parents=True, exist_ok=True)
+        images.fetch(str(local), sif)
 
 
 def build(argv: list[str]) -> None:
@@ -385,6 +617,9 @@ def refuse(message: str) -> int:
     return 2
 
 
+#: The modes' options, each with a value: what it takes.
+MODE_OPTIONS = {"--mode": "native, image or from-image", "--name": "the image's name", "--to": "the image's folder",
+                "--image": "an image: a .sif, or host:path", "--shim": "the shim's folder"}
 #: build_stack.py's options the installer passes on as they are (with a value: the second set).
 ENGINE_FLAGS, ENGINE_OPTIONS = ("--resume", "--quick", "--rebuild-broken", "--rebuild-all", "--update-base"), \
     ("--rebuild", "--config", "--platform", "--arch")
@@ -408,7 +643,8 @@ def fold(a: dict, words: list[str]) -> list[str]:
 def main(argv: list[str], ask=None, run=build) -> int:
     """`ask`: the questions' answers (input() by default; a test's script); `run`: what takes the engine's words.
     `packages=…` on the line is a scripted call: with --yes it runs with no saved answers, and saves none."""
-    flags = {"--yes": False, "--ask": False, "--try": False, "--dry-run": False}
+    flags = {"--yes": False, "--ask": False, "--try": False, "--dry-run": False, "--use-here": False, "--dirty": False}
+    given = {}                                                     # the modes' options: --mode, --name, …
     answers, words, passed, rest = None, [], [], list(argv)
     while rest:
         word = rest.pop(0)
@@ -425,6 +661,10 @@ def main(argv: list[str], ask=None, run=build) -> int:
             if not rest:
                 return refuse(f"{word} takes a value")
             passed += [word, rest.pop(0)]
+        elif word in MODE_OPTIONS:
+            if not rest:
+                return refuse(f"{word} takes a value ({MODE_OPTIONS[word]})")
+            given[word] = rest.pop(0)
         elif word == "--answers":
             if not rest:
                 return refuse("--answers takes a machine.toml")
@@ -439,7 +679,9 @@ def main(argv: list[str], ask=None, run=build) -> int:
     root = bs.root_of(machine)
     words = [w for w in words if not w.startswith("machine=")]
     saved = saved_answers(answers or root / "machine.toml")
-    scripted = any(w.startswith("packages=") for w in words)
+    if given.get("--mode", "native") not in MODES.values():
+        return refuse(f"--mode {given['--mode']}: {', '.join(MODES.values())}")
+    scripted = any(w.startswith("packages=") for w in words) or given.get("--mode") == "from-image" and "--image" in given
     have = bool(saved["install"]) or scripted
     sure = flags["--yes"] or flags["--dry-run"]                   # nothing to choose: b, or d
     asking = not sure and (flags["--ask"] or not have) or sure and flags["--ask"]
@@ -454,9 +696,28 @@ def main(argv: list[str], ask=None, run=build) -> int:
     asker = Asker(ask or input)
     _, s, packages = bs.options([f"machine={root}", *words])
     a = defaults(root, saved, s)
+    a.update({"mode": given.get("--mode", a["mode"]), "dirty": flags["--dirty"], "dry": flags["--dry-run"]})
+    for option, key in (("--name", "name"), ("--image", "source"), ("--shim", "shim")):
+        a[key] = given.get(option, a[key])
+    if flags["--use-here"]:
+        a["here"] = True
+    if scripted and a["rc"] is None:
+        a["rc"] = False                                            # a scripted call never writes the rc block
     words = fold(a, words) + passed
+    mac = s["_host"]["os"] == "mac"
     header(s)
-    if asking:
+    if asking and "--mode" not in given:
+        mode(a, asker, mac)
+    if mac and a["mode"] != "native":
+        return refuse(MAC_IMAGE)
+    if a["mode"] == "from-image":
+        return taken(a, asker, asking, sure, scripted, answers, packages)
+    if asking and a["mode"] == "image":
+        _, s, packages = bs.options([f"machine={a['himinbjorg']}", *words])
+        what(a, asker, s, packages, words, flags["--try"], step="1/4")
+        how(a, asker, step="2/4")
+        image_step(a, asker, "3/4")
+    elif asking:
         where(a, asker)
         _, s, packages = bs.options([f"machine={a['himinbjorg']}", *words])
         what(a, asker, s, packages, words, flags["--try"])
@@ -465,6 +726,10 @@ def main(argv: list[str], ask=None, run=build) -> int:
         print()
         print(f"  {OK('saved answers')} in {answers or root / 'machine.toml'} [install]: nothing asked "
               f"{DIM('(--ask asks again)')}")
+    if a["mode"] == "image" and not asking:
+        a["image"] = image_file(a, given.get("--to", "")) if (scripted or "--to" in given or not a["image"]) else a["image"]
+    elif a["mode"] == "image" and "--to" in given:
+        a["image"] = image_file(a, given["--to"])
     argv, s, packages, _, order, added = resolved(a, words, flags["--try"])
     summary(a, s, packages, order, added)
     print()
@@ -477,11 +742,25 @@ def main(argv: list[str], ask=None, run=build) -> int:
     if choice == "q":
         print("  nothing written")
         return 0
+    keeps = a["mode"] != "image" or a["here"] or Path(a["himinbjorg"]).is_dir()   # the file alone makes no Himinbjorg
     if flags["--dry-run"] or sure and scripted:                  # a look, or the line's own set: the answers stay
         print(DIM("  (the saved answers are left as they are)"))
-    else:
+    elif keeps:
         file = save(a, packages)
         print(f"  {OK('saved')} in {file}" + (DIM("  (a rerun asks nothing; --ask asks again)") if choice == "s" else ""))
+    else:
+        print(DIM(f"  (no Himinbjorg at {a['himinbjorg']}, and the image alone makes none: nothing saved)"))
+    if a["mode"] == "image" and choice == "d":
+        definition, line = images.plan(image_answers(a, packages), " ".join(
+            ([f"@{a['toolkit']}"] if a["toolkit"] else []) + list(a["tools"])), words, Path(a["image"]),
+            Path(a["downloads"]) if a["downloads"] else Path(a["himinbjorg"]) / "forge" / "downloads", a["dirty"])
+        print(definition.rstrip())
+        print(" ".join(line))
+        print(DIM("  (a dry run: nothing built)"))
+        return 0
+    if a["mode"] == "image" and choice == "b":
+        sys.stdout.flush()
+        return build_image(a, packages, words, asker, terminal)
     if choice in ("b", "d"):
         sys.stdout.flush()
         run(argv + (["--dry-run"] if choice == "d" else []))

@@ -139,6 +139,19 @@ def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeyp
     assert ran[-1][1:] == [str(REPO / "recipes" / "build_stack.py"), "--base"]
 
 
+def test_image_build_is_the_installers_image_mode_and_on_a_login_node_a_job(machine, monkeypatch):
+    a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
+    submitted: list[list[str]] = []
+    ran: list[list[str]] = []
+    monkeypatch.setattr(site, "submit_build", lambda argv, **_: submitted.append(argv))
+    monkeypatch.setattr(cli.os, "execvp", lambda _, argv: ran.append(argv))
+    cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "packages=@core-conda", "--name", "core"]))
+    assert submitted == [["--mode", "image", "--name", "core", "packages=@core-conda"]] and not ran
+    cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "--dirty", "--here"]))
+    assert [a[1:] for a in ran] == [[str(REPO / "recipes" / "install.py"), "--yes", "--mode", "image", "--dirty",
+                                     "packages=@primary"]]
+
+
 def test_bifrost_build_on_a_login_node_is_a_job(machine, monkeypatch):
     a_login_node(machine, '[slurm.build]\ntime = "23:00:00"\n')
     submitted: list[list[str]] = []

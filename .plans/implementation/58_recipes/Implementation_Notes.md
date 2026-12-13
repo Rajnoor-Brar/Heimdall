@@ -103,3 +103,11 @@ Each decision made off the plan: its date, step, why, and where it is stated.
 - **2026-12-13 · P5.6 · a scripted call keeps the saved answers.** `heimdall u-env stack build packages=…`, `bifrost`'s
   login-node job and any `--yes packages=…` build that set without asking and without writing `[install]`: the
   person's answers are theirs, not the last script's. `--dry-run` alone writes nothing.
+- **2026-12-13 · P5b.2 · the image's build is `recipes/images.py`**, not `framework/runner/image.py` as the plan's Files
+  say: the installer runs on Python 3.9 before any stack, and `image.py` reaches `paths.py`, which needs 3.11's
+  `tomllib`. `image.py` keeps the listing, the labels, `image_path` and `inside()`; `heimdall u-env image build` execs
+  `install.py --mode image --yes`. The image's label `heimdall.arch` is written in `%post` (`$APPTAINER_LABELS`), as
+  `%labels` cannot run `uname -m`.
+- **2026-12-13 · P5b.2 · a login node, asked interactively**, is offered `./install.sh --slurm` (the answers saved),
+  not submitted by the installer: the job's time and partition are `install.sh --slurm`'s to take. The CLI's
+  `heimdall u-env image build` on a login node submits through `site.submit_build`, as the plan says.

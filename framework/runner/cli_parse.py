@@ -572,13 +572,15 @@ def parser() -> argparse.ArgumentParser:
     images = commands.add_parser("image", help="Apptainer images of Heimdall and a Himinbjorg: list them, or build one",
                                  description="An image holds a clean copy of this Heimdall and a Himinbjorg built "
                                              "inside it; it lives in Himinbjorg's images/. The runtime is the "
-                                             "system's (apptainer, or singularity). gjallarhorn --image <name> [title] "
+                                             "system's (apptainer, or singularity). build is the installer's mode i "
+                                             "(./install.sh asks the same), nothing asked. gjallarhorn --image <name> [title] "
                                              "runs a shell in one; [slurm] image runs heimdall run --with slurm's jobs in one.")
     images.add_argument("action", nargs="?", choices=("list", "build"), default="list")
     images.add_argument("settings", nargs="*", metavar="KEY=VALUE",
                         help="build: packages=@kit (default @primary), cores=N, root_cores=N")
     images.add_argument("--name", default="", help="build: the image's name (default: the toolkit's)")
     images.add_argument("--dirty", action="store_true", help="build: take uncommitted changes as they are")
+    images.add_argument("--here", action="store_true", help="build on a Slurm login node: here, not as a Slurm job")
 
     where = commands.add_parser("where", help="which Heimdall and which work dir this shell sees")
     which = where.add_mutually_exclusive_group()

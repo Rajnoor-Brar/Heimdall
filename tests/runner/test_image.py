@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import image
+from runner import image, plugins
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -31,15 +31,22 @@ def fake(tmp_path, monkeypatch):
     return bin_
 
 
+IMAGES = plugins.load(REPO / "recipes" / "images.py", "images")
+VALUES = {"HEIMDALL": "/tmp/h", "ANSWERS": "/tmp/answers.toml", "PACKAGES": "@core-conda", "SETTINGS": "whizard.release=3.1.8",
+          "REVISION": "abc", "ANSWERS_SHA": "0123456789ab", "BUILT": "2026-10-14"}
+
+
 def test_the_definition_is_filled_or_refused():
-    text = image.render({"HEIMDALL": "/tmp/h", "PACKAGES": "@core-conda", "CORES": "4", "ROOT_CORES": "2",
-                         "SETTINGS": "whizard.release=3.1.8", "REVISION": "abc", "BUILT": "2026-10-14"})
-    assert "    /tmp/h /opt/heimdall" in text and 'packages="@core-conda"' in text and "cores=4 root_cores=2" in text
+    """recipes/images.py fills heimdall.def: the installer runs inside on the answers it was given."""
+    text = IMAGES.render(VALUES)
+    assert "    /tmp/h /opt/heimdall" in text and "    /tmp/answers.toml /opt/answers.toml" in text
+    assert "install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg" in text
     assert "shell_rc=false whizard.release=3.1.8" in text
-    assert text.index("OMPI_ALLOW_RUN_AS_ROOT=1") < text.index("python3 /opt/heimdall/recipes/build_stack.py")       # --fakeroot builds as root
-    assert "heimdall.revision abc" in text and "shell_rc=false" in text and "Bootstrap: docker" in text
-    with pytest.raises(HeimdallError, match="not given"):
-        image.render({"HEIMDALL": "/tmp/h"})
+    assert text.index("OMPI_ALLOW_RUN_AS_ROOT=1") < text.index("recipes/install.py")      # --fakeroot builds as root
+    assert "heimdall.revision abc" in text and "heimdall.answers 0123456789ab" in text and "Bootstrap: docker" in text
+    assert 'echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"' in text
+    with pytest.raises(IMAGES.Refused, match="not given"):
+        IMAGES.render({"HEIMDALL": "/tmp/h"})
 
 
 def test_an_image_by_name_or_path(fake, tmp_path):
@@ -51,30 +58,20 @@ def test_an_image_by_name_or_path(fake, tmp_path):
     assert image.runtime() == str(fake / "apptainer")
 
 
-def test_a_build_takes_a_clean_copy_with_fakeroot(fake, tmp_path, monkeypatch):
-    monkeypatch.setattr(image, "dirty", lambda: True)
-    with pytest.raises(HeimdallError, match="uncommitted changes"):
-        image.build("@core-conda", out=lambda _: None)
-    monkeypatch.setattr(image, "dirty", lambda: False)
-    assert image.build("@core-conda", cores="4", settings=["whizard.release=3.1.8"], out=lambda _: None) == 0
-    [call] = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
-    words = call.split()
-    assert words[:2] == ["build", "--fakeroot"] and words[2] == str(tmp_path / "Himinbjorg" / "images" / "core-conda.sif")
-    seen = (fake / "seen.def").read_text(encoding="utf-8")
-    assert 'packages="@core-conda"' in seen and "cores=4" in seen and "{{" not in seen.split("\nBootstrap", 1)[1]
-    assert "shell_rc=false whizard.release=3.1.8" in seen
-
-
-def test_a_build_binds_the_hosts_download_cache(fake, tmp_path, monkeypatch):
-    monkeypatch.setattr(image, "dirty", lambda: False)
+def test_a_build_takes_a_clean_copy_with_fakeroot_and_binds_the_downloads(fake, tmp_path):
     stash = tmp_path / "Himinbjorg" / "forge" / "downloads"
     stash.mkdir(parents=True)
-    assert image.build("@core-conda", out=lambda _: None) == 0
-    words = (fake / "calls.txt").read_text(encoding="utf-8").split()
-    assert words[:4] == ["build", "--fakeroot", "--bind", f"{stash}:/mnt"]
+    target = tmp_path / "out" / "core-conda.sif"
+    IMAGES.build('[install]\ntoolkit = "core-conda"\n', "@core-conda", ["whizard.release=3.1.8"], target, stash,
+                 allow_dirty=False, out=lambda _: None)
+    [call] = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
+    words = call.split()
+    assert words[:5] == ["build", "--fakeroot", "--bind", f"{stash}:/mnt", str(target)]
     seen = (fake / "seen.def").read_text(encoding="utf-8")
-    assert "ln -sfn /mnt /opt/himinbjorg/forge/downloads" in seen
+    assert "heimdall.packages @core-conda" in seen and "{{" not in seen.split("\nBootstrap", 1)[1]
+    assert "shell_rc=false whizard.release=3.1.8" in seen and "ln -sfn /mnt /opt/himinbjorg/forge/downloads" in seen
     assert seen.index("rm /opt/himinbjorg/forge/downloads") < seen.index("rm -rf /opt/himinbjorg/forge")   # never emptied
+    assert target.with_name("core-conda.sif.log").is_file()
 
 
 def test_a_point_in_an_image_records_it(tmp_path, monkeypatch):

@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -259,7 +260,7 @@ class Script:
 
 def test_a_first_install_asks_where_what_and_how_then_saves_and_runs_the_dry_run(install, scratch, capsys):
     ran = []
-    script = Script(str(scratch / "Himinbjorg"),                    # a path ending Himinbjorg: its parent is taken
+    script = Script("", str(scratch / "Himinbjorg"),                # native; a path ending Himinbjorg: its parent
                     "", "t", "rivt", "rivet", "n", "root=6.42", "rivet=4.1", "4", "2", "OFF", "d")
     assert install.main([f"machine={scratch / 'old' / 'Himinbjorg'}"], ask=script, run=ran.append) == 0
     out = capsys.readouterr().out
@@ -279,7 +280,7 @@ def test_a_first_install_asks_where_what_and_how_then_saves_and_runs_the_dry_run
 
 def test_a_release_is_picked_by_prefix_and_an_unlisted_one_names_the_nearest(install, scratch, capsys):
     ran = []
-    script = Script(str(scratch), "", "t", "root", "n", "root=6.99", "root=6.42", "0", "0", "ON", "s")
+    script = Script("n", str(scratch), "", "t", "root", "n", "root=6.99", "root=6.42", "0", "0", "ON", "s")
     install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=ran.append)
     out = capsys.readouterr().out
     assert "root 6.99 is not a listed release (listed: 6.40.04, 6.42.00); the nearest is 6.42.00" in out
@@ -315,10 +316,10 @@ def test_with_no_terminal_only_yes_runs(install, scratch, capsys, monkeypatch):
 
 
 def test_a_missing_parent_is_asked_again_and_quit_writes_nothing(install, scratch, capsys):
-    script = Script(str(scratch / "nowhere"), str(scratch), "", "a", "@standrd", "standard", "n", "", "0", "0", "ON", "q")
+    script = Script("x", "", str(scratch / "nowhere"), str(scratch), "", "a", "@standrd", "standard", "n", "", "0", "0", "ON", "q")
     install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=lambda words: None)
     out = capsys.readouterr().out
-    assert f"{scratch / 'nowhere'}: no such folder" in out and "no toolkit 'standrd'; did you mean @standard?" in out
+    assert "n, i or f" in out and f"{scratch / 'nowhere'}: no such folder" in out and "no toolkit 'standrd'; did you mean @standard?" in out
     assert "nothing written" in out and not (scratch / "Himinbjorg" / "machine.toml").exists()
 
 
@@ -339,3 +340,155 @@ def test_a_scripted_call_asks_nothing_and_keeps_the_answers(install, scratch, ca
     assert install.main([f"machine={machine}", "--dry-run"], run=ran.append) == 0
     assert ran[-1][-1] == "--dry-run" and "packages=hepmc3" in ran[-1]
     assert (machine / "machine.toml").read_text(encoding="utf-8") == before
+
+
+# ── the modes: native, an image built, an image taken (P5b) ────────────────────────────────────
+
+#: A fake Apptainer: each call into calls.txt. `build` keeps the definition and answers it was given, fails the
+#: --fakeroot probe when FAKE_FAKEROOT=no, prints the stack's progress lines and writes the image; `inspect --labels`
+#: says FAKE_ARCH (else this machine's); `run <sif> --install-shim DIR` writes the shim's line naming the image.
+RUNTIME = r'''#!/bin/bash
+here=$(dirname "$0")
+printf "%s\n" "$*" >> "$here/calls.txt"
+case $1 in
+    build) n=$#; target=${@:$((n-1)):1}
+           if [ "${target##*/}" = probe.sif ]; then
+               [ "${FAKE_FAKEROOT:-ok}" = ok ] || { echo "FATAL: no mapping entry in /etc/subuid" >&2; exit 1; }
+               exit 0
+           fi
+           cp "${@: -1}" "$here/seen.def"; cp "$(dirname "${@: -1}")/answers.toml" "$here/seen.toml"
+           echo "==> [1/1] hepmc3 3.3.1"; echo "compiling"; echo "  ✓ hepmc3"; echo sif > "$target" ;;
+    inspect) echo "heimdall.arch: ${FAKE_ARCH:-$(uname -m)}"; echo "heimdall.revision: abc"
+             echo "heimdall.packages: hepmc3"; echo "heimdall.built: 2026-12-13" ;;
+    run) mkdir -p "$4"; echo "sif=\${HEIMDALL_IMAGE:-$(readlink -f "$2")}" > "$4/heimdall" ;;
+esac
+'''
+
+
+@pytest.fixture
+def runtime(install, scratch, monkeypatch):
+    bin_ = scratch / "runtime"
+    bin_.mkdir()
+    (bin_ / "apptainer").write_text(RUNTIME, encoding="utf-8")
+    (bin_ / "apptainer").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(install.images, "dirty", lambda repo=None: False)
+    monkeypatch.setattr(install.images, "FREE_GB", 0)
+    monkeypatch.setattr(install.sys.stdin, "isatty", lambda: False)
+    return bin_
+
+
+def calls(runtime: Path) -> list[str]:
+    file = runtime / "calls.txt"
+    return file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
+
+
+def test_mode_is_asked_first_and_an_image_is_refused_on_a_mac(install, scratch, capsys, monkeypatch):
+    options = install.bs.options
+
+    def on_a_mac(argv):
+        found = options(argv)
+        found[1]["_host"]["os"] = "mac"
+        return found
+    monkeypatch.setattr(install.bs, "options", on_a_mac)
+    script = Script("i", "f", "n", str(scratch), "", "t", "hepmc3", "n", "0", "0", "ON", "q")
+    assert install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=lambda words: None) == 0
+    out = capsys.readouterr().out
+    assert out.count("an image runs on Linux of its own architecture; on a Mac, native") == 3   # the note, i, f
+    assert script.prompts[0].startswith("  n, i or f") and "nothing written" in out
+    assert install.main([f"machine={scratch / 'Himinbjorg'}", "--mode", "image", "--yes", "packages=hepmc3"]) == 2
+    assert "on a Mac, native" in capsys.readouterr().err
+    assert install.main([f"machine={scratch / 'Himinbjorg'}", "--mode", "imaeg"]) == 2
+
+
+def test_an_image_dry_run_prints_its_definition_and_command_and_makes_nothing(install, runtime, scratch, capsys):
+    out_dir = scratch / "out"
+    assert install.main([f"machine={scratch / 'Himinbjorg'}", "--mode", "image", "--yes", "--dry-run",
+                         "packages=hepmc3", "--to", str(out_dir), "--name", "mine"]) == 0
+    out = capsys.readouterr().out
+    assert f"an image  {out_dir / 'mine.sif'}" in out
+    assert "install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg" in out
+    assert re.search(r"heimdall\.answers [0-9a-f]{12}\n", out) and "heimdall.packages hepmc3" in out
+    assert f"build --fakeroot {out_dir / 'mine.sif'}" in out and "nothing built" in out
+    assert not out_dir.exists() and not (scratch / "Himinbjorg").exists() and not calls(runtime)
+
+
+def test_an_image_preflight_names_what_to_do_and_builds_nothing(install, runtime, scratch, capsys, monkeypatch):
+    monkeypatch.setenv("FAKE_FAKEROOT", "no")
+    monkeypatch.setattr(install.images, "dirty", lambda repo=None: True)
+    assert install.main([f"machine={scratch / 'Himinbjorg'}", "--mode", "image", "--yes", "packages=hepmc3",
+                         "--to", str(scratch / "out")]) == 2
+    out = capsys.readouterr().out
+    assert "build --fakeroot is refused here (FATAL: no mapping entry in /etc/subuid)" in out
+    assert "/etc/subuid and /etc/subgid" in out and "uncommitted changes" in out and "--dirty" in out
+    assert "installing natively here needs none of these" in out
+    assert [c.split()[-2].rsplit("/", 1)[1] for c in calls(runtime)] == ["probe.sif"]
+
+
+def test_an_image_is_built_from_the_answers_and_used_here(install, runtime, scratch, capsys):
+    machine, shims = scratch / "Himinbjorg", scratch / "shims"
+    assert install.main([f"machine={machine}", "--mode", "image", "--yes", "packages=hepmc3", "--use-here",
+                         "--shim", str(shims), "cores=3"]) == 0
+    out, err = capsys.readouterr()
+    sif = machine / "images" / "heimdall.sif"
+    build = next(c for c in calls(runtime) if c.startswith("build") and str(sif) in c)
+    assert build.startswith("build --fakeroot ") and sif.is_file() and (machine / "images" / "heimdall.sif.log").is_file()
+    seen = (runtime / "seen.def").read_text(encoding="utf-8")
+    assert "install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \\\n        shell_rc=false" in seen
+    answers = install.bs.read(runtime / "seen.toml")
+    assert answers["install"]["tools"] == ["hepmc3"] and "mode" not in answers["install"]   # native, inside
+    assert "downloads" not in answers["settings"] and "shell_rc=false cores=3" in seen       # no host's path inside
+    assert f"heimdall.answers {install.images.digest((runtime / 'seen.toml').read_text(encoding='utf-8'))}" in seen
+    assert "==> [1/1] hepmc3 3.3.1\n" in err and "compiling" not in err                         # settled; the rest logged
+    assert f"made {sif}" in out and f"run {sif} --install-shim {shims}" in calls(runtime)[-1]
+    assert install.images.shim_names(shims, sif)
+
+
+def test_from_image_checks_copies_and_writes_the_shim_and_a_rerun_copies_nothing(install, runtime, scratch, capsys):
+    source = scratch / "built" / "core.sif"
+    source.parent.mkdir()
+    source.write_text("sif", encoding="utf-8")
+    machine, shims = scratch / "Himinbjorg", scratch / "shims"
+    script = Script("f", str(scratch), str(source), str(shims), "n", "b")
+    assert install.main([f"machine={machine}"], ask=script, run=lambda words: None) == 0
+    out = capsys.readouterr().out
+    sif = machine / "images" / "core.sif"
+    assert sif.read_text(encoding="utf-8") == "sif" and install.images.shim_names(shims, sif)
+    assert "revision abc, hepmc3, built 2026-12-13" in out
+    data = install.bs.read(machine / "machine.toml")
+    assert data["install"]["mode"] == "from-image" and data["install"]["source"] == str(source)
+    assert data["install"]["image"] == str(sif) and data["install"]["rc"] is False
+    assert (machine / "machine.toml").read_text(encoding="utf-8").startswith("# machine.toml")   # the template's
+    before = len(calls(runtime))
+    assert install.main([f"machine={machine}"], ask=Script("b"), run=lambda words: None) == 0
+    assert "already here" in capsys.readouterr().out
+    assert [c.split()[0] for c in calls(runtime)[before:]] == ["inspect"]                       # checked, not copied
+
+
+def test_from_image_refuses_another_architecture_and_a_registry_before_writing(install, runtime, scratch, capsys,
+                                                                             monkeypatch):
+    source = scratch / "core.sif"
+    source.write_text("sif", encoding="utf-8")
+    monkeypatch.setenv("FAKE_ARCH", "riscv64")
+    machine = scratch / "Himinbjorg"
+    assert install.main([f"machine={machine}", "--mode", "from-image", "--image", str(source), "--yes",
+                         "--shim", str(scratch / "shims")]) == 2
+    assert f"is built for riscv64, and this machine is {install.images.arch()}" in capsys.readouterr().out
+    assert install.main([f"machine={machine}", "--mode", "from-image", "--image", "docker://ubuntu", "--yes"]) == 2
+    assert "docker://ubuntu: a registry" in capsys.readouterr().out
+    assert not machine.exists() and not (scratch / "shims").exists()
+
+
+def test_from_image_on_a_host_is_copied_by_rsync(install, runtime, scratch, capsys):
+    held = scratch / "lab" / "x.sif"
+    held.parent.mkdir()
+    held.write_text("sif", encoding="utf-8")
+    (runtime / "rsync").write_text(f'#!/bin/bash\necho "rsync $*" >> "{runtime}/calls.txt"\n'
+                                   f'cp "{held}" "${{@: -1}}"\n', encoding="utf-8")
+    (runtime / "rsync").chmod(0o755)
+    machine = scratch / "Himinbjorg"
+    assert install.main([f"machine={machine}", "--mode", "from-image", "--image", "lab:/data/x.sif", "--yes",
+                         "--shim", str(scratch / "shims")]) == 0
+    assert (machine / "images" / "x.sif").read_text(encoding="utf-8") == "sif"
+    assert any(c.startswith("rsync --partial --progress lab:/data/x.sif ") for c in calls(runtime))
+    assert "install" not in install.bs.read(machine / "machine.toml")   # the template's; a scripted call saves nothing

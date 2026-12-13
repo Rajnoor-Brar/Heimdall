@@ -511,6 +511,7 @@ Apptainer images of Heimdall and a Himinbjorg: list them, or build one
 | `KEY=VALUE…` | build: packages=@kit (default @primary), cores=N, root_cores=N |
 | `--name NAME` | build: the image's name (default: the toolkit's) |
 | `--dirty` | build: take uncommitted changes as they are |
+| `--here` | build on a Slurm login node: here, not as a Slurm job |
 
 ## `heimdall u-env where`
 

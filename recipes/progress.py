@@ -1,6 +1,6 @@
 """recipes/progress.py — one job: the build's progress, drawn. Bars, and a board of lines redrawn in place on a
 terminal (stderr); off one (a pipe, a log, a Slurm job, HEIMDALL_PLAIN set), only the lines that settle, once each.
-build_stack.py feeds it: the downloads' bytes, the base's packages, each package's stage (doc:live-installer).
+build_stack.py feeds it: the downloads' bytes, the base's packages, each package's stage (doc:stack).
 
 Standard library only, as build_stack.py.
 """

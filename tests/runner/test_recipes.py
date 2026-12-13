@@ -1,5 +1,5 @@
 """recipes/recipe.py through build_stack.py: a recipe's releases, its [[when]] blocks, its patches and what its digest
-holds (round 58 P2, doc:live-recipes). Only options, digests and dry runs: nothing is built or downloaded."""
+holds (round 58 P2, doc:recipe-format). Only options, digests and dry runs: nothing is built or downloaded."""
 
 from __future__ import annotations
 

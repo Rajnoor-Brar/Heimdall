@@ -94,7 +94,7 @@ doc   = "its blocks in order, each a [[block]] table"
 type     = "str"
 required = true
 choices  = ["title", "contents", "prose", "tiles", "view", "table", "record", "pages", "compare", "tools", "files", "raw"]
-doc      = "what it shows (docs/live/documents.md § Blocks); pages, compare and tools are round 57's"
+doc      = "what it shows (docs/stable/internals/documents.md § A document is a tree); pages, compare and tools are round 57's"
 
 [block.id]
 type = "str"

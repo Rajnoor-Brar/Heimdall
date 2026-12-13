@@ -38,5 +38,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V194** Small defects: a doubly defined constant, a dead branch.
 - **V440** The CI workflow is retired with its Dockerfile, not run once: a core build takes hours of a hosted runner, nothing started it in a month, and it called `heimdall doctor`, gone since `stack doctor`.
 - **V446** The dev tools live in `~/Himinbjorg/devtools/`, apart from the base: a base rebuilt or relocked never carries them, and they never move a package the stack was built against.
-- **V513** The bootstrap finds pixi through the build's own pin and places, so `build_stack.py` finds pixi already fetched; pixi's Python is reached through a small wrapper, `forge/pixi/bin/bootstrap-python`, so a Slurm job runs the same line. Gave up: a second pin; `eval` of a multi-word Python.
+- **V513** The bootstrap's pixi is a throwaway in `~/.pixi`, marked, which the build sets up in the Himinbjorg chosen and removes: the place is known only after the questions. Gave up: the build's own places first (round 58's); a second pin.
 - **V517** In a Slurm job the build's idle CPUs are the job's affinity, at most `$SLURM_CPUS_PER_TASK`, with no load subtracted: the load average is the node's, and other users' jobs made it 1 of 8. Outside Slurm V192 holds.
+- **V613** One installer: `./install.sh` finds a Python and runs `recipes/install.py`, which asks, saves the answers into `machine.toml`, then becomes the engine (`os.execv`) with the answers as its words. Gave up: a bootstrap and a build script a platform.
+- **V614** An image's build lives in `recipes/images.py`, not the framework: the installer runs on Python 3.9, before any stack, and the framework needs 3.11's `tomllib`.

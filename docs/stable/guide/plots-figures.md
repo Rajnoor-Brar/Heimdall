@@ -20,7 +20,6 @@ A figure takes every page key of `[plot]`, each meaning what it means there; lef
 |---|---|---|
 | `defined` | an analysis object | `<batch>/<object>` |
 | `overlay` | several objects of each point | `<batch>/<name>` |
-| `merged` | points merged over an axis, for this figure only | `<batch>/<name>/<object>` |
 | `compare` | the same objects across configurations | `results/<A>/<E>/compare/<name>/<batch>/<object>` |
 | `derived` | a new object per point | `<batch>/<name>` |
 | `scan` | one number per point against a swept quantity | `<batch>/<name>` |
@@ -42,16 +41,9 @@ labels  = ["$k_{T}$", "anti-$k_{T}$", "SISCone"]
 
 A curve per object and point, labelled by `labels` plus the point's when the page has several. The ratio divides by the first curve. Titles are the first object's. Objects must be 1D.
 
-## `merged`
+## `merged` is gone
 
-```toml
-[plot.figures.avg]
-class   = "merged"
-objects = ["d01-*", "d05-*"]
-over    = ["replica"]            # curve axes merged away
-```
-
-Per value of the other curve axes, the YODAs merged (`rivet-merge -e`: statistics add, σ averaged). The Run keeps its points apart, and only this figure merges them; `combine` does it for the whole configuration. `over` must name curve axes, and may not also be banded.
+A set merges at drawing, by the same `rivet-merge -e` (statistics add, σ averaged): `[plot.sets.<s>] merge = { <quantity> = "all", how = "combine" }` ([sets](plots-sets.md)), and `combine` merges in the record for the whole configuration. `class = "merged"` is refused, naming that entry; `over` is no figure key.
 
 ## `compare`
 

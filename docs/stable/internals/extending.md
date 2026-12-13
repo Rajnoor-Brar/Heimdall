@@ -1,7 +1,7 @@
 ---
 id: extending
 summary: how to add a standard tool, a metric or a figure class, and what each must touch
-code: framework/tools, framework/plot, framework/schema/run.toml, framework/runner/plot.py
+code: framework/tools, framework/plot, framework/schema/run.toml, framework/runner/plot_pages.py, framework/runner/plot_figures.py
 ---
 
 # Extending
@@ -56,6 +56,6 @@ A class is a way to choose members and objects. Drawing stays one path, so a new
 2. **Rules:** what can be refused when the file is read is its table's data, applied by `config_check.check_figure`; what needs the configuration is `plot_checks.check_figures`'.
 3. **`Figure`:** a field per key, read in `plot_figures.figures`; `plot_figures.by_class(errand)["<class>"]` gives a drawing its figures of the class.
 4. **Members:** a function returning `(members, yodas)`, each made once per change of inputs. Arithmetic on YODA objects belongs in `framework/plot/figures/`, so the runner stays standard library.
-5. **Pages:** in `plot.pages` (or `plot.draw`), merge members and call `_pages` as a `defined` figure.
+5. **Pages:** in `plot_pages.pages`, a loop over `classes["<class>"]` as the `scan` class's: make its members and their YODAs, then call `plot_pages._pages` with the figure as a `defined` one (`replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",))`), `implicit=False`.
 6. **Tests:** a `tests/runner/test_figure_classes.py` case per refusal; an integration test in `test_plot_stage.py`.
 7. **Docs:** a section in [plots-figures](../guide/plots-figures.md).

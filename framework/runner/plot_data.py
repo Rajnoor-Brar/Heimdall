@@ -269,7 +269,7 @@ def drawable(members: list) -> tuple[list, list]:
     return drawn, other
 
 
-#: What a point's pages read (round 49): the files YODA reads as they are (doc:live-formats).
+#: What a point's pages read (round 49): the files YODA reads as they are (doc:plots-data).
 YODA_SUFFIXES = formats.YODA_ENDINGS
 _BLOCK = re.compile(r"^BEGIN (YODA_\w+) (\S+)\n.*?^END \1[^\n]*(?:\n|\Z)", re.M | re.S)
 

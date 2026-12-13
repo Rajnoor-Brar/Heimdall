@@ -56,10 +56,16 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **Grand Ranking**, **leaderboard** | the whole ordering of a set's points by loss; its table |
 | **slice** | the points sharing one value of a quantity |
 | **stratum** (of a stat set) | a point's tags of the set's `within` quantities: ranked apart, a leaderboard each; the tables' `stratum` column |
-| **peer group** | the points equal to one on every other varied quantity, a marginal's unit; `stratum_weights` and the record's "strata of q" still call it a stratum |
+| **peer group** | the points equal to one on every other varied quantity, a marginal's unit; `stratum_weights`, the record's "strata of q" and a duet's cell call it a stratum too, kept by decision (2026-12-13): a stratum *of a stat set* is `within`'s, any other a peer group |
 | **marginal**, **matched effect** | a quantity's table, a row a value; a value's trimmed mean log loss against its strata |
 | **head to head** | an observable played as matches between each pair of its points |
 | **method record** | the choices a ranking applied, each with its source, shown as "Made by" |
+| **document** | a tree of parts, sections and blocks built from a preset, rendered to a web page and a TeX project ([documents](../internals/documents.md)): a summary, a report |
+| **part**, **section**, **block** | a document's top level (an appendix is one, lettered); a part's unit, with an anchor; a section's unit, of one kind (`view`, `table`, `prose`, …) |
+| **document preset**, **recipe** | `documents/presets/<name>.toml`, a document's parts and sections; what lays over one: `[stats.summary]`, a report's `[report]` |
+| **finding** | a template's sentence of a set's own numbers, each linked to its method line |
+| **gallery** | a set's pages in the shell, `plots/<set>/index.html` |
+| **explorer**, **recorded** | a stat set's page that weighs its categories and observables again, `explorer.html`; it shown as measured, saying why |
 | **live doc**, **crystallise** | see [work](../../rules/work.md) |
 | **panel**, **chart** | an axes and what is drawn on it; a panel drawn by one form from one table |
 | **form** | a way of drawing a table: it draws and computes nothing |

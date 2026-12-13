@@ -1,4 +1,4 @@
-"""Text measured, nothing clipped (round 52 P2, plot/figures/forms/fit.py, doc:live-view-layout)."""
+"""Text measured, nothing clipped (round 52 P2, plot/figures/forms/fit.py, doc:plots-style)."""
 
 from __future__ import annotations
 

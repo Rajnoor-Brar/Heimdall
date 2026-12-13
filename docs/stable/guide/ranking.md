@@ -47,7 +47,7 @@ The **leaderboard** is flat, one order over every point, unless the set ranks `w
 
 A table per varied quantity (`[ranking].by`, else every one), a row per value: what one value of a quantity does. A value's **stratum** (a **peer group**) is the points equal to it on every other varied quantity. Each point's ℓ = ln(0.01 + loss) is taken against its stratum's mean, and the value's **matched effect** E is the trimmed mean of those over its strata. Matching removes a stratum's difficulty, including the imbalance gates make.
 
-Vetoed points are out of every marginal, and so are **broken** points: under the thresholds cost, a point whose integrity cost (over its observables) is above 1, its bad threshold's, gates on or off (`ranking.is_broken`). The leaderboard still ranks it; in the marginals its noise would hide real effects. A vetoed point is counted as vetoed, never as broken.
+Vetoed points are out of every marginal, and so are **broken** points: under the thresholds cost, a point whose integrity cost (over its observables) is above 1, its bad threshold's, gates on or off (`marginals.is_broken`). The leaderboard still ranks it; in the marginals its noise would hide real effects. A vetoed point is counted as vetoed, never as broken.
 
 | Column | Holds |
 |---|---|

@@ -1,6 +1,6 @@
 """recipes/images.py — one job: an Apptainer image of Heimdall and a Himinbjorg built inside it, made from
 recipes/platforms/container/heimdall.def; and an image taken from a path or another host, checked and put in place.
-install.py asks; this preflights, builds, checks and copies (doc:live-installer). framework/runner/image.py lists the
+install.py asks; this preflights, builds, checks and copies (doc:images). framework/runner/image.py lists the
 images and runs in them.
 
 Standard library only, Python 3.9 as build_stack.py: it runs before any stack exists.

@@ -44,7 +44,7 @@ Generated from `framework/schema/documents.toml`; change it there. A summary's r
 
 | Key | Type | Default | Choices | What it is |
 |---|---|---|---|---|
-| `kind` | str | required | `title`, `contents`, `prose`, `tiles`, `view`, `table`, `record`, `pages`, `compare`, `tools`, `files`, `raw` | what it shows (docs/live/documents.md § Blocks); pages, compare and tools are round 57's |
+| `kind` | str | required | `title`, `contents`, `prose`, `tiles`, `view`, `table`, `record`, `pages`, `compare`, `tools`, `files`, `raw` | what it shows (docs/stable/internals/documents.md § A document is a tree); pages, compare and tools are round 57's |
 | `id` | str |  |  | its id, unique in its document (default: `<section>.<n>`, n its place) |
 | `only` | str |  | `html`, `pdf` | where it shows, as a section's; a raw block names one |
 | `when` | str |  |  | a condition, as a section's |

@@ -64,3 +64,5 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V477** A metric has one source, `stats/`' registry from the measured bins; the engine's totals are measurements beside them (the two agreed within 1e-9). Gave up: ratios on a page with totals and no bins.
 
 The later ones, of stat sets and views: [stat sets](stat-sets.md).
+- **V599** The summary is a preset of the documents engine, results first, the method last; its findings are computed from the analyses' tables, never restated. Gave up: a summary laid out in code (`QUESTIONS`), its sentences written beside the numbers they read.
+- **V602** The explorer re-weighs categories and observables over the recorded category costs by the chain's own means, held to Python by a parity test; a chain it cannot follow is shown as recorded. Gave up: a page re-running the chain from its metrics, and a page re-gating its points.

@@ -46,7 +46,7 @@ code: framework/runner/plot.py, framework/runner/plot_pages.py, framework/runner
    - `plots/<set>/` is cleared first but for an older drawing's `root/`, `mpl/` and `yoda/` (`sweep_sets.OLDER_DRAWINGS`; `_clear`, only under `results/`).
    - matplotlib draws the pages, a job each ([drawing](plot-backends.md)). A stop names the sets whose folders were cleared and not finished (`Reporter.cleared`, V352).
    - An `index.html` per set (`write_index`), and `plots/index.html` (`write_sets_index`).
-   - Sheets tile what was drawn (`figures/layout.py`). A compare figure is drawn by each of its configurations' stages once all have complete points.
+   - Sheets tile what was drawn (`figures/layout.py`). A compare figure is drawn once a job, once all its configurations have complete points: in a sweep run in one process from its last document; in a queued sweep (a worker a configuration) by the last member of the sweep that the figure names (`plot.draw_compares`' `sweep`).
    - A failed page is counted, the run exits 1, the others are drawn. A page mpl failed on leaves its traceback's digest in the record's `logs/plot/` (`plot_data.failure_log`; the folder is a ContextVar, as a sweep's runs draw on threads). `heimdall u-rec clean` keeps it.
 
 ## Batches and numbers

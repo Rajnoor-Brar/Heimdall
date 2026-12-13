@@ -15,6 +15,7 @@ A folder says how a run drives a program. The program comes from a **package** (
 | [`pythia`](pythia.md) | event generator | `App_Pythia.exe` | `.cmnd`, append | — | standard | produces a sidecar | — |
 | [`rivet`](rivet.md) | analysis | `rivet`, or K: `copies` | none | yes | filters | `/RAW/_EVTCOUNT` | — |
 | [`yd2rt`](yd2rt.md) | conversion | `App_yd2rt.exe` | none | file | standard | — | — |
+| [`rt2yd`](rt2yd.md) | conversion | `rt2yd` | none | file | standard | — | — |
 | [`merge`](merge.md) | merger | `rivet-merge` | none | files | none | — | — |
 | [`hadd`](hadd.md) | merger | ROOT's `hadd` | none | files | none | — | — |
 | [`plotmerge`](plotmerge.md) | post | `App_yd2rt.exe --merge` | none | files | standard | — | — |

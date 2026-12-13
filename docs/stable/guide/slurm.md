@@ -30,7 +30,7 @@ time = "00:30:00"
 ```
 
 ```bash
-heimdall run Demo/jets energy_pdf --with slurm --plan   # write the job scripts, print the sbatch lines and the mix
+heimdall run Demo/jets energy_pdf --with slurm --plan   # print the job scripts, the sbatch lines and the mix; writes nothing
 heimdall run Demo/jets energy_pdf --with slurm          # submit
 heimdall runs Demo/jets/01_energy_pdf                         # its points, jobs, workers and progress
 heimdall runs -w Demo/jets/01_energy_pdf                      # follow its workers
@@ -39,7 +39,7 @@ heimdall runs -s Demo/jets/01_energy_pdf                      # scancel it
 
 ## Workers
 
-- **A worker** is `heimdall run <A>/<E>/<R> --as-configured --stages points` with no point named: it runs as many shards at once as fit its CPUs, takes the shards to run in turn, and passes over one another worker holds (its lock). Whoever ends a point's last shard merges it; the finish job merges what a worker left. Workers start after the pre job, and the finish job after every worker.
+- **A worker** is `heimdall run <A>/<E>/<R> --as-configured --stages points` with no point named: it runs as many shards at once as fit its CPUs, takes the shards to run in turn, and passes over one another worker holds (its lock). Whoever ends a point's last shard (with spares, its N-th complete) merges it; the finish job merges what a worker left. A worker stops a spare of a merged point when it next reads the point's marker, and runs none; the progress counts the shards merged, `20/20 shards (+5 spare)`. Workers start after the pre job, and the finish job after every worker.
 - **The mix:** `sizes`, largest first, workers of a size until its cap in `max_jobs`, `max_jobs` itself, or `cores` (the CPUs asked together) is reached, then the next size; never more slots than shards to run. Unset `sizes` is one size, `cpus` or the costliest shard's cores. `--plan` and a submission print a line a size, `N × S CPUs (k shard(s) at once each): stopped by …`, and say how each job's CPUs were reached.
 - **`spread = true`:** one worker a node, sized to the node's idle CPUs (`sinfo`, leaving out nodes that hold a job of yours), largest gaps first.
 - **`stop_before`:** Slurm signals the worker that many seconds before its time; the run pauses, starts no more shards, and exits once its running ones end.
@@ -49,12 +49,12 @@ heimdall runs -s Demo/jets/01_energy_pdf                      # scancel it
 
 ## A submission
 
-Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`; its `jobs.toml` is written before the first `sbatch` and holds the job ids, the units it runs and their events. Each script's last line is the `heimdall run` it makes, which can be typed by hand.
+Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`; its `jobs.toml` is written before the first `sbatch` and holds the job ids, the units it runs and their events. Each script's last line is the `heimdall run` it makes, which can be typed by hand. A script writes `$HIMINBJORG`, the loader it sources and each root variable (`HEIMDALL_RECORDS`, …) resolved, as it writes the work dir: a node that mounts only the real path (no `/home/<user>` link to `/users/home/<user>`) finds them. In a job, the cores a process may use are the fewer of `$SLURM_CPUS_PER_TASK` and its affinity, so a `taskset` inside the job is heard.
 
 - **In `heimdall runs`:** one entry, `on Slurm · 0/4 (23/64 shards)`, its counts from the points' markers. `heimdall runs <A>/<E>/<R>` (or its job) prints each point, each job and worker task with its log when it failed, then `progress: 0/4 points · 23/64 shards · 3.10M/40.0M events · 85/s · ETA 09:12:00`, and a line a running unit. The finish job ends the entry: `done`, or `failed: k of n points complete`.
 - **Following it:** `heimdall runs -w` reads every worker's events into the usual view, with Slurm's word for its jobs and the progress each minute; it leaves when the finish job has ended the entry. Ctrl-C leaves the jobs running.
 - **Its logs:** each worker keeps its events in `<submission>/events/<label>-<job>_<task>.jsonl`, beside its Slurm log; the Run's `run.jsonl` is the finish job's. `heimdall log <A>/<E>/<R>` prints the latest submission's workers' files, then `run.jsonl`; `heimdall log <A>/<E>/<R>/cluster/<job>` prints one job's Slurm log, and without a job lists them.
-- **A dry run** (`--plan` of a configuration whose Run does not exist) writes its scripts into a Run marked `.dry`, which is no Run: the next real run takes its number back.
+- **A dry run** (`--plan`) writes nothing: no `cluster/<stamp>/` folder, no Run, no script. It prints each script, headed `── <job>.sbatch (not written) ──`, then the sbatch lines and `dry run: nothing written, nothing submitted`; the folder a submission would make is said `(not made)`. A `.dry` Run an older dry run left is taken back by the next real run.
 
 ## Sent to a client
 

@@ -14,7 +14,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a subset | `--points 27x920_MSTW08lo,pdf=NNPDF23lo,3` (names, tags, `q=tag`, indices) |
 | fewer events, once | `-D errand.events=50000` (dotted keys, in the file's names; repeatable) |
 | a finished point again | `--rerun` (with `--points` for one) |
-| only the pages | `--stages plot`, or `heimdall plot <A>/<E>/<R>` |
+| only the pages | `--stages plot`, `[errand] stages = ["plot"]` (either a look: no job registered, no snapshot rewritten, `--detach` refused), or `heimdall plot <A>/<E>/<R>` |
 | no pages after this job | `--stages pre,points,combine,post`, or `[errand] stages` without `plot`; `draw = ["totality", …]` draws those sets only |
 | a Run's pages as it ran | `heimdall plot <A>/<E>/<R>` |
 | only the post or pre tools | `--stages post`, `--stages pre` |

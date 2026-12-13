@@ -76,7 +76,7 @@ split       = "none"
 kind        = "loss"
 composition = "layer"
 forms       = [{ form = "axes", encoding = { row = "label", colour = "loss" } }]
-doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top; a quantity's values up its axis by their marginal loss, the worst on top as on the loss axis ([parallel] nodes_sorted, loss_inversed)"
+doc         = "an axis per varied quantity, then the loss; a line a point coloured by its loss, the best on top; a quantity's values up its axis by their marginal loss, the worst on top as on the loss axis ([parallel] nodes_sorted, loss_inversed); two pages, the lines then the values named ([parallel] split)"
 
 [views.duet]
 title       = "Two quantities together: each stratum's loss"
@@ -89,7 +89,7 @@ composition = "sides"
 main        = { form = "grid", encoding = { colour = "loss", mark_cells = true } }
 top         = { form = "lines", table = "top", encoding = { y = "loss", series = "of" } }
 right       = { form = "lines", table = "right", encoding = { x = "loss", series = "of", along = "y" } }
-doc         = "a pair's heat grid, a cell its stratum's loss ([duet] cell: mean, best or worst), each value's best, mean and worst at the sides; with three quantities or more varied, overview: every pair's grid small, as a triangle, one colour scale (overview.pdf, the summary's)"
+doc         = "a pair's heat grid, a cell its stratum's loss ([duet] cell: mean, best or worst), each value's best, mean and worst at the sides; [duet] form = \"contour\": a pair whose values are one number each drawn at those numbers as a filled contour (levels bands, best_lines at 1.5× and 2× the best), else a grid, said in its subtitle; with three quantities or more varied, overview: every pair's grid small, as a triangle, one colour scale (overview.pdf, the summary's); the overview and duet_matrix stay grids"
 
 [views.duet_matrix]
 title       = "Two quantities in each stratum of the rest"
@@ -124,7 +124,7 @@ kind        = "share"
 composition = "sides"
 main        = { form = "grid", encoding = { row = "observable", column = "term", colour = "share" } }
 top         = { form = "bars", table = "set", encoding = { row = "term", length = "share", orientation = "vertical" } }
-doc         = "observable × term shares of the ln-loss variance as a grid, the set's shares as bars above"
+doc         = "observable × term shares of the ln-loss variance as a grid, the set's shares as bars above; past 40 observables, over pages"
 
 [views.strata]
 title       = "Where it goes wrong: each slice's costs on an observable"
@@ -159,7 +159,7 @@ kind        = ""
 composition = "layer"
 forms       = [{ form = "steps", table = "band", encoding = { low = "lo", high = "hi", value = "one", band = ["ratio_lo", "ratio_hi"] } },
                { form = "steps", encoding = { low = "lo", high = "hi", value = "ratio", series = "label" } }]
-doc         = "each observable's flagged curves as ratios to the ensemble median, over the band (median ± MAD)"
+doc         = "each observable's flagged curves as ratios to the ensemble median, over the band (median ± MAD); their names below the axes ([consensus] legend_at)"
 
 [views.pareto]
 title       = "Trade-offs: each pair of categories' costs and the fronts"
@@ -216,4 +216,4 @@ kind        = ""
 composition = "facets"
 by          = ["metric"]
 form        = { form = "steps", encoding = { low = "lo", high = "hi", value = "count", thresholds = "thresholds", threshold_names = "threshold_names", log_x = "log" } }
-doc         = "a panel a ranking metric: its points' values binned by the analysis, its good and bad thresholds marked"
+doc         = "a panel a ranking metric: its points' values binned by the analysis, its good and bad thresholds marked; [distribution] look: mpl, or root (ROOT's histogram, its entries, mean and RMS boxed)"

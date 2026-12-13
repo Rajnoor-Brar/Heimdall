@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """recipes/install.py — one job: the installer's questions, its summary, and the answers saved into Himinbjorg's
 machine.toml ([install], [settings], a release pinned); the build itself is build_stack.py's, run after, and an
-image's is images.py's (doc:live-installer). ./install.sh finds the Python and runs this.
+image's is images.py's (doc:fresh-machine). ./install.sh finds the Python and runs this.
 
     python3 recipes/install.py                  # the questions, a summary, then b(uild), d(ry run), s(ave) or q(uit)
     python3 recipes/install.py --yes            # the saved answers, nothing asked: the build

@@ -1,4 +1,4 @@
-"""Text measured, nothing clipped (round 52 P2, doc:live-view-layout). `texts(look)`: the rc sizes every form's text
+"""Text measured, nothing clipped (round 52 P2, doc:plots-style). `texts(look)`: the rc sizes every form's text
 takes from `[layout.text]` while a figure is composed. `fit(out, look)`: once a figure is drawn, a labelled panel
 keeps `layout.plot_share` of the figure's width (of its
 column's, in a figure of several; a column narrower than the mean by its grid's width ratios, as a duet overview's,

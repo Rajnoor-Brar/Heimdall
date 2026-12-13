@@ -111,6 +111,8 @@ copies = 10
 - **This file wins.** Its quantity or configuration replaces the imported one whole; its tool table's keys, `[plot]`, `[slurm]` and `[errand]`'s merge key by key.
 - **Imports nest,** depth-first, and `Other/study` imports another assignment's file, whose cards stay its own. An unchanged tool's points keep their identities, so nothing reruns for being imported.
 
+**A refusal names the file that wrote the key:** an unknown table or key, a type or a bound at any depth in an imported file (`[cfgs.x.typo]`, `[plot.bogus]`) names that file, not the importer; a `-D` key names `the command line (-D …)`.
+
 **Vars** (`[file.vars]`): `name = value`, cited in any string as `{var:name}`, replaced after imports and `-D`, so an identity sees only the result.
 
 ## Presets

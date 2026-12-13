@@ -33,16 +33,16 @@ results/<A>/<E>/<R>/
   report.toml           its report's recipe
   points/<point>/       the products only (a link into library/ for a library point)
   pre/, post/           the stages' products
-  plots/<set>/[<batch>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
+  plots/<set>/[<batch>/][<figure>/]<object>.<fmt>   pages, with index.html (the set's gallery); plots/index.html links every set: both in the one shell
   plots/<set>/<figure>/  a view figure's copy of a stat set's view
   plots/<set>/sheets/<figure>.{pdf,png}
-  statistics/<set>/     a stat set's statistics.csv and .json, set.json, its analyses' tables, views/, summary.pdf, summary.html, inputs.sha256 and stamps.json
+  statistics/[<set>/]   numbers/ (statistics.csv and .json, set.json, the analyses' tables, costs.csv, explorer.json, inputs.sha256, stamps.json), views/, summary.html and .pdf, explorer.html and explorer.data.json; flat until a set of its own
   statistics/table/     the Run table, a csv a lens
 results/<A>/<E>/compare/<figure>/   a compare figure's pages
 
-reports/<A>/<E>/<R>/    figures/ stats/ tools/ report.tex report.pdf index.html
+reports/<A>/<E>/<R>/    figures/ stats/ tools/ tex/ report.pdf index.html
 
-.cache/<A>/plots/<E>/<R>/   the drawing's working files: the merged sweep, page documents, derived YODAs, inputs/ (a point's products assembled), measures/ (the measurement store), stats/<set>/ (a set's summary TeX)
+.cache/<A>/plots/<E>/<R>/   the drawing's working files: the merged sweep, page documents, derived YODAs, inputs/ (a point's products assembled), measures/ (the measurement store), stats/<set>/summary/ (a set's summary TeX project)
 .cache/<A>/<tool>/<key>/    prepare caches (slow to rebuild: an integration)
 .cache/<A>/reproduce/<identity>/   heimdall u-rec reproduce's run
 build/                  compiled modules and Rivet plugins

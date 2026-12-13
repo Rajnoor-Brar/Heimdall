@@ -1,7 +1,7 @@
 ---
 id: cxx-kits
-summary: writing C++ here: Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit
-code: src/Module.hh, src/Status.hh, src/Kit.hh, src/PythiaRun.hh, framework/heimdallkit.py
+summary: writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit
+code: src, framework/heimdallkit.py
 ---
 
 # The C++ kits
@@ -12,6 +12,20 @@ code: src/Module.hh, src/Status.hh, src/Kit.hh, src/PythiaRun.hh, framework/heim
 - **An app speaks the status protocol** and uses `Kit::Exit`.
 - **Outputs are written atomically:** a partial name, renamed on success. A stopped program writes what it has, marked partial, and exits 6.
 - **Delphes declares a global `class Event`; X11 `#define`s `Status`,** so check a namespace against the toolchain.
+
+## The files
+
+No libraries and no namespace hierarchy: a few headers, and apps that each link what their `// requires:` line names.
+
+| File | Is | Links |
+|---|---|---|
+| `Status.hh` | `Status::Reporter`: JSON lines to `$HEIMDALL_STATUS_FD`, or plain stderr; heartbeat; drop-on-full | nothing |
+| `Kit.hh` | `Kit::Exit` (the exit-code table), `Kit::Args`, `Kit::Json` | nothing |
+| `Module.hh` | the kit for module programs: argv, config, HepMC input, ΣW, σ, `RootOut`, the report | HepMC3, toml++, (ROOT) |
+| `PythiaRun.hh` | App_Pythia's Pythia rules, shared with integrated programs: σ combination, stamping, seed check, chunking | Pythia 8, HepMC3 |
+| `App_Pythia.cc` | Pythia → HepMC3, threaded, σ combined, sidecar | Pythia 8, HepMC3, zstd, zlib |
+| `App_PythiaCheck.cc` | the card check: Pythia's own reader on every line | Pythia 8 |
+| `App_yd2rt.cc` | YODA → ROOT; `--merge` | YODA, ROOT |
 
 ## `Module.hh`
 

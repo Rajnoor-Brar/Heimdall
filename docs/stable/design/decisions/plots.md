@@ -22,7 +22,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V69** Bands: `band` folds curve axes into an envelope.
 - **V80** Figures: one table family, `class` and `type`, every page option overridable.
 - **V81** `[plot.overlay]` and `[plot.object]` are refused, with the figure to write.
-- **V82** A merged figure: pages whose curves are points merged over `over`.
+- **V82** A merged figure: pages whose curves are points merged over `over`. Retired in round 59 (V604): a set's merge does it.
 - **V83** A compare figure: the objects' pages across configurations.
 - **V84** A derived figure: a new object per point.
 - **V85** A scan figure: one number per point against a swept quantity.
@@ -84,3 +84,8 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V540** The vocabulary gives default labels, and an axis title adds the vocabulary's unit, `label [unit]`. `quantity_label` lives in `quantities` (rank 1), the vocabulary's reader: `values`, which `quantities` imports, cannot read it without a cycle.
 - **V541** A derived axis has a label of its own, `axis_label`, defaulting to its source's label with the part; its parts' default labels are `<axis label> = <part>`. Its tags are unchanged.
 - **V589** A point's pages read all its YODA products, assembled into one cached file a point, an object in two refused, counters from the first; `plot_from` narrows them, in no identity; one product stays `yoda`. Gave up: a curve a product; `yodas` for every member, redrawing every Run.
+- **V604** One merge a job: `combine` in the record, a set's `merge` at drawing (`how = "combine"` by rivet-merge). The `merged` figure is retired, refused naming the set. Gave up: a figure merging its own points, a third way to one sum.
+- **V606** A HEPData record that the stack's Rivet has one analysis of (its `.info`'s `InspireID`) names its objects by it, as HEPData's own YODA export does; two keep the record's name, said. Gave up: the record's name always, which no Rivet reference matches.
+- **V608** A file's format is known in one place, by its ending alone (`formats.ENDINGS`), and everything after it reads YODA: a chain's products, a member, an overlay and reference data take the same files. Gave up: each reader its own list, and sniffing content.
+- **V609** `.yoda.h5` is read as it is; a format YODA cannot read is converted once, by YODA's Python (so `stat` and asymmetric errors are the engine's), stamped by its source's size and mtime. A table's gap is a bin with every source at zero.
+- **V610** A HEPData fetch writes its `datasets.toml` entry, pinned to the version served, so `utils setup` fetches it elsewhere; `rt2yd`'s identity hashes its script and the converter, so a converter change reruns its points alone.

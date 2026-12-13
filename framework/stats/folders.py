@@ -1,4 +1,4 @@
-"""A Run's statistics/ laid out (doc:live-stats-folders): each stat set's tables in `numbers/`, its views in `views/`,
+"""A Run's statistics/ laid out (doc:plots-statistics): each stat set's tables in `numbers/`, its views in `views/`,
 its summary (summary.html, summary.pdf, summary/) beside them. With `all` its only declared set, they lie in
 statistics/ itself; with sets of its own, each set's in statistics/<set>/, `all`'s too. The measurement store,
 statistics/table/, is the Run's, beside them either way.

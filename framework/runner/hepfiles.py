@@ -39,7 +39,7 @@ def yoda_text(path: Path) -> str:
 
 
 def h5_text(path: str) -> str:
-    """A .yoda.h5 file's text, as YODA writes it (round 51, doc:live-formats): YODA's Python, imported here alone, reads
+    """A .yoda.h5 file's text, as YODA writes it (round 51, doc:plots-data): YODA's Python, imported here alone, reads
     it, so the questions asked of text are asked of it too. A file YODA cannot read is refused with YODA's own words and
     how to tell whether this YODA has HDF5 (its build's HAVE_HDF5), whose option the hint names."""
     import io

@@ -13,4 +13,4 @@ input  = "jets.yoda"
 output = "sweep.root"            # or sweep.yoda
 ```
 
-Runs `App_yd2rt.exe --merge`: not a statistical merge (that is [`merge`](merge.md)). The plot stage makes the same file itself in `.cache/`, so this tool is for a copy elsewhere, or a YODA version.
+Runs `App_yd2rt.exe --merge`: not a statistical merge (that is [`merge`](merge.md)). Nothing else in a run makes this file: by hand, `App_yd2rt.exe --merge <out> <point>=<file> …`. `heimdall u-res overlay` draws it, a curve a point.

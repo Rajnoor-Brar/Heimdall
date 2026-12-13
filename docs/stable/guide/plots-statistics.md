@@ -39,24 +39,23 @@ Its other keys: `groups` (a group's weight split over its members), `lens`, `cov
 
 - **The stats stage** runs before plot: the stages run in the order `pre`, `points`, `combine`, `post`, `stats`, `plot`, `report`, whatever order `--stages` lists them in. A run measures unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out; `heimdall plot <AER> --stages stats,plot` measures and draws.
 - **Alone:** `heimdall u-res stats <A>/<E>/<R>` measures and draws a Run's sets without its pages.
-- **Kept when unchanged.** A set's `statistics/<set>/inputs.sha256`, written last, is the stamp of what its numbers are made from: its spec, its lens, each row's measurement key, its points' labels, `[stats]` but its drawing keys, `best_n`, `[ranking]` and the code that computes a table. An unchanged set keeps its numbers byte for byte and says `stats: <set>: unchanged since <when>: kept`; if only its look, formats or drawing code moved, it draws again what moved, never measuring: `… numbers unchanged since <when>; 3 view(s) and the summary drawn again (look changed: <key>)`. `--restat` measures every set whatever its stamp; `--redraw` draws every drawing again and measures nothing unchanged. Both are refused when no stats stage runs.
+- **Kept when unchanged.** A set's `numbers/inputs.sha256`, written last, is the stamp of what its numbers are made from: its spec, its lens, each row's measurement key, its points' labels, `[stats]` but its drawing keys, `best_n`, `[ranking]` and the code that computes a table. An unchanged set keeps its numbers byte for byte and says `stats: <set>: unchanged since <when>: kept`; if only its look, formats or drawing code moved, it draws again what moved, never measuring: `… numbers unchanged since <when>; 3 view(s) and the summary drawn again (look changed: <key>)`. `--restat` measures every set whatever its stamp; `--redraw` draws every drawing again and measures nothing unchanged. Both are refused when no stats stage runs.
 - **Nothing to measure:** a config read with `presets = false` and no `[stats]` of its own says `stats: nothing measured: presets = false and no [stats]`, and leaves `statistics/` as it was.
 - **Older folders.** The stage removes a `statistics/<folder>/` from before stat sets that no set owns, saying so; `--plan` says `would remove`. A table of an older format is refused as it is read, saying `heimdall u-res stats <AER> --restat measures it again`; the set's next stats stage measures it again.
 - **Read, not measured:** `heimdall u-res rank <A>/<E>/<R>` ranks a table already measured ([rank](rank.md)).
 
 ## A set's folder
 
-`statistics/<set>/` holds:
+Flat until a set of its own: with `all` alone, `statistics/numbers/`, `views/` and the summary; with `[stats.sets.<name>]`, each set's in `statistics/<set>/`, `all`'s in `all/`. The stats stage moves an older layout's folder, never measuring, said. `numbers`, `views`, `table` and the summary's names are no set's.
 
 | File | Holds |
 |---|---|
-| `statistics.csv` | a row per point and observable with numbers |
-| `statistics.json` | its sidecar |
-| `set.json` | the set's spec, lens, references, counts, the ensemble's numbers and warnings, the points' labels |
-| `<analysis>.csv`, `<analysis>/<table>.csv` | each analysis computed ([below](#analyses)) |
-| `views/<view>/<item>.<fmt>` | each view drawn, the CSV of what it drew beside each image |
-| `summary.pdf`, `summary.html` | [plots-summary](plots-summary.md) |
-| `inputs.sha256`, `stamps.json` | the numbers' stamp, and each drawing's |
+| `numbers/statistics.csv`, `.json` | a row per point and observable; its sidecar |
+| `numbers/set.json` | spec, lens, references, counts, ensemble, warnings, labels |
+| `numbers/<analysis>.csv` | each analysis ([below](#analyses)) |
+| `numbers/costs.csv`, `explorer.json` | each cost after `over_metrics`; the chain's means and weights (`stats/explorer.py`) |
+| `numbers/inputs.sha256`, `stamps.json` | the numbers' stamp, each drawing's |
+| `summary.pdf`, `.html`, `explorer.html` | [plots-summary](plots-summary.md) |
 
 ## The table
 
@@ -101,6 +100,6 @@ A mean over points (profiles, duets, slices) is weighted by the points' priors. 
 
 ## Views
 
-A set's figures are its **views**, each drawn from its tables and computing nothing: [the catalogue](../../reference/views.md) says each one's question, what it reads and when it is drawn. A set's `views` list replaces the defaults; `"+id"` and `"-id"` edit them; `"+metric:<metric>:<quantity>"` declares a `metric` view. A default that cannot run is left out with why (`duets was not computed: fewer than two quantities are varied`), never an error. Its spread over its strata is the `strata` view; the landscapes are the `duet` view, which `[stats] landscape` turns on or off.
+A set's figures are its **views**, each drawn from its tables and computing nothing: [the catalogue](../../reference/views.md) says each one's question, what it reads and when it is drawn. A set's `views` list replaces the defaults; `"+id"` and `"-id"` edit them; `"+metric:<metric>:<quantity>"` declares a `metric` view. A default that cannot run is left out, said why, never an error. Its spread over its strata is the `strata` view; the landscapes are the `duet` view, which `[stats] landscape` turns on or off.
 
-A view's file is `views/<view>/<item>[-page-<n>].<fmt>`, a declared view's colons as dashes (`views/metric-chi2_ndf-pdf/`); beside each image is the CSV of what it drew, its colour range and notes in its header. Marks are the same on every view: the best ★, the top `best_n` ○, the vetoed ×, a point the ensemble flags ◆. A figure has one colour scale over all its panels, by its kind ([plots-style](plots-style.md)).
+A view is `views/<view>/` (colons as dashes): an image a page, `<item>[-<page>].<fmt>`; `<view>.pdf`, every page (an overview its own); `<view>.csv`, what it drew, a `page` column first, its range and notes atop. Marks are the same on every view: the best ★, the top `best_n` ○, the vetoed ×, a point the ensemble flags ◆. A figure has one colour scale over all its panels, by its kind ([plots-style](plots-style.md)).

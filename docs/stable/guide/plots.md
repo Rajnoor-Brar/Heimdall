@@ -103,7 +103,7 @@ A member's `choice` and `values` and `[axes].fixed` name each value by its **tag
 | `<A>/<E>` | each of its Runs, in serial order |
 | `<A>/<E>/across` | the errand's own document |
 
-`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan`, `--head-to-head` and `--detach`. An AE with no Runs is refused (`<A>/<E> has no Runs under results/`, hint `heimdall run <A>/<E> makes one`); a YODA or ROOT file is `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
+`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan`, `--head-to-head` and `--detach`. Refused: an AE with no Runs (hint `heimdall run <A>/<E> makes one`); a Run not there, `no Run <A>/<E>/<R>`, naming the nearest; a YODA or ROOT file, `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
 
 - **Only the pages:** `heimdall plot` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages stats,plot` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
 - **Elsewhere:** `heimdall plot <target> -o DIR` writes the target's document into `DIR/plot.toml`, its products by absolute path, and draws `DIR`: pages, statistics and stamps there, nothing beside the target. `DIR` is new, empty or an earlier `-o` of the same document. A member's product may be a `.root` file, its histograms and graphs read as scatters.

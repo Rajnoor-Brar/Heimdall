@@ -22,7 +22,7 @@ Running a configuration as Slurm jobs: [slurm](../guide/slurm.md). Running from 
 
 ## Building the stack (Way B)
 
-`./install.sh` finds a Python of 3.9 or newer for the installer (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/base.toml` pins it), says which it took and why each before failed, then runs the installer. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.
+`./install.sh` finds a Python of 3.9 or newer for the installer (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/base.toml` pins it: Himinbjorg's own pixi when a build set it up, else a throwaway in `~/.pixi`, marked `.heimdall-bootstrap`, which the build moves into the Himinbjorg chosen and removes; someone's own `~/.pixi` is used, only `bin/heimdall-python` added and then removed), says which it took and why each before failed, then runs the installer. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.
 
 `./install.sh --slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch "WORDS"]` builds in a job instead, with the saved answers, and prints its id and log. In a job, the build's `cores = 0` is the job's CPUs.
 
@@ -40,7 +40,7 @@ The plan is made on the login node, and its Run's `config/` is written before an
 
 ## The probe
 
-`heimdall utils sites --probe [--probe-wait MIN]` compares a node with the login node; `heimdall utils sites <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m runner.cluster_probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
+`heimdall utils sites --probe [--probe-wait MIN]` compares a node with the login node; `heimdall utils sites <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m runner.cluster_probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, its time its own five minutes whatever `[slurm] time` says, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
 
 Its rows, `check | login | node | verdict` (`same`, `differs`, `differs, by design`, `fails`):
 

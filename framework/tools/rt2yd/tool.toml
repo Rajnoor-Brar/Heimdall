@@ -1,5 +1,5 @@
 # framework/tools/rt2yd/tool.toml — ROOT → YODA: framework/bin/rt2yd, formats.root_to_yoda (round 51 P4.2,
-# doc:live-formats). Each TH1 and TProfile an Estimate1D, a TH2 an Estimate2D, a TGraph a Scatter2D: a chain
+# doc:plots-data). Each TH1 and TProfile an Estimate1D, a TH2 an Estimate2D, a TGraph a Scatter2D: a chain
 # `… → rt2yd` makes a point plot reads. Its identity hashes the script and the converter (render.py, R6).
 [tool]
 category   = "visualisation"

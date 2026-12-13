@@ -1,4 +1,4 @@
-"""The files plot reads, by their ending (round 51, runner/formats.py, doc:live-formats)."""
+"""The files plot reads, by their ending (round 51, runner/formats.py, doc:plots-data)."""
 
 from __future__ import annotations
 

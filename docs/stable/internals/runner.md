@@ -1,12 +1,12 @@
 ---
 id: runner
-summary: the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links
-code: framework/runner/__init__.py, framework/runner, src
+summary: the runner's modules and ranks, what each owns, what plugins may import
+code: framework/runner/__init__.py, framework/runner
 ---
 
 # The runner
 
-One flat package, `framework/runner/`, a declared rank per module. A module imports only from its own rank or a lower one, with no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name, and holds the table below to it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`.
+One flat package, `framework/runner/`, a declared rank per module. A module imports only from its own rank or a lower one, with no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name; the table below is written to match it, and no test reads it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`.
 
 A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part. A file over 800 lines opens "One job:" and names it, or is in `LEFT` with its reason (`tests/runner/test_sizes.py`).
 
@@ -70,16 +70,4 @@ A file that held several jobs is cut into a family of modules, one job each: its
 - A tool plugin (`render.py`, `provider.py`) may import only `PLUGINS_MAY_IMPORT`, and never another plugin. The figures' plugins import nothing of the runner.
 - The runner is standard library plus `tomli_w`. Lazily: `yaml` (Sherpa's plugin), `uproot` (the Delphes count, `heimdall u-res overlay` on ROOT files), YODA's Python (the engine, figures), PIL (sheets). `rich` is optional.
 
-## The C++
-
-No libraries and no namespace hierarchy: a few headers, and apps that each link what their `// requires:` line names ([cxx-kits](cxx-kits.md)).
-
-| File | Is | Links |
-|---|---|---|
-| `Status.hh` | `Status::Reporter`: JSON lines to `$HEIMDALL_STATUS_FD`, or plain stderr; heartbeat; drop-on-full | nothing |
-| `Kit.hh` | `Kit::Exit` (the exit-code table), `Kit::Args`, `Kit::Json` | nothing |
-| `Module.hh` | the kit for module programs: argv, config, HepMC input, ΣW, σ, `RootOut`, the report | HepMC3, toml++, (ROOT) |
-| `PythiaRun.hh` | App_Pythia's Pythia rules, shared with integrated programs: σ combination, stamping, seed check, chunking | Pythia 8, HepMC3 |
-| `App_Pythia.cc` | Pythia → HepMC3, threaded, σ combined, sidecar | Pythia 8, HepMC3, zstd, zlib |
-| `App_PythiaCheck.cc` | the card check: Pythia's own reader on every line | Pythia 8 |
-| `App_yd2rt.cc` | YODA → ROOT; `--merge` | YODA, ROOT |
+The C++ files and what each links: [cxx-kits](cxx-kits.md#the-files).

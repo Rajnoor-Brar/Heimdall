@@ -1635,8 +1635,8 @@ notes = """\
   `results/`). A curve per configuration and point (or combined group), \
   labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The \
   configurations must have the same page and curve axes (checked at plan time); the figure is \
-  drawn by the plot stage of each of them once all have complete points, and says what it waits \
-  for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, \
+  drawn once a job, once all have complete points (in a queued sweep, by the last member it \
+  names), and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, \
   `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, \
   `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same \
   binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D \
@@ -1813,7 +1813,7 @@ notes = """\
   `rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, \
   `.yoda`, `.yoda.gz` or `.yoda.h5`); otherwise a path under `datasets/` (not in git): a YODA file, or a \
   table (`.csv`, `.tsv`), a ROOT file or a HEPData submission (an archive, a `.yaml`, a folder), read \
-  through its conversion in `.cache/datasets/` (doc:live-formats)"""
+  through its conversion in `.cache/datasets/` (doc:plots-data)"""
 
 [data.legend]
 type    = "str"

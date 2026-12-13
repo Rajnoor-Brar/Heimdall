@@ -3,7 +3,7 @@ numbers are stats/ (metrics and means from the engine's measured bins), the loss
 sentences are the registries' notes (stats/metrics.py). Round 50 ended the per-page bar graphs (V593): a set's spread
 over its strata is its `strata` view, and the summary keeps its bars in TeX.
 
-The summary is the documents engine's `summary` preset (round 43, V599, docs/live/documents.md): summary_model.py's
+The summary is the documents engine's `summary` preset (round 43, V599, docs/stable/internals/documents.md): summary_model.py's
 summary_inputs fills it from the set, summary_files renders it as one web page and a TeX project, and summary_jobs
 typesets that by latexmk, then its pages: a PNG or SVG a page in statistics/<set>/summary/, in the PDF's order
 (summary_01.png, …). The report fills its Results from the same summary_inputs (round 57, V600).

@@ -1,4 +1,4 @@
-"""The files plot reads, by their ending (round 51, doc:live-formats): one table, asked by every reader.
+"""The files plot reads, by their ending (round 51, doc:plots-data): one table, asked by every reader.
 
 A `yoda` file is read by YODA as it is (`.yoda`, `.yoda.gz`, `.yoda.h5`); a `foreign` one is converted to a `.yoda`
 file first (`.root`, `.csv`, `.tsv`, a HEPData
@@ -69,7 +69,7 @@ def _refused(path: Path, line: int | None, said: str):
     where = f"{path}:{line}" if line else str(path)
     return HeimdallError(f"{path.name}: {said}", where=where,
                          hint="a table's header names xlow, xhigh, y, its errors (err, err+/err-, err_<source>…) "
-                              "and an optional path (doc:live-formats)")
+                              "and an optional path (doc:plots-data)")
 
 
 def _errors(path: Path, line: int, header: list[str]) -> dict[str, tuple[str | None, str | None]]:
@@ -334,7 +334,7 @@ class _Submission:
 def _hepdata_refused(path: Path, said: str, table: str | None = None):
     from .errors import HeimdallError
     return HeimdallError(f"{path.name}: {said}" + (f" (table '{table}')" if table else ""), where=str(path),
-                         hint="a HEPData submission: submission.yaml and its tables' data files (doc:live-formats)")
+                         hint="a HEPData submission: submission.yaml and its tables' data files (doc:plots-data)")
 
 
 def _number(text, of: float | None = None) -> float | None:

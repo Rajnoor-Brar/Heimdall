@@ -1,7 +1,7 @@
 ---
 id: live-installer
 summary: round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn
-affects: stack, platforms, cluster, environment, images, fresh-machine, layout, updates
+affects: stack, platforms, cluster, environment, images, fresh-machine, layout, updates, decisions-stack
 issue: I-60, I-222
 code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py, recipes/progress.py, recipes/build_stack.py, recipes/platforms/container/heimdall.def, framework/runner/image.py
 ---
@@ -12,7 +12,7 @@ code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py
 
 - `./install.sh` (POSIX sh, at the repo's root) finds the Python as `recipes/bootstrap.sh` did (deleted, with
   `recipes/platforms/mac/build.sh`) (`$HEIMDALL_PYTHON`,
-  `python3.14`…`python3.9`, `python3`, `--module`, else pixi's, fetched as `base.toml` pins it) and runs
+  `python3.14`…`python3.9`, `python3`, `--module`, else pixi's Python 3.12) and runs
   `recipes/install.py`; on macOS it first refuses a Rosetta shell and a Mac without Xcode's command-line tools.
   `--slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch "WORDS"]` submits `install.py --yes` with the
   saved answers (`<Himinbjorg>/machine.toml`, or `--answers FILE`; none: refused, saying to answer first); `--sbatch`'s
@@ -77,13 +77,27 @@ code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py
   writes none; `--dry-run` takes the saved answers and writes nothing. The login node's build job runs
   `install.py --yes`. `bifrost -b` still calls the engine.
 
+- pixi's Python, when no Python on PATH will do (2026-12-13, the developer's order): Himinbjorg's own pixi
+  (`<Himinbjorg>/forge/pixi/bin/`, `bootstrap-python`) when a build set it up; else a throwaway in `~/.pixi`
+  (`bin/pixi`, `downloads/` with its archive, `cache/`, `bin/heimdall-python`, the mark `.heimdall-bootstrap`), fetched
+  as `base.toml` pins it, before the questions say where Himinbjorg goes. A build (not a dry run) then sets pixi up in
+  the Himinbjorg chosen (`install.settle`): the archive copied into its downloads, the program into `forge/pixi/`,
+  `bootstrap-python` written, and the build runs on it; `~/.pixi` is removed when it holds the mark. Someone's own
+  `~/.pixi` (no mark) is used as it is: only `bin/heimdall-python` is added, and removed by the build. A dry run, an
+  image's build and a from-image install leave the throwaway.
+
 ## Decisions
 
 - The engine runs after the questions in the installer's place (`os.execv`), with the answers as its words.
 - An image's build lives in `recipes/` (`images.py`), not the framework: the installer runs on Python 3.9, before any
   stack, and `framework/runner/paths.py` needs 3.11's `tomllib`.
+- The bootstrap's pixi is a throwaway in `~/.pixi`, set up in Himinbjorg by the build: the place is known only after
+  the questions. This replaces V513 (stack decisions: the bootstrap in the build's own places), for the crystallise.
 
 ## Stable pages need
 
-- None left: round 58 P6.2 wrote them (stack, platforms, base, toolkits, fresh-machine, environment, cluster,
-  images, layout, build-fixes, build-fixes-generators, and the new recipe-format and build-fixes-mac).
+- Round 58 P6.2 wrote the round's (stack, platforms, base, toolkits, fresh-machine, environment, cluster, images,
+  layout, build-fixes, build-fixes-generators, and the new recipe-format and build-fixes-mac).
+- cluster and fresh-machine: pixi's Python is a throwaway in `~/.pixi` until the build sets pixi up in Himinbjorg
+  (above); fresh-machine's `curl` is needed only to fetch it, and `wget` does too.
+- design/decisions/stack: V513 replaced (above).

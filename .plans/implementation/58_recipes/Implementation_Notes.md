@@ -116,3 +116,12 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   `--here` and a description line took `framework/runner/cli_parse.py` from 800 to 802 (the cut rule's limit is 800).
   The image command's description is rewrapped to three lines, its meaning kept; not a `LEFT` entry (that is the
   developer's).
+
+- **After P7 · the bootstrap's pixi is a throwaway in `~/.pixi`** (2026-12-13, the developer: "start with disposable
+  ~/.pixi then setup properly in Himinbjorg"). install.sh fetched pixi into a Himinbjorg it guessed
+  (`$HIMINBJORG` or `~/Himinbjorg`) before the questions chose one; another choice left a stray `~/Himinbjorg/forge/`
+  and fetched pixi twice. Now: Himinbjorg's own pixi when a build set it up, else `~/.pixi` (marked
+  `.heimdall-bootstrap`); `install.settle` sets pixi up in the chosen Himinbjorg before the build (the archive copied,
+  `forge/pixi/`, `bootstrap-python`), runs the build on it and removes the marked `~/.pixi`. Someone's own `~/.pixi`
+  gains only `bin/heimdall-python`, removed by the build. `build_stack.place_pixi`, `pixi_python` factored from
+  `make_base`. Replaces V513 (live-installer's Decisions, for the crystallise).

@@ -1565,6 +1565,32 @@ def pixi_env(c: dict) -> dict[str, str]:
             "RATTLER_CACHE_DIR": f"{c['stash']}/conda"}
 
 
+def place_pixi(archive: Path, binary: Path, release: str) -> None:
+    """pixi's program out of its release archive, and its release beside it (`.release`): the base's pixi."""
+    import tarfile
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive) as tar:
+        member = next((m for m in tar.getmembers() if m.isfile() and Path(m.name).name == "pixi"), None)
+        if member is None:
+            die(f"{archive.name} holds no pixi program")
+        binary.write_bytes(tar.extractfile(member).read())
+    binary.chmod(0o755)
+    binary.with_name(".release").write_text(release + "\n", encoding="utf-8")
+
+
+def pixi_python(c: dict) -> Path:
+    """forge/pixi/bin/bootstrap-python: pixi's Python 3.12, pixi's places as pixi_env sets them (install.sh's,
+    once the base's pixi is there; a Slurm job runs the same line)."""
+    env, binary = pixi_env(c), Path(c["pixi"])
+    wrapper = binary.with_name("bootstrap-python")
+    wrapper.write_text("#!/bin/sh\n# written by install.py: pixi's Python, with pixi's places as build_stack.py sets them\n"
+                       f"export PIXI_HOME='{env['PIXI_HOME']}' PIXI_CACHE_DIR='{env['PIXI_CACHE_DIR']}' "
+                       f"RATTLER_CACHE_DIR='{env['RATTLER_CACHE_DIR']}'\n"
+                       f"exec '{binary}' exec --spec python=3.12 -- python \"$@\"\n", encoding="utf-8")
+    wrapper.chmod(0o755)
+    return wrapper
+
+
 def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) -> None:
     """The base: pixi fetched (once; checked against recipes/base.toml's sha256), base/pixi.toml written,
     `pixi install` (or `pixi update` first, with --update-base), base/activate.sh written."""
@@ -1582,15 +1608,7 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
             print(f"mkdir -p {shlex.quote(str(binary.parent))} && tar -xzf {shlex.quote(str(archive))} -O pixi "
                   f"> {shlex.quote(str(binary))} && chmod +x {shlex.quote(str(binary))}")
         else:
-            import tarfile
-            binary.parent.mkdir(parents=True, exist_ok=True)
-            with tarfile.open(archive) as tar:
-                member = next((m for m in tar.getmembers() if m.isfile() and Path(m.name).name == "pixi"), None)
-                if member is None:
-                    die(f"{archive.name} holds no pixi program")
-                binary.write_bytes(tar.extractfile(member).read())
-            binary.chmod(0o755)
-            mark.write_text(release + "\n", encoding="utf-8")
+            place_pixi(archive, binary, release)
     manifest = Path(c["base_dir"], "pixi.toml")
     text = manifest_text(order, packages, c)
     if shell.script:

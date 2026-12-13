@@ -601,9 +601,45 @@ def take(source: str, sif: Path) -> None:
         images.fetch(str(local), sif)
 
 
+def settle(argv: list[str], pin: dict | None = None) -> str:
+    """The Python the build runs on. Run on install.sh's throwaway pixi ($HEIMDALL_BOOTSTRAP_PIXI, ~/.pixi), the
+    build sets pixi up in the chosen Himinbjorg, as the base's own: its archive into the downloads, the program into
+    forge/pixi/, its Python's wrapper beside it; then ~/.pixi goes, when install.sh made it (its .heimdall-bootstrap
+    mark), or only the wrapper install.sh wrote into someone's own. Else, and when its archive is not at hand (the
+    engine fetches it), this process's Python."""
+    home = os.environ.get("HEIMDALL_BOOTSTRAP_PIXI", "")
+    if not home:
+        return sys.executable
+    _, s, _ = bs.options(argv)
+    c = bs.context(s)
+    pin = pin or bs.read(bs.BASE_FILE)["pixi"]
+    release, target = pin["release"], c["pixi_target"]
+    archive = Path(c["stash"], f"pixi-{release}-{target}.tar.gz")
+    held = Path(os.environ.get("HEIMDALL_BOOTSTRAP_ARCHIVE", "") or "/nonexistent")
+    if not archive.is_file() and held.is_file() and bs.sha256_of(held) == pin.get("sha256", {}).get(target):
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(held, archive)
+    if not archive.is_file():
+        return sys.executable
+    binary = Path(c["pixi"])
+    mark = binary.with_name(".release")
+    if not (binary.is_file() and mark.is_file() and mark.read_text(encoding="utf-8").strip() == release):
+        bs.place_pixi(archive, binary, release)
+    wrapper = bs.pixi_python(c)
+    if Path(home, ".heimdall-bootstrap").is_file():
+        shutil.rmtree(home, ignore_errors=True)
+        print(DIM(f"  pixi {release} set up in {binary.parent.parent}; {home}, the throwaway, removed"))
+    else:
+        Path(home, "bin", "heimdall-python").unlink(missing_ok=True)
+        print(DIM(f"  pixi {release} set up in {binary.parent.parent}"))
+    return str(wrapper)
+
+
 def build(argv: list[str]) -> None:
-    """build_stack.py with the answers' words, in this process's place."""
-    os.execv(sys.executable, [sys.executable, str(HERE / "build_stack.py"), *argv])
+    """build_stack.py with the answers' words, in this process's place: on Himinbjorg's own pixi, once the
+    throwaway's is set up there (settle), unless a dry run."""
+    python = sys.executable if "--dry-run" in argv else settle(argv)
+    os.execv(python, [python, str(HERE / "build_stack.py"), *argv])
 
 
 def refuse(message: str) -> int:

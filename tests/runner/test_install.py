@@ -139,22 +139,61 @@ def a_repo(site, sha: str, url: str) -> Path:
     return recipes.parent / "install.sh"
 
 
-def test_finding_none_fetches_pixi_and_takes_its_python(site):
+def test_finding_none_fetches_a_throwaway_pixi_into_dot_pixi_and_takes_its_python(site):
     site.put("python3", stub_python("3.6.8"))
     python = site.put("py312", stub_python("3.12.7"), where=site.root / "conda")
     sha = pixi_archive(site.root / "pixi.tar.gz", python)
     script = a_repo(site, sha, f"file://{site.root}/pixi.tar.gz")
     done = site.run("--", "--dry-run", script=script)
     assert done.returncode == 0, done.stderr
-    wrapper = site.machine / "forge" / "pixi" / "bin" / "bootstrap-python"
-    assert f"using {wrapper}: pixi 0.85.0's Python 3.12 (3.12.7)" in done.stderr
+    home = site.root / ".pixi"                                  # the fixture's HOME
+    wrapper = home / "bin" / "heimdall-python"
+    assert f"using {wrapper}: pixi 0.85.0's Python 3.12, a throwaway in {home} (3.12.7)" in done.stderr
     assert done.stdout.strip() == f"RAN {python} recipes/install.py --dry-run"
-    assert len(list((site.machine / "forge" / "downloads").glob("pixi-0.85.0-*.tar.gz"))) == 1
-    assert (site.machine / "forge" / "pixi" / "bin" / ".release").read_text(encoding="utf-8") == "0.85.0\n"
+    assert (home / ".heimdall-bootstrap").is_file() and (home / "bin" / ".release").read_text(encoding="utf-8") == "0.85.0\n"
+    archive = next((home / "downloads").glob("pixi-0.85.0-*.tar.gz"))
     text = wrapper.read_text(encoding="utf-8")
-    assert f"PIXI_HOME='{site.machine}/forge/pixi'" in text and f"PIXI_CACHE_DIR='{site.machine}/forge/downloads/conda'" in text
+    assert f"PIXI_HOME='{home}'" in text and f"PIXI_CACHE_DIR='{home}/cache'" in text
+    assert f"HEIMDALL_BOOTSTRAP_PIXI='{home}' HEIMDALL_BOOTSTRAP_ARCHIVE='{archive}'" in text
+    assert not (site.machine / "forge").exists()                # Himinbjorg's is the build's to set up
     (site.root / "pixi.tar.gz").unlink()                       # a second time: pixi is there, nothing fetched
     assert site.run("--", "--dry-run", script=script).returncode == 0
+
+
+def test_finding_takes_himinbjorgs_own_pixi_when_a_build_set_it_up(site):
+    site.put("python3", stub_python("3.6.8"))
+    python = site.put("py312", stub_python("3.12.7"), where=site.root / "conda")
+    pixi_archive(site.root / "pixi.tar.gz", python)
+    script = a_repo(site, "0" * 64, "file:///nowhere")         # nothing may be fetched
+    own = site.machine / "forge" / "pixi" / "bin"
+    own.mkdir(parents=True)
+    with tarfile.open(site.root / "pixi.tar.gz") as tar:
+        (own / "pixi").write_bytes(tar.extractfile("pixi").read())
+    (own / "pixi").chmod(0o755)
+    (own / ".release").write_text("0.85.0\n", encoding="utf-8")
+    done = site.run("--", "--dry-run", script=script)
+    assert done.returncode == 0, done.stderr
+    assert f"using {own / 'bootstrap-python'}: pixi 0.85.0's Python 3.12, in {site.machine} (3.12.7)" in done.stderr
+    assert f"PIXI_HOME='{site.machine}/forge/pixi'" in (own / "bootstrap-python").read_text(encoding="utf-8")
+    assert not (site.root / ".pixi").exists()
+
+
+def test_finding_uses_someones_own_dot_pixi_and_adds_only_its_wrapper(site):
+    site.put("python3", stub_python("3.6.8"))
+    python = site.put("py312", stub_python("3.12.7"), where=site.root / "conda")
+    pixi_archive(site.root / "pixi.tar.gz", python)
+    script = a_repo(site, "0" * 64, "file:///nowhere")
+    home = site.root / ".pixi"
+    (home / "bin").mkdir(parents=True)
+    with tarfile.open(site.root / "pixi.tar.gz") as tar:
+        (home / "bin" / "pixi").write_bytes(tar.extractfile("pixi").read())
+    (home / "bin" / "pixi").chmod(0o755)
+    done = site.run("--", "--dry-run", script=script)
+    assert done.returncode == 0, done.stderr
+    assert f"{home}'s own pixi's Python 3.12" in done.stderr
+    text = (home / "bin" / "heimdall-python").read_text(encoding="utf-8")
+    assert "PIXI_HOME" not in text and f"HEIMDALL_BOOTSTRAP_PIXI='{home}'" in text and "ARCHIVE" not in text
+    assert sorted(p.name for p in home.rglob("*")) == ["bin", "heimdall-python", "pixi"]
 
 
 def test_finding_refuses_a_pixi_of_the_wrong_sha256(site):
@@ -162,8 +201,8 @@ def test_finding_refuses_a_pixi_of_the_wrong_sha256(site):
     pixi_archive(site.root / "pixi.tar.gz", site.root / "nothing")
     done = site.run("--", "--dry-run", HEIMDALL_BOOTSTRAP_PIXI_URL=f"file://{site.root}/pixi.tar.gz")  # the real pin
     assert done.returncode == 2 and "not recipes/base.toml's" in done.stderr, done.stderr
-    assert not list((site.machine / "forge" / "downloads").glob("pixi-*"))
-    assert not (site.machine / "forge" / "pixi" / "bin" / "pixi").exists()
+    assert not list((site.root / ".pixi" / "downloads").glob("pixi-*"))
+    assert not (site.root / ".pixi" / "bin" / "pixi").exists()
 
 
 # ── the build, here or in a job ─────────────────────────────────────────────────────────────────
@@ -381,6 +420,52 @@ def runtime(install, scratch, monkeypatch):
 def calls(runtime: Path) -> list[str]:
     file = runtime / "calls.txt"
     return file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
+
+
+def a_throwaway(scratch: Path, marked: bool = True) -> tuple[Path, Path, dict]:
+    """~/.pixi as install.sh leaves it: an archive (pixi printing its words), the mark when install.sh made it."""
+    home = scratch / "home" / ".pixi"
+    (home / "downloads").mkdir(parents=True)
+    target = {("Linux", "x86_64"): "x86_64-unknown-linux-musl", ("Linux", "aarch64"): "aarch64-unknown-linux-musl"}[
+        (os.uname().sysname, os.uname().machine)]
+    archive = home / "downloads" / f"pixi-0.85.0-{target}.tar.gz"
+    sha = pixi_archive(archive, Path("/bin/echo"))
+    if marked:
+        (home / ".heimdall-bootstrap").touch()
+    (home / "bin").mkdir()
+    (home / "bin" / "heimdall-python").touch()
+    return home, archive, {"release": "0.85.0", "sha256": {target: sha}}
+
+
+def test_the_build_sets_the_throwaway_pixi_up_in_himinbjorg_and_removes_it(install, scratch, monkeypatch, capsys):
+    home, archive, pin = a_throwaway(scratch)
+    monkeypatch.setenv("HEIMDALL_BOOTSTRAP_PIXI", str(home))
+    monkeypatch.setenv("HEIMDALL_BOOTSTRAP_ARCHIVE", str(archive))
+    machine = scratch / "chosen" / "Himinbjorg"
+    held = archive.read_bytes()
+    python = install.settle([f"machine={machine}"], pin)
+    own = machine / "forge" / "pixi" / "bin"
+    assert python == str(own / "bootstrap-python")
+    assert (machine / "forge" / "downloads" / archive.name).read_bytes() == held     # the engine fetches nothing
+    assert (own / "pixi").stat().st_mode & 0o111 and (own / ".release").read_text(encoding="utf-8") == "0.85.0\n"
+    text = (own / "bootstrap-python").read_text(encoding="utf-8")
+    assert f"PIXI_HOME='{machine}/forge/pixi'" in text and f"PIXI_CACHE_DIR='{machine}/forge/downloads/conda'" in text
+    assert not home.exists()
+    assert "the throwaway, removed" in capsys.readouterr().out
+
+
+def test_settling_leaves_someones_own_pixi_but_its_wrapper_and_a_wrong_archive_alone(install, scratch, monkeypatch):
+    home, archive, pin = a_throwaway(scratch, marked=False)
+    monkeypatch.setenv("HEIMDALL_BOOTSTRAP_PIXI", str(home))
+    monkeypatch.setenv("HEIMDALL_BOOTSTRAP_ARCHIVE", str(archive))
+    machine = scratch / "chosen" / "Himinbjorg"
+    wrong = {**pin, "sha256": {k: "0" * 64 for k in pin["sha256"]}}
+    assert install.settle([f"machine={machine}"], wrong) == install.sys.executable   # the engine fetches it
+    assert not (machine / "forge").exists() and (home / "bin" / "heimdall-python").exists()
+    assert install.settle([f"machine={machine}"], pin).endswith("bootstrap-python")
+    assert home.is_dir() and archive.is_file() and not (home / "bin" / "heimdall-python").exists()
+    monkeypatch.delenv("HEIMDALL_BOOTSTRAP_PIXI")
+    assert install.settle([f"machine={machine}"], pin) == install.sys.executable       # no throwaway: as it runs
 
 
 def test_mode_is_asked_first_and_an_image_is_refused_on_a_mac(install, scratch, capsys, monkeypatch):

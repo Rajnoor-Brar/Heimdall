@@ -5,6 +5,7 @@ prints."""
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import threading
@@ -48,7 +49,7 @@ def run_command(request: RunRequest) -> int:
     keys = errand.runs(request.configuration)
     if request.sweep_member:                 # one configuration of a sweep's chain (queue_sweep)
         keys = [request.sweep_member]
-    nothing_runs = looks(request)
+    nothing_runs = looks(request, errand, keys)
     if nothing_runs and request.queued_to and "queued_to" in request.from_file:
         request = replace(request, queued_to=None)            # a look: the file's key passed over, a typed one refused
         print("heimdall: [heimdall.run] queued_to passed over: this command queues nothing", file=sys.stderr)
@@ -62,14 +63,14 @@ def run_command(request: RunRequest) -> int:
         raise HeimdallError("--queue joins the grand queue, and --queued-to (or --priority) a run's own queue: give one",
                             hint="heimdall runs --merge moves a queue's waiting runs into the grand queue")
     if request.grand and not worker and nothing_runs:
-        raise HeimdallError("--queue queues a run, and --plan, --why, --show-config and --stages plot run nothing",
+        raise HeimdallError("--queue queues a run, and --plan, --why, --show-config and the plot stage alone run nothing",
                             hint="leave --queue out")
     if request.queued_to and not worker and nothing_runs:
-        raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --stages plot run nothing",
+        raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and the plot stage alone run nothing",
                             hint="leave --queued-to out")
     if request.detach and not worker:
         if nothing_runs:
-            raise HeimdallError("--detach starts a job in the background, and --plan, --why, --show-config and --stages plot run "
+            raise HeimdallError("--detach starts a job in the background, and --plan, --why, --show-config and the plot stage alone run "
                            "nothing", hint="leave --detach out")
         if os.environ.get("SLURM_JOB_ID") or runs.cluster_job():
             raise HeimdallError("--detach in a Slurm job: its processes end with the job's allocation",
@@ -80,7 +81,8 @@ def run_command(request: RunRequest) -> int:
         catch_control(stopper)
     if not worker and not request.show_config:
         try:
-            configured = configuremod.configure(request, errand, keys, plan=configured_plan, say=not nothing_runs)
+            configured = configuremod.configure(request, errand, keys, plan=functools.partial(configured_plan, errand=errand),
+                                                say=not nothing_runs)
         except serials.Cancelled as cancelled:        # q to its question: nothing runs (a sweep: none of it)
             print(cancelled.message)
             return 0
@@ -98,7 +100,7 @@ def run_command(request: RunRequest) -> int:
         for line in show_config(errand, keys):
             print(line)
         return 0
-    if request.why or request.plan or stages_of(request) == {"plot"}:
+    if nothing_runs:
         bus, recorder = None, None           # nothing runs: nothing to watch
     else:                                    # one stream for the whole process, served while it lives (V72)
         catch_pause(stopper)
@@ -355,7 +357,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
     if configuration.library == "existing_only":            # nothing generated: no pre stage
         names = names - {"pre"}
     title_line = header(number, configuration) if number else ""
-    if request.why or request.plan or names == {"plot"}:
+    if looks(request, errand, [key]):
         return _shown_or_drawn(request, planned, names, title_line, number)
     refusals(request, planned)
     if stopper.halted:                       # Ctrl-C or a pause while this run was being planned

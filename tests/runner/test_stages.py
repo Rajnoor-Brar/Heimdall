@@ -88,6 +88,15 @@ def test_a_stage_not_named_is_not_run_and_combine_needs_its_groups(walk):
     assert called == ["points", "plot"]
 
 
+def test_the_verdict_names_what_ran_never_what_was_asked(monkeypatch):
+    """No pre or post tools and no combined group: nothing ran, said so, never `pre, post done`."""
+    monkeypatch.setattr(stages, "write_manifest", lambda ctx: None)
+    ctx = stages.Context(FakePlanned(combined=[], post=None), stopping.Stopper(), Said(), runs_recorder.Tally())
+    outcomes = stages.run_stages(ctx, frozenset({"pre", "combine", "post"}))
+    assert [(o.stage, o.ran) for o in outcomes] == [("pre", False), ("post", False)]
+    assert ctx.verdict == "nothing to run: pre, combine, post have no work here" and ctx.finished
+
+
 # ── heimdall u-res stats, and the targets plot, stats and report take ───────────────────────────────────
 
 @pytest.fixture

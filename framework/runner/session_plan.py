@@ -179,16 +179,23 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     refuse_overwrites(planned, request, stages)
 
 
-def looks(request) -> bool:
-    """Whether this `heimdall run` only looks (--plan, --why, --show-config, --stages plot): configured, nothing written."""
-    return bool(request.why or request.plan or stages_of(request) == {"plot"} or request.show_config)
+def looks(request, errand=None, keys=()) -> bool:
+    """Whether this `heimdall run` only looks: --plan, --why, --show-config, or the plot stage alone, by --stages or by
+    each of `keys`' [errand] stages (`errand` read). The one place it is decided: a look is configured, never a job,
+    and writes nothing."""
+    if request.why or request.plan or request.show_config:
+        return True
+    if request.stages is not None or errand is None or not keys:
+        return stages_of(request) == {"plot"}
+    return all(stages_of(request, configmod.for_configuration(errand, key)[1]) == {"plot"} for key in keys)
 
 
-def configured_plan(request, key: str, alone: bool = True) -> Planned:
+def configured_plan(request, key: str, alone: bool = True, errand=None) -> Planned:
     """One configuration, configured: its plan and, for a run that executes, what would refuse it (`alone`: the
-    command's one configuration)."""
-    planned = build_plans(request, key, ask=not looks(request))
-    if not looks(request):
+    command's one configuration; `errand`: the file as read, else read here)."""
+    look = looks(request, errand if errand is not None else configmod.load(request.config, sets=request.overrides), [key])
+    planned = build_plans(request, key, ask=not look)
+    if not look:
         refusals(request, planned, alone=alone)
     return planned
 

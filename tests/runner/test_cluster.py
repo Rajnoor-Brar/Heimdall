@@ -549,7 +549,7 @@ def test_a_points_stage_runs_its_points_alone(work):
     assert (work.root / "results" / "P" / "c" / RUN / "points" / "b" / "x.txt").exists()
     assert not (base / "points.json").exists()                          # the finish job writes it
     done = work.heimdall("run", "P/c", "--stages", "combine,post,plot", "--plain")
-    assert done.returncode == 0 and "combine, post, plot done" in done.stdout
+    assert done.returncode == 0 and "\nplot done\n" in done.stdout                 # what ran: no combine group, no post tools
     assert (base / "points.json").exists() and not (base / "points" / "a").exists()  # no point ran
 
 
@@ -638,6 +638,27 @@ def test_threads_two_is_submitted(work):
     _threads(work, "2", quantity=(1, 2))
     done = work.heimdall("run", "--with", "slurm", "P/c")
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+# ── a look: --stages plot, or [errand] stages = ["plot"], alike ──────────────────────────────────────────────
+
+@pytest.mark.parametrize("how", ["flag", "key"])
+def test_the_plot_stage_alone_is_a_look_by_the_flag_or_the_key(work, how):
+    assert work.heimdall("run", "P/c", "--stages", "points", "--plain").returncode == 0
+    config = work.root / "configs" / "P" / "c.toml"
+    if how == "key":
+        config.write_text(config.read_text(encoding="utf-8").replace("threads = 1\n", 'threads = 1\nstages = ["plot"]\n', 1),
+                          encoding="utf-8")
+    flag = ["--stages", "plot"] if how == "flag" else []
+    snapshot = work.root / "records" / "P" / "c" / RUN / "config" / record_snapshot.SNAPSHOT
+    before, known = snapshot.stat().st_mtime_ns, len(registry())
+    done = work.heimdall("run", "P/c", *flag, "--detach")
+    assert done.returncode == 2 and "the plot stage alone run nothing" in done.stderr, done.stderr
+    done = work.heimdall("run", "P/c", *flag, "--queued-to", "1")
+    assert done.returncode == 2 and "the plot stage alone run nothing" in done.stderr, done.stderr
+    done = work.heimdall("run", "P/c", *flag, "--plain")
+    assert done.returncode in (0, 1), done.stdout + done.stderr
+    assert len(registry()) == known and snapshot.stat().st_mtime_ns == before          # no job, no snapshot rewritten
 
 
 # ── a submission configured, then accepted: its jobs execute the Run as configured ──────────────────────

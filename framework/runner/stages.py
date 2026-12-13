@@ -32,11 +32,12 @@ NAMED = ", ".join(STAGES)
 @dataclass(frozen=True)
 class Outcome:
     """What one stage did: `code` 0 done, 1 failed, 6 halted (a stop or a pause); its verdict line; the units that
-    failed (points, groups, pages, sets)."""
+    failed (points, groups, pages, sets); `ran`, false for a stage with nothing to do (a pre or post with no tools)."""
     stage: str
     code: int
     verdict: str
     failed: int = 0
+    ran: bool = True
 
 
 @dataclass
@@ -99,6 +100,8 @@ def halted(ctx: Context, stage: str) -> Outcome | None:
 
 def run_pre(ctx: Context) -> Outcome:
     p = ctx.planned
+    if p.pre is None:
+        return Outcome("pre", 0, "no pre tools", ran=False)
     if post.run_pre(p.pre, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
                     rerun=ctx.rerun):
         if ctx.names == {"pre"}:
@@ -150,6 +153,8 @@ def run_combine(ctx: Context) -> Outcome:
 
 def run_post(ctx: Context) -> Outcome:
     p = ctx.planned
+    if p.post is None:
+        return Outcome("post", 0, "no post tools", ran=False)
     if not post.run(p.post, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
                     rerun=ctx.rerun, say=ctx.bus.say):
         if ctx.stopper.requested:
@@ -258,7 +263,9 @@ def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
         if outcome.code == 6 or (stage == "pre" and (outcome.code or names == {"pre"})):
             return outcomes
     _undrawn(ctx, names)
-    ctx.verdict = ctx.verdict or ", ".join(s for s in STAGES if s in names and s in ADAPTERS) + " done"
+    ran = [o.stage for o in outcomes if o.ran]              # what ran, never what was asked
+    ctx.verdict = ctx.verdict or (", ".join(ran) + " done" if ran else "nothing to run: " + ", ".join(
+        s for s in STAGES if s in names and s in ADAPTERS) + " have no work here")
     ctx.finished = True
     return outcomes
 

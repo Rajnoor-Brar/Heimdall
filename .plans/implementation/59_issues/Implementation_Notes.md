@@ -21,3 +21,4 @@ What the round found beside its fixes, for the close to file in [Issues](../../I
 - **`fit.py:118`'s `noqa`** is one ruff calls invalid: a warning on every lint.
 - **`run` has no `--set`**: the key option is `-D`/`--define`; docs and messages saying "--set" (`cli_house.py:127`, `diffcmd.py:64`, `cluster.py:191`, `config_imports.py:474`) mean it (P3, I-132).
 - **`test_stack_build.py:568` F841** (`stop` assigned, never used): older than the round.
+- **`test_cluster_probe.py:10` F401** (`time` imported, unused): older than the round.

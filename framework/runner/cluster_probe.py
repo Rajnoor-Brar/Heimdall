@@ -86,8 +86,10 @@ def sbatch_options(keys: dict) -> list[str]:
     """A job's resource options (OPTIONS), its partition chosen by [slurm] partitions when none is given."""
     keys = with_partition(keys)
     return [f"{option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)]
-#: The probe's own defaults, under what [slurm] says: a short job, two CPUs.
+#: The probe's own defaults, under what [slurm] says: a short job, two CPUs. Its time is its own whatever [slurm] time
+#: says: a work dir's hours would hold the probe in the queue for them.
 DEFAULTS = {"time": "00:05:00", "cpus": 2}
+OWN = ("time",)
 #: What each side reaches, in 5 s each ($HEIMDALL_PROBE_HOSTS, `name=url,…`, in its place: the tests').
 HOSTS = {"conda-forge": "https://conda.anaconda.org/conda-forge/noarch/repodata.json",
          "pypi": "https://pypi.org/simple/"}
@@ -270,11 +272,11 @@ def table(login: dict, there: dict) -> list[str]:
 
 def settings(work: Path) -> dict:
     """[slurm] for the probe: machine.toml's under the work dir's heimdall.toml, over the probe's own defaults; no
-    errand (the probe runs before any)."""
+    errand (the probe runs before any). Its time is its own (OWN)."""
     machine = machine_settings().get("slurm", {})
     keys = {**DEFAULTS, **{k: v for k, v in machine.items() if not isinstance(v, dict) or k == "partitions"}}
     keys.update({k: v for k, v in work_meta(work)["slurm"].items() if not isinstance(v, dict) or k == "partitions"})
-    return keys
+    return {**keys, **{k: DEFAULTS[k] for k in OWN}}
 
 
 def job_script(folder: Path, work: Path, keys: dict) -> str:

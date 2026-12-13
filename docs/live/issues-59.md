@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py
 ---
 
 # Round 59: the accumulated issues
@@ -24,6 +24,7 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **A refusal names the file that wrote the key**: an unknown table or key, a type or a bound at any depth in an imported file (`[cfgs.x.typo]`, `[plot.bogus]`, `[stats] bogus`, …) names that file, not the importer; a `-D` key names `the command line (-D …)` (I-191, V421).
 - **TAB past an `=` or a `:`**: the bash function rebuilds the words from `COMP_LINE` up to the cursor, split at whitespace alone, so `-D a.b=1 <TAB>` goes on to the next argument and `--state=ru<TAB>` completes `running` (an option's `--name=value` word completes its value); a candidate is cut back to the piece past the word's last `=` or `:`, the piece bash replaces (I-132).
 - **A rebuild installs into an empty folder**: before the first package installing into a folder is configured, the old install is moved to `<folder>.old`, removed once the last package of that folder is built (FastJet's is fjcontrib's too, ThePEG's Herwig's); an aside a failed try left is kept, as the older install. A folder one of whose packages this build leaves as it is, is installed over and said so. The dry run's script shows both steps (I-223).
+- **The probe's job asks for its own five minutes** (`cluster_probe.OWN`), whatever `[slurm] time` says in `machine.toml` or `heimdall.toml`: a work dir's hours held it in the queue. Its other keys (`cpus`, `account`, `partition`, `setup`, …) are still theirs (I-225).
 
 ## Decisions
 
@@ -33,3 +34,4 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 
 - `slurm`: line 33's "write the job scripts" and line 57's dry-run paragraph become this page's I-187 line; `decisions/cluster.md`'s V569 gains "its dry run writes nothing (I-187)".
 - `plot-stage` (internals): line 49's "drawn by each of its configurations' stages" becomes this page's I-189 line.
+- `setup/cluster`: line 43's "It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone" gains "its time its own five minutes" (I-225).

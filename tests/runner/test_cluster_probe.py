@@ -132,6 +132,16 @@ def test_command_probes_a_node_and_prints_a_row_a_check(site):
     assert "on the node" in (folder / "probe-4242.log").read_text(encoding="utf-8")     # the setup lines ran first
 
 
+def test_the_probe_asks_for_its_own_time_whatever_slurm_time_says(site):
+    work, _ = site
+    (work / "heimdall.toml").write_text('[work]\nname = "w"\n[slurm]\ntime = "04:00:00"\ncpus = "8"\naccount = "gen"\n',
+                                        encoding="utf-8")
+    (Path(os.environ["HIMINBJORG"]) / "machine.toml").write_text('[slurm]\ntime = "12:00:00"\n', encoding="utf-8")
+    paths.reset()
+    keys = cluster_probe.settings(work)
+    assert keys["time"] == "00:05:00" and keys["cpus"] == "8" and keys["account"] == "gen"
+
+
 def test_command_cancels_a_job_pending_past_its_wait(site):
     work, bin_ = site
     stub(bin_, "sbatch", 'echo 77\n')

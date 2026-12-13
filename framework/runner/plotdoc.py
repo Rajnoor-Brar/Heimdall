@@ -42,8 +42,6 @@ from .record import FORMAT, check_format
 from .tools_point import RunFolders, label_of
 
 FILE = "plot.toml"
-#: The tables a run rewrites, and those it writes once and keeps (the user's).
-KNOWN = ("source", "axes", "quantities", "members")
 HEADER = ("# A run's plot document: what every drawing of this folder reads. [source], [axes], [quantities] and\n"
           "# [members] are the run's, rewritten by every run of the folder; [plot] and [stats] are yours: edit them to\n"
           "# restyle this run alone, or take the config's with heimdall plot <A>/<E>/<R> --with <config> --keep style.\n\n")

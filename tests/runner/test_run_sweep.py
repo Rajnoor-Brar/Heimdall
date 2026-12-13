@@ -38,7 +38,7 @@ def test_the_keys_and_their_defaults(scratch):
     errand = parse(raw(), scratch)
     assert errand.sweep_runs is False and errand.runs(None) == ["one"]
     conf = errand.pick(None)
-    assert conf.swept is True and conf.title == "one"
+    assert conf.title == "one"
     assert parse(raw(errand__cfgs__one__title="PDFs at 27x920"), scratch).pick(None).title == "PDFs at 27x920"
 
 

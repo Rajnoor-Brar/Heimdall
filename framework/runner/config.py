@@ -256,7 +256,7 @@ def parse(raw: dict, path: Path) -> Errand:
     _cluster_rules(cluster, f"{where}: [slurm]")
     shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound, families)
     configurations = {key: _configuration(key, chain, shared, where) for key, chain in _layers(cfgs, where).items()}
-    _check_runs(errand, configurations, sweep_on, where)
+    _check_runs(errand, configurations, where)
     plot, stats, ranking = _checked_rules(raw, where)
     _check_named(configurations, where)
     folders = sorted({c.run_folder for c in configurations.values()})
@@ -531,7 +531,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         key=key, folder=table.get("folder") or key, serial=serial, serial_mode=serial_mode,        # V45
         serial_auto=serial is None and SERIAL in (*prefix, *suffix),
         run_folder=inherited("name") or shared.errand.get("name", ""),                           # V46
-        swept=table.get("swept", True), title=table.get("title", key),
+        title=table.get("title", key),
         seed=inherited("seed"),
         description=inherited("description", ""), events=int(events),
         threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
@@ -599,7 +599,7 @@ def _axes(inherited, at: str, quantities: dict, compound: dict, fixed: dict) -> 
     return vary, chosen, plot_points, combine
 
 
-def _check_runs(errand: dict, configurations: dict, sweep_on: bool, where: str) -> None:
+def _check_runs(errand: dict, configurations: dict, where: str) -> None:
     """[errand]'s sweep_runs and configuration name configurations there are."""
     a_cfg = "[cfgs.<name>]"
     if isinstance(errand.get("sweep_runs"), list):         # V79: the members, in order
@@ -611,9 +611,6 @@ def _check_runs(errand: dict, configurations: dict, sweep_on: bool, where: str) 
                                f"configurations: {', '.join(configurations)}")
         if len(set(listed)) != len(listed):
             raise HeimdallError("[errand].sweep_runs names a configuration twice", where=f"{where}: [errand].sweep_runs")
-    if sweep_on and not any(c.swept for c in configurations.values()):
-        raise HeimdallError("[errand].sweep_runs is on but every configuration has swept = false", where=f"{where}: [errand].sweep_runs",
-                       hint="leave one in, or turn the sweep off")
     if "configuration" in errand and errand["configuration"] not in configurations:
         raise HeimdallError(f"[errand].configuration is '{errand['configuration']}', which is not a {a_cfg} table",
                        where=f"{where}: [errand].configuration",

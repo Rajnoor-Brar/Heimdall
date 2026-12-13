@@ -109,7 +109,6 @@ def test_a_configs_plot_colormaps_is_a_style_layer():
     from runner import schema
     plot = {"colormaps": {"ember": ["#ffffff", "#7f0000"]}, "heat": {"map": "ember"}}
     assert plot_style.look_of(plot)["colormaps"] == plot["colormaps"]
-    assert "colormaps" not in plot_style.without_look(plot)
     schema.walk_page(plot, "here", ())
 
 

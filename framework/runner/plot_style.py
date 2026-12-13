@@ -418,21 +418,6 @@ def look_of(table: dict, base: dict | None = None) -> dict:
     return out
 
 
-def without_look(table: dict, base: dict | None = None) -> dict:
-    """A table of [plot]'s tree with its look keys taken out (look_of's): what is drawn, a table emptied by it gone."""
-    top, base = base is None, base_style() if base is None else base
-    out = {}
-    for key, value in table.items():
-        if top and key == MAPS or key in base and not isinstance(base[key], dict):
-            continue
-        if key in base and isinstance(value, dict):
-            if inner := without_look(value, base[key]):
-                out[key] = inner
-            continue
-        out[key] = value
-    return out
-
-
 def lay_under(layer: dict, table: dict) -> dict:
     """`table` (a [plot]) with a style layer's look keys under its own: a key it leaves out, or sets to "default", is the
     layer's (a style_file laid into a document's [plot])."""

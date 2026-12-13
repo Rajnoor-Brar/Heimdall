@@ -63,10 +63,6 @@ def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
     return {key: (table, f"[plot.figures.{key}]") for key, table in plot.get("figures", {}).items()}
 
 
-#: The keys a [slurm.pre] or [slurm.finish] table may set: a job's resources (doc:scale; run.toml's [tree.slurm]).
-CLUSTER_JOB_KEYS = tuple(schema.tree("slurm")[("pre",)]["only"])
-
-
 def check_cluster(values, where: str) -> None:
     """[slurm] (V114; once [cluster]) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an
     errand file's (its pre and finish tables the resource keys only), then its rules. `scheduler` is gone (D11)."""

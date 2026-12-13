@@ -295,7 +295,6 @@ class Configuration:
     parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's
     threads_auto: bool = False                          # threads was 0 (every core of the machine that plans), inherited
                                                         # or a used `threads` quantity's value: refused on a cluster (D8)
-    swept: bool = True                                  # run by [errand].sweep_runs (V38)
     title: str = ""                                     # the `run NN - <title> -` header of a sweep
     run_folder: str = ""                                # <A>/<run_folder>/…: [cfgs.<cfg>].name, else [errand].name (V46)
     seed: str | int = "identity"                        # [cfgs.<cfg>].seed (V39): "identity", "random", "manual" (a
@@ -379,7 +378,7 @@ class Errand:
 
     def runs(self, name: str | None) -> list[str]:
         """The configurations `heimdall run` executes, in order (V38): the one named on the command line,
-        even under sweep_runs; else, under [errand].sweep_runs, every configuration not `swept = false`, in the
+        even under sweep_runs; else, under [errand].sweep_runs, every configuration, in the
         order of the file; else [errand].configuration."""
         if name in self.families:                       # v3: one configuration per event count
             return list(self.families[name])
@@ -388,7 +387,7 @@ class Errand:
         if self.sweep_list:
             return [k for key in self.sweep_list for k in (self.families.get(key) or [self.pick(key).key])]
         if self.sweep_runs:
-            return [key for key, c in self.configurations.items() if c.swept]
+            return list(self.configurations)
         if self.configuration in self.families:
             return list(self.families[self.configuration])
         return [self.pick(None).key]

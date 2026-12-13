@@ -29,9 +29,6 @@ READERS_OF = (("reference/settings/stack", ("mechanic", "dev", "agent")),
 #: What a key's special keywords mean, wherever one is accepted.
 KEYWORDS = {"default_ok": ('"default"', "the layer below's value, as if left out"),
             "native_ok": ('"native"', "what the drawing tool does by itself, at any level")}
-PAGE_CAP = 12_000                                   # bytes of an authored page
-ROW_CAP = 300                                       # characters of a decision note
-CONTEXT_CAP = 16_000                                # bytes of docs/client/CONTEXT.md
 ORDER = ("rules", "client", "reference", "stable/start", "stable/guide", "stable/tools", "stable/setup",
          "stable/internals", "stable/design", "live")
 

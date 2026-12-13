@@ -18,6 +18,9 @@ REPO = Path(__file__).resolve().parents[2]
 PAGES = knowledge.pages()
 BY_ID = {p.id: p for p in PAGES}
 AUTHORED = [p for p in PAGES if p.meta.get("generated") != "true"]
+PAGE_CAP = 12_000                                   # bytes of an authored page
+ROW_CAP = 300                                       # characters of a decision note
+CONTEXT_CAP = 16_000                                # bytes of docs/client/CONTEXT.md
 ROWS = re.compile(r"^- \*\*((?:V|L|F|R)\d+)\*\* (.*)$", re.M)
 FRONT_DOORS = [REPO / "AGENTS.md", REPO / "CLAUDE.md", REPO / "README.md", knowledge.docs_root() / "README.md",
                REPO / ".plans" / "Issues.md", REPO / ".plans" / "Notes.md", REPO / "recipes" / "README.md"]
@@ -79,7 +82,7 @@ def test_the_code_a_page_names_exists(page):
 
 @pytest.mark.parametrize("page", AUTHORED, ids=lambda p: p.rel)
 def test_a_page_keeps_to_its_cap(page):
-    assert len(page.path.read_bytes()) <= knowledge.PAGE_CAP, f"{page.rel} is more than one subject"
+    assert len(page.path.read_bytes()) <= PAGE_CAP, f"{page.rel} is more than one subject"
 
 
 @pytest.mark.parametrize("path", [p.path for p in PAGES] + FRONT_DOORS, ids=lambda p: str(p.relative_to(REPO)))
@@ -98,7 +101,7 @@ def test_every_relative_link_resolves(path):
 def test_a_decision_note_is_short(page):
     rows = ROWS.findall(page.body)
     assert rows, page.rel
-    long = [i for i, body in rows if len(body) > knowledge.ROW_CAP]
+    long = [i for i, body in rows if len(body) > ROW_CAP]
     assert not long, f"{page.rel}: {long}"
 
 
@@ -211,7 +214,7 @@ def test_explain_answers_every_setting():
 
 def test_context_is_within_its_budget_and_owns_nothing():
     body = docs.context_page()
-    assert len(body.encode("utf-8")) <= knowledge.CONTEXT_CAP
+    assert len(body.encode("utf-8")) <= CONTEXT_CAP
     assert "tools are processes, chained by a TOML" in BY_ID["model"].body and "tools are processes, chained by a TOML" in body
     assert re.search(r"^```toml\n# configs/Demo/mini.toml", body, re.M), "the guide's whole errand file"
 

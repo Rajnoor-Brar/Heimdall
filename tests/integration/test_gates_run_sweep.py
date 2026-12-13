@@ -1,6 +1,6 @@
 """V38, the gate (slow: real `heimdall run` processes): under `[errand].sweep_runs = true` and `--plain` (no terminal to
 follow a queue of workers) the swept configurations run one after another in the command's own process, each exactly the
-run `heimdall run CONFIG <cfg>` makes, after a `run NN - <title> -` line; `swept = false` leaves one out; a failed run
+run `heimdall run CONFIG <cfg>` makes, after a `run NN - <title> -` line; a configuration it does not name is left out; a failed run
 leaves the next to start; a config error anywhere stops everything before it starts; Ctrl-C starts no more runs."""
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def test_the_swept_configurations_run_one_after_another(scratch):
     out = done.stdout
     assert out.index("run 01 - a -") < out.index("run 02 - Bee -") < out.index("run 03 - d -")
     assert "FAILED [check]" in out and "run 04" not in out
-    assert not (base(scratch) / "c").exists()                          # swept = false
+    assert not (base(scratch) / "c").exists()                          # not in sweep_runs
     assert [p.parents[2].name for p in sorted(recorded(scratch).glob("*/points/*/.complete"))] == ["01_a", "01_d"]
     first = records(base(scratch) / "01_a" / "status.jsonl")
     assert first[-1]["k"] == "run" and first[-1]["next"] == str(base(scratch) / "01_b" / "status.jsonl")

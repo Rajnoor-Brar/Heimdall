@@ -264,7 +264,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
                   "title": configuration.title, "description": configuration.description, "mark": configuration.mark,
                   "events": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
-                  "swept": configuration.swept, "seed": configuration.seed,
+                  "seed": configuration.seed,
                   "vary": configuration.vary, "plot_points": configuration.plot_points,
                   "combine": configuration.combine, "chain": configuration.chain, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,

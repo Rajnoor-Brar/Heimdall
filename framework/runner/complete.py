@@ -81,9 +81,6 @@ FREE = {
 #: The command names, set by `complete` for the kind that offers them.
 NAMES: list[str] = []
 
-#: The folders of a work dir `heimdall cd` knows; env/complete.bash answers `cd` itself.
-CD_DIRS = ("configs", "modules", "results", "records", "logs")
-
 #: The files a path kind completes by their name.
 PATTERNS = {"errand": "*.toml", "provenance": "provenance.json", "data": formats.glob()}
 

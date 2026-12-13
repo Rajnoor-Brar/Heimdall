@@ -311,10 +311,6 @@ def value_numbers(numbers: Path) -> dict:
 BEST = "best_by_value.csv"
 
 
-#: A set's leaderboard a page (item 12): statistics/<set>/pages/<page>.csv.
-PAGES = "pages"
-
-
 def _csv(path: Path, columns: tuple, rows: list[dict]) -> None:
     """`rows` as a csv of `columns` (a loss at 10 digits, an absent rank empty), written whole; no rows, no file."""
     import csv
@@ -363,22 +359,6 @@ def write_fits(path: Path, pages: list) -> None:
     _csv(path, FIT_COLUMNS, rows)
 
 
-def write_best(path: Path, rows: list[dict]) -> None:
-    """best_by_value's rows as a csv (ranking.BEST_COLUMNS), written whole; no rows, no file."""
-    from stats.ranking import BEST_COLUMNS
-    _csv(path, BEST_COLUMNS, rows)
-
-
-def write_pages(folder: Path, ranked) -> None:
-    """Each page's leaderboard (stats.ranking.page_board) as folder/<page>.csv (ranking.PAGE_COLUMNS), the folder
-    emptied first."""
-    import shutil
-    from stats.ranking import PAGE_COLUMNS, page_board, pages_of
-    shutil.rmtree(folder, ignore_errors=True)
-    for page in pages_of(ranked):
-        _csv(folder / f"{page}.csv", PAGE_COLUMNS, page_board(ranked, page))
-
-
 @dataclass
 class Tables:
     """A set's numbers, written (round 41: compute, then draw): what its drawing is listed from. `drawn`: each page's
@@ -391,41 +371,6 @@ class Tables:
     best_n: int
     written: bool = True                      # false: computed alone, its numbers unchanged on disk (round 41 P5.2)
     views: tuple = ()                         # a stat set's views chosen: (View, why), "" for one drawn (stats/views)
-
-
-def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
-           set_name: str = "", preset=(), best_n: int = 5, write: bool = True) -> Tables | None:
-    """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked
-    as the errand's `ranking` with the set's own `over` it says), fits.csv, best_by_value.csv and the pages' boards, in
-    this process. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures' page
-    weights and the method record, and the drawing (`jobs`) is listed from that same ranking. None when no page has
-    numbers. `best_n` ([stats] best_n): the points a value of each quantity lists in best_by_value.csv and the summary
-    (item 11). `write` false: nothing written, the rows and ranking computed alone to list a drawing (a set whose
-    numbers' stamp is unchanged, round 41 P5.2); its count is statistics.csv's."""
-    from stats import ranking as engine
-    table = engine.overlaid(ranking, over)
-    names = list(names) if names is not None else metric_names(None, table)
-    values = point_values(numbers)
-    merged = {name: members for page in pages for name, members in getattr(page, "merged", {}).items()}
-    drawn = [(p.rel, statistics_of(p, names) or []) for p in pages]
-    rows = [r for _, page_rows in drawn for r in page_rows]
-    if write:
-        _csv(numbers / FITS, FIT_COLUMNS, fit_rows(pages))     # no fits, no file
-    if not rows:
-        return None
-    flags = FLAGS.get()
-    sources = {**sources_of(ranking, over, set_name, preset), **{k: "--" + k.replace("_", "-") for k in flags}}
-    page_weights = {(p.rel or p.name): float(p.weight) for p in pages if getattr(p, "weight", None) is not None}
-    shown = [r for r in rows if not str(r.get("object", "")).startswith("/overlay/")]
-    ranked = engine.rank(shown, engine.settings_of(table, flags, sources), page_weights or None, values)
-    if not write:
-        return Tables(numbers, drawn, len(read(numbers / "statistics.csv")), ranked, values, int(best_n), written=False)
-    count = write_statistics(pages, numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, merged=merged, rows=rows,
-                             extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
-                                    "best_n": int(best_n)})
-    write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
-    write_pages(numbers / PAGES, ranked)
-    return Tables(numbers, drawn, count, ranked, values, int(best_n))
 
 
 #: A stat set's per-observable leaderboards (round 42 P3.3: `pages/` before).
@@ -636,27 +581,6 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
         shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}
                   for entry in drawer.shown(view, pages, formats, labels, numbers)]
     return out, shown
-
-
-def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "", work: Path | None = None,
-              say=print, preset=(), workers: int = 1, best_n: int = 5,
-              stats: dict | None = None) -> tuple[int, int]:
-    """A set's numbers and drawing as one pass of its own (`tables`, then `jobs` through the command's pool, draw.pool,
-    at most `workers` at once): (rows written, images made). Everything drawn is in stats' look, resolved once here
-    (plot_style.stats_look, V544): framework/stats/style.toml, the house's [stats], then `stats`' (the errand's [stats])
-    landscape_map and summary.density. A TeX error in the summary is summary.Typesetting, raised once everything else
-    is written."""
-    from draw import pool
-    from draw.graph import Graph
-
-    from .plot_style import stats_look
-    made = tables(pages, numbers, names, ranking, over=over, set_name=set_name, preset=preset, best_n=best_n)
-    if made is None:
-        return 0, 0
-    listed, finish = jobs(made, formats, module or summary(), look=stats_look(stats), work=work, say=say,
-                          recipe=(stats or {}).get("summary"))
-    return finish(pool.run(Graph(listed), workers=workers))
 
 
 # ── a plot set's numbers, read from a stat set (round 50 P1, R42 F1–F4, V592) ─────────────────────────────────────

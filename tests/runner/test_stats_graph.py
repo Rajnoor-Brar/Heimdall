@@ -15,7 +15,7 @@ from draw import pool
 from draw.graph import Graph
 from runner import look, measure, plot, progress, statstable
 
-from test_statstable import NUMBERS, page_with_numbers
+from test_statstable import NUMBERS, page_with_numbers, set_of
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the affinity and the forkserver are Linux's")
 
@@ -52,8 +52,8 @@ def a_set(tmp_path: Path, name: str = "run", set_: str = "totality") -> tuple[li
 
 
 def drawn(pages, numbers: Path, formats: list[str], workers: int, work: Path, say=print):
-    """tables, then jobs, then one pass: (the outcome, finish's (rows, images), the jobs)."""
-    made = statstable.tables(pages, numbers, ranking={"metrics": ["chi2_ndf"]})
+    """set_tables, then jobs, then one pass: (the outcome, finish's (rows, images), the jobs)."""
+    made = set_of(pages, numbers, ranking={"metrics": ["chi2_ndf"]})
     jobs, finish = statstable.jobs(made, formats, look=look.resolve("stats"), work=work, say=say)
     outcome = pool.run(Graph(jobs), workers=workers)
     return outcome, finish(outcome), jobs

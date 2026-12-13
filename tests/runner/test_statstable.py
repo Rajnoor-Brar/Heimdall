@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import plot, plot_figures, statstable
+from runner import plot_figures, statstable
 from runner.errors import HeimdallError
 
 
@@ -41,6 +41,29 @@ NUMBERS = [{"reference": True, "bins": 12, "ndf": 0, "area": 2.5, "area_err": 0.
             "abs_area": 0.0, "ratio_area": 0.0, "ratio_sum": 12.0, "ratio_width": 12.0, "chi2": None},
            {"reference": False, "bins": 12, "ndf": 11, "area": 3.0, "area_err": 0.2, "ref_area": 2.5, "cmp_area": 3.0,
             "abs_area": 0.6, "ratio_area": 2.4, "ratio_sum": 14.4, "ratio_width": 12.0, "chi2": 22.0}]
+
+
+def set_of(pages: list, numbers: Path, names=None, ranking: dict | None = None, **kw) -> statstable.Tables | None:
+    """A set's numbers on the stats stage's path (statstable.set_tables), its rows the pages' (statistics_of) and each
+    page's figure weight its observable's."""
+    rows = [r for p in pages for r in statstable.statistics_of(p, names) or []]
+    weights = {p.rel: float(p.weight) for p in pages if getattr(p, "weight", None) is not None}
+    return statstable.set_tables(rows, numbers, names, ranking, weights=weights or None, **kw)
+
+
+def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
+              work: Path | None = None, say=print, stats: dict | None = None, **kw) -> tuple[int, int]:
+    """A set's numbers, then its drawing listed by statstable.jobs and run on the pool, as the stats stage does:
+    (rows written, images made)."""
+    from draw import pool
+    from draw.graph import Graph
+    from runner.plot_style import stats_look
+    made = set_of(pages, numbers, names, ranking, **kw)
+    if made is None:
+        return 0, 0
+    listed, finish = statstable.jobs(made, formats, module or statstable.summary(), look=stats_look(stats), work=work, say=say,
+                                     recipe=(stats or {}).get("summary"))
+    return finish(pool.run(Graph(listed), workers=1))
 
 
 def same(a: list[dict], b: list[dict]) -> bool:
@@ -75,21 +98,21 @@ def project_text(work: Path) -> str:
 def test_a_sets_numbers_are_its_csv_and_summary(tmp_path):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality" / "numbers"
-    count, images = statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
+    count, images = write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
     assert count == 4 and images == 1                                    # the summary (round 50: no bar graphs)
     assert (numbers / "statistics.csv").is_file() and (numbers.parent / "summary.html").is_file()
     assert not (numbers / "bars").exists()
-    assert statstable.write_set([], tmp_path / "empty", ["png"]) == (0, 0) and not (tmp_path / "empty").exists()
+    assert write_set([], tmp_path / "empty", ["png"]) == (0, 0) and not (tmp_path / "empty").exists()
     bare = tmp_path / "statistics" / "bare" / "numbers"                              # no measured bins: no default metric has a number
     unbinned = [page_with_numbers(tmp_path / "unbinned", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
-    assert statstable.write_set(unbinned, bare, ["png"]) == (4, 1) and not (bare.parent / "summary.html").exists()   # its facts page alone
+    assert write_set(unbinned, bare, ["png"]) == (4, 1) and not (bare.parent / "summary.html").exists()   # its facts page alone
 
 
 def test_a_commands_head_to_head_flag_reaches_the_sidecar_with_its_source(tmp_path):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality" / "numbers"
     with statstable.flagged({"head_to_head": "all"}):                     # `heimdall u-res stats --head-to-head all`
-        statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
+        write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["ranking"]["head_to_head"] == "all" and side["ranking_sources"]["head_to_head"] == "--head-to-head"
     assert {"name": "head_to_head", "value": "all", "source": "--head-to-head"}.items() <= next(
@@ -192,11 +215,11 @@ def test_the_columns_are_the_stats_metrics_and_every_metric_scored_and_the_table
     assert statstable.metric_names({"metrics": ["log_yield_ratio"]}, score)[-1] == "yield_weighted_abs_dev"       # gates are opt-in
     pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
     numbers = tmp_path / "statistics" / "totality" / "numbers"
-    statstable.write_set(pages, numbers, ["png"], None, ["chi2_ndf", "yield_weighted_abs_dev"], score)
+    write_set(pages, numbers, ["png"], None, ["chi2_ndf", "yield_weighted_abs_dev"], score)
     side = statstable.sidecar(numbers / "statistics.csv")
     assert side["ranking"] == score and "yield_weighted_abs_dev" in side["metrics"]
     plain = tmp_path / "plain"
-    statstable.write_set(pages, plain, ["png"])
+    write_set(pages, plain, ["png"])
     assert "ranking" not in statstable.sidecar(plain / "statistics.csv")                  # no settings: the defaults, unsaid
 
 
@@ -213,7 +236,7 @@ def test_a_points_values_are_read_from_the_run_s_plot_document_and_kept_in_the_s
     assert axes == {"py8_B": {"generator": "py8", "pdf": "B"}, "sh3_A": {"generator": "sh3", "pdf": "A"}}
     assert statstable.point_values(tmp_path / "nowhere" / "x") == {}
     pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
-    statstable.write_set(pages, numbers, ["png"])
+    write_set(pages, numbers, ["png"])
     assert statstable.sidecar(numbers / "statistics.csv")["values"] == axes
 
 
@@ -262,14 +285,15 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
     pages[0].weight = 3.0
     numbers = tmp_path / "statistics" / "totality" / "numbers"
     table = {"metrics": ["chi2_ndf"], "weights": {"d01-*": 5.0}}
-    statstable.write_set(pages, numbers, ["png"], ranking=table, over={"over_objects": "rms"}, set_name="totality")
+    write_set(pages, numbers, ["png"], ranking=table, over={"over_objects": "rms"}, set_name="totality")
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["page_weights"] == {"d01-x01-y01": 3.0}
     assert side["ranking_sources"] == {"metrics": "[ranking]", "weights": "[ranking]", "over_objects": "set totality"}
     report = rankcmd.report_of(rankcmd.Table("A/E/R", "", "totality", numbers / "statistics.csv"))
     (p2,) = [s for s in report["leaderboard"] if s["point"] == "p2"]
     assert p2["loss"] == pytest.approx(math.sqrt((3 * math.log2(1.5) ** 2 + math.log2(2.5) ** 2) / 4))
-    assert json.loads(json.dumps(report["method"])) == side["method"]                  # one record, wherever it is read
+    ranked_stages = {k: v for k, v in side["method"].items() if k not in ("analyses", "views")}   # the stage's own, rank's not
+    assert {k: v for k, v in json.loads(json.dumps(report["method"])).items() if v} == {k: v for k, v in ranked_stages.items() if v}
     pages_stage = ranking.Method(**{k: tuple(ranking.Choice(**c) for c in v) for k, v in side["method"].items()}).lines("pages")
     assert "page d01-x01-y01: 3 (figure). over [ranking].weights' 'd01-*' = 5" in pages_stage     # the figure's weight won
     assert "Loss of a point (set totality). The rms of its pages' losses, each page weighted (1 by default). This is the number " \
@@ -329,7 +353,7 @@ def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monk
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, lines = tmp_path / "statistics" / "totality" / "numbers", []
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))                     # no pdflatex, nor anything else
-    count, images = statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
+    count, images = write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
                                          work=tmp_path / "work", say=lines.append)
     assert count == 4 and images == 1 and (numbers.parent / "summary.html").is_file()
     assert lines == [statstable.summary().NO_TEX]
@@ -343,7 +367,7 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
         page.document["curve"][1]["label"] = r"$\mathdefault{MSTW}$"   # mathtext's, not LaTeX's
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
     with pytest.raises(drawer.Typesetting) as raised:
-        statstable.write_set(pages, numbers, ["png", "pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work,
+        write_set(pages, numbers, ["png", "pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work,
                              say=lambda line: None)
     assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "main.log"
     assert (work / "main.tex").is_file() and (work / "main.log").is_file()
@@ -355,7 +379,7 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
     drawer = statstable.summary()
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
-    statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work)
+    write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work)
     tex = project_text(work)
     record = tex[tex.index(drawer.METHOD):]
     for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
@@ -375,7 +399,7 @@ def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     lengths = density_of(level)
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality" / "numbers", tmp_path / "work"
-    statstable.write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
+    write_set(pages, numbers, ["pdf"], drawer, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
     tex = project_text(work)
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex
@@ -397,7 +421,7 @@ def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not
     monkeypatch.setenv("PATH", os.pathsep.join(without(d) for d in os.environ["PATH"].split(os.pathsep)))
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, lines = tmp_path / "statistics" / "totality" / "numbers", []
-    statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, work=tmp_path / "work",
+    write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, work=tmp_path / "work",
                          say=lines.append)
     assert [line for line in lines if line != statstable.summary().FALLBACK] == ["stats: summary PNG pages not made: pdftoppm is not on PATH"]
     assert (numbers.parent / "summary.pdf").is_file() and not list(numbers.parent.glob("summary/summary_*.png"))
@@ -433,18 +457,13 @@ def test_a_pages_rows_come_from_the_engines_numbers_in_memory_as_from_its_file(t
     assert same(statstable.statistics_of(drawn), from_file) and from_file
 
 
-def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_sidecar_keeps_best_n(tmp_path):
-    """Round 26 C.1: best_by_value.csv (ranking.BEST_COLUMNS, written whole; none without rows); the sidecar keeps
-    [stats] best_n for `rank --by-value`; the summary's Best by value section, a table a quantity."""
+def test_a_sets_best_points_per_value_are_a_summary_section_and_its_sidecar_keeps_best_n(tmp_path):
+    """Round 26 C.1: the sidecar keeps [stats] best_n for `rank --by-value`; the summary's Best by value section, a table
+    a quantity. (best_by_value.csv is the `values` analysis's: test_analyses.)"""
     from stats import ranking
-    statstable.write_best(tmp_path / statstable.BEST, [{"quantity": "pdf", "value": "a", "place": 1, "point": "py8_a",
-                                                        "stratum": "c", "loss": 0.25, "rank": 1}])
-    assert (tmp_path / statstable.BEST).read_text(encoding="utf-8") == "quantity,value,place,point,stratum,loss,rank\npdf,a,1,py8_a,c,0.25,1\n"
-    statstable.write_best(tmp_path / statstable.BEST, [])
-    assert not (tmp_path / statstable.BEST).exists()
     pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
     numbers = tmp_path / "statistics" / "totality" / "numbers"
-    statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, best_n=2)
+    write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, best_n=2)
     assert statstable.sidecar(numbers / "statistics.csv")["best_n"] == 2
     base = {"stratum": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
     rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0), ("hw7_a", 4.0))]
@@ -457,9 +476,9 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     assert [r.label for r in best[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]
 
 
-def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_path):
-    """Round 26 C.2: statistics/<set>/pages/<page>.csv, each page's points by their loss there (the folder emptied
-    first); the summary's Pages section: a table a row a page (every page on the web page), the leaderboards of the
+def test_the_summary_has_the_pages(tmp_path):
+    """Round 26 C.2: the summary's Pages section (each observable's leaderboard is the `leaderboard` analysis's,
+    observables/<o>.csv: test_analyses): a table a row a page (every page on the web page), the leaderboards of the
     pages where the leader does worst."""
     from stats import ranking
     base = {"stratum": "c", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
@@ -467,13 +486,6 @@ def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_p
             for page, losses in (("c/d01", {"a": 1.0, "b": 2.0}), ("c/d02", {"a": 9.0, "b": 3.0}))
             for p, v in losses.items()]
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}))
-    folder = tmp_path / "pages"
-    (folder / "old.csv").parent.mkdir(parents=True)
-    (folder / "old.csv").write_text("x\n", encoding="utf-8")
-    statstable.write_pages(folder, ranked)
-    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.csv")) == ["c/d01.csv", "c/d02.csv"]
-    lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
-    assert lines[0] == "place,point,stratum,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
     items = statstable.summary().engine.summary_inputs(rows, "h", ranked, best_n=1).tables["pages"]   # Where it goes wrong's
     table = items[0]
     assert table.key == "pages" and [r.label for r in table.rows] == ["c/d01", "c/d02"]

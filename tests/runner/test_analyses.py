@@ -16,20 +16,6 @@ def ranked_of(table: dict | None = None):
     return rows, values, chain.rank(rows, ranking.settings_of(table or {}), None, values)
 
 
-def test_the_ported_tables_are_the_writers_before_them_byte_for_byte(tmp_path):
-    """best_by_value.csv and observables/<o>.csv as statstable.write_best and write_pages wrote them (P4's)."""
-    from runner import statstable
-    rows, values, ranked = ranked_of()
-    results, _ = analyses.run(analyses.Inputs(rows, ranked, values, 3))
-    analyses.write(tmp_path / "new", results)
-    statstable.write_best(tmp_path / "old" / statstable.BEST, ranking.best_by_value(ranked, values, 3))
-    statstable.write_pages(tmp_path / "old" / statstable.OBSERVABLES, ranked)
-    old = sorted(p.relative_to(tmp_path / "old") for p in (tmp_path / "old").rglob("*.csv"))
-    assert len(old) == 1 + len(OBSERVABLES)
-    for rel in old:
-        assert (tmp_path / "new" / rel).read_bytes() == (tmp_path / "old" / rel).read_bytes(), rel
-
-
 def test_each_new_table_holds_the_engines_numbers():
     rows, values, ranked = ranked_of({"by": ["pdf"], "debias": True, "metrics": {"chi2_ndf": 1.0, "tilt": 1.0}})
     results, _ = analyses.run(analyses.Inputs(rows, ranked, values))

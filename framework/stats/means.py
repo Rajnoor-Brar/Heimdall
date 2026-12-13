@@ -1,4 +1,4 @@
-"""The means: how many numbers become one, and (for set-merge) how many histograms become one.
+"""One job: the means, how many numbers become one, and (for set-merge) how many histograms become one.
 
 `REGISTRY` maps a name to a `Mean`. A scalar mean takes values `x` and weights `w` (positive, any sum: they are
 normalised here) and returns one number; its `error` takes the values' errors `sx` too and returns the result's. An

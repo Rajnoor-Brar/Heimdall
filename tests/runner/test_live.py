@@ -980,6 +980,22 @@ def test_the_live_view_fits_its_console_with_the_keys_on_the_last_row(points):
     assert len(rows) <= 24 and rows[-1] == KEYS_HINT, (points, len(rows))
 
 
+@pytest.mark.parametrize("width", [40, 60, 80])
+@pytest.mark.parametrize("points, height", [(4, 24), (4, 13), (8, 24), (30, 24), (2, 60)])
+def test_a_narrow_console_wraps_no_row_and_keeps_the_keys_last(width, points, height):
+    """A row never wraps: below its width a tool row's bar goes, then its rate, and what is left is cut."""
+    rows = rendered(points, height=height, width=width)
+    assert len(rows) <= height and all(len(row) <= width for row in rows), rows
+    assert rows[-1] == KEYS_HINT[:width - 1] + "…" if len(KEYS_HINT) > width else rows[-1] == KEYS_HINT
+    tools = [row for row in rows if row.lstrip().startswith(("pythia", "rivet"))]
+    assert tools and all(row.count("pythia") + row.count("rivet") == 1 for row in tools)    # one tool a row
+    wide = [row for row in rendered(points, height=height, width=100) if row.lstrip().startswith(("pythia", "rivet"))]
+    if width >= 80:
+        assert tools == wide                                                             # wide enough: as at 100, bar and all
+    else:
+        assert all(len(row) < len(full) for row, full in zip(tools, wide))               # the bar gone first
+
+
 def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and_the_keys():
     assert rendered(4, height=7) == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", KEYS_HINT]
 

@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py
 ---
 
 # Round 59: the accumulated issues
@@ -20,6 +20,7 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **`u-res report --init` with `--plan`** is refused before anything is written (I-187).
 - **The plot stage alone is a look, by `--stages plot` or by `[errand] stages = ["plot"]`** alike (`session_plan.looks`, the one place it is decided): configured, no job registered, no snapshot rewritten, `--detach` and `--queued-to` refused. A run's verdict names the stages that ran (`plot done`, not `combine, post, plot done` with no combined group and no post tools), or `nothing to run: … have no work here` (I-188).
 - **A compare figure is drawn once a job**: in a sweep run in one process, from its last document; in a queued sweep (a worker a configuration), by the last member of the sweep that the figure names, once all its configurations have complete points (I-189, decided 2026-11-29).
+- **The live view at any width**: a row is one line, never wrapped. Below a tool row's width its bar goes, then its rate, and what is left is cut with `…`; the summary and the keys line are cut alike, so the frame is as tall as its rows and the keys stay last (rendered at 40, 60 and 80 columns in `test_live`) (I-190).
 
 ## Decisions
 

@@ -361,9 +361,10 @@ class LiveView(PlainView):
         return _Columns(left, max(map(len, times), default=0), tags,
                         *(max((self._width(r[i]) for r in rows), default=0) for i in (2, 4, 5)))
 
-    def _tool(self, row: list, cols: _Columns, indent: bool = True) -> list:
+    def _tool(self, row: list, cols: _Columns, indent: bool = True, before: int = 0) -> list:
         """A tool's row as a grid's cells: `pythia   ·  13:43 · generating ━━━╺━━━ 26.1k/100.0k 90/s`, its name
-        left-aligned in a box whose right edge meets the time column, the ETA under each point's time, the rate last."""
+        left-aligned in a box whose right edge meets the time column, the ETA under each point's time, the rate last;
+        fitted to the console's width past `before` columns (`_fit`)."""
         from rich.markup import escape
         tag, eta, phase, bar, count, per = row
         dot = " [dim]·[/dim] "
@@ -372,8 +373,28 @@ class LiveView(PlainView):
         bar = bar + " " * (self.BAR - self._width(bar)) if isinstance(bar, str) else bar      # a spinner: the bar's room
         cells = [lead, phase + " " * (cols.phase - self._width(phase)), bar]
         if cols.rate:
-            return cells + [count + " " * (cols.count - len(count)), f"{per:>{cols.rate}}"]
-        return cells + [count]
+            return self._fit(cells + [count + " " * (cols.count - len(count)), f"{per:>{cols.rate}}"], before)
+        return self._fit(cells + [count], before)
+
+    def _fit(self, cells: list, before: int = 0) -> list:
+        """A tool row's cells within the console's width (less `before`): past it the bar goes, then the rate; what is
+        left is cut by its grid, never wrapped, so a row is one line and a frame's height is its rows'."""
+        width = self.console.size.width - before
+        used = lambda shown: sum(self._width(c) for c in shown) + len(shown) - 1      # noqa: E731  a space between cells
+        if used(cells) > width:
+            cells = cells[:2] + cells[3:]                    # the bar
+        if used(cells) > width and len(cells) == 4:
+            cells = cells[:3]                                # the rate
+        return cells
+
+    @staticmethod
+    def _grid(cells: int):
+        """A grid of `cells` columns, each one line: cut with an ellipsis, never wrapped."""
+        from rich.table import Table
+        table = Table.grid(padding=(0, 1))
+        for _ in range(cells):
+            table.add_column(no_wrap=True, overflow="ellipsis")
+        return table
 
     def _width(self, cell) -> int:
         from rich.text import Text
@@ -419,8 +440,8 @@ class LiveView(PlainView):
         now = time.time()
         height = self.console.size.height
         parts = self.state.running()
-        head = [Text(self.state.summary(), style="bold")]
-        tail = [Text(""), Text(self.hint, style="dim")] if self.hint else []
+        head = [Text(self.state.summary(), style="bold", no_wrap=True, overflow="ellipsis")]
+        tail = [Text(""), Text(self.hint, style="dim", no_wrap=True, overflow="ellipsis")] if self.hint else []
         room = height - len(head) - len(tail) - (1 if parts else 0)      # a blank line under the summary
         if not parts or room < self.FEWEST:
             return Group(*head, *tail)
@@ -446,7 +467,6 @@ class LiveView(PlainView):
     def _blocks(self, parts: list[_Point], now: float, notes: bool) -> list[list]:
         """Each point's rows: its heading, then a row per running tool (and, with `notes`, a tool's note under its row).
         The columns line up across every point. One renderable a row."""
-        from rich.table import Table
         from rich.text import Text
         sections = [(part, self._rows(part.states)) for part in parts]
         cols = self._layout(parts, now, [row for _, rows in sections for row, _ in rows])
@@ -456,8 +476,9 @@ class LiveView(PlainView):
             title.no_wrap, title.overflow = True, "ellipsis"
             block = [title]
             for row, note in rows:               # a grid per row, padded alike, so a note under it moves no column
-                table = Table.grid(padding=(0, 1))
-                table.add_row(*self._tool(row, cols))
+                cells = self._tool(row, cols)
+                table = self._grid(len(cells))
+                table.add_row(*cells)
                 block.append(table)
                 if notes and note is not None:
                     block.append(Text(f"{' ' * (cols.left - cols.tags + 3)}↳ {note[0]}", style=note[1], no_wrap=True,
@@ -468,17 +489,21 @@ class LiveView(PlainView):
     def _short(self, parts: list[_Point], now: float, room: int) -> list:
         """Each running point on one line, the longest-running first: its heading and time, its slowest tool's row;
         past `room` rows, the last row is `… and N more`. For a frame too low for one point's rows."""
-        from rich.table import Table
         from rich.text import Text
         fits = parts if len(parts) <= room else parts[:room - 1]
         slowest = [self._slowest(part) for part in fits]
         rows = [self._rows([s])[0][0] if s is not None and s.running else None for s in slowest]
         cols = self._layout(fits, now, [row for row in rows if row is not None])
-        table = Table.grid(padding=(0, 1))
-        for part, row in zip(fits, rows):
+        headings = []
+        for part in fits:
             heading = Text.from_markup(self._heading(part, now, cols))
             heading.no_wrap, heading.overflow = True, "ellipsis"
-            table.add_row(heading, *(self._tool(row, cols, indent=False) if row is not None else []))
+            headings.append(heading)
+        before = max((h.cell_len for h in headings), default=0) + 1
+        cells = [self._tool(row, cols, indent=False, before=before) if row is not None else [] for row in rows]
+        table = self._grid(1 + max(map(len, cells), default=0))
+        for heading, row in zip(headings, cells):
+            table.add_row(heading, *row)
         shown = [table]
         if len(fits) < len(parts):
             shown.append(Text(f"… and {len(parts) - len(fits)} more", style="dim"))

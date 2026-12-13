@@ -87,7 +87,7 @@ The merged files are the Run's own, `plots/<E>/<R>/sets/<name>.yoda`, rebuilt on
 
 ## Looks
 
-`look`'s colour quantity takes the style's palette, and its line quantity solid, dashed, dotted, dashdot (at most 4). A value keeps its look on every page of the set. With no `look`, if curves vary along two quantities and one has at most 4 values, it takes the line. `look = "palette"` turns this off. The palette has 5 colours; more repeat, and the stage says so. Give a longer one: `curves.palette = ["#rrggbb", …]`.
+`look`'s colour quantity takes the style's palette, and its line quantity solid, dashed, dotted, dashdot (at most 4). A value keeps its look on every page of the set. With no `look`, if curves vary along two quantities and one has at most 4 values, it takes the line. `look = "palette"` turns this off. The default palette, `distinct`, has 60 colours (`plot/palettes.toml`); past its end they repeat, and the stage says so. Give a longer one: `curves.palette = ["#rrggbb", …]`.
 
 A value in a `curves` table may carry its own look, over the set's:
 

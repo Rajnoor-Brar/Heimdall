@@ -180,6 +180,10 @@ def _argument(command: str, command_parser: argparse.ArgumentParser, before: lis
             open_option = None                               # the option's one value
     if open_option is not None and not current.startswith("-"):
         return _value(command, open_option, typed, current, names)
+    name, equals, given_value = current.partition("=")
+    if current.startswith("--") and equals and (action := options.get(name)) is not None and _takes_value(action):
+        found, directive = _value(command, action, typed, given_value, names)     # --state=ru: its value, the option kept
+        return [f"{name}={c}" for c in found], directive
     if current.startswith("-"):
         shown = [o for a in command_parser._actions if a.help != argparse.SUPPRESS
                  and (a.dest not in given or isinstance(a, argparse._AppendAction)) for o in a.option_strings if o.startswith("--")]

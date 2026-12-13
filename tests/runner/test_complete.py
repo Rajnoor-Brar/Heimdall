@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
+import shlex
 import subprocess
 import sys
 import time
@@ -270,9 +272,13 @@ def test_a_failure_in_a_reader_is_no_candidates_and_no_traceback(monkeypatch, ca
 
 def reply(*words: str) -> tuple[list[str], list[str]]:
     """`_heimdall` of env/complete.bash with `words` typed (the last being the one TAB is on): (COMPREPLY, what it asked of
-    compopt). compopt is a function here: outside a completion the builtin refuses."""
+    compopt). compopt is a function here: outside a completion the builtin refuses. COMP_LINE and COMP_POINT are set as
+    bash sets them, and COMP_WORDS split at COMP_WORDBREAKS, as bash splits it: the function reads the line."""
+    line = " ".join(["heimdall", *words])
+    pieces = re.findall(r"[^\s=:]+|[=:]", line) + ([""] if not words or words[-1] == "" or line[-1] in "=:" else [])
     script = ('compopt() { OPTS+=("$*"); }; OPTS=(); source "$HEIMDALL/env/complete.bash"; '
-              f'COMP_WORDS=(heimdall {" ".join(repr(w) for w in words)}); COMP_CWORD={len(words)}; _heimdall; '
+              f'COMP_LINE={shlex.quote(line)}; COMP_POINT={len(line)}; '
+              f'COMP_WORDS=({" ".join(shlex.quote(w) for w in pieces)}); COMP_CWORD={len(pieces) - 1}; _heimdall; '
               'printf "%s\\n" "${COMPREPLY[@]}"; echo "--"; printf "%s\\n" "${OPTS[@]}"')
     env = {**os.environ, "PATH": f"{REPO / 'framework' / 'bin'}:{os.environ['PATH']}"}
     done = subprocess.run(["bash", "--noprofile", "--norc", "-c", script], capture_output=True, text=True, check=False,
@@ -298,6 +304,13 @@ def test_the_bash_function_hands_files_and_folders_to_the_shell(tree):
     assert found == ["./configs/Demo/jets.toml"] and opts == ["-o filenames"]                       # *.toml only
     assert reply("run", "./configs/Demo/ep.c") == ([], ["-o filenames"])                             # not a .toml
     assert reply("setup", "./co")[0] == ["./configs"]
+
+
+def test_the_bash_function_reads_the_line_past_an_equals_or_a_colon(tree):
+    assert reply("runs", "--state=ru") == (["running"], [])                       # bash replaces the piece past the =
+    assert reply("runs", "--state", "ru") == (["running"], [])
+    found, _ = reply("run", "Demo/jets", "-D", "a.b=1", "")
+    assert found == reply("run", "Demo/jets", "")[0] and found                    # a key=value word ends before the TAB
     assert reply("watch", "--file", "./co")[0] == ["./configs"]                                      # any file: a folder once
 
 

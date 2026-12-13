@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml
 ---
 
 # Round 59: the accumulated issues
@@ -26,9 +26,11 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **A rebuild installs into an empty folder**: before the first package installing into a folder is configured, the old install is moved to `<folder>.old`, removed once the last package of that folder is built (FastJet's is fjcontrib's too, ThePEG's Herwig's); an aside a failed try left is kept, as the older install. A folder one of whose packages this build leaves as it is, is installed over and said so. The dry run's script shows both steps (I-223).
 - **The probe's job asks for its own five minutes** (`cluster_probe.OWN`), whatever `[slurm] time` says in `machine.toml` or `heimdall.toml`: a work dir's hours held it in the queue. Its other keys (`cpus`, `account`, `partition`, `setup`, …) are still theirs (I-225).
 - **`pixi install` is tried `base_tries` times** (`recipes/settings.toml`, default 3), `base_wait` seconds (60) before the second try and doubled before each next: a stream cut from conda-forge fails a try, not the build. Each retry is said and written in `forge/logs/base.log`; the dry run's script loops alike. `build_stack.py --fetch-only` stays postponed, as round 38 left it (I-226).
+- **The landscape's colour map has one default, the look's**: `framework/stats/style.toml`'s `[landscape] map` (`viridis_r`); `[stats] landscape_map`'s schema default is `default`, which names it, and may be written so (I-214, the developer's choice 2026-12-13).
 
 ## Decisions
 
+- **The look's file owns the landscape map's default** (I-214, the developer's gate 2026-12-13): the schema says `default`, as `[stats] formats` does.
 - **V569's dry run reversed** (I-187, the developer's gate 2026-12-13): the 2026-11-29 decision, `--plan` writes nothing, holds for a submission too. A `.dry` Run an older dry run left is still taken back by the next real run.
 
 ## Stable pages need
@@ -37,3 +39,4 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - `plot-stage` (internals): line 49's "drawn by each of its configurations' stages" becomes this page's I-189 line.
 - `setup/cluster`: line 43's "It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone" gains "its time its own five minutes" (I-225).
 - `setup/base`: the base's paragraph gains `base_tries` and `base_wait` (I-226).
+- `decisions/drawing`: V534's "`[stats] landscape_map` `viridis`" gains "its default since I-214 `default`: the look's `[landscape] map`, `viridis_r`".

@@ -191,7 +191,7 @@ stats.summary | table | -
 stats.best_n | integer | 5
 stats.formats | list of strings | "default"
 stats.landscape | true or false | true
-stats.landscape_map | string or list | "viridis_r"
+stats.landscape_map | string or list | "default"
 stats.centres | string | "mid"
 stats.lens | string | "drawn"
 stats.lenses | table | -

@@ -119,6 +119,8 @@ def test_stats_landscape_map_is_checked_by_the_schema():
     schema.check_value("landscape_map", ["#ffffff", {"0.4": "#ff8800"}, "#000000"], entry, "here")
     with pytest.raises(HeimdallError, match="is not a colour map"):
         schema.check_value("landscape_map", "pastels", entry, "here")
+    assert entry["default"] == "default"                     # the look's file owns the map's default
+    schema.check_value("landscape_map", "default", entry, "here")
 
 
 def test_no_colour_map_is_named_in_the_drawing_code():

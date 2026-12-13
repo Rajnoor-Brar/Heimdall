@@ -131,6 +131,7 @@ def test_branch_a_bad_stats_key_is_refused_naming_its_branch(house):
 def test_branch_the_errands_look_keys_are_stats_last_layer(house):
     house.write_text('[stats.landscape]\nmap = "magma"\n', encoding="utf-8")
     assert plot_style.stats_look({})["landscape"]["map"] == "magma"
+    assert plot_style.stats_look({"landscape_map": "default"})["landscape"]["map"] == "magma"
     got = plot_style.stats_look({"landscape_map": "cividis", "summary": {"density": "roomy"}})
     assert got["landscape"]["map"] == "cividis" and got["summary"]["density"] == "roomy"
 

@@ -451,7 +451,7 @@ def check_value(key: str, value, entry: dict, where: str) -> None:
             if isinstance(item, (str, bool)) and not any(type(item) is type(c) and item == c for c in item_choices):
                 shown = ", ".join(c if isinstance(c, str) else str(c).lower() for c in item_choices)
                 raise HeimdallError(f"'{key}' entries must be one of {shown}, not {item!r}", where=where)
-    if entry.get("colormap"):                    # a colour map's name or its stops (design plan 21)
+    if entry.get("colormap") and value != DEFAULT:   # a colour map's name or its stops (design plan 21); `default`, the look's
         colormaps.check(key, value, where)
     for item in members if "min" in entry else ():
         if _is(item, "float") and item < entry["min"]:

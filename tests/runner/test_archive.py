@@ -159,6 +159,11 @@ def test_a_target_whose_assignment_holds_anything_is_refused(works):
         _reinstate(packed)                                         # this work dir still holds it (--keep)
     with pytest.raises(HeimdallError, match="is no work dir"):
         _reinstate(packed, into=str(second / "records"))
+    (second / "reports/A").mkdir(parents=True)
+    (second / "reports/A/r.pdf").write_text("mine", encoding="utf-8")               # a report of A there: never merged into
+    with pytest.raises(HeimdallError, match="A is not empty") as caught:
+        _reinstate(packed, into=str(second))
+    assert str(second / "reports/A") in str(caught.value) and (second / "reports/A/r.pdf").read_text(encoding="utf-8") == "mine"
 
 
 def test_configs_that_differ_are_put_aside_and_the_same_are_not(works, capsys):
@@ -219,7 +224,7 @@ def test_nothing_is_written_through_a_link_the_target_already_holds(works):
     (second / "reports/A").mkdir(parents=True)
     os.symlink(outside, second / "reports/A/s")
     path = _crafted(second.parent / "crafted.tar.gz", [("reports/A/s/f", b"x")])
-    with pytest.raises(HeimdallError, match="written through a link"):
+    with pytest.raises(HeimdallError, match="A is not empty"):                     # the link is something there: refused first
         _reinstate(path, into=str(second))
     assert not any(outside.iterdir())
 

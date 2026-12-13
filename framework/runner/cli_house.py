@@ -284,7 +284,7 @@ def cmd_archive(args, line_reader=None) -> int:
 
 def cmd_reinstate(args, line_reader=None) -> int:
     """`heimdall u-lib reinstate FILE [--into WORKDIR] [--plan] [--yes]` (V488): an archive unpacked into a work dir (this
-    one by default) whose records/<A>/ and results/<A>/ hold nothing; configs/<A>/ and modules/<A>/ written where absent
+    one by default) whose records/<A>/, results/<A>/ and reports/<A>/ hold nothing (no merging); configs/<A>/ and modules/<A>/ written where absent
     (else put aside in archives/, said). Every member checked before a byte is written."""
     from . import archive
     work = Path(args.into).resolve() if args.into else paths.work_root()
@@ -298,7 +298,7 @@ def cmd_reinstate(args, line_reader=None) -> int:
     manifest = archive.read_manifest(path)
     assignment = manifest["assignment"]
     where = archive.roots(work)
-    full = [str(where[n] / assignment) for n in ("records", "results") if (where[n] / assignment).exists()
+    full = [str(where[n] / assignment) for n in ("records", "results", "reports") if (where[n] / assignment).exists()
             and any((where[n] / assignment).iterdir())]
     if full:
         raise HeimdallError(f"{assignment} is not empty in {work}: {', '.join(full)}",

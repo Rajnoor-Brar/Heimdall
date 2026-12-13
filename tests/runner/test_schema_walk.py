@@ -113,3 +113,10 @@ def test_a_look_key_under_a_documents_plot_is_refused_and_sent_to_its_table(scra
     with pytest.raises(HeimdallError, match="unknown key 'errors'") as refused:
         plotdoc.load(target)
     assert "belongs in [plot.curves]" in (refused.value.hint or "")
+
+def test_the_hand_lists_of_tables_and_a_figures_own_keys_are_run_tomls():
+    """schema.TABLES and FIGURE_OWN are hand lists (run.toml's top level also holds label, sections, titles and tree, and a
+    figure's sub-tables carry no mark of their own): each name in them is run.toml's."""
+    spec = schema.spec()
+    assert set(schema.TABLES) <= {k for k, v in spec.items() if isinstance(v, dict)}
+    assert set(schema.FIGURE_OWN) <= set(schema.keys("figure"))

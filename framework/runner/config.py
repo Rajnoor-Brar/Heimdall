@@ -113,10 +113,13 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
         except tomllib.TOMLDecodeError as error:
             raise HeimdallError(f"not valid TOML: {error}", where=str(path)) from None
     apply_sets(given, list(sets))                 # -D in the file's own names: errand.events, cfgs.pdf.vary
-    raw, included, imported = _with_imports(_form(given, path), path)
+    writers: dict = {}                            # each key path → the file (or -D) that wrote it: a refusal names it
+    raw, included, imported = _with_imports(_form(given, path), path, writers)
+    for each in sets:
+        writers[tuple(each.split("=", 1)[0].strip().split("."))] = f"the command line (-D {each})"
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
     raw = with_vars(_with_own(raw, _own_of(raw, key)), path)
-    errand = parse(raw, path)
+    errand = parse(raw, path, writers)
     errand.applied = errand.configurations[key].own if key in errand.configurations else {}
     _own_folders(errand)
     _shared_folders(errand, imported)
@@ -241,12 +244,13 @@ def _old_stats_forms(table: dict, at: str) -> None:
             raise plot_set_named(name, f"{at}: [stats] sets")
 
 
-def parse(raw: dict, path: Path) -> Errand:
+def parse(raw: dict, path: Path, writers: dict | None = None) -> Errand:
     """An errand file's tables (its imports, vars and -D applied) read into the model: each table by its reader,
-    checked by the schema's view of it as written, and nothing kept of the file's form but `raw` itself."""
+    checked by the schema's view of it as written, and nothing kept of the file's form but `raw` itself. `writers`:
+    each key path's file (an import's, or -D's), which the walk's refusals name."""
     where = str(path)
     _retired(raw, where)
-    extras = _walked(raw, where)
+    extras = _walked(raw, where, writers)
     file_config = raw.get("file", {})
     errand, cfgs, families, sweep_on = _errand_table(raw, path, where)
     prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
@@ -270,7 +274,7 @@ def parse(raw: dict, path: Path) -> Errand:
                   families=families, stats=dict(stats), ranking=dict(ranking))
 
 
-def _walked(raw: dict, where: str) -> dict:
+def _walked(raw: dict, where: str, writers: dict | None = None) -> dict:
     """parse's first stage: every table known and at its place, by the schema's walk, and [file.meta] checked; the
     walk's extras (a tool table's own options) returned."""
     for key in raw:
@@ -279,7 +283,7 @@ def _walked(raw: dict, where: str) -> dict:
     # every table at its place; the readers keep the rules across keys. A "default" in [plot] (and its tree's tables),
     # [stats] or [ranking] is a key left unset (as the readers take them), so the walk sees them without it
     unset = {t: _unset(raw[t], t == "plot") for t in ("plot", "stats", "ranking") if isinstance(raw.get(t), dict)}
-    extras = schema.walk({**raw, **unset}, "errand", where)
+    extras = schema.walk({**raw, **unset}, "errand", where, owner=(writers or {}).get)
     check_meta(raw.get("file", {}).get("meta", {}), f"{where}: [file.meta]")
     return extras
 

@@ -295,19 +295,31 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
     return out
 
 
-def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) -> tuple[dict, dict, list]:
+def _wrote(writers: dict | None, table: dict, path, prefix: tuple = ()) -> None:
+    """Into `writers`: each key's dotted path in `table`, at any depth, written by `path` (a later writer wins)."""
+    if writers is None:
+        return
+    for key, value in table.items():
+        writers[prefix + (key,)] = str(path)
+        if isinstance(value, dict):
+            _wrote(writers, value, path, prefix + (key,))
+
+
+def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...], writers: dict | None = None) -> tuple[dict, dict, list]:
     """[file].import = ["common", "Other/run"]: the run starts from those files' tables, in order, and its
     own win (V56, V93); the file being run's presets ([file].presets, the default preset when it names none)
     come before its imports, an imported file's own are not read. Each imported file is read the same way first, so imports nest (V94), depth-first;
     a circle is refused. Returns the merged tables, which file gave each quantity, tool and configuration
     ("b.toml" or, through b, "b.toml ← c.toml") and which preset gave each key of [stats], [ranking], [report]
-    and [plot] the file has not ("heimdall:default"), and every imported file's (assignment, name)."""
+    and [plot] the file has not ("heimdall:default"), and every imported file's (assignment, name). `writers` gets
+    which file wrote each key path (a refusal names it, not the importer)."""
     own = _as_list(raw.get("file", {}).get("import"))
     presets = presets_of(raw, path) if len(chain) == 1 else []      # the file being run's alone: one layer
     names = presets + own
     if not names:
         if raw.get("file", {}).get("drop"):
             raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [file].drop")
+        _wrote(writers, raw, path)
         return raw, {}, []
     where = f"{path}: [file].import"
     merged: dict = {}
@@ -328,7 +340,7 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
             if other:
                 raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         theirs = _assignment_of(source, part, assignment)
-        part, inner, deeper = _imports(part, source, theirs, (*chain, source.resolve()))
+        part, inner, deeper = _imports(part, source, theirs, (*chain, source.resolve()), writers)
         if only is not None:                     # V101: a file's vars come with whatever is taken of it
             given = part.get("file", {}).get("vars")
             part = _only(part, only, source, where, said)
@@ -365,6 +377,7 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
         origins.pop(key, None)
     origins.update({k: v for k, v in gave.items()
                     if not (isinstance(raw.get(k.split(".")[0]), dict) and k.split(".", 1)[1] in raw[k.split(".")[0]])})
+    _wrote(writers, raw, path)                                        # its own keys win
     return _over(merged, raw), origins, located
 
 
@@ -373,21 +386,22 @@ def _run_entries(raw: dict) -> list[str]:
     return [f"{CFGS}.{k}" for k in raw.get(CFGS, {})]
 
 
-def _with_imports(raw: dict, path: Path) -> tuple[dict, dict, list]:
+def _with_imports(raw: dict, path: Path, writers: dict | None = None) -> tuple[dict, dict, list]:
     """The file being run, its imports laid under it (V94). Its location is its own: it sets [errand].name
-    and assignment itself (that no folder of it is an imported run's is load's to check, V100)."""
+    and assignment itself (that no folder of it is an imported run's is load's to check, V100). `writers`: see
+    _imports."""
     own = raw.get("errand", {})
     if not _as_list(raw.get("file", {}).get("import")):
         if not presets_of(raw, path):
             if raw.get("file", {}).get("drop"):
                 raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [file].drop")
             return raw, {}, []
-        merged, origins, _ = _imports(raw, path, own.get("assignment", ""), (path.resolve(),))
+        merged, origins, _ = _imports(raw, path, own.get("assignment", ""), (path.resolve(),), writers)
         return merged, origins, []
     if "assignment" not in own:
         raise HeimdallError("a file that imports sets its own [errand].assignment: its location is never imported",
                        where=f"{path}: [errand]")
-    merged, origins, located = _imports(raw, path, own["assignment"], (path.resolve(),))
+    merged, origins, located = _imports(raw, path, own["assignment"], (path.resolve(),), writers)
     if "name" not in own and "name" in merged.get("errand", {}):        # its location is its own: never an import's name
         merged = {**merged, "errand": {k: v for k, v in merged["errand"].items() if k != "name"}}
         origins = {k: v for k, v in origins.items() if k != "errand.name"}

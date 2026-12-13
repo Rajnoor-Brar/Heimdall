@@ -286,14 +286,15 @@ def _at(file: str, path: tuple[str, ...]) -> str:
     return f"{file}: {named}" if file else named
 
 
-def walk(data: dict, name: str, where: str) -> dict[str, dict]:
+def walk(data: dict, name: str, where: str, owner=None) -> dict[str, dict]:
     """Every table of `data` checked by the schema table its path in [tree.<name>] names: an unknown key, a type, a
     bound, at any depth; a table at no path is refused, naming its place. `where` is the file, or a table in it
     ("f.toml: [slurm]") when `data` is that table alone. Returns each `extra` table's keys the schema does not
-    know, by its dotted path (a tool's folder options). The rules across keys stay their readers'."""
+    know, by its dotted path (a tool's folder options). The rules across keys stay their readers'. `owner(path)`: the
+    file that wrote a key path (an import's, -D's), named by its refusal in place of `where`'s; None: `where`'s."""
     file, base = _place(where)
     extras: dict[str, dict] = {}
-    _walk(data, (), tree(name), file, base, where, extras)
+    _walk(data, (), tree(name), file, base, where, extras, owner=owner)
     return extras
 
 
@@ -303,7 +304,7 @@ def _children(paths: dict, path: tuple[str, ...]) -> list[str]:
 
 
 def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, here: str, extras: dict,
-          dotted: bool = False) -> None:
+          dotted: bool = False, owner=None) -> None:
     if not isinstance(table, dict):
         raise HeimdallError(f"{_at('', base + path) if base + path else 'the file'} is a table", where=here)
     entry = _entry(paths, path)
@@ -313,8 +314,11 @@ def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, her
     arrayed = dotted or any(part.endswith("[]") for part in path)   # under an array of tables (or a set): places follow
     # its entry's
 
+    def wrote(at: tuple[str, ...]) -> str:                   # the file that wrote a key path: an import's, -D's, else this
+        return (owner(at) if owner is not None else None) or file
+
     def place(key: str) -> str:
-        return f"{here}.{key}" if arrayed else _at(file, base + path + (key,))
+        return f"{here}.{key}" if arrayed else _at(wrote(path + (key,)), base + path + (key,))
 
     own, inner = {}, []
     for key, value in table.items():
@@ -327,15 +331,22 @@ def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, her
             own[key] = value
         elif isinstance(value, dict) or entry is None:
             hint = (home_of(key, entry.get("table", "plot")) if entry else "") or did_you_mean(key, [*known, *_children(paths, path)])
-            raise HeimdallError(f"unknown table {_at('', base + child)}", where=here, hint=hint or None)
+            raise HeimdallError(f"unknown table {_at('', base + child)}", where=here if arrayed or owner is None
+                                else _at(wrote(child), base + path) if path else wrote(child), hint=hint or None)
         else:
             own[key] = value                                  # an unknown key: check names it, and its home
     if entry is not None:
-        found = check(own, entry.get("table", "plot"), here, extra=bool(entry.get("extra")), known=known)
+        found: dict = {}
+        by: dict[str, dict] = {}                              # its keys by the file that wrote them, each refused there
+        for key, value in own.items():
+            by.setdefault(here if arrayed or owner is None or not base + path else _at(wrote(path + (key,)), base + path),
+                          {})[key] = value
+        for at, keys_ in by.items() or [(here, {})]:
+            found.update(check(keys_, entry.get("table", "plot"), at, extra=bool(entry.get("extra")), known=known))
         if entry.get("extra"):
             extras[".".join(base + path)] = found
     for value, child, at in inner:
-        _walk(value, child, paths, file, base, at, extras, dotted)
+        _walk(value, child, paths, file, base, at, extras, dotted, owner)
 
 
 def walk_page(data: dict, where: str, only: tuple[str, ...]) -> None:

@@ -276,6 +276,38 @@ def test_an_imported_tool_table_merges_key_by_key(scratch):
     assert errand.tools["rivet"].output == ["jets.yoda"] and errand.tools["rivet"].input == ["events.hepmc"]
 
 
+@pytest.fixture
+def importing(scratch):
+    """An errand file that imports another, which gives its configurations, tools and quantities: (the importer's
+    text, the imported file), the imported file then spoilt by a test."""
+    common = scratch / "common.toml"
+    common.write_text(V3, encoding="utf-8")
+    mine = f'[file]\nimport = ["{common}"]\n\n[errand]\nassignment = "Demo"\nname = "mine"\nconfiguration = "pdf"\n'
+    return mine, common
+
+
+@pytest.mark.parametrize("bad, refused", [
+    ('[cfgs.pdf.typo]\nx = 1\n', "unknown table"),
+    ('[plot.bogus]\nx = 1\n', "unknown table"),
+    ('[quantities.pdf.bogus]\nx = 1\n', "unknown"),
+    ('[stats]\nbogus = 1\n', "unknown key 'bogus'"),
+    ('[slurm]\ncpus = "many"\n', "'cpus' must be"),
+])
+def test_a_refusal_of_an_imported_key_names_the_file_that_wrote_it(scratch, importing, bad, refused):
+    mine, common = importing
+    common.write_text(common.read_text(encoding="utf-8") + "\n" + bad, encoding="utf-8")
+    with pytest.raises(HeimdallError, match=refused) as caught:
+        load(scratch, mine, "mine.toml")
+    assert str(caught.value.where).startswith(str(common)), caught.value.where
+    assert "mine.toml" not in str(caught.value.where)
+
+
+def test_a_refusal_of_a_d_key_names_the_command_line(scratch):
+    with pytest.raises(HeimdallError, match="unknown key 'tag'") as caught:
+        config.load(written(scratch, V3), sets=["errand.tag=x"])
+    assert str(caught.value.where).startswith("the command line (-D errand.tag=x)"), caught.value.where
+
+
 def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
     from runner import cli
     path = written(scratch, V3)

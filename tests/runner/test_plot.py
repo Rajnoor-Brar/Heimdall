@@ -1120,8 +1120,8 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
     next style each time the palette wraps; a curve's own colour or line is its own. A style it does not know is
     refused."""
     mpl = plot_figures.mpl()
-    style = plot_style.merge_style(plot_style.base_style(), {"curves": {"palette": "mkhtml"}})     # five colours: the sixth wraps
-    five = plot_style.palette_of("mkhtml")
+    style = plot_style.merge_style(plot_style.base_style(), {"curves": {"palette": "paint"}})      # five colours: the sixth wraps
+    five = plot_style.palette_of("paint")
     curves = [{"look": {}} for _ in range(6)] + [{"look": {"colour": "#000000"}}, {"look": {"line": "dotted"}}]
     pens = mpl._pens(curves, style)
     assert [p["linestyle"] for p in pens] == ["-"] * 5 + ["--", "-", ":"]

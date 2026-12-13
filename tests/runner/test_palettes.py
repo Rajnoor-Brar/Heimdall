@@ -50,9 +50,9 @@ def least_delta(colours: list[str], seen=lambda rgb: rgb) -> float:
 
 
 @pytest.mark.parametrize("name, count, least_contrast, delta, delta_deuteranope", [
-    ("distinct", 12, 2.25, 22.0, 13.6),
-    ("distinct", 8, None, 30.7, 17.8),             # its first eight: the most distinct
-    ("rainbow", 12, 1.95, 13.7, None),
+    ("distinct", 12, 1.29, 22.3, 7.8),             # the developer's colours (I-207): floors at what they measure
+    ("distinct", 8, None, 22.3, 7.8),              # its first eight
+    ("rainbow", 12, 1.47, 13.7, 5.4),
     ("similar", 7, 1.42, 10.4, None),
 ])
 def test_a_palettes_colours_keep_their_scores(name, count, least_contrast, delta, delta_deuteranope):
@@ -74,7 +74,8 @@ def test_every_palette_is_colours_and_distinct_is_the_default():
     for name, colours in plot_style.palettes().items():
         assert colours and all(plot_style.is_colour(c) for c in colours), name
     assert plot_style.base_style()["curves"]["palette"] == "distinct"
-    assert plot_style.palettes()["mkhtml"] == plot_style.palettes()["paint"] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+    palettes = plot_style.palettes()
+    assert palettes["paint"] == palettes["mkhtml"][:5] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 
 
 def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl():

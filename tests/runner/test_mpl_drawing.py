@@ -270,20 +270,22 @@ def test_a_png_keeps_the_backgrounds_alpha(scratch, ground, corner):
 
 def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(scratch):
     """Round 08 P4.1, P4.2: the default palette, `distinct`, by name in base.toml, is resolved from
-    framework/plot/palettes.toml: twelve curves stroke its twelve colours; with a thirteenth the palette is served
-    again from its start, and mpl says so."""
+    framework/plot/palettes.toml: twelve curves stroke its first twelve colours; past a palette's length it is served
+    again from its start, and mpl says so (a palette of twelve, `rainbow`, with thirteen curves). Counts are read
+    from palettes.toml (I-207)."""
     from runner import plot_figures, plot_style
     curves = [curve(histogram(scratch, f"c{n:02d}", [4.0 + n, 9.0, 16.0, 9.0])) for n in range(13)]
     stroked, said = {}, {}
-    for count in (12, 13):
+    for count, style in ((12, None), (13, {"curves": {"palette": "rainbow"}})):
         lines: list[str] = []
-        made = page(scratch, f"palette_{count}", curves[:count], fmt="svg")
+        made = page(scratch, f"palette_{count}", curves[:count], style=style, fmt="svg")
         assert plot_figures.mpl().draw({"": [made]}, {"workers": 1}, lines.append) == 0, lines
         text = (scratch / f"palette_{count}.svg").read_text(encoding="utf-8")
         stroked[count], said[count] = {c.lower() for c in re.findall(r'stroke[=:]\s*"?(#[0-9a-fA-F]{6})', text)}, "\n".join(lines)
-    distinct = {c.lower() for c in plot_style.palettes()["distinct"]}
+    distinct = {c.lower() for c in plot_style.palettes()["distinct"][:12]}
     assert distinct <= stroked[12] and "served again" not in said[12]
-    assert "13 curves take the palette 'distinct', which holds 12: served again from its start" in said[13]
+    held = len(plot_style.palettes()["rainbow"])
+    assert f"13 curves take the palette 'rainbow', which holds {held}: served again from its start" in said[13]
 
 
 # ── the page's shape: aspect, scales, fills ──────────────────────────────────────────────────────

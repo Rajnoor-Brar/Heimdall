@@ -1,0 +1,42 @@
+# Round 60 · A run as a tree (design 29)
+
+Stage 3, from [design 29](../../design_plans/29_run_hierarchy/00_Plan.md), approved 2026-12-14 ("implement this"), its gate answered (every recommendation). Built after round 59, on the developer's order of 2026-12-14 ("move onto logging and job management stuff"). The design's phase files hold each step's acceptance, files and check; this file holds the order, what the pickup settled and the progress.
+
+## Order
+
+| Step | Design | What | Check |
+|---|---|---|---|
+| 1 | P1.1 | the holder written before the lock is seen | a two-thread race on one lock: never `pid ?` |
+| 2 | P1.2 | a point's `live.json`, overwritten every `[runs] live_every`, gone at its end | a point run in a test: its file while running, none after; `attempts.jsonl` unchanged |
+| 3 | P1.3 | progress in history at most a line a minute a point | the events of a point with a fast-printing fake tool |
+| ⏸ | | P1 done: state written | |
+| 4 | P2.1 | `launches/<stamp>/launch.json`, local and Slurm; `cluster/<stamp>/` read for old records | test_cluster*, test_session* |
+| 5 | P2.2 | `jobs/<id>/state.json` and its heartbeat | `run_points` over fake units |
+| 6 | P2.3 | a sibling's lock silent; the second pass | two real processes over one Run, one killed mid-point |
+| ⏸ | | P2 done: the tree written | |
+| 7 | P3.1 | the reader (`launch_read.py`): jobs, points, lost, stalled, totals | a hand-written launch folder |
+| 8 | P3.2 | the views: terminal and piped; `runs -w JOB/<point>`; the socket's watch retired (gate 4) | test_watch*, test_cluster_watch*, test_runs* |
+| ⏸ | | P3 done: the watch reads state | |
+| 9 | P4.1 | `points.lock`: shared by points jobs, exclusive for finish | two real processes |
+| 10 | P4.2 | the thin run manager | test_session*, test_queue*, the sweep gate |
+| 11 | P4.3 | `--resume` starts the next phase | the manager killed between points and finish |
+| 12 | P5.1 | ask files, a signal their bell | test_runs*, test_signals* |
+| 13 | P5.2 | a Slurm stop clean first; `scancel` on the second or `--force` | test_cluster* -k stop |
+| 14 | P6 | D4 checked, a failed task named, D8, `heimdall log` over a launch, the live doc | test_docs; the fast suite, then the slow |
+
+Each ⏸ writes the state reached here and in the live doc, then goes on (the developer's order is the whole design).
+
+## Settled at the pickup
+
+- **The run manager is the worker** (design P4's open question): `runs.spawn`'s worker process stays the queue's unit (`session_queue.queue_run`, `follow_worker` and the registry hold its pid), and becomes thin: it starts each phase as a child `heimdall run <Run> --as-configured --stages …`, as a Slurm script does, and waits on it. The queue, `--detach` and `runs -s` keep their meaning.
+- **The keys** (gate 7): `machine.toml` `[runs]`: `live_every = 5`, `heartbeat = 10`, `lost_after = 180`, `stalled_after = 6` (intervals); each a key with its default in the shipped settings ("by default" is a key).
+- **History** (gate 5): a job's `events.jsonl`; `run.jsonl` no longer written; `heimdall log` reads both.
+
+## Always / Never
+
+- **Always:** old records read as they are; tests write only `forge/scratch/`; a test that fails on the old code first; the live doc `docs/live/run-tree.md` in each commit that changes what a reader relies on; go light.
+- **Never:** an identity or seed changed; an app or plugin rebuilt; a work dir written; anything pushed; `tests/reference/` touched; High-Energy touched (the developer, 2026-12-14).
+
+## Progress
+
+- 2026-12-14: written.

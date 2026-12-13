@@ -36,3 +36,19 @@ Stage 3, from the triage of 2026-12-13 (Notes, "Issues triage"). Ordered by the 
 - 2026-12-14: P4 done: I-223 (`25de3aa4`), I-225 (`04d836f0`), I-226 (`559ffa88`; its `--fetch-only` stays postponed). Next: P5.
 - 2026-12-14: P5 done: I-214 (`231c334d`), I-252 (`3c822f75`; its real fetch asked), I-253 (`c0510d4e`), I-133 (`332d9aa1`; plotmerge held, asked). Next: P6.
 - 2026-12-14: P6 done: the crystallise (`5e63945d`, `a7bb9a7a`): twelve live docs merged and deleted, internals/documents new, V597–V614, I-219, I-231 (the C++ table to cxx-kits), I-243, I-250, I-266, I-130's note; CRYSTAL at `5e82f324`; test_docs 669 passed. P7: I-150 blocked (work dir 2 mid-merge, nothing written), I-131 driven on both bashes, its key press the developer's. Next: P8.
+- 2026-12-14: P8: the fast suite at `c0fcba09`: 5113 passed, 7 skipped. The slow suite: 172 passed, 1 failed: the emulated cluster's test still expected the finish log's old verdict (`combine, post, stats, plot done`), where I-188 names the stages that ran (`stats, plot done`); the test corrected, it passes. Round 59 is ready for review.
+
+## Hand-over (for the review and the close)
+
+Built: P1–P7 as the progress says; findings in [Implementation_Notes](Implementation_Notes.md). I-150 left held: the developer (2026-12-14) has High-Energy ignored. Questions, each with a recommendation:
+
+1. **`rank`'s marginal table is over 80 wide** (I-169): drop columns on the terminal, JSON keeping them (recommended), or two-line headers.
+2. **The contour form for `duet_matrix`** (I-255): keep the matrix and overview as grids (recommended); contours at 10 facets a row are unreadable.
+3. **I-252 against HEPData itself:** one real `heimdall utils hepdata ins1116258` (a few kB, hepdata.net) to see the 403 gone: yes (recommended).
+4. **`plotmerge`** (I-133): keep it, its page corrected (recommended): nothing else makes the sweep as one ROOT file.
+5. **A merger in post** (`{ after = ["merge"] }`, I-133): keep it (recommended): the Demo's replicas and a real study's two configurations use it; "one merge a job" then means combine or a set's merge, a post merger being the study's own step.
+6. **I-256 on the real case:** redraw the real work dir's duet that was said clipped (plot-only, into its results): yes (recommended).
+7. **I-131:** a TAB pressed in your terminal, and on hpc once it holds this round.
+
+Close (after the review): `Issues.md` closes the issues fixed here, and I-209, I-233 (decision), I-130, I-219, I-231, I-243, I-250, I-251, I-266; I-150 stays held.
+

@@ -3,6 +3,7 @@ or by a worker, and the plot documents they name."""
 
 from __future__ import annotations
 
+import difflib
 import os
 import sys
 import time
@@ -495,7 +496,9 @@ def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     if readable(name):
         raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
                             hint=f"heimdall u-res overlay {given} … draws files together")
-    if name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():
+    if Path(name).name == plotdoc.FILE and not Path(name).expanduser().is_file():
+        name = _run_of_document(given, Path(name).expanduser().parent)   # a document not there: its Run, said as one
+    elif name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():
         found = plotdoc.find(name)
         if found is not None:
             return [found]
@@ -509,12 +512,36 @@ def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     if len(parts) == 3 and all(parts):
         return [_run_document(name, plan)]
     if len(parts) == 2 and all(parts):
-        runs_ = sorted({p.parent.name for p in (results_root() / name).glob(f"*/{plotdoc.FILE}")}
-                       | {p.parent.parent.name for p in (records_root() / name).glob(f"*/config/{record_snapshot.SNAPSHOT}")})
+        runs_ = _runs_of(name)
         if not runs_:
             raise HeimdallError(f"{name} has no Runs under results/", hint=f"heimdall run {name} makes one")
         return [_run_document(f"{name}/{r}", plan) for r in runs_]
     raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}")
+
+
+def _runs_of(ae: str) -> list[str]:
+    """The Runs of an errand <A>/<E>: its folders with a plot document or a snapshot, in serial order."""
+    return sorted({p.parent.name for p in (results_root() / ae).glob(f"*/{plotdoc.FILE}")}
+                  | {p.parent.parent.name for p in (records_root() / ae).glob(f"*/config/{record_snapshot.SNAPSHOT}")})
+
+
+def _run_of_document(given: str, folder: Path) -> str:
+    """The Run <A>/<E>/<R> a plot.toml path names that is not there, by its folder under results/ or records/."""
+    resolved = folder.resolve()
+    for root in (results_root().resolve(), records_root().resolve()):
+        if resolved.is_relative_to(root) and len(resolved.relative_to(root).parts) == 3:
+            return str(resolved.relative_to(root))
+    raise HeimdallError(f"{given} is not there, and not a Run's: a Run's is results/<A>/<E>/<R>/{plotdoc.FILE}")
+
+
+def _no_run(aer: str) -> HeimdallError:
+    """A three-part name that is no Run: said so, with the Runs of its errand nearest it."""
+    ae, run = aer.rsplit("/", 1)
+    runs_ = _runs_of(ae)
+    near = difflib.get_close_matches(run, runs_, n=3, cutoff=0.6)          # by the Run's own name: <A>/<E> is shared
+    hint = ("did you mean " + " or ".join(f"'{ae}/{r}'" for r in near) + "?" if near else
+            f"its Runs: {', '.join(f'{ae}/{r}' for r in runs_)}" if runs_ else f"heimdall utils ls {ae}")
+    return HeimdallError(f"no Run {aer}", where=f"records/{aer}/", hint=hint)
 
 
 def _run_document(aer: str, plan: bool = False) -> Path | None:
@@ -524,7 +551,7 @@ def _run_document(aer: str, plan: bool = False) -> Path | None:
         return target
     folder = records_root() / aer
     if not folder.is_dir() and not target.parent.is_dir():
-        raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall utils ls {aer.rsplit('/', 1)[0]}")
+        raise _no_run(aer)
     record_snapshot.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
     if plan:
         print(f"plot: would write {target} and its report.toml, from its snapshot and its points.json: "

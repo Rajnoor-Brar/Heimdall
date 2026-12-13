@@ -129,6 +129,21 @@ def test_a_target_that_is_no_run_is_refused_with_the_way_on(results):
         cli_plot.plot_documents(["Demo"])
 
 
+def test_a_mistyped_run_is_no_run_and_its_nearest_are_named(results):
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match="no Run Demo/jets/01_pfd") as caught:
+        cli_plot.plot_documents(["Demo/jets/01_pfd"])
+    assert caught.value.hint == "did you mean 'Demo/jets/01_pdf'?"
+    with pytest.raises(HeimdallError, match="no Run Demo/jets/09_zzzzzzzz") as caught:
+        cli_plot.plot_documents(["Demo/jets/09_zzzzzzzz"])
+    assert caught.value.hint == "its Runs: Demo/jets/01_pdf, Demo/jets/02_energies"
+    missing = results / "Demo/jets/01_pfd/plot.toml"                                    # a document path that names nothing
+    with pytest.raises(HeimdallError, match="no Run Demo/jets/01_pfd"):
+        cli_plot.plot_documents([str(missing)])
+    with pytest.raises(HeimdallError, match="is not there, and not a Run's"):
+        cli_plot.plot_documents([str(results.parent / "elsewhere" / "plot.toml")])
+
+
 # ── --stages on run, plot and stats ───────────────────────────────────────────────────────────────
 
 def test_each_command_runs_its_own_stage_unless_stages_names_others(results):

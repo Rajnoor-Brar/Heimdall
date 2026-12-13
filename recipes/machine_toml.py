@@ -26,7 +26,7 @@ def blanked(line: str) -> str:
 
 def set_value(text: str, table: str, key: str, value) -> str:
     """`text` with `[<table>] key = value`: the key's lines replaced where they are (a list to its closing bracket,
-    the comment after it kept), else one line put under the table's header, else the table added at the end."""
+    the comment after it kept), else one line put after the table's last, else the table added at the end."""
     line = f"{key} = {value_text(value)}"
     lines = text.splitlines()
     header = next((i for i, l in enumerate(lines) if re.match(rf"\s*\[{re.escape(table)}\]\s*(#.*)?$", l)), None)
@@ -34,8 +34,11 @@ def set_value(text: str, table: str, key: str, value) -> str:
         return text.rstrip("\n") + ("\n\n" if text.strip() else "") + f"[{table}]\n{line}\n"
     end = next((i for i in range(header + 1, len(lines)) if re.match(r"\s*\[", lines[i])), len(lines))
     at = next((i for i in range(header + 1, end) if re.match(rf"\s*{re.escape(key)}\s*=", lines[i])), None)
-    if at is None:
-        lines.insert(header + 1, line)
+    if at is None:                                                 # after the table's last line, its blank
+        last = end                                                 # lines and the next table's comments left below
+        while last > header + 1 and (not lines[last - 1].strip() or lines[last - 1].lstrip().startswith("#")):
+            last -= 1
+        lines.insert(last, line)
         return "\n".join(lines) + "\n"
     stop, depth = at, 0
     for stop in range(at, end):                                    # a list may span lines: to its closing bracket

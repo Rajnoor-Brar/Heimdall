@@ -123,4 +123,86 @@ progress lines are what the real one shows. It reads the real recipes now, and b
   and `d` at the end: the dry run printed, `machine.toml` written there with `[install]`; `--saved`'s path: a rerun asks
   nothing. Under `script -qec` (a terminal) and through a pipe.
 - Check: the two commands, recorded in this log with their outputs' last 30 lines.
-- Log:
+- Log: done 2026-12-13. Both runs exit 0, from the checkout, `$R` = `forge/scratch/round58/Himinbjorg`, `$H` the
+  checkout (substituted below; the scripts are long absolute paths).
+  - Under a terminal: `printf '\n\na\n\nn\n\n0\n0\n\nd\n' | script -qec "python3 recipes/install.py
+    machine=$PWD/forge/scratch/round58/root" /dev/null`: the three questions asked (Himinbjorg's parent taken from
+    `machine=`'s, downloads default, toolkit `a` → @primary, ready-made `n`, cores 0, root_cores 0, graphics ON), the 4/4
+    summary (22 packages, each at its proven release), `d`, then `saved in $R/machine.toml` and the dry run.
+    454 lines. `machine.toml` was written from the template, with `[install] toolkit = "primary"`, `tools = []`,
+    `from = "source"` in that order.
+  - Through a pipe: `python3 recipes/install.py machine=$R --dry-run < /dev/null`: nothing asked (`saved answers in
+    $R/machine.toml [install]: nothing asked (--ask asks again)`), the summary, `(the saved answers are left as they
+    are)`, the dry run. 363 lines on stdout.
+  - Found and fixed by the run: `set_value` put a new key under the table's header, so three keys saved in turn came
+    out reversed; it now puts it after the table's last line. The summary said `0.0 h` when no recipe gives `minutes`;
+    it now says `time not known` (no recipe gives `gb` or `minutes` yet).
+  - Terminal run, last 30 lines:
+
+    ```
+    tar xf $R/forge/downloads/madgraph-3.8.1.tar.gz -C $R/stack/madgraph --strip-components=1
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py configure $R/stack/madgraph automatic_html_opening=False lhapdf_py3=$R/stack/LHAPDF/bin/lhapdf-config fastjet=$R/stack/fastjet/bin/fastjet-config pythia8_path=$R/stack/pythia8 hepmc_path=$R/stack/hepmc2 delphes_path=$R/stack/delphes/bin rivet_path=$R/stack/rivet yoda_path=$R/stack/yoda madanalysis5_path=$R/stack/madanalysis5
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py loop-tools $R/stack/madgraph $R/stack/qcdloop
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py noplugin $R/stack/madgraph/Template/NLO/MCatNLO
+    ==> [20/22] whizard 3.1.8
+    
+    # == whizard 3.1.8
+    rm -rf $R/forge/src/whizard
+    mkdir -p $R/forge/src/whizard
+    tar xf $R/forge/downloads/whizard-3.1.8.tar.gz -C $R/forge/src/whizard --strip-components=1
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' ./configure --prefix=$R/stack/whizard --enable-lhapdf --enable-hepmc --with-hepmc=$R/stack/hepmc3 --enable-fastjet --with-fastjet=$R/stack/fastjet --enable-pythia8 --with-pythia8=$R/stack/pythia8 --disable-dependency-tracking FC=gfortran
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' make -j5
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' make install
+    ==> [21/22] onnxruntime 1.29.0
+    
+    # == onnxruntime 1.29.0
+    rm -rf $R/stack/onnxruntime
+    mkdir -p $R/stack/onnxruntime
+    tar xf $R/forge/downloads/onnxruntime-1.29.0.tgz -C $R/stack/onnxruntime --strip-components=1
+    ==> [22/22] geant4 11.4.2
+    
+    # == geant4 11.4.2
+    rm -rf $R/forge/src/geant4
+    mkdir -p $R/forge/src/geant4
+    rm -rf $R/forge/build/geant4
+    tar xf $R/forge/downloads/geant4-11.4.2.tar.gz -C $R/forge/src/geant4 --strip-components=1
+    cmake -S $R/forge/src/geant4 -B $R/forge/build/geant4 -DCMAKE_INSTALL_PREFIX=$R/stack/geant4 -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 -DGEANT4_BUILD_MULTITHREADED=ON -DGEANT4_INSTALL_DATA=ON -DGEANT4_USE_GDML=ON -DGEANT4_USE_OPENGL_X11=ON -DGEANT4_USE_SYSTEM_CLHEP=OFF -DGEANT4_USE_SYSTEM_EXPAT=OFF -DGEANT4_USE_SYSTEM_ZLIB=OFF -DGEANT4_INSTALL_DATA_TIMEOUT=1500
+    cmake --build $R/forge/build/geant4 -j5
+    cmake --install $R/forge/build/geant4
+    ==> done: source $H/gjallarhorn.sh (or gjallarhorn, in a new shell)
+    ```
+
+  - Pipe run, last 30 lines:
+
+    ```
+    
+    # == madgraph 3.8.1
+    rm -rf $R/stack/madgraph
+    mkdir -p $R/stack/madgraph
+    tar xf $R/forge/downloads/madgraph-3.8.1.tar.gz -C $R/stack/madgraph --strip-components=1
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py configure $R/stack/madgraph automatic_html_opening=False lhapdf_py3=$R/stack/LHAPDF/bin/lhapdf-config fastjet=$R/stack/fastjet/bin/fastjet-config pythia8_path=$R/stack/pythia8 hepmc_path=$R/stack/hepmc2 delphes_path=$R/stack/delphes/bin rivet_path=$R/stack/rivet yoda_path=$R/stack/yoda madanalysis5_path=$R/stack/madanalysis5
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py loop-tools $R/stack/madgraph $R/stack/qcdloop
+    cd $R/stack/madgraph && $R/base/.pixi/envs/default/bin/python $H/recipes/madgraph.py noplugin $R/stack/madgraph/Template/NLO/MCatNLO
+    
+    # == whizard 3.1.8
+    rm -rf $R/forge/src/whizard
+    mkdir -p $R/forge/src/whizard
+    tar xf $R/forge/downloads/whizard-3.1.8.tar.gz -C $R/forge/src/whizard --strip-components=1
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' ./configure --prefix=$R/stack/whizard --enable-lhapdf --enable-hepmc --with-hepmc=$R/stack/hepmc3 --enable-fastjet --with-fastjet=$R/stack/fastjet --enable-pythia8 --with-pythia8=$R/stack/pythia8 --disable-dependency-tracking FC=gfortran
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' make -j5
+    cd $R/forge/src/whizard && CPATH=$R/stack/LHAPDF/include LIBS='-L$R/stack/LHAPDF/lib -Wl,-rpath,$R/stack/LHAPDF/lib -lLHAPDF' GPROF='' make install
+    
+    # == onnxruntime 1.29.0
+    rm -rf $R/stack/onnxruntime
+    mkdir -p $R/stack/onnxruntime
+    tar xf $R/forge/downloads/onnxruntime-1.29.0.tgz -C $R/stack/onnxruntime --strip-components=1
+    
+    # == geant4 11.4.2
+    rm -rf $R/forge/src/geant4
+    mkdir -p $R/forge/src/geant4
+    rm -rf $R/forge/build/geant4
+    tar xf $R/forge/downloads/geant4-11.4.2.tar.gz -C $R/forge/src/geant4 --strip-components=1
+    cmake -S $R/forge/src/geant4 -B $R/forge/build/geant4 -DCMAKE_INSTALL_PREFIX=$R/stack/geant4 -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 -DGEANT4_BUILD_MULTITHREADED=ON -DGEANT4_INSTALL_DATA=ON -DGEANT4_USE_GDML=ON -DGEANT4_USE_OPENGL_X11=ON -DGEANT4_USE_SYSTEM_CLHEP=OFF -DGEANT4_USE_SYSTEM_EXPAT=OFF -DGEANT4_USE_SYSTEM_ZLIB=OFF -DGEANT4_INSTALL_DATA_TIMEOUT=1500
+    cmake --build $R/forge/build/geant4 -j5
+    cmake --install $R/forge/build/geant4
+    ```

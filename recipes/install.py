@@ -342,7 +342,8 @@ def summary(a: dict, s: dict, packages: dict, order: list[str], added: list[str]
         minutes += 0 if ready else float(p.get("minutes") or 0)
     print()
     least = "at least " if unknown else "about "
-    print(f"  {least}{gb + BASE_GB:.0f} GB and {minutes / 60:.1f} h at full cores, with the base"
+    hours = f"{least}{minutes / 60:.1f} h at full cores" if minutes else "time not known"
+    print(f"  {least}{gb + BASE_GB:.0f} GB and {hours}, with the base"
           + (DIM(f"  ({len(unknown)} of {len(order)} recipes give no gb or minutes: not counted)") if unknown else ""))
     parent = Path(a["himinbjorg"]).parent
     if parent.is_dir():

@@ -21,7 +21,7 @@ from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, data_source, drawable, hepdata_record, hepdata_value, objects_of, point_yodas, raws_of,
+    Member, _cached, base_of, data_source, drawable, hepdata_record, hepdata_value, point_yodas,
     rivet_analysis, rivet_reference, rivet_version, shard_said, yoda_of)
 from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
@@ -29,7 +29,7 @@ from .plot_style import (
     scale_of, style_of, titles_of)
 from .sweep import SHARDS, group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_batches, set_entries
-from .tools_cards import merge_files
+from .tools_cards import merge_files, sha256_file
 from .tools_point import label_of
 from .values import label_of as value_label
 
@@ -134,7 +134,7 @@ def _scanned(errand, figure: Figure, complete: list, sources: dict, groups: list
         gaps = [b - a for a, b in zip(xs, xs[1:])]
         halves = [min([g for g in (gaps[i - 1] if i else None, gaps[i] if i < len(gaps) else None) if g] or [1.0]) / 2
                   for i in range(len(xs))]
-        digest = ("\n".join(f"{p.point.name} {_sha(sources[p.point.name])}" for p in plans)
+        digest = ("\n".join(f"{p.point.name} {sha256_file(sources[p.point.name])}" for p in plans)
                   + f"\n{figure.y} {glob} {xs} {halves}")
         def build(plans=plans, xs=xs, halves=halves, target=target):
             points = []
@@ -189,7 +189,7 @@ def derived_figures(declared: list) -> list[Figure]:
 def _labels_from(declared: list, sources: dict) -> dict[str, str]:
     """A derived object's labels are its first object's (.plot): /FIGURES/<name> → that object's path."""
     out = {}
-    every = list(dict.fromkeys(base_of(o) for path in sources.values() for o in objects_of(path)))
+    every = list(dict.fromkeys(base_of(o) for path in sources.values() for o in hepfiles.objects(path)))
     for figure in group(declared)["derived"]:
         first = next((o for o in every if not o.startswith("/FIGURES") and _matches(o, figure.objects[0])), None)
         if first:
@@ -234,7 +234,7 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
         if name in sources:
             raise HeimdallError(f"the merged curve '{name}' has the name of a point", hint="give the entry a tag of its own: tag = \"…\"")
         target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
-        digest = "\n".join([*(f"{f.name} {_sha(f)}" for f in files), *map(str, identity)])
+        digest = "\n".join([*(f"{f.name} {sha256_file(f)}" for f in files), *map(str, identity)])
         def build(files=files, target=target, entry=entry, name=name):
             where.mkdir(parents=True, exist_ok=True)
             if entry.how == "combine":
@@ -287,7 +287,7 @@ def _merged(errand, figure: Figure, complete: list, sources: dict, groups: list,
         name = "_".join(group_tag(errand.quantities, g, plans[0].point.choice) for g in kept) or "merged"
         target = where / f"{name}.yoda"
         stamp = where / f"{name}.sha256"
-        digest = "\n".join(f"{p.point.name} {_sha(sources[p.point.name])}" for p in plans)
+        digest = "\n".join(f"{p.point.name} {sha256_file(sources[p.point.name])}" for p in plans)
         _cached(target, stamp, digest, lambda plans=plans, target=target: merge_files([sources[p.point.name] for p in plans], target))
         first = plans[0]
         members.append(replace(first, point=replace(first.point, name=name),
@@ -361,9 +361,9 @@ def _read_members(p: _Paging) -> list[str]:
     """Stage 1: each member's objects (1D, and 2D for heat maps) and raw entries; the points' objects returned."""
     p.settings = p.errand.plot
     p.everyone = [*p.complete, *p.standins.values()]              # set-merge: the curves of `merge` entries, by their sets
-    p.raws = {plan.point.name: raws_of(p.yodas[plan.point.name]) for plan in p.everyone}
+    p.raws = {plan.point.name: hepfiles.raw_twins(p.yodas[plan.point.name]) for plan in p.everyone}
     for plan in p.everyone:
-        for full in objects_of(p.yodas[plan.point.name]):
+        for full in hepfiles.objects(p.yodas[plan.point.name]):
             p.variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
         for full in hepfiles.objects_2d(p.yodas[plan.point.name]):
             p.variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
@@ -642,7 +642,7 @@ def _reference(p: _Paging, override, here, short: str):
         if record not in p.rivet:
             source = hepdata_record(record, p.errand, f"{p.where}.data.map.{short}")
             p.rivet[record] = (formats.as_yoda(source, cache_root() / "datasets"), formats.record_of(source),
-                               _sha(source) if source.is_file() else "")
+                               sha256_file(source) if source.is_file() else "")
         drawn_file, saved, sha = p.rivet[record]          # saved: the version found, for ins<N>
         return f"/REF/{saved}/{obj}", drawn_file, {"record": saved, **({"sha256": sha} if sha else {})}
     if reference and p.data_file is None:

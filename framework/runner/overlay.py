@@ -16,7 +16,7 @@ from .plot import _computed, write_index
 from .plot_checks import page_settings
 from . import formats as file_formats, hepfiles
 from .hepfiles import base_path
-from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
+from .plot_data import rivet_reference, rivet_version
 from .plot_figures import Page, drawing_settings, mpl
 from .plot_style import base_style, house_style, merge_style, style_file, style_of
 
@@ -92,9 +92,9 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
         label = labels[i] if labels else None
         if file_formats.ending(p) != ".root":                   # a table is converted first (round 51 P2.4)
             p = file_formats.as_yoda(p, work / "tables")
-            raws = raws_of(p)
+            raws = hepfiles.raw_twins(p)
             curves.append((label or p.name.split(".")[0], p, {o: "/RAW" + o if "/RAW" + o in raws else None
-                                                              for o in objects_of(p)}))
+                                                              for o in hepfiles.objects(p)}))
         else:
             curves += _root_curves(p, label, work / "root", f"f{i}")
 
@@ -106,7 +106,7 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     drawn_data = reference(ref, data)
     if drawn_data:                                              # --data a table or ROOT file: converted (round 51 P2.4)
         drawn_data = (file_formats.as_yoda(drawn_data[0], work / "tables"), *drawn_data[1:])
-    held = objects_of(drawn_data[0]) if drawn_data else []
+    held = hepfiles.objects(drawn_data[0]) if drawn_data else []
     settings = {"output": {"formats": list(formats)}, "ratio": {"show": ratio}, "axes": {"auto_range": True}}
     layer = merge_style(house_style(), style_file(style) if style else {})   # the machine's and work dir's, then --style
     base = base_style()

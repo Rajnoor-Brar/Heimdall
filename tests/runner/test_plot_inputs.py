@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import config, paths, plot_data, plotdoc
+from runner import config, hepfiles, paths, plot_data, plotdoc
 from runner.errors import HeimdallError
 from runner.tools_point import run_folders
 
@@ -126,7 +126,7 @@ def test_two_products_assembled_into_one_file_with_both_analyses(work):
     (a, _) = plot_data.recorded(errand, conf)
     assert a.yoda == run_folders(errand, conf).pages / "inputs" / "A.yoda"
     assert [y.name for y in a.yodas] == ["jets.yoda", "dis.yoda"]
-    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert hepfiles.objects(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
     assert a.yoda.read_text(encoding="utf-8").count("BEGIN YODA_COUNTER_V2 /_EVTCOUNT") == 1    # the counters once, from the first
     assert plot_data.drawable([a])[0] == [a]
 
@@ -146,7 +146,7 @@ def test_plot_from_names_the_products_read_and_their_order(work):
     assert a.yoda == run_folders(errand, conf).products / "A" / "dis.yoda"
     errand, conf = loaded(work, 'plot_from = ["dis.yoda", "jets.yoda"]')
     (a, _) = plot_data.recorded(errand, conf)
-    assert plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01", "/JETS/d01-x01-y01"]
+    assert hepfiles.objects(a.yoda) == ["/DIS/d01-x01-y01", "/JETS/d01-x01-y01"]
 
 
 def test_an_object_in_two_products_is_refused_naming_both(work):
@@ -161,10 +161,10 @@ def test_a_gzipped_product_is_read(work):
     errand, conf = loaded(work, second="dis.yoda.gz")
     recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda.gz": DIS})
     (a, _) = plot_data.recorded(errand, conf)
-    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert hepfiles.objects(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
     errand, conf = loaded(work, 'plot_from = ["dis.yoda.gz"]', second="dis.yoda.gz")
     (a, _) = plot_data.recorded(errand, conf)
-    assert a.yoda.name == "dis.yoda.gz" and plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01"]
+    assert a.yoda.name == "dis.yoda.gz" and hepfiles.objects(a.yoda) == ["/DIS/d01-x01-y01"]
 
 
 def test_an_h5_product_is_read(work):
@@ -172,10 +172,10 @@ def test_an_h5_product_is_read(work):
     errand, conf = loaded(work, second="dis.yoda.h5")
     recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda.h5": DIS})
     (a, _) = plot_data.recorded(errand, conf)
-    assert plot_data.objects_of(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert hepfiles.objects(a.yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
     errand, conf = loaded(work, 'plot_from = ["dis.yoda.h5"]', second="dis.yoda.h5")
     (a, _) = plot_data.recorded(errand, conf)
-    assert a.yoda.name == "dis.yoda.h5" and plot_data.objects_of(a.yoda) == ["/DIS/d01-x01-y01"]
+    assert a.yoda.name == "dis.yoda.h5" and hepfiles.objects(a.yoda) == ["/DIS/d01-x01-y01"]
 
 
 def test_a_changed_product_assembles_again(work):
@@ -185,7 +185,7 @@ def test_a_changed_product_assembles_again(work):
     first = a.yoda.read_text(encoding="utf-8")
     (run_folders(errand, conf).products / "A" / "dis.yoda").write_text(DIS + scatter("/DIS/d02-x01-y01"), encoding="utf-8")
     (a, _) = plot_data.recorded(errand, conf)
-    assert a.yoda.read_text(encoding="utf-8") != first and "/DIS/d02-x01-y01" in plot_data.objects_of(a.yoda)
+    assert a.yoda.read_text(encoding="utf-8") != first and "/DIS/d02-x01-y01" in hepfiles.objects(a.yoda)
 
 
 def test_the_document_says_yodas_for_several_and_yoda_for_one(work):
@@ -197,7 +197,7 @@ def test_the_document_says_yodas_for_several_and_yoda_for_one(work):
     assert 'yodas = ["points/A/jets.yoda", "points/A/dis.yoda"]' in text and "yoda =" not in text
     _, _, members = plotdoc.load(target)
     assert [y.name for y in members[0].yodas] == ["jets.yoda", "dis.yoda"]
-    assert plot_data.objects_of(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert hepfiles.objects(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
     errand, conf = loaded(work, 'plot_from = ["jets.yoda"]')
     target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
     text = target.read_text(encoding="utf-8")
@@ -258,7 +258,7 @@ def test_export_writes_the_document_into_dir_with_absolute_products(work, scratc
     assert f'"{target.parent}/points/A/jets.yoda"' in text and (out / cli_plot.EXPORTED).is_file()
     _, _, members = plotdoc.load(out / "plot.toml")
     assert plot_data.drawable(members)[0] == members                             # complete as its record says
-    assert plot_data.objects_of(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert hepfiles.objects(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
     assert cli_plot.exported([str(target.parent)], out) == out                  # again: the same folder
 
 
@@ -289,7 +289,7 @@ def test_a_root_member_is_read_as_yoda(scratch):
         file["ANA/d01"] = (np.array([1.0, 2.0]), np.array([0.0, 1.0, 2.0]))
     made = plot_data.assembled("A", [path], scratch / "pages")
     assert made == scratch / "pages" / "inputs" / "A.yoda"
-    assert plot_data.objects_of(made) == ["/ANA/d01"]
+    assert hepfiles.objects(made) == ["/ANA/d01"]
 
 
 def test_a_table_member_is_read_as_yoda(scratch):
@@ -298,4 +298,4 @@ def test_a_table_member_is_read_as_yoda(scratch):
     path.write_text("path,xlow,xhigh,y,err_stat\n/ANA/d01,0,1,2,0.5\n", encoding="utf-8")
     made = plot_data.assembled("A", [path], scratch / "pages")
     assert made == scratch / "pages" / "inputs" / "A.yoda"
-    assert plot_data.objects_of(made) == ["/ANA/d01"]
+    assert hepfiles.objects(made) == ["/ANA/d01"]

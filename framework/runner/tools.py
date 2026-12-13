@@ -36,7 +36,6 @@ from .tools_point import (COMBINED, DEFAULT_SEED_RANGE, INDEX, SHARDS, Interface
                           point_dirs, run_folders)
 from .tools_argv import CONTEXT_FILE, _argv, _config, _prepare_argv, _render
 
-ENV = Path(__file__).resolve().parents[1] / "tools"       # framework/tools: the shipped folders (the search path's last)
 
 
 def _check_options(tool, folder: Folder, where: str) -> None:

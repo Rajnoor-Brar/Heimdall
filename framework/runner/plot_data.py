@@ -30,20 +30,6 @@ from .tools_cards import sha256_file
 base_of = hepfiles.base_path
 
 
-def objects_of(yoda: Path) -> list[str]:
-    """The 1D objects of a YODA file that get pages (hepfiles.objects: .gz too)."""
-    return hepfiles.objects(yoda)
-
-
-def raws_of(yoda: Path) -> set[str]:
-    """The /RAW Histo1D twins a YODA file has, whose entries void sparse bins (hepfiles.raw_twins)."""
-    return hepfiles.raw_twins(yoda)
-
-
-def _sha(path: Path) -> str:
-    return sha256_file(path)
-
-
 #: Where a drawing's failures are logged (V204): records/<A>/<E>/<R>/logs/plot/, set by draw() and measure() for the
 #: drawing under way (a ContextVar: a pipelined sweep's runs draw on threads of their own).
 _LOGS: contextvars.ContextVar = contextvars.ContextVar("plot_logs", default=None)
@@ -388,7 +374,7 @@ def point_yodas(errand, complete: list) -> dict[str, Path]:
     out = {}
     for name, source in plain.items():
         target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
-        digest = f"{_sha(source)} {json.dumps(specs)}"
+        digest = f"{sha256_file(source)} {json.dumps(specs)}"
         def build(source=source, target=target, name=name):
             target.parent.mkdir(parents=True, exist_ok=True)            # a shard's: <point>/shards/<tag>.yoda
             text = [hepfiles.yoda_text(source).rstrip("\n") + "\n\n"]

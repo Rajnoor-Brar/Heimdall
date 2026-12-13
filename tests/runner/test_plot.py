@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import labels, plot, plot_checks, plot_data, plot_figures, plot_pages, plot_style, stages
+from runner import hepfiles, labels, plot, plot_checks, plot_figures, plot_pages, plot_style, stages
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 
@@ -69,7 +69,7 @@ def test_a_title_s_lines_each_close_their_math():
 
 
 def test_objects_skip_raw_tmp_and_the_counters():
-    found = plot_data.objects_of(REPO / "tests" / "reference" / "legacy_run" / "mini_27x920_ep_MSTW.yoda")
+    found = hepfiles.objects(REPO / "tests" / "reference" / "legacy_run" / "mini_27x920_ep_MSTW.yoda")
     assert sorted(found) == [f"/photo_eic/d{n:02d}-x01-y01" for n in range(1, 18)]
 
 

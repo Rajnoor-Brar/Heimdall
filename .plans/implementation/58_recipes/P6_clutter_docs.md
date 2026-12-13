@@ -66,4 +66,6 @@ Blocked by: P5 · Size: M
 - Acceptance: `.plans/fixes/` deleted (every item homed in `build-fixes-mac.md`, the ledger's table); its mark
   ` · ripe to clear` set before.
 - Check: `test ! -d .plans/fixes`
-- Log:
+- Log: done 2026-12-13. Each of `build_mac.md`'s §1–14 is a row of `build-fixes-mac.md`, its environment the page's
+  opening, its Verification sections "What is proven". Marked ` · ripe to clear` (its own commit), then deleted.
+  Check: `test ! -d .plans/fixes` holds.

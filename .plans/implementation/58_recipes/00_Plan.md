@@ -1,7 +1,7 @@
 # Round 58 · One recipe system, one installer
 
 Source: [design 28](../../design_plans/28_recipes/00_Plan.md), approved 2026-12-12 by the developer's order "make
-implementation plan 58", with [`.plans/fixes/build_mac.md`](../../fixes/build_mac.md) (the Mac's 14 fixes) and the mock
+implementation plan 58", with `.plans/fixes/build_mac.md` (the Mac's 14 fixes; deleted in P6.3, homed in `build-fixes-mac`) and the mock
 [`mock_install.py`](../../design_plans/28_recipes/mock_install.py) (how the installer looks and acts).
 
 Status: **written 2026-12-12; not ordered built.**
@@ -193,3 +193,4 @@ The step is marked `blocked`; the round goes on with the steps that do not need 
 - 2026-12-13: P3.4, P3.5 done: every Mac patch applies on each cached release it is chosen for (ROOT's `<cstdlib>` fix remade for 6.40.04; the newer releases' conditions dropped); the baseline holds. P3 done. Next: P5.
 - 2026-12-13: P5 done (`a74fe552`, `6ffca663`, `0fbabb97`, `1fee34a3`, `38dd0dbb`, P5.7): `./install.sh` and `recipes/install.py` ask, sum up, save `[install]` and run the engine with its progress drawn; `heimdall u-env stack build` and the build job go through it; the old scripts are gone. The scripted session ran under a terminal and through a pipe, both exit 0, and turned up two fixes (key order in `set_value`; "time not known"). Next: P5b.
 - 2026-12-13: P5b done: the installer asks the mode first (native, build an image, from an image); the image build moved to `recipes/images.py` (the installer runs on 3.9, the framework needs 3.11), and `heimdall u-env image build` is the installer's image mode, a job on a login node; from an image is checked (heimdall.arch) before anything is written, then copied and shimmed. Next: P6.
+- 2026-12-13: P6 done (`6026041b`, `a1945a08`, `65f82d99`, P6.3): the conda toolkits, `build_by_hand.txt`, the template and the system base's support row gone (`from=conda-forge` the run's choice); the fix comments are rows of the build-fixes pages, `recipe-format` and `build-fixes-mac` new; the setup pages follow; none of the round's pages drift; `.plans/fixes/` deleted. Next: P7.

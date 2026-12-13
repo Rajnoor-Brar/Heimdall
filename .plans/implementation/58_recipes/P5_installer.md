@@ -81,7 +81,10 @@ progress lines are what the real one shows. It reads the real recipes now, and b
   (`download`, `fetch`, the base step), tests (a local HTTP server as `test_downloads_try_mirrors…` uses; the drawn
   frames captured with a fake terminal).
 - Check: `python -m pytest -q tests/runner/test_stack_build.py -k download tests/runner/test_progress.py`
-- Log:
+- Log: 2026-12-13 done. `recipes/progress.py` (`Board`, `Downloads`, `bar`, `base_phase`); `download()` reads in
+  64 kB chunks and tells its watcher; `fetch()` settles a line per file. The base's bar is from the lock file and
+  `conda-meta/`, not pixi's output (Implementation_Notes). The live doc split: `live-installer` holds the installer
+  (live-recipes had passed the page cap). 7 progress tests, one fetch test; docs pass but rt2yd's.
 
 ## P5.5 · Build progress (S)
 

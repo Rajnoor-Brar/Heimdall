@@ -94,3 +94,9 @@ Each decision made off the plan: its date, step, why, and where it is stated.
 - **2026-12-13 · P5.1 · `HEIMDALL_BUILD_SH` is `HEIMDALL_INSTALL_SH`;** `build.sh` exports the new name until P5.6.
 - **2026-12-13 · P5.1 · a Slurm job needs saved answers:** with no `--answers` and no `<Himinbjorg>/machine.toml`,
   `install.sh --slurm` refuses before writing the job (a job cannot ask).
+- **2026-12-13 · P5.4 · the base's bar is read from disk, not from pixi's output.** The plan read pixi's phases from
+  its output; written to a log, pixi 0.85 prints only its last line (the lab PC's `forge/logs/base.log`: "The default
+  environment has been installed."). So: "solving" until `base/pixi.lock` is written, then the packages the lock lists
+  against the base's `conda-meta/*.json`. Downloads into pixi's cache are not counted apart.
+- **2026-12-13 · P5.4 · `docs/live/installer.md`** (`live-installer`): the installer's facts out of `live-recipes`,
+  which passed test_docs' page cap (12000 bytes).

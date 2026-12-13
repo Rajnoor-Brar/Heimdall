@@ -93,6 +93,7 @@ REPO = HERE.parent                                                 # Heimdall: r
 if str(HERE) not in sys.path:                                      # its sibling modules (recipe.py), also when
     sys.path.insert(0, str(HERE))                                  # loaded by path (bifrost, the tests)
 import recipe as recipes                                           # noqa: E402
+import progress as drawn                                            # noqa: E402
 FIELDS = {"release", "url", "sha256", "kind", "needs", "group", "install", "probe", "args", "extra", "optional",
           "patch", "strip", "env", "pre", "post", "cores", "status", "how", "verify", "conda", "conda_std",
           "from", "base", "exports", "when", "releases", "default", "patches", "gb", "minutes"}
@@ -1143,6 +1144,10 @@ class Progress:
             s = self.shell
             head = (f"  {self.SPIN[tick % 4]} [{s.position}] {s.name}: {self.step}  "
                     f"{minutes(time.monotonic() - s.started)}" + (f"  {pct}" if pct else ""))
+            if s.base_watch:                                       # pixi install: its phase, from what it leaves
+                label, done = drawn.base_phase(*s.base_watch)
+                head = (f"  base  {drawn.bar(done) if done is not None else self.SPIN[tick % 4]}  {label}  "
+                        f"{minutes(time.monotonic() - s.started)}")
             lines = [head[:width], *("    │ " + line[: width - 6] for line in tail[-3:])]
             self.clear()
             sys.stderr.write("\n".join(lines) + "\n")
@@ -1175,6 +1180,7 @@ class Shell:
     def __init__(self, script: bool, env: dict[str, str]):
         self.script, self.env, self.name, self.log = script, env, "setup", Path(os.devnull)
         self.position, self.started = "", time.monotonic()
+        self.base_watch: tuple[Path, Path, float] | None = None   # the base's lock, conda-meta, when it began
 
     def run(self, argv: list[str], cwd: str | None = None, env: dict[str, str] | None = None) -> None:
         if self.script:
@@ -1227,8 +1233,9 @@ def archive_problem(file: Path, sha256: str = "", full: bool = True) -> str | No
     return None
 
 
-def download(file: Path, url: str) -> str | None:
-    """One URL into `file`, resuming a partial .part and retrying; None, or why it failed."""
+def download(file: Path, url: str, watch: "drawn.Downloads | None" = None) -> str | None:
+    """One URL into `file`, resuming a partial .part and retrying; None, or why it failed. `watch` is told its bytes
+    as they come (the server's Content-Length, and a resumed .part's size)."""
     part = file.with_name(file.name + ".part")
     error = "no attempt"
     for attempt in range(ATTEMPTS):
@@ -1240,9 +1247,15 @@ def download(file: Path, url: str) -> str | None:
             request = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
                 resumed = have and response.status == 206
-                with open(part, "ab" if resumed else "wb") as out:
-                    shutil.copyfileobj(response, out, 1 << 20)
                 expected = response.headers.get("Content-Length")
+                if watch:
+                    watch.start(file.name, int(expected) + (have if resumed else 0) if expected else None,
+                                have if resumed else 0)
+                with open(part, "ab" if resumed else "wb") as out:
+                    while chunk := response.read(1 << 16):
+                        out.write(chunk)
+                        if watch:
+                            watch.add(file.name, len(chunk))
                 if expected and part.stat().st_size < int(expected) + (have if resumed else 0):
                     raise http.client.IncompleteRead(b"", int(expected))
             part.replace(file)
@@ -1280,13 +1293,14 @@ def fetch(items: list[tuple[Path, list[str], str]], shell: Shell) -> None:
             todo.append((file, urls, sha256))
     if not todo:
         return
-    say(f"downloading {len(todo)} archive{'s' if len(todo) > 1 else ''}")
+    say(f"downloading {len(todo)} archive{'s' if len(todo) > 1 else ''}, four at a time, into {todo[0][0].parent}")
+    watch = drawn.Downloads(drawn.Board(), len(todo))
 
     def get(item: tuple[Path, list[str], str]) -> str | None:
         file, urls, sha256 = item
         reasons = []
         for url in urls:
-            if failure := download(file, url):
+            if failure := download(file, url, watch):
                 reasons.append(f"{url}: {failure}")
                 continue
             if problem := archive_problem(file, sha256):
@@ -1294,11 +1308,15 @@ def fetch(items: list[tuple[Path, list[str], str]], shell: Shell) -> None:
                 file.unlink()
                 file.with_name(file.name + ".part").unlink(missing_ok=True)
                 continue
+            watch.done(file.name, "sha256 ok" if sha256 else "an archive (no sha256 to check)")
             return None
+        watch.done(file.name, f"✗ {len(urls)} source{'s' if len(urls) > 1 else ''} failed")
         return f"{file.name}: " + "; ".join(reasons)
 
     with ThreadPoolExecutor(4) as pool:
-        if errors := [error for error in pool.map(get, todo) if error]:
+        errors = [error for error in pool.map(get, todo) if error]
+        watch.board.clear()
+        if errors:
             die(f"downloads failed (set <package>.url=…, or put the archive in {Path(todo[0][0]).parent} yourself):\n  "
                 + "\n  ".join(errors))
 
@@ -1542,7 +1560,11 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
     shell.position, shell.started = "base", time.monotonic()
     if s.get("_update_base"):
         shell.run([str(binary), "update", "--manifest-path", str(manifest)], env=env)
-    shell.run([str(binary), "install", "--manifest-path", str(manifest)], env=env)
+    shell.base_watch = (manifest.with_name("pixi.lock"), Path(c["base"], "conda-meta"), time.time())
+    try:
+        shell.run([str(binary), "install", "--manifest-path", str(manifest)], env=env)
+    finally:
+        shell.base_watch = None
     activate = Path(c["base_dir"], "activate.sh")
     if shell.script:
         print(f"cat > {shlex.quote(str(activate))} <<'EOF'\n{activate_text(c)}EOF")

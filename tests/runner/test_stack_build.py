@@ -574,6 +574,14 @@ def test_downloads_try_mirrors_refuse_pages_and_resume(bs, tmp_path, server, mon
     assert damaged.read_bytes() == body
 
 
+def test_each_download_settles_as_a_line(bs, tmp_path, server, monkeypatch, capsys):
+    """Off a terminal (pytest's stderr), the downloads' progress is a settled line per file: its size and check."""
+    base, body, _ = server
+    bs.fetch([(tmp_path / "a.tgz", [f"{base}/good.tgz"], "")], bs.Shell(False, {}))
+    err = capsys.readouterr().err
+    assert "  ✓ a.tgz" in err and "an archive (no sha256 to check)" in err and "four at a time" in err
+
+
 def test_a_short_answer_is_retried_then_refused(bs, tmp_path, server, monkeypatch):
     base, _, hits = server
     monkeypatch.setattr(bs, "BACKOFF", 0)

@@ -4,7 +4,7 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02; rounds 38–39 (the cluster on `hpc`, a site's role) closed 2026-12-05. **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-81.
+**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02; rounds 38–39 (the cluster on `hpc`, a site's role) closed 2026-12-05; rounds 40, 45, 46, 48, 49, 51–58 and design 21 closed 2026-12-13 (their records in [Notes](Notes.md), their findings I-251 to I-266). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots (I-75; I-86 built by round 46 as a relay, V583) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -22,6 +22,7 @@ Built 2026-11-07 and never read by the developer. Yours: read one real Run's `st
 
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
 Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). Since round 13 the fast suite from the root holds it (I-164's answer), and it has not failed since: round 13 (P5.3) ran it 5 times in its file and 5 times with `tests/runner`, then the root suite twice, and its review once more, all passing. It failed again on 2026-12-02, in the whole suite at rounds 27–35's ends and at `7edb13d`, and once alone in its file: `assert drawn() == never`, differing hashes for the same page documents, so a page document's bytes vary between two drawings of the same Runs. **Done when:** the two dicts are diffed and the cause fixed.
+Round 49 saw it fail in the whole fast suite at `6392aef` and pass in its file (two page documents' hashes differ: `plain/em_10_unmarked/d01-x01-y01.toml`, `by_mark/ep/d01-x01-y01.toml`); it passed in the suites at `1c884bdf` and `1c866840`.
 
 ### I-154 An errand's Run row counts its vetoed points · P3 · open
 **Cause:** `rankcmd.runs_of` (`runner/rankcmd.py`, its `good` list) takes every point with a finite loss, vetoed or not, for the Run's loss and its best. **A user sees:** with `gates = true` only, `rank` over an errand's Runs can name a vetoed point a Run's "best" and average vetoed losses in, while the leaderboard calls it vetoed. **Urgency:** low: gates on and an errand-level `rank`. **Size:** quick fix and one decision: the best is the rank-1 point, the loss over passing points, the vetoed counted beside. **Done when:** a vetoed point is never a Run's best.
@@ -91,11 +92,8 @@ Round 13 gave each xdist worker a scratch root of its own (`forge/scratch/xdist-
 ### I-235 `test_complete`'s two and `test_runs`' clean count a stale queue lock · P3 · open
 From round 44 (P6.2), failing at `f8ebf19` too: the scratch registry holds `.queue.1002.lock` (`runs.queue_lock`'s file, left by an earlier test), which `test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry` and `test_completion_writes_nothing_and_says_nothing_as_a_program` count as an entry and a write (`assert ['.queue.1002...ep-b306.json'] == ['20261206-17...ep-b306.json']`), and `test_runs`' `test_clean_removes_whole_ended_chains_and_keeps_the_going_and_the_named` once in a whole suite. **Done when:** the registry's listings skip the lock file, or the tests that write it remove it, and the three pass in the fast suite.
 
-### I-236 `test_gates_combine`'s seeds fail since round 46's `98d7866` (slow) · P2 · open
-From round 44 (P6.2, bisected: passes at `f8ebf19` and at its parent): `test_each_pdf_is_its_seeds_merged_and_drawn_as_one_curve` finds no `── combined: MSTW08lo` block in the run's lines. Round 46's to answer. **Done when:** it passes, or its expectation is changed with round 46's reason.
-
-### I-237 `test_plot_stage`'s draw-together and `test_draw_pool`'s stop fail in the whole suite only · P3 · open
-From round 44 (P6.2). `test_the_runs_of_a_run_toml_draw_together` reads `statistics/by_events/statistics.csv`, which a plot set no longer writes (round 42: stats sets apart, `stats-sets.md`): its assertion predates it (beside I-178's test). `test_draw_pool`'s `test_stop_at_one_slot_leaves_no_part_file` failed once in the suite (`DID NOT RAISE KeyboardInterrupt`) and passes alone: timing under load. **Done when:** the first reads a stat set's file, and the second passes in three whole suites running.
+### I-237 `test_draw_pool`'s stop fails in the whole suite only · P3 · open
+From round 44 (P6.2). (Its other half, `test_the_runs_of_a_run_toml_draw_together`, reads a stat set's file since round 53 and passes.) `test_draw_pool`'s `test_stop_at_one_slot_leaves_no_part_file` failed once in the suite (`DID NOT RAISE KeyboardInterrupt`) and passes alone: timing under load. **Done when:** it passes in three whole suites running (it passed at `1c884bdf` and `1c866840`).
 
 ## Retirements
 
@@ -169,6 +167,7 @@ A scan's x must be numeric; sheets have no shared title or legend. (Heat maps ar
 ### I-207 The palette floors and the developer's palettes · P2 · decision
 Since `b90097c` (the developer's palettes) six tests fail: `test_palettes`' scores (`distinct`'s least contrast 1.29 under its floor 2.25 and least ΔE 22.4 under 30.7 at 8 colours; `rainbow`'s 1.47 under 1.95), `test_every_palette_is_colours_and_distinct_is_the_default` (`mkhtml` has nine colours, the test five), `test_twelve_curves_take_distincts_twelve_colours…` and `test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps`, both assuming a 12-colour `distinct`. The floors are the palettes' rules (V389); rounds 25–35 left them. **Done when:** the developer picks which give way, the floors or the colours, and the six pass.
 Rounds 40 and 41 found the same six failing at their bases (`6866e04`, `3044fe5`) and at their ends, the developer's `palettes.toml` hunk held out or not.
+Rounds 45–58 found the same at their ends; the suites of 2026-12-13 at `1c866840` (rounds 40–58's close): `test_palettes` ×4, `test_mpl_drawing`'s twelve colours, `test_plot`'s mkhtml line styles (`mkhtml` six colours since `f815a66`).
 
 ### I-208 The matplotlib catalogue's other ideas · P3 · idea
 Design plan 16's catalogue (in git at rounds 25–35's close commit's parent, `.plans/design_plans/16_mpl_only/P7_catalogue.md`) had 60 ideas; Q18 picked C1–C9, R1, F1, F5 and H6, all built. The rest wait: R2–R7, R9 (R8 is I-185); H1–H5, H7–H9; P1–P8; F2–F4, F6; U2–U5; C10. **Done when:** each is picked into a plan or dropped.
@@ -209,14 +208,9 @@ From round 50's P8: the plot-set page path has had no production caller since ro
 ### I-245 The sites and slurm pages' claims rest on an emulated Slurm · P3 · open
 From round 50's P8: workers, the mix and `spread` are tested against an emulated Slurm only; one real site ran a job a point. **Done when:** a real site runs a mixed submission, or the pages say what is emulated.
 
-### I-246 `standard.toml` holds `release` twice · P1 · open
-From round 43's P7.2. `recipes/toolkits/standard.toml` sets a second `release` at line 435 (since `b5d8c25`), so the file does not parse and about 80 tests fail (doctor, context, tool packages among them). **Done when:** the duplicate goes, and the fast suite loses those failures.
-
-### I-247 `py.py` at the root shadows pytest's `py` · P3 · open
-From round 43's pickup. `python -m pytest` from the root imports `./py.py` for pytest's `py`, and fails; the `pytest` binary works. **Done when:** the file is moved or deleted (its owner asked), and `python -m pytest` runs from the root.
-
 ### I-248 `test_runs`' lost-run case is bound to the calendar · P3 · open
 From round 43's P7.2. Its fixture's date is now past `KEEP_DAYS = 30`, so the run it expects listed is pruned. **Done when:** the fixture's dates are relative to today, or the clock is pinned.
+Still failing in the suites of 2026-12-13 (`FileNotFoundError`).
 
 ### I-249 The system's lualatex lacks luaotfload · P3 · idea
 From round 43's P4. Without Heimdall's TeX Live first on PATH, lualatex fails (no `texlive-luatex`), and its test is skipped; Heimdall's own TeX Live answers it (P6). **Done when:** doctor's `tex` row says so when the system's TeX is the one in use, or the skip is accepted.
@@ -226,6 +220,56 @@ From round 43's P7.1. `docs/live/documents.md` and `documents-tex.md` list, unde
 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
+
+## From rounds 40–58 (closed 2026-12-13)
+
+### I-251 `rt2yd` has no stable tool page · P2 · decision
+From round 51 (I4, P4.2): `98889dc` added `framework/tools/rt2yd/` without `docs/stable/tools/rt2yd.md`, so `test_docs::test_every_tool_folder_has_its_page` fails in every fast suite since (`no page in stable/tools/: ['rt2yd']`); the tool is described in `docs/live/formats.md`. hadd's page was born stable on the developer's word (round 46 P7). **Done when:** `stable/tools/rt2yd.md` is written on the developer's word (as hadd's), or the test accepts a live page naming a tool.
+
+### I-252 HEPData answers Python's urllib with 403 · P2 · decision
+From round 51 (I2, P3.4): `fetch_hepdata`'s first real call, `urllib.error.HTTPError: HTTP Error 403: Forbidden` on `https://www.hepdata.net/record/ins1116258?format=yaml`, where curl gets 200; likely urllib's default User-Agent. Blocks `heimdall utils hepdata` and `utils setup` fetching a HEPData entry of `datasets.toml`. **Done when:** the developer decides on a User-Agent of Heimdall's own, and a real fetch passes.
+
+### I-253 A HEPData record's objects named by the record, not the analysis · P3 · decision
+From round 51 (I3): R4 names them `/REF/ins1116258v1/…`; HEPData's own YODA export names them `/REF/ZEUS_2012_I1116258/…` (its record metadata names the Rivet analysis; the YAML archive does not). Drawing works either way. **Done when:** the developer says whether a record naming a Rivet analysis takes the analysis's names.
+
+### I-254 The duet family on dense sets · P3 · open
+From round 52 (I6–I8, I10; a real study's 480-point set copied to `forge/scratch/round52/density`): square cells make a duet of 8 values 11.6–16 in tall, duet_matrix up to 21 in and duet_slices up to 27 in, against A4's 9.2 in; pareto draws 17 fronts, each a legend entry and a recycled marker; parallel's split nodes (`nodes = "axes"`) run long names into the next axis; duet_slices took over 10 min. **Done when:** cells give up `aspect` past the page's height, matrix and slices page by height, later fronts fold into one class, and the axes' names keep apart.
+
+### I-255 The contour duet's leftovers · P3 · open
+From round 52 (I9), after `41d771b0` (V603) built the contour duet: its colour bar prints level bounds to 4 decimals (1.7293); a contour duet_matrix at 10 facets a row is unreadable, so the overview and matrix stay grids. **Done when:** the bar's bounds take the loss's figures, and the matrix's form is decided.
+
+### I-256 `fit.clipped` says a label clipped that a full draw keeps · P3 · open
+From round 52 (I5): duet `lepton_process-lepton_process_processtype` notes `text clipped: "lepton_process_processtype"`, yet after a full draw the label lies inside (x0 = 4 px): measured after one `draw_without_rendering` while the constrained layout still moves it. **Done when:** measured after a second layout pass, and the note gone.
+
+### I-257 `usable_cores` takes `$SLURM_CPUS_PER_TASK` over a narrower affinity · P3 · open
+From round 46 (P5.2) and this close's review: `paths.usable_cores` (`framework/runner/paths.py:56-58`) returns the allocation whenever it is set, so `SLURM_CPUS_PER_TASK=3 taskset -c 0-1` gives 3 where the process may use 2 (run 2026-12-13): a `taskset` inside a Slurm job (the go-light rule in an `srun` shell) is not heard, against K3. **Done when:** it returns the smaller of the two where the affinity is known, with a test.
+
+### I-258 Temporary file names carry no host · P3 · open
+From the concurrency audit (K5, round 45's Postponed; score 10): matters only when two hosts write one Run, whose main way round 45's P2.1 closed. **Done when:** a temporary name holds the host, or two hosts writing one Run are shown not to happen.
+
+### I-259 Threads the runner does not count · P3 · idea
+From the concurrency audit's "not read" (round 45's Postponed): threads inside the tools; BLAS/OpenMP threads in the draw pool's workers and stats' fits (no `OMP_NUM_THREADS` set); the dealer's throughput with a slow copy. Each is a measurement first. **Done when:** measured, and each either bounded or left with its number.
+
+### I-260 Slurm and shards: what waits on evidence · P3 · idea
+From round 46's Postponed (design 19's "later, on evidence", design 22 gate 1 item 8): the generic dealer (copies fed by a producer other than Pythia; overlaps I-98); node-local scratch (cluster audit A6); the finish job notifying (A8, overlaps I-144); cost estimates that stop a point that cannot finish (I-145); sizes chosen by the queue (Q8b's (b)); `sbatch --test-only` sizing; quota estimates in `--plan`; Docker (QI5); HTCondor and PBS (I-105); `-n <cores> -c 1` with `srun` steps if `spread`'s race is seen to cost. **Done when:** each is built on a measured need, or dropped.
+
+### I-261 Spare shards: the library and lazy spares · P3 · idea
+From round 54's Postponed: a stopped spare's library entry is left incomplete, so another Run asking for that shard runs it again (a partial entry must never be read as a sample); lazy spares (started only when a shard fails, stalls or outlasts the others), set aside for a fan-out at once (design 27). Also the local `heimdall runs` counting spares among shards (round 54's P5 note). **Done when:** designed, if a measured Run asks for it.
+
+### I-262 `test_spares`' cross-process spare timed out once in the slow suite · P3 · open
+From round 54 (I3, P6): `test_worker_a_shard_another_process_merged_without_stops_as_a_spare` raised `TimeoutExpired` at `test_spares.py:316` (run A not ended within `SPARE_POLL + 60` s of run B's merge); alone it passed 6 of 6, and it passed in the slow suites since. A shared basetemp wiped by another session's pytest is one cause it could be. **Done when:** it passes in three whole slow suites, or the cause is found.
+
+### I-263 The explorer and the documents' leftovers · P3 · idea
+From round 57's Postponed: a browser test of `heimdall.js` (D20; today `tests/js/explorer.test.js` holds its chain to Python under node); the explorer re-weighing more than weights (means, gates, debias, trim: recorded mode, U3); user-declared views (V11). **Done when:** each is built or dropped.
+
+### I-264 The recipes' leftovers after round 58 · P3 · open
+From round 58's Postponed: FastJet 3.5.3, Rivet 4.1.5, YODA 2.1.5 and ROOT 6.42.00 are not in the lab PC's cache, so their Mac patches were not dry-run here (the older releases' were, Notes); the recipes' `gb` and `minutes` keys exist and no recipe gives them (P5.5 records each build's real minutes in its stamp). **Done when:** the patches are checked where those releases are cached, and each recipe's `gb`/`minutes` is filled from a build.
+
+### I-265 The data-in-code audit's open findings · P3 · open
+From the audit of 2026-12-03 (in git at the close's parent, `.plans/audits/data_in_code/`); A1–A3 went with round 43 and 57's documents (`documents/latex/`, `documents/web/`; `typeset.py`, `webpage.py`, `viewer.py` gone). Open: A4 shell and starter templates written inline; B1 the statistics' words in code; B2 a metric's two label tables; B3 eight listing-column tables of one shape; C1 the line-style words four times, in two orders; C2 the look keys' values and ranges in code, so the editor schema has no enums; C3 key lists mirroring a schema table (overlaps I-200); D1 `tool.toml`'s own schema in code (I-200); D2 runner defaults mirrored by the templates' comments (I-200); D3 `build_stack.py`'s site-tunable lists; D4 `complete.KINDS`/`FREE` a second description of the parser. Nothing touches an identity (`serials.TOOL_PARTS` ask first). **Done when:** each is moved to data or kept in code with its reason.
+
+### I-266 The live docs' stable pages needs (rounds 46–58) · P3 · open
+Beside I-250: `docs/live/` `formats`, `view-layout`, `duet-contour`, `stats-folders`, `spare-shards`, `documents-web`, `recipes`, `installer`, `rebuild-all` each list under "Stable pages need" what stable pages must say (round 58's `pixi` throwaway replaces V513 in `live-installer`). **Done when:** the next crystallise, on the developer's order, merges them.
 
 ## Packages
 
@@ -242,15 +286,18 @@ Round 11 made every runner file one job, named the families each package takes (
 
 ### I-209 Build the recipes of 2026-12 · P2 · held
 `7edb13d` and `46e9ef7` took the releases of 2026-12-02 (`docs/live/recipes-2026-12.md`), recipes only. Unproven: ROOT 6.42.00 (a `.00`; 6.40.00 did not link) with pcre2, vdt and GSL from the base and civetweb and vdt builtins; the FastJet patch, made on 3.5.0, on 3.5.3; Delphes 3.5.1 with ROOT 6.42. Building rebuilds App_Pythia, so every point that ran on it reruns: ask first. **Done when:** on the developer's order, the stack is built detached and light, `stack doctor` clean, and a failing release backed out or fixed in its recipe.
+Round 58 (gate 8): the lab PC's LHAPDF rebuild (its sets now in `{install}/data/LHAPDF`, the `pdf_sets` digest moved) and the 24 stamps already `changed` at HEAD before it are rebuilt with this build; the Mac pins its releases in its machine.toml (round 58 P7's lines).
 
 ### I-55 The stack builder as a library · P2 · open
 **Done when:** a `stack` package with exceptions; `build_stack.py` a thin CLI; `--dry-run` byte-identical for `@primary`, `@core-conda`, `packages=all`.
+Advanced by round 58 (`recipes/recipe.py`, `install.py`, `progress.py`, `stack/.stamps/exports`), not closed.
 
 ### I-56 One stack registry · P2 · blocked on I-55
 Four say what a package is. **Done when:** recipes gain `flags`, `version`; `heimdall_env.sh` reads `.stamps/folders`; `env/stack.toml`, `stack.py`, `packages.sh` go.
 
 ### I-57 Downloads out of `forge/` · P2 · decided
 `forge/` may be emptied, losing 3.3 GB. **Done when:** `~/Himinbjorg/downloads/`, old place read for a release; the move done with the developer's yes.
+Since round 58 the `downloads` setting makes the move a one-line change.
 
 ### I-58 Which checkout built `apps/` · P2 · open
 **Done when:** `apps/.source` records checkout, revision, `src/` digest; `run` and `doctor` warn on a mismatch.
@@ -260,9 +307,6 @@ It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row 
 
 ### I-60 Download progress · P3 · open
 **Done when:** bytes, rate and ETA live; a line per file when plain; pixi's too.
-
-### I-61 A recipe's helper scripts in its digest · P3 · open
-**Done when:** changing `recipes/helpers/*` rebuilds; yoda's recipe checks `plain-h5cc` first.
 
 ### I-62 A base change marks only what it touches · P3 · open
 **Done when:** a digest takes compilers, runtime, and the base libraries a package builds against.
@@ -298,12 +342,10 @@ Stays here (decided); check the icon bank's Vecteezy licence before any public r
 
 ### I-82 The Mac on the conda base · P2 · held
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.
+Since round 58 the Mac's layers are the recipes' own (`recipes/platforms.toml`, each Mac patch under its `release`), its clang read from the base's `conda-meta` (unproven on a Mac); it pins its releases in its machine.toml.
 
 ### I-85 A real Apptainer image · P2 · held
 Fake runtime only; `apptainer` is now on this machine. Name downloads first. Round 46's P12.6. **Done when:** built and run.
-
-### I-86 `[cluster] image` plans inside · P2 · decided
-Round 46's P12.4. **Done when:** planning runs in the image and writes a `submit.sh` the host runs.
 
 ### I-220 A node's clock runs ahead of `hpc`'s login node · P3 · open
 Measured by round 38's probe: +61.5 s on n38, at least +4.6 s on n87. What compares a file's mtime written on a node with a time taken on the login node (`--rerun-since`, a resumed `--rerun`, the registry's ages) may be off by a minute there. **Done when:** those comparisons take times from one clock (the file system's), or the probe's clock row warns past a threshold and the guide says which commands it touches.
@@ -326,15 +368,12 @@ Round 38 P6.4: the probe's job asked for the work dir's 04:00:00, so it waited l
 ### I-226 The base's fetch has no retry · P3 · open
 Round 38 P6.3: job 173438 failed after 79 min on one cut stream from conda-forge (`stream error received`). Also round 38's postponed `build_stack.py --fetch-only`, built if a site's nodes cannot reach the network. **Done when:** `pixi install` is retried with backoff, said in the log.
 
-### I-239 `hpc`'s checkout not yet pulled to round 47 · P2 · held
-From rounds 47 and 48 (round 48's P3, 2026-12-07): `hpc`'s submission 179404 still had tasks pending, and its sync job's script (old code) calls `heimdall run … --sync`, which round 47 removed; pulled before it ends, it would fail. **Done when:** the submission has ended, `hpc` is pulled to `main`, and `heimdall runs` there reads a new submission.
-
 ## Ideas
 
 - **I-95** Per-group identity and skip: changing yd2rt's `select` reran a 16.1 s point instead of 0.2 s.
 - **I-96** Shared generation for analysis-option sweeps; needs I-95.
 - **I-97** Weight variations as a band: scale and PDF uncertainty without extra generations. Not a set's `band`, which is drawn from separate points: this one reads one point's weights.
-- **I-98** Shards beyond Rivet; K from threads. Parallel-points timing unmeasured.
+- **I-98** Shards beyond Rivet; K from threads. Parallel-points timing unmeasured. Round 46 made a shard one run of a point's chain, merged by its folder's merger (hadd, rivet-merge); a producer other than Pythia feeding copies is I-260.
 - **I-99** `heimdall plot --suggest-data-map`: lines matched by name, to check and paste.
 - **I-100** `heimdall run --check`: each tool's cheap preflight, never opening a FIFO.
 - **I-101** `--explain KEY`: the layer that set a value.

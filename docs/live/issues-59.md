@@ -1,7 +1,7 @@
 ---
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
-affects: run, cluster, rank
+affects: slurm, rank
 issue: I-257, I-154
 code: framework/runner/paths.py, framework/runner/rankcmd.py
 ---

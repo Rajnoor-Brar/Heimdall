@@ -688,7 +688,7 @@ def test_a_history_list_is_ordered_by_when_each_run_ended_and_a_lost_one_by_its_
 
 
 def test_a_lost_run_without_a_log_ends_at_its_entrys_last_write_never_now(tmp_path):
-    when = time.localtime(time.time() - 2 * 86400)         # two days ago at 08:00: inside KEEP_DAYS whatever today is (I-248)
+    when = time.localtime(time.time() - 2 * 86400)         # two days ago at 08:00: inside KEEP_DAYS whatever today is
     day = time.mktime((when.tm_year, when.tm_mon, when.tm_mday, 8, 0, 0, 0, 0, -1))
     stamp, md = time.strftime("%Y%m%d", time.localtime(day)), time.strftime("%m-%d", time.localtime(day))
     base = {"kind": "run", "config": "/w/configs/P/a.toml", "configurations": ["c"], **runs.here()}
@@ -1177,7 +1177,7 @@ def _clean_registry() -> dict[str, list[str]]:
 
 def test_clean_removes_whole_ended_chains_and_keeps_the_going_and_the_named(capsys):
     ids = _clean_registry()
-    before = sorted(p.name for p in runs.folder().glob("*.json"))          # the entries; a queue lock is none (I-235)
+    before = sorted(p.name for p in runs.folder().glob("*.json"))          # the entries; a queue lock is none
     assert cli.main(["runs", "--clean", "--plan"]) == 0
     out = capsys.readouterr().out
     assert sorted(p.name for p in runs.folder().glob("*.json")) == before                  # --plan removes nothing

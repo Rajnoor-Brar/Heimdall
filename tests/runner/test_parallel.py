@@ -290,7 +290,7 @@ def test_the_usable_cores_are_this_processs_and_threads_0_stays_the_machines(scr
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1})
     assert paths.usable_cores() == 2
     monkeypatch.setenv("SLURM_CPUS_PER_TASK", "3")
-    assert paths.usable_cores() == 2                               # a taskset inside a Slurm job is heard (I-257)
+    assert paths.usable_cores() == 2                               # a taskset inside a Slurm job is heard
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(24)))
     assert paths.usable_cores() == 3                               # a site binding no affinity: the allocation
     monkeypatch.delenv("SLURM_CPUS_PER_TASK")

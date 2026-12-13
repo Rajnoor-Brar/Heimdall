@@ -50,7 +50,7 @@ def least_delta(colours: list[str], seen=lambda rgb: rgb) -> float:
 
 
 @pytest.mark.parametrize("name, count, least_contrast, delta, delta_deuteranope", [
-    ("distinct", 12, 1.29, 22.3, 7.8),             # the developer's colours (I-207): floors at what they measure
+    ("distinct", 12, 1.29, 22.3, 7.8),             # the developer's colours: floors at what they measure
     ("distinct", 8, None, 22.3, 7.8),              # its first eight
     ("rainbow", 12, 1.47, 13.7, 5.4),
     ("similar", 7, 1.42, 10.4, None),

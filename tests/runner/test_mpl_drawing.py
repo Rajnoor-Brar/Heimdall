@@ -272,7 +272,7 @@ def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(sc
     """Round 08 P4.1, P4.2: the default palette, `distinct`, by name in base.toml, is resolved from
     framework/plot/palettes.toml: twelve curves stroke its first twelve colours; past a palette's length it is served
     again from its start, and mpl says so (a palette of twelve, `rainbow`, with thirteen curves). Counts are read
-    from palettes.toml (I-207)."""
+    from palettes.toml."""
     from runner import plot_figures, plot_style
     curves = [curve(histogram(scratch, f"c{n:02d}", [4.0 + n, 9.0, 16.0, 9.0])) for n in range(13)]
     stroked, said = {}, {}

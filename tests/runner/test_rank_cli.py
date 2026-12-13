@@ -213,7 +213,7 @@ def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(re
 
 
 def test_an_errands_run_row_never_names_a_vetoed_point_its_best(results, capsys):
-    """I-154: a Run's best and loss are over its passing points; the vetoed are counted beside."""
+    """A Run's best and loss are over its passing points; the vetoed are counted beside."""
     names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", "peak_bin_ratio", "yield_sign"]
     rows = [reference(), row("blown", 1.0, peak_bin_ratio=10.7, yield_sign=0.0), row("fine", 3.0, peak_bin_ratio=0.1, yield_sign=0.0)]
     for name, serial in (("A/E/R1", 1), ("A/E/R2", 2)):

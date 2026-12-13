@@ -53,7 +53,7 @@ def usable_cores() -> int:
     least one. What counts cores to use (parallelism = "auto", --plan's note, utils build's -j, a draw pool) reads this;
     `threads = 0` stays the machine's os.cpu_count(), since it is in an identity. In a Slurm job, what it asked for,
     `$SLURM_CPUS_PER_TASK` (design 19 P2, A2): a site that binds no affinity (`param`) shows every CPU of the node; a
-    `taskset` inside the job narrows it further, so the smaller of the two (I-257)."""
+    `taskset` inside the job narrows it further, so the smaller of the two."""
     allocated = os.environ.get("SLURM_CPUS_PER_TASK", "")
     try:
         affinity = max(len(os.sched_getaffinity(0)), 1)

@@ -16,3 +16,8 @@ What the round found beside its fixes, for the close to file in [Issues](../../I
 - **I-256 not seen on the real case:** the duet whose label was said clipped is a real work dir's; `clipped` now measures after a second layout pass, which a plain grid does not need, and the real view was not redrawn here.
 - **`plots-sets.md:90` says "The palette has 5 colours"**: `distinct`, the default, has 12. A stable page: for P6's crystallise.
 - **A pytest run raced an edit:** a file run's `test_draw_stamps` failed in latexmk while `documents/tex.py` was being edited under it; alone, after the edit, its 25 pass. Edits wait for a run to end.
+- **`report` on a result folder without `plot.toml`** says "no result folder X" with a hint naming X, where the folder is there: it lacks the file, not the folder (P3, I-172's neighbour).
+- **`tools_point.DRY` is only read now** (I-187): no dry run writes the marker; it stays so that the next real run takes back an old `.dry` Run.
+- **`fit.py:118`'s `noqa`** is one ruff calls invalid: a warning on every lint.
+- **`run` has no `--set`**: the key option is `-D`/`--define`; docs and messages saying "--set" (`cli_house.py:127`, `diffcmd.py:64`, `cluster.py:191`, `config_imports.py:474`) mean it (P3, I-132).
+- **`test_stack_build.py:568` F841** (`stop` assigned, never used): older than the round.

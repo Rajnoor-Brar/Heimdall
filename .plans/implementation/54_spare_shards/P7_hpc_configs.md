@@ -61,3 +61,8 @@ with the two submit commands, for them to run.
 Blocked by: P6, the push, hpc having no Heimdall job running
 
 ## Log
+- 2026-12-13 (the developer's yes: pull and plan): no `heimdall-` job on hpc. `git pull --ff-only` 320e2640 → b5d8c250 (a stale empty `.git/index.lock` removed first, on the developer's word); `heimdall u-env where` names `b5d8c250aa1d`. Backups `configs/zeus/sh_cfgs.toml.bak-20261213`, `configs/h1/py_cfgs.toml.bak-20261213`; the two tables appended as written; both errands import their cfgs file. Plans:
+  - `heimdall run zeus/sh_errand shard_pdf --plan`: 6 points (150 shards); each point `10,000,000 events, 25 shards (append shard), 20 of them merged: the first 20 complete of 25 (5 spare)`, each shard its own seed; `cores: 30 of 40 usable (parallelism 20)`; no error. `--with slurm --plan`: `workers: 30 × 8 CPUs (5 shard(s) at once each)`, 0 × 2, finish 1 CPU, exit 0.
+  - `heimdall run h1/errand_pythia shard_pdf --plan`: 4 points (48 shards); each `10,000,000 events, 12 shards (append shard), 10 of them merged: the first 10 complete of 12 (2 spare)`, own seeds; no error. `--with slurm --plan` refused: `heimdall run --with slurm needs each job's time limit` (the h1 errand sets no `[slurm] time`): give `-D 'slurm.time="HH:MM:SS"'` at submission.
+  - The zeus Slurm dry runs wrote `records/zeus/sherpa/01_shard_pdf/` (`.dry`, two `cluster/<stamp>/` script folders: I-187, a `--plan` that writes); it held nothing else and was removed, so the work dir holds only the two appends.
+  - To submit (the developer's): `heimdall run zeus/sh_errand shard_pdf --with slurm`, and `heimdall run h1/errand_pythia shard_pdf --with slurm -D 'slurm.time="…"'`. **P7 done.**

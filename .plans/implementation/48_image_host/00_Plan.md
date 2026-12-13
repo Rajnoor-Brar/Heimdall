@@ -61,3 +61,4 @@ and their answers that day (all four recommended):
   lost its direct route to param the same day (both ports time out; hpc still reaches it): the lab's `~/.ssh/config`
   gained `param-via-hpc` (ProxyJump hpc) and `[sites.param] ssh = ["param", "param-via-hpc"]`, both backed up first.
   `heimdall site do param -- u-env where` answered through it in 18 s, and the site keeps that profile first.
+- 2026-12-13: P3 done by round 54 P7's pull: hpc at `b5d8c250` (it had been at `320e2640` since 2026-12-09, past round 47's and 48's commits); no submission running. **Round 48 done; waiting for review.**

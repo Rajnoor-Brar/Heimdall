@@ -1,6 +1,6 @@
-# Cores
+# Cores · ripe to clear
 
-## K3 · Cores counted from the machine, not from what the process may use · P2 · confirmed by reading · overlaps cluster audit A2 (open) · score 24
+## K3 · Cores counted from the machine, not from what the process may use · P2 · confirmed by reading · overlaps cluster audit A2 (open) · score 24 · closed P3.1
 
 The framework has two answers to "how many cores":
 - `draw/pool.py:57` counts the cores this process may run on (`os.sched_getaffinity(0)`, which reflects `taskset` and a Slurm cgroup);

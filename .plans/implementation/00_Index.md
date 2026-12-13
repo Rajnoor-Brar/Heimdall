@@ -77,19 +77,19 @@ Each round is written when the one before it closes (design 20's R5); the design
 | 44 stats' views | [R42](../design_plans/20_stats/R42_stats.md) phase 5 and round 42's S-16; round 42's defects, rounds 42 and 47 closed (P0) | L, 7 phases | the packages (round 42's X2, on a clean dry solve) | closed 2026-12-08: built (`b8b87e8`…`5b3a3df`), quick-reviewed (no defect against the plan; its summary defect fixed by round 50's P0.1); its record in [Notes](../Notes.md#round-44-stats-views-2026-12-05-to-08-stages-3-to-5) |
 | 50 stats on the plot side | [R42](../design_plans/20_stats/R42_stats.md) phases 6–7 (Y3, called 48 then); round 44's summary defect, rounds 44 and 47 (Slurm watch) closed (P0) | L, 8 phases | the rewrite script's real run (Z1: dropped, its dry runs found no old form) | closed 2026-12-12: built (`c7246de`…`b64d9aa`), quick-reviewed (no defect against the plan); its record in [Notes](../Notes.md#round-50-stats-on-the-plot-side-2026-12-08-to-12-stages-3-to-5) |
 | 43 documents: the engine and the summary | [R43](../design_plans/20_stats/R43_documents.md) E-1 to E-5, E-4b (W1, W2); round 50 closed (P0) | L, 8 phases | Heimdall's own TeX Live's download (P6.1 ⏸) | closed 2026-12-12: built (`191385b`…`a6d15c7`), reviewed (no defect against the plan); its record in [Notes](../Notes.md#round-43-documents-the-engine-and-the-summary-2026-12-12-stages-3-to-5) |
-| [57 documents: the report, the gallery, the explorer](57_report_explorer/00_Plan.md) | [R43](../design_plans/20_stats/R43_documents.md) E-6 to E-8 (W1, U1), [R42](../design_plans/20_stats/R42_stats.md) A14; round 43 closed (P0) | L+, 9 phases | the rewrite script's real run (U2, asked at P8.3) | written 2026-12-12; ordered built 2026-12-12, being built |
+| [57 documents: the report, the gallery, the explorer](57_report_explorer/00_Plan.md) | [R43](../design_plans/20_stats/R43_documents.md) E-6 to E-8 (W1, U1), [R42](../design_plans/20_stats/R42_stats.md) A14; round 43 closed (P0) | L+, 9 phases | the rewrite script's real run (U2, asked at P8.3) | built 2026-12-12 (`bac5fb32`…`49f0cf1e`); waiting for review |
 
 ## The concurrency audit's round
 
 | Round | Source | Size | Ask-first inside | Status |
 |---|---|---|---|---|
-| [45 concurrency](45_concurrency/00_Plan.md) | [audit concurrency](../audits/concurrency/00_Index.md) K1, K7, K2, K3, K4; `core_weight` | M, 5 phases | none (gate answered 2026-12-05; no identity moves) | written 2026-12-05; not ordered built. Design 22's P4 needs its P1 |
+| [45 concurrency](45_concurrency/00_Plan.md) | [audit concurrency](../audits/concurrency/00_Index.md) K1, K7, K2, K3, K4; `core_weight` | M, 5 phases | none (gate answered 2026-12-05; no identity moves) | built 2026-12-06 (`f9d026ab`…`5807d311`), suites 2026-12-13 at `1c884bdf`; waiting for review |
 
 ## Designs 19 (P2–P5) and 22's round
 
 | Round | Source | Size | Ask-first inside | Status |
 |---|---|---|---|---|
-| [46 sites and shards](46_sites_shards/00_Plan.md) | [design 19](../design_plans/19_cluster/00_Plan.md) P2–P5, [design 22](../design_plans/22_shards/00_Plan.md) P0–P6 | XL, 14 phases | settled at its gate X1–X7: the identity change of combined points (22 item 1), the downloads and the image (19 gate 2), the key and `hpc`'s setup (19 gate 3), one push of `main` | written 2026-12-05; not ordered built; after round 45 |
+| [46 sites and shards](46_sites_shards/00_Plan.md) | [design 19](../design_plans/19_cluster/00_Plan.md) P2–P5, [design 22](../design_plans/22_shards/00_Plan.md) P0–P6 | XL, 14 phases | settled at its gate X1–X7: the identity change of combined points (22 item 1), the downloads and the image (19 gate 2), the key and `hpc`'s setup (19 gate 3), one push of `main` | built 2026-12-06 to 07; P8.2, P9.4 done on `hpc` 2026-12-13; waiting for review |
 
 ## The developer's requests
 
@@ -98,7 +98,11 @@ Each round is written when the one before it closes (design 20's R5); the design
 | 47 watching a Slurm submission | [design 24](../design_plans/00_Index.md), approved 2026-12-07 | M, 7 phases | none | closed 2026-12-08: built (`282aa57`…`a54ea0c`), quick-reviewed (no defect); its record in [Notes](../Notes.md#round-47-watching-a-slurm-submission-2026-12-07-to-08-stages-3-to-5) |
 | 47 fills and hatching | the developer's request, 2026-12-05 (G1–G4) | S, 3 phases | none | closed 2026-12-06: built (`53ac04c`), reviewed (no defect); its record in [Notes](../Notes.md#round-47-fills-and-hatching-2026-12-05-to-06-stages-3-to-5) |
 | [49 plot inputs, chain scopes](49_plot_inputs/00_Plan.md) | [design 23](../design_plans/23_plot_inputs_scopes/00_Plan.md), approved 2026-12-07 | M, 5 phases | none | built 2026-12-07 (`666354a`…`81d224f`), waiting for review |
-| [51 plot input formats](51_plot_formats/00_Plan.md) | [design 25](../design_plans/25_plot_formats/00_Plan.md), approved 2026-12-08 | M, 5 phases | none | built 2026-12-08 (`011bb8a`…`cd0c328`); I1–I4 for the developer; the suites open |
-| [52 the stats views layout](52_view_layout/00_Plan.md) | [design 26](../design_plans/26_view_layout/00_Plan.md), approved 2026-12-08 | M, 6 phases | none | P1–P5 built 2026-12-08 (P3 `5e3f8e6`); P6 (suites, hand-over) open |
-| [53 the statistics folder](53_stats_folders/00_Plan.md) | the developer's request, 2026-12-08 (D1–D3) | S, 4 phases | none | built 2026-12-08 (`01e387c`); the integration tests' paths and the suites open |
-| [58 one recipe system, one installer](58_recipes/00_Plan.md) | [design 28](../design_plans/28_recipes/00_Plan.md), approved 2026-12-12 | XL, 8 phases (P0, P1, P2, P4, P3, P5, P6, P7) | none inside: no build, no rebuild, nothing written in Himinbjorg; the lab PC's LHAPDF rebuild and the Mac's are the developer's after it | written 2026-12-12; not ordered built |
+| [51 plot input formats](51_plot_formats/00_Plan.md) | [design 25](../design_plans/25_plot_formats/00_Plan.md), approved 2026-12-08 | M, 5 phases | none | built 2026-12-08 (`011bb8a`…`cd0c328`), suites 2026-12-13; I1–I4 for the developer; waiting for review |
+| [52 the stats views layout](52_view_layout/00_Plan.md) | [design 26](../design_plans/26_view_layout/00_Plan.md), approved 2026-12-08 | M, 6 phases | none | built 2026-12-08 to 09, the duets' contour 2026-12-13 (`41d771b0`); waiting for review |
+| [53 the statistics folder](53_stats_folders/00_Plan.md) | the developer's request, 2026-12-08 (D1–D3) | S, 4 phases | none | built 2026-12-08 (`01e387c`, `2a3e143a`); waiting for review |
+| [48 the image's host](48_image_host/00_Plan.md) | the developer's request, 2026-12-07 | S, 4 phases | none | built 2026-12-07 (`f9bad7b`); P3 by round 54 P7's pull, 2026-12-13; waiting for review |
+| [54 spare shards](54_spare_shards/00_Plan.md) | [design 27](../design_plans/27_spare_shards/00_Plan.md) | M, 7 phases | the push (done), hpc's configs (P7, the developer's yes 2026-12-13) | built 2026-12-08 (`8cca4b2c`…`37bc601f`); P7 planned on hpc 2026-12-13; waiting for review |
+| [55 pareto over category pairs](55_pareto_pairs/Plan.md) | the developer's request, 2026-12-09 | S | none | built (`472ff85a`); waiting for review |
+| [56 a file's texts placed](56_file_native/Plan.md) | the developer's request, 2026-12-09 | S | none | built (`472ff85a`), its stable page `00f83398`; waiting for review |
+| [58 one recipe system, one installer](58_recipes/00_Plan.md) | [design 28](../design_plans/28_recipes/00_Plan.md), approved 2026-12-12 | XL, 8 phases (P0, P1, P2, P4, P3, P5, P6, P7) | none inside: no build, no rebuild, nothing written in Himinbjorg; the lab PC's LHAPDF rebuild and the Mac's are the developer's after it | built 2026-12-12 to 13; waiting for review |

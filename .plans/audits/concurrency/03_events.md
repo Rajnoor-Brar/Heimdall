@@ -1,6 +1,6 @@
-# Events
+# Events · ripe to clear
 
-## K4 · File-writing bus subscribers run on the emitting thread, under the bus lock · P3 · confirmed by reading; impact plausible · score 12
+## K4 · File-writing bus subscribers run on the emitting thread, under the bus lock · P3 · confirmed by reading; impact plausible · score 12 · closed P4.1
 
 `Bus.emit` calls every subscriber in turn while holding the bus's one lock (`events.py:141-149`). The module's own rule is "a subscriber is called on the emitting thread and must not block" (`events.py:40`). The hub keeps it (`put_nowait`), and the views keep it (a screen thread prints, `watch.py:209`). Two subscribers write files inline instead:
 - **The Recorder** rewrites the run's registry entry at most every 2 s and at each run's start and end, by reading the entry fresh and writing it whole (`runs_recorder.py:83-120`). The entry is in `<Himinbjorg>/runs/`, which is NFS on a site's nodes.

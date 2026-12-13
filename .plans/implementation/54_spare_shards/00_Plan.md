@@ -119,3 +119,4 @@ The step is marked `blocked` and the round goes on with the steps that do not ne
 | Slurm: how a worker learns (not yet specified) | P4: the merged point's `.complete`, read each poll |
 | the library: a stopped spare's entry is incomplete | Postponed.md |
 | lazy spares | Postponed.md |
+- 2026-12-13: P6's push is done (round 54's commits are in `origin/main` at `b5d8c250`). P7 done on hpc (its log): both configurations plan clean, nothing submitted. **Round 54 done; waiting for review.**

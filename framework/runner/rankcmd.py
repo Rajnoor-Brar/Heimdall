@@ -299,12 +299,13 @@ def lines_of(report: dict) -> list[str]:
         out += ["Metric values:", *_grid(["point", *(f"{n} {metrics.glyph(metrics.REGISTRY[n], ascii)}" for n in names)], rows)]
         out += _made(report["made_by"]["values"]) + [""]
     for m in report.get("marginals", []):
-        rows = [[v["value"], _times(v["effect"]) + (f" ({v['mark']})" if v["mark"] else ""), _num(v["effect_se"], 2),
+        rows = [[v["value"], _times(v["effect"]) + ("*" if v["mark"] else ""), _num(v["effect_se"], 2),
                  "best" if v["same_as_best"] and v["vs_best"] == 0 else SHORT[ranking.SAME_AS_BEST] if v["same_as_best"]
                  else f"{_times(v['vs_best'])} ± {_num(v['vs_best_se'], 2)}", _times(v["level"]).lstrip("×"), _num(v["best"]), str(v["n"]), f"{v['g']} + {v['g']}",
                  f"{v['vetoed']}, {v['broken']}", str(v["unmatched"])] for v in m["values"]]
         out += [f"By {m['quantity']}: {m['headline']}",
-                *_grid([m["quantity"], *(_header(h, ascii) for h in ranking.MARGINAL_HEADERS)], rows)]
+                *_grid([m["quantity"], *(_header(h, ascii) for h in ranking.MARGINAL_HEADERS)], rows),
+                *(f"  * {v['value']}: {v['mark']}" for v in m["values"] if v["mark"])]      # under it: a mark never widens it
         out += ([f"  {ranking.separated(m['strata'])}: {m['confounded']}"] if m["confounded"] else []) + _made(m["made_by"]) + [""]
         if report.get("detail") and m.get("key_metrics"):
             names = [n for n in report["metrics"] if n in metrics.REGISTRY]

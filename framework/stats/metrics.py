@@ -1,4 +1,4 @@
-"""The metrics: a number for one curve against its page's reference, from the engine's measured bins.
+"""One job: the metrics, each a number for one curve against its page's reference, from the engine's measured bins.
 
 `REGISTRY` maps an id to a `Metric`: its function, the category it answers (CATEGORIES), its polarity (which way is
 better, POLARITIES), its scale, the (good, bad) thresholds that normalise it (a value at or under `good` costs nothing; at `bad`, 1), whether it needs a
@@ -674,7 +674,7 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            note="the log ratio's mean size over the axis, a bin less precise than 10 % counted less"),
     Metric("log_dev_l4", log_dev_l4, "accuracy", thresholds=(0.07, 0.40),
            why="a true curve reads 0.05 at p97; 0.4 is a bin off by a factor 1.5 in a fifth of the bins or a 10× in one",
-           note="(mean |ln ratio|⁴)^¼: one bin off by 10× costs as much as thousands of 10 % ones"),
+           note="the fourth root of mean |ln ratio|⁴: one bin off by 10× costs as much as thousands of 10 % ones"),
     Metric("mean_abs_ratio_dev", mean_abs_ratio_dev, "accuracy", thresholds=(0.04, 0.25),
            why="a true curve reads 0.023 at p97; 25 % is a ratio pad off by a quarter on average",
            note="the ratio pad's mean distance from 1 over the axis, every bin alike"),
@@ -686,14 +686,14 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            note="log_dev_shrunk against the median of ≥ 3 curves, not the reference; pool-dependent"),
     # 4. Shape similarity, as distributions
     Metric("js_divergence", js_divergence, "similarity", thresholds=(0.0005, 0.02),
-           why="a true curve reads 8e-5 at p97; a tilt of e^0.6 across the page reads 0.004; a bin ×20, 0.15",
+           why="a true curve reads 8e-5 at p97; a tilt of exp(0.6) across the page reads 0.004; a bin ×20, 0.15",
            note="the two shapes as distributions; blind to normalisation and errors"),
     Metric("ad_distance", ad_distance, "similarity", thresholds=(0.0005, 0.02),
            why="a true curve reads 2e-5 at p97; the same tilt reads 0.011; a bin ×20, 0.067",
            note="the cumulative shapes, a gap in the tail weighted up"),
     Metric("w1_shift", w1_shift, "similarity", thresholds=(0.002, 0.02),
            why="10⁴ true curves (seed 20261208) read 0.0015 at p97, max 0.0026; 0.02 is the yield moved by 2 % of the axis, "
-               "a tilt of e^0.3 across the page",
+               "a tilt of exp(0.3) across the page",
            note="Wasserstein-1 between the normalised shapes over the axis's span: how far the yield sits from the reference's. "
                 "Blind to normalisation and to a change of shape in place"),
     # 5. Trend
@@ -701,7 +701,7 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="3 % across the page is inside the noise of a precise page, 25 % a trend nobody accepts",
            note="the log ratio's fitted change from the first edge to the last"),
     Metric("pull_autocorr", pull_autocorr, "trend", polarity="zero", thresholds=(0.35, 0.8),
-           why="the lag-1 autocorrelation of 40 true pulls has σ = 0.16 (p97 0.26, max 0.38); a tilt of e^0.6 reads 0.9",
+           why="the lag-1 autocorrelation of 40 true pulls has σ = 0.16 (p97 0.26, max 0.38); a tilt of exp(0.6) reads 0.9",
            note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches. Negative values "
                 "are pulls that alternate sign from bin to bin: a sign of a binning or correlation defect, scored as Target Zero"),
     # 6. Local defects
@@ -716,7 +716,7 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="a true curve reads 0.042 at p97; a bin ×20 reads 0.6, a hole 0.9",
            note="the RMS second difference of the log ratio: a spike or a hole, never a shift or a tilt"),
     Metric("runs_z", runs_z, "defects", polarity="zero", thresholds=(2.5, 5.0),
-           why="|z| of 10⁴ true curves (seed 20261208) reads 2.1 at p97, max 4.0; a tilt of e^0.25 reads −5.4; 40 alternating "
+           why="|z| of 10⁴ true curves (seed 20261208) reads 2.1 at p97, max 4.0; a tilt of exp(0.25) reads −5.4; 40 alternating "
                "signs reach the bound, 6.1",
            note="Wald–Wolfowitz runs of the residuals' signs as z: negative, stretches on one side; positive, signs that "
                 "alternate. Blind to the residuals' size and to a curve wholly on one side (NaN)"),

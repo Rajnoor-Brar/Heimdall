@@ -89,6 +89,9 @@ def test_the_terminal_says_the_summarys_column_words_shortened_only_to_fit_80_ch
          "vetoed, broken", "no peer"]
     assert len(lines[lines.index("Leaderboard:") + 1]) <= 80                 # the long worst page's header would pass it
     assert "same as best" in lines[at + 4] and "within 2 SE" not in lines[at + 4]
+    table = lines[at + 3:at + 5]                                              # a value's mark under the table, never widening it
+    assert "not robust" not in "".join(table) and any(r.split()[1].endswith("*") for r in table)
+    assert "  * py8: n = 2: not robust" in lines[at + 5:at + 8]
 
 
 def test_json_carries_the_same_numbers_and_the_baseline(results, capsys):

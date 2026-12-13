@@ -48,6 +48,12 @@ def test_the_moved_items_give_the_tex_they_gave():
     assert t.text(line, numbers, t.tex) == GOLDEN["text"]
 
 
+def test_a_made_by_is_one_block_no_line_of_it_left_alone_on_a_page():
+    made = model.Text("x-made", "Made by", [("", "One sentence.", "", False), ("", "Another.", "", False)], aside=True)
+    body = t.text(made, {}, t.tex)[2:]
+    assert body == ["{\\interlinepenalty=10000", "One sentence.\\par\\nopagebreak", "Another.\\par}"]
+
+
 def test_the_sheets_read_the_moved_escaper():
     from plot.figures import layout
     assert layout.tex is t.tex

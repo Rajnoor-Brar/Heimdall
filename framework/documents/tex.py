@@ -266,7 +266,10 @@ def ranking(item, numbers: dict, scale, tex, width: float) -> list[str]:
 
 
 def text(item, numbers: dict, tex) -> list[str]:
+    """A text item: its lines, a paragraph each. An aside (a table's "Made by") is one block, never broken across a page:
+    no break inside its paragraphs, nor between them, so no line of it is left alone."""
     out = _title(item, numbers, tex)
+    body: list[str] = []
     for line in item.lines:
         number, said, _, bold, formula = (list(line) + ["", "", "", False, ()])[:5]
         if not said:
@@ -275,10 +278,12 @@ def text(item, numbers: dict, tex) -> list[str]:
             said = "\\textbf{" + prose(bold, tex) + "}" + prose(said[len(bold):], tex)
         else:
             said = "\\textbf{" + prose(said, tex) + "}" if bold else prose(said, tex)
-        out.append((f"\\hdMuted{{{number}.}}~" if number else "") + said + "\\par")
+        body.append((f"\\hdMuted{{{number}.}}~" if number else "") + said + "\\par")
         if formula:
-            out.append(display(formula[0]))
-    return out
+            body.append(display(formula[0]))
+    if getattr(item, "aside", False) and body:
+        return out + ["{\\interlinepenalty=10000", *(b + "\\nopagebreak" for b in body[:-1]), body[-1] + "}"]
+    return out + body
 
 
 #: The notes' plain-text symbols, set as math in prose (the longest first).

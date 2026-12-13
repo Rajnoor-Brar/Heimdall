@@ -89,7 +89,7 @@ def test_every_argument_of_every_command_has_a_kind_or_is_free_text():
                 missing.append(f"{name} {action.dest}")
     assert not missing, missing
     assert not {k for k in complete.KINDS if k in complete.FREE}                     # one or the other
-    assert set(complete.KINDS.values()) <= set(complete.KIND)
+    assert set(complete.KINDS.values()) <= {*complete.KIND, "command"}        # help's topic: the listed names, passed
 
 
 # ── the kinds, on the scratch work dir ──────────────────────────────────────────────────────────
@@ -298,6 +298,7 @@ def test_the_bash_function_hands_files_and_folders_to_the_shell(tree):
     assert found == ["./configs/Demo/jets.toml"] and opts == ["-o filenames"]                       # *.toml only
     assert reply("run", "./configs/Demo/ep.c") == ([], ["-o filenames"])                             # not a .toml
     assert reply("setup", "./co")[0] == ["./configs"]
+    assert reply("watch", "--file", "./co")[0] == ["./configs"]                                      # any file: a folder once
 
 
 def test_heimdall_cd_is_answered_in_bash(tree):

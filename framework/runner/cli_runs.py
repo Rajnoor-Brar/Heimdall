@@ -387,7 +387,7 @@ def resume_queue(ref: str | int) -> int:
     queue = entry.queue_id or entry.id
     members = runs.queue_of(runs.entries(), queue)
     by_pid = {hello.get("pid"): hello for _, hello in house_status.live_runs()}
-    states = house_status._states(members, by_pid)
+    states = house_status.states_of(members, by_pid)
     lost = [e for e, state in states if state.word == "lost" and not state.resumed]
     if not lost:
         raise HeimdallError("nothing in this queue was lost", hint="heimdall runs --state lost lists what a reboot left")
@@ -414,7 +414,7 @@ def resume_queue(ref: str | int) -> int:
             tail = e.id
         elif state.word == "lost" and state.resumed:           # an earlier call relaunched it: the run waits for that
             again = runs.entry(e.resumed_by)
-            if again is not None and house_status._states([again], by_pid)[0][1].word in ("live", "queued", "held"):
+            if again is not None and house_status.states_of([again], by_pid)[0][1].word in ("live", "queued", "held"):
                 tail = again.id
         elif e in lost:
             recorded = _snapshotted(e)

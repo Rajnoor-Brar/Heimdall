@@ -45,8 +45,11 @@ _heimdall() {
             local pattern=${directive#files:} extglob=0
             type compopt >/dev/null 2>&1 && compopt -o filenames
             shopt -q extglob && extglob=1 || shopt -s extglob
-            _heimdall_fill compgen -d -- "$cur"
-            if [ -n "$pattern" ]; then _heimdall_fill compgen -f -X "!$pattern" -- "$cur"; else _heimdall_fill compgen -f -- "$cur"; fi
+            if [ -n "$pattern" ]; then                                   # the folders, then the files that match
+                _heimdall_fill compgen -d -- "$cur"; _heimdall_fill compgen -f -X "!$pattern" -- "$cur"
+            else
+                _heimdall_fill compgen -f -- "$cur"                         # files and folders, each once
+            fi
             [ "$extglob" -eq 1 ] || shopt -u extglob ;;
         *)
             COMPREPLY=("${lines[@]}") ;;

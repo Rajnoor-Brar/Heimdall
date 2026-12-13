@@ -109,7 +109,7 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
         entry = runs.chain_of(entries, entry)[-1]
     by_pid = {hello.get("pid"): hello for _, hello in live}
     numbers = {id(e): n for n, (e, _) in enumerate(house_status.live_entries(entries, live), 1)}
-    return entry, house_status._states([entry], by_pid)[0][1], numbers.get(id(entry))
+    return entry, house_status.states_of([entry], by_pid)[0][1], numbers.get(id(entry))
 
 
 def submission_of(ref: str) -> Path:

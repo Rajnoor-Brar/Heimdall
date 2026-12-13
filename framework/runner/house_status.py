@@ -129,7 +129,7 @@ def _snapshot_record(config: str) -> list[str]:
     return []
 
 
-def _states(entries: list[runs.RunEntry], by_pid: dict) -> list[tuple[runs.RunEntry, runs.RunState]]:
+def states_of(entries: list[runs.RunEntry], by_pid: dict) -> list[tuple[runs.RunEntry, runs.RunState]]:
     """Each entry with what it says now (runs.state_of); a cluster submission's from one squeue for them all (V184)."""
     states = [(e, runs.state_of(e, by_pid)) for e in entries]
     submitted = [e for e, s in states if e.cluster and s.word == "submitted"]
@@ -160,7 +160,7 @@ def live_entries(entries: list[runs.RunEntry], live: list[tuple[str, dict]]) -> 
     neither resumed nor forgotten (runs.paused), in the order they began; a run that resumed a pause in that pause's
     place (its `resumed_by` chain's first start). [N] is the Nth, recomputed each time: a run that ends drops out."""
     by_pid = {hello.get("pid"): hello for _, hello in live}
-    states = _states(entries, by_pid)
+    states = states_of(entries, by_pid)
     resumed = {e.resumed_by: e for e in entries if e.resumed_by}
 
     def began(e: runs.RunEntry, seen: frozenset = frozenset()) -> float:
@@ -296,7 +296,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         return titles.get(work or "", "") or (Path(work).name if work else "")
 
     by_id = {e.id: e for e in entries if e.id}
-    states_now = {id(e): s for e, s in _states(entries, {hello.get("pid"): hello for _, hello in live})}
+    states_now = {id(e): s for e, s in states_of(entries, {hello.get("pid"): hello for _, hello in live})}
     places: dict[str, tuple[int, int]] = {}                 # a queued run's place in its queue, and the queue's length
     for queue in {e.queue_id for e in entries if e.queue_id}:
         chain = runs.queue_of(entries, queue)
@@ -425,17 +425,17 @@ def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:
     by_pid = {hello.get("pid"): hello for _, hello in live}
     live_numbers = {id(e): n for n, (e, _) in enumerate(live_entries(entries, live), 1)}
     if only is not None:
-        found = _states(entries, by_pid)
+        found = states_of(entries, by_pid)
         selected = [(e, s) for e, s in found if e.id == only.id]
         heading = "run"
     elif limit is None and days is None:
         selected = live_entries(entries, live)
         heading = "current"
     else:
-        found = [(e, s) for e, s in _states(entries, by_pid) if plots or not e.drawing or _going(e, s)]
+        found = [(e, s) for e, s in states_of(entries, by_pid) if plots or not e.drawing or _going(e, s)]
         latest = {runs.chain_of(entries, e)[-1].id for e, _ in found}      # a run once: its latest attempt
         found = [(e, s) for e, s in found if e.id in latest]
-        unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
+        unrecorded = _unrecorded(states_of(entries, by_pid), by_pid)
 
         def last(item) -> tuple:                         # when it ended; one still going is the latest
             end = ended_at(*item)[0]
@@ -469,7 +469,7 @@ def runs_rows(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles
     """`heimdall runs --json`: the runs runs_listing shows, in its order, a row each (RUNS_COLUMNS)."""
     now = time.time() if now is None else now
     selected, numbers, *_ = _listed(entries, live, now, limit, days, states, plots, None)
-    states_now = {id(e): s for e, s in _states(entries, {hello.get("pid"): hello for _, hello in live})}
+    states_now = {id(e): s for e, s in states_of(entries, {hello.get("pid"): hello for _, hello in live})}
     rows = []
     for e, state in selected:
         end, _ = ended_at(e, state)

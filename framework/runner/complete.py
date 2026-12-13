@@ -78,9 +78,6 @@ FREE = {
     ("runs", "older"), ("runs", "queue_slots"), ("hepdata", "record"),
 }
 
-#: The command names, set by `complete` for the kind that offers them.
-NAMES: list[str] = []
-
 #: The files a path kind completes by their name.
 PATTERNS = {"errand": "*.toml", "provenance": "provenance.json", "data": formats.glob()}
 
@@ -105,12 +102,12 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
     current = words[cword - 1] if 0 < cword <= len(words) else ""
     before = words[:max(cword - 1, 0)]
     commands = _commands(parser)
-    NAMES[:] = _listed(parser)                               # the listing's names: no hidden alias (V487)
+    names = _listed(parser)                                  # the listing's names: no hidden alias (V487)
     position = next((i for i, w in enumerate(before) if not w.startswith("-")), None)
     if position is None:
         if current.startswith("-"):
             return _with(_options(parser), current), "plain"
-        return _with(NAMES, current), "plain"
+        return _with(names, current), "plain"
     command = before[position]
     if command in groups.GROUPS:                             # a group: its command is the next word
         inner = next((i for i, w in enumerate(before[position + 1:], position + 1) if not w.startswith("-")), None)
@@ -122,7 +119,7 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
     if command not in commands:
         return [], "plain"
     try:
-        return _argument(command, commands[command], before[position + 1:], current)
+        return _argument(command, commands[command], before[position + 1:], current, names)
     except (HeimdallError, OSError, ValueError, KeyError, tomllib.TOMLDecodeError):   # a reader that cannot: nothing to offer
         return [], "plain"
 
@@ -161,8 +158,9 @@ def parts_of(command_parser: argparse.ArgumentParser) -> tuple[dict, list]:
     return options, positionals
 
 
-def _argument(command: str, command_parser: argparse.ArgumentParser, before: list[str], current: str) -> tuple[list[str], str]:
-    """The word being typed, after the command and the `before` words that follow it."""
+def _argument(command: str, command_parser: argparse.ArgumentParser, before: list[str], current: str,
+              names: list[str]) -> tuple[list[str], str]:
+    """The word being typed, after the command and the `before` words that follow it; `names` the listed commands."""
     if command in REST:
         return (_with(REST[command], current), "plain") if not before else ([], "plain")
     options, positionals = parts_of(command_parser)
@@ -181,7 +179,7 @@ def _argument(command: str, command_parser: argparse.ArgumentParser, before: lis
         elif open_option.nargs not in ("*", "+"):
             open_option = None                               # the option's one value
     if open_option is not None and not current.startswith("-"):
-        return _value(command, open_option, typed, current)
+        return _value(command, open_option, typed, current, names)
     if current.startswith("-"):
         shown = [o for a in command_parser._actions if a.help != argparse.SUPPRESS
                  and (a.dest not in given or isinstance(a, argparse._AppendAction)) for o in a.option_strings if o.startswith("--")]
@@ -191,16 +189,18 @@ def _argument(command: str, command_parser: argparse.ArgumentParser, before: lis
     action = positionals[min(len(typed), len(positionals) - 1)]
     if len(typed) >= len(positionals) and action.nargs not in ("*", "+"):
         return [], "plain"
-    return _value(command, action, typed, current)
+    return _value(command, action, typed, current, names)
 
 
-def _value(command: str, action: argparse.Action, typed: list[str], current: str) -> tuple[list[str], str]:
-    """What an argument or an option's value takes: its choices, or its kind."""
+def _value(command: str, action: argparse.Action, typed: list[str], current: str, names: list[str]) -> tuple[list[str], str]:
+    """What an argument or an option's value takes: its choices, or its kind (`help`'s topic: one of `names`)."""
     if action.choices:
         return _with([str(c) for c in action.choices], current), "plain"
     kind = KINDS.get((command, action.dest))
     if kind is None:
         return [], "plain"
+    if kind == "command":
+        return command_name(current, typed, names)
     return KIND[kind](current, typed, command)
 
 
@@ -401,11 +401,11 @@ def tool(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
     return _with([*tool_chains(), "new"], current), "plain"
 
 
-def command_name(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
+def command_name(current: str, typed: list[str], names: list[str]) -> tuple[list[str], str]:
     """`heimdall help`'s topic: a listed name, or after a group its commands."""
     if typed and typed[0] in groups.GROUPS:
         return (_with(groups.GROUPS[typed[0]], current), "plain") if len(typed) == 1 else ([], "plain")
-    return (_with(NAMES, current), "plain") if not typed else ([], "plain")
+    return (_with(names, current), "plain") if not typed else ([], "plain")
 
 
 def states(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
@@ -457,5 +457,5 @@ def run_going(current: str, typed: list[str], command: str) -> tuple[list[str], 
 KIND = {"errand": errand, "errand_file": errand_file, "drawing": drawing, "assignment": assignment, "record": record,
         "record_or_run": record_or_run, "deep": deep, "result": result, "scope": scope, "recipe": recipe,
         "configuration": configuration, "provenance": provenance, "data_file": data_file, "file": file, "dir": directory,
-        "schema_key": schema_key, "tool": tool, "command": command_name, "states": states, "run": run,
+        "schema_key": schema_key, "tool": tool, "states": states, "run": run,
         "run_going": run_going}

@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214, I-252
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml, framework/runner/formats.py, framework/runner/setup.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189, I-190, I-191, I-132, I-223, I-225, I-226, I-214, I-252, I-253
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py, framework/runner/watch.py, framework/runner/schema.py, framework/runner/config_imports.py, framework/runner/complete.py, env/complete.bash, recipes/build_stack.py, framework/runner/cluster_probe.py, framework/schema/run.toml, framework/runner/formats.py, framework/runner/setup.py, framework/runner/plot_pages.py, framework/runner/measures.py
 ---
 
 # Round 59: the accumulated issues
@@ -28,10 +28,12 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **`pixi install` is tried `base_tries` times** (`recipes/settings.toml`, default 3), `base_wait` seconds (60) before the second try and doubled before each next: a stream cut from conda-forge fails a try, not the build. Each retry is said and written in `forge/logs/base.log`; the dry run's script loops alike. `build_stack.py --fetch-only` stays postponed, as round 38 left it (I-226).
 - **The landscape's colour map has one default, the look's**: `framework/stats/style.toml`'s `[landscape] map` (`viridis_r`); `[stats] landscape_map`'s schema default is `default`, which names it, and may be written so (I-214, the developer's choice 2026-12-13).
 - **Heimdall asks HEPData as itself**: `utils hepdata` and `utils setup`'s dataset fetches send `User-Agent: Heimdall/<revision>` (its first 12 characters; `Heimdall/local` from a checkout with changes), `formats.open_url`: HEPData answered urllib's own with 403 (I-252, the developer's choice 2026-12-13).
+- **A HEPData record that is a Rivet analysis takes the analysis's names**: when the stack's Rivet has exactly one analysis whose `.info` gives the record's Inspire id, its objects are `/REF/ZEUS_2012_I1116258/…`, as HEPData's own YODA export names them, not `/REF/ins1116258v1/…` (`formats.ref_name`); a map's `hepdata:<record>/<object>` still names the record. A record of two analyses keeps its own name, said in what `utils hepdata --list` skips. A converted file is converted again when the name changes (I-253, the developer's choice 2026-12-13).
 
 ## Decisions
 
 - **The look's file owns the landscape map's default** (I-214, the developer's gate 2026-12-13): the schema says `default`, as `[stats] formats` does.
+- **A record Rivet has takes the analysis's names** (I-253, the developer's gate 2026-12-13); Rivet's catalogue (`.info`'s `InspireID`) tells, since HEPData's YAML archive does not name its analysis.
 - **V569's dry run reversed** (I-187, the developer's gate 2026-12-13): the 2026-11-29 decision, `--plan` writes nothing, holds for a submission too. A `.dry` Run an older dry run left is still taken back by the next real run.
 
 ## Stable pages need

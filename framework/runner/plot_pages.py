@@ -642,9 +642,9 @@ def _reference(p: _Paging, override, here, short: str):
         if record not in p.rivet:
             source = hepdata_record(record, p.errand, f"{p.where}.data.map.{short}")
             p.rivet[record] = (formats.as_yoda(source, cache_root() / "datasets"), formats.record_of(source),
-                               sha256_file(source) if source.is_file() else "")
-        drawn_file, saved, sha = p.rivet[record]          # saved: the version found, for ins<N>
-        return f"/REF/{saved}/{obj}", drawn_file, {"record": saved, **({"sha256": sha} if sha else {})}
+                               formats.ref_name(source), sha256_file(source) if source.is_file() else "")
+        drawn_file, saved, named, sha = p.rivet[record]   # saved: the version found, for ins<N>; named: its objects'
+        return f"/REF/{named}/{obj}", drawn_file, {"record": saved, **({"sha256": sha} if sha else {})}
     if reference and p.data_file is None:
         p.data_file = data_source(p.data["file"], p.errand)
     return reference, p.data_file, {}

@@ -326,7 +326,7 @@ def run_of(errand, complete: list, yodas: dict) -> Run:
         if record := hepdata_value(value):                  # round 51 P3.2: a HEPData record's table
             if record[0] not in found:
                 source = hepdata_record(record[0], errand, f"[plot.data].map.{short}")
-                found[record[0]] = (formats.as_yoda(source, cache_root() / "datasets"), formats.record_of(source))
+                found[record[0]] = (formats.as_yoda(source, cache_root() / "datasets"), formats.ref_name(source))
             drawn, saved = found[record[0]]
             return str(drawn), f"/REF/{saved}/{record[1]}"
         if "" not in found:

@@ -232,7 +232,7 @@ def as_yoda(path, folder) -> Path:
     target = Path(folder) / f"{path.name.split('.')[0]}.{key}.yoda"
     stamp = target.with_suffix(".stamp")
     held = [p.stat() for p in sorted(path.rglob("*")) if p.is_file()] if path.is_dir() else [path.stat()]
-    digest = " ".join(f"{h.st_size} {h.st_mtime_ns}" for h in held)
+    digest = " ".join(f"{h.st_size} {h.st_mtime_ns}" for h in held) + (f" {ref_name(path)}" if is_hepdata(path) else "")
     if target.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == digest:
         return target
     text = foreign_text(path)
@@ -258,6 +258,34 @@ def record_of(path) -> str:
     path = Path(path)
     end = ending(path)
     return path.name[:-len(end)] if end else path.name
+
+
+def rivet_names(record: str) -> list[str]:
+    """The stack's Rivet analyses of `record` (ins<N>…): each whose .info gives InspireID <N> (its name ends _I<N>).
+    HEPData's YAML archive does not name its analysis; Rivet's catalogue does. None outside a work dir's reach."""
+    found = re.match(r"ins(\d+)", record)
+    if not found:
+        return []
+    from . import hepfiles
+    from .errors import HeimdallError
+    try:
+        places = hepfiles.rivet_dirs()
+    except HeimdallError:
+        return []
+    number, names = found.group(1), set()
+    for place in places:
+        for info in place.glob(f"*_I{number}.info") if place.is_dir() else ():
+            if re.search(rf"^InspireID:\s*{number}\s*$", info.read_text(encoding="utf-8", errors="replace"), re.M):
+                names.add(info.stem)
+    return sorted(names)
+
+
+def ref_name(path) -> str:
+    """A submission's objects' analysis part (the developer's choice, 2026-12-13): the Rivet analysis its record is, when the stack's Rivet has exactly one (/REF/ZEUS_2012_I1116258/…, as HEPData's own YODA export names them);
+    else the record's name (R4, /REF/ins1116258v1/…)."""
+    record = record_of(path)
+    names = rivet_names(record)
+    return names[0] if len(names) == 1 else record
 
 
 class _Submission:
@@ -343,15 +371,17 @@ def _errors_of(value: dict, y: float | None) -> dict[str, tuple[float, float]]:
 
 def hepdata_objects(path) -> tuple[list, list[str]]:
     """A HEPData submission's 1D tables (round 51 P3.1): each dependent column an Estimate1D at
-    /REF/<record>/d<NN>-x01-y<MM> (R4; the table counted from 1 in submission.yaml's order, a `Custom Rivet
+    /REF/<name>/d<NN>-x01-y<MM> (R4; <name> its ref_name, the Rivet analysis or the record; the table counted from 1 in submission.yaml's order, a `Custom Rivet
     identifier` qualifier naming it instead), its errors as sources by label (`stat` the engine's statistical
     part), a percentage of the value resolved, a missing side 0, a non-number a bin without a value. Also what was
     skipped, each a line: a table of several independent variables, a table of points (no low/high), a bin with
     an infinite edge, a column whose bins overlap. Refused, naming the file and table: a data file that is missing, a column of another
     length than its independent variable."""
     path = Path(path)
-    record = record_of(path)
+    record = ref_name(path)
     objects, skipped = [], []
+    if len(several := rivet_names(record_of(path))) > 1:
+        skipped.append(f"{record} is Rivet's {', '.join(several)}: its objects keep the record's name")
     for number, table in enumerate(_Submission(path).tables(), 1):
         name = str(table.get("name") or f"Table {number}")
         xs, ys = table.get("independent_variables") or [], table.get("dependent_variables") or []

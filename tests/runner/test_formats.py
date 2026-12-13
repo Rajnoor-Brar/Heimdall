@@ -330,6 +330,29 @@ def test_a_hepdata_archive_is_converted_as_reference_data(scratch):
     assert list(yoda.read(str(made))) == ["/REF/ins1v2/d01-x01-y01", "/REF/ins1v2/d09-x01-y01"]
 
 
+def test_a_record_rivet_has_takes_the_analysis_names(scratch, monkeypatch):
+    """A record the stack's Rivet has an analysis of names its objects by the analysis, as HEPData's own YODA export
+    does; the converted file follows; a record of two analyses keeps its own name, said."""
+    import yoda
+    from runner import hepfiles
+    rivet = scratch / "rivet"
+    rivet.mkdir()
+    (rivet / "ZEUS_2012_I1.info").write_text("Name: ZEUS_2012_I1\nInspireID: 1\n", encoding="utf-8")
+    (rivet / "H1_2000_I1.info").write_text("Name: H1_2000_I1\nInspireID: 10\n", encoding="utf-8")   # not record 1's
+    monkeypatch.setattr(hepfiles, "rivet_dirs", lambda: (rivet,))
+    folder = _submission(scratch / "ins1v2")
+    assert formats.ref_name(folder) == "ZEUS_2012_I1" and formats.record_of(folder) == "ins1v2"
+    _check(*formats.hepdata_objects(folder), "ZEUS_2012_I1")
+    assert list(yoda.read(str(formats.as_yoda(folder, scratch / "cache")))) == [
+        "/REF/ZEUS_2012_I1/d01-x01-y01", "/REF/ZEUS_2012_I1/d09-x01-y01"]
+    (rivet / "ZEUS_2012_I1_B.info").write_text("Name: ZEUS_2012_I1_B\nInspireID: 1\n", encoding="utf-8")
+    (rivet / "ZEUS_2012_I1_B.info").rename(rivet / "ZEUS_2013_I1.info")
+    objects, skipped = formats.hepdata_objects(folder)
+    assert objects[0].path() == "/REF/ins1v2/d01-x01-y01"
+    assert "ins1v2 is Rivet's ZEUS_2012_I1, ZEUS_2013_I1: its objects keep the record's name" in skipped
+    assert list(yoda.read(str(formats.as_yoda(folder, scratch / "cache"))))[0] == "/REF/ins1v2/d01-x01-y01"   # again
+
+
 # ── P3.2: hepdata: map values ─────────────────────────────────────────────────────────────────────────────────
 
 def test_a_hepdata_value_names_its_record_and_object():

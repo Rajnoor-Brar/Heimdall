@@ -280,7 +280,7 @@ def parser() -> argparse.ArgumentParser:
     listing.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
 
     explain = commands.add_parser("explain", help="a key of an errand file: its type, default and meaning (the schema's)")
-    explain.add_argument("key", help="e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses")
+    explain.add_argument("key", help="e.g. plot.axes.y.gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses")
 
     commands.add_parser("context", help="what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more")
 

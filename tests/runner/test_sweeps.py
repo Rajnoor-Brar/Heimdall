@@ -287,7 +287,7 @@ def test_a_set_table_is_a_product_of_page_axes_and_of_curve_axes(scratch):
     assert strata[0].roles == {"colour": "pdf", "line": "events"}
     assert notes == [] and cells_of(errand, points, SET1, palette=["#a", "#b"])[1] == [
         "set set1: 36 curve(s) look like another on its page (py8_10x20_10M_pdf1 and py8_10x20_10M_pdf3 on py8_10x20): "
-        'give them colours of their own, or the set a longer palette, style = { curves = { palette = ["#rrggbb", …] } }']
+        'give them colours of their own, or the set a longer palette, [plot] curves.palette = ["#rrggbb", …]']
     looks = strata[3].looks                          # the same value, the same look, on every page
     assert looks["sh3_15x60_100M_pdf4"] == {"colour": "d", "line": "dashed"} == \
         {k: v for k, v in strata[0].looks["py8_10x20_100M_pdf4"].items()}
@@ -341,7 +341,7 @@ def test_a_reference_is_moved_first_and_a_look_is_chosen(scratch):
     assert stratum.members[0].name == "sh3_10x20_10M_pdf3"
     assert stratum.looks["sh3_10x20_10M_pdf3"] == {"colour": "#b"} and stratum.looks["py8_10x20_10M_pdf5"] == {"colour": "#a"}
     assert notes == ["set set2: 4 curve(s) look like another on its page (py8_10x20_10M_pdf1 and py8_10x20_10M_pdf2 on 10M_10x20): "
-                     'give them colours of their own, or the set a longer palette, style = { curves = { palette = ["#rrggbb", …] } }']
+                     'give them colours of their own, or the set a longer palette, [plot] curves.palette = ["#rrggbb", …]']
     assert cells_of(errand, points, {**entry, "look": "palette"})[0][0].looks == {}
     missed = {**entry, "reference": {"generator": "sh3", "pdf": "pdf2"}, "look": "palette"}   # each there, not together
     assert cells_of(errand, points, missed)[1] == ["set set2: reference matches no curve on 1 of 1 batch(es): "

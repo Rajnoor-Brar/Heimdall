@@ -247,7 +247,7 @@ a key of an errand file: its type, default and meaning (the schema's)
 
 | Argument | Meaning |
 |---|---|
-| `key` | e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses |
+| `key` | e.g. plot.axes.y.gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses |
 
 ## `heimdall utils check`
 

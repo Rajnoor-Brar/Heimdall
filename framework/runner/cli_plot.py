@@ -51,7 +51,7 @@ def cmd_overlay(args) -> int:
 def cmd_report(args) -> int:
     """`heimdall u-res report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
     folder's report.toml, else the default), resolved into sections of figures and statistics and built where
-    results/ has them; --list says them, --init writes a recipe once."""
+    results/ has them; --plan says them, --init writes a recipe once."""
     from . import report_plan, report_sources
     from . import report as reportmod
     from .paths import configs_root

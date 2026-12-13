@@ -183,7 +183,7 @@ def run_plot(ctx: Context) -> Outcome:
     across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
     if across is not None:
         ctx.bus.say(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
-                    f"{config_name(errand)} --across draws this Run with the others of {across.parent.name}")
+                    f"{config_name(errand)}/across draws this Run with the others of {across.parent.name}")
     return Outcome("plot", 1 if pages else 0, f"plot: {pages} page(s) failed" if pages else "plot done", failed=pages)
 
 

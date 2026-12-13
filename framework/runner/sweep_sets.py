@@ -851,7 +851,7 @@ def set_batches(errand, members: list, spec: SetSpec, palette=(), *, values=valu
         batch, a, b = alike[0]
         notes.append(f"set {spec.name}: {len(alike)} curve(s) look like another on its page ({a} and {b}"
                      + (f" on {batch}" if batch else "") + "): give them colours of their own, or the set a longer palette, "
-                     "style = { curves = { palette = [\"#rrggbb\", …] } }")
+                     "[plot] curves.palette = [\"#rrggbb\", …]")
     return out, notes
 
 

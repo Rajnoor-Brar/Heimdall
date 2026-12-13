@@ -471,7 +471,7 @@ def cmd_hepdata(args) -> int:
         for line in skipped:
             print(f"  skipped: {line}")
         return 0
-    target, url, sha = formats.fetch_hepdata(args.record, datasets_root() / "hepdata")
+    target, url, sha = formats.fetch_hepdata(args.record, datasets_root() / "hepdata", opener=setupmod.open_url)
     rel = target.relative_to(datasets_root()).as_posix()
     print(f"kept datasets/{rel}")
     print(setupmod.list_dataset(work, rel, url, sha))

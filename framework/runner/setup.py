@@ -29,9 +29,9 @@ import site
 import subprocess
 import sys
 import tomllib
+import urllib.request
 from pathlib import Path
 
-from . import formats
 from .errors import HeimdallError
 from .record import git_state
 from .paths import MARKER_FILE, STACK_VAR, find_work, forget_work, heimdall_root, is_work, himinbjorg, stack_dir, work_meta
@@ -67,6 +67,17 @@ def revision(root: Path | None = None) -> str:
     if not (root / ".git").exists() or git("status", "--porcelain", "--untracked-files=no"):
         return ""
     return git("rev-parse", "HEAD")
+
+
+def user_agent() -> str:
+    """Heimdall's own User-Agent: HEPData answers Python's urllib default with 403. `Heimdall/<revision>`, its first 12
+    characters; `Heimdall/local` from a checkout with changes (revision says none)."""
+    return f"Heimdall/{revision()[:12] or 'local'}"
+
+
+def open_url(url: str, timeout: float = 60):
+    """urllib's answer for `url`, asked as Heimdall (user_agent): every fetch of a dataset."""
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": user_agent()}), timeout=timeout)
 
 
 def _fill(text: str, values: dict[str, str]) -> str:
@@ -356,7 +367,7 @@ def fetch_datasets(target: Path, out=print) -> list[str]:
         dest.parent.mkdir(parents=True, exist_ok=True)
         partial = dest.with_name(dest.name + ".partial")
         try:
-            with formats.open_url(entry["url"]) as answer, partial.open("wb") as handle:
+            with open_url(entry["url"]) as answer, partial.open("wb") as handle:
                 shutil.copyfileobj(answer, handle)
         except (OSError, ValueError) as error:
             partial.unlink(missing_ok=True)

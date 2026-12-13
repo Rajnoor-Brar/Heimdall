@@ -428,10 +428,10 @@ def test_heimdall_asks_as_itself(scratch, monkeypatch):
         return _served(b"archive", "HEPData-ins1116258-v1-yaml.tar.gz")
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(setup, "revision", lambda root=None: "0123456789abcdef")
-    formats.fetch_hepdata("ins1116258", scratch / "hepdata", out=lambda _: None)
+    formats.fetch_hepdata("ins1116258", scratch / "hepdata", opener=setup.open_url, out=lambda _: None)
     assert asked == [("https://www.hepdata.net/record/ins1116258?format=yaml", "Heimdall/0123456789ab", 60)]
     monkeypatch.setattr(setup, "revision", lambda root=None: "")
-    assert formats.user_agent() == "Heimdall/local"
+    assert setup.user_agent() == "Heimdall/local"
 
 
 @pytest.mark.parametrize("record,name,said", [

@@ -389,6 +389,8 @@ stack.base_gcc | string | "15"
 stack.base_glibc | string | ""
 stack.base_packages | list | []
 stack.base_pypi | list | []
+stack.base_tries | integer | 3
+stack.base_wait | integer | 60
 stack.packages | string | "core"
 stack.from | string | "source"
 stack.cores | integer | 0

@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[settings]`
 
-[`machine`](#machine) · [`downloads`](#downloads) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`from`](#from) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets)
+[`machine`](#machine) · [`downloads`](#downloads) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`base_tries`](#base_tries) · [`base_wait`](#base_wait) · [`packages`](#packages) · [`from`](#from) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets)
 
 ## `machine`
 
@@ -74,6 +74,22 @@ More conda-forge packages for the base (scipy, pandas, "gsl 2.8.*", …): bifros
 | list | `[]` | — |
 
 PyPI packages for the base, by their pip names ("iminuit >=2.30"): bifrost -python <pkg>.
+
+## `base_tries`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `3` | — |
+
+How many times `pixi install` is tried: a stream cut from conda-forge fails one try, not the build.
+
+## `base_wait`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `60` | — |
+
+Seconds before its second try, doubled before each next one.
 
 ## `packages`
 

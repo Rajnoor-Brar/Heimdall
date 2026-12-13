@@ -15,6 +15,8 @@ base_glibc  = ""           # the oldest glibc the base may need on Linux ("2.17"
                            # system-requirements; "": pixi's own floor (2.28), as every base built before had
 base_packages = []         # more conda-forge packages for the base (scipy, pandas, "gsl 2.8.*", …): bifrost <pkg>
 base_pypi   = []           # PyPI packages for the base, by their pip names ("iminuit >=2.30"): bifrost -python <pkg>
+base_tries  = 3            # how many times `pixi install` is tried: a stream cut from conda-forge fails one try, not the build
+base_wait   = 60           # seconds before its second try, doubled before each next one
 packages    = "core"       # "core", "all", or names: "rivet pythia8" (what they need is added)
 from        = "source"     # "conda-forge": every recipe that names a conda package (`conda`), taken ready-made into
                            # the base instead of built (minutes, not hours; not patched here: doc:toolkits); a

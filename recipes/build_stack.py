@@ -1642,11 +1642,8 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
     shell.position, shell.started = "base", time.monotonic()
     if s.get("_update_base"):
         shell.run([str(binary), "update", "--manifest-path", str(manifest)], env=env)
-    shell.base_watch = (manifest.with_name("pixi.lock"), Path(c["base"], "conda-meta"), time.time())
-    try:
-        shell.run([str(binary), "install", "--manifest-path", str(manifest)], env=env)
-    finally:
-        shell.base_watch = None
+    pixi_install(shell, [str(binary), "install", "--manifest-path", str(manifest)], env,
+                 (manifest.with_name("pixi.lock"), Path(c["base"], "conda-meta")), int(s["base_tries"]), int(s["base_wait"]))
     activate = Path(c["base_dir"], "activate.sh")
     if shell.script:
         print(f"cat > {shlex.quote(str(activate))} <<'EOF'\n{activate_text(c)}EOF")
@@ -1660,6 +1657,33 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
             Path(folder, f"{name}.pc").write_text(text, encoding="utf-8")
         say(f"the base: {len(c['conda_meta'])} packages, Python {c['conda_meta'].get('python', '?').split('-')[0]}, "
             f"in {minutes(time.monotonic() - shell.started)}")
+
+
+def pixi_install(shell: Shell, install: list[str], env: dict[str, str], watch: tuple[Path, Path], tries: int,
+                 wait: int) -> None:
+    """`pixi install`, tried `tries` times: a stream cut from conda-forge (job 173438, after 79 min) fails a try, not
+    the build. `wait` seconds before the second try, doubled before each next one; each retry said, and in the log."""
+    if shell.script:
+        line = " ".join([*(f"{key}={shlex.quote(value)}" for key, value in env.items()), shlex.join(install)])
+        pause = f"$(( {wait} * 2 ** (try - 1) ))"
+        print(f"for try in $(seq {tries}); do {line} && break; [ \"$try\" -lt {tries} ] || exit 1; "
+              f"echo \"pixi install failed (try $try of {tries}): again in {pause} s\" >&2; sleep {pause}; done")
+        return
+    for n in range(1, tries + 1):
+        shell.base_watch = (*watch, time.time())
+        try:
+            shell.run(install, env=env)
+            return
+        except SystemExit:
+            if n >= tries:
+                raise
+            said = f"pixi install failed (try {n} of {tries}): again in {wait * 2 ** (n - 1)} s"
+            with open(shell.log, "a", encoding="utf-8") as log:
+                log.write(f"{said}\n")
+            say(f"the base: {said}")
+            time.sleep(wait * 2 ** (n - 1))
+        finally:
+            shell.base_watch = None
 
 
 def environment(s: dict, c: dict, packages: dict) -> tuple[dict[str, list[str]], dict[str, str]]:

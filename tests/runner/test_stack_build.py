@@ -3,6 +3,7 @@ plans and dry runs here (nothing is built or downloaded); every prefix is a tmp_
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -1259,3 +1260,33 @@ def test_a_shared_folder_whose_other_package_stays_is_installed_over(bs, tmp_pat
     out, err = capsys.readouterr()
     assert "# == fjcontrib" in out and "aside " not in out and ".old" not in out
     assert f"{tmp_path}/stack/fastjet is also fastjet's, not rebuilt here: installed over, not cleared" in err
+
+
+def test_pixi_install_is_tried_again_with_a_growing_wait_and_says_so(bs, tmp_path, monkeypatch, capsys):
+    count, log = tmp_path / "count", tmp_path / "base.log"
+    pixi = tmp_path / "pixi"
+    pixi.write_text(f'#!/bin/bash\necho x >> {count}\n[ "$(wc -l < {count})" -ge 3 ] || {{ echo "stream error received"; exit 1; }}\n',
+                    encoding="utf-8")
+    pixi.chmod(0o755)
+    slept: list[float] = []
+    monkeypatch.setattr(bs.time, "sleep", slept.append)
+    shell = bs.Shell(False, dict(os.environ))
+    shell.name, shell.log = "base", log
+    watch = (tmp_path / "pixi.lock", tmp_path / "conda-meta")
+    bs.pixi_install(shell, [str(pixi), "install"], {}, watch, 3, 60)
+    assert slept == [60, 120] and count.read_text(encoding="utf-8").count("x") == 3
+    text = log.read_text(encoding="utf-8")
+    assert "pixi install failed (try 1 of 3): again in 60 s" in text and "pixi install failed (try 2 of 3): again in 120 s" in text
+    assert "the base: pixi install failed (try 2 of 3)" in capsys.readouterr().err
+    count.unlink()
+    with pytest.raises(SystemExit):                                    # its last try's failure is the build's
+        bs.pixi_install(shell, [str(pixi), "install"], {}, watch, 2, 1)
+    assert slept == [60, 120, 1]
+
+
+def test_the_dry_run_tries_pixi_install_as_often(bs, tmp_path, capsys):
+    prefix = tmp_path / "heimdall"
+    bs.main(["--dry-run", f"machine={prefix}", "packages=fastjet", "base_tries=4", "base_wait=10"])
+    script = capsys.readouterr().out
+    assert subprocess.run(["bash", "-n"], input=script, text=True, encoding="utf-8").returncode == 0
+    assert "for try in $(seq 4); do " in script and "sleep $(( 10 * 2 ** (try - 1) )); done" in script

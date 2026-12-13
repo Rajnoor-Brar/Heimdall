@@ -144,12 +144,14 @@ def fit(out, look: dict) -> None:
 
 
 def clipped(fig) -> list[str]:
-    """Each visible text whose extent runs past the figure, as `text clipped: "<text>"`."""
+    """Each visible text whose extent runs past the figure, as `text clipped: "<text>"`: measured after two layout
+    passes, as the constrained layout still moves a label after the first (a duet's, which a full draw keeps inside)."""
     import warnings
 
     from matplotlib.text import Text
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
+        fig.draw_without_rendering()
         fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     edge = fig.bbox

@@ -1401,6 +1401,25 @@ def check_urls(order: list[str], packages: dict, c: dict) -> None:
         die(f"{bad} package(s) cannot be downloaded: set <package>.url=…")
 
 
+# A rebuild installs into an empty folder: the old install is moved aside before the first package installing there
+# is configured (so its configure finds nothing stale: Rivet's found HepMC3's old lib64/ beside the new lib/), and
+# removed once the last succeeds. An aside a failed try left is the older install: it is kept, the half-made one goes.
+ASIDE = 'if [ -e "$1" ]; then if [ -e "$1.old" ]; then rm -rf "$1"; else mv "$1" "$1.old"; fi; fi'
+
+
+def aside(folder: str) -> list[str]:
+    return ["bash", "-c", ASIDE, "aside", folder]
+
+
+def sharing(name: str, packages: dict, todo: list[str], c: dict) -> tuple[list[str], list[str]]:
+    """The packages that install into `name`'s folder (ThePEG and Herwig share one): (those this run builds, in
+    order; those it does not build that are there)."""
+    folder = scope(name, packages[name], c)["install"]
+    shared = [n for n, q in packages.items() if q["kind"] in ("autotools", "cmake") and not ready_made(q)
+              and scope(n, q, c)["install"] == folder]
+    return [n for n in todo if n in shared], [n for n in shared if n not in todo and present(n, packages[n], c)]
+
+
 def build(name: str, p: dict, c: dict, shell: Shell, have: set[str]) -> None:
     k = scope(name, p, c)
     kind = p["kind"]
@@ -1968,6 +1987,12 @@ def main(argv: list[str]) -> None:
             shell.log.write_text("", encoding="utf-8")
             stamp(name, p, c).unlink(missing_ok=True)
             building(name, p, c).touch()
+        built, kept = sharing(name, packages, todo, c) if p["kind"] in ("autotools", "cmake") else ([], [])
+        folder = scope(name, p, c)["install"]
+        if kept and built[0] == name:
+            say(f"{label}: {folder} is also {', '.join(kept)}'s, not rebuilt here: installed over, not cleared")
+        elif built and built[0] == name:
+            shell.run(aside(folder))
         build(name, p, c, shell, have)
         if not script and s["verify"] and p.get("verify"):
             rows = checks(name, p, c, {**shell.env}, slow_ok=False)
@@ -1991,6 +2016,8 @@ def main(argv: list[str]) -> None:
             patched = ", ".join(f.name for f in recipes.patch_paths(name, p))
             print(f"  ✓ {label}  {minutes(time.monotonic() - shell.started)}  {checked}"
                   + (f"  patched: {patched}" if patched else ""), file=sys.stderr, flush=True)
+        if built and not kept and built[-1] == name:              # the last of its folder built: the old install goes
+            shell.run(["rm", "-rf", f"{folder}.old"])
     machine = prefix / "machine.sh"                                # gjallarhorn.sh itself is tracked
     if c["setup_extra"] or machine.exists():                       # (lines taken out go too)
         if script:

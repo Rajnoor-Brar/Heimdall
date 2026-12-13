@@ -1226,3 +1226,36 @@ def test_a_recipes_exports_reach_the_shell_after_its_defaults(bs, tmp_path):
 def test_exports_is_a_table_of_variables(bs, tmp_path):
     with pytest.raises(SystemExit):
         bs.options([f"machine={tmp_path}", 'lhapdf.exports=["x"]'])
+
+
+def test_a_rebuild_installs_into_an_empty_folder(bs, tmp_path, capsys):
+    """The old install is moved aside before the first package installing into its folder is configured, and removed
+    after the last (FastJet's folder is fjcontrib's too); a stale file there is gone, and an aside a failed try left
+    is the one kept."""
+    prefix = tmp_path / "heimdall"
+    bs.main(["--dry-run", f"machine={prefix}", "packages=fjcontrib hepmc3"])
+    script = capsys.readouterr().out
+    for folder, first, last in ((f"{prefix}/stack/fastjet", "# == fastjet", "# == fjcontrib"),
+                                (f"{prefix}/stack/hepmc3", "# == hepmc3", "# == hepmc3")):
+        moved, removed = f"aside {folder}\n", f"rm -rf {folder}.old\n"
+        assert script.count(moved) == 1 and script.count(removed) == 1, folder
+        start = script.index(first)
+        assert start < script.index(moved, start) < script.index("cmake -S" if "hepmc3" in folder else "./configure", start)
+        assert script.index(removed) > script.index(last) and script.index(removed) > script.index(moved)
+    stale = tmp_path / "hepmc3"
+    (stale / "lib64").mkdir(parents=True)
+    (stale / "lib64" / "libHepMC3.so").write_text("old", encoding="utf-8")
+    subprocess.run(bs.aside(str(stale)), check=True)
+    assert not stale.exists() and (tmp_path / "hepmc3.old" / "lib64" / "libHepMC3.so").exists()
+    (stale / "lib").mkdir(parents=True)                                  # a try that failed half-way, then again
+    subprocess.run(bs.aside(str(stale)), check=True)
+    assert not stale.exists() and (tmp_path / "hepmc3.old" / "lib64" / "libHepMC3.so").exists()
+    subprocess.run(bs.aside(str(tmp_path / "never")), check=True)        # a first build: nothing to move
+
+
+def test_a_shared_folder_whose_other_package_stays_is_installed_over(bs, tmp_path, capsys):
+    stamped(bs, tmp_path, "fastjet")
+    bs.main(["--dry-run", "--resume", f"machine={tmp_path}", "packages=fjcontrib"])
+    out, err = capsys.readouterr()
+    assert "# == fjcontrib" in out and "aside " not in out and ".old" not in out
+    assert f"{tmp_path}/stack/fastjet is also fastjet's, not rebuilt here: installed over, not cleared" in err

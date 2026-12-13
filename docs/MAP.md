@@ -166,7 +166,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-duet-contour](live/duet-contour.md): a duet's pair drawn as a contour of its values' numbers, [duet] form, levels, best_lines (the developer's, 2026-12-13) (2 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-installer](live/installer.md): round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn (9 KB)
-- [live-issues-59](live/issues-59.md): round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader (5 KB)
+- [live-issues-59](live/issues-59.md): round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader (6 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
 - [live-recipes](live/recipes.md): round 58: one recipe system; what the recipes and the engine now hold (the installer: live-installer) (8 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)

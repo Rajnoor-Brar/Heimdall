@@ -293,6 +293,20 @@ def value_labels(numbers: Path) -> dict:
             for name, table in (data.get("quantities") or {}).items() if not (table or {}).get("silent")}
 
 
+def value_numbers(numbers: Path) -> dict:
+    """Each quantity's values' numbers as the run's plot document gives them, {quantity: {tag: number}}: a value that
+    is one number (not a list, a word or a flag) alone; a duet's contour reads them; {} when there is no document."""
+    import tomllib
+    try:
+        data = tomllib.loads((run_folder(numbers) / "plot.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    one = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    out = {name: {str(p.get("tag")): float(p["value"]) for p in (table or {}).get("points") or () if one(p.get("value"))}
+           for name, table in (data.get("quantities") or {}).items()}
+    return {k: v for k, v in out.items() if v}
+
+
 #: A set's best points per quantity value (item 11), beside its statistics.csv.
 BEST = "best_by_value.csv"
 
@@ -592,12 +606,12 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
 
     from . import colormaps
     numbers, out, shown, best_n = made.numbers, [], [], made.best_n
-    labels, values = quantity_labels(numbers), value_labels(numbers)
+    labels, values, numeric = quantity_labels(numbers), value_labels(numbers), value_numbers(numbers)
     for view, why in made.views:
         if why:
             continue
         given = drawer.look_of(view, look)
-        c = drawer.Context(numbers, made.best_n, labels, given, values)
+        c = drawer.Context(numbers, made.best_n, labels, given, values, numeric)
         kinds = drawer.drawn_look(given)["scale"]["kind"]
         stops = {k: colormaps.stops(v.get("map") or kinds["value"]["map"], where=f"[stats.scale.kind.{k}] map")
                  for k, v in kinds.items()}
@@ -608,12 +622,13 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
         held = {item.name: item for item, _ in pages}
         rows = sum(len(t) for item in held.values() for t in item.tables.values())
         what = {"view": view.id, "entry": view.composition, "title": view.title, "labels": labels, "values": values,
+                "numeric": numeric,
                 "items": [{"item": n, "adding": held[n].adding, "composing": held[n].composing,
                            "tables": stamp_of(tables=held[n].tables)} for n in names]}
         job_id = f"{group}:view:{view.id}:{view.id}"
         out.append(Job(job_id, "py",
                        Call("plot.figures.views", "draw_item",
-                            (view.id, numbers, list(formats), given, labels, best_n, values)),
+                            (view.id, numbers, list(formats), given, labels, best_n, values, numeric)),
                        writes=tuple(drawer.files_of(view, pages, numbers, formats)), group=group,
                        label="view", cost=float(max(rows, 1)), look=given,
                        stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,

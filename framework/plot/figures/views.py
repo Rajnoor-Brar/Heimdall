@@ -32,12 +32,14 @@ class Item:
 @dataclass
 class Context:
     """What a view reads beside its tables: the set's folder, `best_n`, the quantities' labels, the look and the
-    quantities' values' labels ({quantity: {tag: label}}, a compound quantity's later fields left out)."""
+    quantities' values' labels ({quantity: {tag: label}}, a compound quantity's later fields left out) and their
+    numbers where a value is one ({quantity: {tag: number}}, a duet's contour)."""
     folder: Path
     best_n: int = 5
     labels: dict = field(default_factory=dict)
     look: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
+    numeric: dict = field(default_factory=dict)
 
 
 def read(folder: Path, name: str) -> list[dict] | None:
@@ -210,22 +212,50 @@ def cell_rules(duet: dict) -> dict:
             "top_inset": duet.get("top_inset", 0.27)}
 
 
+def _numbered(c: Context, q: str, r: str, cells: list, top: list, right: list) -> tuple | None:
+    """A pair's cells and sides with each tag its value's number (Context.numeric), for a contour; None when a value
+    of either quantity has none, or two of its tags share one (a compound quantity's: one place, two strata)."""
+    at = {k: c.numeric.get(k) or {} for k in (q, r)}
+    if any(row[k] not in at[k] for row in cells for k in (q, r)):
+        return None
+    for k in (q, r):
+        tags = {row[k] for row in cells}
+        if len({at[k][t] for t in tags}) < len(tags):
+            return None
+    swap = lambda rows, keys: [{**row, **{k: at[k][row[k]] for k in keys if k in row}} for row in rows]  # noqa: E731
+    return swap(cells, (q, r)), swap(top, (q,)), swap(right, (r,))
+
+
 def _duet(c: Context):
     """A pair a page, views/duet/<q>-<r>: its title the pair, its subtitle what a cell and a side are, its cells
-    [duet] aspect, its sides in ink (round 52 P3.1); with three quantities or more varied, every pair at once as one
-    more, views/duet/overview (its own PDF, overview.pdf; the summary's, S, alone)."""
+    [duet] aspect, its sides in ink (round 52 P3.1); `[duet] form = "contour"` draws a pair whose values are numbers
+    as a contour of its cells, `levels` bands, `best_lines` at 1.5× and 2× the best, a pair without numbers as a grid,
+    said in its subtitle; with three quantities or more varied, every pair at once as one more, views/duet/overview
+    (its own PDF, overview.pdf; the summary's, S, alone), a grid always."""
     duet = c.look.get("duet") or {}
     overview, names = {}, []
     for q, r in pairs(c):
         cells, top, right = _duet_cells(c, q, r)
         subtitle = (f"a cell: the {duet.get('cell', 'mean')} loss of its points · the sides: each value's best, "
                     "mean and worst loss")
-        yield Item(f"{q}-{r}", {"": cells, "top": top, "right": right},
-                   {"main": {"row": r, "column": q, **cell_rules(duet)},
+        main, own = {"row": r, "column": q, **cell_rules(duet)}, {}
+        numbered = _numbered(c, q, r, cells, top, right) if duet.get("form") == "contour" else None
+        if numbered:
+            tables = dict(zip(("", "top", "right"), numbered))
+            own = {"main": {"form": "contour", "encoding": {
+                "x": q, "y": r, "value": "loss", "kind": "loss", "labels": c.labels,
+                "levels": duet.get("levels", 12), "lines": duet.get("best_lines", False)}}}
+            subtitle = subtitle.replace("a cell: the", "the field: each stratum's")
+        else:
+            tables = {"": cells, "top": top, "right": right}
+            if duet.get("form") == "contour":
+                subtitle += " · a grid: their values are not one number each"
+        yield Item(f"{q}-{r}", tables,
+                   {"main": main,
                     "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
                     "right": {"y": r, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
                     "*": {"labels": c.labels}},
-                   {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle})
+                   {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle, **own})
         overview[f"{q}|{r}"] = overview[f"{r}|{q}"] = cells
         names += [n for n in (q, r) if n not in names]
     if len(names) >= 3:
@@ -752,12 +782,12 @@ def view_named(name: str):
 
 
 def draw_item(name: str, folder: Path, formats: list[str], look: dict, labels: dict, best_n: int,
-              values: dict | None = None, *, writes) -> list[Path]:
+              values: dict | None = None, numeric: dict | None = None, *, writes) -> list[Path]:
     """A view as one drawing job (draw.pool): every page of its items composed from the set's tables in `folder`, its
     files (files_of) written as the job's partial ones, `writes`, in that order."""
     from plot.figures.forms.compose import compose
     view = view_named(name)
-    c = Context(Path(folder), best_n, labels, look, values or {})
+    c = Context(Path(folder), best_n, labels, look, values or {}, numeric or {})
     made = items(view, c)
     paths = files_of(view, listing(view, c), Path(folder), formats)
     drawn = ((item, o) for item in made

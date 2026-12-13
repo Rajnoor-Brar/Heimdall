@@ -33,7 +33,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## reference
 
-- [stats-views](reference/views.md): every stats view: the question it answers, what it reads and draws, when and where it is drawn (5 KB) ⟵ live: live-view-layout
+- [stats-views](reference/views.md): every stats view: the question it answers, what it reads and draws, when and where it is drawn (5 KB) ⟵ live: live-duet-contour, live-view-layout
 
 ## stable/start
 
@@ -162,6 +162,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-documents-tex](live/documents-tex.md): the documents engine's TeX (round 43): a document's TeX is a project of named files, typeset by latexmk alone; Heimdall's own TeX Live (5 KB)
 - [live-documents-web](live/documents-web.md): the one shell's other pages (round 57): a set's gallery, the sets' index and a stat set's explorer, which weighs its categories and observables again live (5 KB)
 - [live-documents](live/documents.md): the documents engine (round 43): a document is one tree built from TOML presets and walked by a TeX and an HTML renderer; the summary and the report (round 57) are its presets (12 KB)
+- [live-duet-contour](live/duet-contour.md): a duet's pair drawn as a contour of its values' numbers, [duet] form, levels, best_lines (the developer's, 2026-12-13) (2 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-installer](live/installer.md): round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn (9 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)

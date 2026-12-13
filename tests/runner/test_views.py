@@ -165,6 +165,36 @@ def test_a_duet_is_its_pairs_grid_with_each_values_sections(context, ranked_set)
         assert not any(t.get_visible() and t.get_text() for t in ax["right"].get_yticklabels())         # main's alone
 
 
+def test_a_duet_of_numbers_is_a_contour_under_duet_form_contour_and_the_rest_grids(context, ranked_set):
+    """[duet] form = "contour" (the developer's, 2026-12-13): a pair whose values all have numbers is drawn as a
+    contour at those numbers, `levels` bands, its sides on the same numbers; a pair with a word left is a grid, said
+    in its subtitle; the overview is a grid always."""
+    import dataclasses
+    look = {**context.look, "duet": {**context.look.get("duet", {}), "form": "contour", "levels": 5, "best_lines": True}}
+    cells = {r["q"] for r in drawer.read(ranked_set[0], "duets/pdf-tune") if r["axis"] == ""}
+    tunes = {r["r"] for r in drawer.read(ranked_set[0], "duets/pdf-tune") if r["axis"] == ""}
+    numeric = {"pdf": {t: 0.1 * (k + 1) for k, t in enumerate(sorted(cells))},
+               "tune": {t: 2.0 * (k + 1) for k, t in enumerate(sorted(tunes))}}
+    c = dataclasses.replace(context, look=look, numeric=numeric)
+    drawn = {i.name: (i, o) for i, o in drawer.draw_view(views.catalogue()["duet"], c)}
+    item, o = drawn["pdf-tune"]
+    assert drawer.spec_of(views.catalogue()["duet"], item)["main"]["form"] == "contour"
+    assert o.drawn["main"].mappable is not None and len(o.drawn["main"].mappable.levels) == 6        # 5 bands
+    assert {r["pdf"] for r in o.drawn["main"].rows} == set(numeric["pdf"].values())
+    assert {r["pdf"] for r in o.drawn["top"].rows} <= set(numeric["pdf"].values())                   # sides alike
+    assert "a grid" not in o.figure.texts[-1].get_text() if o.figure.texts else True
+    for name in ("generator-pdf", "generator-tune"):                   # generator has no numbers: a grid, said
+        grid, out = drawn[name]
+        assert drawer.spec_of(views.catalogue()["duet"], grid)["main"]["form"] == "grid"
+        assert grid.composing["subtitle"].endswith("a grid: their values are not one number each")
+    assert drawer.spec_of(views.catalogue()["duet"], drawn["overview"][0])["form"]["form"] == "grid"
+    shared = {**numeric, "tune": dict.fromkeys(numeric["tune"], 2.0)}        # two tags at one number: a grid
+    twice = {i.name: i for i, _ in drawer.draw_view(views.catalogue()["duet"], dataclasses.replace(c, numeric=shared))}
+    assert drawer.spec_of(views.catalogue()["duet"], twice["pdf-tune"])["main"]["form"] == "grid"
+    plain = {i.name: i for i, _ in drawer.draw_view(views.catalogue()["duet"], dataclasses.replace(context, numeric=numeric))}
+    assert drawer.spec_of(views.catalogue()["duet"], plain["pdf-tune"])["main"]["form"] == "grid"      # grid by default
+
+
 def test_strata_the_summary_holds_the_leaders_worst_observables_the_web_page_all(context, ranked_set):
     drawn = drawer.draw_view(views.catalogue()["strata"], context)
     assert {i.name for i, _ in drawn} == set(MANY)

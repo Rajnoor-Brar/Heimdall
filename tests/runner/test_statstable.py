@@ -490,3 +490,18 @@ def test_stats_landscape_turns_the_duet_on_or_off():
     assert statstable.views_given(off, None) == ("-duet",)
     assert statstable.views_given(off, ("+distribution", "+duet")) == ("+distribution", "-duet")
     assert statstable.views_given(off, ("duet", "strata")) == ("duet", "strata")           # named: drawn
+
+
+def test_value_numbers_are_each_values_one_number_from_the_plot_document(tmp_path, monkeypatch):
+    """A duet's contour reads its values' numbers (the developer's, 2026-12-13): a value that is one number alone, not a
+    list, a word or a flag; a quantity with none left out; no document, nothing."""
+    from runner import statstable
+    (tmp_path / "plot.toml").write_text(
+        '[quantities.ptmin]\npoints = [{ tag = "pth30", value = 3.0, label = "3" }, { tag = "pth35", value = 3.5 }]\n'
+        '[quantities.beams]\npoints = [{ tag = "ep", value = [-11, 2212] }]\n'
+        '[quantities.mpi]\npoints = [{ tag = "on", value = true }, { tag = "n", value = 4 }]\n'
+        '[quantities.pdf]\npoints = [{ tag = "CT18", value = "CT18" }]\n', encoding="utf-8")
+    monkeypatch.setattr(statstable, "run_folder", lambda numbers: tmp_path)
+    assert statstable.value_numbers(tmp_path / "numbers") == {"ptmin": {"pth30": 3.0, "pth35": 3.5}, "mpi": {"n": 4.0}}
+    monkeypatch.setattr(statstable, "run_folder", lambda numbers: tmp_path / "none")
+    assert statstable.value_numbers(tmp_path) == {}

@@ -300,6 +300,9 @@ type = "list"
 "scale.kind.value.map" = { kind = "colormap" }
 "duet.cell"           = { kind = "choice", choices = ["mean", "best", "worst"] }
 "duet.aspect"         = { kind = "number", above = 0, says = "must be above 0" }
+"duet.form"           = { kind = "choice", choices = ["grid", "contour"] }
+"duet.levels"         = { kind = "int", min = 2 }
+"duet.best_lines"     = { kind = "bool" }
 "parallel.paths"      = { kind = "choice", choices = ["straight", "smooth", "field"] }
 "parallel.field_fan"  = { kind = "number", min = 0, says = "must be 0 or more" }
 "parallel.box"        = { kind = "bool" }

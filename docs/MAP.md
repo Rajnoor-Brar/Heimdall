@@ -95,7 +95,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipes
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB) ⟵ live: live-recipes
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipes
-- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB) ⟵ live: live-installer
+- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB) ⟵ live: live-installer, live-issues-59
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB) ⟵ live: live-installer, live-recipes
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB) ⟵ live: live-documents-tex, live-documents, live-installer
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB) ⟵ live: live-installer
@@ -165,6 +165,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-duet-contour](live/duet-contour.md): a duet's pair drawn as a contour of its values' numbers, [duet] form, levels, best_lines (the developer's, 2026-12-13) (2 KB)
 - [live-formats](live/formats.md): the files plot reads, by ending: YODA's as they are; tables, HEPData submissions, ROOT files converted first; heimdall utils hepdata; rt2yd (7 KB)
 - [live-installer](live/installer.md): round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn (9 KB)
+- [live-issues-59](live/issues-59.md): round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, and what each fix changes for a reader (1 KB)
 - [live-rebuild-all](live/rebuild-all.md): --rebuild-all rebuilds every non-ready-made, non-external package in a given packages=... plan, or every installed one when packages= is omitted (1 KB)
 - [live-recipes](live/recipes.md): round 58: one recipe system; what the recipes and the engine now hold (the installer: live-installer) (8 KB)
 - [live-spare-shards](live/spare-shards.md): spare shards (V596): `spares = K` beside a plain split runs K more shards of the same size, the first N complete are merged and the rest stopped; built by round 54 (4 KB)

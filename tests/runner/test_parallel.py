@@ -289,6 +289,12 @@ def test_the_usable_cores_are_this_processs_and_threads_0_stays_the_machines(scr
     monkeypatch.setattr(os, "cpu_count", lambda: 24)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1})
     assert paths.usable_cores() == 2
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", "3")
+    assert paths.usable_cores() == 2                               # a taskset inside a Slurm job is heard (I-257)
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(24)))
+    assert paths.usable_cores() == 3                               # a site binding no affinity: the allocation
+    monkeypatch.delenv("SLURM_CPUS_PER_TASK")
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1})
     _, conf, p = plan(raw(errand__threads=0, errand__parallelism="auto"), scratch)
     assert conf.threads_auto and p.threads == 24
     assert execute.auto_parallelism([p]) == 1

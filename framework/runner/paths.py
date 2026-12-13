@@ -52,14 +52,16 @@ def usable_cores() -> int:
     """The cores this process may run on (`taskset` narrows them, K3), else the machine's (macOS has no affinity); at
     least one. What counts cores to use (parallelism = "auto", --plan's note, utils build's -j, a draw pool) reads this;
     `threads = 0` stays the machine's os.cpu_count(), since it is in an identity. In a Slurm job, what it asked for,
-    `$SLURM_CPUS_PER_TASK` (design 19 P2, A2): a site that binds no affinity (`param`) shows every CPU of the node."""
+    `$SLURM_CPUS_PER_TASK` (design 19 P2, A2): a site that binds no affinity (`param`) shows every CPU of the node; a
+    `taskset` inside the job narrows it further, so the smaller of the two (I-257)."""
     allocated = os.environ.get("SLURM_CPUS_PER_TASK", "")
-    if allocated.isdigit() and int(allocated) > 0:
-        return int(allocated)
     try:
-        return max(len(os.sched_getaffinity(0)), 1)
+        affinity = max(len(os.sched_getaffinity(0)), 1)
     except AttributeError:
-        return os.cpu_count() or 1
+        affinity = os.cpu_count() or 1
+    if allocated.isdigit() and int(allocated) > 0:
+        return min(int(allocated), affinity)
+    return affinity
 
 
 def is_heimdall(path: Path) -> bool:

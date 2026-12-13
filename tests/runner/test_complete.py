@@ -182,7 +182,7 @@ def test_names_of_the_schema_the_tools_and_the_commands():
 def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, monkeypatch):
     monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])        # the machine's own live runs are not numbered
     running, done, lost = registry
-    before = sorted(p.name for p in runs.folder().iterdir())
+    before = sorted(p.name for p in runs.folder().glob("*.json"))          # the entries; a queue lock is none (I-235)
     everyone = sorted([running, done, lost])
     going = sorted("id:" + i for i in (running, lost))                                # not finished
     every = ["id:" + i for i in everyone]
@@ -194,7 +194,7 @@ def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, m
     assert ask("runs", "--again", running[:15])[0] == [running]                         # an id typed bare, as before
     assert ask("runs", "--resume-queue", "id:" + running[:15])[0] == ["id:" + running]
     assert ask("run", "Demo/jets", "--queued-to", "id:")[0] == going
-    assert sorted(p.name for p in runs.folder().iterdir()) == before
+    assert sorted(p.name for p in runs.folder().glob("*.json")) == before
 
 
 def test_the_run_states_complete_after_the_last_comma_too():
@@ -216,7 +216,9 @@ def test_outside_a_work_dir_the_path_kinds_give_nothing_and_commands_still_compl
 # ── silent, read-only and quick, as bash calls it ───────────────────────────────────────────────
 
 def snapshot(*roots: Path) -> dict[str, float]:
-    return {str(p): p.stat().st_mtime_ns for root in roots if root.exists() for p in [root, *root.rglob("*")]}
+    """Every path's mtime but a lock's: an earlier test's queue lock may come or go (I-235); it is no write."""
+    return {str(p): p.stat().st_mtime_ns for root in roots if root.exists() for p in [root, *root.rglob("*")]
+            if p.suffix != ".lock" and p != runs.folder()}
 
 
 def hear(*words: str, cwd: Path | None = None) -> tuple[list[str], str, float]:

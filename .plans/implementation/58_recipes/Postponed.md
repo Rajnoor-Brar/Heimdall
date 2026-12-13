@@ -11,3 +11,5 @@ Each item read and not built, and why.
 - **P3.4's newer releases:** FastJet 3.5.3, Rivet 4.1.5, YODA 2.1.5 and ROOT 6.42.00 are not in the lab PC's cache, so
   their patches were not run here (no download: ask-first). They were made on those releases by the Mac's build; the
   older releases' patches were checked (Implementation_Notes).
+- **The recipes' `gb` and `minutes`:** the keys exist (P5.3) and the summary counts them; no recipe gives them, and none
+  is invented here. P5.5 records each package's real minutes in its stamp; the values follow from a build.

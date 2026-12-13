@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[settings]`
 
-[`machine`](#machine) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets)
+[`machine`](#machine) · [`downloads`](#downloads) · [`base`](#base) · [`base_python`](#base_python) · [`base_gcc`](#base_gcc) · [`base_glibc`](#base_glibc) · [`base_packages`](#base_packages) · [`base_pypi`](#base_pypi) · [`packages`](#packages) · [`cores`](#cores) · [`root_cores`](#root_cores) · [`cxx_std`](#cxx_std) · [`opt_flags`](#opt_flags) · [`graphics`](#graphics) · [`geant4_data`](#geant4_data) · [`cuda_arch`](#cuda_arch) · [`setup_extra`](#setup_extra) · [`verify`](#verify) · [`shell_rc`](#shell_rc) · [`python_packages`](#python_packages) · [`ufo_models`](#ufo_models) · [`openloops_processes`](#openloops_processes) · [`pdf_sets`](#pdf_sets)
 
 ## `machine`
 
@@ -18,6 +18,14 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 | string | `""` | — |
 
 Himinbjorg: "": $HIMINBJORG, else ~/Himinbjorg (forge/ base/ stack/ apps/ machine.sh)
+
+## `downloads`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `""` | — |
+
+Where the archives are kept, across rebuilds: "": <Himinbjorg>/forge/downloads.
 
 ## `base`
 

@@ -151,6 +151,7 @@ def test_a_recipes_own_when_blocks_lie_under_the_layers_at_their_release(bs, tmp
     _, s, packages = bs.options([*mac, "root.release=6.42.00"])
     assert packages["root"]["patches"] == ["root-mac-llvm-headers.patch", "root-6.42.00-mac-cstdlib.patch"]
     assert "when os=mac release=>=6.42" in s["_said"]["root"]["when"]
+    assert s["_said"]["root"]["adds"][0].startswith("root-mac-llvm-headers.patch -Dcocoa=ON")   # the installer's summary
     _, _, packages = bs.options([f"machine={tmp_path}", "--arch", "x86_64"])
     assert "patches" not in packages["root"] and "-Dcocoa=ON" not in packages["root"].get("extra", [])
 

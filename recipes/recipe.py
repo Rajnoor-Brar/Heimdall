@@ -107,10 +107,25 @@ def holds(block: dict, host: dict, release: str, version_ok) -> bool:
     return True
 
 
-def apply_when(name: str, p: dict, host: dict, lay, version_ok, fields: set[str]) -> list[str]:
+def adds(sets: dict) -> str:
+    """What a laid block sets, in a few words, for the installer's summary: its patches by name, its arguments,
+    the variables and other keys it changes."""
+    out = []
+    for key in ("patch", "patches"):
+        if sets.get(key):
+            out += [Path(str(f)).name for f in ([sets[key]] if key == "patch" else sets[key])]
+    for key in ("args", "extra"):
+        out += [str(w) for w in sets.get(key, [])]
+    if sets.get("env"):
+        out.append("env " + " ".join(sorted(sets["env"])))
+    out += [k for k in sets if k not in ("patch", "patches", "args", "extra", "env", "replace")]
+    return " ".join(out)
+
+
+def apply_when(name: str, p: dict, host: dict, lay, version_ok, fields: set[str], added: list | None = None) -> list[str]:
     """Each [[when]] block of the recipe, in order: one whose conditions hold is laid over it as a layer is. A `has`
     block sets args or extra only, and becomes an `optional` entry (the build adds it when that package is there).
-    Returns the blocks laid, as `when os=mac`, for --list."""
+    Returns the blocks laid, as `when os=mac`, for --list; `added`, when given, gets what each sets (adds())."""
     laid = []
     for i, block in enumerate(p.pop("when", [])):
         where = f"[packages.{name}] when #{i + 1}"
@@ -135,6 +150,8 @@ def apply_when(name: str, p: dict, host: dict, lay, version_ok, fields: set[str]
             continue
         lay(p, sets, where)
         laid.append("when " + " ".join(f"{c}={block[c]}" for c in CONDITIONS if c in block))
+        if added is not None:
+            added.append(adds(sets))
     return laid
 
 

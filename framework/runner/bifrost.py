@@ -66,46 +66,19 @@ def name_of(spec: str) -> str:
     return re.split(r"[\s=<>!~]", spec.strip(), maxsplit=1)[0]
 
 
+def toml_writer():
+    """recipes/machine_toml.py: machine.toml's text with one key set, its comments kept (the installer's too)."""
+    return plugins.load(paths.heimdall_root() / "recipes" / "machine_toml.py", "machine_toml")
+
+
 def set_list(text: str, key: str, values: list[str]) -> str:
-    """machine.toml's text with [settings] `key` set to `values`, everything else as it was: the key's lines
-    replaced where they are, else one line put under [settings], else a [settings] table at the end (the
-    template's is a comment)."""
-    line = f"{key} = [{', '.join(json.dumps(v) for v in values)}]"
-    lines = text.splitlines()
-    header = next((i for i, l in enumerate(lines) if re.match(r"\s*\[settings\]\s*(#.*)?$", l)), None)
-    if header is None:
-        return text.rstrip("\n") + ("\n\n" if text.strip() else "") + f"[settings]\n{line}\n"
-    end = next((i for i in range(header + 1, len(lines)) if re.match(r"\s*\[", lines[i])), len(lines))
-    at = next((i for i in range(header + 1, end) if re.match(rf"\s*{re.escape(key)}\s*=", lines[i])), None)
-    if at is None:
-        lines.insert(header + 1, line)
-    else:
-        stop, depth = at, 0
-        for stop in range(at, end):                          # a list may span lines: to its closing bracket
-            depth += lines[stop].split("#")[0].count("[") - lines[stop].split("#")[0].count("]")
-            if depth <= 0:
-                break
-        comment = re.search(r"\]\s*(#.*)$", lines[stop])
-        lines[at:stop + 1] = [line + (f"   {comment.group(1)}" if comment else "")]
-    return "\n".join(lines) + "\n"
+    """machine.toml's text with [settings] `key` set to `values`, everything else as it was."""
+    return toml_writer().set_value(text, "settings", key, list(values))
 
 
 def set_key(text: str, table: str, key: str, value: str) -> str:
-    """machine.toml's text with `[<table>] key = "value"`, everything else as it was: the key's line replaced
-    where it is, else put under the table's header, else the table added at the end."""
-    line = f"{key} = {json.dumps(value)}"
-    lines = text.splitlines()
-    header = next((i for i, l in enumerate(lines) if re.match(rf"\s*\[{re.escape(table)}\]\s*(#.*)?$", l)), None)
-    if header is None:
-        return text.rstrip("\n") + ("\n\n" if text.strip() else "") + f"[{table}]\n{line}\n"
-    end = next((i for i in range(header + 1, len(lines)) if re.match(r"\s*\[", lines[i])), len(lines))
-    at = next((i for i in range(header + 1, end) if re.match(rf"\s*{re.escape(key)}\s*=", lines[i])), None)
-    if at is None:
-        lines.insert(header + 1, line)
-    else:
-        comment = re.search(r"\"\s*(#.*)$", lines[at])
-        lines[at] = line + (f"   {comment.group(1)}" if comment else "")
-    return "\n".join(lines) + "\n"
+    """machine.toml's text with `[<table>] key = "value"`, everything else as it was."""
+    return toml_writer().set_value(text, table, key, value)
 
 
 def recorded(key: str, root: Path | None = None) -> list[str]:

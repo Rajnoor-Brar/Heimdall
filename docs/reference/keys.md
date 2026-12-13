@@ -382,6 +382,7 @@ plot.heat.map | string | "viridis_r"
 plot.heat.whole_bins | true or false | true
 plot.heat.min_spread | true or false | false
 stack.machine | string | ""
+stack.downloads | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"
 stack.base_gcc | string | "15"

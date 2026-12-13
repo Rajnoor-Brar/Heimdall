@@ -24,6 +24,11 @@
 # extra   = ["-Dcuda=ON"]
 # replace = []
 
+# [install]                       # ./install.sh's answers (it writes them): a rerun asks nothing
+# toolkit = "primary"             # a toolkit, "" none
+# tools   = ["sherpa"]            # tools added to it
+# from    = "source"              # "conda-forge": what exists ready-made is taken from there
+
 # [slurm]                         # heimdall run --with slurm's defaults for every work dir here, and a login node (once [cluster])
 # account   = "my-account"
 # partition = "standard"

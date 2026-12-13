@@ -232,3 +232,91 @@ def test_the_installer_tells_the_engine_it_came_through_it(site):
                         'echo "RAN HEIMDALL_INSTALL_SH=$HEIMDALL_INSTALL_SH"\n')
     done = site.run("--yes")
     assert done.stdout.strip() == "RAN HEIMDALL_INSTALL_SH=1", done.stderr
+
+
+# ── recipes/install.py: the questions, the summary, the answers saved (P5.2, P5.3) ──────────────
+
+from runner import plugins  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def install():
+    return plugins.load(REPO / "recipes" / "install.py", "install")
+
+
+class Script:
+    """The answers a person would type, in order; each prompt kept. Running out is a test's mistake."""
+
+    def __init__(self, *answers: str):
+        self.answers, self.prompts = list(answers), []
+
+    def __call__(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        if not self.answers:
+            raise AssertionError(f"asked more than the script says: {prompt}")
+        return self.answers.pop(0)
+
+
+def test_a_first_install_asks_where_what_and_how_then_saves_and_runs_the_dry_run(install, scratch, capsys):
+    ran = []
+    script = Script(str(scratch / "Himinbjorg"),                    # a path ending Himinbjorg: its parent is taken
+                    "", "t", "rivt", "rivet", "n", "root=6.42", "rivet=4.1", "4", "2", "OFF", "d")
+    assert install.main([f"machine={scratch / 'old' / 'Himinbjorg'}"], ask=script, run=ran.append) == 0
+    out = capsys.readouterr().out
+    machine = scratch / "Himinbjorg"
+    assert f"that is Himinbjorg itself: put in {scratch}" in out and "no recipe 'rivt'; did you mean rivet" in out
+    assert "root is not in this run" in out and "rivet 4.1.5 is new" in out
+    assert "needed by those, added:" in out and "what will happen" in out and "(needed)" in out
+    [words] = ran
+    assert words[0] == f"machine={machine}" and "packages=rivet" in words and words[-1] == "--dry-run"
+    assert {"cores=4", "root_cores=2", "graphics=OFF", "rivet.release=4.1.5"} <= set(words)
+    data = install.bs.read(machine / "machine.toml")
+    assert data["install"] == {"toolkit": "", "tools": ["rivet"], "from": "source"}
+    assert data["settings"]["cores"] == 4 and data["settings"]["graphics"] == "OFF"
+    assert data["packages"]["rivet"]["release"] == "4.1.5"
+    assert (machine / "machine.toml").read_text(encoding="utf-8").startswith("# machine.toml")   # the template's
+
+
+def test_a_release_is_picked_by_prefix_and_an_unlisted_one_names_the_nearest(install, scratch, capsys):
+    ran = []
+    script = Script(str(scratch), "", "t", "root", "n", "root=6.99", "root=6.42", "0", "0", "ON", "s")
+    install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=ran.append)
+    out = capsys.readouterr().out
+    assert "root 6.99 is not a listed release (listed: 6.40.04, 6.42.00); the nearest is 6.42.00" in out
+    assert "the newest listed release it matches, 6.42.00" in out and "root 6.42.00 is new" in out
+    assert not ran                                                   # s: saved only
+    data = install.bs.read(scratch / "Himinbjorg" / "machine.toml")
+    assert data["packages"]["root"]["release"] == "6.42.00"
+
+
+def test_a_rerun_asks_nothing_and_yes_builds(install, scratch, capsys):
+    machine = scratch / "Himinbjorg"
+    machine.mkdir()
+    (machine / "machine.toml").write_text('# mine\n[install]\ntoolkit = ""\ntools = ["fastjet"]\nfrom = "source"\n'
+                                          '\n[settings]\ncores = 3   # kept\n', encoding="utf-8")
+    ran = []
+    assert install.main([f"machine={machine}", "--yes", "fjcontrib.release=1.104"], ask=Script(), run=ran.append) == 0
+    out = capsys.readouterr().out
+    assert "saved answers" in out and "nothing asked" in out
+    [words] = ran
+    assert "packages=fastjet" in words and "cores=3" in words and words[-1] == "fjcontrib.release=1.104"
+    assert "--dry-run" not in words
+    text = (machine / "machine.toml").read_text(encoding="utf-8")
+    assert text.startswith("# mine") and "cores = 3   # kept" in text
+
+
+def test_with_no_terminal_only_yes_runs(install, scratch, capsys, monkeypatch):
+    monkeypatch.setattr(install.sys.stdin, "isatty", lambda: False)
+    assert install.main([f"machine={scratch / 'Himinbjorg'}"]) == 2
+    assert "no terminal to ask on: --yes builds with the saved answers" in capsys.readouterr().err
+    assert install.main([f"machine={scratch / 'Himinbjorg'}", "--yes"]) == 2
+    assert "has no [install]: answer the questions first" in capsys.readouterr().err
+    assert not (scratch / "Himinbjorg").exists()
+
+
+def test_a_missing_parent_is_asked_again_and_quit_writes_nothing(install, scratch, capsys):
+    script = Script(str(scratch / "nowhere"), str(scratch), "", "a", "@standrd", "standard", "n", "", "0", "0", "ON", "q")
+    install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=lambda words: None)
+    out = capsys.readouterr().out
+    assert f"{scratch / 'nowhere'}: no such folder" in out and "no toolkit 'standrd'; did you mean @standard?" in out
+    assert "nothing written" in out and not (scratch / "Himinbjorg" / "machine.toml").exists()

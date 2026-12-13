@@ -3,7 +3,7 @@ id: live-recipes
 summary: round 58: one recipe system and one installer; what the recipes, the engine and the installer now hold
 affects: stack, base, build-fixes, platforms, toolkits, environment
 issue: I-80, I-60, I-61
-code: install.sh, recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
+code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
 ---
 
 # One recipe system, one installer (live)
@@ -70,6 +70,20 @@ code: install.sh, recipes/build_stack.py, recipes/recipe.py, recipes/platforms.t
   saved answers (`<Himinbjorg>/machine.toml`, or `--answers FILE`; none: refused, saying to answer first); `--sbatch`'s
   words go to `sbatch` (`--exclude=n76`, I-222). It exports `HEIMDALL_INSTALL_SH=1`, which `build_stack.py`'s macOS
   preflight asks for (`HEIMDALL_BUILD_SH` before).
+
+- `recipes/install.py` asks, as the design's mock: 1/4 where (the parent of a folder always named `Himinbjorg`; a path
+  ending `Himinbjorg` is taken as the folder; a missing or unwritable parent asked again; the downloads' folder, the new
+  setting `downloads`, "" for `<Himinbjorg>/forge/downloads`), 2/4 what (a toolkit, tools from the recipes' table, or
+  both; a typo gets the near names; what they need is added and said; ready-made y/n; a release per package of the run,
+  by `recipe.pick`'s rules), 3/4 how (`cores`, `root_cores`, `graphics`), then 4/4 the summary: each package, its
+  release and status, source or conda-forge, what this host's `when` blocks set (`said["adds"]`), `(needed)`; size and
+  time from a recipe's optional `gb` and `minutes` keys ("at least" while recipes lack them); warnings for new releases
+  and too little free space. `b` builds, `d` prints the dry run, `s` saves only, `q` writes nothing.
+- The answers go into `<Himinbjorg>/machine.toml` (from the template when missing; comments kept, by
+  `recipes/machine_toml.py`, which bifrost's `set_list` and `set_key` now use): `[install] toolkit, tools, from`,
+  `[settings] cores, root_cores, graphics` (and `downloads` when given), `[packages.<n>] release` for a release not
+  the default. A rerun with `[install]` asks nothing (`--ask` asks again; `--answers FILE` reads another's); `--yes`
+  builds without the choice. With no terminal, only `--yes` runs. `key=value` words go to the engine after the answers.
 
 ### The recipe format (until `setup/recipe-format.md`)
 

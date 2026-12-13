@@ -6,6 +6,7 @@
 # the toolkits, and Himinbjorg's machine.toml are layers between (doc:stack).
 
 machine     = ""           # Himinbjorg: "": $HIMINBJORG, else ~/Himinbjorg (forge/ base/ stack/ apps/ machine.sh)
+downloads   = ""           # where the archives are kept, across rebuilds: "": <Himinbjorg>/forge/downloads
 base        = "conda"      # what the stack is built with: a conda-forge base made by pixi (recipes/base.toml: compilers,
                            # libraries, Python; no root needed); the only one ("system", apt and a venv, is retired)
 base_python = "3.12"       # the base's Python, which the stack's bindings are built against

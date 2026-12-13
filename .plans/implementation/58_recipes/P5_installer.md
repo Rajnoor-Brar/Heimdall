@@ -42,7 +42,9 @@ progress lines are what the real one shows. It reads the real recipes now, and b
 - Files: `recipes/install.py` (new; one job: the questions and the summary), `tests/runner/test_install.py`.
 - Seam: `install.main(argv, ask=<scripted answers>)` (an `ask` callable, the default `input`), a scratch root.
 - Check: `python -m pytest -q tests/runner/test_install.py`
-- Log:
+- Log: 2026-12-13 done, with P5.3 (one commit: the installer's interaction). `install.main(argv, ask, run)`; a typo's
+  near names from `difflib` (the framework is not importable before the base exists). Release words take the run's
+  packages only. 20 passed (test_install).
 
 ## P5.3 · The summary, the choice, `[install]` (S)
 
@@ -61,7 +63,9 @@ progress lines are what the real one shows. It reads the real recipes now, and b
 - Files: `recipes/install.py`, `recipes/build_stack.py` (`MACHINE_TABLES`), tests.
 - Check: `python -m pytest -q tests/runner/test_install.py tests/runner/test_stack_build.py -k machine`
 - Never: a test writes a real `~/Himinbjorg/machine.toml`.
-- Log:
+- Log: 2026-12-13 done with P5.2. `gb` and `minutes` are recipe keys, but no recipe gives them yet: the summary
+  says "at least" and how many it could not count (Postponed: real values, from P5.5's recorded minutes). `[install]`
+  is in `MACHINE_TABLES` and the template. The engine runs in this process's place (`os.execv`).
 
 ## P5.4 · Download progress (S, I-60)
 

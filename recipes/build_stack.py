@@ -95,7 +95,7 @@ if str(HERE) not in sys.path:                                      # its sibling
 import recipe as recipes                                           # noqa: E402
 FIELDS = {"release", "url", "sha256", "kind", "needs", "group", "install", "probe", "args", "extra", "optional",
           "patch", "strip", "env", "pre", "post", "cores", "status", "how", "verify", "conda", "conda_std",
-          "from", "base", "exports", "when", "releases", "default", "patches"}
+          "from", "base", "exports", "when", "releases", "default", "patches", "gb", "minutes"}
 KINDS = ("autotools", "cmake", "unpack", "none", "external")
 #: CMake on the conda base (Linux): the OS's prefixes ignored, so a find_package or find_path never takes a header
 #: from /usr that conda's compiler, searching its own sysroot, cannot see (ROOT found gl2ps, libxml2 and
@@ -191,7 +191,8 @@ def coerce(text: str, like):
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
 #: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py), [cluster] its old name until 2027-01-01.
 LAYER_TABLES = ("settings", "env", "packages")
-MACHINE_TABLES = (*LAYER_TABLES, "slurm", "run", "watch", "disk", "clients", "sites")   # from [slurm] on: heimdall's, not the build's
+MACHINE_TABLES = (*LAYER_TABLES, "install", "slurm", "run", "watch", "disk", "clients", "sites")  # [install]: the installer's
+                                                                                          # answers; from [slurm] on: heimdall's
 #: machine.toml's tables under an old name, still read until 2027-01-01: [cluster] is [slurm].
 RETIRED_TABLES = ("cluster",)
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].
@@ -517,7 +518,7 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
     host["compiler"], host["compiler_version"] = (("clang", meta.get("clang", "")) if host["os"] == "mac"
                                                   else ("gcc", meta.get("gcc", meta.get("gcc_impl_linux-64", ""))))
     settings["_host"] = host
-    early, own_when = {}, {}                                       # each recipe's release table and [[when]] blocks,
+    early, own_when, own_adds = {}, {}, {}                         # each recipe's release table and [[when]] blocks,
     for name, release in (taken or {}).items():                    # under every layer (the second pass)
         p = packages[name]
         def under(target, values, where, name=name):
@@ -529,7 +530,8 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
             elif release:                                          # a recipe of one release: its conditions read it
                 p["release"] = release
             if "when" in p:
-                own_when[name] = recipes.apply_when(name, p, host, under, version_ok, FIELDS)
+                own_when[name] = recipes.apply_when(name, p, host, under, version_ok, FIELDS,
+                                                    own_adds.setdefault(name, []))
         except recipes.Refused as refusal:
             die(str(refusal))
     custom = root / "recipes.toml"                                 # 0. the machine's own recipes, as standard's
@@ -609,7 +611,9 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
         try:
             said = (early[name] if name in early and "releases" not in p
                     else recipes.take_release(name, p, over, settings.get("_try", False)))
-            said["when"] = own_when.get(name, []) + recipes.apply_when(name, p, host, over, version_ok, FIELDS)
+            said["adds"] = list(own_adds.get(name, []))              # what each block laid sets (the installer's)
+            said["when"] = own_when.get(name, []) + recipes.apply_when(name, p, host, over, version_ok, FIELDS,
+                                                                       said["adds"])
         except recipes.Refused as refusal:
             die(str(refusal))
         settings["_said"][name] = said
@@ -774,7 +778,8 @@ def context(s: dict) -> dict:
     ldflags = lib if MAC else f"{lib} -Wl,-rpath-link,{env}/lib"       # (Apple's ld has no -rpath-link)
     cores, root_cores = compilers(s)
     c = {**s, "prefix": str(prefix), "inst": str(base / "stack"), "venv": venv,
-         "stash": str(prefix / "forge" / "downloads"), "sources": str(prefix / "forge" / "src"),
+         "stash": str(Path(s["downloads"]).expanduser() if s.get("downloads") else prefix / "forge" / "downloads"),
+         "sources": str(prefix / "forge" / "src"),
          "forge": str(base / "forge"), "stack": stack,
          "venv_prompt": f"HEP-{stack}" if stack else "HEP",
          "cores": cores, "root_cores": root_cores,

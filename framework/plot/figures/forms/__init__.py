@@ -104,11 +104,19 @@ def palette(n: int, look: dict) -> list:
     return [colormaps.sample(name, k / (n - 1)) for k in range(n)]
 
 
+#: A contour's bar's bounds, as a loss is printed (`rank`'s three figures).
+BAR_FIGURES = ".3g"
+
+
 def colour_bar(fig, drawn: Drawn, axes, encoding: dict, look: dict):
     """The figure's colour bar for `drawn`'s mappable, beside `axes` at `layout.bar_pad`, its label the colour's and the
     range its scale's."""
+    from matplotlib.contour import ContourSet
+    from matplotlib.ticker import FuncFormatter
     bar = fig.colorbar(drawn.mappable, ax=axes, shrink=0.9, pad=look["layout"]["bar_pad"])
     bar.set_label(label(encoding, encoding.get("colour", encoding.get("value", ""))))
+    if isinstance(drawn.mappable, ContourSet):              # ticked at its levels' bounds: in a loss's figures, not 1.7293
+        bar.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:{BAR_FIGURES}}"))
     return bar
 
 

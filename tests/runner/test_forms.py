@@ -85,6 +85,10 @@ def test_a_contour_draws_no_band_outside_its_samples(look):
             assert path.vertices[:, 0].min() >= 0.0 and path.vertices[:, 0].max() <= 2.0
             assert path.vertices[:, 1].min() >= 0.0 and path.vertices[:, 1].max() <= 3.0
     assert not any("Delaunay" in n for n in d.notes) and any("lines at 1.5×, 2×" in n for n in d.notes)
+    bar = forms.colour_bar(fig, d, ax, {"value": "v"}, look)                    # its bounds in a loss's figures
+    fig.draw_without_rendering()
+    shown = [t.get_text() for t in bar.ax.get_yticklabels() if t.get_text()]
+    assert shown and all(len(t.replace(".", "").replace("−", "").lstrip("0")) <= 3 for t in shown), shown
     scattered = [{"x": x, "y": y, "v": x + y} for x, y in ((0, 0), (1, 0.3), (0.2, 1), (1.1, 1.2), (0.6, 0.5))]
     d = forms.draw("contour", axes(look)[1], scattered, {"x": "x", "y": "y", "value": "v"}, look)
     assert any("Delaunay" in n for n in d.notes)

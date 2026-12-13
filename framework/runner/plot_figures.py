@@ -173,7 +173,7 @@ def _parsed(errand, plot: dict) -> list[Figure]:
     from .config_check import figure_tables
     out = []
     for key, (table, written) in figure_tables(plot).items():
-        out.append(Figure(key=key, kind=table.get("class", "defined"), type=table.get("type", ""), name=table.get("name", key),
+        out.append(Figure(key=key, kind=table.get("class", schema.default("figure", "class")), type=table.get("type", ""), name=table.get("name", key),
                           objects=tuple(table.get("objects", ())), labels=tuple(table.get("labels", ())),
                           table={k: v for k, v in table.items() if k not in schema.FIGURE_OWN}, where=f"{errand.path}: {written}",
                           over=tuple(table.get("over", ())), configurations=tuple(table.get("configurations", ())),

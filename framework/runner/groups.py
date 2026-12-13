@@ -31,8 +31,12 @@ ABOUT = {
 #: The group each grouped command is in.
 GROUP_OF: dict[str, str] = {name: group for group, names in GROUPS.items() for name in names}
 
-#: The library's actions, once `heimdall library ACTION`, now u-lib's commands.
-LIBRARY_ACTIONS = ("list", "verify", "prune", "adopt")
+#: The library's actions, once `heimdall library ACTION`, now u-lib's commands (V487), each with its help.
+LIBRARY = (("list", "the points library's points, and who links them"),
+           ("verify", "the library's points checked: complete for their keys, their links resolving (it reports only)"),
+           ("prune", "the library's points no Run links, removed (it only says what it would do unless --yes)"),
+           ("adopt", "a Run's complete points taken into the library (it only says what it would do unless --yes)"))
+LIBRARY_ACTIONS = tuple(action for action, _ in LIBRARY)
 
 #: Grouped commands that never stood at the top level: no bare alias.
 NEW = (*LIBRARY_ACTIONS, "archive", "reinstate", "sites", "hepdata")

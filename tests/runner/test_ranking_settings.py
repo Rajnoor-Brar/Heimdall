@@ -143,3 +143,24 @@ def test_a_derived_axis_in_by_is_refused_where_a_drawing_ranks_and_by_heimdall_r
     with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
         rankcmd.settings_for(table, {"by": ["beam_e"]})
     assert rankcmd.settings_for(table, {"by": ["pdf"]})[0].by == ("pdf",)
+
+
+def test_the_engines_defaults_are_run_tomls():
+    """stats may not read the schema (test_imports), so its defaults are its own: each one a [ranking] key of run.toml
+    defaults too is that default."""
+    import dataclasses
+    from runner import schema
+    from stats.settings import settings_of
+    made = settings_of({})
+    keys = schema.keys("ranking")
+    checked = []
+    for field in dataclasses.fields(made):
+        entry = keys.get(field.name) or {}
+        if "default" in entry:
+            value = getattr(made, field.name)
+            want = entry["default"]
+            if isinstance(value, tuple) and isinstance(want, list):
+                want = tuple(want)
+            assert value == want or (field.name == "gates" and not value and not want), (field.name, value, want)
+            checked.append(field.name)
+    assert {"trim", "trim_min", "bootstrap", "cost", "aggregate"} <= set(checked), checked

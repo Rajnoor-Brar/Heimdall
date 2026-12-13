@@ -91,10 +91,6 @@ def _one_line(value, where: str) -> None:
             _one_line(item, f"{where}.{key}")
 
 
-#: A typeset document's densities (framework/schema/documents.toml's [density]; report.toml's [report].density).
-DENSITIES = ("compact", "dense", "normal", "roomy", "spacious")
-
-
 def stats_rules(stats: dict, where: str) -> None:
     """[stats]'s rules beyond its keys: its metrics, summary and reference (a filter when a table)."""
     _check_stats_metrics(stats, where)
@@ -148,7 +144,7 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
         raise HeimdallError("[ranking].trim is under 0.5", where=f"{where}.trim", hint=f"got {trim!r}; 0.2 trims a fifth off each end")
     if given is not None:                       # cct and tippett over metrics with a null (V594); a set's own metrics at measure
         from stats.settings import refuse_nulls
-        refuse_nulls(ranking.get("aggregate", "rms"), list(given), f"{where}.aggregate")
+        refuse_nulls(ranking.get("aggregate", schema.default("ranking", "aggregate")), list(given), f"{where}.aggregate")
     gates = [n for n, m in metrics.REGISTRY.items() if m.gate is not None]
     for name in ranking.get("gates") if isinstance(ranking.get("gates"), list) else ():
         if name not in gates:
@@ -371,9 +367,9 @@ def check_figure(table: dict, at: str) -> None:
     """A figure's class rules (framework/schema/figure_classes.toml), in its order: only, the other classes' own,
     refuses, pages_by, needs, values, objects, labels. Its keys' types and bounds are the walk's."""
     classes = schema.figure_classes()
-    if table.get("class", "defined") not in classes:          # the key walk refuses it (a gone class with its successor)
+    if table.get("class", schema.default("figure", "class")) not in classes:          # the key walk refuses it (a gone class with its successor)
         return
-    cls = classes[table.get("class", "defined")]
+    cls = classes[table.get("class", schema.default("figure", "class"))]
     words = {"cls": cls.name, "a_cls": cls.article}
 
     def refuse(rule: dict, key: str | None, **more) -> HeimdallError:

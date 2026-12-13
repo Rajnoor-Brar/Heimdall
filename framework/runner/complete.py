@@ -40,7 +40,7 @@ KINDS = {
     ("mark", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
     ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir", ("plot", "out"): "dir",
-    **{(action, "scope"): "scope" for action in ("list", "verify", "prune", "adopt")},
+    **{(action, "scope"): "scope" for action in groups.LIBRARY_ACTIONS},
     ("archive", "assignment"): "assignment", ("reinstate", "file"): "file", ("reinstate", "into"): "dir",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file", ("overlay", "data"): "data_file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",

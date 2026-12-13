@@ -43,7 +43,7 @@ plan and run a configuration
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and replay): about 2 MB a point per million events at one thread, for Pythia |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall plot`
 
@@ -62,7 +62,7 @@ draw Runs' pages from their plot documents
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall docs`
@@ -342,7 +342,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; cache (card checks, the plot stage's working files) on run, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall u-res rank`
 

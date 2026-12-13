@@ -427,6 +427,12 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
         picked = getattr(picks, "draw", None)
         if isinstance(picked, list) and "draw" not in plot:
             plot["draw"] = list(picked)
+    plot = _styled_and_sourced(errand, plot)
+    return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
+
+
+def _styled_and_sourced(errand, plot: dict) -> dict:
+    """An errand's [plot] with its style_file laid under it and its data file made a path (a rivet: name kept)."""
     named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
         from .plot_style import lay_under
@@ -434,7 +440,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
         plot["data"] = {**data, "file": str(data_source(data["file"], errand, convert=False))}
-    return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
+    return plot
 
 
 #: [plot]'s key that trims a Run's document to what its points use (doc:plots).
@@ -901,13 +907,7 @@ def across_chosen(errand) -> tuple[dict, dict]:
     [plot.across] sets as the sets, and its [stats]."""
     from .sweep_sets import named_sets
     plot = unpreset(errand, "plot", errand.plot)
-    named = plot.pop("style_file", DEFAULT)
-    if named not in (DEFAULT, None, schema.NATIVE):
-        from .plot_style import lay_under
-        plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
-    data = plot.get("data")
-    if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
-        plot["data"] = {**data, "file": str(data_source(data["file"], errand, convert=False))}
+    plot = _styled_and_sourced(errand, plot)
     plot["sets"] = named_sets(plot.pop(ACROSS, None))
     plot.pop(FROM, None)                                    # the document's [from] (from_of)
     plot.pop("draw", None)

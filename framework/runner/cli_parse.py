@@ -66,13 +66,13 @@ DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in p
                         "(comma-separated)")
 
 
-#: The words each command's --keep takes (paths.KEEP_WORDS are a run's; style is plot's own).
-KEEPS = {"run": ("logs", "journal", "work", "cache"), "plot": ("cache", "style"), "stats": ("cache",)}
+#: The words each command's --keep takes: a run's are paths.KEEP_WORDS; style is plot's own.
+KEEPS = {"run": tuple(paths.KEEP_WORDS), "plot": ("cache", "style"), "stats": ("cache",)}
 
 
-KEEP_HELP = ("also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run; "
-             "cache (card checks, the plot stage's working files) on run, plot and stats; style "
-             "(--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep")
+KEEP_HELP = ("also keep (comma-separated): " + "; ".join(f"{', '.join(words)} on {command}" for command, words in KEEPS.items())
+             + " (style: --with's style written into each document; a mistyped word is told what each means). "
+               "Also heimdall.toml's and machine.toml's [run] keep")
 
 
 def add_keep(parser) -> None:
@@ -420,7 +420,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--json", action="store_true", help="the view as JSON"),
         p.add_argument("--log", action="store_true", help="the logs, as heimdall log prints them (--full and --attempt imply it)")))
 
-    for action, about in LIBRARY:                                  # u-lib's (V487): once `heimdall u-lib ACTION`
+    for action, about in groups.LIBRARY:                                  # u-lib's (V487): once `heimdall u-lib ACTION`
         pool = commands.add_parser(action, help=about)
         if action == "adopt":
             pool.add_argument("scope", metavar="AER", help="the Run <A>/<E>/<R> whose complete points it takes in")
@@ -585,13 +585,6 @@ def parser() -> argparse.ArgumentParser:
     which.add_argument("--heimdall", action="store_const", const="heimdall", dest="which", help="only Heimdall's folder")
     which.add_argument("--work", action="store_const", const="work", dest="which", help="only the work dir (exit 2 outside one)")
     return groups.grouped(top, commands)
-
-
-#: The library's actions, u-lib's commands (V487), each with its help.
-LIBRARY = (("list", "the points library's points, and who links them"),
-           ("verify", "the library's points checked: complete for their keys, their links resolving (it reports only)"),
-           ("prune", "the library's points no Run links, removed (it only says what it would do unless --yes)"),
-           ("adopt", "a Run's complete points taken into the library (it only says what it would do unless --yes)"))
 
 
 #: Commands whose arguments go on as they are: to the stack's builder, to the shell function.

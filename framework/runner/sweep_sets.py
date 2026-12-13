@@ -7,7 +7,7 @@ import fnmatch
 import re
 from dataclasses import dataclass, field, replace
 
-from . import schema, values
+from . import palettes, schema, values
 from .errors import HeimdallError, did_you_mean
 from .sweep import SHARDS, Listed, Point, axes, group_key, label_of, split_axes, tag_of
 
@@ -58,7 +58,7 @@ LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_col
 
 
 #: Every drawn colour, in both backends: #rrggbb, or #rrggbbaa with an alpha.
-COLOUR = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
+COLOUR = palettes.COLOUR                  # "#rrggbb" or "#rrggbbaa": one pattern, the palettes'
 
 
 COLOUR_HINT = 'write it as "#rrggbb", or "#rrggbbaa" with an alpha'

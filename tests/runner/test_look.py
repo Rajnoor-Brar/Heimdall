@@ -77,9 +77,9 @@ def test_auto_and_default_are_taken_where_they_are():
     plot_style.check_style({"legend": {"header_gap": "auto"}, "output": {"aspect": "auto", "dpi": "default"}}, "w")
 
 
-def test_the_density_choices_are_the_errand_checks():
-    from runner.config_check import DENSITIES
-    assert look.choices("stats")["summary.density"] == DENSITIES
+def test_the_density_choices_are_the_levels_documents_toml_sets():
+    from documents import tex
+    assert look.choices("stats")["summary.density"] == tuple(tex.DENSITY)
 
 
 # ── resolve, the [stats] branch, [stats] formats (P3.2) ──────────────────────────────────────────────

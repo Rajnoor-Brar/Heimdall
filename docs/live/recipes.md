@@ -1,7 +1,7 @@
 ---
 id: live-recipes
 summary: round 58: one recipe system; what the recipes and the engine now hold (the installer: live-installer)
-affects: stack, base, build-fixes, platforms, toolkits, environment
+affects: stack, base, build-fixes, build-fixes-generators, build-fixes-mac, recipe-format, platforms, toolkits, environment
 issue: I-80, I-60, I-61
 code: recipes/build_stack.py, recipes/recipe.py, recipes/platforms.toml, recipes/packages, recipes/madgraph.py, recipes/settings.toml, gjallarhorn.sh, framework/runner/bifrost.py
 ---

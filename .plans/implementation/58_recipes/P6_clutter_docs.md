@@ -55,7 +55,11 @@ Blocked by: P5 · Size: M
   (P6.1), `internals/layout.md` (`recipes/`), `build-fixes.md` and `build-fixes-generators.md` (`code:`; old paths),
   `README.md` and `recipes/README.md`. `verify.md` and `internals/cxx-kits.md` needed nothing. The live docs' "Stable
   pages need" are emptied. `make docs` (`heimdall utils build --framework docs`) and `make registry` (no change) run.
-  `pytest -q tests/runner/test_docs.py`: 707 passed, 1 failed (`rt2yd`'s page, failing before the round).
+  `pytest -q tests/runner/test_docs.py`: 707 passed, 1 failed (`rt2yd`'s page, failing before the round). `heimdall docs --drift` (stable pages
+  whose code changed since the last crystallise, unnamed by a live doc) then named recipe-format, build-fixes-mac,
+  build-fixes-generators, images, layout and updates: the live docs' `affects` now name them, and `updates.md` gained
+  mode `f` as the way to take a new image on a site. After: none of the round's pages drift; the 41 left (everyday,
+  model, verify through `doctor.py`, …) are other rounds' code.
 
 ## P6.3 · `.plans/` (XS)
 

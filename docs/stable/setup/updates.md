@@ -1,7 +1,7 @@
 ---
 id: updates
 summary: keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site
-code: launch.sh, recipes/platforms/container/shim.sh, recipes/build_stack.py, framework/runner/image.py, framework/runner/site.py
+code: launch.sh, recipes/platforms/container/shim.sh, recipes/build_stack.py, framework/runner/image.py, framework/runner/site.py, recipes/install.py, recipes/images.py
 ---
 
 # Keeping a site current
@@ -54,7 +54,7 @@ apptainer exec --bind ~/Github/Heimdall:/opt/heimdall ~/images/<name>.sif \
 
 1. Edit the recipes (and the tool folder, for a new tool), and commit: a build refuses a checkout with uncommitted changes.
 2. `heimdall u-env image build packages=<the set> --name <name>`: hours for a source-built set, about 25 GB free while building, and it downloads. `heimdall u-env image` lists the images and their labels (the old one's `heimdall.packages` is the set to start from).
-3. Copy `<Himinbjorg>/images/<name>.sif` into the site's `~/images/` (several GB).
+3. Copy `<Himinbjorg>/images/<name>.sif` into the site's `~/images/` (several GB). Or, on the site, `./install.sh` in its checkout, mode `f`, with `<lab-pc>:<Himinbjorg>/images/<name>.sif` as the source: it copies the image into that Himinbjorg's `images/`, checks its architecture and writes its shim ([images](images.md)).
 4. Try it per shell with `HEIMDALL_IMAGE=~/images/<name>.sif`; switch by running the install line above with the new image. Keep the old image until the new one is proven.
 
 A new image changes the binaries, so its points run again; the work dir's compiled code is kept per image revision (`build-images/<revision>/`), so the old builds stay beside the new. The site's state (`machine.toml`, `runs/`, `workdirs.toml`) is the host's and outlives any image.

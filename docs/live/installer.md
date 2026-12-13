@@ -1,7 +1,7 @@
 ---
 id: live-installer
 summary: round 58: ./install.sh and recipes/install.py, one way in; the modes (native, an image built, an image taken), the questions, the saved answers, the progress drawn
-affects: stack, platforms, cluster, environment
+affects: stack, platforms, cluster, environment, images, fresh-machine, layout, updates
 issue: I-60, I-222
 code: install.sh, recipes/install.py, recipes/images.py, recipes/machine_toml.py, recipes/progress.py, recipes/build_stack.py, recipes/platforms/container/heimdall.def, framework/runner/image.py
 ---

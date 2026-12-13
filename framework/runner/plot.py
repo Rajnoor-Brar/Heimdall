@@ -256,11 +256,12 @@ def view_figure(errand, figure: Figure, todo: list[Page], say) -> int:
     return failed
 
 
-def draw_compares(errand, configuration, plans, say, done: set, others=None, should_stop=None) -> int:
+def draw_compares(errand, configuration, plans, say, done: set, others=None, should_stop=None, sweep: tuple = ()) -> int:
     """The compare figures (V83) that name this configuration and are not in `done` (the names a job has drawn,
     added to as each is): each drawn once all of its configurations have complete points, else said to wait.
-    `others(key)`: another configuration's plans, for an errand file (a plot document has its own). The pages that
-    failed."""
+    `others(key)`: another configuration's plans, for an errand file (a plot document has its own). `sweep`: a queued
+    sweep's configurations in order, of which this is one: a figure is drawn by the last of them it names, once a job.
+    The pages that failed."""
     if not errand.plot or not by_class(errand)["compare"]:
         return 0
     say = progress.of(say)
@@ -270,8 +271,11 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None, sho
         for figure in by_class(errand)["compare"]:
             key = f"{errand.assignment}/{getattr(errand, 'name', '')}/{figure.name}"   # an errand's compare/<name>
             named = compared(errand, figure)
-            if key in done or configuration.key not in {c.ref for c in named if c.own or c.errand is errand}:
+            refs = {c.ref for c in named if c.own or c.errand is errand}
+            if key in done or configuration.key not in refs:
                 continue
+            if sweep and [k for k in sweep if k in refs][-1:] != [configuration.key]:
+                continue                                    # a later member of its sweep draws it
             done.add(key)
             sets, waiting = [], []
             for c in named:

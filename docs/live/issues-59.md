@@ -2,8 +2,8 @@
 id: live-issues-59
 summary: round 59's fixes of the accumulated issues (2026-12-13): cores in a Slurm job, an errand's Run rows, and what each fix changes for a reader
 affects: slurm, rank, plots-across, plots, housekeeping
-issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188
-code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py
+issue: I-257, I-154, design 29 D4, I-194, I-172, I-210, I-187, I-188, I-189
+code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/cluster.py, framework/runner/record_snapshot.py, framework/runner/cli_plot.py, framework/runner/cli_house.py, framework/runner/cluster.py, framework/runner/session_plan.py, framework/runner/stages.py, framework/runner/plot.py
 ---
 
 # Round 59: the accumulated issues
@@ -19,6 +19,7 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 - **`run --with slurm --plan` writes nothing**: no `cluster/<stamp>/` folder, no `.dry` Run, no script. It prints each script, headed `── <job>.sbatch (not written) ──` and indented four spaces, then the sbatch lines and `dry run: nothing written, nothing submitted`; the folder a submission would make is said `(not made)`. A Run's number does not move. `tests/runner/test_plan_writes_nothing.py` runs every command's `--plan` under a read-only work dir (I-187).
 - **`u-res report --init` with `--plan`** is refused before anything is written (I-187).
 - **The plot stage alone is a look, by `--stages plot` or by `[errand] stages = ["plot"]`** alike (`session_plan.looks`, the one place it is decided): configured, no job registered, no snapshot rewritten, `--detach` and `--queued-to` refused. A run's verdict names the stages that ran (`plot done`, not `combine, post, plot done` with no combined group and no post tools), or `nothing to run: … have no work here` (I-188).
+- **A compare figure is drawn once a job**: in a sweep run in one process, from its last document; in a queued sweep (a worker a configuration), by the last member of the sweep that the figure names, once all its configurations have complete points (I-189, decided 2026-11-29).
 
 ## Decisions
 
@@ -27,3 +28,4 @@ code: framework/runner/paths.py, framework/runner/rankcmd.py, framework/runner/c
 ## Stable pages need
 
 - `slurm`: line 33's "write the job scripts" and line 57's dry-run paragraph become this page's I-187 line; `decisions/cluster.md`'s V569 gains "its dry run writes nothing (I-187)".
+- `plot-stage` (internals): line 49's "drawn by each of its configurations' stages" becomes this page's I-189 line.

@@ -185,7 +185,8 @@ def _runs(request, errand, keys: list[str], stopper: stopping.Stopper, bus, reco
         planned = given.get(keys[0]) or build_plans(request, keys[0])
         if recorder is not None:
             recorder.plan({"": _points_planned(request, planned)})
-        return run_one(request, keys[0], stopper, bus=bus, planned=planned)
+        sweep = tuple(errand.runs(request.configuration)) if request.sweep_member else ()   # a queued sweep's member
+        return run_one(request, keys[0], stopper, bus=bus, planned=planned, sweep=sweep)
     if request.points:
         raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
                        where=f"{errand.path}: [errand].sweep_runs", hint=f"name it: heimdall run {request.config} <configuration> --points …")
@@ -347,7 +348,7 @@ def pool_points(plans: list, errand, rerun, bus) -> None:
 
 
 def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, following: Path | None = None,
-            planned: Planned | None = None, bus: Bus | None = None, compares: bool = True) -> int:
+            planned: Planned | None = None, bus: Bus | None = None, compares: bool = True, sweep: tuple = ()) -> int:
     """One run: its stages walked (stages.run_stages), said on `bus` (V72). In a sweep of runs, `number` is its place
     (a `run NN - <title> -` line first), and `following` is the next run's journal (--journal), named in this one's
     `run finished` event so that heimdall runs -w --file follows on."""
@@ -372,7 +373,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
     ctx = stagesmod.Context(planned, stopper, bus, runs_recorder.Tally(), logs=paths.keeping("logs"), rerun=request.rerun,
-                         wait_held=request.wait, force=request.restat, redraw=request.redraw, compares=compares,
+                         wait_held=request.wait, force=request.restat, redraw=request.redraw, compares=compares, sweep=sweep,
                          narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     outcomes: list = []

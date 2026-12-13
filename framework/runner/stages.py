@@ -54,6 +54,7 @@ class Context:
     narrowed: str | None = None
     wait_held: bool = False
     compares: bool = True                     # the plot stage draws the compare figures (False: the sweep's, once)
+    sweep: tuple = ()                         # a queued sweep member's sweep, in order: a figure drawn by its last member
     names: frozenset = frozenset(STAGES)     # the stages this job runs (run_stages sets them)
     known: dict = field(default_factory=dict)  # what every point shares (record.constants)
     done: int = 0
@@ -181,7 +182,7 @@ def run_plot(ctx: Context) -> Outcome:
     found, voice = _document(ctx), ctx.voice
     pages = on_document(*found, voice, {"plot"}, narrowed=ctx.narrowed, should_stop=_stopping(ctx)) if found else 0
     if found and ctx.compares and not ctx.stopper.halted:
-        pages += draw_compares([found], voice, should_stop=_stopping(ctx))
+        pages += draw_compares([found], voice, should_stop=_stopping(ctx), sweep=ctx.sweep)
     if ctx.stopper.halted:
         return _cut(ctx, "plot", voice)
     ctx.failed += pages > 0
@@ -498,14 +499,15 @@ def draw_run(errand, configuration, members: list, say, narrowed: str | None = N
     return on_document(*found, say, {"plot"}, narrowed=narrowed) + draw_compares([found], say) if found else 0
 
 
-def draw_compares(found: list[tuple], say, should_stop=None) -> int:
+def draw_compares(found: list[tuple], say, should_stop=None, sweep: tuple = ()) -> int:
     """A job's compare figures (V83), each drawn once: from the last of its documents (doc, target, configuration,
-    members) whose configuration the figure names, under that document's drawing lock. The pages that failed."""
+    members) whose configuration the figure names, under that document's drawing lock; a queued sweep's member
+    (`sweep`, its configurations in order) draws only the figures it is the sweep's last to name. The pages that failed."""
     done: set = set()
     failed = 0
     for doc, target, configuration, members in reversed(found):
         with drawing(target):
-            failed += plot.draw_compares(doc, configuration, members, say, done, should_stop=should_stop)
+            failed += plot.draw_compares(doc, configuration, members, say, done, should_stop=should_stop, sweep=sweep)
     return failed
 
 

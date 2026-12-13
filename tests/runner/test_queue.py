@@ -326,6 +326,21 @@ def test_a_detached_sweep_is_a_chain_one_worker_a_configuration(monkeypatch, cap
     assert "a sweep of 3 runs" in out and f"1. single: {ids[0]}" in out and "3. energies" in out
 
 
+def test_a_sweep_member_runs_knowing_its_sweep_so_its_last_draws_the_compare_figures(monkeypatch):
+    from runner import config as configmod
+    from runner import stopping
+    from runner.request import RunRequest
+    sweep_of(monkeypatch, ["single", "pdf", "energies"])
+    seen = []
+    monkeypatch.setattr(session, "build_plans", lambda request, key: None)
+    monkeypatch.setattr(session, "run_one", lambda request, key, stopper, **kw: seen.append((key, kw.get("sweep"))) or 0)
+    errand = configmod.load("Demo/jets")
+    request = RunRequest(config="Demo/jets", sweep_member="pdf")
+    assert session._runs(request, errand, ["pdf"], stopping.Stopper(), None) == 0
+    assert session._runs(RunRequest(config="Demo/jets"), errand, ["pdf"], stopping.Stopper(), None) == 0
+    assert seen == [("pdf", ("single", "pdf", "energies")), ("pdf", ())]   # a run alone: no sweep, its figures its own
+
+
 def test_a_sweep_refuses_points_and_a_config_error_anywhere_starts_nothing(monkeypatch, capsys):
     sweep_of(monkeypatch, ["single", "nowhere"])
     spawned = chained_spawn(monkeypatch)

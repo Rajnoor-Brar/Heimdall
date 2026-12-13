@@ -1302,6 +1302,12 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
         found.append((errand, target, replace(configuration, key=key), ["m"]))
     assert stages.draw_compares(found, lambda line: None) == 0
     assert len(drawn) == 1
+    drawn.clear()                                                     # a queued sweep: each member its own job
+    after = []
+    for one in found:
+        assert stages.draw_compares([one], lambda line: None, sweep=keys) == 0
+        after.append(len(drawn))
+    assert after == [0, 0, 1]                                         # drawn once, by the sweep's last member naming it
 
 
 def test_base_style_is_parsed_once_a_change(tmp_path, monkeypatch):

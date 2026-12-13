@@ -320,3 +320,22 @@ def test_a_missing_parent_is_asked_again_and_quit_writes_nothing(install, scratc
     out = capsys.readouterr().out
     assert f"{scratch / 'nowhere'}: no such folder" in out and "no toolkit 'standrd'; did you mean @standard?" in out
     assert "nothing written" in out and not (scratch / "Himinbjorg" / "machine.toml").exists()
+
+
+def test_a_scripted_call_asks_nothing_and_keeps_the_answers(install, scratch, capsys, monkeypatch):
+    """heimdall u-env stack build packages=… and the Slurm build job: --yes with the line's set, no saved answers
+    needed, none written; --dry-run alone on the saved answers writes nothing either."""
+    monkeypatch.setattr(install.sys.stdin, "isatty", lambda: False)
+    machine = scratch / "Himinbjorg"
+    ran = []
+    assert install.main([f"machine={machine}", "--yes", "packages=@standard fastjet", "--resume"], run=ran.append) == 0
+    out = capsys.readouterr().out
+    [words] = ran
+    assert "packages=@standard fastjet" in words and "--resume" in words and "--dry-run" not in words
+    assert "set  @standard + fastjet" in out and not (machine / "machine.toml").exists()
+    machine.mkdir()
+    (machine / "machine.toml").write_text('[install]\ntoolkit = ""\ntools = ["hepmc3"]\nfrom = "source"\n', encoding="utf-8")
+    before = (machine / "machine.toml").read_text(encoding="utf-8")
+    assert install.main([f"machine={machine}", "--dry-run"], run=ran.append) == 0
+    assert ran[-1][-1] == "--dry-run" and "packages=hepmc3" in ran[-1]
+    assert (machine / "machine.toml").read_text(encoding="utf-8") == before

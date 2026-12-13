@@ -8,7 +8,7 @@ code: recipes/build_stack.py, gjallarhorn.sh, framework/runner/setup.py
 
 ## What you need
 
-`git`, `curl`, and `python3` 3.11 or newer (3.9 with `tomli`; `sh recipes/bootstrap.sh` finds one, or fetches pixi's: [cluster](cluster.md)). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes with a ready-made toolkit. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
+`git`, `curl`, and `python3` 3.11 or newer (3.9 with `tomli`; `./install.sh` finds one, or fetches pixi's: [cluster](cluster.md)). No sudo and no compilers: the conda base brings them. About 60 GB free for a whole stack, and hours of build time (ROOT alone takes 1–2 h), or minutes with a ready-made toolkit. pdflatex for sheet figures and reports stays the OS's: on Ubuntu, `texlive-latex-recommended` and `-extra`.
 
 Per platform: [platforms](platforms.md). In an image: [images](images.md). On a cluster: [cluster](cluster.md).
 

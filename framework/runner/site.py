@@ -47,7 +47,7 @@ ROLE_VAR = "HEIMDALL_ROLE"
 ROLES = ("workstation", "login", "compute")
 #: The cores a command takes on a login node when it would take them all ([slurm] login_cores).
 LOGIN_CORES = 4
-#: A build job's CPUs when [slurm.build] and [slurm] give none: bootstrap.sh --slurm's.
+#: A build job's CPUs when [slurm.build] and [slurm] give none: install.sh --slurm's.
 BUILD_CPUS = 8
 #: build_stack.py's options that only read or print: on a login node they stay there.
 READS = ("--list", "--toolkits", "--dry-run", "--check-urls", "--sha256", "--packages-sh", "--help", "-h")
@@ -119,7 +119,7 @@ def builder_python() -> str:
 
 
 def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
-    """The build job: its directives; the [slurm] setup lines; build_stack.py with these arguments."""
+    """The build job: its directives; the [slurm] setup lines; the installer, --yes, with these arguments."""
     q = shlex.quote
     lines = ["#!/bin/bash", "# written by heimdall on a login node: a stack build as one Slurm job (doc:cluster)",
              "#SBATCH --job-name=heimdall-build", f"#SBATCH --output={log}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
@@ -128,7 +128,8 @@ def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
              *(f"#SBATCH {line}" for line in keys.get("sbatch", [])), "", "set -eu"]
     lines += list(keys.get("setup", []))
     lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"cd {q(str(heimdall_root()))}",
-              f"exec {q(python)} recipes/build_stack.py {' '.join(q(a) for a in argv)}".rstrip()]
+              f"export HEIMDALL_INSTALL_SH=1",
+              f"exec {q(python)} recipes/install.py --yes {' '.join(q(a) for a in argv)}".rstrip()]
     return "\n".join(lines) + "\n"
 
 

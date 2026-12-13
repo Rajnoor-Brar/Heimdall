@@ -10,7 +10,8 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
 
 ## Now holds
 
-- `./install.sh` (POSIX sh, at the repo's root) finds the Python as `recipes/bootstrap.sh` did (`$HEIMDALL_PYTHON`,
+- `./install.sh` (POSIX sh, at the repo's root) finds the Python as `recipes/bootstrap.sh` did (deleted, with
+  `recipes/platforms/mac/build.sh`) (`$HEIMDALL_PYTHON`,
   `python3.14`…`python3.9`, `python3`, `--module`, else pixi's, fetched as `base.toml` pins it) and runs
   `recipes/install.py`; on macOS it first refuses a Rosetta shell and a Mac without Xcode's command-line tools.
   `--slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch "WORDS"]` submits `install.py --yes` with the
@@ -45,6 +46,11 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
   as `✓ <name> <release>  <time>  checks ok  patched: <files>`.
 - A stamp is its digest, then `minutes=<n>` (that build's time): the next estimate when the recipe has no
   `minutes`. Only the first line is the digest.
+- `heimdall u-env stack build` runs the installer (`--yes` when the line holds words, `packages=…` or settings), on
+  every platform; its modes that build nothing (`--base`, `--verify`, `--check-urls`, `--sha256`, `--toolkits`,
+  `--packages-sh`, `--list`) go to `build_stack.py`. A scripted call (`--yes packages=…`) needs no saved answers and
+  writes none; `--dry-run` takes the saved answers and writes nothing. The login node's build job runs
+  `install.py --yes`. `bifrost -b` still calls the engine.
 
 ## Decisions
 

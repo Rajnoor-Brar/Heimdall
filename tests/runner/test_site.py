@@ -93,7 +93,8 @@ def test_a_login_node_submits_the_build_and_says_where_its_log_is(machine):
     lines = script.read_text(encoding="utf-8").splitlines()
     for line in ("#SBATCH --cpus-per-task=8", "#SBATCH --time=23:00:00", "#SBATCH --account=gen",
                  "#SBATCH --partition=day", "#SBATCH --exclude=n76", "module load x", f"export HIMINBJORG={machine}",
-                 f"cd {REPO}", "exec /usr/bin/python3.11 recipes/build_stack.py packages=sherpa@primary"):
+                 f"cd {REPO}", "export HEIMDALL_INSTALL_SH=1",
+                 "exec /usr/bin/python3.11 recipes/install.py --yes packages=sherpa@primary"):
         assert line in lines, line
     assert f"#SBATCH --output={machine / 'forge' / 'logs' / 'build-%j.log'}" in lines and "--mem" not in "\n".join(lines)
     assert Path(os.environ["STUBLOG"]).read_text(encoding="utf-8").split() == ["sbatch", "--parsable", str(script)]
@@ -132,7 +133,10 @@ def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeyp
     assert submitted == [["packages=sherpa@primary"]] and not ran
     cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "packages=sherpa", "--here"]))
     cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--dry-run"]))   # reads only: here
-    assert len(submitted) == 1 and [a[2:] for a in ran] == [["packages=sherpa"], ["--dry-run"]]
+    assert len(submitted) == 1 and [a[1:] for a in ran] == [[str(REPO / "recipes" / "install.py"), "--yes", "packages=sherpa"],
+                                                           [str(REPO / "recipes" / "install.py"), "--dry-run"]]
+    cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--base", "--here"]))      # no build: the engine's
+    assert ran[-1][1:] == [str(REPO / "recipes" / "build_stack.py"), "--base"]
 
 
 def test_bifrost_build_on_a_login_node_is_a_job(machine, monkeypatch):

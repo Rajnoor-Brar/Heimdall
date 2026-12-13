@@ -250,10 +250,10 @@ def cmd_help(args) -> int:
     if args.topic in PASSED_ON:
         print(f"{groups.spelled(args.topic)}: {commands.choices[args.topic].description}")
         if args.topic == "stack":
-            print("  heimdall u-env stack build [packages=@kit] [key=value…] [--dry-run]   the stack's builder (recipes/build_stack.py),\n"
-                  "                                                              on its conda base\n"
+            print("  heimdall u-env stack build                                             the installer (./install.sh's): its questions,\n"
+                  "                                                              or the saved answers' summary\n"
+                  "  heimdall u-env stack build [packages=@kit] [key=value…] [--dry-run]   that set, nothing asked, the answers kept\n"
                   "  heimdall u-env stack build --base | --update-base                     the base only; its packages to their newest\n"
-                  "  heimdall u-env stack build packages=@core-conda                       the core ready-made from conda-forge\n"
                   "  heimdall u-env stack list [@kit]                                       its recipes and what is installed\n"
                   "  heimdall u-env stack status                                            each package, its release and state\n"
                   "  heimdall u-env stack doctor [--quick] [--record] [--matrix]            what the stack can do, checked")
@@ -377,10 +377,13 @@ def cmd_docs(args) -> int:
 
 
 
+#: build_stack.py's modes that are no build: `stack build` gives them to the engine, not the installer.
+ENGINE_MODES = ("--base", "--verify", "--check-urls", "--sha256", "--toolkits", "--packages-sh", "--list")
+
+
 def cmd_stack(args) -> int:
-    """`heimdall u-env stack build|list|status|doctor`: the stack's builder (recipes/build_stack.py; on macOS
-    recipes/platforms/mac/build.sh), and the stack's status and checks, under one noun."""
-    import platform
+    """`heimdall u-env stack build|list|status|doctor`: the installer (recipes/install.py, as ./install.sh runs it)
+    or the engine (recipes/build_stack.py), and the stack's status and checks, under one noun."""
     from .paths import heimdall_root
     rest = list(args.rest)
     action = rest.pop(0) if rest else "help"
@@ -409,8 +412,10 @@ def cmd_stack(args) -> int:
     if action == "build" and site.on_login(here) and not any(word in site.READS for word in rest):
         site.submit_build(rest)                                 # doc:cluster: a login node builds in a job
         return 0
-    if platform.system() == "Darwin" and action == "build":
-        argv = ["bash", str(root / "recipes" / "platforms" / "mac" / "build.sh"), *rest]
+    if action == "build" and not any(word in ENGINE_MODES for word in rest):   # through the installer: its
+        scripted = any("=" in word for word in rest)              # summary; scripted (words given): nothing asked
+        argv = [site.builder_python(), str(root / "recipes" / "install.py"), *(["--yes"] if scripted else []), *rest]
+        os.environ["HEIMDALL_INSTALL_SH"] = "1"                   # build_stack.py's macOS preflight: the way in
     else:
         argv = [site.builder_python(), str(root / "recipes" / "build_stack.py"), *(["--list"] if action == "list" else []), *rest]
     os.execvp(argv[0], argv)

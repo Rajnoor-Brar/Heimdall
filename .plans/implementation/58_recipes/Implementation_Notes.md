@@ -100,3 +100,6 @@ Each decision made off the plan: its date, step, why, and where it is stated.
   against the base's `conda-meta/*.json`. Downloads into pixi's cache are not counted apart.
 - **2026-12-13 · P5.4 · `docs/live/installer.md`** (`live-installer`): the installer's facts out of `live-recipes`,
   which passed test_docs' page cap (12000 bytes).
+- **2026-12-13 · P5.6 · a scripted call keeps the saved answers.** `heimdall u-env stack build packages=…`, `bifrost`'s
+  login-node job and any `--yes packages=…` build that set without asking and without writing `[install]`: the
+  person's answers are theirs, not the last script's. `--dry-run` alone writes nothing.

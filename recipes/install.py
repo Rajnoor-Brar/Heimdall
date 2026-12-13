@@ -8,6 +8,8 @@ machine.toml ([install], [settings], a release pinned); the build itself is buil
     python3 recipes/install.py --ask            # the questions again, the saved answers as their defaults
     python3 recipes/install.py --answers FILE   # another machine.toml's [install], [settings] and releases
     python3 recipes/install.py machine=PATH cores=8 root.release=6.42   # build_stack.py's words, over the answers
+    python3 recipes/install.py --yes packages=@lab   # a scripted call: that set, nothing asked, the answers kept
+    python3 recipes/install.py --dry-run        # the saved answers' build as a bash script; nothing written
 
 A rerun of a Himinbjorg with saved answers asks nothing: it shows the summary, then b, d, s or q (--yes: b). With no
 terminal, only --yes runs. Standard library only, as build_stack.py.
@@ -382,17 +384,46 @@ def refuse(message: str) -> int:
     return 2
 
 
+#: build_stack.py's options the installer passes on as they are (with a value: the second set).
+ENGINE_FLAGS, ENGINE_OPTIONS = ("--resume", "--quick", "--rebuild-broken", "--rebuild-all", "--update-base"), \
+    ("--rebuild", "--config", "--platform", "--arch")
+
+
+def fold(a: dict, words: list[str]) -> list[str]:
+    """The line's packages=… into the answers (a toolkit, then tools), so the summary is what is built; the words
+    left go to the engine after the answers."""
+    left = []
+    for word in words:
+        key, _, value = word.partition("=")
+        if key == "packages":
+            names = value.replace(",", " ").split()
+            a["toolkit"] = next((n[1:] for n in names if n.startswith("@")), "")
+            a["tools"] = [n for n in names if not n.startswith("@") or n[1:] != a["toolkit"]]
+        else:
+            left.append(word)
+    return left
+
+
 def main(argv: list[str], ask=None, run=build) -> int:
-    """`ask`: the questions' answers (input() by default; a test's script); `run`: what takes the engine's words."""
-    flags = {"--yes": False, "--ask": False, "--try": False}
-    answers, words, rest = None, [], list(argv)
+    """`ask`: the questions' answers (input() by default; a test's script); `run`: what takes the engine's words.
+    `packages=…` on the line is a scripted call: with --yes it runs with no saved answers, and saves none."""
+    flags = {"--yes": False, "--ask": False, "--try": False, "--dry-run": False}
+    answers, words, passed, rest = None, [], [], list(argv)
     while rest:
         word = rest.pop(0)
         if word in ("-h", "--help"):
             print(__doc__.split("\n", 1)[1].rstrip())
             return 0
+        if word == "-n":
+            word = "--dry-run"
         if word in flags:
             flags[word] = True
+        elif word in ENGINE_FLAGS:
+            passed.append(word)
+        elif word in ENGINE_OPTIONS:
+            if not rest:
+                return refuse(f"{word} takes a value")
+            passed += [word, rest.pop(0)]
         elif word == "--answers":
             if not rest:
                 return refuse("--answers takes a machine.toml")
@@ -407,19 +438,22 @@ def main(argv: list[str], ask=None, run=build) -> int:
     root = bs.root_of(machine)
     words = [w for w in words if not w.startswith("machine=")]
     saved = saved_answers(answers or root / "machine.toml")
-    have = bool(saved["install"])
-    asking = not flags["--yes"] and (flags["--ask"] or not have)
+    scripted = any(w.startswith("packages=") for w in words)
+    have = bool(saved["install"]) or scripted
+    sure = flags["--yes"] or flags["--dry-run"]                   # nothing to choose: b, or d
+    asking = not sure and (flags["--ask"] or not have) or sure and flags["--ask"]
     terminal = ask is not None or sys.stdin.isatty()
-    if flags["--yes"] and not have:
+    if sure and not have:
         return refuse(f"--yes takes the saved answers, and {answers or root / 'machine.toml'} has no [install]: "
                       "answer the questions first (./install.sh, then s), or --answers FILE")
-    if not terminal and not flags["--yes"]:
+    if not terminal and (asking or not sure):
         return refuse("no terminal to ask on: --yes builds with the saved answers "
                       f"({root / 'machine.toml'}'s [install]), --answers FILE --yes with another's; "
                       "key=value words (cores=8, root.release=6.42) go to the build as they are")
     asker = Asker(ask or input)
     _, s, packages = bs.options([f"machine={root}", *words])
     a = defaults(root, saved, s)
+    words = fold(a, words) + passed
     header(s)
     if asking:
         where(a, asker)
@@ -433,8 +467,8 @@ def main(argv: list[str], ask=None, run=build) -> int:
     argv, s, packages, _, order, added = resolved(a, words, flags["--try"])
     summary(a, s, packages, order, added)
     print()
-    if flags["--yes"]:
-        choice = "b"
+    if sure:
+        choice = "d" if flags["--dry-run"] else "b"
     else:
         print("  b  build      d  dry run (the whole build as a bash script)      s  save the answers only      q  quit")
         while (choice := asker("b, d, s or q", "d").lower()[:1]) not in ("b", "d", "s", "q"):
@@ -442,8 +476,11 @@ def main(argv: list[str], ask=None, run=build) -> int:
     if choice == "q":
         print("  nothing written")
         return 0
-    file = save(a, packages)
-    print(f"  {OK('saved')} in {file}" + (DIM("  (a rerun asks nothing; --ask asks again)") if choice == "s" else ""))
+    if flags["--dry-run"] or sure and scripted:                  # a look, or the line's own set: the answers stay
+        print(DIM("  (the saved answers are left as they are)"))
+    else:
+        file = save(a, packages)
+        print(f"  {OK('saved')} in {file}" + (DIM("  (a rerun asks nothing; --ask asks again)") if choice == "s" else ""))
     if choice in ("b", "d"):
         sys.stdout.flush()
         run(argv + (["--dry-run"] if choice == "d" else []))

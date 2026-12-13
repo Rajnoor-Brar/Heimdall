@@ -82,7 +82,7 @@ if [ ! -d "${HIMINBJORG_IMAGE:-$machine}/stack" ]; then                # inside 
         echo "the stack is still in $here: adopt it into $machine once (nothing rebuilt):" >&2
         echo "  python3 $here/recipes/machine.py adopt" >&2
     elif [ "$(uname -s)" = Darwin ]; then
-        echo "no stack in $machine: build it first (bash $here/recipes/platforms/mac/build.sh)" >&2
+        echo "no stack in $machine: build it first ($here/install.sh)" >&2
     else
         echo "no stack in $machine: build it first (python3 $here/recipes/build_stack.py)" >&2
     fi

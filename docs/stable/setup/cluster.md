@@ -1,7 +1,7 @@
 ---
 id: cluster
 summary: Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven
-code: framework/runner/cluster.py, framework/runner/cluster_probe.py, framework/runner/site.py, framework/runner/image.py, recipes/bootstrap.sh
+code: framework/runner/cluster.py, framework/runner/cluster_probe.py, framework/runner/site.py, framework/runner/image.py, install.sh
 ---
 
 # On a cluster
@@ -22,9 +22,9 @@ Running a configuration as Slurm jobs: [slurm](../guide/slurm.md). Running from 
 
 ## Building the stack (Way B)
 
-`sh recipes/bootstrap.sh` finds a Python of 3.9 or newer for `build_stack.py` (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/base.toml` pins it), says which it took and why each before failed, then runs the build. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.
+`./install.sh` finds a Python of 3.9 or newer for the installer (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/base.toml` pins it), says which it took and why each before failed, then runs the installer. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.
 
-`sh recipes/bootstrap.sh --slurm --time T [--partition P] [--account A] [--cpus N]` builds in a job instead, and prints its id and log. In a job, the build's `cores = 0` is the job's CPUs.
+`./install.sh --slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch "WORDS"]` builds in a job instead, with the saved answers, and prints its id and log. In a job, the build's `cores = 0` is the job's CPUs.
 
 **Where a site's line goes:** a line every shell needs, the login shell included, or a module Heimdall's own build needs, goes in the stack's `setup_extra` (written to `<Himinbjorg>/machine.sh`, sourced in every shell and job); a line only a job needs before Heimdall loads, or a module the nodes lack, goes in `[slurm] setup`.
 
@@ -63,6 +63,6 @@ It exits 1 when a row fails, naming the job's log.
 
 ## Proven so far
 
-On one real Slurm site, 2026-12: the stack built in jobs with `bootstrap.sh --slurm` (ROOT in about 3 h on 8 CPUs), each failure fixed and resubmitted; the apps built on the login node with `-j 4`; the Demo's 4 points of 1,000,000 events submitted, each about 3 min on a node, the finish (combine, post, plots, statistics) under 2 min; a second submission refused by the guard. The probe there: paths, Python, glibc, the apps' hashes and the network the same; the work dir's filesystem local on the login node and NFS on the nodes, so the lock `unproven`; the clock within seconds.
+On one real Slurm site, 2026-12: the stack built in jobs with `bootstrap.sh --slurm`, `install.sh --slurm`'s forerunner (ROOT in about 3 h on 8 CPUs), each failure fixed and resubmitted; the apps built on the login node with `-j 4`; the Demo's 4 points of 1,000,000 events submitted, each about 3 min on a node, the finish (combine, post, plots, statistics) under 2 min; a second submission refused by the guard. The probe there: paths, Python, glibc, the apps' hashes and the network the same; the work dir's filesystem local on the login node and NFS on the nodes, so the lock `unproven`; the clock within seconds.
 
 What it taught: a node can lack DNS, and the probe sees one node only (exclude such a node with `sbatch = ["--exclude=…"]`); a node's clock can run a minute ahead; with no `pdflatex` on the nodes the finish job makes `summary.html` and no `summary.pdf`. That run was a job a point: the workers, the mix and `spread` came after it, and are tested against an emulated Slurm. Way B has run on no second site: expect a failure per missing library.

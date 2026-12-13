@@ -19,7 +19,7 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 | `patches/` | patches the sources need |
 | `build_by_hand.txt` | the same build as commands to paste (Ubuntu 24.04) |
 
-`heimdall u-env stack build|list|status|doctor` wraps it (on macOS, `platforms/mac/build.sh`), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
+`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
 ## Settings and layers
 

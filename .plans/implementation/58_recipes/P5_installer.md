@@ -110,7 +110,12 @@ progress lines are what the real one shows. It reads the real recipes now, and b
   `install.py --yes`. The help text (`cli.py:253-259`) names `./install.sh`.
 - Files: `framework/runner/cli.py`, `framework/runner/site.py`, their tests (`grep -ln "build.sh\|bootstrap" tests/runner`).
 - Check: `python -m pytest -q tests/runner/test_cli.py tests/runner/test_site.py -k "stack or build" -m 'not slow'`
-- Log:
+- Log: 2026-12-13 done, with P5.1's deletions: `bootstrap.sh`, `platforms/mac/build.sh`, `test_bootstrap.py`.
+  `cli.cmd_stack`'s build runs `install.py` (`--yes` when the line holds words); its no-build modes go to the engine.
+  `install.py` takes a scripted call (`--yes packages=…`: no saved answers needed, none written; `--dry-run`: the
+  saved answers, nothing written) and passes the engine's flags on. The build job runs `install.py --yes`. Stable pages
+  naming the deleted files corrected (fresh-machine, stack, cluster, platforms). 289 passed (site, cli, complete,
+  doctor, install, stack, image, roots, setup, bifrost, recipes, progress).
 
 ## P5.7 · A scripted session (XS)
 

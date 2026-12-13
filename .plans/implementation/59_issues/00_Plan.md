@@ -35,3 +35,4 @@ Stage 3, from the triage of 2026-12-13 (Notes, "Issues triage"). Ordered by the 
 - 2026-12-14: P3 done: I-210 (`ff562f43`), I-187 (`f0890bc5`), I-188 (`1844aa8f`), I-189 (`7d1ee777`), I-190 (`6ddcf425`), I-191 (`29daf73b`), I-132 (`28527234`). The fast suite after I-191: 3580 passed. Next: P4.
 - 2026-12-14: P4 done: I-223 (`25de3aa4`), I-225 (`04d836f0`), I-226 (`559ffa88`; its `--fetch-only` stays postponed). Next: P5.
 - 2026-12-14: P5 done: I-214 (`231c334d`), I-252 (`3c822f75`; its real fetch asked), I-253 (`c0510d4e`), I-133 (`332d9aa1`; plotmerge held, asked). Next: P6.
+- 2026-12-14: P6 done: the crystallise (`5e63945d`, `a7bb9a7a`): twelve live docs merged and deleted, internals/documents new, V597–V614, I-219, I-231 (the C++ table to cxx-kits), I-243, I-250, I-266, I-130's note; CRYSTAL at `5e82f324`; test_docs 669 passed. P7: I-150 blocked (work dir 2 mid-merge, nothing written), I-131 driven on both bashes, its key press the developer's. Next: P8.

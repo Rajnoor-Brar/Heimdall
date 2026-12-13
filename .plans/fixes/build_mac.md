@@ -1,4 +1,4 @@
-# macOS stack build fixes
+# macOS stack build fixes · ripe to clear
 
 Installation command: `bash recipes/platforms/mac/build.sh packages=@primary`
 

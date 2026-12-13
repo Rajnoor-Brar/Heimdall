@@ -1,4 +1,4 @@
-# recipes/packages/key4hep.toml — the key4hep recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/key4hep.toml — the key4hep recipe (doc:recipe-format; doc:build-fixes says why).
 
 kind    = "external"
 probe   = "/cvmfs/sw.hsf.org/key4hep"

@@ -1,7 +1,7 @@
 # recipes/platforms/container/heimdall.def — an Apptainer (or SingularityCE) image of Heimdall and a Himinbjorg
 # built inside it: /opt/heimdall and /opt/himinbjorg, read-only. No Docker: Apptainer pulls the stock Ubuntu.
 # The installer fills the {{ … }} below and runs the build (./install.sh, mode i; doc:live-installer):
-#   heimdall u-env image build packages=@core-conda       # → <Himinbjorg>/images/core-conda.sif
+#   heimdall u-env image build packages=core from=conda-forge --name core   # → <Himinbjorg>/images/core.sif
 #   heimdall u-env image build packages=@lab whizard.release=3.1.8 …   # other words: build_stack.py's settings
 # Inside, the installer runs again on the answers it was given (/opt/answers.toml), natively, nothing asked.
 # By hand (Apptainer 1.2+, which fills them from --build-arg; every one is needed), from a clean copy of Heimdall and a

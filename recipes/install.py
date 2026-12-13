@@ -10,7 +10,7 @@ image's is images.py's (doc:live-installer). ./install.sh finds the Python and r
     python3 recipes/install.py machine=PATH cores=8 root.release=6.42   # build_stack.py's words, over the answers
     python3 recipes/install.py --yes packages=@lab   # a scripted call: that set, nothing asked, the answers kept
     python3 recipes/install.py --dry-run        # the saved answers' build as a bash script; nothing written
-    python3 recipes/install.py --mode image --yes packages=@core-conda [--name N] [--to FOLDER] [--use-here] [--dirty]
+    python3 recipes/install.py --mode image --yes packages=core from=conda-forge [--name N] [--to FOLDER] [--use-here]
     python3 recipes/install.py --mode from-image --image host:path/x.sif [--shim ~/bin] --yes
 
 The first question is the mode: n native here, i build an image (the file alone, or used here too), f from an image
@@ -131,7 +131,7 @@ def releases_of(name: str, packages: dict) -> list[tuple[str, str]]:
     return [(str(release), "proven")] if release else [("—", "")]
 
 
-def engine_words(a: dict, words: list[str], ready: list[str] = (), trying: bool = False) -> list[str]:
+def engine_words(a: dict, words: list[str], trying: bool = False) -> list[str]:
     """The answers as build_stack.py's words; the command line's after them (they win)."""
     out = [f"machine={a['himinbjorg']}"]
     if a["downloads"]:
@@ -139,23 +139,17 @@ def engine_words(a: dict, words: list[str], ready: list[str] = (), trying: bool 
     out.append("packages=" + " ".join(([f"@{a['toolkit']}"] if a["toolkit"] else []) + list(a["tools"])))
     out += [f"{n}.release={v}" for n, v in a["releases"].items()]
     out += [f"cores={a['cores']}", f"root_cores={a['root_cores']}", f"graphics={a['graphics']}"]
-    out += [f"{n}.from=conda-forge" for n in ready]
+    if a["from"] == "conda-forge":
+        out.append("from=conda-forge")                             # each recipe conda-forge carries (settings.toml)
     return out + list(words) + (["--try"] if trying else [])
 
 
 def resolved(a: dict, words: list[str], trying: bool):
-    """The engine's view of the answers: (its words, settings, recipes, context, order, added). Ready-made: each
-    package of the run whose recipe names a conda-forge package."""
-    argv = engine_words(a, words, (), trying)
+    """The engine's view of the answers: (its words, settings, recipes, context, order, added)."""
+    argv = engine_words(a, words, trying)
     _, s, packages = bs.options(argv)
     c = bs.context(s)
     order, added = bs.plan(s, packages, c)
-    if a["from"] == "conda-forge":
-        ready = [n for n in order if packages[n].get("conda")]
-        argv = engine_words(a, words, ready, trying)
-        _, s, packages = bs.options(argv)
-        c = bs.context(s)
-        order, added = bs.plan(s, packages, c)
     return argv, s, packages, c, order, added
 
 
@@ -635,6 +629,8 @@ def fold(a: dict, words: list[str]) -> list[str]:
             names = value.replace(",", " ").split()
             a["toolkit"] = next((n[1:] for n in names if n.startswith("@")), "")
             a["tools"] = [n for n in names if not n.startswith("@") or n[1:] != a["toolkit"]]
+        elif key == "from":
+            a["from"] = value
         else:
             left.append(word)
     return left

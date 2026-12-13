@@ -298,7 +298,7 @@ def test_every_toolkit_plans_and_names_only_packages(bs, tmp_path):
     assert {"standard", "lab", "bsm-recast", "heavy-flavour", "detector", "key4hep"} <= set(kits)
     for name in kits:
         (order, _), _, _ = planned(bs, tmp_path, f"packages=@{name}")
-        assert order or name == "conda", name                       # @conda is a layer: it adds no package
+        assert order, name
         for package in order:                                        # each after what it needs
             assert all(order.index(n) < order.index(package) for n in packages[package].get("needs", []) if n in order)
     (lab, _), _, _ = planned(bs, tmp_path, "packages=@lab")
@@ -953,9 +953,9 @@ def test_glibc_the_base_floor_is_written_only_when_given(bs, tmp_path):
     assert "system-requirements" not in tomllib.loads(bs.manifest_text(order, packages, c))
 
 
-def test_a_conda_toolkit_takes_what_conda_forge_carries_ready_made(bs, tmp_path, capsys):
+def test_from_conda_forge_takes_what_conda_forge_carries_ready_made(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
-    bs.main(["--dry-run", f"machine={prefix}", "packages=@lab-conda"])
+    bs.main(["--dry-run", f"machine={prefix}", "packages=@lab", "from=conda-forge"])
     out = capsys.readouterr()
     import tomllib
     deps = tomllib.loads(out.out.split("pixi.toml <<'EOF'\n")[1].split("EOF\n")[0])["dependencies"]
@@ -970,7 +970,7 @@ def test_a_conda_toolkit_takes_what_conda_forge_carries_ready_made(bs, tmp_path,
     env = prefix / "base" / ".pixi" / "envs" / "default"
     assert f"--with-hepmc={env}" in whizard and f"--with-pythia8={env}" in whizard   # {dir_…}: the base's
     assert f"fastjet-{release('fastjet')}" not in out.out and f"root_v{release('root')}" not in out.out          # nothing ready-made is fetched
-    bs.main(["--list", "@core-conda", f"machine={prefix}"])
+    bs.main(["--list", "@standard", "from=conda-forge", f"machine={prefix}"])
     listing = capsys.readouterr().out
     assert any(line.startswith("root ") and " conda " in line for line in listing.splitlines())
     assert "base:    conda-forge, not made yet" in listing
@@ -987,12 +987,20 @@ def test_a_ready_made_package_brings_what_it_needs_ready_made_too(bs, tmp_path):
         bs.options([f"machine={tmp_path}", "root.from=brew"])
 
 
+def test_from_conda_forge_is_every_recipe_with_a_conda_package_but_one_given_its_own(bs, tmp_path):
+    _, s, packages = bs.options([f"machine={tmp_path}", "from=conda-forge", "madgraph.from=source", "root.from=source"])
+    assert packages["fastjet"]["from"] == "conda-forge" and packages["root"]["from"] == "source"
+    assert "from" not in packages["whizard"]                                    # no conda package: built here
+    with pytest.raises(SystemExit, match="from is 'source' or 'conda-forge', not 'brew'"):
+        bs.options([f"machine={tmp_path}", "from=brew"])
+
+
 def test_a_ready_made_package_is_where_conda_forge_put_it(bs, tmp_path):
-    (order, _), packages, c = planned(bs, tmp_path, "packages=@core-conda")
+    (order, _), packages, c = planned(bs, tmp_path, "packages=core", "from=conda-forge")
     assert c["dir_root"] == c["base"] == c["venv"] and c["dir_rivet"] == c["base"]
     assert bs.state("root", packages["root"], c) == ""                       # not in the base yet
     a_base(c, root="6.40.04", python="3.12.15")
-    c = bs.context(bs.options([f"machine={tmp_path}", "packages=@core-conda"])[1])
+    c = bs.context(bs.options([f"machine={tmp_path}", "packages=core", "from=conda-forge"])[1])
     assert bs.state("root", packages["root"], c) == "ready-made" and bs.present("root", packages["root"], c)
     assert bs.scope("root", packages["root"], c)["install"] == c["base"]
     (order, _), packages, c = planned(bs, tmp_path, "packages=rivet")
@@ -1035,14 +1043,14 @@ def test_a_ready_made_root_sets_the_stacks_standard_and_pins_its_build(bs, tmp_p
     """conda-forge builds ROOT for C++20 and 23 only: taken ready-made, it makes the stack C++20, so what is
     built here against it matches, and the base asks for that build; a standard set otherwise is refused."""
     import tomllib
-    (order, _), packages, c = planned(bs, tmp_path, "packages=@core-conda")
+    (order, _), packages, c = planned(bs, tmp_path, "packages=core", "from=conda-forge")
     assert c["cxx_std"] == 20 and bs.ORIGINS["cxx_std"] == ["root from conda-forge (built for C++20 or C++23)"]
     deps = tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]
     assert deps["root"] == "*" and deps["root_base"] == {"version": "*", "build": "cxx20*"}
-    (order, _), packages, c = planned(bs, tmp_path, "packages=@core-conda", "cxx_std=23")      # one of them
+    (order, _), packages, c = planned(bs, tmp_path, "packages=core", "from=conda-forge", "cxx_std=23")      # one of them
     assert tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]["root_base"]["build"] == "cxx23*"
     with pytest.raises(SystemExit, match=r"root from conda-forge is built for C\+\+20 or C\+\+23, and cxx_std = 17"):
-        bs.options([f"machine={tmp_path}", "packages=@core-conda", "cxx_std=17"])
+        bs.options([f"machine={tmp_path}", "packages=core", "from=conda-forge", "cxx_std=17"])
     assert planned(bs, tmp_path, "packages=@standard")[2]["cxx_std"] == 17            # built here: the stack's own
 
 
@@ -1080,9 +1088,9 @@ def test_the_base_keeps_what_it_holds_whatever_the_run_s_set(bs, tmp_path):
     """A later run of another set (a plain --base, `bifrost`) keeps a ready-made package the base holds and a
     library a recipe built here needs; a toolkit's ready-made package outside its set is not added."""
     import tomllib
-    (order, _), packages, c = planned(bs, tmp_path, "packages=@core-conda")
+    (order, _), packages, c = planned(bs, tmp_path, "packages=core", "from=conda-forge")
     deps = tomllib.loads(bs.manifest_text(order, packages, c))["dependencies"]
-    assert "root" in deps and "sherpa" not in deps and "geant4" not in deps         # @conda's, outside @core
+    assert "root" in deps and "sherpa" not in deps and "geant4" not in deps         # ready-made, outside core
     a_base(c, python="3.12.15", sherpa="3.0.0", root="6.40.04")
     stamped(bs, tmp_path, "professor", packages=packages, c=c)                     # built here, on eigen
     (order, _), packages, c = planned(bs, tmp_path, "packages=fastjet")
@@ -1133,9 +1141,9 @@ def test_optional_flags_are_gated_by_the_package_and_its_version(bs, tmp_path, c
 
 
 def test_a_ready_made_package_s_version_is_the_base_s(bs, tmp_path):
-    (order, _), packages, c = planned(bs, tmp_path, "packages=@core-conda")
+    (order, _), packages, c = planned(bs, tmp_path, "packages=core", "from=conda-forge")
     a_base(c, python="3.12.15", root="6.40.04", fastjet_cxx="3.5.2")
-    c = bs.context(bs.options([f"machine={tmp_path}", "packages=@core-conda"])[1])
+    c = bs.context(bs.options([f"machine={tmp_path}", "packages=core", "from=conda-forge"])[1])
     assert c["version_root"] == "6.40.04" and c["version_fastjet"] == "3.5.2" and c["bin_root"] == f"{c['base']}/bin"
     assert c["version_pythia8"] == ""             # ready-made, not in the base yet: unknown (the base comes first)
     assert c["version_lhapdf"] == "" and bs.context(bs.options([f"machine={tmp_path}"])[1])["version_sherpa"] == "3.0.5"

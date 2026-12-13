@@ -1,4 +1,4 @@
-# recipes/packages/veccore.toml — the veccore recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/veccore.toml — the veccore recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "0.8.2"   # SIMD abstraction under VecGeom
 url     = "https://github.com/root-project/veccore/archive/refs/tags/v{release}.tar.gz"

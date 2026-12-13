@@ -390,6 +390,7 @@ stack.base_glibc | string | ""
 stack.base_packages | list | []
 stack.base_pypi | list | []
 stack.packages | string | "core"
+stack.from | string | "source"
 stack.cores | integer | 0
 stack.root_cores | integer | 0
 stack.cxx_std | integer | 17

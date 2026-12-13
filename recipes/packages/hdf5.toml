@@ -1,4 +1,4 @@
-# recipes/packages/hdf5.toml — the hdf5 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/hdf5.toml — the hdf5 recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "2.2.0"
 url     = "https://github.com/HDFGroup/hdf5/releases/download/{release}/hdf5-{release}.tar.gz"
@@ -11,9 +11,7 @@ args = [
   "-DHDF5_BUILD_FORTRAN=OFF", "-DHDF5_BUILD_JAVA=OFF", "-DHDF5_BUILD_EXAMPLES=OFF", "-DBUILD_TESTING=OFF",
   "-DHDF5_ENABLE_ZLIB_SUPPORT=ON", "-DHDF5_ENABLE_SZIP_SUPPORT=OFF", "-DCMAKE_INSTALL_NAME_DIR={install}/lib",
 ]
-# plain-h5cc: the one-line h5cc YODA's configure can read (HDF5 2.x's broke its link line on the Mac); its name
-# ends in h5cc because YODA's m4/ax_lib_hdf5.m4 takes the type from it ("*h5cc": serial; else "neither", and
-# .yoda.h5 is switched off while the headers still include HDF5's: the build fails, 2026-10-15)
+# plain-h5cc, the h5cc YODA's configure can read (doc:build-fixes, HDF5, YODA)
 post = ["{python} {repo}/recipes/helpers/h5cc_plain.py {install} {release}"]
 
 [releases."2.2.0"]

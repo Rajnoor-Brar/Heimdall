@@ -1,6 +1,6 @@
 """recipes/recipe.py — one job: what a recipe resolves to on this host. Its releases (`default`, `[releases."<v>"]`),
 its `[[when]]` blocks (os, arch, release, compiler, has), its patches, and the files its digest holds (round 58,
-doc:live-recipes). build_stack.py lays the layers; this turns the laid recipe into the one that is built.
+doc:recipe-format). build_stack.py lays the layers; this turns the laid recipe into the one that is built.
 
 Standard library only, as build_stack.py.
 """

@@ -1,4 +1,4 @@
-# recipes/packages/qcdloop.toml — the qcdloop recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/qcdloop.toml — the qcdloop recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.9.0"   # one-loop scalar integrals, MadGraph's `install QCDLoop`
 url     = ["https://madgraph.mi.infn.it/Downloads/qcdloop1-{release}.tar.gz",
@@ -14,13 +14,13 @@ sha256 = "9d76b4d28d1684d2ed9043dcca6e7fce11c8f57efc3fe87f288bd42917843217"
 
 [[when]]
 os    = "mac"
-why   = "conda's gfortran has only its triple's name on the Mac: no bare gfortran (doc:live-recipes)"
+why   = "conda's gfortran has only its triple's name on the Mac: no bare gfortran (doc:build-fixes-mac)"
 extra = ["FC={fc}", "F77={fc}"]
 
 [[when]]
 os    = "mac"
 arch  = "arm64"
-why   = "auxfiles/config.{sub,guess} (2009) reject arm64-apple-darwin (doc:live-recipes)"
+why   = "auxfiles/config.{sub,guess} (2009) reject arm64-apple-darwin (doc:build-fixes-mac)"
 patch = "qcdloop-1.9.0-mac-arm64.patch"
 
 [[verify]]

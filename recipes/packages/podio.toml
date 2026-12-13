@@ -1,4 +1,4 @@
-# recipes/packages/podio.toml — the podio recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/podio.toml — the podio recipe (doc:recipe-format; doc:build-fixes says why).
 
 # ── C++20 packages: for isolated toolkits only (@key4hep-src, @gpu-sim): they need cxx_std = 20, so
 # they never share an install with the C++17 stack (doc:toolkits). Releases checked 2026-10-10.

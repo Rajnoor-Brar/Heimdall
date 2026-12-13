@@ -23,7 +23,7 @@ heimdall utils build --framework                            # Heimdall's apps, i
 heimdall u-env stack doctor                                       # what every package can do, checked
 ```
 
-`packages=@primary-conda` takes the tools ready-made instead, in minutes. Which toolkit: [toolkits](toolkits.md). What the build does and how it resumes: [stack](stack.md). Start a long build detached (`setsid nohup … < /dev/null &`), or a session's end kills it.
+`from=conda-forge` takes the tools ready-made instead, in minutes. Which toolkit: [toolkits](toolkits.md). What the build does and how it resumes: [stack](stack.md). Start a long build detached (`setsid nohup … < /dev/null &`), or a session's end kills it.
 
 Everything goes in Himinbjorg, `~/Himinbjorg` (`$HIMINBJORG`, or `machine=`), outside git.
 

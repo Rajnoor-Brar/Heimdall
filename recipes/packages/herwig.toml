@@ -1,4 +1,4 @@
-# recipes/packages/herwig.toml — the herwig recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/herwig.toml — the herwig recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "7.3.0"
 url     = "https://herwig.hepforge.org/downloads/?f=Herwig-{release}.tar.bz2"
@@ -10,9 +10,7 @@ install = "herwig7"
 probe   = "{install}/bin/Herwig"
 pre     = ["lhapdf install CT14lo CT14nlo",          # its defaults read them: make install needs them (L15)
            '''sed -i 's/test x-\([LR]\) = "$p"/test x-\1 = "x$p"/' configure''']   # ThePEG's libtool fix
-# Looptools needs 8-byte default integers; Herwig's m4/herwig.m4 adds -fdefault-integer-8 only for x86_64
-# and old Intel Macs, so an arm64 machine (an M-series Mac, an ARM Linux) fails at D0funcC.F. Given here
-# for every platform (x86_64 Linux gets the same flags from its configure anyway).
+# -fdefault-integer-8 on every platform (doc:build-fixes-generators, Herwig)
 args    = ["--with-thepeg={dir_thepeg}", "--with-fastjet={dir_fastjet}", "--with-lhapdf={dir_lhapdf}",
            "FFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8",
            "FCFLAGS=-O2 -std=legacy -ffixed-line-length-none -fdefault-integer-8"]
@@ -23,7 +21,7 @@ sha256 = "2624819d2dff105ba952ea1b5cf12eb6f4926d4951774a41907699e2f567686c"
 
 [[when]]
 os    = "mac"
-why   = "as ThePEG's: libc++ drops C++17's removals; type_info across plugins; -lc++ on the link line (doc:live-recipes)"
+why   = "as ThePEG's: libc++ drops C++17's removals; type_info across plugins; -lc++ on the link line (doc:build-fixes-mac)"
 env   = { CXXFLAGS = "{cxxflags} -D_LIBCPP_ENABLE_CXX17_REMOVED_BINDERS -D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION -D_LIBCPP_ENABLE_CXX17_REMOVED_RANDOM_SHUFFLE -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR -DTHEPEG_DYNAMIC_TYPE_INFO_BUG" }
 extra = ["LDFLAGS={ldflags} -lc++"]
 

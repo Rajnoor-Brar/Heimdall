@@ -1,4 +1,4 @@
-# recipes/packages/dd4hep.toml — the dd4hep recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/dd4hep.toml — the dd4hep recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "01-38"   # C++17 since v01-35: the stack's standard
 url     = "https://github.com/AIDASoft/DD4hep/archive/refs/tags/v{release}.tar.gz"

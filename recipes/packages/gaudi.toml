@@ -1,4 +1,4 @@
-# recipes/packages/gaudi.toml — the gaudi recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/gaudi.toml — the gaudi recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "v40r6"   # C++20 since v39r0
 url     = "https://gitlab.cern.ch/gaudi/Gaudi/-/archive/{release}/Gaudi-{release}.tar.gz"

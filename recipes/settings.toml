@@ -16,6 +16,9 @@ base_glibc  = ""           # the oldest glibc the base may need on Linux ("2.17"
 base_packages = []         # more conda-forge packages for the base (scipy, pandas, "gsl 2.8.*", …): bifrost <pkg>
 base_pypi   = []           # PyPI packages for the base, by their pip names ("iminuit >=2.30"): bifrost -python <pkg>
 packages    = "core"       # "core", "all", or names: "rivet pythia8" (what they need is added)
+from        = "source"     # "conda-forge": every recipe that names a conda package (`conda`), taken ready-made into
+                           # the base instead of built (minutes, not hours; not patched here: doc:toolkits); a
+                           # package's own `from` (root.from=source) wins
 cores       = 0            # how many compilers run at once (make -j<cores>, cmake --build -j<cores>);
                            # 0: the CPUs this process may use that are idle when the build starts (hyper-
                            # threads count: 24 on the lab PC), less the load of the runs going beside it

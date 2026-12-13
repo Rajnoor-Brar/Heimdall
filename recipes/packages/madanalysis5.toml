@@ -1,4 +1,4 @@
-# recipes/packages/madanalysis5.toml — the madanalysis5 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/madanalysis5.toml — the madanalysis5 recipe (doc:recipe-format; doc:build-fixes says why).
 
 # before MadGraph, which is pointed at it when both build
 default = "1.11.1"
@@ -23,7 +23,7 @@ sha256 = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 
 [[when]]
 os      = "mac"
-why     = "HEPData.cpp calls std::lower_bound without <algorithm>; its Makefile generator drops CXXFLAGS (doc:live-recipes)"
+why     = "HEPData.cpp calls std::lower_bound without <algorithm>; its Makefile generator drops CXXFLAGS (doc:build-fixes-mac)"
 patch   = "madanalysis5-1.11.3-algorithm.patch"
 
 [[verify]]

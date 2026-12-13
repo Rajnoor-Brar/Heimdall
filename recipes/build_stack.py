@@ -22,7 +22,7 @@
     python3 recipes/build_stack.py --packages-sh            # env/packages.sh, from the recipes (make registry)
     python3 recipes/build_stack.py --base                   # make (or bring up to date) the base only
     python3 recipes/build_stack.py --update-base            # the base's packages to their newest, then the build
-    python3 recipes/build_stack.py packages=@core-conda     # the core ready-made from conda-forge: minutes, not hours
+    python3 recipes/build_stack.py from=conda-forge         # ready-made what conda-forge carries: minutes, not hours
 
 A key=value sets; key+=value appends to a list. A list value is split like a shell line (quote an item
 with spaces: thepeg.extra+="'LDFLAGS=-L/x -lc++'"), or on commas when it has no spaces.
@@ -122,6 +122,9 @@ RETIRED = ('base = "system" is retired: Heimdall builds on its conda base; '
            "`python3 recipes/build_stack.py --base` makes it")
 #: Where a recipe comes from: built here, or ready-made from conda-forge into the base.
 FROM = ("source", "conda-forge")
+#: A new Himinbjorg's recipes.toml: yours to edit, never in git.
+RECIPES_TOML = ("# recipes.toml — this machine's own recipes, [packages.<name>] tables laid after Heimdall's "
+                "(doc:recipe-format)\n")
 #: python_packages under their conda-forge names, where pip's differ.
 CONDA_NAMES = {"tomli_w": "tomli-w", "matplotlib": "matplotlib-base"}
 #: What a base's activation sets that the build sets itself, and the shell leaves unset (rules.mk's own).
@@ -592,6 +595,13 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
             target[field] = coerce(text, old)
         if key not in ("packages", "machine"):
             ORIGINS.setdefault(key, []).append("command line")
+    if settings.get("from", "source") not in FROM:
+        die(f"from is {' or '.join(repr(f) for f in FROM)}, not {settings['from']!r}")
+    if settings.get("from") == "conda-forge":                      # every recipe conda-forge carries, ready-made,
+        for name, p in packages.items():                           # but one a layer gave its own `from`
+            if p.get("conda") and "from" not in p:
+                p["from"] = "conda-forge"
+                ORIGINS.setdefault(f"{name}.from", []).append("from = conda-forge")
     if base == "conda":                                            # 7. what the base holds ready-made stays so
         # (a later run without the toolkit, heimdall stack doctor, heimdall stack status): a recipe no layer gave a `from`,
         # whose conda-forge package is in the base and which the stack has not built, is taken from there.
@@ -1969,10 +1979,10 @@ def main(argv: list[str]) -> None:
             print(f"\ncat > {shlex.quote(str(machine))} <<'EOF'\n{machine_text(c)}EOF")
         else:
             machine.write_text(machine_text(c), encoding="utf-8")
-    for mine in ("machine", "recipes"):                            # this machine's settings and recipes: yours
+    for mine, text in (("machine", (HERE / "machine.template.toml").read_text(encoding="utf-8")),
+                       ("recipes", RECIPES_TOML)):                 # this machine's settings and recipes: yours
         if not script and not (prefix / f"{mine}.toml").exists():
-            (prefix / f"{mine}.toml").write_text((HERE / f"{mine}.template.toml").read_text(encoding="utf-8"),
-                                                 encoding="utf-8")
+            (prefix / f"{mine}.toml").write_text(text, encoding="utf-8")
     load = REPO / "gjallarhorn.sh"
     if c["stack"]:                                                 # an isolated stack: its own loader
         load = prefix / "stacks" / c["stack"] / "gjallarhorn.sh"

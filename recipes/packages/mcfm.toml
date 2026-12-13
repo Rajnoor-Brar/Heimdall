@@ -1,4 +1,4 @@
-# recipes/packages/mcfm.toml — the mcfm recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/mcfm.toml — the mcfm recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "10.3"   # fixed order (NLO, NNLO, N3LO); its own LHAPDF off
 url     = "https://mcfm.fnal.gov/downloads/MCFM-{release}.tar.gz"

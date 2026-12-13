@@ -1,13 +1,11 @@
-# recipes/packages/fastjet.toml — the fastjet recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/fastjet.toml — the fastjet recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.5.0"
 url     = "https://fastjet.fr/repo/fastjet-{release}.tar.gz"
 kind    = "autotools"
 conda   = "fastjet-cxx"
 group   = "core"
-# SISCone's random-number state is one per process: threads clustering at once get other jets (L29).
-# The patch makes it per thread. fastjet.patch="" builds without it. Made on 3.5.0 (its patch kept for a stack pinned
-# there), rebased on 3.5.3, which marks the eta range SISCONE_WINDLL.
+# SISCone's random state per thread: each release's patch (doc:build-fixes, FastJet; L29)
 args    = ["--enable-shared", "--enable-allcxxplugins"]
 
 [releases."3.5.0"]
@@ -22,7 +20,7 @@ patch  = "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 
 [[when]]
 os      = "mac"
-why     = "CompositeJetStructure.cc and Recluster.cc miss <iterator> under libc++ (doc:live-recipes)"
+why     = "CompositeJetStructure.cc and Recluster.cc miss <iterator> under libc++ (doc:build-fixes-mac)"
 patches = ["fastjet-3.5.3-iterator.patch"]
 
 [[verify]]

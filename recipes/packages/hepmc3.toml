@@ -1,4 +1,4 @@
-# recipes/packages/hepmc3.toml — the hepmc3 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/hepmc3.toml — the hepmc3 recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.3.1"
 url     = "https://hepmc.web.cern.ch/hepmc/releases/HepMC3-{release}.tar.gz"
@@ -20,7 +20,7 @@ sha256 = "08240160b0f28dc3293aa4d61ce65e2d67cd597acf6faca439f2e46625f7e793"
 
 [[when]]
 os    = "mac"
-why   = "absolute install names (its config gives no rpath); HEPEVT_Helpers.h and Relatives.cc miss <iterator> under libc++ (doc:live-recipes)"
+why   = "absolute install names (its config gives no rpath); HEPEVT_Helpers.h and Relatives.cc miss <iterator> under libc++ (doc:build-fixes-mac)"
 patch = "hepmc3-3.3.1-iterator.patch"
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
 

@@ -1,4 +1,4 @@
-# recipes/packages/geant4.toml — the geant4 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/geant4.toml — the geant4 recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "11.4.2"
 url     = "https://github.com/Geant4/geant4/archive/refs/tags/v{release}.tar.gz"
@@ -21,7 +21,7 @@ sha256 = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
 
 [[when]]
 os    = "mac"
-why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:live-recipes)"
+why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:build-fixes-mac)"
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
 
 [[verify]]

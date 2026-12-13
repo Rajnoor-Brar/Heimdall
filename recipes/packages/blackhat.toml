@@ -1,4 +1,4 @@
-# recipes/packages/blackhat.toml — the blackhat recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/blackhat.toml — the blackhat recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "0.9.9"   # one-loop QCD amplitudes, 2013: HepForge's tarball with
 # CMS's fixes for GCC 4.8, 6 and 10 (cms-externals/blackhat, branch cms/v0.9.9), and the patch's for GCC 15

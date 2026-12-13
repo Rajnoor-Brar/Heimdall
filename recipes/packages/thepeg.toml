@@ -1,4 +1,4 @@
-# recipes/packages/thepeg.toml — the thepeg recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/thepeg.toml — the thepeg recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "2.3.0"
 url     = "https://thepeg.hepforge.org/downloads/?f=ThePEG-{release}.tar.bz2"
@@ -8,14 +8,11 @@ group   = "core"
 needs   = ["lhapdf", "hepmc3", "fastjet"]
 install = "herwig7"
 probe   = "{install}/bin/setupThePEG"
-# --with-hepmcversion=3: else ThePEG looks for HepMC2 under the HepMC3 prefix.
 args    = ["--with-hepmc={dir_hepmc3}", "--with-hepmcversion=3", "--with-fastjet={dir_fastjet}",
            "--with-lhapdf={dir_lhapdf}"]
-# zlib, GSL and Boost the base's: its checks take /usr's otherwise, which conda's compiler does not see (2026-10-15)
+# zlib, GSL and Boost the base's, not /usr's (doc:build-fixes)
 extra = ["--with-zlib={base}", "--with-gsl={base}", "--with-boost={base}"]
-# libtool's hidden-libdeps probe in its configure tests `x-L = "$p"` (never true; libtool 2.4.7 tests "x$p"), so the
-# base's GCC, whose specs give `-L <dir>` with a space, leaves bare -L's in postdeps: the link swallows crtendS.o
-# ("undefined reference to __TMC_END__", 2026-10-15). The upstream fix, made to configure before it runs:
+# libtool's x-L probe fixed in configure (doc:build-fixes-generators, ThePEG, Herwig)
 pre   = ['''sed -i 's/test x-\([LR]\) = "$p"/test x-\1 = "x$p"/' configure''']
 
 [releases."2.3.0"]
@@ -23,7 +20,7 @@ sha256 = "ac35979ae89c29608ca92c156a49ff68aace7a5a12a0c92f0a01a833d2d34572"
 
 [[when]]
 os    = "mac"
-why   = "libc++ drops C++17's removals, which it uses; type_info is not one object across its plugins on arm64; -lc++ on the link line, or its static initialisers run before libc++'s (doc:live-recipes)"
+why   = "libc++ drops C++17's removals, which it uses; type_info is not one object across its plugins on arm64; -lc++ on the link line, or its static initialisers run before libc++'s (doc:build-fixes-mac)"
 env   = { CXXFLAGS = "{cxxflags} -D_LIBCPP_ENABLE_CXX17_REMOVED_BINDERS -D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION -D_LIBCPP_ENABLE_CXX17_REMOVED_RANDOM_SHUFFLE -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR -DTHEPEG_DYNAMIC_TYPE_INFO_BUG" }
 extra = ["LDFLAGS={ldflags} -lc++"]
 

@@ -1,4 +1,4 @@
-# recipes/packages/yoda.toml — the yoda recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/yoda.toml — the yoda recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "2.1.4"
 url     = ["https://cedar-tools.web.cern.ch/downloads/YODA-{release}.tar.gz",     # CEDAR: the releases' home now
@@ -7,11 +7,10 @@ kind    = "autotools"
 conda   = "yoda"
 group   = "core"
 needs   = ["python"]
-# HDF5 support (.yoda.h5) only with the stack's HDF5: never one the system happens to have (the Mac's
-# Homebrew HDF5 broke the link). The later --enable-h5 wins.
+# HDF5 only the stack's; the later --enable-h5 wins (doc:build-fixes, HDF5, YODA)
 args     = ["--disable-h5"]
 optional = { hdf5 = ["--enable-h5", "--with-hdf5={dir_hdf5}/bin/plain-h5cc", "--enable-h5-rpath"] }
-# its zlib check adds -I/usr/include (the OS's glibc headers among the base's): told the base's
+# the base's zlib, not /usr's (doc:build-fixes)
 extra = ["--with-zlib={base}"]
 
 [releases."2.1.4"]
@@ -24,7 +23,7 @@ sha256 = "72c24b2ae0fbd69cfb672b21a220ab9507f9740e5024d7b470a7e0040bf76fe7"
 
 [[when]]
 os      = "mac"
-why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
+why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:build-fixes-mac)"
 patch   = "yoda-2.1.5-mac-python.patch"
 
 [[verify]]

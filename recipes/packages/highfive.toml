@@ -1,4 +1,4 @@
-# recipes/packages/highfive.toml — the highfive recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/highfive.toml — the highfive recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.3.0"   # header-only C++ for HDF5 (the stack's)
 url     = "https://github.com/highfive-devs/highfive/archive/refs/tags/v{release}.tar.gz"

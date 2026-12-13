@@ -1,4 +1,4 @@
-# recipes/packages/adept.toml — the adept recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/adept.toml — the adept recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "0.4.1"   # Geant4 EM showers on the GPU
 url     = "https://github.com/apt-sim/AdePT/archive/refs/tags/v{release}.tar.gz"

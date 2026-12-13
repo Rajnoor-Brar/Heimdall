@@ -1,4 +1,4 @@
-# recipes/packages/python.toml — the python recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/python.toml — the python recipe (doc:recipe-format; doc:build-fixes says why).
 
 # The base is the Python environment (its packages are the base's, python_packages): only heimdall.pth in its
 # site-packages, $HEIMDALL/framework on its path.

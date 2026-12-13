@@ -1,4 +1,4 @@
-# recipes/packages/qd.toml — the qd recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/qd.toml — the qd recipe (doc:recipe-format; doc:build-fixes says why).
 
 # One-loop amplitudes for NLO (toolkit @loops): Sherpa builds its interface to each that is installed
 # (its `optional`). Sherpa carries only the interfaces; each provider is a library of its own.

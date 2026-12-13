@@ -1,4 +1,4 @@
-# recipes/packages/collier.toml — the collier recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/collier.toml — the collier recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.2.10"   # one-loop tensor integrals, for Recola
 url     = "https://collier.hepforge.org/downloads/?f=collier-{release}.tar.gz"

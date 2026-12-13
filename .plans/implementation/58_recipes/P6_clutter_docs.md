@@ -17,7 +17,18 @@ Blocked by: P5 · Size: M
     pages; each `when` keeps a one-line `why`.
 - Files: as named; `recipes/build_stack.py` (`from` setting), tests.
 - Check: `python -m pytest -q tests/runner/test_stack_build.py tests/runner/test_recipes.py tests/runner/test_install.py -m 'not slow'`
-- Log:
+- Log: done 2026-12-13. The five conda toolkits are deleted; the new setting `from` (`source`; `conda-forge` gives
+  `from` to every recipe with `conda` no layer gave its own) replaces them, and the installer passes `from=conda-forge`
+  once instead of one `<name>.from` per package (its second pass of `options()` is gone). `build_by_hand.txt`,
+  `support/linux-pp-exphep.toml`, `recipes.template.toml` deleted; a new Himinbjorg's `recipes.toml` is one line
+  (`build_stack.RECIPES_TOML`), and the template's text is in `recipe-format.md` (written here, not in P6.2, so the
+  pointer cites a page that exists). The fix comments in the recipes, `base.toml` and `platforms.toml` became one-line
+  pointers; their facts are rows of `build-fixes.md` (LHAPDF, HDF5/YODA, Pythia8, the base's ROOT libraries),
+  `build-fixes-generators.md` (ThePEG/Herwig's libtool, Herwig's integers, Whizard's four) and the new
+  `build-fixes-mac.md`; the platform's block has a `why`. `git grep` of each deleted name outside `.plans`: empty. Check:
+  `pytest -q -m 'not slow' tests/runner/test_stack_build.py tests/runner/test_recipes.py tests/runner/test_install.py
+  tests/runner/test_recipes_load.py`: 237 passed. The @primary dry run equals the post-P3 one (`n-primary.sh`) with the
+  checkout's path, `-jN` and the idle-CPU count masked.
 
 ## P6.2 · The docs (M)
 

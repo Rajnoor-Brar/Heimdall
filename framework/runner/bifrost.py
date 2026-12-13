@@ -118,7 +118,7 @@ def refusals(specs: list[str], packages: dict, bs, c: dict) -> None:
             recipe = built[name_of(spec)]
             raise HeimdallError(f"{name_of(spec)} is {recipe}'s, which the stack builds from source: two of it would clash",
                            hint=f"take {recipe} ready-made instead: python3 recipes/build_stack.py {recipe}.from=conda-forge "
-                                f"(or an @…-conda toolkit)")
+                                "(or from=conda-forge: every recipe conda-forge carries)")
 
 
 def update_base() -> int:

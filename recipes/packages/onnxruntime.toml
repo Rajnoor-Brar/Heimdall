@@ -1,4 +1,4 @@
-# recipes/packages/onnxruntime.toml — the onnxruntime recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/onnxruntime.toml — the onnxruntime recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.29.0"
 url     = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-linux-{arch}-{release}.tgz"

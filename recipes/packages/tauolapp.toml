@@ -1,4 +1,4 @@
-# recipes/packages/tauolapp.toml — the tauolapp recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/tauolapp.toml — the tauolapp recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.1.8"   # HepMC3 support since 1.1.8 (EvtGen's minimum)
 url     = "https://tauolapp.web.cern.ch/tauolapp/resources/TAUOLA.{release}/TAUOLA.{release}.tar.gz"

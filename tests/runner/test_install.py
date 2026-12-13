@@ -170,8 +170,8 @@ def test_finding_refuses_a_pixi_of_the_wrong_sha256(site):
 
 def test_the_build_line_passes_its_arguments_as_given(site):
     good = site.put("python3", stub_python("3.12.0"))
-    done = site.run("packages=@core-conda", "cores=4")
-    assert done.stdout.strip() == f"RAN {good} recipes/install.py packages=@core-conda cores=4", done.stderr
+    done = site.run("packages=core", "cores=4")
+    assert done.stdout.strip() == f"RAN {good} recipes/install.py packages=core cores=4", done.stderr
 
 
 def test_slurm_writes_the_job_and_submits_it(site):

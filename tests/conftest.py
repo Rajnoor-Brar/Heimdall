@@ -84,8 +84,8 @@ def _shadow_machine() -> None:
             link.unlink()
         if target.exists() and not link.is_symlink():
             link.symlink_to(target)
-    for name, template in (("machine.toml", "machine.template.toml"), ("recipes.toml", "recipes.template.toml")):
-        (SHADOW / name).write_bytes((REPO / "recipes" / template).read_bytes())
+    (SHADOW / "machine.toml").write_bytes((REPO / "recipes" / "machine.template.toml").read_bytes())
+    (SHADOW / "recipes.toml").write_text("# this test session's own recipes: none\n", encoding="utf-8")
     os.environ["HIMINBJORG"] = os.environ[OLD_MACHINE_VAR] = str(SHADOW)   # both: nothing reaches the live root by the old
     for name, value in pinned.items():
         os.environ[name] = str(value)

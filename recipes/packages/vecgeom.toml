@@ -1,4 +1,4 @@
-# recipes/packages/vecgeom.toml — the vecgeom recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/vecgeom.toml — the vecgeom recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "v2.1.1"   # the 2.x line AdePT needs (>= 2.0.0-rc.4)
 url     = "https://gitlab.cern.ch/VecGeom/VecGeom/-/archive/{release}/VecGeom-{release}.tar.gz"

@@ -1,4 +1,4 @@
-# recipes/packages/hepmc2.toml — the hepmc2 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/hepmc2.toml — the hepmc2 recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "2.06.11"   # the older event format: aMC@NLO's Pythia8 shower and
 url     = "https://hepmc.web.cern.ch/hepmc/releases/HepMC-{release}.tar.gz"   # MadGraph's Delphes step read it

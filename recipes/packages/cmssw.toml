@@ -1,4 +1,4 @@
-# recipes/packages/cmssw.toml — the cmssw recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/cmssw.toml — the cmssw recipe (doc:recipe-format; doc:build-fixes says why).
 
 kind    = "external"
 probe   = "/cvmfs/cms.cern.ch"

@@ -1,4 +1,4 @@
-# recipes/packages/fluka.toml — the fluka recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/fluka.toml — the fluka recipe (doc:recipe-format; doc:build-fixes says why).
 
 kind    = "external"
 probe   = "{inst}/fluka"

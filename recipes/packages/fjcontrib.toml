@@ -1,4 +1,4 @@
-# recipes/packages/fjcontrib.toml — the fjcontrib recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/fjcontrib.toml — the fjcontrib recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.104"
 url     = "https://fastjet.hepforge.org/contrib/downloads/fjcontrib-{release}.tar.gz"

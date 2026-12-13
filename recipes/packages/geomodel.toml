@@ -1,4 +1,4 @@
-# recipes/packages/geomodel.toml — the geomodel recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/geomodel.toml — the geomodel recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "6.27.0"   # with ATLAS FullSimLight (now part of GeoModel)
 url     = "https://gitlab.cern.ch/GeoModelDev/GeoModel/-/archive/{release}/GeoModel-{release}.tar.gz"

@@ -1,4 +1,4 @@
-# recipes/packages/ufo-models.toml — the ufo-models recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/ufo-models.toml — the ufo-models recipe (doc:recipe-format; doc:build-fixes says why).
 
 kind    = "none"                                      # settings.toml's ufo_models (URLs), into MadGraph's models/
 status  = "new"

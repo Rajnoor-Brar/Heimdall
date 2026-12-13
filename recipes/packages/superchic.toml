@@ -1,4 +1,4 @@
-# recipes/packages/superchic.toml — the superchic recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/superchic.toml — the superchic recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "5.7.3"   # central exclusive production (LHAPDF for its PDFs)
 url     = "https://github.com/LucianHL/SuperChic/archive/refs/tags/{release}.tar.gz"

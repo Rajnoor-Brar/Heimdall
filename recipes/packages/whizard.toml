@@ -1,22 +1,17 @@
-# recipes/packages/whizard.toml — the whizard recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/whizard.toml — the whizard recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.1.8"
 url     = "https://whizard.hepforge.org/downloads/?f=whizard-{release}.tar.gz"
 kind    = "autotools"
 group   = "extra"
 needs   = ["hepmc3", "fastjet", "lhapdf", "pythia8", "pdfsets"]
-# pdfsets first: Whizard's configure turns LHAPDF off unless CT10 and cteq6l1 are installed (m4/lhapdf.m4),
-# silently (it was built without LHAPDF on both machines before this). --enable-hepmc takes HepMC3 (there are no *hepmc3 options); O'Mega needs OCaml.
+# pdfsets first; --enable-hepmc takes HepMC3 (doc:build-fixes-generators, Whizard)
 args = [
   "--enable-lhapdf", "--enable-hepmc", "--with-hepmc={dir_hepmc3}", "--enable-fastjet",
   "--with-fastjet={dir_fastjet}", "--enable-pythia8", "--with-pythia8={dir_pythia8}",
   "--disable-dependency-tracking", "FC=gfortran",
 ]
-# Its LHAPDF test compiles with `lhapdf-config --cxxflags` and links with `--ldflags`, which LHAPDF 6.5 answers
-# with its build flags (no -I) and -L alone (no -lLHAPDF): the test failed and Whizard built a dummy (2026-10-15).
-# CPATH gives the headers (GCC reads it), LIBS the library, for the test and Whizard's link alike.
-# conda's activation exports GPROF (its gprof's name); Whizard's Makefiles use $(GPROF) as OCaml's profiling
-# flag and never set it, so ocamlopt got "x86_64-conda-linux-gnu-gprof" as an argument (2026-10-15)
+# CPATH and LIBS for its LHAPDF test; GPROF unset for OCaml (doc:build-fixes-generators, Whizard)
 env = { CPATH = "{dir_lhapdf}/include", LIBS = "-L{dir_lhapdf}/lib -Wl,-rpath,{dir_lhapdf}/lib -lLHAPDF", GPROF = "" }
 
 [releases."3.1.8"]
@@ -29,7 +24,7 @@ sha256 = "193efb6e2b5c5a141db16b0433885a195a987111f87c88edf4bb3ab5597c5c60"
 
 [[when]]
 os    = "mac"
-why   = "configure copies clang++'s link line into CXXLIBS with a bare -lto_library; conda's gfortran has only its triple's name (doc:live-recipes)"
+why   = "configure copies clang++'s link line into CXXLIBS with a bare -lto_library; conda's gfortran has only its triple's name (doc:build-fixes-mac)"
 extra = ["CXXLIBS=-lc++", "FC={fc}"]
 
 [[verify]]

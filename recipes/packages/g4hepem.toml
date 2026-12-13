@@ -1,4 +1,4 @@
-# recipes/packages/g4hepem.toml — the g4hepem recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/g4hepem.toml — the g4hepem recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "20251114"   # Geant4's EM physics for GPUs (AdePT needs >= 20250610)
 url     = "https://github.com/mnovak42/g4hepem/archive/refs/tags/{release}.tar.gz"

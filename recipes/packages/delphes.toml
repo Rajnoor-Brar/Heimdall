@@ -1,4 +1,4 @@
-# recipes/packages/delphes.toml — the delphes recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/delphes.toml — the delphes recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.5.1"
 url     = "https://github.com/delphes/delphes/archive/refs/tags/{release}.tar.gz"
@@ -14,7 +14,7 @@ sha256 = "b60d26d2ee2c84b58fbf2cf397fabd0ef3e89d3a0546d843c4ada82cc802d787"
 
 [[when]]
 os    = "mac"
-why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:live-recipes)"
+why   = "absolute install names: a program linked against it finds it without DYLD_LIBRARY_PATH (doc:build-fixes-mac)"
 extra = ["-DCMAKE_INSTALL_NAME_DIR={install}/lib"]
 
 [[verify]]

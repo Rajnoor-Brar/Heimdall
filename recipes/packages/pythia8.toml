@@ -1,26 +1,23 @@
-# recipes/packages/pythia8.toml — the pythia8 recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/pythia8.toml — the pythia8 recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "8318"
 url     = "https://pythia.org/releases/pythia83/pythia{release}.tgz"     # /download/ is gone (404) since 2026
 kind    = "autotools"
 conda   = "pythia8"
 group   = "core"
-needs   = ["python", "lhapdf", "hepmc3", "fastjet", "pdfsets"]   # pdfsets: its check reads CT14lo (on a fresh
-                                                          # root the sets came after it, and the check failed)
+needs   = ["python", "lhapdf", "hepmc3", "fastjet", "pdfsets"]   # pdfsets: its check reads CT14lo
 args = [
   "--with-lhapdf6={dir_lhapdf}", "--with-hepmc3={dir_hepmc3}", "--with-fastjet3={dir_fastjet}",
   "--with-python-bin={venv}/bin/", "--with-python-lib={venv}/lib/python{py}",
   "--with-python-include={pyinc}", "--cxx-common={cxxflags} -fPIC",
   "--with-gzip",                                      # gzipped Les Houches files: MadGraph hands it .lhe.gz
 ]
-# Its ROOT and Rivet plugins (Pythia8Plugins/RivetHooks.h) exist only when built after them; HepMC2 beside
-# HepMC3 (@primary), for MadGraph: aMC@NLO's Pythia8 shower reads `pythia8-config --hepmc2`.
+# its plugins need it built after ROOT and Rivet; HepMC2 for aMC@NLO's shower (doc:build-fixes, Pythia8)
 optional = { root = ["--with-root={dir_root}"], rivet = ["--with-rivet={dir_rivet}"], hepmc2 = ["--with-hepmc2={dir_hepmc2}"] }
-# MadGraph showers LO events with examples/main164, which it does not build: built here, writing HepMC2
-# when Pythia has it (MadGraph's Delphes step runs DelphesHepMC2), else HepMC3.
+# main164, MadGraph's LO shower, which MadGraph does not build (doc:build-fixes-generators, MadGraph)
 post = ['''sh -c 'cd {install}/share/Pythia8/examples && if [ "$({install}/bin/pythia8-config --with-hepmc2)" = true ];
   then make main164 HEPMC3_USE=false; else make main164; fi' ''']
-# its gzip check adds -I/usr/include (the OS's glibc headers among the base's): told the base's
+# the base's zlib, not /usr's (doc:build-fixes)
 extra = ["--with-gzip={base}"]
 
 [releases."8318"]

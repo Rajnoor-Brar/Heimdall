@@ -1,4 +1,4 @@
-# recipes/packages/garfieldpp.toml — the garfieldpp recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/garfieldpp.toml — the garfieldpp recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "2025.12"   # gaseous and semiconductor detectors (ROOT, GSL)
 url     = "https://gitlab.cern.ch/garfield/garfieldpp/-/archive/{release}/garfieldpp-{release}.tar.gz"

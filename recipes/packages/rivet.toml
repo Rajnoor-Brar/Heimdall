@@ -1,4 +1,4 @@
-# recipes/packages/rivet.toml — the rivet recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/rivet.toml — the rivet recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "4.1.4"
 url     = "https://cedar-tools.web.cern.ch/downloads/Rivet-{release}.tar.gz"      # HepForge stops at 4.1.3
@@ -22,7 +22,7 @@ sha256 = "5347922f59e3badbff16863ae72a6d4add5bba2ac2b5b87f1fec7ae978ba0129"
 
 [[when]]
 os      = "mac"
-why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:live-recipes)"
+why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:build-fixes-mac)"
 patch   = "rivet-4.1.5-mac-python.patch"
 
 [[verify]]

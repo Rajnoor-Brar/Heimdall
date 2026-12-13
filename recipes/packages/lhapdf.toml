@@ -1,4 +1,4 @@
-# recipes/packages/lhapdf.toml — the lhapdf recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/lhapdf.toml — the lhapdf recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "6.5.6"
 url     = "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz"
@@ -7,9 +7,7 @@ args    = [
 "--datadir={install}/data",
 "--with-pdfsets-path={install}/pdfs"
 ]
-# --datadir makes LHAPDF's own data folder {install}/data/LHAPDF, where `lhapdf install` puts the sets; the shell is
-# told so (exports: stack/.stamps/exports, read by env/heimdall_env.sh). --with-pdfsets-path is no option of LHAPDF
-# 6.5.6's configure (configure.ac has none; autoconf ignores it).
+# the sets' folder, and the shell told it (doc:build-fixes, LHAPDF)
 exports = { LHAPDF_DATA_PATH = "{install}/data/LHAPDF" }
 conda   = "lhapdf"
 group   = "core"
@@ -21,7 +19,7 @@ sha256 = "6b8b7e38dc26a977a24f5a321215b7054c14a4469d04134d70cb93a860eeeea7"
 
 [[when]]
 os    = "mac"
-why   = "wrappers/python/build.py.in links libpython*.dylib with -shared: a second Python at `import lhapdf`, a segfault (doc:live-recipes)"
+why   = "wrappers/python/build.py.in links libpython*.dylib with -shared: a second Python at `import lhapdf`, a segfault (doc:build-fixes-mac)"
 patch = "lhapdf-6.5.6-mac-python.patch"
 
 [[verify]]

@@ -17,7 +17,6 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 | `verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
 | `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 | `patches/` | patches the sources need |
-| `build_by_hand.txt` | the same build as commands to paste (Ubuntu 24.04) |
 
 `heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 

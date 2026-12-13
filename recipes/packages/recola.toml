@@ -1,4 +1,4 @@
-# recipes/packages/recola.toml — the recola recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/recola.toml — the recola recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.5.1"   # Recola 1 (the SM): the calls Sherpa's interface makes
 url     = "https://gitlab.com/recola/recola1/-/archive/{release}/recola1-{release}.tar.gz"

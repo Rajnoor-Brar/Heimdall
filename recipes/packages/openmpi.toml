@@ -1,4 +1,4 @@
-# recipes/packages/openmpi.toml — the openmpi recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/openmpi.toml — the openmpi recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "5.0.11"   # MPI, the Message Passing Interface: Sherpa integrates
 url     = "https://download.open-mpi.org/release/open-mpi/v{series}/openmpi-{release}.tar.bz2"

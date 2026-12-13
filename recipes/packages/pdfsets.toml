@@ -1,4 +1,4 @@
-# recipes/packages/pdfsets.toml — the pdfsets recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/pdfsets.toml — the pdfsets recipe (doc:recipe-format; doc:build-fixes says why).
 
 kind  = "none"
 group = "core"

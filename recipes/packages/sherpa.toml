@@ -1,4 +1,4 @@
-# recipes/packages/sherpa.toml — the sherpa recipe (doc:live-recipes; doc:build-fixes says why).
+# recipes/packages/sherpa.toml — the sherpa recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "3.0.5"
 url     = "https://gitlab.com/sherpa-team/sherpa/-/archive/v{release}/sherpa-v{release}.tar.gz"

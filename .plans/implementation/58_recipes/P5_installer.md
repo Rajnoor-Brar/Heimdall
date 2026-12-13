@@ -98,7 +98,9 @@ progress lines are what the real one shows. It reads the real recipes now, and b
     estimate when the recipe has no `minutes`; the digest reader takes the first line only.
 - Files: `recipes/progress.py`, `recipes/build_stack.py` (`Progress`, `build()`, the stamp), tests.
 - Check: `python -m pytest -q tests/runner/test_progress.py tests/runner/test_stack_build.py -k "stamp or progress"`
-- Log:
+- Log: 2026-12-13 done. `stage()` names a command; `progress.Run` weighs the whole (an unknown estimate as the known
+  ones' mean; time left only when every one is known); `compiled()` counts from the log. No real build ran (none is
+  allowed in this round): the drawing is tested by its parts. 22 passed (progress, stamp, stage).
 
 ## P5.6 · One way in (S)
 

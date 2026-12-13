@@ -846,6 +846,19 @@ def stamp(name: str, p: dict, c: dict) -> Path:
     return Path(c["inst"], ".stamps", name + (f"-{p['release']}" if p.get("release") else ""))
 
 
+def stamp_minutes(name: str, p: dict, c: dict) -> float | None:
+    """The minutes its last build here took (its stamp's second line, `minutes=<n>`), or None."""
+    file = stamp(name, p, c)
+    text = file.read_text(encoding="utf-8") if file.is_file() else ""
+    found = re.search(r"^minutes=([\d.]+)$", text, re.M)
+    return float(found[1]) if found else None
+
+
+def estimate(name: str, p: dict, c: dict) -> float | None:
+    """A package's build in minutes: its recipe's `minutes`, else its last build's here."""
+    return float(p["minutes"]) if p.get("minutes") else stamp_minutes(name, p, c)
+
+
 def building(name: str, p: dict, c: dict) -> Path:
     """The marker of a build under way: left behind, it says the last attempt did not finish."""
     return stamp(name, p, c).with_name(stamp(name, p, c).name + ".building")
@@ -888,7 +901,7 @@ def state(name: str, p: dict, c: dict) -> str:
         return "ready-made" if conda_name(p) in c.get("conda_meta", {}) else ""
     file = stamp(name, p, c)
     if file.exists():
-        kept = file.read_text(encoding="utf-8").strip() if file.stat().st_size else ""
+        kept = file.read_text(encoding="utf-8").partition("\n")[0].strip() if file.stat().st_size else ""
         return "built (no digest)" if not kept else "built" if kept == digest(name, p, c) else "changed"
     if building(name, p, c).exists():
         return "failed"
@@ -1144,11 +1157,16 @@ class Progress:
             s = self.shell
             head = (f"  {self.SPIN[tick % 4]} [{s.position}] {s.name}: {self.step}  "
                     f"{minutes(time.monotonic() - s.started)}" + (f"  {pct}" if pct else ""))
+            if s.run_plan and s.name in s.run_plan.names:          # a package: its stage, then the whole
+                count, fraction = drawn.compiled(tail)
+                head = (f"  {self.SPIN[tick % 4]} {s.name}  {self.step}" + (f"  {count}" if count else "") + "\n"
+                        + s.run_plan.line(s.name, fraction if self.step == "compile" else None,
+                                          s.started, s.log))
             if s.base_watch:                                       # pixi install: its phase, from what it leaves
                 label, done = drawn.base_phase(*s.base_watch)
                 head = (f"  base  {drawn.bar(done) if done is not None else self.SPIN[tick % 4]}  {label}  "
                         f"{minutes(time.monotonic() - s.started)}")
-            lines = [head[:width], *("    │ " + line[: width - 6] for line in tail[-3:])]
+            lines = [*(h[:width] for h in head.split("\n")), *("    │ " + line[: width - 6] for line in tail[-3:])]
             self.clear()
             sys.stderr.write("\n".join(lines) + "\n")
             sys.stderr.flush()
@@ -1174,6 +1192,23 @@ def failure_excerpt(log: Path) -> str:
     return "\n".join(["the log's end:", *("  " + line for line in end)])
 
 
+def stage(argv: list[str]) -> str:
+    """What a build command is, as the progress names it: unpack, patch <file>, configure, compile, install, or
+    the program a recipe's pre or post runs."""
+    program = Path(argv[0]).name
+    if program in ("rm", "mkdir", "tar"):
+        return "unpack"
+    if program == "patch":
+        return f"patch {Path(argv[-1]).name}"
+    if program == "configure" or program == "cmake" and "-S" in argv:
+        return "configure"
+    if program == "make" and "install" in argv or program == "cmake" and "--install" in argv:
+        return "install"
+    if program == "make" or program == "cmake" and "--build" in argv:
+        return "compile"
+    return program
+
+
 class Shell:
     """Runs the build's commands, each into its package's log; for --dry-run, prints them as bash."""
 
@@ -1181,6 +1216,7 @@ class Shell:
         self.script, self.env, self.name, self.log = script, env, "setup", Path(os.devnull)
         self.position, self.started = "", time.monotonic()
         self.base_watch: tuple[Path, Path, float] | None = None   # the base's lock, conda-meta, when it began
+        self.run_plan: drawn.Run | None = None                     # the whole build: [i/n], weighted by minutes
 
     def run(self, argv: list[str], cwd: str | None = None, env: dict[str, str] | None = None) -> None:
         if self.script:
@@ -1188,8 +1224,7 @@ class Shell:
                              shlex.join(argv)])
             print(f"cd {shlex.quote(cwd)} && {line}" if cwd else line)
             return
-        step = " ".join(Path(argv[0]).name.split()[:1] + [a for a in argv[1:3] if a.startswith("-") or a in
-                                                           ("install", "--build", "--install")])
+        step = stage(argv)
         with open(self.log, "a", encoding="utf-8") as log:
             log.write(f"+ {shlex.join(argv)}\n")
             log.flush()
@@ -1872,6 +1907,7 @@ def main(argv: list[str]) -> None:
     fetch([(tarball(n, packages[n], c)[0], urls_of(n, packages[n], c), packages[n].get("sha256", ""))
            for n in todo if packages[n]["kind"] not in ("none", "external")], shell)
     have = {n for n, p in packages.items() if present(n, p, c)} | set(order)
+    shell.run_plan = drawn.Run([(n, estimate(n, packages[n], c)) for n in todo])
     for name in order:
         p = packages[name]
         label = name + (f" {p['release']}" if p.get("release") else "")
@@ -1913,7 +1949,8 @@ def main(argv: list[str]) -> None:
                 die(f"{label} is built but cannot do what its recipe checks ({', '.join(r[1] for r in bad)}): "
                     f"see the lines above; the log is {shell.log} (verify=false skips the checks)")
         if not script:
-            stamp(name, p, c).write_text(digest(name, p, c) + "\n", encoding="utf-8")
+            took = (time.monotonic() - shell.started) / 60
+            stamp(name, p, c).write_text(f"{digest(name, p, c)}\nminutes={took:.1f}\n", encoding="utf-8")
             if p["kind"] in ("autotools", "cmake", "unpack"):
                 note_folder(p.get("install", name), c)
             if p.get("exports"):
@@ -1921,7 +1958,11 @@ def main(argv: list[str]) -> None:
             building(name, p, c).unlink(missing_ok=True)
             if p["kind"] not in ("none", "external"):
                 record_links(name, p, c)
-            say(f"{label}: done in {minutes(time.monotonic() - shell.started)}")
+            shell.run_plan.finish(name)
+            checked = ("checks ok" if s["verify"] and p.get("verify") else "no checks")
+            patched = ", ".join(f.name for f in recipes.patch_paths(name, p))
+            print(f"  ✓ {label}  {minutes(time.monotonic() - shell.started)}  {checked}"
+                  + (f"  patched: {patched}" if patched else ""), file=sys.stderr, flush=True)
     machine = prefix / "machine.sh"                                # gjallarhorn.sh itself is tracked
     if c["setup_extra"] or machine.exists():                       # (lines taken out go too)
         if script:

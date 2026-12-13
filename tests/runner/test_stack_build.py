@@ -709,6 +709,27 @@ def test_a_stamp_knows_the_recipe_it_was_built_with(bs, tmp_path):
     assert bs.state("yoda", packages["yoda"], c) == "installed"
 
 
+def test_a_stamp_keeps_its_builds_minutes_under_the_digest(bs, tmp_path):
+    """The digest is the stamp's first line; `minutes=<n>` under it is the next build's estimate, unless the recipe
+    gives `minutes`."""
+    _, s, packages = bs.options([f"machine={tmp_path}"])
+    c = bs.context(s)
+    p = packages["fastjet"]
+    assert bs.estimate("fastjet", p, c) is None
+    stamped(bs, tmp_path, "fastjet", content=f"{bs.digest('fastjet', p, c)}\nminutes=4.5\n", packages=packages, c=c)
+    assert bs.state("fastjet", p, c) == "built" and bs.estimate("fastjet", p, c) == 4.5
+    assert bs.estimate("fastjet", {**p, "minutes": 7}, c) == 7.0
+
+
+@pytest.mark.parametrize("argv, said", [
+    (["tar", "xf", "a.tgz"], "unpack"), (["patch", "-d", "x", "-p0", "-i", "/r/fastjet-3.5.0-a.patch"], "patch fastjet-3.5.0-a.patch"),
+    (["./configure", "--prefix=x"], "configure"), (["cmake", "-S", "s", "-B", "b"], "configure"),
+    (["make", "-j4"], "compile"), (["cmake", "--build", "b", "-j4"], "compile"),
+    (["make", "install"], "install"), (["cmake", "--install", "b"], "install"), (["sh", "-c", "x"], "sh")])
+def test_each_build_command_names_its_stage(bs, argv, said):
+    assert bs.stage(argv) == said
+
+
 def test_installed_is_used_failed_is_built_again(bs, tmp_path, capsys):
     prefix = tmp_path / "heimdall"
     _, s, packages = bs.options([f"machine={prefix}"])

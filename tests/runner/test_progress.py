@@ -81,3 +81,21 @@ def test_the_base_phase_is_read_from_what_pixi_leaves(drawn, tmp_path):
     label, done = drawn.base_phase(lock, meta, os.path.getmtime(lock))
     assert label == "fetching and linking: 1 of 4 packages" and done == 0.25
     assert drawn.base_phase(lock, tmp_path / "none", os.path.getmtime(lock) + 100) == ("solving", None)
+
+
+def test_the_compile_is_counted_from_its_log(drawn):
+    assert drawn.compiled(["[ 12/400] Building CXX object a.o", "noise"]) == ("12 of 400 objects", 0.03)
+    assert drawn.compiled(["[ 45%] Building CXX object b.o"]) == ("45%", 0.45)
+    assert drawn.compiled(["checking for gcc"]) == ("", None)
+
+
+def test_the_whole_is_weighted_by_each_packages_minutes(drawn):
+    moment = [0.0]
+    run = drawn.Run([("hepmc3", 5.0), ("root", 75.0)], now=lambda: moment[0])
+    run.finish("hepmc3")
+    moment[0] = 600.0
+    line = run.line("root", 0.5, since=300.0, log=Path("/h/forge/logs/root.log"))
+    # 5 + 37.5 of 80 minutes done: 37.5 left
+    assert line.startswith("  [2/2] ") and "10:00" in line and "37:30 left" in line and line.endswith("/h/forge/logs/root.log")
+    unknown = drawn.Run([("a", None), ("b", 10.0)], now=lambda: 0.0)
+    assert "time left not known" in unknown.line("a", None, since=0.0, log=Path("x"))

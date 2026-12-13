@@ -169,3 +169,49 @@ def base_phase(lock: Path, meta: Path, since: float) -> tuple[str, float | None]
     if not listed or not fresh and not linked:
         return "solving", None
     return f"fetching and linking: {min(linked, listed)} of {listed} packages", min(linked, listed) / listed
+
+
+#: The build's own counts in its log: ninja's and make's `[k/n]`, CMake's `[ p%]`.
+OBJECTS = re.compile(r"\[\s*(\d+)/(\d+)\]")
+PERCENT = re.compile(r"\[\s*(\d+)%\]")
+
+
+def compiled(tail: list[str]) -> tuple[str, float | None]:
+    """How far the compile is, from the log's last lines: "k of n objects" or "p%", and its fraction; ("", None)."""
+    for line in reversed(tail):
+        if m := OBJECTS.search(line):
+            done, total = int(m[1]), int(m[2])
+            if total:
+                return f"{done} of {total} objects", done / total
+        if m := PERCENT.search(line):
+            return f"{m[1]}%", int(m[1]) / 100
+    return "", None
+
+
+class Run:
+    """The packages a build goes through, each weighted by its estimate in minutes (its recipe's `minutes`, else its
+    last build's): the whole's bar, elapsed, and the time left when every estimate is known."""
+
+    def __init__(self, estimates: list[tuple[str, float | None]], now=time.monotonic):
+        self.names = [n for n, _ in estimates]
+        known = [m for _, m in estimates if m]
+        self.known = len(known) == len(estimates)
+        fill = sum(known) / len(known) if known else 1.0           # an unknown one weighs as the known ones do
+        self.weight = {n: (m or fill) for n, m in estimates}
+        self.finished: set[str] = set()
+        self.now, self.started = now, now()
+
+    def finish(self, name: str) -> None:
+        self.finished.add(name)
+
+    def line(self, name: str, fraction: float | None, since: float, log: Path) -> str:
+        """`[i/n] bar  elapsed  left  log`: `fraction` is the current package's, from its compile; without one, its
+        time against its estimate (at most nine tenths of it)."""
+        if fraction is None:
+            fraction = min((self.now() - since) / 60 / self.weight.get(name, 1.0), 0.9)
+        total = sum(self.weight.values()) or 1.0
+        done = sum(self.weight[n] for n in self.finished) + self.weight.get(name, 0) * fraction
+        elapsed = self.now() - self.started
+        left = f"{clock((total - done) * 60)} left" if self.known else "time left not known"
+        position = self.names.index(name) + 1 if name in self.names else len(self.finished) + 1
+        return f"  [{position}/{len(self.names)}] {bar(done / total)}  {clock(elapsed)}  {left}  {log}"

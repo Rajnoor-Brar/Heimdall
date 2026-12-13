@@ -38,6 +38,13 @@ code: install.sh, recipes/install.py, recipes/machine_toml.py, recipes/progress.
 - The base's `pixi install` shows its phase from what it leaves, not from its output (it prints nearly nothing to a
   log): "solving" until `base/pixi.lock` is written, then "fetching and linking: k of n packages", k the base's
   `conda-meta/` records, n the lock's packages.
+- A package's build draws, on a terminal: `<name>  <stage>` (unpack, `patch <file>` each, configure, compile,
+  install, or the program a `pre`/`post` runs) with `k of n objects` (ninja's or make's `[k/n]`) or CMake's `p%` while
+  it compiles; under it `[i/n]`, a bar over the whole weighted by each package's minutes, elapsed, time left (when
+  every package has an estimate), its log's path; the log's last three lines under those. A finished package settles
+  as `✓ <name> <release>  <time>  checks ok  patched: <files>`.
+- A stamp is its digest, then `minutes=<n>` (that build's time): the next estimate when the recipe has no
+  `minutes`. Only the first line is the digest.
 
 ## Decisions
 

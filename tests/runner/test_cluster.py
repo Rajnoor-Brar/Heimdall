@@ -713,3 +713,20 @@ def test_run_with_in_heimdall_toml_sends_a_run_to_slurm_and_here_keeps_it(work):
 def test_what_run_with_slurm_refuses(work, argv, message):
     done = work.heimdall("run", *argv)
     assert done.returncode == 2 and message in done.stderr, done.stderr
+
+
+def test_a_scripts_paths_are_real_so_a_node_without_the_login_nodes_links_finds_them(tmp_path, monkeypatch):
+    """A node may mount only the real path (no /home/<user> link to it): Himinbjorg, the loader and each root
+    variable are written resolved, as the work dir is."""
+    real, link = tmp_path / "real", tmp_path / "link"
+    (real / "machine" / "stacks" / "kit").mkdir(parents=True)
+    (real / "records").mkdir()
+    link.symlink_to(real)
+    monkeypatch.setenv("HIMINBJORG", str(link / "machine"))
+    monkeypatch.setenv("HEIMDALL_RECORDS", str(link / "records"))
+    monkeypatch.setenv(cluster.STACK_VAR, "kit")
+    monkeypatch.setattr(cluster, "work_root", lambda: real)
+    text = cluster.script([], {}, ["heimdall", "run", "x"], title="t")
+    assert f"export HIMINBJORG={real / 'machine'}\n" in text
+    assert f"source {real / 'machine' / 'stacks' / 'kit' / 'gjallarhorn.sh'}\n" in text
+    assert f"export HEIMDALL_RECORDS={real / 'records'}\n" in text and str(link) not in text

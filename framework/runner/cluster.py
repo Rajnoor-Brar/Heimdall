@@ -121,6 +121,12 @@ def loader() -> Path:
     return himinbjorg() / "stacks" / stack / "gjallarhorn.sh" if stack else heimdall_root() / "gjallarhorn.sh"
 
 
+def real(path) -> str:
+    """A path as a job's script writes it: resolved, as the work dir is, since a node may mount only the real path and
+    not the login node's links to it (a /home/<user> that is a link to /users/home/<user>)."""
+    return str(Path(path).expanduser().resolve())
+
+
 def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: str = "",
            submission: Path | None = None) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run. A
@@ -131,7 +137,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
     lines += list(keys.get("setup", []))
     if keys.get("image"):                                         # an Apptainer image (V150): its Heimdall, its stack
         sif = image_path(keys["image"])
-        roots = {var: os.environ[var] for var in ROOTS if os.environ.get(var)}
+        roots = {var: real(os.environ[var]) for var in ROOTS if os.environ.get(var)}
         binds = [str(work_root()), *(str(Path(v)) for v in roots.values())]
         lines += ["set -eo pipefail",
                   'runtime=$(command -v apptainer || command -v singularity) || '
@@ -145,11 +151,11 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
     else:                                     # natively; or in the image this plan was made in, by its shim (V583)
         shim = os.environ.get(SHIM_VAR) if os.environ.get(IMAGE_ROOT_VAR) else None
-        lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}",
+        lines += [f"export {MACHINE_VAR}={q(real(himinbjorg()))}",
                   *([f"export HEIMDALL_IMAGE={q(os.environ['HEIMDALL_IMAGE'])}"] if shim and os.environ.get("HEIMDALL_IMAGE")
-                    else [] if shim else [f"source {q(str(loader()))}"]), "set -eo pipefail",
+                    else [] if shim else [f"source {q(real(loader()))}"]), "set -eo pipefail",
                   f"export HEIMDALL_WORK={q(str(work_root()))}",
-                  *(f"export {var}={q(os.environ[var])}" for var in ROOTS if os.environ.get(var)),
+                  *(f"export {var}={q(real(os.environ[var]))}" for var in ROOTS if os.environ.get(var)),
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                   *([f"export {WORKER_VAR}={q(worker)}"] if worker else []),   # its shards as many at once as fit its CPUs
                   *([f"export {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),   # the finish job ends its entry

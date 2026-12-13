@@ -31,3 +31,4 @@ Stage 3, from the triage of 2026-12-13 (Notes, "Issues triage"). Ordered by the 
 - 2026-12-13: written; gate answered.
 - 2026-12-13: P1 done (`37668104`, `1076a8b3`, `93854492`); P2: I-257 (`b40c6fa5`), I-154 (`2151532a`), I-244 (`c62172bd`); I-200's dead items in the tree, uncommitted, with `test_docs` failing on round 59's own live doc and comment.
 - 2026-12-14: design 29's gate moved its D4 here (P2).
+- 2026-12-14: P2 done: D4 (`1a895b14`), I-200 (`97e3d8d0`, `4b0bcf5d`, `bfff6c95`, `f766d35d`), I-29 (`2272a13b`), I-139 (`0ece5282`), I-193 (`7070776e`), I-194 (`897010f0`), I-172 (`3a9b9fb1`), I-229 (`52fe79d6`, `332de354`), I-169 (`332de354`, its width half open), I-256 (`eefd177d`), I-255 (`ae0e7114`, its matrix half open). Findings in [Implementation_Notes](Implementation_Notes.md). Next: P3.

@@ -1,0 +1,18 @@
+# Round 59 · Implementation notes
+
+What the round found beside its fixes, for the close to file in [Issues](../../Issues.md) and [Notes](../../Notes.md).
+
+## Findings (new issues, or notes at the close)
+
+- **`rank --method` lacks a stat set's analyses and views stages.** The sidecar's method record has them; `rank`'s does not, so the figure-weight test of I-244 compares the stages they share. Found 2026-12-13 (P2, I-244).
+- **`site.py:131` F541** (an f-string with no placeholder): ruff's one standing warning, older than the round.
+- **`report_fill._sha` kept beside `tools_cards.sha256_file`** (I-29): it hashes on every call, where `sha256_file` caches by path, size and mtime, and the report's `copy2` keeps a file's mtime, so the cache could answer for a changed copy. Kept on purpose.
+- **`stats`' defaults pinned to `run.toml` by a test, not read from it** (I-200): `stats` may import only `runner.errors` and `runner.fileio`, so it cannot call `runner.schema`.
+- **`schema.TABLES` and `FIGURE_OWN` stay hand lists** (I-200), pinned to `run.toml` by `test_schema_walk`.
+- **`cluster.py`'s module docstring is stale** (design 29 D8, its round).
+- **`heimdall runs 1` outside a work dir** prints an error, then the block (design 29 D6, its round).
+- **The marginal table of `rank` is still over 80 wide** (I-169's first part): the mark no longer widens it (it is under the table), but its ten columns' headers alone pass 100. Under 80 needs a choice: drop columns from the terminal (JSON keeps them) or two-line headers. **Asked at the hand-over.**
+- **The contour duet_matrix's form** (I-255's second half) is undecided: at 10 facets a row it is unreadable, so the overview and matrix stay grids. **Asked at the hand-over.**
+- **I-256 not seen on the real case:** the duet whose label was said clipped is a real work dir's; `clipped` now measures after a second layout pass, which a plain grid does not need, and the real view was not redrawn here.
+- **`plots-sets.md:90` says "The palette has 5 colours"**: `distinct`, the default, has 12. A stable page: for P6's crystallise.
+- **A pytest run raced an edit:** a file run's `test_draw_stamps` failed in latexmk while `documents/tex.py` was being edited under it; alone, after the edit, its 25 pass. Edits wait for a run to end.

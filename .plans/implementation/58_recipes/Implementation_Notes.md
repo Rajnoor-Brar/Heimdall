@@ -111,3 +111,8 @@ Each decision made off the plan: its date, step, why, and where it is stated.
 - **2026-12-13 · P5b.2 · a login node, asked interactively**, is offered `./install.sh --slurm` (the answers saved),
   not submitted by the installer: the job's time and partition are `install.sh --slurm`'s to take. The CLI's
   `heimdall u-env image build` on a login node submits through `site.submit_build`, as the plan says.
+
+- **P7.1 · `cli_parse.py` back to 800 lines.** The fast suite's `test_sizes::test_each_file_is_one_job` failed: P5b's
+  `--here` and a description line took `framework/runner/cli_parse.py` from 800 to 802 (the cut rule's limit is 800).
+  The image command's description is rewrapped to three lines, its meaning kept; not a `LEFT` entry (that is the
+  developer's).

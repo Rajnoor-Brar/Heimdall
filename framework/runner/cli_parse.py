@@ -570,11 +570,9 @@ def parser() -> argparse.ArgumentParser:
                         help="with -b or -c on a Slurm login node: build on this node, not as a Slurm job")
 
     images = commands.add_parser("image", help="Apptainer images of Heimdall and a Himinbjorg: list them, or build one",
-                                 description="An image holds a clean copy of this Heimdall and a Himinbjorg built "
-                                             "inside it; it lives in Himinbjorg's images/. The runtime is the "
-                                             "system's (apptainer, or singularity). build is the installer's mode i "
-                                             "(./install.sh asks the same), nothing asked. gjallarhorn --image <name> [title] "
-                                             "runs a shell in one; [slurm] image runs heimdall run --with slurm's jobs in one.")
+                                 description="An image (Himinbjorg's images/) holds a clean Heimdall and a Himinbjorg "
+                                             "built in it, run by apptainer or singularity. build: ./install.sh's mode i. "
+                                             "gjallarhorn --image <name> runs a shell in one; [slurm] image, run's jobs.")
     images.add_argument("action", nargs="?", choices=("list", "build"), default="list")
     images.add_argument("settings", nargs="*", metavar="KEY=VALUE",
                         help="build: packages=@kit (default @primary), cores=N, root_cores=N")

@@ -67,6 +67,8 @@ class Context:
     document: tuple | None = None             # the Run's plot document, once written (run_document)
     launch: Path | None = None                # the launch's folder this job is of (launch.py)
     phases: object = None                     # its points.lock (launch.PhaseLock), once the job is of a launch
+    whole: frozenset | None = None            # a phase's child: the run's every stage (run_phases), else its own
+    carried: str = ""                         # … and the verdict the phase before it left
 
     @property
     def run(self) -> str:
@@ -92,7 +94,7 @@ def halted(ctx: Context, stage: str) -> Outcome | None:
         planned = ctx.planned
         discarded = ctx.tally.stopped(ctx.run)
         left = max(0, sum(not record.is_complete(p) for p in planned.plans) - ctx.lost - discarded)
-        later = [s for s in STAGES[STAGES.index(stage):] if s in ctx.names and s in ADAPTERS
+        later = [s for s in STAGES[STAGES.index(stage):] if s in (ctx.whole or ctx.names) and s in ADAPTERS
                  and (s != "combine" or _combines(planned)) and (s != "post" or planned.post is not None)]
         ctx.verdict = "paused: " + ", ".join([f"{ctx.done} done", *([f"{ctx.lost} failed"] if ctx.lost else []),
                                               *([f"{discarded} discarded"] if discarded else []), f"{left} left"]) \
@@ -256,7 +258,7 @@ def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
             if "points" in names:
                 ctx.verdict = next((o.verdict for o in outcomes if o.stage == "points"), "")
             else:
-                ctx.verdict = ""
+                ctx.verdict = ctx.carried            # a finish child: the points' verdict its phase before left
             write_manifest(ctx)
         if not _applies(ctx, stage):
             continue
@@ -269,7 +271,7 @@ def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
         outcomes.append(outcome)
         if outcome.code == 6 or (stage == "pre" and (outcome.code or names == {"pre"})):
             return outcomes
-    _undrawn(ctx, names)
+    _undrawn(ctx, ctx.whole if ctx.whole is not None and "post" in names else names)    # said by post's phase
     ran = [o.stage for o in outcomes if o.ran]              # what ran, never what was asked
     ctx.verdict = ctx.verdict or (", ".join(ran) + " done" if ran else "nothing to run: " + ", ".join(
         s for s in STAGES if s in names and s in ADAPTERS) + " have no work here")

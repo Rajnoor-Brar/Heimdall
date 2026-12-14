@@ -151,6 +151,12 @@ class Bus:
     def say(self, text: str) -> None:
         self.emit("", "", {"k": "say", "msg": text})
 
+    def forward(self, event: dict) -> None:
+        """An event another process's bus stamped (a phase's child, run_phases), handed on as it is."""
+        with self._lock:
+            for subscriber in self._subscribers:
+                subscriber(event)
+
 
 class RunBus:
     """One run's voice on a shared bus (V75): every event it emits says which run it is of. `alone`: the run

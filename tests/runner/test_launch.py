@@ -3,6 +3,8 @@ joins it; an older Heimdall's `cluster/<stamp>/jobs.toml` read as it is."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from runner import cluster, launch
 
 from test_cluster import RUN, work  # noqa: F401  (work: the fixture)
@@ -162,3 +164,66 @@ def test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches(work, capsys
     slurm = launch.begin(run, {"scheduler": "slurm"}, run / launch.FOLDER / "20000101-000000")
     (slurm / launch.SLURM).write_text("", encoding="utf-8")
     assert launch.prune(run, 0) == [folders[1]] and launch.of_run(run) == [slurm, folders[0]]
+
+
+def test_a_detached_run_s_phases_are_processes_of_its_manager_heard_as_one_run(work):  # noqa: F811
+    """design 29 P4.2: a worker is its run's manager: its pre, points and finish each a child of its own (a job each in
+    the launch, each with its account and its state), whose events it relays: its log says one run, one verdict."""
+    import json
+    import time
+    from runner import runs
+    work.config(pre=True)
+    started = work.heimdall("run", "P/c", "--detach")
+    assert started.returncode == 0, started.stdout + started.stderr
+    deadline = time.time() + 120
+    while time.time() < deadline and not any(e.finished for e in runs.entries() if e.records):
+        time.sleep(0.2)
+    (entry,) = [e for e in runs.entries() if e.records]
+    assert entry.finished and entry.code == 0, (entry.verdict, Path(entry.log).read_text(encoding="utf-8"))
+    folder = launch.of_run(_run(work))[-1]
+    made = launch.read(folder)
+    assert made["entry"] == entry.id and made["phases"] == ["pre", "points", "finish"]
+    jobs = {p.name: json.loads((p / "state.json").read_text(encoding="utf-8")) for p in (folder / "jobs").iterdir()}
+    assert sorted(jobs) == sorted(f"{phase}-{entry.id}" for phase in ("pre", "points", "finish"))
+    assert len({job["pid"] for job in jobs.values()} | {entry.pid}) == 4          # three children and their manager
+    assert jobs[f"points-{entry.id}"]["done"] == ["a", "b", "c"] and all(j["state"] == "ended" for j in jobs.values())
+    assert [f.parent.name for f in launch.events_of(folder)] == [f"{p}-{entry.id}" for p in ("pre", "points", "finish")]
+    log = Path(entry.log).read_text(encoding="utf-8")
+    assert log.count("3 done, 0 failed, 0 skipped") == 1, log
+    assert entry.verdict == "done" and entry.verdicts[""] == "3 done, 0 failed, 0 skipped" and entry.counts["done"] == 4   # pre's, as one process counts it
+
+
+def test_a_pause_reaches_the_running_phase_and_the_run_is_paused_with_what_it_leaves(work):  # noqa: F811
+    """`heimdall runs --pause` on a managed run: the ask and the signal reach its points child, whose running point
+    ends; no finish begins; the run is paused, its verdict one process's ("…; not run: …"), and the next phase never
+    started."""
+    import time
+    from runner import runs
+    from test_siblings import SLOW, _held_by, _until
+    work.config(own="parallelism = 1")
+    work.tool.write_text(SLOW, encoding="utf-8")
+    started = work.heimdall("run", "P/c", "--detach", SLOW="3")
+    assert started.returncode == 0, started.stdout + started.stderr
+    (entry,) = [e for e in runs.entries() if e.records]
+    folder = launch.of_entry(entry)
+    state = folder / "jobs" / f"points-{entry.id}" / "state.json"
+    _until(lambda: _held_by(work.root / "records", json_pid(state)))         # its points child runs a point
+    paused = work.heimdall("runs", "--pause", f"id:{entry.id}")
+    assert paused.returncode == 0, paused.stdout + paused.stderr
+    deadline = time.time() + 60
+    while time.time() < deadline and runs.entry(entry.id).finished is None:
+        time.sleep(0.2)
+    entry = runs.entry(entry.id)
+    assert (entry.code, entry.state) == (6, "paused"), (entry.verdict, Path(entry.log).read_text(encoding="utf-8"))
+    assert entry.verdicts[""].startswith("paused: 1 done, 2 left; not run: "), entry.verdicts
+    assert not (folder / "jobs" / f"finish-{entry.id}").exists()                  # the finish never began
+    assert launch.read(folder)["asks"]["pause"]["count"] == 1
+
+
+def json_pid(path) -> int:
+    """The pid a job's state.json names; 0 before it has one."""
+    import json
+    try:
+        return int(json.loads(path.read_text(encoding="utf-8")).get("pid") or 0)
+    except (OSError, ValueError):
+        return 0

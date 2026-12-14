@@ -41,6 +41,8 @@ def from_configured(request: RunRequest) -> RunRequest:
     request = replace(request, configured_config=got.config, config=snap["config"],
                       overrides=tuple(snap.get("sets", [])), into=folder,
                       configuration=request.configuration if request.sweep_member else snap["configuration"])
+    if os.environ.get("HEIMDALL_PHASE"):                    # a phase's child: its manager said it
+        return request
     print(f"executing what was configured: {folder.relative_to(records_root()) if folder.is_relative_to(records_root()) else folder}"
           f" ({folder / 'config'})", flush=True)
     return request

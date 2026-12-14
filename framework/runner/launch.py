@@ -94,7 +94,11 @@ def of_run(run: Path, *, slurm: bool = False) -> list[Path]:
 def events_of(folder: Path) -> list[Path]:
     """A launch's accounts, a job's each, in the order its jobs began (their state.json's `started`); an older
     submission's workers' event files when it has none."""
-    found = sorted(folder.glob(f"jobs/*/{EVENTS}"), key=lambda p: (_state(p.parent).get("started") or "", p.parent.name))
+    def began(path: Path) -> tuple:                      # a second's tie broken by the phases' order
+        name = path.parent.name
+        return (_state(path.parent).get("started") or "", 0 if name.startswith("pre-") else
+                2 if name.startswith(("finish-", "sync-")) else 1, name)
+    found = sorted(folder.glob(f"jobs/*/{EVENTS}"), key=began)
     return found or sorted((folder / OLD_EVENTS).glob("*.jsonl"))
 
 
@@ -183,11 +187,12 @@ def asks_of(folder: Path, job: str) -> dict:
 
 
 def of_entry(entry) -> Path | None:
-    """A local run's launch, its registry entry's: the latest launch of its Run that expects a job of its id."""
+    """A local run's launch, its registry entry's: the latest launch of its Run its manager began (`entry`), or that
+    expects a job of its id."""
     for record in reversed(list(getattr(entry, "records", None) or [])):
         for folder in reversed(of_run(Path(record))):
-            expected = read(folder).get("expected") or {}
-            if any(entry.id in jobs for jobs in expected.values()):
+            record = read(folder)
+            if record.get("entry") == entry.id or any(entry.id in jobs for jobs in (record.get("expected") or {}).values()):
                 return folder
     return None
 

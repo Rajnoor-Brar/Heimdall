@@ -21,7 +21,7 @@ from . import stages as stagesmod
 from . import (
     cluster, job_state, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
-from . import runs_recorder
+from . import run_phases, runs_recorder
 from .errors import HeimdallError
 from .request import RunRequest
 from .paths import records_root
@@ -103,6 +103,18 @@ def run_command(request: RunRequest) -> int:
         return 0
     if nothing_runs:
         bus, recorder = None, None           # nothing runs: nothing to watch
+    elif run_phases.spec() is not None:                # a phase's child: its manager keeps the entry, hub and view
+        catch_pause(stopper)
+        catch_control(stopper)
+        bus = Bus()
+        if worker:                                  # a --jobs given meanwhile, and one given while it runs
+            _controlled(stopper, worker)
+            control_thread(stopper, worker, bus, None)
+        try:
+            return _runs(request, errand, keys, stopper, bus)
+        except HeimdallError as error:
+            bus.say(error.render())
+            raise
     else:                                    # one stream for the whole process, served while it lives (V72)
         catch_pause(stopper)
         catch_control(stopper)
@@ -187,6 +199,8 @@ def _runs(request, errand, keys: list[str], stopper: stopping.Stopper, bus, reco
         if recorder is not None:
             recorder.plan({"": _points_planned(request, planned)})
         sweep = tuple(errand.runs(request.configuration)) if request.sweep_member else ()   # a queued sweep's member
+        if request.worker and run_phases.spec() is None and bus is not None and not looks(request, errand, keys):
+            return _managed(request, planned, stopper, bus, recorder)       # its phases, each a process (design 29 P4.2)
         return run_one(request, keys[0], stopper, bus=bus, planned=planned, sweep=sweep)
     if request.points:
         raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
@@ -355,13 +369,12 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
     `run finished` event so that heimdall runs -w --file follows on."""
     planned = planned or build_plans(request, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
-    names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "fill_only" else set(stagesmod.STAGES))
-    if configuration.library == "existing_only":            # nothing generated: no pre stage
-        names = names - {"pre"}
+    names, phase = run_names(request, configuration), run_phases.spec()
     title_line = header(number, configuration) if number else ""
     if looks(request, errand, [key]):
         return _shown_or_drawn(request, planned, names, title_line, number)
-    refusals(request, planned)
+    if phase is None:                                       # a phase's child: its manager refused for the whole run
+        refusals(request, planned)
     if stopper.halted:                       # Ctrl-C or a pause while this run was being planned
         said = f"{title_line + ': ' if title_line else ''}{'paused' if stopper.paused else 'stopped'} before it began: " \
             "nothing run"
@@ -378,6 +391,9 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
                          narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     ctx.launch = launch.joined() or _launched(request, planned, names)
+    if phase is not None:
+        run_phases.seed(ctx, phase)                        # where the phase before it left (its carry)
+    first = phase is None or not phase.get("carry")         # the run's first process: its notes said once
     record.HOLDER_EXTRA["launch"] = str(ctx.launch)        # its jobs' locks are siblings' (design 29 P2.3)
     ctx.phases = launch.PhaseLock(ctx.launch)
     if "points" in names:
@@ -388,8 +404,9 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
             bus.say("")
         bus.emit("", "", stagesmod.started(planned, stopper, mark, title_line, run_title(errand, configuration, plans, mark),
                                         ctx.known))
-        _say_notes(bus, errand, configuration, plans)
-        if dropped := stagesmod.record_run(ctx, given_stages(planned)):
+        if first:
+            _say_notes(bus, errand, configuration, plans)
+        if (dropped := stagesmod.record_run(ctx, given_stages(planned))) and first:
             bus.say(f"   note: {len(dropped)} point(s) recorded in {tools_point.run_dir(errand, configuration)} are not in the config "
                     f"now ({', '.join(dropped[:4])}{', …' if len(dropped) > 4 else ''}): its snapshot and points.json describe "
                     "the config as it is; give the configuration a serial of its own to keep a run whole")
@@ -401,23 +418,70 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
             pool_points(plans, errand, request.rerun is True, bus)
         stagesmod.write_manifest(ctx)
         outcomes = stagesmod.run_stages(ctx, names)
-        if ctx.finished:
+        code = stagesmod.code_of(ctx, outcomes)
+        if ctx.finished and run_phases.ends(phase, code):       # a phase's child: the one that ends the chain
             bus.say(ctx.verdict)                 # before end(): the view's thread prints it (V32)
             if failures := ctx.tally.failures(ctx.run):          # V200: which failed, and why
                 bus.say("failed:\n" + "\n".join(failures))
-    return stagesmod.code_of(ctx, outcomes)
+        if phase is not None:
+            run_phases.write_carry(ctx, phase)
+    return code
 
 
-def _launched(request, planned: Planned, names) -> Path:
-    """A local run's launch (design 29 P2.1): its Run's launches/<stamp>/launch.json, its one job each phase's."""
+def run_names(request, configuration) -> frozenset:
+    """The stages a run of `configuration` walks: its own (stages_of), a fill_only library's pre and points alone, an
+    existing_only one's no pre."""
+    names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "fill_only" else set(stagesmod.STAGES))
+    return names - {"pre"} if configuration.library == "existing_only" else names
+
+
+def _managed(request, planned: Planned, stopper: stopping.Stopper, bus, recorder) -> int:
+    """A worker's run as its run manager (run_phases): refused and launched here, its phases each a child, heard on
+    this process's bus through the manager's view and journal."""
+    names = run_names(request, planned.configuration)
+    refusals(request, planned)
+    if stopper.halted:
+        said = f"{'paused' if stopper.paused else 'stopped'} before it began: nothing run"
+        print(said)
+        bus.say(said)
+        return 6
+    folder = _launched(request, planned, names, manager=request.worker)
+    shown = view(request.plain, every=paths.log_settings()["worker_every"])
+    journal = Writer(Journal(planned.plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
+                     "journal") if planned.plans and paths.keeping("journal") else None
+    heard = [shown, *([journal] if journal else [])]
+    for each in heard:
+        bus.subscribe(each)
+    try:
+        return run_phases.manage(request, request.worker, folder, names, bus, stopper, recorder)
+    finally:
+        for each in heard:
+            bus.unsubscribe(each)
+        shown.end()
+        if journal is not None:
+            journal.close()
+
+
+def _controlled(stopper: stopping.Stopper, run_id: str) -> None:
+    """A `--jobs` its run was given before this child began: its cap, quietly (its manager's entry says it)."""
+    try:
+        stopper.set_parallelism(runs.read_control(run_id)["parallelism"])
+    except (ValueError, KeyError, TypeError):
+        pass
+
+
+def _launched(request, planned: Planned, names, manager: str | None = None) -> Path:
+    """A local run's launch (design 29 P2.1): its Run's launches/<stamp>/launch.json, its one job each phase's (a run
+    manager's, `<phase>-<its id>`, its `entry` its id)."""
     rerun = request.rerun is True
     phases = launch.phases_of(names)
-    made = launch.fields(planned, "local", phases, {phase: {job_id(request, names): 1} for phase in phases},
+    made = launch.fields(planned, "local", phases, {phase: {f"{phase}-{manager}" if manager else job_id(request, names): 1}
+                                                     for phase in phases},
                            units=shards_of(planned.plans), todo=[p for p in planned.plans if rerun or not record.is_complete(p)],
                            sets=request.overrides, rerun=rerun)
     run = records_root() / tools_point.run_dir(planned.errand, planned.configuration)
     launch.prune(run, max(0, paths.log_settings()["runs"] - 1))         # [run] log runs: the runs kept, this one with them
-    return launch.begin(run, made)
+    return launch.begin(run, {**made, **({"entry": manager} if manager else {})})
 
 
 def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str, number: int) -> int:
@@ -447,6 +511,8 @@ def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str
 def job_id(request, names) -> str:
     """This job's id in its launch (design 29 P2.2): a Slurm worker's `<label>-<job>_<task>` (its event file's), another
     Slurm job's `<phases>-<job>`, locally the registry id (`local` for a run typed in the terminal)."""
+    if (phase := run_phases.spec()) is not None:
+        return str(phase["job"])
     label, array, task, job = (os.environ.get(cluster.WORKER_VAR), os.environ.get("SLURM_ARRAY_JOB_ID"),
                                os.environ.get("SLURM_ARRAY_TASK_ID"), os.environ.get("SLURM_JOB_ID"))
     if label:
@@ -461,7 +527,9 @@ def _listeners(request, planned: Planned, bus, tally, launched: Path | None = No
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal),
     the job's state.json in its launch (design 29 P2.2)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
-    shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
+    phase, relayed = run_phases.spec(), run_phases.relay()
+    shown = run_phases.Quiet() if phase is not None else \
+        view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
     job_name = job_id(request, names)                   # its account: the job's own, in its launch (design 29, gate 5)
     account = launched / job_state.JOBS / job_name / launch.EVENTS if launched is not None \
         else tools_point.run_folders(errand, configuration).run_log
@@ -469,10 +537,11 @@ def _listeners(request, planned: Planned, bus, tally, launched: Path | None = No
     run_log = Writer(RunLog(account, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"],
                             compact=not whole and paths.log_settings()["compact"], rotate=launched is None), "runlog")
     journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
-                     "journal") if plans and paths.keeping("journal") else None
+                     "journal") if plans and paths.keeping("journal") and phase is None else None
     job = Writer(job_state.JobState(launched, job_name, sorted(names, key=stagesmod.STAGES.index),
                                     stopper=stopper, say=bus.say).start(), "job") if launched is not None else None
-    return [shown, tally, run_log, *([journal] if journal else []), *([job] if job else [])]
+    return [shown, tally, run_log, *([journal] if journal else []), *([job] if job else []),
+            *([Writer(relayed, "relay")] if relayed is not None else [])]
 
 
 def _say_notes(bus, errand, configuration, plans) -> None:

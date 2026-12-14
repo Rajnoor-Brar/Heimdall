@@ -1,16 +1,16 @@
 """`heimdall run --with slurm`: a run as Slurm jobs (rank 4, V114).
 
-doc:scale, doc:scale. A job is an ordinary `heimdall run`, so each one
-does exactly what the same command does when typed:
-
-    pre job        heimdall run C cfg --stages pre                       when there are pre tools to run
-    points array   heimdall run C cfg --points <name> --stages points    a task per point to run
-    finish job     heimdall run C cfg --stages combine,post,plot,stats   after the array, whatever its outcome: the
-                                                                         configuration's stages after its points
+doc:scale. A job is an ordinary `heimdall run` of the Run as configured (`heimdall run <A>/<E>/<R> --as-configured`):
+    pre job        --stages pre                         when there are pre tools to run
+    workers        --stages points                      arrays of a size each (`workers-<cpus>`, or `worker-<node>`
+                                                        spread): each task takes units first come, first served
+    finish job     --stages <its stages after points>   after every worker, whatever its outcome; a sync job after it
+                                                        when the Run has clients (design 19 P5)
 
 `heimdall run --with slurm` plans everything first (every check of `heimdall run --plan`), writes the scripts into
 records/<A>/<E>/<R>/launches/<stamp>/ (a launch: launch.py; an older Heimdall's cluster/<stamp>/ is read as it is) and submits them with sbatch, chained by dependencies: the
-points after the pre job succeeded (afterok), the finish job after every point ended (afterany). A
+workers after the pre job succeeded (afterok), the finish job after every worker ended (afterany). A
+unit is the Run's to run, not a task's: a worker takes each by its point lock, so no unit runs twice. A
 point is skipped in its job when its identity is complete, as anywhere. Nothing here enters an
 identity or a seed, so a point run as a job equals the same point run by hand.
 

@@ -12,7 +12,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue, site,
+from . import (house_clean, house_render, house_status, jobqueue, launch_view, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
 from .cluster_watch import progress_lines, submission_named
@@ -726,12 +726,16 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
             raise HeimdallError("no such status file", where=str(path), hint="a run writes one with heimdall run … --journal")
         return follow_file(path, plain=plain)
     if job:
+        if (point := launch_view.point_named(job)) is not None:     # one point: its live.json, its logs (design 29 P3.2)
+            return launch_view.follow_point(*point)
         named = submission_named(job)                   # a Slurm submission: its workers' files (round 47 P3)
         entry = named[1] if named else session_jobs.run_ref(job)[0]
         if named or entry.cluster:
             from . import cluster_watch
-            return cluster_watch.follow_submission(named[0] if named else session_jobs.submission_of(job), entry.id if entry else None,
-                                                   plain=plain)
+            folder = named[0] if named else session_jobs.submission_of(job)
+            if launch_view.is_launch(folder):           # a launch: its state files alone (design 29 P3.2)
+                return launch_view.follow(folder, entry.id if entry else None, plain=plain)
+            return cluster_watch.follow_submission(folder, entry.id if entry else None, plain=plain)
         return watch_job(job_at(job, "watched")[1], plain, keyed)
     found = house_status.live_runs()
     if not found:

@@ -48,3 +48,10 @@ def test_an_older_submission_is_read_as_it_is(scratch):
     launch.note(new, asks={"stop": True})
     assert launch.read(new)["asks"] == {"stop": True} and launch.read(new)["points"] == ["b"]
     assert not (old / launch.LAUNCH).exists()                         # never rewritten
+
+
+def test_runs_watch_names_one_point(work):  # noqa: F811
+    """`heimdall runs -w <A>/<E>/<R>/<point>` (design 29 P3.2): that point, from its records."""
+    assert work.heimdall("run", "P/c", "--points", "a", "--stages", "points", "--plain").returncode == 0
+    done = work.heimdall("runs", "-w", f"P/c/{RUN}/a")
+    assert done.returncode == 0 and done.stdout.strip() == "a is not running; its last attempt: ok", done.stdout + done.stderr

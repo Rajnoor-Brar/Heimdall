@@ -41,7 +41,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Heimda
 | Variable | Set by | Means |
 |---|---|---|
 | `HEIMDALL` | `gjallarhorn.sh` | Heimdall's folder |
-| `HIMINBJORG` | you | Himinbjorg, if not `~/Himinbjorg` (`HEIMDALL_MACHINE` is read until 2027-01-01) |
+| `HIMINBJORG` | you | Himinbjorg, if not `~/Himinbjorg` (the old name `HEIMDALL_MACHINE`, set alone, is refused) |
 | `HIMINBJORG_IMAGE` | an image | its own Himinbjorg, what runs; `HIMINBJORG` stays what is kept ([images](images.md)) |
 | `HEIMDALL_IMAGE`, `HEIMDALL_DEV`, `HEIMDALL_BINDS` | you | the shim's image, a checkout over it, more binds |
 | `HEIMDALL_SHIM`, `HEIMDALL_RELAY` | the shim | itself, and the relay's folder for Slurm's commands |

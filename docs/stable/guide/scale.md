@@ -20,7 +20,7 @@ output   = "validation.yoda"
 copies   = 10                    # 10 Rivet processes, each on a share, merged into validation.yoda
 ```
 
-Nothing else changes. The events and result are the same as with one copy; the point reruns, since its commands changed. Every analysis must be re-entrant (`Reentrant: true` in its `.info`). The copies are merged by the tool folder's `[copies] merge` (Rivet's: `merge`, `rivet-merge -e`), and the merged count is checked against the events dealt. The old name, `shards = K` on a tool table, is read as `copies` until 2027-01-01 and said once; their files are still written under the point's `shards/`.
+Nothing else changes. The events and result are the same as with one copy; the point reruns, since its commands changed. Every analysis must be re-entrant (`Reentrant: true` in its `.info`). The copies are merged by the tool folder's `[copies] merge` (Rivet's: `merge`, `rivet-merge -e`), and the merged count is checked against the events dealt. The old name, `shards = K` on a tool table, is refused, naming `copies`. The copies' files are still written under the point's `shards/`.
 
 ## Several points at once
 
@@ -69,7 +69,7 @@ input  = "jets.yoda"                 # that product of every point
 output = "merged.yoda"
 ```
 
-`{ before = [...] }` first in a chain runs once before every point, `{ after = [...] }` last once after them (the `pre` and `post` stages); `[errand] before` and `after` give every configuration one. An `after` group runs only when every point is complete, and reruns when any changes. The old keys `pre` and `post` are read as `before` and `after` until 2027-01-01.
+`{ before = [...] }` first in a chain runs once before every point, `{ after = [...] }` last once after them (the `pre` and `post` stages); `[errand] before` and `after` give every configuration one. An `after` group runs only when every point is complete, and reruns when any changes. The old keys `pre` and `post` are refused, naming `before` and `after`.
 
 ## The same point twice
 

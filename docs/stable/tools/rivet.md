@@ -29,7 +29,7 @@ output   = "jets.yoda"
 
 Details of the rewrite: [connections](../internals/connections.md). What you need to know:
 
-- The chain does not change, and neither do the events. The merged YODA is the same up to rounding. The identity does change, so changing `copies` reruns the point. The copies' files are under the point's `shards/`. `shards = K` on the table is read as `copies` until 2027-01-01.
+- The chain does not change, and neither do the events. The merged YODA is the same up to rounding. The identity does change, so changing `copies` reruns the point. The copies' files are under the point's `shards/`. `shards = K` on the table is refused, naming `copies`.
 - **Refused at plan time unless:** the tool reads one input and writes one output; the input has one producer whose folder can deal (`pythia`); every analysis is re-entrant (`Reentrant: true`), because `rivet-merge -e` runs `finalize()` again.
 - Other outputs of the producer still get every event. Quantities aimed at the table, and its flags, reach every copy. The copies' merge is count-checked against what the producer dealt.
 - **Choosing K:** the generator's threads and the copies' weighted cores (Rivet's `core_weight` 0.5) should fit the machine ([scale](../guide/scale.md)).

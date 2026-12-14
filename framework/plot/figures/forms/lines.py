@@ -3,7 +3,9 @@ marker, never by colour alone), `band` ([low, high] columns: a shaded band about
 `along` ("x"; "y": the ordered axis is y, as on a figure's right edge), `ink` (every series in ink, told apart by its
 dash and marker alone: the first solid, the second dashed, the third dotted), `mark_least` (a series' marker at its
 least value alone, the rest of the line bare), `mark_ends` (every marker small, its least and greatest value's large),
-`grid` (a light grid). A series' points are joined in the ordered
+`grid` (a light grid), `pad` and `min_span` (the value axis kept clear of the lines: `pad` of the values' span
+added on each side, and the whole at least `min_span` of the largest value's size, so flat lines are not squashed
+against the frame; their ticks at most `ticks` apart). A series' points are joined in the ordered
 axis' order (numbers ascending, words as they come)."""
 
 from __future__ import annotations
@@ -12,6 +14,22 @@ from . import Drawn, palette, is_numeric, label, number, ordered
 
 DASHES = ("-", "--", ":", "-.", (0, (5, 1, 1, 1, 1, 1)), (0, (1, 3)))
 MARKERS = ("o", "s", "^", "D", "v", "P")
+
+
+def clear_of(ax, which: str, values: list, encoding: dict) -> None:
+    """The value axis `which` ("x" or "y") given room (design: duet sides): `pad` of the values' span on each side and a
+    span of at least `min_span` of the largest value's size (a flat line has none of its own), with no more than
+    `ticks` ticks along it, so a grid is not crammed. Nothing without `pad`, or on a log axis."""
+    from matplotlib.ticker import MaxNLocator
+    values = [v for v in values if v is not None]
+    if not values or encoding.get("pad") is None or encoding.get(f"log_{which}"):
+        return
+    low, high = min(values), max(values)
+    room = max((high - low) * (1 + 2 * float(encoding["pad"])), abs(max(abs(low), abs(high))) * float(encoding.get("min_span", 0)))
+    room = room or 1.0
+    mid = (low + high) / 2
+    getattr(ax, f"set_{which}lim")(mid - room / 2, mid + room / 2)
+    getattr(ax, f"{which}axis").set_major_locator(MaxNLocator(nbins=int(encoding.get("ticks", 4)), min_n_ticks=2))
 
 
 def style(k: int) -> tuple:
@@ -66,13 +84,15 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
     ax.set_ylabel(label(encoding, yk))
     if sk and len(series) > 1:
         ax.legend(fontsize=look["layout"]["text"]["legend"], frameon=False)
+    if encoding.get("along") != "swapped":
+        clear_of(ax, "y", [number(r.get(yk)) for r in rows], encoding)
     columns = (*((sk,) if sk else ()), xk, yk, *(tuple(band) if band else ()))
     return Drawn(artists, {}, columns, csv, None, None, [], {"dashes": dashes})
 
 
 def _along_y(ax, rows, encoding, look) -> Drawn:
     """`lines` with the ordered axis y: drawn on a scratch frame of x and y swapped, then each line's data swapped."""
-    swapped = {**encoding, "x": encoding["y"], "y": encoding["x"], "along": "x"}
+    swapped = {**encoding, "x": encoding["y"], "y": encoding["x"], "along": "swapped"}
     for which in ("x", "y"):
         swapped.pop(f"log_{which}", None)
     d = draw(ax, rows, swapped, look)
@@ -89,4 +109,5 @@ def _along_y(ax, rows, encoding, look) -> Drawn:
     ax.set_ylabel(label(encoding, encoding["y"]))
     ax.relim()
     ax.autoscale_view()
+    clear_of(ax, "x", [number(r.get(encoding["x"])) for r in rows], encoding)
     return d

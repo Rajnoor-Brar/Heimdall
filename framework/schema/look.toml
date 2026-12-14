@@ -270,6 +270,9 @@ type = "list"
 "layout.line.seam" = { kind = "length", min = 0, says = "must be 0 or more" }
 "layout.line.edge" = { kind = "length", min = 0, says = "must be 0 or more" }
 "duet.gridlines"      = { kind = "bool" }
+"duet.side_pad"       = { kind = "number", min = 0, says = "must be 0 or more" }
+"duet.side_min_span"  = { kind = "number", min = 0, says = "must be 0 or more" }
+"duet.side_ticks"     = { kind = "number", min = 2, says = "must be 2 or more" }
 "duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
 "duet.mark_room"      = { kind = "number", above = 0, says = "must be above 0" }
 "duet.mark_follow"    = { kind = "number", min = 0, max = 1 }

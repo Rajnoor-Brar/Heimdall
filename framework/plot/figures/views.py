@@ -231,6 +231,7 @@ def _duet(c: Context):
     said in its subtitle; with three quantities or more varied, every pair at once as one more, views/duet/overview
     (its own PDF, overview.pdf; the summary's, S, alone), a grid always."""
     duet = c.look.get("duet") or {}
+    room = {"pad": duet.get("side_pad", 0.2), "min_span": duet.get("side_min_span", 0.1), "ticks": duet.get("side_ticks", 4)}
     overview, names = {}, []
     for q, r in pairs(c):
         cells, top, right = _duet_cells(c, q, r)
@@ -250,8 +251,8 @@ def _duet(c: Context):
                 subtitle += " · a grid: their values are not one number each"
         yield Item(f"{q}-{r}", tables,
                    {"main": main,
-                    "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
-                    "right": {"y": r, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True)},
+                    "top": {"x": q, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True), **room},
+                    "right": {"y": r, "ink": True, "mark_least": True, "grid": duet.get("gridlines", True), **room},
                     "*": {"labels": c.labels}},
                    {"title": f"{c.labels.get(q, q)} × {c.labels.get(r, r)}", "subtitle": subtitle, **own})
         overview[f"{q}|{r}"] = overview[f"{r}|{q}"] = cells

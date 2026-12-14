@@ -396,3 +396,42 @@ def test_parallel_by_default_names_its_values_in_a_table_and_has_no_box(context)
     assert item.composing["wider"] > 0
     ax = o.figure.axes[0]
     assert not any(s.get_visible() for s in ax.spines.values())
+
+
+def test_a_duets_sides_give_the_loss_axis_room_and_a_flat_line_a_span(context):
+    """The developer's, 2026-12-15: its sides' loss axis has [duet] side_pad of the span about the lines, and at least
+    side_min_span of the largest loss, so mostly flat lines are not squashed; the ticks few."""
+    for item, o in drawer.draw_view(view_of("duet"), context):
+        if item.name == "overview":
+            continue
+        sides = [ax for ax in o.figure.axes if ax.lines]
+        assert len(sides) == 2
+        for ax in sides:
+            along_x = ax.get_xlabel() == "loss"
+            data = [v for line in ax.lines for v in (line.get_xdata() if along_x else line.get_ydata())
+                    if line.get_linestyle() != "None"]
+            lim = ax.get_xlim() if along_x else ax.get_ylim()
+            span = max(data) - min(data)
+            assert lim[0] <= min(data) - 0.15 * span and lim[1] >= max(data) + 0.15 * span, (item.name, lim, min(data), max(data))
+            assert lim[1] - lim[0] >= 0.1 * max(abs(v) for v in data) - 1e-9
+        break
+
+
+def test_the_overview_names_its_rows_and_columns_on_one_plane(context):
+    """Every row's name the same distance left of its panel, every column's the same below: not hugging each its own ticks."""
+    for item, o in drawer.draw_view(view_of("duet"), context):
+        if item.name != "overview":
+            continue
+        fig = o.figure
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        grid = [a for a in fig.axes if a.get_label() != "<colorbar>" and a.get_subplotspec() is not None]
+        edge = min(a.get_position().x0 for a in grid)
+        named = [a for a in grid if a.yaxis.label.get_text() and a.get_position().x0 == edge]
+        lefts = {round(a.yaxis.label.get_window_extent(renderer).x1, 0) for a in named}
+        floor = min(a.get_position().y0 for a in grid)
+        below = [a for a in grid if a.xaxis.label.get_text() and a.get_position().y0 == floor]
+        tops = {round(a.xaxis.label.get_window_extent(renderer).y1, 0) for a in below}
+        assert len(lefts) == 1 and len(tops) == 1, (lefts, tops)
+        return
+    raise AssertionError("no overview drawn")

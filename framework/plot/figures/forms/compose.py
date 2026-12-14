@@ -361,6 +361,36 @@ def _striped(grid: list, mine: list, rows: list, form: dict, by: list, tables: d
     return fig, axs
 
 
+def _label_plane(fig, below: list, left: list) -> None:
+    """A duet overview's quantity labels each on one plane (the developer's, 2026-12-15): every row's name the same
+    distance left of its panel, every column's the same distance below it, each clear of the longest value label on that
+    side of any panel, instead of each hugging its own tick labels. The offsets are in points, set in each axes' own units."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    scale = 72 / fig.dpi
+
+    def reach(axes, which: str) -> float:
+        axis = [getattr(ax, f"{which}axis") for ax in axes]
+        grown = [max((t.get_window_extent(renderer).width if which == "y" else t.get_window_extent(renderer).height
+                      for t in a.get_ticklabels() if t.get_text()), default=0.0) * scale for a in axis]
+        tick = axis[0].get_major_ticks()[0] if axis else None
+        return max(grown, default=0.0) + (tick.get_pad() + tick.tick1line.get_markersize() if tick else 0.0) + \
+            float(plt_rc("axes.labelpad"))
+
+    down, side = reach(below, "x"), reach(left, "y")
+    for ax in below:
+        ax.xaxis.set_label_coords(0.5, -down / (ax.get_window_extent(renderer).height * scale), transform=ax.transAxes)
+        ax.xaxis.label.set_va("top")
+    for ax in left:
+        ax.yaxis.set_label_coords(-side / (ax.get_window_extent(renderer).width * scale), 0.5, transform=ax.transAxes)
+        ax.yaxis.label.set_va("bottom")
+
+
+def plt_rc(name: str):
+    import matplotlib
+    return matplotlib.rcParams[name]
+
+
 def _repeat(spec, tables, look):
     form = spec["form"]
     rows = tables.get(form.get("table", ""), [])
@@ -403,6 +433,9 @@ def _repeat(spec, tables, look):
                         _hide_shared(axs[name], "right")
                     if j < len(grid) - 1:
                         _hide_shared(axs[name], "top")
+    if pairs and form["form"] == "grid":
+        _label_plane(fig, [axs[n] for n in grid[-1] if n not in (".", "corner")],
+                     [axs[row[0]] for row in grid if row[0] not in (".", "corner")])
     if "corner" in axs:
         axs["corner"].axis("off")
         if form["encoding"].get("mark_cells"):

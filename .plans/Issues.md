@@ -139,6 +139,7 @@ Measured 2026-11-15 at a load of 23–24, warm: `heimdall where` 324–341 ms, `
 **Cause:** `cli_house.cmd_reinstate` refuses a target whose `records/<A>/` or `results/<A>/` holds anything (design 18's Q9, as approved), and `archive.unpack` writes `reports/<A>/` over whatever is there. **A user sees:** reinstating into a work dir that already holds a report of A replaces its file of the same name, without a word; probed at rounds 36–37's review (a scratch `two/reports/A/r.pdf` became the archive's). Q9 also says "There is no merging", which this is. **Recommended:** refuse when `reports/<A>/` holds anything too, saying which. **Done when:** the developer says which, and a test holds it.
 
 ### I-211 Remove the moved commands' hidden aliases · P2 · held (2027-01-01)
+Widened 2026-12-15 to every 2027-01-01 alias: the keys, `heimdall cluster`, `$HEIMDALL_MACHINE`; decided "drop all"; plan: [design 30](design_plans/30_sunset_2027/00_Plan.md).
 V487 keeps `heimdall stats …`, `heimdall library ACTION …`, `heimdall watch` and `heimdall stop` as hidden aliases until 2027-01-01 (`groups.MOVED`, `groups.FOLDED`, the `library` branch of `groups.ungrouped`, `groups.now`). **Done when:** on or after that date, each is refused naming its new spelling, as `groups.NEW` is; `runs.again` still reads a stored bare `stats` as `u-res stats`; `test_groups`' alias tests become refusal tests; `docs/live/command-groups.md` says so.
 
 ## Plot model

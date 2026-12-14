@@ -271,7 +271,6 @@ type = "list"
 "layout.line.edge" = { kind = "length", min = 0, says = "must be 0 or more" }
 "duet.gridlines"      = { kind = "bool" }
 "duet.mark_scale"     = { kind = "number", above = 0, says = "must be above 0" }
-"duet.top_inset"      = { kind = "number", min = 0, max = 0.5 }
 "duet.mark_room"      = { kind = "number", above = 0, says = "must be above 0" }
 "duet.mark_follow"    = { kind = "number", min = 0, max = 1 }
 "profile.gridlines"   = { kind = "bool" }

@@ -111,7 +111,6 @@ aspect = 1.0                 # a duet's cell, its width to its height: 1 square,
 mark_scale = 0.8             # a duet cell's mark (★ ○), times its area elsewhere
 mark_room  = 60.0            # a cell's narrower side (pt) below which its marks shrink, their width times
 mark_follow = 0.6            # (side / mark_room) to this power: 1 with the cell, 0 never, between gently
-top_inset  = 0.27            # a top point's ring (○) that share of its cell in from the top left; 0.5 the centre. The best's cell as it is
 gridlines  = true            # a light grid on its sides' profiles (the developer's, 2026-12-09)
 form       = "grid"          # a pair's page: grid (a cell a stratum) or contour (its values' numbers, the plot document's value; a pair without them a grid, said)
 levels     = 12              # a contour's filled bands

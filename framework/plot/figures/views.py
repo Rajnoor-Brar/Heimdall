@@ -205,11 +205,9 @@ OVERVIEW = {"composition": "repeat", "form": {"form": "grid", "table": "{x}|{y}"
 
 def cell_rules(duet: dict) -> dict:
     """A duet grid's cells by [duet], the pair's, the overview's and the matrix's alike: their shape (aspect), their
-    marks' area (mark_scale), shrunk in a small cell (mark_room, mark_follow), and a top point's ring toward the
-    cell's top left (top_inset)."""
+    marks' area (mark_scale), shrunk in a small cell (mark_room, mark_follow)."""
     return {"aspect": duet.get("aspect", 1.0), "mark_scale": duet.get("mark_scale", 0.8),
-            "mark_room": duet.get("mark_room", 60.0), "mark_follow": duet.get("mark_follow", 0.6),
-            "top_inset": duet.get("top_inset", 0.27)}
+            "mark_room": duet.get("mark_room", 60.0), "mark_follow": duet.get("mark_follow", 0.6)}
 
 
 def _numbered(c: Context, q: str, r: str, cells: list, top: list, right: list) -> tuple | None:

@@ -62,6 +62,17 @@ def test_a_grid_spans_midpoints_and_goes_log_past_a_factor_100(look):
     assert ax.get_xscale() == "log" and [t.get_text() for t in ax.get_yticklabels()] == ["x", "y"]
 
 
+def test_a_duet_cells_number_sits_bottom_left_its_mark_centred_the_best_alone(look):
+    rows = [{"q": q, "r": r, "loss": q + r, "marks": {(1.0, 1.0): "best top", (2.0, 1.0): "top"}.get((q, r), "")}
+            for q in (1.0, 2.0) for r in (1.0, 2.0)]
+    fig, ax = axes(look)
+    d = forms.draw("grid", ax, rows, {"row": "r", "column": "q", "colour": "loss", "mark_cells": True}, look)
+    assert all(t.get_ha() == "left" and t.get_va() == "bottom" for t in ax.texts) and len(ax.texts) == 4
+    best, top = (next(a for a in ax.collections if a.get_label() == marks.NAMES[m]).get_offsets() for m in ("best", "top"))
+    assert best.tolist() == [[1.0, 1.0]] and top.tolist() == [[2.0, 1.0]]     # the best's cell no ring; a ring centred
+    assert d.marks == {"best": [(1.0, 1.0)], "top": [(1.0, 2.0)]}
+
+
 def test_a_grid_takes_an_order_given_and_prints_no_value_past_twelve(look):
     rows = [{"r": f"p{i}", "c": f"q{j}", "v": float(i + j)} for i in range(13) for j in range(2)]
     fig, ax = axes(look)

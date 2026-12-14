@@ -342,7 +342,7 @@ CHANGED = {
     "layout.marker.tiny": 1.0, "layout.marker.extreme": 5.0, "layout.marker.best": 12.0, "layout.marker.top_point": 8.0,
     "layout.marker.vetoed": 4.0, "layout.marker.flagged": 6.0, "layout.line.bold": 2.5, "layout.line.emphasis": 2.0,
     "layout.line.rule": 1.0, "layout.line.faint": 0.5, "layout.line.seam": 0.4, "layout.line.edge": 1.2,
-    "duet.top_inset": 0.5, "duet.mark_room": 600.0, "duet.mark_follow": 1.0,
+    "duet.mark_room": 600.0, "duet.mark_follow": 1.0,
     "duet.form": "contour", "duet.levels": 6, "duet.best_lines": True,                                    # 2026-12-13
     "pareto.pairs": "top", "pareto.overview": False, "distribution.rows": 0, "distribution.figure_width": 9.0, "distribution.good_line": ":", "distribution.bad_line": "-.",
 }

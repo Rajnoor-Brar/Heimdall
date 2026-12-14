@@ -6,9 +6,9 @@ options `row_order` and `column_order` (an order given, as a clustering's: the f
 `row_groups` ({group: [rows]}, a rule between them), `log`, `mark_cells` (a row's marks on its cell, not its
 row's label), `digits` (a printed number's significant figures, 3), `least` (a magnitude below it printed "·") and `mark_scale` (the
 marks' area, times), `mark_room` and `mark_follow` (in a cell whose narrower side is under `mark_room` pt, the
-marks' width times that ratio to the power `mark_follow`), `top_inset` (a top point's ring that share of its cell in
-from its top left corner, a cell of the best point's left as it is; else the centre). A marked cell's number sits at its bottom left at
-`layout.text.cell_marked`.
+marks' width times that ratio to the power `mark_follow`). In a grid of `mark_cells`, a cell's marks sit at its centre,
+the best point's star alone where it is also a top point (the best is a top point), and every cell's number at its
+bottom left at `layout.text.cell_marked`.
 
 A numeric axis' cells span the midpoints between neighbouring values, its outer cells as wide as their neighbour's
 half gap either side; a quantity spanning more than a factor 100 (all above 0) sits on a log axis, its midpoints in
@@ -45,16 +45,6 @@ def _mark_area(encoding: dict, look: dict, room: tuple[float, float]) -> float:
     if not full or not follow:
         return scale
     return scale * min(1.0, min(room) / float(full)) ** (2 * follow)
-
-
-def _inset(xe, ye, i: int, j: int, share: float, xlog: bool, ylog: bool, ax) -> tuple[float, float]:
-    """A point `share` of cell (i, j) in from its top left corner, as drawn (a log axis' share in its logarithm)."""
-    def toward(a, b, log):
-        return a * (b / a) ** share if log else a + (b - a) * share
-    left, right = sorted((xe[j], xe[j + 1]))
-    low, high = sorted((ye[i], ye[i + 1]))
-    top, bottom = (low, high) if ax.yaxis_inverted() else (high, low)
-    return toward(left, right, xlog), toward(top, bottom, ylog)
 
 
 def _axis(values: list, numeric: bool):
@@ -115,9 +105,9 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
                 if np.isfinite(values[i, j]):
                     word = cell[y, x].get(text) if text else _printed(values[i, j], encoding)
                     colour = contrast(cmap(norm(values[i, j])), look)
-                    if encoding.get("mark_cells") and (y, x) in cell and marks.of(cell[y, x], encoding):
-                        low, left = min(ye[i], ye[i + 1]), min(xe[j], xe[j + 1])     # its mark in the middle: the
-                        dx, dy = abs(xe[j + 1] - xe[j]) * 0.05, abs(ye[i + 1] - ye[i]) * 0.05   # number at its corner
+                    if encoding.get("mark_cells"):                  # its marks in the middle: the number at
+                        low, left = min(ye[i], ye[i + 1]), min(xe[j], xe[j + 1])     # its bottom left, every cell's
+                        dx, dy = abs(xe[j + 1] - xe[j]) * 0.05, abs(ye[i + 1] - ye[i]) * 0.05
                         artists.append(ax.text(left + dx, low + dy, str(word), ha="left", va="bottom", color=colour,
                                                fontsize=size["text"]["cell_marked"]))
                         continue
@@ -153,12 +143,13 @@ def draw(ax, rows, encoding, look, scale=None) -> Drawn:
             ax.axhline(min(at) - 0.5, color=look["colours"]["ink"], linewidth=look["layout"]["line"]["rule"])
     went = {}
     if encoding.get("mark_cells"):
-        inset = encoding.get("top_inset")              # a top point's ring toward its cell's top left; the best's as it is
-        cells = [(i, j, m) for i, y in enumerate(ys) for j, x in enumerate(xs)
-                 if (y, x) in cell and (m := marks.of(cell[y, x], encoding))]
-        at = [(*(_inset(xe, ye, i, j, float(inset), xlog, ylog, ax) if inset is not None and "best" not in m
-                 else (xc[j], yc[i])), m) for i, j, m in cells]
-        placed, went = marks.place(ax, at, look, [(yc[i], xc[j]) for i, j, _ in cells], _mark_area(encoding, look, room))
+        at, keys = [], []                                  # a cell's marks at its centre: the best's star, not a
+        for i, y in enumerate(ys):                         # top point's ring under it too
+            for j, x in enumerate(xs):
+                if (y, x) in cell and (m := marks.of(cell[y, x], encoding)):
+                    at.append((xc[j], yc[i], tuple(k for k in m if k != "top") if "best" in m else m))
+                    keys.append((yc[i], xc[j]))
+        placed, went = marks.place(ax, at, look, keys, _mark_area(encoding, look, room))
         artists += placed
     else:
         for y in ys:

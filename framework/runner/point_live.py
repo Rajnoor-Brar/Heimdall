@@ -100,6 +100,13 @@ def open_for(plan, states: list, attempt: int, since: str) -> Writer:
     return writer.start()
 
 
+def now(name: str) -> dict | None:
+    """The running point `name`'s snapshot, from its writer in this process (its job's state.json line); None if none."""
+    with _OPEN_LOCK:
+        writer = next((w for w in _OPEN.values() if w.plan.point.name == name), None)
+    return None if writer is None else snapshot(writer.plan, list(writer.states), writer.attempt, writer.since)
+
+
 def close(plan) -> None:
     """The point ended: its `live.json` gone (before its attempt's line, design 29 P1.2). Nothing when none is open."""
     with _OPEN_LOCK:

@@ -19,7 +19,7 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    cluster_watch, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
+    cluster, cluster_watch, job_state, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError
@@ -379,7 +379,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     ctx.launch = launch.joined() or _launched(request, planned, names)
     outcomes: list = []
-    with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally), following):
+    with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally, ctx.launch, names), following):
         if number > 1:
             bus.say("")
         bus.emit("", "", stagesmod.started(planned, stopper, mark, title_line, run_title(errand, configuration, plans, mark),
@@ -408,7 +408,7 @@ def _launched(request, planned: Planned, names) -> Path:
     """A local run's launch (design 29 P2.1): its Run's launches/<stamp>/launch.json, its one job each phase's."""
     rerun = request.rerun is True
     phases = launch.phases_of(names)
-    made = launch.fields(planned, "local", phases, {phase: {request.worker or "local": 1} for phase in phases},
+    made = launch.fields(planned, "local", phases, {phase: {job_id(request, names): 1} for phase in phases},
                            units=shards_of(planned.plans), todo=[p for p in planned.plans if rerun or not record.is_complete(p)],
                            sets=request.overrides, rerun=rerun)
     return launch.begin(records_root() / tools_point.run_dir(planned.errand, planned.configuration), made)
@@ -438,9 +438,22 @@ def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str
                          narrowed="--points" if request.points else None) else 0
 
 
-def _listeners(request, planned: Planned, bus, tally) -> list:
+def job_id(request, names) -> str:
+    """This job's id in its launch (design 29 P2.2): a Slurm worker's `<label>-<job>_<task>` (its event file's), another
+    Slurm job's `<phases>-<job>`, locally the registry id (`local` for a run typed in the terminal)."""
+    label, array, task, job = (os.environ.get(cluster.WORKER_VAR), os.environ.get("SLURM_ARRAY_JOB_ID"),
+                               os.environ.get("SLURM_ARRAY_TASK_ID"), os.environ.get("SLURM_JOB_ID"))
+    if label:
+        return f"{'worker' if label == '1' else label}-" + (f"{array}_{task}" if array and task else job or f"pid{os.getpid()}")
+    if job:
+        return f"{'-'.join(launch.phases_of(names)) or 'job'}-{job}"
+    return request.worker or "local"
+
+
+def _listeners(request, planned: Planned, bus, tally, launched: Path | None = None, names=()) -> list:
     """A run's listeners, the view first: the view (a worker's: a progress line each [run] log worker_every seconds,
-    V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal)."""
+    V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal),
+    the job's state.json in its launch (design 29 P2.2)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
     own = cluster_watch.worker_log()                    # a Slurm worker's: its own file, whole (round 47 P1)
@@ -449,7 +462,9 @@ def _listeners(request, planned: Planned, bus, tally) -> list:
                             rotate=own is None), "runlog")
     journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
                      "journal") if plans and paths.keeping("journal") else None
-    return [shown, tally, run_log, *([journal] if journal else [])]
+    job = Writer(job_state.JobState(launched, job_id(request, names), sorted(names, key=stagesmod.STAGES.index)).start(),
+                 "job") if launched is not None else None
+    return [shown, tally, run_log, *([journal] if journal else []), *([job] if job else [])]
 
 
 def _say_notes(bus, errand, configuration, plans) -> None:

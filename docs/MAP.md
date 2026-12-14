@@ -162,3 +162,13 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
+
+## stable/examples
+
+- [example-image](stable/examples/image.md): an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it (6 KB)
+- [example-looks](stable/examples/looks.md): pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like (5 KB)
+- [example-plot-any-files](stable/examples/plot-any-files.md): pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics (6 KB)
+- [example-rank](stable/examples/rank.md): which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round (6 KB)
+- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB)
+- [example-slurm](stable/examples/slurm.md): a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home (8 KB)
+- [example-sweep](stable/examples/sweep.md): a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get (8 KB)

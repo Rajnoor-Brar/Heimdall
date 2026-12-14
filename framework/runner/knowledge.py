@@ -24,6 +24,7 @@ READERS_OF = (("reference/settings/stack", ("mechanic", "dev", "agent")),
               ("stable/start", ("driver", "client", "dev", "agent")),
               ("stable/guide", ("driver", "client", "dev", "agent")),
               ("stable/tools", ("driver", "client", "dev", "agent")),
+              ("stable/examples", ("driver", "client", "mechanic", "dev", "agent")),
               ("stable/setup", ("mechanic", "dev", "agent")),
               ("", ("dev", "agent")))
 #: What a key's special keywords mean, wherever one is accepted.

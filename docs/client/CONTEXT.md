@@ -204,9 +204,10 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 
 | To | Read |
 |---|---|
+| see a whole scenario, start to end (a sweep, scale, Slurm, an image, any YODA files, looks, ranking) | `docs/stable/examples/` |
 | vary things, target native keys | `docs/stable/guide/sweeps.md` |
 | wire tools together, other generators | `docs/stable/guide/chains.md`, `docs/stable/tools/` |
 | your own programs | `docs/stable/guide/programs.md` |
 | pages, sets, figures, statistics | `docs/stable/guide/plots.md` and its neighbours |
 | a failure | `docs/stable/guide/failures.md` |
-| every key, in full | `docs/reference/settings/`, `docs/reference/keys.md` for grep |
+| every key, in full | `docs/reference/settings/`, `docs/reference/keys.md` for grep, `docs/reference/files.md` for heimdall.toml and machine.toml |

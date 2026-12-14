@@ -433,12 +433,13 @@ def context_page() -> str:
             "## Where to read more", "",
             "`heimdall u-env where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:", "",
             "| To | Read |", "|---|---|",
+            "| see a whole scenario, start to end (a sweep, scale, Slurm, an image, any YODA files, looks, ranking) | `docs/stable/examples/` |",
             "| vary things, target native keys | `docs/stable/guide/sweeps.md` |",
             "| wire tools together, other generators | `docs/stable/guide/chains.md`, `docs/stable/tools/` |",
             "| your own programs | `docs/stable/guide/programs.md` |",
             "| pages, sets, figures, statistics | `docs/stable/guide/plots.md` and its neighbours |",
             "| a failure | `docs/stable/guide/failures.md` |",
-            "| every key, in full | `docs/reference/settings/`, `docs/reference/keys.md` for grep |"]
+            "| every key, in full | `docs/reference/settings/`, `docs/reference/keys.md` for grep, `docs/reference/files.md` for heimdall.toml and machine.toml |"]
     return "\n".join(out).rstrip() + "\n"
 
 

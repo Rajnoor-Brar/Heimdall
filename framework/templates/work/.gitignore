@@ -1,10 +1,10 @@
-# What the runner and the build make: reproducible from configs/ and modules/ (reports/: heimdall report's, its
+# What the runner and the build make: reproducible from configs/ and modules/ (reports/: heimdall u-res report's, its
 # recipes in configs/)
 build/
 records/
 .cache/
 results/
 reports/
-# Large inputs are listed in datasets.toml and kept out by datasets/.gitignore (heimdall setup . fetches them)
+# Large inputs are listed in datasets.toml and kept out by datasets/.gitignore (heimdall utils setup . fetches them)
 __pycache__/
 *.exe

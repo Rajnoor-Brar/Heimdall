@@ -144,7 +144,7 @@ SETTINGS = {
                    "From `framework/stats/style.toml`, which every stats drawing starts from; plot's pages never read it. Laid over it, "
                    "in order: Himinbjorg's `style.toml`'s `[stats]` tables, then the work dir's (`duet.side_ticks` is such a file's "
                    "`[stats.duet] side_ticks`), then an errand file's `[stats] landscape_map` and `[stats.summary] density`. A "
-                   "configuration's `style_file` reaches plot's look alone. One view's sizes: an errand file's `[stats.view.<view>]` "
+                   "configuration's `style_file` reaches plot's look alone, and one holding `[stats]` is refused. One view's sizes: an errand file's `[stats.view.<view>]` "
                    "over `[layout]` (`[stats.view.duet.text] cell = 5`). A look is in a drawing's stamp alone: a change draws again, "
                    "and measures nothing. `heimdall utils explain` does not answer these keys.",
                    lambda: _nested([(k, v, _unprovenanced(c)) for k, v, c in schema.style_entries("framework/stats/style.toml")])),

@@ -60,10 +60,10 @@ def test_explain_speaks_the_files_names(capsys):
     (V402: a retired name meets the ordinary error)."""
     from runner import cli, cli_house, cli_parse
     for key, title in (("cfgs.points", "[cfgs.<name>].points"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
-        assert cli.main(["explain", key]) == 0
+        assert cli.main(["utils", "explain", key]) == 0
         assert capsys.readouterr().out.splitlines()[0] == title
     with pytest.raises(HeimdallError, match="no key 'errand.event_count'") as caught:
-        cli_house.cmd_explain(cli_parse.parse(["explain", "errand.event_count"]))
+        cli_house.cmd_explain(cli_parse.parse(["utils", "explain", "errand.event_count"]))
     assert caught.value.hint.startswith("did you mean 'errand.events'")
     with pytest.raises(HeimdallError, match="no key 'cfgs.sweeps'"):
         house_explain.explain("cfgs.sweeps")
@@ -134,7 +134,7 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
 def test_clean_asks_unless_told(trees, monkeypatch, capsys):
     p = planned("Demo/jets", "single")
     (p.every[0].out.parent / "oldtag").mkdir(parents=True)
-    args = cli_parse.parse(["clean", "Demo/jets"])
+    args = cli_parse.parse(["u-rec", "clean", "Demo/jets"])
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     with pytest.raises(HeimdallError, match="not deleted"):
         cli_house.cmd_clean(args)
@@ -248,7 +248,7 @@ def test_render_is_a_table_or_json_with_a_key_per_column():
 
 def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
     import json
-    assert cli.main(["ls", "Demo", "--json"]) == 0
+    assert cli.main(["utils", "ls", "Demo", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     keys = {k for k, _ in house.LS_COLUMNS}
     assert rows and all(set(r) == keys for r in rows)
@@ -261,7 +261,7 @@ def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
 
 def test_tools_takes_json_with_a_key_per_column(capsys):
     import json
-    assert cli.main(["tools", "--json"]) == 0
+    assert cli.main(["utils", "tools", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     from runner import tools_folders
     assert rows and all(set(r) == {k for k, _ in tools_folders.FOLDER_COLUMNS} for r in rows)

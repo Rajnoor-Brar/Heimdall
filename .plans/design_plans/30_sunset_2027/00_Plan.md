@@ -1,6 +1,6 @@
 # Design 30: the 2027-01-01 sunset
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the audit of 2026-12-15 (every "until 2027-01-01" in code, read from the code). **Status: gate answered 2026-12-15 ("drop all"); build order not yet given.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the audit of 2026-12-15 (every "until 2027-01-01" in code, read from the code). **Status: gate answered 2026-12-15 ("drop all", "no support or deadline", the rewrite script made and not run); built 2026-12-15, awaiting review.**
 
 ## Context (read from the code)
 
@@ -23,7 +23,11 @@ Claims re-verified: I-211 covers only 5 and 6 (not 7, the keys or 8). Not part o
 - **D2** A dropped form is refused naming its new spelling (as `[stats] bars`, `groups.NEW`); never silently ignored. For 8: with `HEIMDALL_MACHINE` set and `HIMINBJORG` unset, the loaders and `paths.py` refuse naming `HIMINBJORG`; no fallback to `~/Himinbjorg`. *(Recommended at the gate; "drop all" taken to accept it.)*
 - **D3** `say_retired` and its callers go; refusals use `HeimdallError` with `hint`.
 
-## Not yet specified
+## Answered 2026-12-15
+
+Timing: refusals live at once, no date check. Rewrite script: made, `forge/rewrites/old_names.py`, not run (the developer's order). Stored argv: `runs.again` keeps its bare-`stats` reading.
+
+## Not yet specified (closed above)
 
 - **Timing:** build now with the refusals live at once, or ship them dated to switch on at 2027-01-01? Recommend now: a date check is code that must be deleted again.
 - **Rewrite script:** a `forge/rewrites/` script for work dirs holding 1–4 (work.md § Rewriting a work dir; only on order, dry run first). Recommend yes if any work dir still uses them.
@@ -42,4 +46,4 @@ Always: one concern a commit, staged by path. Never: touch `tests/reference/`, a
 
 ## Progress
 
-Not started.
+Built in one pass (phases 1–3 together): refusals in `config._retired`, `config_imports._form`, `paths`, `tools_folders`, `groups`, the loaders; `watch`/`stop` parsers and handlers removed; tests turned into refusal tests; live doc `docs/live/sunset-2027.md`; `forge/rewrites/old_names.py` (checked on an in-memory sample only). Fast suite: see the review. Not done: stable pages (crystallise), a tool folder's `[shard]` in Himinbjorg's tools (live state, by hand).

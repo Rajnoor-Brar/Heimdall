@@ -27,7 +27,7 @@
 # a quantity's `points`), tool ([tools.<name>]: the keys every tool table may carry; a folder's [options] add its own),
 # plot, its tables by object (output, axes, axes_x and axes_y ([plot.axes.x], .y), curves, data, ratio, legend: the
 # runner's keys there, base.toml's the look, [tree.look]), figure ([plot.figures.<figure>]), across_from
-# ([plot.across_from]), stats, ranking, slurm (also a work dir's heimdall.toml [slurm], V114; [cluster] its old name). [report] is
+# ([plot.across_from]), stats, ranking, slurm (also a work dir's heimdall.toml [slurm], V114). [report] is
 # report.toml's.
 
 [sections]
@@ -310,7 +310,7 @@ doc     = "tools run once, before every point: groups in the chain's form; a con
 notes = """\
   the pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A \
   configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the \
-  same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01"""
+  same, every configuration's unless its chain or table says its own"""
 
 [errand.after]
 type    = "list"
@@ -319,7 +319,7 @@ doc     = "tools run once, after every point: groups in the chain's form; a conf
 notes = """\
   the post stage's tools, run once after every point (doc:chains), a list in the chain's form. A \
   configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the \
-  same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01"""
+  same, every configuration's unless its chain or table says its own"""
 
 [errand.generate_cards]
 type    = "list"
@@ -508,7 +508,7 @@ doc     = "tools run once, before every point: groups in the chain's form; a con
 notes = """\
   the pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A \
   configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the \
-  same. Once `pre`, read until 2027-01-01"""
+  same"""
 
 [cfg.after]
 type    = "list"
@@ -516,7 +516,7 @@ doc     = "tools run once, after every point: groups in the chain's form; a conf
 notes = """\
   the post stage's tools, run once after every point (doc:chains), a list in the chain's form. A \
   configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the \
-  same. Once `post`, read until 2027-01-01"""
+  same"""
 
 [cfg.fixed]
 type = "table"
@@ -762,7 +762,7 @@ notes = """\
 type    = "int"
 min     = 1
 default = 1
-doc     = "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01"
+doc     = "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged"
 
 [tool.keep]
 type    = "bool"
@@ -1834,10 +1834,10 @@ notes = """\
   document records the record and the archive's sha256. A file without a map, or a map without a file \
   (unless every value is `rivet:` or `hepdata:`), is an error."""
 
-# ── [slurm]: heimdall run --with slurm, a configuration as Slurm jobs (V114; [cluster] until 2027-01-01) ─────────
+# ── [slurm]: heimdall run --with slurm, a configuration as Slurm jobs (V114) ─────────
 # Also Himinbjorg's machine.toml [slurm] and a work dir's heimdall.toml [slurm] (the defaults, in
 # that order); the errand file's is over them, a configuration's ([cfgs.<name>].slurm) over that,
-# -D slurm.<key>=… over all (doc:scale). Each is read under its old name, [cluster], until 2027-01-01.
+# -D slurm.<key>=… over all (doc:scale).
 
 [slurm.time]
 type = "str"

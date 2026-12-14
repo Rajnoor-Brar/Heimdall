@@ -153,7 +153,7 @@ A tool that waits on its producer most of the time keeps less than its cores bus
 |---|---|---|
 | integer | `1` | at least 1 |
 
-K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01.
+K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.
 
 ## `keep`
 

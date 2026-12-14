@@ -22,13 +22,11 @@ fi
 
 export HEIMDALL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _heimdall_default=~/Himinbjorg                                        # (~ is found without $HOME too)
-if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then   # its old name (an rc block of before round 46)
-    HIMINBJORG=$HEIMDALL_MACHINE
-    [[ $- == *i* ]] && echo "HEIMDALL_MACHINE is now HIMINBJORG (the old name is read until 2027-01-01): export HIMINBJORG" >&2
+if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
+    echo "HEIMDALL_MACHINE is now HIMINBJORG; the old name is no longer read: export HIMINBJORG=... (an old rc block: bifrost --shell install rewrites it)" >&2
+    return 1 2>/dev/null || exit 1
 fi
 export HIMINBJORG=${HIMINBJORG:-$_heimdall_default}
-[ -n "${HEIMDALL_MACHINE-}" ] || _HEIMDALL_OLD_NAME_OURS=1          # quit takes it out again
-export HEIMDALL_MACHINE=$HIMINBJORG                                  # the old name too, for a child of an older script
 unset _heimdall_default
 export HEIMDALL_STACK=${HEIMDALL_STACK_REQUEST-}
 unset HEIMDALL_STACK_REQUEST

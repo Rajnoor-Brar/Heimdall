@@ -193,12 +193,10 @@ def coerce(text: str, like):
 
 
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
-#: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py), [cluster] its old name until 2027-01-01.
+#: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py).
 LAYER_TABLES = ("settings", "env", "packages")
 MACHINE_TABLES = (*LAYER_TABLES, "install", "slurm", "run", "watch", "runs", "disk", "clients", "sites")  # [install]: the installer's
                                                                                           # answers; from [slurm] on: heimdall's
-#: machine.toml's tables under an old name, still read until 2027-01-01: [cluster] is [slurm].
-RETIRED_TABLES = ("cluster",)
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].
 ORIGINS: dict[str, list[str]] = {}
 #: Each toolkit file read, once per run (options() empties it).
@@ -206,8 +204,8 @@ KIT_CACHE: dict[Path, dict] = {}
 
 
 def root_of(machine: str) -> Path:
-    """Himinbjorg: the `machine` setting, else $HIMINBJORG (its old name $HEIMDALL_MACHINE until 2027-01-01), else ~/Himinbjorg."""
-    return Path(machine or os.environ.get("HIMINBJORG") or os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser().resolve()
+    """Himinbjorg: the `machine` setting, else $HIMINBJORG, else ~/Himinbjorg."""
+    return Path(machine or os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser().resolve()
 
 
 def lay(target: dict, values: dict, where: str, known, label: str = "", prefix: str = "") -> None:
@@ -488,7 +486,9 @@ def laid(argv: list[str], taken: dict[str, str] | None = None) -> tuple[str, dic
     root = root_of(next((text for key, text, _ in reversed(given) if key == "machine"), settings["machine"]))
     machine_file = root / "machine.toml"
     machine = read(machine_file) if machine_file.is_file() else {}
-    if unknown := sorted(set(machine) - set(MACHINE_TABLES) - set(RETIRED_TABLES)):
+    if "cluster" in machine:
+        die(f"{machine_file}: [cluster] is now [slurm]; the old name is no longer read")
+    if unknown := sorted(set(machine) - set(MACHINE_TABLES)):
         die(f"{machine_file}: no table [{'], ['.join(unknown)}] (it has {', '.join(MACHINE_TABLES)})")
     extras = [(file, read(file)) for file in configs]
     for file, data in extras:

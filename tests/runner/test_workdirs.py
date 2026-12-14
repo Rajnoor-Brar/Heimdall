@@ -87,22 +87,22 @@ def test_heimdall_recognise_records_lists_and_answers_gjallarhorn(registry, tmp_
     root = tmp_path / "Github"
     a = a_work_dir(root / "A", "Alpha")
     b = a_work_dir(root / "B")
-    assert cli.main(["recognise", str(root)]) == 0
+    assert cli.main(["utils", "recognise", str(root)]) == 0
     out = capsys.readouterr().out
     assert f"Alpha: {a} (recorded)" in out and f"B: {b} (recorded)" in out
     (a / "configs").mkdir()
-    assert cli.main(["recognise", str(a / "configs")]) == 0                 # inside a work dir: that one
+    assert cli.main(["utils", "recognise", str(a / "configs")]) == 0                 # inside a work dir: that one
     assert capsys.readouterr().out == f"Alpha: {a} (known)\n"
-    assert cli.main(["recognise", "--path", "Alpha"]) == 0
+    assert cli.main(["utils", "recognise", "--path", "Alpha"]) == 0
     assert capsys.readouterr().out == f"{a}\n"                             # all gjallarhorn reads
-    assert cli.main(["recognise", "--path", "Alpah"]) == 2
+    assert cli.main(["utils", "recognise", "--path", "Alpah"]) == 2
     assert "did you mean 'Alpha'" in capsys.readouterr().err
-    assert cli.main(["recognise", str(root), "--as", "X"]) == 2
+    assert cli.main(["utils", "recognise", str(root), "--as", "X"]) == 2
     assert "--as titles one work dir" in capsys.readouterr().err
     shutil.rmtree(b)
-    assert cli.main(["recognise", "--list"]) == 0
+    assert cli.main(["utils", "recognise", "--list"]) == 0
     assert capsys.readouterr().out.splitlines() == [f"Alpha  {a}", f"B      {b}  (missing)"]
-    assert cli.main(["recognise", "--forget", "B"]) == 0
+    assert cli.main(["utils", "recognise", "--forget", "B"]) == 0
     assert set(workdirs.load()) == {"Alpha"}
 
 
@@ -126,7 +126,7 @@ def test_a_command_probes_no_old_layout(registry, tmp_path, monkeypatch, capsys)
     (tmp_path / "hep.toml").write_text("[work]\n", encoding="utf-8")
     monkeypatch.setenv("HEIMDALL_WORK", str(work))
     paths.reset()
-    cli.main(["ls"])
+    cli.main(["utils", "ls"])
     said = capsys.readouterr().err
     assert "note:" not in said and "migrate" not in said
 

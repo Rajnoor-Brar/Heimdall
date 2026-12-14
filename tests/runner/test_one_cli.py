@@ -49,11 +49,11 @@ def test_every_command_has_a_description_and_heimdall_help_shows_it(capsys):
 
 def test_build_parses_its_own_options():
     """argparse, not bash: -j wants a number; --tests is the framework's."""
-    done = run("build", "-j")
+    done = run("utils", "build", "-j")
     assert done.returncode == 2 and "-j" in done.stderr and "expected one argument" in done.stderr
     with pytest.raises(HeimdallError, match=r"--tests builds Heimdall's C\+\+ tests"):
-        cli.cmd_build(cli_parse.parse(["build", "--tests"]))
-    assert "--framework" in run("build", "--help").stdout
+        cli.cmd_build(cli_parse.parse(["utils", "build", "--tests"]))
+    assert "--framework" in run("utils", "build", "--help").stdout
 
 
 def test_the_shell_verbs_say_to_source_setup():
@@ -65,13 +65,13 @@ def test_plain_and_plan_anywhere():
     args = cli_parse.parse(["--plain", "run", "Demo/jets", "--plan", "pdf"])
     assert args.plain and args.plan and args.configuration == "pdf"
     assert cli_parse.parse(["status", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
-    assert cli_parse.parse(["check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
-    assert cli_parse.parse(["clean", "-D", "errand.events=10", "--plan"]).overrides == ["errand.events=10"]
+    assert cli_parse.parse(["utils", "check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
+    assert cli_parse.parse(["u-rec", "clean", "-D", "errand.events=10", "--plan"]).overrides == ["errand.events=10"]
 
 
 def test_check_plans_what_the_set_run_would(capsys):
-    assert cli.main(["check", "Demo/jets", "-D", "errand.events=10"]) == 0
-    assert cli.main(["check", "Demo/jets", "-D", "errand.eventz=10"]) == 2
+    assert cli.main(["utils", "check", "Demo/jets", "-D", "errand.events=10"]) == 0
+    assert cli.main(["utils", "check", "Demo/jets", "-D", "errand.eventz=10"]) == 2
     assert "unknown key 'eventz'" in capsys.readouterr().out
 
 
@@ -92,7 +92,7 @@ def test_record_ids_in_messages_follow_their_explanation():
 def test_d_is_the_one_override_on_every_command_that_reads_an_errand_file():
     """-D/--define KEY=VALUE, declared once (cli_parse.add_overrides); --set is unknown."""
     import pytest
-    for argv in (["run", "X"], ["status", "X"], ["clean", "X"], ["check", "X"], ["run", "X", "--with", "slurm"]):
+    for argv in (["run", "X"], ["status", "X"], ["u-rec", "clean", "X"], ["utils", "check", "X"], ["run", "X", "--with", "slurm"]):
         assert cli_parse.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
         with pytest.raises(SystemExit):
             cli_parse.parse([*argv, "--set", "a=b"])
@@ -117,8 +117,8 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     """--plan says what a command would do, --yes does what it would ask; --list only lists (recognise); no
     --dry-run, --apply or --confirm anywhere."""
     import pytest
-    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["u-lib", "prune"], ["run", "X", "--with", "slurm"],
-                 ["build"], ["plot", "A/E/R"], ["stats", "A/E/R"]):
+    for argv in (["run", "X"], ["u-res", "report", "A/E/R"], ["u-rec", "clean", "X"], ["u-lib", "prune"], ["run", "X", "--with", "slurm"],
+                 ["utils", "build"], ["plot", "A/E/R"], ["u-res", "stats", "A/E/R"]):
         assert cli_parse.parse([*argv, "--plan"]).plan is True
         with pytest.raises(SystemExit):
             cli_parse.parse([*argv, "--dry-run"])
@@ -138,7 +138,7 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
         cli_parse.parse(["status", "--stack"])
     seen = {}
     monkeypatch.setattr(cli.doctormod, "main", lambda **kw: seen.update(kw) or 0)
-    assert cli.cmd_stack(cli_parse.parse(["stack", "doctor", "--quick"])) == 0
+    assert cli.cmd_stack(cli_parse.parse(["u-env", "stack", "doctor", "--quick"])) == 0
     assert seen == {"quick": True, "record_it": False, "show_matrix": False}
 
     class Exec(Exception):
@@ -149,7 +149,7 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
     monkeypatch.setattr(cli.os, "execvp", execvp)
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/make")
     with pytest.raises(Exec) as done:
-        cli.cmd_build(cli_parse.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
+        cli.cmd_build(cli_parse.parse(["utils", "build", "--framework", "docs", "--plan", "-j", "2"]))
     argv = done.value.args[0]
     assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "-n", "docs"]
 
@@ -164,19 +164,20 @@ def test_a_run_request_is_read_once_and_frozen():
     with pytest.raises(dataclasses.FrozenInstanceError):
         request.rerun = False
     assert RunRequest.of(cli_parse.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
-    clustered = cli_parse.parse(["cluster", "X", "--points", "1"])            # the old command: run --with slurm
+    with pytest.raises(HeimdallError, match="heimdall cluster is heimdall run … --with slurm now"):   # the old command: refused
+        cli_parse.parse(["cluster", "X", "--points", "1"])
+    clustered = cli_parse.parse(["run", "X", "--with", "slurm", "--points", "1"])
     assert (clustered.command, clustered.via, clustered.points, clustered.config) == ("run", "slurm", "1", "X")
 
 
 def test_the_command_set():
-    """The audit's commands, the library's four and the archive's two (u-lib, V487, V488), the aliases watch and stop,
-    and the groups' words; the shell verbs aside. Each command has its handler in HANDLERS, by its name, and _main
+    """The audit's commands, the library's four and the archive's two (u-lib, V487, V488), and the groups' words; the shell verbs aside. Each command has its handler in HANDLERS, by its name, and _main
     calls it: no branch a command, and the parser binds none. A group's word has none: parse reads past it."""
     commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
         "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "status", "show", "log", "mark",
         "list", "verify", "prune", "adopt", "archive", "reinstate", "clean", "check", "ls", "explain", "help", "context",
-        "docs", "where", "setup", "tools", "build", "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop",
+        "docs", "where", "setup", "tools", "build", "stack", "image", "bifrost", "recognise", "reproduce",
         "site", "sites", "retrieve", "unify", "hepdata", *groups.GROUPS}         # round 46 P11: a work dir's twins; round 51: hepdata
     assert set(cli.HANDLERS) == set(commands) - set(groups.GROUPS) and all(map(callable, cli.HANDLERS.values()))
     assert not any(sub.get_default("handler") for sub in commands.values())
@@ -204,11 +205,11 @@ def test_a_work_dir_build_says_what_it_makes_before_make_runs(scratch, monkeypat
         raise Exec(argv)
     monkeypatch.setattr(cli.os, "execvp", execvp)
     with pytest.raises(Exec):
-        cli.cmd_build(cli_parse.parse(["build", "-j", "2"]))
+        cli.cmd_build(cli_parse.parse(["utils", "build", "-j", "2"]))
     assert capsys.readouterr().err == "build: 1 module program(s) and 1 Rivet plugin(s), make -j 2; what is up to date is not made again\n"
     assert not (work / "build" / "P").exists()                                        # nothing compiled to count
     with pytest.raises(Exec):
-        cli.cmd_build(cli_parse.parse(["build", "--plan"]))
+        cli.cmd_build(cli_parse.parse(["utils", "build", "--plan"]))
     assert capsys.readouterr().err == ""                                               # --plan is make -n's own
 
 
@@ -241,7 +242,7 @@ def test_working_is_a_flag_of_plot_and_on_only_inside_the_command():
 def test_a_retired_flag_is_refused_naming_what_took_its_place():
     """Round 50 P2.1: a removed flag gets its own line, not argparse's bare error: --no-stat-bars names the strata view (round
     50 P2.1), run's submission flags name heimdall runs and utils sites (round 47)."""
-    for argv in (["stats", "A/E"], ["plot", "A/E/R"], ["report", "A/E/R"]):
+    for argv in (["u-res", "stats", "A/E"], ["plot", "A/E/R"], ["u-res", "report", "A/E/R"]):
         with pytest.raises(HeimdallError, match="--no-stat-bars is gone .*strata view"):
             cli_parse.parse([*argv, "--no-stat-bars"])
     with pytest.raises(HeimdallError, match=r"heimdall runs JOB\|<A>/<E>/<R> shows a submission"):
@@ -249,4 +250,4 @@ def test_a_retired_flag_is_refused_naming_what_took_its_place():
     with pytest.raises(HeimdallError, match="heimdall utils sites --probe"):
         cli_parse.parse(["run", "--probe-wait=5"])
     with pytest.raises(SystemExit):
-        cli_parse.parse(["stats", "A/E", "--no-such-flag"])               # any other unknown flag: argparse's error
+        cli_parse.parse(["u-res", "stats", "A/E", "--no-such-flag"])               # any other unknown flag: argparse's error

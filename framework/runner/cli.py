@@ -32,7 +32,7 @@ from . import session, session_plan
 from .paths import find_work, records_root
 from .cli_parse import KEEPS, PASSED_ON, _described, config_flags, parse, parser
 from .cli_plot import cmd_check, cmd_diff, cmd_overlay, cmd_plot, cmd_rank, cmd_report, cmd_stats, kept_words
-from .cli_runs import cmd_runs, cmd_stop, cmd_watch
+from .cli_runs import cmd_runs
 from .cli_house import (
     cmd_archive, cmd_clean, cmd_explain, cmd_library, cmd_log, cmd_ls, cmd_mark, cmd_reinstate, cmd_reproduce,
     cmd_retrieve, cmd_show, cmd_site, cmd_sites, cmd_status, cmd_unify)
@@ -524,7 +524,7 @@ HANDLERS = {
     "mark": cmd_mark, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
-    "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop, "site": cmd_site, "retrieve": cmd_retrieve,
+    "reproduce": cmd_reproduce, "site": cmd_site, "retrieve": cmd_retrieve,
     "unify": cmd_unify, "sites": cmd_sites, "hepdata": cmd_hepdata,
     "refresh": cmd_shell_verb, "quit": cmd_shell_verb, "cd": cmd_shell_verb,
     **dict.fromkeys(groups.LIBRARY_ACTIONS, cmd_library), "archive": cmd_archive, "reinstate": cmd_reinstate,

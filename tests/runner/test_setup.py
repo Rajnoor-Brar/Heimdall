@@ -80,7 +80,7 @@ def test_the_retired_commands_and_project_are_argparses_unknowns(scratch, capsys
 def test_the_starter_passes_heimdall_check(scratch, quiet):
     target = scratch / "w"
     setup.setup(target, assignment="Starter", out=quiet[0])
-    done = subprocess.run([str(HEIMDALL), "check", "Starter/starter"], cwd=target, capture_output=True, text=True,
+    done = subprocess.run([str(HEIMDALL), "utils", "check", "Starter/starter"], cwd=target, capture_output=True, text=True,
                           env={**os.environ, "HEIMDALL_WORK": str(target)}, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
     assert "ok    Starter/starter: 2 configuration(s), 3 point(s)" in done.stdout
@@ -263,27 +263,24 @@ def test_a_shell_that_is_not_bash_is_turned_away_untouched(other):
 @NEEDS_ENV
 def test_heimdall_runs_without_the_environment_or_home():
     """bin/heimdall runs the base's Python by path: cron, scripts and Slurm need no `source gjallarhorn.sh`."""
-    out = subprocess.run([str(HEIMDALL), "where"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"},
+    out = subprocess.run([str(HEIMDALL), "u-env", "where"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"},
                          timeout=60, cwd="/", encoding="utf-8")
     assert out.returncode == 0, out.stderr
     assert out.stdout.startswith(f"heimdall={REPO}") and "\nmachine=" in out.stdout
 
 
 @NEEDS_ENV
-def test_an_old_rc_blocks_heimdall_machine_is_read_as_himinbjorg_and_both_are_exported(scratch):
-    """Round 46 P1.3 (design 19 D6): a shell that sets only the old name loads that Himinbjorg and exports both; a
-    command run with only the old name finds it and says so once."""
+def test_an_old_rc_blocks_heimdall_machine_alone_is_refused_by_the_loader_and_the_command(scratch):
+    """Design 30: a shell that sets only the old name is not loaded, and a command run with only it is refused: neither
+    guesses a Himinbjorg."""
     root = a_machine(scratch / "machine")
-    out = shell(f"""set -e
-        export HEIMDALL_MACHINE={root}
+    out = shell(f"""export HEIMDALL_MACHINE={root}
         source {REPO}/gjallarhorn.sh >/dev/null
-        echo "new=$HIMINBJORG old=$HEIMDALL_MACHINE"
-        heimdall where 2>&1 | grep -c 'is now' || true""")
-    assert out.returncode == 0, out.stderr
-    assert f"new={root} old={root}" in out.stdout and out.stdout.rstrip().endswith("0")      # both exported: nothing said
-    alone = subprocess.run([str(HEIMDALL), "where"], capture_output=True, text=True, timeout=60, encoding="utf-8",
+        echo "loaded=${{HEIMDALL_ENV_LOADED-no}}" """)
+    assert "HEIMDALL_MACHINE is now HIMINBJORG" in out.stderr and "loaded=no" in out.stdout
+    alone = subprocess.run([str(HEIMDALL), "u-env", "where"], capture_output=True, text=True, timeout=60, encoding="utf-8",
                            env={"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], "HEIMDALL_MACHINE": str(root)})
-    assert f"machine={root}" in alone.stdout and alone.stderr.count("$HEIMDALL_MACHINE is now $HIMINBJORG") == 1
+    assert alone.returncode == 2 and "HEIMDALL_MACHINE is now HIMINBJORG" in alone.stderr
 
 
 @NEEDS_ENV

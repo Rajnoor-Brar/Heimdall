@@ -937,16 +937,16 @@ def test_heimdall_stats_measures_a_runs_document(stage, capsys):
     staged(errand, configuration, plans, lambda line: None, names=())
     assert not plans[0].folders.statistics.exists()
     folder = str(plans[0].folders.results)
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
     assert "set all: 4 point(s), lens drawn (0 of 4 point(s) measured): measured (never measured)" in capsys.readouterr().out
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
     assert "stats: statistics of 4 row(s), 1 set(s)" in capsys.readouterr().out    # 4 points × d01, the one with data (K6)
     assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
     assert "set all: 4 point(s), lens drawn (4 of 4 point(s) measured): kept (measured " in capsys.readouterr().out
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan", "--redraw"])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan", "--redraw"])) == 0
     assert ": drawn again (--redraw)" in capsys.readouterr().out                            # round 41 P5.3
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
     assert "unchanged since" in capsys.readouterr().out
 
 
@@ -1001,13 +1001,13 @@ def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "numbers"
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
     assert not (numbers / "bars").exists()
     (numbers / "bars").mkdir()
     (numbers / "bars" / "old.png").write_bytes(b"old")
     table = (numbers / "statistics.csv").stat().st_mtime_ns
     capsys.readouterr()
-    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
     out = capsys.readouterr().out
     assert "stats: all: bars/ removed: a set's spread over its strata is the strata view" in out
     assert not (numbers / "bars").exists() and (numbers / "statistics.csv").stat().st_mtime_ns == table

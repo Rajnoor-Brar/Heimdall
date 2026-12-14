@@ -55,16 +55,14 @@ def test_apps_go_with_the_loaded_stack_in_the_himinbjorg(monkeypatch, tmp_path):
     assert paths.himinbjorg() == tmp_path / "home" / "Himinbjorg"     # the default
 
 
-def test_the_old_machine_variable_is_read_when_himinbjorg_is_unset_and_said_once(monkeypatch, tmp_path, capsys):
-    """Round 46 P1.3 (design 19 D6): an rc block of before sets only HEIMDALL_MACHINE."""
-    from runner import errors
-    monkeypatch.setattr(errors, "_SAID", set())
+def test_the_old_machine_variable_alone_is_refused_naming_himinbjorg(monkeypatch, tmp_path):
+    """Design 30: an rc block of before sets only HEIMDALL_MACHINE: that is no root, it is refused, not guessed."""
     monkeypatch.delenv("HIMINBJORG")
     monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path / "old"))
-    assert paths.himinbjorg() == paths.himinbjorg() == tmp_path / "old"
-    assert capsys.readouterr().err.count("$HEIMDALL_MACHINE is now $HIMINBJORG") == 1
-    monkeypatch.setenv("HIMINBJORG", str(tmp_path / "new"))                    # the new name wins, silently
-    assert paths.himinbjorg() == tmp_path / "new" and capsys.readouterr().err == ""
+    with pytest.raises(HeimdallError, match=r"\$HEIMDALL_MACHINE is now \$HIMINBJORG"):
+        paths.himinbjorg()
+    monkeypatch.setenv("HIMINBJORG", str(tmp_path / "new"))                    # the new name wins: the old one is ignored
+    assert paths.himinbjorg() == tmp_path / "new"
 
 
 def test_an_identity_names_paths_by_their_root(monkeypatch, tmp_path):

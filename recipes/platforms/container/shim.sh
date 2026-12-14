@@ -29,7 +29,11 @@ fi
 raw=0
 [ "${1-}" = --raw ] && { raw=1; shift; }
 
-state=${HIMINBJORG:-${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}
+if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
+    echo "shim: HEIMDALL_MACHINE is now HIMINBJORG; the old name is no longer read: export HIMINBJORG=... (an old rc block: bifrost --shell install rewrites it)" >&2
+    exit 2
+fi
+state=${HIMINBJORG:-$HOME/Himinbjorg}
 mkdir -p "$state" || exit 1
 work=${HEIMDALL_WORK-}
 if [ -z "$work" ]; then

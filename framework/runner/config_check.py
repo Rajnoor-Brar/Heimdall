@@ -64,7 +64,7 @@ def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
 
 
 def check_cluster(values, where: str) -> None:
-    """[slurm] (V114; once [cluster]) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an
+    """[slurm] (V114) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an
     errand file's (its pre and finish tables the resource keys only), then its rules. `scheduler` is gone (D11)."""
     if isinstance(values, dict) and "scheduler" in values:
         raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "

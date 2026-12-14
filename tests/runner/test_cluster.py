@@ -147,7 +147,7 @@ def plans(name: str = "P/c", sets=()):
 
 def test_an_unknown_cluster_key_is_refused_with_its_nearest(work):
     work.config(cluster_lines='tme = "00:10:00"')
-    done = work.heimdall("check", "P/c")
+    done = work.heimdall("utils", "check", "P/c")
     said = done.stdout + done.stderr                                    # heimdall utils check reports on stdout
     assert done.returncode == 2 and "unknown key 'tme'" in said and "did you mean 'time'?" in said
 
@@ -164,7 +164,7 @@ def test_a_cluster_value_is_one_line_of_the_script():
 
 def test_pre_and_finish_take_only_a_jobs_resources(work):
     work.config(cluster_lines='time = "00:10:00"\n[slurm.finish]\nsetup = []')
-    done = work.heimdall("check", "P/c")
+    done = work.heimdall("utils", "check", "P/c")
     assert done.returncode == 2 and "unknown key 'setup'" in done.stdout + done.stderr
 
 
@@ -718,20 +718,20 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
 
 # ── run --with slurm, [run] with, and the old names (round 46 P1.2, design 19 D10, D11) ───────────────────────────
 
-def test_heimdall_cluster_is_run_with_slurm_said_as_retired(work):
+def test_heimdall_cluster_is_refused_naming_run_with_slurm(work):
     done = work.heimdall("cluster", "P/c", "--plan")
-    assert done.returncode == 0, done.stderr
-    assert "heimdall cluster is now heimdall run --with slurm" in done.stderr and "dry run: nothing written" in done.stdout
+    assert done.returncode == 2 and "heimdall cluster is heimdall run … --with slurm now" in done.stderr
     assert work.calls() == []
 
 
-def test_the_old_cluster_table_is_read_as_slurm_and_said(work):
+def test_the_old_cluster_table_is_refused_naming_slurm(work):
     work.heimdall_toml('[work]\nname = "t"\n[cluster]\naccount = "lab"\n')
+    done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
+    assert done.returncode == 2 and "[cluster] is now [slurm]" in done.stderr
+    work.heimdall_toml('[work]\nname = "t"\n[slurm]\naccount = "lab"\n')
     (work.root / "configs" / "P" / "c.toml").write_text(run_toml(work.tool).replace("[slurm]", "[cluster]"), encoding="utf-8")
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
-    assert done.returncode == 0, done.stderr
-    assert done.stderr.count("[cluster] is now [slurm]") == 1                      # once a process, both files read
-    assert "#SBATCH --account=lab" in printed(done.stdout)["workers-3.sbatch"]
+    assert done.returncode == 2 and "[cluster] is now [slurm]" in done.stderr and work.calls() == []
 
 
 @pytest.mark.parametrize("where", ["errand", "heimdall.toml"])

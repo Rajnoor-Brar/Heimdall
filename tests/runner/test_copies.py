@@ -96,28 +96,16 @@ def test_what_cannot_run_as_copies_is_refused(scratch, changes, message):
         plan(raw(**changes), scratch)
 
 
-def test_the_old_shards_plans_as_copies_and_is_said_retired(scratch, capsys, monkeypatch):
-    """Round 46 P1: `shards = K` is read as `copies = K` until 2027-01-01, and said once."""
-    from runner import errors
-    monkeypatch.setattr(errors, "_SAID", set())
-    _, _, new = plan(copied(4), scratch)
-    capsys.readouterr()
-    _, _, old = plan(raw(tools__rivet__shards=4), scratch)
-    assert [[s.tag for s in g] for g in old.groups] == [[s.tag for s in g] for g in new.groups]
-    assert identity.identity(old) == identity.identity(new)
-    assert "shards is now copies" in capsys.readouterr().err
-    plan(raw(tools__rivet__shards=4), scratch)
-    assert "shards" not in capsys.readouterr().err                                 # once a process
+def test_the_old_shards_is_refused_naming_copies(scratch):
+    """Design 30: `shards = K` is no longer read as `copies = K`; with `copies` beside it, it is refused all the same."""
+    for changes in ({"tools__rivet__shards": 4}, {"tools__rivet__shards": 2, "tools__rivet__copies": 2}):
+        with pytest.raises(HeimdallError, match=r"\[tools.<name>\] shards is now copies") as refused:
+            plan(raw(**changes), scratch)
+        assert "old_names.py" in refused.value.hint
 
 
-def test_shards_beside_copies_is_refused(scratch):
-    with pytest.raises(HeimdallError, match="both shards and copies"):
-        plan(raw(tools__rivet__shards=2, tools__rivet__copies=2), scratch)
-
-
-def test_a_folders_old_shard_section_is_read_as_copies(scratch, capsys, monkeypatch):
-    from runner import errors, tools_folders
-    monkeypatch.setattr(errors, "_SAID", set())
+def test_a_folders_old_shard_section_is_refused_naming_copies(scratch):
+    from runner import tools_folders
     (scratch / "tool.toml").write_text('[tool]\nexecutable = "x"\n\n[shard]\nmerge = "merge"\n', encoding="utf-8")
-    assert tools_folders._spec(scratch / "tool.toml")["copies"] == {"merge": "merge"}
-    assert "[shard] is now [copies]" in capsys.readouterr().err
+    with pytest.raises(HeimdallError, match=r"\[shard\] merge is now \[copies\]"):
+        tools_folders._spec(scratch / "tool.toml")

@@ -168,7 +168,7 @@ def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tr
     assert ask("report", "./") == ([], "files:*.toml")
     assert ask("reproduce", "")[1] == "files:provenance.json"
     assert ask("overlay", "a.yoda", "")[1] == "files:@(*.yoda|*.yoda.gz|*.yoda.h5|*.root|*.csv|*.tsv|*.zip|*.tar.gz|*.tgz|*.yaml)"
-    assert ask("plot", "Demo/jets", "--with", "")[1] == "nospace" and ask("watch", "--file", "")[1] == "files:"
+    assert ask("plot", "Demo/jets", "--with", "")[1] == "nospace" and ask("runs", "--file", "")[1] == "files:"
     assert ask("setup", "")[1] == "dirs" and ask("recognise", "")[1] == "dirs"
 
 
@@ -189,7 +189,7 @@ def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, m
     going = sorted("id:" + i for i in (running, lost))                                # not finished
     every = ["id:" + i for i in everyone]
     for argv, ids in [*((a, every) for a in (["runs", "--again"], ["runs", "-i"], ["runs", "--resume"])),
-                      *((a, going) for a in (["watch"], ["stop"], ["runs", "-w"], ["runs", "-s"], ["runs", "--jobs"]))]:
+                      *((a, going) for a in (["runs", "-w"], ["runs", "-s"], ["runs", "--jobs"]))]:
         assert ask(*argv, "") == (["1", "id:", "pid:"], "nospace"), argv                 # [1] is the running one
         assert ask(*argv, "id:")[0] == ids, argv
         assert ask(*argv, "pid:") == ([f"pid:{os.getpid()}"], "plain") and ask(*argv, "p:")[0] == [f"p:{os.getpid()}"]
@@ -237,7 +237,7 @@ def hear(*words: str, cwd: Path | None = None) -> tuple[list[str], str, float]:
 
 CASES = [("",), ("r",), ("run", "--q"), ("run", ""), ("run", "Demo/jets/"), ("run", "Demo/jets", ""), ("plot", "Demo/jets/"),
          ("show", "Demo/jets/01_first/pdf_a/"), ("rank", "Demo/"), ("explain", "plot.y_"), ("tools", "p"),
-         ("runs", "--again", ""), ("runs", "--state", "failed,"), ("stop", ""), ("diff", "Demo/jets/01_first", ""),
+         ("runs", "--again", ""), ("runs", "--state", "failed,"), ("diff", "Demo/jets/01_first", ""),
          ("library", "list", ""), ("report", ""), ("ls", ""), ("help", "")]
 
 
@@ -311,7 +311,7 @@ def test_the_bash_function_reads_the_line_past_an_equals_or_a_colon(tree):
     assert reply("runs", "--state", "ru") == (["running"], [])
     found, _ = reply("run", "Demo/jets", "-D", "a.b=1", "")
     assert found == reply("run", "Demo/jets", "")[0] and found                    # a key=value word ends before the TAB
-    assert reply("watch", "--file", "./co")[0] == ["./configs"]                                      # any file: a folder once
+    assert reply("runs", "--file", "./co")[0] == ["./configs"]                                      # any file: a folder once
 
 
 def test_heimdall_cd_is_answered_in_bash(tree):

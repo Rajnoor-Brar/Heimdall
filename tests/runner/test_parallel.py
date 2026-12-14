@@ -269,7 +269,7 @@ def test_cores_are_the_ceiling_of_each_tables_weighted_demand(scratch, monkeypat
     assert execute.auto_parallelism([p]) == 4                              # 4 + ⌈2⌉ = 6; 5 + ⌈2.5⌉ = 8
     [_, rivet] = tools_point.cores_parts(p)
     assert rivet.said(4) == "rivet ⌈4 × 1 × 1 (one) × 0.5⌉ = 2"
-    _, _, sharded = plan(raw(errand__threads=1, tools__rivet__shards=4), scratch)
+    _, _, sharded = plan(raw(errand__threads=1, tools__rivet__copies=4), scratch)
     [_, rivet] = tools_point.cores_parts(sharded)
     assert (rivet.table, rivet.instances, tools_point.demand(sharded, 1)) == ("rivet", 4, 3)   # 1 + ⌈4 × 0.5⌉
     _, _, own = plan(raw(errand__threads=1, tools__rivet__core_weight=1), scratch)

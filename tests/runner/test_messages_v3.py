@@ -21,7 +21,7 @@ GONE = re.compile(r"errand\.cfgs|event_count|\bsweeps\b|\bstatic\b|\[prelim\]|se
     ("threads = 1", 'threads = "one"'),                                                # [errand]
     ('points = "pdf"', 'points = "pdff"'),                                             # [cfgs.pdf]
     ('description = "One run at the fixed point"', 'fixed = { pdf = "CT18" }'),        # [cfgs.single]
-    ('output   = "jets.yoda"', 'output   = "jets.yoda"\nshards = 0'),                  # [tools.rivet]
+    ('output   = "jets.yoda"', 'output   = "jets.yoda"\ncopies = 0'),                  # [tools.rivet]
     ('fixed  = "MSTW08lo"', 'fixed  = "MSTW08lo"\nbundles = { all = ["#1"] }'),        # [quantities.pdf]
     ("[errand]", "[file]\npresets = 3\n\n[errand]"),                                   # [file]
 ])

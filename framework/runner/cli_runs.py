@@ -783,11 +783,3 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
     if outcome == "dropped":
         print(f"this terminal fell behind the run: heimdall runs -w pid:{hello.get('pid')} follows it again", file=sys.stderr)
     return 0
-
-
-def cmd_stop(args) -> int:
-    return stop_named(args.job, args.hold, not args.no_wait, getattr(args, "force", False))
-
-
-def cmd_watch(args) -> int:
-    return watch_named(args.job, args.file, args.plain, session_queue.live(args))

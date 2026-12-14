@@ -313,11 +313,6 @@ def parser() -> argparse.ArgumentParser:
                        help="configs to check (default: every configs/<folder>/*.toml with an [errand])")
     add_overrides(check)
 
-    watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")
-    watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
-                       help=f"the running job to watch ({JOB_HELP}; default: the latest job)")
-    watch.add_argument("--file", metavar="EVENTS.JSONL", help=WATCH_FILE_HELP)
-
     listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
                                  help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
                                       "the latest jobs, with --week or --month jobs of the last 7 or 28 days")
@@ -458,13 +453,6 @@ def parser() -> argparse.ArgumentParser:
     compared.add_argument("--points", metavar="SEL", help="these points only (names or globs, comma-separated)")
     compared.add_argument("--full", action="store_true", help="every line of a file's or a point's difference")
     compared.add_argument("--json", action="store_true", help="the same as JSON")
-
-    stop = commands.add_parser("stop", help="heimdall runs -s [JOB]: stop a running job as s in its view does: its points end "
-                                            "cleanly, a rerun resumes (a second stop kills its tools at once)")
-    stop.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
-                      help=f"the running job to stop ({JOB_HELP}; default: your only running job in this work dir)")
-    stop.add_argument("--no-wait", action="store_true", help=STOP_NO_WAIT_HELP)
-    stop.add_argument("--hold", action="store_true", help=STOP_HOLD_HELP)
 
     make = commands.add_parser("setup", help="make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)")
     make.add_argument("dir", help="the work dir's folder: new, empty, or a work dir to complete")
@@ -609,7 +597,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if not argv or argv[0] in ("-h", "--help"):
         top.print_help()
         raise SystemExit(0)
-    argv, group = groups.ungrouped(argv, "--worker" in argv, commands.helps)
+    argv, group = groups.ungrouped(argv, commands.helps)
     if argv[0] in PASSED_ON:
         return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain, group=group)
     if argv[0] not in commands.choices:
@@ -625,12 +613,12 @@ def parse(argv: list[str]) -> argparse.Namespace:
     args.command = argv[0]
     args.group = group
     args.plain = plain                                             # taken out of argv above: no subparser sees it
-    args.argv = groups.canonical(typed)                            # stored and replayed in the group form (V487)
+    args.argv = typed                                              # stored and replayed as typed: always in the group form (V487)
     return args
 
 
 #: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
-FLAGGED = ("run", "plot", "status", "watch", "stop")
+FLAGGED = ("run", "plot", "status")
 
 
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).

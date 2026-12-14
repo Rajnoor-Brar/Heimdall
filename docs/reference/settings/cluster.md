@@ -1,6 +1,6 @@
 ---
 id: settings-cluster
-summary: every key of [slurm] (once [cluster]), for running a job on Slurm
+summary: every key of [slurm], for running a job on Slurm
 code: framework/schema/run.toml
 generated: true
 ---

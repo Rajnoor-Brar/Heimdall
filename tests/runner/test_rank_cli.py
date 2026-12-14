@@ -144,9 +144,9 @@ def test_sets_picks_the_sets_named_and_a_missing_one_is_refused(results):
     shutil.copytree(results / "A/E/R1/statistics/totality", results / "A/E/R1/statistics/pdfs")
     assert [t.set for t in rankcmd.tables_of("A/E/R1", "totality", False)] == ["totality"]
     assert [t.set for t in rankcmd.tables_of("A/E/R1", "pdfs,totality", False)] == ["pdfs", "totality"]
-    assert cli_parse.parse(["rank", "A/E/R1", "--sets", "pdfs,totality"]).draw_sets == "pdfs,totality"
+    assert cli_parse.parse(["u-res", "rank", "A/E/R1", "--sets", "pdfs,totality"]).draw_sets == "pdfs,totality"
     with pytest.raises(SystemExit):
-        cli_parse.parse(["rank", "A/E/R1", "--set", "totality"])
+        cli_parse.parse(["u-res", "rank", "A/E/R1", "--set", "totality"])
     with pytest.raises(HeimdallError, match="no statistics in A/E/R1 for nope"):
         rankcmd.tables_of("A/E/R1", "nope", False)
     with pytest.raises(HeimdallError, match="no results folder"):
@@ -161,7 +161,7 @@ def test_the_target_across_reads_the_errands_own_folder(results, capsys):
     assert rankcmd.run(args("A/E/across")) == 0
     assert "A/E · totality" in capsys.readouterr().out
     with pytest.raises(SystemExit):
-        cli_parse.parse(["rank", "A/E", "--across"])
+        cli_parse.parse(["u-res", "rank", "A/E", "--across"])
 
 
 def test_a_table_scored_with_its_own_settings_keeps_them_and_by_overlays(results):
@@ -358,7 +358,7 @@ def test_by_value_prints_each_values_best_points(results, capsys):
 
 
 def test_the_parser_takes_by_value():
-    assert cli_parse.parse(["rank", "A/E/R1", "--by-value"]).by_value is True
+    assert cli_parse.parse(["u-res", "rank", "A/E/R1", "--by-value"]).by_value is True
 
 
 def test_the_marginals_say_each_values_best_loss_untrimmed(results, capsys):
@@ -387,9 +387,9 @@ def test_by_observable_prints_one_observables_leaderboard_and_refuses_an_unknown
     assert [line.split()[1] for line in out.splitlines() if line[:2] in ("1.", "2.")] == ["py8_a", "py8_b"]
     with pytest.raises(HeimdallError, match="no observable 'p9'"):
         rankcmd.run(args("A/E/R1", by_observable="p9"))
-    assert cli_parse.parse(["rank", "A/E/R1", "--by-observable", "p2"]).by_observable == "p2"
+    assert cli_parse.parse(["u-res", "rank", "A/E/R1", "--by-observable", "p2"]).by_observable == "p2"
     with pytest.raises(HeimdallError, match="rank --by-page is gone .*--by-observable"):
-        cli_parse.parse(["rank", "A/E/R1", "--by-page", "p2"])
+        cli_parse.parse(["u-res", "rank", "A/E/R1", "--by-page", "p2"])
 
 
 def board_of(run, set_="totality"):
@@ -420,7 +420,7 @@ def test_within_prints_the_sets_board_of_a_stratum_at_its_places_and_refuses_a_v
     assert refused.value.hint == "its values of pdf: a, b"
     with pytest.raises(HeimdallError, match="varies no quantity 'tune'"):
         rankcmd.run(args("A/E/R1", within=["tune=x"]))
-    assert cli_parse.parse(["rank", "A/E/R1", "--within", "pdf=a", "generator=py8"]).within == ["pdf=a", "generator=py8"]
+    assert cli_parse.parse(["u-res", "rank", "A/E/R1", "--within", "pdf=a", "generator=py8"]).within == ["pdf=a", "generator=py8"]
 
 
 def test_analysis_prints_an_analysis_tables_as_the_set_holds_them_and_refuses_one_it_lacks(results, capsys):

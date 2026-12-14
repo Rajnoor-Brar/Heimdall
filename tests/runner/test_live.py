@@ -135,7 +135,7 @@ def test_watch_follows_the_nth_live_run(capsys, mixed, monkeypatch):
 @pytest.mark.parametrize(("argv", "said"), [
     (["runs", "-w", "2"], "heimdall: [2] "),
     (["runs", "--watch", "9"], "heimdall: no run [9] in the current list: it holds 4"),
-    (["watch", "0"], "heimdall: no run [0] in the current list: it holds 4"),
+    (["runs", "-w", "0"], "heimdall: no run [0] in the current list: it holds 4"),
     (["runs", "-w", "1", "--file", "x.jsonl"], "heimdall: --file follows a file, not a job"),
     (["runs", "--file", "x.jsonl"], "heimdall: --file goes with -w"),
 ])
@@ -439,7 +439,7 @@ def test_a_run_records_its_parallelism_and_its_failures_as_it_goes(monkeypatch):
 def test_stop_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkeypatch):
     assert cli.main(["runs", "-s", "2"]) == 2                      # [2] is the pause
     assert f"[2] {mixed['pause']} is paused: heimdall runs --resume 2" in capsys.readouterr().err
-    assert cli.main(["stop", "9"]) == 2
+    assert cli.main(["runs", "-s", "9"]) == 2
     assert "no run [9] in the current list" in capsys.readouterr().err
     for flag in ("--hold", "--no-wait"):
         assert cli.main(["runs", flag]) == 2
@@ -474,15 +474,15 @@ def test_watch_and_stop_reach_a_job_by_every_form_and_ask_the_watch_sockets_once
 
     monkeypatch.setattr(cli_runs, "connect", connect)
     for typed in ("3", f"pid:{os.getpid()}", f"p:{os.getpid()}", "id:" + mixed["running"][-6:]):
-        assert cli.main(["watch", typed, "--plain"]) == 0, typed
+        assert cli.main(["runs", "-w", typed, "--plain"]) == 0, typed
         assert cli.main(["runs", "-w", typed, "--plain"]) == 0, typed
     assert connected == [name] * 8
-    assert cli.main(["watch", "Demo/jets"]) == 2
+    assert cli.main(["runs", "-w", "Demo/jets"]) == 2
     assert "no run 'Demo/jets'" in capsys.readouterr().err
     signalled = []
     real = os.kill
     monkeypatch.setattr(os, "kill", lambda pid, sig: signalled.append((pid, sig)) if sig else real(pid, sig))
-    for argv in (["runs", "-s", "3", "--no-wait"], ["stop", f"pid:{os.getpid()}", "--no-wait"]):
+    for argv in (["runs", "-s", "3", "--no-wait"], ["runs", "-s", f"pid:{os.getpid()}", "--no-wait"]):
         asked.clear()
         signalled.clear()
         assert cli.main(argv) == 0, argv

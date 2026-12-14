@@ -72,7 +72,7 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.run]\nplan = true\n', "a mode"),
     ('[heimdall.run]\nforce = true\n', "a mode"),
     ('[heimdall.run]\nvia = "slurm"\n', r"\[run\] with"),
-    ('[heimdall.watch]\nfile = "status.jsonl"\n', "a target"),
+    ('[heimdall.watch]\nfile = "status.jsonl"\n', "no such command reads a config"),
     ('[heimdall.run]\npoints = "1"\n', "a selection"),
     ('[heimdall]\nsets = "totality"\n', "a selection"),
     ('[heimdall.run]\nno_plot = true\n', "heimdall run has no such option"),

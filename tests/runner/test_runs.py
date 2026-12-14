@@ -269,7 +269,7 @@ def test_the_pre_and_post_stages_are_planned_as_stages(scratch):
     from helpers import plan, raw
     from runner import post
     from runner.quantities import load_master
-    errand, configuration, point = plan(raw(errand__cfgs__one__pre=[["pythia"]], errand__cfgs__one__post=[["pythia"]]), scratch)
+    errand, configuration, point = plan(raw(errand__cfgs__one__before=[["pythia"]], errand__cfgs__one__after=[["pythia"]]), scratch)
     master = load_master(errand.assignment, errand.master_toml)
     pre = post.plan_pre(errand, configuration, master, [point.point])
     after = post.plan(errand, configuration, master, [point])
@@ -331,7 +331,7 @@ def test_a_sequential_sweep_keys_each_configuration(scratch, monkeypatch):
     check = {"tool": "exec", "executable": "/bin/true"}
     data = raw(errand__sweep_runs=["a", "b"], errand__configuration=None, errand__cfgs__one=None, prelim=None, quantities=None,
                static=None, tools={"check": check},
-               errand__cfgs__a={"tools": ["check"], "pre": ["check"], "post": ["check"]}, errand__cfgs__b={"tools": ["check"]})
+               errand__cfgs__a={"tools": ["check"], "before": ["check"], "after": ["check"]}, errand__cfgs__b={"tools": ["check"]})
     (config / "two.toml").write_text(file_text(data), encoding="utf-8")
     seen = []
     event = runs_recorder.Recorder.event
@@ -628,7 +628,7 @@ def test_an_entry_of_a_newer_heimdall_is_listed_and_never_acted_on(capsys, monke
     assert "queued (newer Heimdall)" in out and "failed (newer Heimdall)" not in out
     for argv in (["runs", "--resume", "1"], ["runs", "--again", run_id], ["runs", "--dispatch", run_id],
                  ["runs", "--forget", run_id], ["runs", "--jobs", "1", "2"], ["runs", "-i", run_id],
-                 ["stop", "1"], ["runs", "-s", "1"]):
+                 ["runs", "-s", "1"]):
         assert cli.main(argv) == 2, argv
         err = capsys.readouterr().err
         assert "this entry is from a newer Heimdall" in err and "act on it from the checkout that started it" in err, argv
@@ -856,22 +856,6 @@ def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
         _command(verb)(run_id)
     if hint:
         assert hint in f"{refused.value.message} {refused.value.hint}"
-
-
-@pytest.mark.parametrize("alias, form", [
-    (["watch", "3", "--plain"], ["runs", "-w", "3", "--plain"]), (["watch"], ["runs", "-w"]),
-    (["watch", "--file", "status.jsonl"], ["runs", "-w", "--file", "status.jsonl"]),
-    (["stop", "pid:7", "--hold", "--no-wait"], ["runs", "-s", "pid:7", "--hold", "--no-wait"]), (["stop"], ["runs", "-s"]),
-])
-def test_the_alias_watch_and_stop_call_what_runs_w_and_runs_s_call(monkeypatch, alias, form):
-    calls = []
-    monkeypatch.setattr(cli_runs, "watch_named", lambda *a: calls.append(("watch_named", a)) or 0)
-    monkeypatch.setattr(cli_runs, "stop_named", lambda *a: calls.append(("stop_named", a)) or 0)
-    assert cli.main(alias) == 0 and cli.main(form) == 0
-    assert len(calls) == 2 and calls[0] == calls[1], calls
-    commands = cli_parse.parser()._subparsers._group_actions[0]
-    said = commands.helps                                  # watch and stop are out of the listing (V487)
-    assert said[alias[0]].startswith(f"heimdall runs -{alias[0][0]} [JOB]: ")
 
 
 @pytest.mark.parametrize("unreachable, said", [

@@ -43,13 +43,11 @@ def a_login_node(root: Path, extra: str = "") -> None:
 
 # ── the role ──────────────────────────────────────────────────────────────────────────────────────
 
-def test_machine_tomls_old_cluster_table_still_makes_a_login_node_and_is_said(machine, capsys, monkeypatch):
-    from runner import errors
-    monkeypatch.setattr(errors, "_SAID", set())
+def test_machine_tomls_old_cluster_table_is_refused_naming_slurm(machine):
     (machine / "machine.toml").write_text(TEMPLATE + CLUSTER.replace("[slurm]", "[cluster]"), encoding="utf-8")
     paths.reset()
-    assert site.role() == "login" and site.machine_cluster()["partition"] == "day"
-    assert capsys.readouterr().err.count("[cluster] is now [slurm]") == 1
+    with pytest.raises(HeimdallError, match=r"\[cluster\] is now \[slurm\]"):
+        site.role()
 
 
 def test_the_role_is_a_workstation_until_machine_toml_has_slurm(machine, monkeypatch):

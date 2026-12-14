@@ -1,6 +1,6 @@
 """The chain's scopes (round 49, design 23 P2): `{ before = [...] }` as the chain's first entry and `{ after = [...] }`
 as its last are the pre and post stages' tools, planned exactly as `pre`/`post` were; `[errand] before`/`after` for
-every configuration; `pre`/`post` read as them until 2027-01-01, said once; a misplaced entry refused."""
+every configuration; `pre`/`post` refused naming them (design 30); a misplaced entry refused."""
 
 from __future__ import annotations
 
@@ -86,17 +86,12 @@ def test_the_chains_ends_are_the_pre_and_post_tools(work):
     assert (conf.pre, conf.chain, conf.post) == ([["fetch"]], [["make"]], [["merge"]])
 
 
-def test_both_spellings_plan_the_same_identities(work):
-    assert stages(work, NEW) == stages(work, OLD)
-
-
-def test_pre_and_post_are_read_and_said_once(work, capsys):
-    conf = configuration(work, OLD)
-    assert (conf.pre, conf.post) == ([["fetch"]], [["merge"]])
-    configuration(work, OLD)
-    said = capsys.readouterr().err
-    assert said.count("pre = [...] is now before = [...]") == 1 and said.count("post = [...] is now after = [...]") == 1
-    assert "until 2027-01-01" in said
+def test_pre_and_post_are_refused_naming_before_and_after(work):
+    with pytest.raises(HeimdallError, match=r"pre = \[\.\.\.\] is now before = \[\.\.\.\]") as pre:
+        configuration(work, OLD)
+    assert "old_names.py" in pre.value.hint
+    with pytest.raises(HeimdallError, match=r"post = \[\.\.\.\] is now after"):
+        configuration(work, 'chain = ["make"]\npost = ["merge"]')
 
 
 def test_errand_before_and_after_reach_every_configuration_unless_its_chain_says(work):
@@ -104,8 +99,8 @@ def test_errand_before_and_after_reach_every_configuration_unless_its_chain_says
     assert (conf.pre, conf.post) == ([["fetch"]], [["merge"]])
     conf = configuration(work, 'chain = [{ before = ["make"] }, "make"]', 'before = ["fetch"]')
     assert conf.pre == [["make"]]
-    conf = configuration(work, 'chain = ["make"]', 'pre = ["fetch"]')                        # the old name on [errand]
-    assert conf.pre == [["fetch"]]
+    with pytest.raises(HeimdallError, match="pre = .* is now before"):                       # the old name on [errand]
+        configuration(work, 'chain = ["make"]', 'pre = ["fetch"]')
 
 
 @pytest.mark.parametrize("cfg, match", [
@@ -115,7 +110,7 @@ def test_errand_before_and_after_reach_every_configuration_unless_its_chain_says
     ('chain = [{ before = [] }, "make"]', r"a list of them"),
     ('chain = [{ before = ["fetch"] }]', "the chain has no tools for its points"),
     ('chain = [{ before = ["fetch"] }, "make"]\nbefore = ["fetch"]', r"both before = \[\.\.\.\] and the chain's"),
-    ('chain = ["make"]\npre = ["fetch"]\nbefore = ["fetch"]', "both pre and before"),
+    ('chain = ["make"]\npre = ["fetch"]\nbefore = ["fetch"]', "pre = .* is now before"),
     ('chain = [{ before = ["nope"] }, "make"]', "'nope' is not a \\[tools.<name>\\] table"),
 ])
 def test_a_misplaced_or_doubled_scope_is_refused(work, cfg, match):

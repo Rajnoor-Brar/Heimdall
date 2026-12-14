@@ -41,7 +41,7 @@ json.dump({"inputs": inputs, "points": [{"name": p["name"], "pdf": p["values"]["
 def stage(scratch, name="poststage", **changes):
     script = scratch / "summary.py"
     script.write_text(SCRIPT, encoding="utf-8")
-    changes = {"errand__name": name, "errand__cfgs__one__sweeps": ["pdf"], "errand__cfgs__one__post": ["summary"],
+    changes = {"errand__name": name, "errand__cfgs__one__sweeps": ["pdf"], "errand__cfgs__one__after": ["summary"],
                "tools__summary": {"tool": "exec", "executable": sys.executable, "input": "jets.yoda",
                                   "output_file": "summary.json",
                                   "arguments": [str(script), "{points}", "{partial:output}", "{inputs}"]},
@@ -138,7 +138,7 @@ def test_a_post_tool_may_not_overwrite_the_points_product(scratch):
 
 
 def test_no_post_tools_no_post_plan(scratch):
-    errand, configuration, master, plans = stage(scratch, errand__cfgs__one__post=[])
+    errand, configuration, master, plans = stage(scratch, errand__cfgs__one__after=[])
     assert post.plan(errand, configuration, master, plans) is None
 
 
@@ -153,7 +153,7 @@ open(sys.argv[1], "w").write("made before every point\\n")
 def pre_stage(scratch, marker="first"):
     script = scratch / "pre.py"
     script.write_text(PRE_SCRIPT, encoding="utf-8")
-    data = raw(errand__name="prestage", errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__pre=["fetch"],
+    data = raw(errand__name="prestage", errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__before=["fetch"],
                errand__cfgs__one__tools=[["pythia", "rivet"], "use"],
                tools__fetch={"tool": "exec", "executable": sys.executable, "output_file": "shared.txt",
                              "arguments": [str(script), "{partial:output}", marker]},
@@ -199,7 +199,7 @@ def test_a_failing_pre_stops_the_run(scratch):
 
 
 def test_a_point_may_not_be_named_pre(scratch):
-    data = raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__pre=["fetch"], quantities__pdf__tags=["pre", "x"],
+    data = raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__before=["fetch"], quantities__pdf__tags=["pre", "x"],
                tools__fetch={"tool": "exec", "executable": sys.executable, "arguments": ["-c", "pass"]})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
@@ -216,7 +216,7 @@ LEGACY = REPO / "tests" / "reference" / "legacy_run"
 @pytest.mark.skipif(not (apps() / "App_yd2rt.exe").exists(), reason="heimdall utils build --framework")
 @pytest.mark.parametrize("target", ["sweep.root", "sweep.yoda"])
 def test_plotmerge_puts_every_point_in_one_file(scratch, target):
-    errand, configuration, master, plans = stage(scratch, name=f"plotmerge_{target.split('.')[1]}", errand__cfgs__one__post=["bundle"],
+    errand, configuration, master, plans = stage(scratch, name=f"plotmerge_{target.split('.')[1]}", errand__cfgs__one__after=["bundle"],
                                                  tools__bundle={"tool": "plotmerge", "input": "jets.yoda", "output_file": target})
     complete(plans, errand, configuration)
     for plan, name in zip(plans, ("mini_27x920_ep_MSTW.yoda", "mini_27x920_ep_NNLO.yoda")):

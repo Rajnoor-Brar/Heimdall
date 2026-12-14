@@ -56,13 +56,17 @@ while [ $# -gt 0 ]; do
     esac
 done
 if [ "$shell" = 1 ]; then
-    [ $# -le 1 ] || { echo "gjallarhorn takes one work dir's title (heimdall recognise --list)" >&2; exit 2; }
+    [ $# -le 1 ] || { echo "gjallarhorn takes one work dir's title (heimdall utils recognise --list)" >&2; exit 2; }
     title=${1-}
     set --
 fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 setup=$here/gjallarhorn.sh
-machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-~/Himinbjorg}}    # (its old name until 2027-01-01)
+if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
+    echo "launch: HEIMDALL_MACHINE is now HIMINBJORG; the old name is no longer read: export HIMINBJORG=... (an old rc block: bifrost --shell install rewrites it)" >&2
+    exit 2
+fi
+machine=${HIMINBJORG:-~/Himinbjorg}
 
 # An Apptainer image (V150): its Heimdall and stack, the work dir bound at its own path; a clean environment,
 # so this shell's paths never reach it. --dev binds this checkout over the image's /opt/heimdall.
@@ -72,7 +76,7 @@ if [ -n "$image" ]; then
     case "$image" in */*|*.sif) sif=$image ;; *) sif=$machine/images/$image.sif ;; esac
     [ -f "$sif" ] || { echo "no image $sif (heimdall u-env image lists them; heimdall u-env image build makes one)" >&2; exit 1; }
     where=$PWD
-    if [ -n "$title" ]; then where=$("$here/framework/bin/heimdall" recognise --path "$title") || exit 1; fi
+    if [ -n "$title" ]; then where=$("$here/framework/bin/heimdall" utils recognise --path "$title") || exit 1; fi
     binds=(--bind "$where")
     [ "$dev" = 1 ] && binds+=(--bind "$here:/opt/heimdall")
     exec "$runtime" exec --cleanenv "${binds[@]}" --pwd "$where" "$sif" /opt/heimdall/launch.sh "$@"

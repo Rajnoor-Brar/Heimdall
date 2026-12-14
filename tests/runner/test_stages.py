@@ -112,7 +112,7 @@ def results(scratch, monkeypatch):
 
 
 def test_stats_is_a_command_of_targets(results):
-    args = cli_parse.parse(["stats", "Demo/jets/01_pdf", "Demo/jets", "--sets", "a,b", "--restat"])
+    args = cli_parse.parse(["u-res", "stats", "Demo/jets/01_pdf", "Demo/jets", "--sets", "a,b", "--restat"])
     assert (args.command, args.targets, args.draw_sets, args.restat) == ("stats", ["Demo/jets/01_pdf", "Demo/jets"], "a,b", True)
 
 
@@ -158,10 +158,10 @@ def test_a_mistyped_run_is_no_run_and_its_nearest_are_named(results):
 def test_each_command_runs_its_own_stage_unless_stages_names_others(results):
     from runner.errors import HeimdallError
     assert cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf"])) == {"plot"}
-    assert cli_plot.document_stages(cli_parse.parse(["stats", "Demo/jets/01_pdf"])) == {"stats"}
+    assert cli_plot.document_stages(cli_parse.parse(["u-res", "stats", "Demo/jets/01_pdf"])) == {"stats"}
     assert cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf", "--stages", "stats,plot"])) == {"plot", "stats"}
-    assert cli_plot.document_stages(cli_parse.parse(["report", "Demo/jets/01_pdf"])) == {"report"}
-    assert cli_plot.document_stages(cli_parse.parse(["report", "Demo/jets/01_pdf", "--stages", "plot,stats,report"])) == \
+    assert cli_plot.document_stages(cli_parse.parse(["u-res", "report", "Demo/jets/01_pdf"])) == {"report"}
+    assert cli_plot.document_stages(cli_parse.parse(["u-res", "report", "Demo/jets/01_pdf", "--stages", "plot,stats,report"])) == \
         {"plot", "stats", "report"}
     assert session_plan.stages_of(RunRequest.of(cli_parse.parse(["run", "Demo/jets"]))) == stages.DEFAULT
     assert session_plan.stages_of(RunRequest.of(cli_parse.parse(["run", "Demo/jets", "--stages", "post"]))) == {"post"}

@@ -261,7 +261,7 @@ A plain split: the point run as shards of this many events, ⌈events ÷ shard_e
 |---|---|---|
 | list | — | — |
 
-The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01. A configuration inherits it from `[errand]`.
+The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same, every configuration's unless its chain or table says its own. A configuration inherits it from `[errand]`.
 
 ## `after`
 
@@ -269,7 +269,7 @@ The pre stage's tools, run once before every point (doc:chains), a list in the c
 |---|---|---|
 | list | — | — |
 
-The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01. A configuration inherits it from `[errand]`.
+The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same, every configuration's unless its chain or table says its own. A configuration inherits it from `[errand]`.
 
 ## `generate_cards`
 
@@ -517,7 +517,7 @@ Tool tables (names) whose cards and configs are made for the point although they
 |---|---|---|
 | list | — | — |
 
-The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same. Once `pre`, read until 2027-01-01.
+The pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = ["fetch"] }, "pythia"]`; this key is the same.
 
 ## `after`
 
@@ -525,7 +525,7 @@ The pre stage's tools, run once before every point (doc:chains), a list in the c
 |---|---|---|
 | list | — | — |
 
-The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same. Once `post`, read until 2027-01-01.
+The post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = ["pythia", { after = ["merge"] }]`; this key is the same.
 
 ## `fixed`
 

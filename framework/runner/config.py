@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import schema
-from .errors import HeimdallError, did_you_mean, say_once, say_retired
+from .errors import HeimdallError, did_you_mean, say_once
 from .paths import config_file, configs_root
 from .quantities import check_shapes
 from .values import one, read_bundles
@@ -185,21 +185,17 @@ def _check_used(errand: Errand) -> None:
 
 
 def _retired(raw: dict, where: str) -> None:
-    """The old names, read as the new until 2027-01-01 and said once (round 46 P1): a tool table's `shards` is
-    `copies` (design 22: a shard is now one run of a point's chain); a configuration's `cluster` is `slurm`, and a
-    `-D cluster.<key>=…` is `slurm.<key>` (design 19 D11; each file's `[cluster]` is renamed as it is read,
-    config_imports._form)."""
+    """The old names refused, each naming its new form (and `forge/rewrites/old_names.py`, which rewrites a work dir's
+    files): a tool table's `shards` is `copies` (design 22), a configuration's `cluster` is `slurm` and a
+    `-D cluster.<key>` is `slurm.<key>` (design 19 D11), `pre` and `post` are `before` and `after` (round 49)
+    (design 30). A file's `[cluster]` is refused as it is read, config_imports._form."""
     if isinstance(raw.get("cluster"), dict):                     # -D's, after the files were read
-        raw["slurm"] = {**raw.get("slurm", {}), **raw.pop("cluster")}
-        say_retired("cluster.<key>", "slurm.<key>", where)
+        raise _gone("cluster.<key>", "slurm.<key>", where)
     tables = [(raw, where)] + [(table, f"{where}: [cfgs.{key}]") for key, table in raw.get("cfgs", {}).items()
                                if isinstance(table, dict)]
     for table, at in tables:
         if "cluster" in table:
-            if "slurm" in table:
-                raise HeimdallError("both cluster and slurm: [cluster] is [slurm]'s old name", where=at, hint="keep slurm")
-            table["slurm"] = table.pop("cluster")
-            say_retired("[cluster]", "[slurm]", at)
+            raise _gone("[cluster]", "[slurm]", at)
         if isinstance(table.get("slurm"), dict) and "scheduler" in table["slurm"]:
             raise HeimdallError("[slurm] scheduler is gone: [slurm] is Slurm's table, and another scheduler would have a "
                                 "table of its own", where=f"{at}: [slurm] scheduler", hint="leave scheduler out")
@@ -208,20 +204,19 @@ def _retired(raw: dict, where: str) -> None:
                                 "statistics/<set>/views/strata/", where=f"{at}: [stats] bars", hint="leave bars out")
         _old_stats_forms(table, at)
     stages = [(raw["errand"], f"{where}: [errand]")] if isinstance(raw.get("errand"), dict) else []
-    for table, at in stages + tables[1:]:                        # pre and post are before and after (round 49)
+    for table, at in stages + tables[1:]:
         for old, new in (("pre", "before"), ("post", "after")):
             if old in table:
-                if new in table:
-                    raise HeimdallError(f"both {old} and {new}: {old} is {new}'s old name", where=at, hint=f"keep {new}")
-                table[new] = table.pop(old)
-                say_retired(f"{old} = [...]", f"{new} = [...], or the chain's {{ {new} = [...] }} entry", at)
+                raise _gone(f"{old} = [...]", f"{new} = [...], or the chain's {{ {new} = [...] }} entry", at)
     for tag, table in raw.get("tools", {}).items():
         if isinstance(table, dict) and "shards" in table:
-            if "copies" in table:
-                raise HeimdallError("both shards and copies: shards is copies' old name", where=f"{where}: [tools.{tag}]",
-                                    hint="keep copies")
-            table["copies"] = table.pop("shards")
-            say_retired("[tools.<name>] shards", "copies", f"{where}: [tools.{tag}]")
+            raise _gone("[tools.<name>] shards", "copies", f"{where}: [tools.{tag}]")
+
+
+def _gone(old: str, new: str, where: str) -> HeimdallError:
+    """The refusal of a name that went (design 30): `old` is now `new`, and the script that rewrites a work dir."""
+    return HeimdallError(f"{old} is now {new}; the old name is no longer read", where=where,
+                         hint="forge/rewrites/old_names.py rewrites a work dir's files")
 
 
 def _old_stats_forms(table: dict, at: str) -> None:

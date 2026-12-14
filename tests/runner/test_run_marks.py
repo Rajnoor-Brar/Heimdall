@@ -79,10 +79,10 @@ def test_the_words_before_marks_are_refused(scratch, capsys):
     with pytest.raises(SystemExit):
         cli_parse.parser().parse_args(["tag", "Demo/x/01_one"])
     for path in ("errand.mark", "cfg.mark"):
-        assert cli.main(["explain", path]) == 0
+        assert cli.main(["utils", "explain", path]) == 0
     capsys.readouterr()
-    assert cli.main(["explain", "errand.tag"]) != 0
-    assert cli.main(["explain", "cfg.tag"]) == 0                        # a bare leaf: the one `tag` there is
+    assert cli.main(["utils", "explain", "errand.tag"]) != 0
+    assert cli.main(["utils", "explain", "cfg.tag"]) == 0                        # a bare leaf: the one `tag` there is
     assert capsys.readouterr().out.startswith("[quantities.<q>].points[].tag")
 
 
@@ -103,7 +103,7 @@ def test_the_mark_comes_from_the_flag_else_the_folder_else_the_configuration(con
     path = study(configs, errand__cfgs__one__mark="cfg")
     assert run(path, "--rerun") == 0
     assert kept() == ("cfg", "cfg")                                     # the configuration's key, the first time
-    assert cli.main(["mark", "Demo/marked/01_one", "mine"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/marked/01_one", "mine"]) == 0
     assert kept() == ("mine", "mine")
     assert run(path) == 0
     assert kept() == ("mine", "mine")                                   # run again: the folder keeps its own
@@ -142,18 +142,18 @@ def test_heimdall_mark_shows_sets_and_clears(configs, capsys):
     path = study(configs, "shown")
     assert run(path, "--rerun") == 0
     capsys.readouterr()
-    assert cli.main(["mark", "Demo/shown/01_one"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/shown/01_one"]) == 0
     assert capsys.readouterr().out == "Demo/shown/01_one has no mark\n"
-    assert cli.main(["mark", str(results_root() / "Demo/shown/01_one"), "v1"]) == 0     # a path under results/ too
+    assert cli.main(["u-rec", "mark", str(results_root() / "Demo/shown/01_one"), "v1"]) == 0     # a path under results/ too
     assert capsys.readouterr().out == "Demo/shown/01_one: marked v1\n"
     assert kept("shown") == ("v1", "v1")
-    assert cli.main(["mark", "Demo/shown/01_one", "v2"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/shown/01_one", "v2"]) == 0
     assert capsys.readouterr().out == "Demo/shown/01_one: marked v2 (was v1)\n"
-    assert cli.main(["mark", "Demo/shown/01_one"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/shown/01_one"]) == 0
     assert capsys.readouterr().out == "Demo/shown/01_one: v2\n"
     document = (results_root() / "Demo/shown/01_one/plot.toml").read_text(encoding="utf-8")
     assert document.startswith("# A run's plot document")                 # rewritten whole, its header kept
-    assert cli.main(["mark", "Demo/shown/01_one", "--clear"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/shown/01_one", "--clear"]) == 0
     assert capsys.readouterr().out == "Demo/shown/01_one: its mark v2 removed\n"
     assert kept("shown") == ("", None)                                    # cleared: kept as none
     assert run(path) == 0
@@ -166,7 +166,7 @@ def test_a_cleared_mark_is_not_given_again_by_the_key(configs, capsys):
     path = study(configs, "keyed", errand__cfgs__one__mark="lo")
     assert run(path, "--rerun") == 0
     assert kept("keyed") == ("lo", "lo")
-    assert cli.main(["mark", str(results_root() / "Demo/keyed/01_one/plot.toml"), "--clear"]) == 0
+    assert cli.main(["u-rec", "mark", str(results_root() / "Demo/keyed/01_one/plot.toml"), "--clear"]) == 0
     assert run(path) == 0
     assert kept("keyed") == ("", None)
     assert run(path, "--mark", "nlo") == 0
@@ -191,11 +191,11 @@ def test_heimdall_mark_refuses(configs, capsys):
     path = study(configs, "refusals")
     assert run(path, "--rerun") == 0
     capsys.readouterr()
-    for argv, said in ((["mark", "Demo/refusals/01_one", "a b"], "is not a mark"),
-                       (["mark", "Demo/refusals/01_one", "x", "--clear"], "one or the other"),
-                       (["mark", "Demo/refusals/01_one/single", "x"], "names a point"),
-                       (["mark", "Demo/refusals/none", "x"], "no record Demo/refusals/none"),
-                       (["mark", "Demo/refusals"], "names no record")):
+    for argv, said in ((["u-rec", "mark", "Demo/refusals/01_one", "a b"], "is not a mark"),
+                       (["u-rec", "mark", "Demo/refusals/01_one", "x", "--clear"], "one or the other"),
+                       (["u-rec", "mark", "Demo/refusals/01_one/single", "x"], "names a point"),
+                       (["u-rec", "mark", "Demo/refusals/none", "x"], "no record Demo/refusals/none"),
+                       (["u-rec", "mark", "Demo/refusals"], "names no record")):
         assert cli.main(argv) == 2, argv
         assert said in capsys.readouterr().err, argv
     assert record_snapshot.run_mark(records_root() / "Demo/refusals/01_one") is None
@@ -205,7 +205,7 @@ def test_a_mark_without_a_plot_document_is_the_records(configs):
     path = study(configs, "nodoc")
     assert run(path, "--rerun") == 0
     (results_root() / "Demo/nodoc/01_one/plot.toml").unlink()
-    assert cli.main(["mark", "Demo/nodoc/01_one", "kept"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/nodoc/01_one", "kept"]) == 0
     assert record_snapshot.run_mark(records_root() / "Demo/nodoc/01_one") == "kept"
     assert not (results_root() / "Demo/nodoc/01_one/plot.toml").exists()
 
@@ -261,19 +261,19 @@ def test_heimdall_mark_sets_labels_and_a_bare_word_is_the_mark(configs, capsys):
     assert run(path, "--rerun") == 0
     capsys.readouterr()
     rel = "Demo/labels/01_one"
-    assert cli.main(["mark", rel, "shower=new", "nlo", "pdfset=v2"]) == 0
+    assert cli.main(["u-rec", "mark", rel, "shower=new", "nlo", "pdfset=v2"]) == 0
     assert capsys.readouterr().out == f"{rel}: shower = new, marked nlo, pdfset = v2\n"
     assert record_snapshot.read_labels(records_root() / rel) == {"mark": "nlo", "shower": "new", "pdfset": "v2"}
     source = tomllib.loads((results_root() / rel / "plot.toml").read_text(encoding="utf-8"))["source"]
     assert source["mark"] == "nlo" and source["labels"] == {"shower": "new", "pdfset": "v2"}       # mirrored
-    assert cli.main(["mark", rel]) == 0
+    assert cli.main(["u-rec", "mark", rel]) == 0
     assert capsys.readouterr().out == f"{rel}: nlo, pdfset=v2, shower=new\n"
-    assert cli.main(["mark", rel, "shower=", "pdfset=v3"]) == 0                                    # key= removes, the rest changes
+    assert cli.main(["u-rec", "mark", rel, "shower=", "pdfset=v3"]) == 0                                    # key= removes, the rest changes
     assert capsys.readouterr().out == f"{rel}: shower removed, pdfset = v3\n"
     assert record_snapshot.read_labels(records_root() / rel) == {"mark": "nlo", "pdfset": "v3"}
-    assert cli.main(["mark", rel, "mark="]) == 0                                                    # mark= clears the mark alone
+    assert cli.main(["u-rec", "mark", rel, "mark="]) == 0                                                    # mark= clears the mark alone
     assert record_snapshot.read_labels(records_root() / rel) == {"mark": "", "pdfset": "v3"}
-    assert cli.main(["mark", rel, "--clear"]) == 0
+    assert cli.main(["u-rec", "mark", rel, "--clear"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == f"{rel}: pdfset=v3 removed"
     assert record_snapshot.read_labels(records_root() / rel) == {"mark": ""}
     source = tomllib.loads((results_root() / rel / "plot.toml").read_text(encoding="utf-8"))["source"]
@@ -283,7 +283,7 @@ def test_heimdall_mark_sets_labels_and_a_bare_word_is_the_mark(configs, capsys):
 def test_a_mark_given_by_a_run_leaves_its_labels(configs):
     path = study(configs, "keeps")
     assert run(path, "--rerun") == 0
-    assert cli.main(["mark", "Demo/keeps/01_one", "shower=new"]) == 0
+    assert cli.main(["u-rec", "mark", "Demo/keeps/01_one", "shower=new"]) == 0
     assert run(path, "--mark", "nlo") == 0
     assert record_snapshot.read_labels(records_root() / "Demo/keeps/01_one") == {"mark": "nlo", "shower": "new"}
     assert tomllib.loads((results_root() / "Demo/keeps/01_one/plot.toml").read_text(encoding="utf-8"))["source"]["labels"] == {"shower": "new"}
@@ -295,6 +295,6 @@ def test_a_label_is_a_lower_case_name_and_a_mark_like_value(configs, capsys):
     for words, said in ((["Shower=new"], "is not one"), (["run=x"], "attribute of every across page"),
                         (["events=5"], "attribute of every across page"), (["shower=a b"], "is not a mark"),
                         (["shower=new", "--clear"], "one or the other")):
-        assert cli.main(["mark", "Demo/badlabels/01_one", *words]) == 2, words
+        assert cli.main(["u-rec", "mark", "Demo/badlabels/01_one", *words]) == 2, words
         assert said in capsys.readouterr().err, words
     assert record_snapshot.read_labels(records_root() / "Demo/badlabels/01_one") is None            # nothing written by the refused

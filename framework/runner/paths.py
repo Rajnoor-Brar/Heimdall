@@ -32,7 +32,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from .errors import HeimdallError, did_you_mean, say_retired
+from .errors import HeimdallError, did_you_mean
 
 #: A folder is Heimdall when it holds all of these.
 MARKERS = ("framework/runner", "framework/tools", "framework/schema/run.toml")
@@ -81,7 +81,7 @@ def heimdall_root() -> Path:
     return root
 
 
-#: heimdall.toml's tables and keys (doc:layout): any other is refused. [sites.<site>] work is its twin there (site.py). [slurm] (once [cluster]) is the
+#: heimdall.toml's tables and keys (doc:layout): any other is refused. [sites.<site>] work is its twin there (site.py). [slurm] is the
 #: machine's defaults for heimdall run --with slurm (V114): its keys are the errand file's, checked by cluster.py.
 WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log", "with")}
 #: `[run] with`: how `heimdall run` runs its points when no --with or --here says (design 19 D10).
@@ -104,14 +104,10 @@ WORK_TABLES = ("slurm", "sites")
 
 
 def _slurm_table(data: dict, where: str) -> dict:
-    """A settings file's tables, `[cluster]` read as `[slurm]` until 2027-01-01 and said once (round 46 P1.2, D11)."""
-    if "cluster" not in data:
-        return data
-    if "slurm" in data:
-        raise HeimdallError("both [cluster] and [slurm]: [cluster] is [slurm]'s old name", where=where, hint="keep [slurm]")
-    data = dict(data)
-    data["slurm"] = data.pop("cluster")
-    say_retired("[cluster]", "[slurm]", where)
+    """A settings file's tables, `[cluster]` refused: it is `[slurm]` (design 30)."""
+    if "cluster" in data:
+        raise HeimdallError("[cluster] is now [slurm]; the old name is no longer read", where=where,
+                            hint="forge/rewrites/old_names.py rewrites a work dir's files; machine.toml: rename the table")
     return data
 
 
@@ -124,7 +120,7 @@ def with_value(given, where: str) -> str:
 
 def work_meta(root: Path) -> dict:
     """A work dir's heimdall.toml, checked: its name ([work] name, else the folder's), [framework] expects, and
-    [slurm] as written (`[cluster]` its old name), [run] keep, log and with."""
+    [slurm] as written, [run] keep, log and with."""
     marker = root / MARKER_FILE
     try:
         data = tomllib.loads(marker.read_text(encoding="utf-8"))
@@ -457,18 +453,19 @@ def datasets_root() -> Path:
 
 STACK_VAR = "HEIMDALL_STACK"
 MACHINE_VAR = "HIMINBJORG"
-#: MACHINE_VAR's old name (design 19 D6), read when it is unset until 2027-01-01 and said once.
+#: MACHINE_VAR's old name (design 19 D6): refused when it is set and MACHINE_VAR is not (design 30).
 OLD_MACHINE_VAR = "HEIMDALL_MACHINE"
 #: Himinbjorg when $HIMINBJORG is not set (the user's choice, 2026-10-12: Heimdall's hall).
 DEFAULT_MACHINE = "~/Himinbjorg"
 
 
 def himinbjorg() -> Path:
-    """What this machine built, apart from the checkout: $HIMINBJORG, else its old name $HEIMDALL_MACHINE (said once),
-    else ~/Himinbjorg."""
+    """What this machine built, apart from the checkout: $HIMINBJORG, else ~/Himinbjorg. $HEIMDALL_MACHINE alone is
+    refused, not guessed at: it would name another root than the one the old name did."""
     given = os.environ.get(MACHINE_VAR)
-    if not given and (given := os.environ.get(OLD_MACHINE_VAR)):
-        say_retired(f"${OLD_MACHINE_VAR}", f"${MACHINE_VAR}", "an old rc block or script: export HIMINBJORG instead")
+    if not given and os.environ.get(OLD_MACHINE_VAR):
+        raise HeimdallError(f"${OLD_MACHINE_VAR} is now ${MACHINE_VAR}; the old name is no longer read",
+                            hint=f"export {MACHINE_VAR}=... (an old rc block: bifrost --shell install rewrites it)")
     return Path(given or DEFAULT_MACHINE).expanduser()
 
 
@@ -489,7 +486,7 @@ def machine_file() -> Path:
 
 def machine_settings() -> dict:
     """machine.toml's tables ({} when there is none): [settings], [env] and [packages.<name>] are the
-    stack build's (recipes/build_stack.py), [slurm] (once [cluster]) is heimdall run --with slurm's defaults for every
+    stack build's (recipes/build_stack.py), [slurm] is heimdall run --with slurm's defaults for every
     work dir, and makes this machine a login node."""
     file = machine_file()
     try:

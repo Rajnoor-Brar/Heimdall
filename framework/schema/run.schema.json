@@ -234,11 +234,11 @@
      "minimum": 0
     },
     "before": {
-     "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same, every configuration's unless its chain or table says its own. Once `pre`, read until 2027-01-01",
+     "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same, every configuration's unless its chain or table says its own",
      "type": "array"
     },
     "after": {
-     "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same, every configuration's unless its chain or table says its own. Once `post`, read until 2027-01-01",
+     "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same, every configuration's unless its chain or table says its own",
      "type": "array"
     },
     "generate_cards": {
@@ -510,11 +510,11 @@
       }
      },
      "before": {
-      "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same. Once `pre`, read until 2027-01-01",
+      "description": "tools run once, before every point: groups in the chain's form; a configuration writes them as its chain's first entry, { before = [...] }\n\nthe pre stage's tools, run once before every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's first entry, `chain = [{ before = [\"fetch\"] }, \"pythia\"]`; this key is the same",
       "type": "array"
      },
      "after": {
-      "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same. Once `post`, read until 2027-01-01",
+      "description": "tools run once, after every point: groups in the chain's form; a configuration writes them as its chain's last entry, { after = [...] }\n\nthe post stage's tools, run once after every point (doc:chains), a list in the chain's form. A configuration writes them as its chain's last entry, `chain = [\"pythia\", { after = [\"merge\"] }]`; this key is the same",
       "type": "array"
      },
      "fixed": {
@@ -647,7 +647,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -753,7 +753,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -859,7 +859,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -965,7 +965,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1071,7 +1071,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1177,7 +1177,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1287,7 +1287,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1393,7 +1393,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1499,7 +1499,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1605,7 +1605,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1723,7 +1723,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1837,7 +1837,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -1943,7 +1943,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -2049,7 +2049,7 @@
        "minimum": 0
       },
       "copies": {
-       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
        "type": "integer",
        "minimum": 1,
        "default": 1
@@ -2160,7 +2160,7 @@
       "minimum": 0
      },
      "copies": {
-      "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged. Once `shards`, read until 2027-01-01",
+      "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged",
       "type": "integer",
       "minimum": 1,
       "default": 1

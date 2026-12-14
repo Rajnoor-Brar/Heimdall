@@ -144,7 +144,7 @@ def test_mistakes_are_named(scratch):
 def test_heimdall_overlay_draws_files(scratch):
     env = {"HEIMDALL_RECORDS": str(scratch / "records"), "HEIMDALL_CACHE": str(scratch / "cache"), "HEIMDALL_RESULTS": str(scratch / "results")}
     import os
-    done = subprocess.run(["python3", str(REPO / "framework" / "bin" / "run"), "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
+    done = subprocess.run(["python3", str(REPO / "framework" / "bin" / "run"), "u-res", "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
                            "--formats", "png"], capture_output=True, text=True, encoding="utf-8",
                           errors="replace", env=dict(os.environ, **env))
     assert done.returncode == 0, done.stderr

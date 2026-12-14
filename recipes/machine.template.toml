@@ -29,7 +29,7 @@
 # tools   = ["sherpa"]            # tools added to it
 # from    = "source"              # "conda-forge": what exists ready-made is taken from there
 
-# [slurm]                         # heimdall run --with slurm's defaults for every work dir here, and a login node (once [cluster])
+# [slurm]                         # heimdall run --with slurm's defaults for every work dir here, and a login node
 # account   = "my-account"
 # partition = "standard"
 # setup     = ["module load gcc/13"]

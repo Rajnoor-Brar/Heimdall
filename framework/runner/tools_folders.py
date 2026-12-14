@@ -10,7 +10,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .errors import HeimdallError, did_you_mean, say_retired
+from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, tool_chains
 from .tools_packages import Folder, package_states
 
@@ -52,9 +52,8 @@ def _spec(path: Path) -> dict:
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"not valid TOML: {error}", where=where)
     if "shard" in spec and "copies" not in spec and "merge" in spec["shard"] and "handler" not in spec["shard"]:
-        # [copies]' old name, read until 2027-01-01 (round 46 P1): [shard] merge, never handler
-        spec["copies"] = spec.pop("shard")
-        say_retired("a tool folder's [shard]", "[copies]", where)
+        raise HeimdallError("a tool folder's [shard] merge is now [copies]; the old name is no longer read", where=where,
+                            hint="rename the table [shard] to [copies]: forge/rewrites/old_names.py does")
     for section, table in spec.items():
         if section == "extends":
             continue

@@ -26,9 +26,10 @@
 set -eu
 
 repo=$(cd "$(dirname "$0")" && pwd)
-machine=${HIMINBJORG:-${HEIMDALL_MACHINE:-$HOME/Himinbjorg}}    # (its old name until 2027-01-01)
 say() { printf 'install: %s\n' "$*" >&2; }
 die() { printf 'install: %s\n' "$*" >&2; exit 2; }
+[ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ] && die "HEIMDALL_MACHINE is now HIMINBJORG; the old name is no longer read: export HIMINBJORG=... (an old rc block: bifrost --shell install rewrites it)"
+machine=${HIMINBJORG:-$HOME/Himinbjorg}
 
 modules="" slurm=0 partition="" time="" account="" cpus=8 sbatch_args=""
 while [ $# -gt 0 ]; do

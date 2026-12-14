@@ -505,7 +505,7 @@ def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkey
         assert cli.main(["run", name, "single", *look]) == 0, look
         err = capsys.readouterr().err
         assert err.count("[heimdall.run] queued_to passed over: this command queues nothing") == 1, look
-    assert not spawned and cli.main(["check", name]) == 0 and cli.main(["status", name]) in (0, 1)
+    assert not spawned and cli.main(["utils", "check", name]) == 0 and cli.main(["status", name]) in (0, 1)
     assert "queued-to" not in capsys.readouterr().err                       # check and status never read it
     assert cli.main(["run", name, "single", "--plan", "--queued-to", "1"]) == 2
     assert "--queued-to queues a run, and --plan" in capsys.readouterr().err
@@ -647,7 +647,7 @@ def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses
     assert (pid, sig) == (os.getpid(), signal.SIGINT) and asked["ask"] == "hold"       # asked before the signal
     assert runs.queue_asked(second) is None and f"held until heimdall runs --dispatch: {first}" in capsys.readouterr().out
 
-    assert cli.main(["stop", "id:" + first, "--no-wait"]) == 2 and len(events) == 1
+    assert cli.main(["runs", "-s", "id:" + first, "--no-wait"]) == 2 and len(events) == 1
     err = capsys.readouterr().err
     assert "a queued job is cancelled, not stopped" in err and "hint:  heimdall runs --cancel " in err
 

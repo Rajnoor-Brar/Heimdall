@@ -32,7 +32,7 @@ From: ubuntu:24.04
     python3 /opt/heimdall/recipes/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \
         shell_rc=false {{ SETTINGS }}
     echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"   # what it runs on: checked when taken
-    HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall build --framework
+    HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall utils build --framework
     [ -L /opt/himinbjorg/forge/downloads ] && rm /opt/himinbjorg/forge/downloads
     rm -rf /opt/himinbjorg/forge
     chmod -R a+rX /opt/heimdall /opt/himinbjorg

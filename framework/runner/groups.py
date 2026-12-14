@@ -1,13 +1,12 @@
 """The command groups (rank 5, cut from cli_parse; V487): which commands sit at the top level and which in a group,
 `utils` and the `u-` groups, in one table. cli_parse reads it to parse and list, complete and docs to walk the commands.
-A moved command's bare name is a hidden alias until the round that removes them (2027-01-01)."""
+A moved command's bare name is refused, naming its new spelling (design 30)."""
 
 from __future__ import annotations
 
 import argparse
-import sys
 
-from .errors import HeimdallError, did_you_mean, say_retired
+from .errors import HeimdallError, did_you_mean
 
 #: Each group and its commands, in the order its section lists them. Every command's own name is unique across them
 #: and the top level, so `heimdall help NAME` and `args.command` need no group.
@@ -41,21 +40,11 @@ LIBRARY_ACTIONS = tuple(action for action, _ in LIBRARY)
 #: Grouped commands that never stood at the top level: no bare alias.
 NEW = (*LIBRARY_ACTIONS, "archive", "reinstate", "sites", "hepdata")
 
-#: The moved commands: each bare name still parses, says its new spelling, and goes on 2027-01-01.
+#: The moved commands: each bare name is refused, naming its new spelling.
 MOVED = tuple(name for name in GROUP_OF if name not in NEW)
 
-#: Old commands folded into another's option: what each is now.
-FOLDED = {"watch": ("runs", "-w"), "stop": ("runs", "-s")}
-
-#: Old commands that are another's argv now (design 19 D10): `heimdall cluster …` is `heimdall run … --with slurm`,
-#: read until 2027-01-01, said once.
-SPELLED = {"cluster": ("run", "--with", "slurm")}
-
-
-def respelled(argv: list[str], at: int) -> list[str]:
-    """`cluster X …` (at argv[at]) as `run X … --with slurm`."""
-    first, *added = SPELLED[argv[at]]
-    return [*argv[:at], first, *argv[at + 1:], *added]
+#: Old commands that no longer exist, and what is now: refused naming it (design 30).
+GONE = {"watch": "heimdall runs -w [JOB]", "stop": "heimdall runs -s [JOB]", "cluster": "heimdall run … --with slurm"}
 
 
 def spelled(name: str) -> str:
@@ -64,41 +53,9 @@ def spelled(name: str) -> str:
     return f"heimdall {group} {name}" if group else f"heimdall {name}"
 
 
-def _first_word(argv: list[str]) -> int | None:
-    """Where an argv's command word is: the first word not an option (`--plain` may come before it)."""
-    return next((i for i, word in enumerate(argv) if not word.startswith("-")), None)
-
-
-def canonical(argv: list[str]) -> list[str]:
-    """An argv in the group form: a moved command's bare name (`stats …`) as `u-res stats …`, `library verify …` as
-    `u-lib verify …`; any other argv as it is."""
-    at = _first_word(argv)
-    if at is None:
-        return list(argv)
-    word, rest = argv[at], argv[at + 1:]
-    if word == "library" and rest[:1] and rest[0] in LIBRARY_ACTIONS:
-        return [*argv[:at], "u-lib", *rest]
-    if word in MOVED:
-        return [*argv[:at], GROUP_OF[word], word, *rest]
-    if word in SPELLED:
-        return respelled(argv, at)
-    return list(argv)
-
-
-def command_of(argv: list[str]) -> str | None:
-    """The command an argv runs, whatever its form: `stats` for `u-res stats …` and for `stats …`."""
-    form = canonical(argv)
-    at = _first_word(form)
-    if at is None:
-        return None
-    if form[at] in GROUPS:
-        return form[at + 1] if len(form) > at + 1 else None
-    return form[at]
-
-
 def grouped(top: argparse.ArgumentParser, commands: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """The groups (V487): each command's description its help said in full; a grouped command's usage its full spelling
-    (`heimdall u-res stats`); the moved and folded names out of the listing (hidden aliases, which still parse); each
+    (`heimdall u-res stats`); the moved names out of the listing (hidden aliases, which still parse); each
     group a word of the listing, and a section of the help's end listing its commands."""
     helps = {a.dest: a.help for a in commands._choices_actions}
     commands.helps = helps                                          # each command's one line, hidden ones' too
@@ -107,7 +64,7 @@ def grouped(top: argparse.ArgumentParser, commands: argparse._SubParsersAction) 
             sub_parser.description = helps[name][:1].upper() + helps[name][1:] + "."
         if name in GROUP_OF:
             sub_parser.prog = spelled(name)
-    hidden = {*GROUP_OF, *FOLDED}
+    hidden = set(GROUP_OF)
     commands._choices_actions[:] = [a for a in commands._choices_actions if a.dest not in hidden]
     for group, about in ABOUT.items():
         commands.add_parser(group, help=about, description=about[:1].upper() + about[1:] + ".",
@@ -126,10 +83,10 @@ def listing(group: str, helps: dict) -> str:
     return "\n".join(lines)
 
 
-def ungrouped(argv: list[str], worker: bool, helps: dict) -> tuple[list[str], str | None]:
+def ungrouped(argv: list[str], helps: dict) -> tuple[list[str], str | None]:
     """The command's own argv and its group (V487): `u-res stats …` is `stats …` in u-res; a bare group lists its
-    commands. A moved name typed bare (`stats …`, `library verify …`) still runs, and on a terminal says its new
-    spelling once (never in a worker: its log is the job's); a folded one (`watch`) says the option it is now."""
+    commands. A moved name typed bare (`stats …`, `library verify …`), and a command that is gone (`watch`), is refused,
+    naming what it is now (design 30)."""
     word = argv[0]
     if word in GROUPS:
         if len(argv) == 1 or argv[1] in ("-h", "--help"):
@@ -140,28 +97,15 @@ def ungrouped(argv: list[str], worker: bool, helps: dict) -> tuple[list[str], st
                                 or f"heimdall {word} lists them")
         return argv[1:], word
     if word == "library":
-        if not argv[1:] or argv[1] not in LIBRARY_ACTIONS:
-            raise HeimdallError("heimdall library is heimdall u-lib now: list, verify, prune, adopt, archive, reinstate",
-                                hint="heimdall u-lib lists them")
-        now(spelled(argv[1]), worker)
-        return argv[1:], "u-lib"
+        raise HeimdallError("heimdall library is heimdall u-lib now: list, verify, prune, adopt, archive, reinstate",
+                            hint="heimdall u-lib lists them")
+    if word in GONE:
+        raise HeimdallError(f"heimdall {word} is {GONE[word]} now", hint="heimdall help lists the commands")
     if word in NEW:
         raise HeimdallError(f"no command '{word}'", hint=f"did you mean '{spelled(word)}'?")
-    if word in SPELLED:
-        if not worker:
-            say_retired(f"heimdall {word}", "heimdall " + " ".join(SPELLED[word]))
-        return respelled(argv, 0), None
     if word in MOVED:
-        now(spelled(word), worker)
-    elif word in FOLDED:
-        now("heimdall " + " ".join(FOLDED[word]), worker)
+        raise HeimdallError(f"heimdall {word} is {spelled(word)} now", hint=f"{spelled(word)} --help")
     return argv, GROUP_OF.get(word)
-
-
-def now(spelling: str, worker: bool) -> None:
-    """A hidden alias's one line (V487): on a terminal only, and never in a worker."""
-    if not worker and sys.stderr.isatty():
-        print(f"now {spelling} (the old name goes on 2027-01-01)", file=sys.stderr)
 
 
 #: A flag a command no longer takes, by (command, flag): its refusal, naming what took its place (round 50 P2.1).

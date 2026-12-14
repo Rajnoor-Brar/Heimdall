@@ -139,7 +139,7 @@ def test_machine_toml_is_this_machines_layer(bs, tmp_path):
         '[packages.root]\nargs = ["-Dmine=ON"]\n'
         '[packages.yoda]\nargs = ["--x"]\nreplace = ["args"]\n'
         '[packages.mine]\nrelease = "1"\nurl = "https://x/mine-{release}.tgz"\nkind = "cmake"\nneeds = ["root"]\n'
-        '[cluster]\naccount = "lab"\n', encoding="utf-8")
+        '[slurm]\naccount = "lab"\n', encoding="utf-8")
     shipped = bs.shipped()
     (order, _), packages, c = planned(bs, tmp_path, "packages=mine", "cores=3")
     assert c["cores"] == 3 and c["root_cores"] == 2                # the command line wins; the file's own stays

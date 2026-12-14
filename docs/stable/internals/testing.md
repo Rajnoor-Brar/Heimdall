@@ -12,7 +12,11 @@ Run with the stack loaded, one session at a time, from the repo's root, once `pg
 
 ## The dev tools
 
-`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings. Ruff reads `framework/` as Python 3.11 at 120 columns, leaving out `forge/`, `tests/fixtures/` and `framework/tools/*/`: `E9` and `F` are enforced, `B`, `UP`, `SIM` and `RUF` only reported (`ruff check framework --select B`). mypy checks `runs.py`, `record.py` and `identity.py`. `make check` runs ruff, mypy, `test_imports.py` and the fast suite on the dev venv's Python, stopping at the first failure; it builds nothing, and with no dev venv says how to make one and exits 2. Run it light: `taskset -c 0-5 nice -n 10 make check`.
+`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings.
+
+Ruff reads `framework/` as Python 3.11 at 120 columns, leaving out `forge/`, `tests/fixtures/` and `framework/tools/*/`: `E9` and `F` are enforced, `B`, `UP`, `SIM` and `RUF` only reported (`ruff check framework --select B`). mypy checks `runs.py`, `record.py` and `identity.py`.
+
+`make check` runs ruff, mypy, `test_imports.py` and the fast suite on the dev venv's Python, stopping at the first failure; it builds nothing, and with no dev venv says how to make one and exits 2. Run it light: `taskset -c 0-5 nice -n 10 make check`.
 
 Two markers (`pytest.ini`): `slow`, real processes for a while, and `report`. `tests/integration/test_plot_stage.py` leaves a set's report out unless a test is marked `report`: its autouse `no_report` fixture replaces `bars.draw` (the bar graphs and the summary, pdflatex and pdftoppm) with one that draws nothing, and stamps the sets with another code hash (`statstable.code_hash`), so a reported test never keeps a set drawn without its report. The numbers are measured as before. The report was about 10 s of every 13 s test there; the file takes about 2½ minutes, not 9.
 
@@ -30,7 +34,11 @@ Two markers (`pytest.ini`): `slow`, real processes for a while, and `report`. `t
 
 `tests/conftest.py` syncs the fixture into `forge/scratch/work/` (its `build/` kept), sets `HEIMDALL_WORK`, `HEIMDALL_RESULTS`, `HEIMDALL_RECORDS`, `HEIMDALL_CACHE`, `HEIMDALL_REPORTS`, `HEIMDALL_WORKDIRS`, `HEIMDALL_RUNS` into `forge/scratch/`, and `HEIMDALL` to this checkout, unconditionally. The basetemp is `forge/scratch/pytest/`.
 
-Himinbjorg is shadowed too: `tests/conftest.py` builds `forge/scratch/machine/` and sets `HIMINBJORG` to it for the session. Its `machine.toml` and `recipes.toml` are the templates (all comments), its `runs/` and `workdirs.toml` its own; `stack/`, `base/`, `apps/`, `venv/`, `stacks/` and `forge/downloads/` are links to the real one's, and `HEIMDALL_APPS`, `HEIMDALL_INSTALL` and `HEIMDALL_FORGE` are pinned to the real values first, so the stack, the apps and the identities are as before. So no live setting decides what a test keeps or sees. The basetemp is not inside Himinbjorg, so a path there is no `{machine}/…`: a test of portable paths puts its records under the work dir, as a run does. A session guard fails the run if the real `machine.toml`, `recipes.toml`, `stack/.stamps/` or the apps' files (size, mtime) changed.
+Himinbjorg is shadowed too: `tests/conftest.py` builds `forge/scratch/machine/` and sets `HIMINBJORG` to it for the session.
+
+Its `machine.toml` and `recipes.toml` are the templates (all comments), its `runs/` and `workdirs.toml` its own; `stack/`, `base/`, `apps/`, `venv/`, `stacks/` and `forge/downloads/` are links to the real one's, and `HEIMDALL_APPS`, `HEIMDALL_INSTALL` and `HEIMDALL_FORGE` are pinned to the real values first, so the stack, the apps and the identities are as before. So no live setting decides what a test keeps or sees.
+
+The basetemp is not inside Himinbjorg, so a path there is no `{machine}/…`: a test of portable paths puts its records under the work dir, as a run does. A session guard fails the run if the real `machine.toml`, `recipes.toml`, `stack/.stamps/` or the apps' files (size, mtime) changed.
 
 With the stack loaded, the session runs `make all` in the scratch work once, since planning reads a plugin's `.info`. The `work_built` fixture is that build, or a skip; every `slow` test has it. A session guard fails the run if `tests/fixtures/` or `tests/reference/` changed.
 

@@ -51,7 +51,11 @@ heimdall runs -s Demo/jets/01_energy_pdf                      # stop it cleanly;
 
 ## A submission
 
-A submission is a launch ([run-tree](../internals/run-tree.md)): its scripts, logs, `launch.json` (the units it runs and their events, the jobs it expects, the asks) and `jobs.toml` (Slurm's own: the job ids, its state) are in `records/<A>/<E>/<R>/launches/<stamp>/`, written before the first `sbatch`; an older Heimdall's `cluster/<stamp>/` is read as it is. Each script's last line is the `heimdall run` it makes, which can be typed by hand. A script writes `$HIMINBJORG`, the loader it sources and each root variable (`HEIMDALL_RECORDS`, …) resolved, as it writes the work dir: a node that mounts only the real path (no `/home/<user>` link to `/users/home/<user>`) finds them. In a job, the cores a process may use are the fewer of `$SLURM_CPUS_PER_TASK` and its affinity, so a `taskset` inside the job is heard.
+A submission is a launch ([run-tree](../internals/run-tree.md)): its scripts, logs, `launch.json` (the units it runs and their events, the jobs it expects, the asks) and `jobs.toml` (Slurm's own: the job ids, its state) are in `records/<A>/<E>/<R>/launches/<stamp>/`, written before the first `sbatch`; an older Heimdall's `cluster/<stamp>/` is read as it is.
+
+Each script's last line is the `heimdall run` it makes, which can be typed by hand. A script writes `$HIMINBJORG`, the loader it sources and each root variable (`HEIMDALL_RECORDS`, …) resolved, as it writes the work dir: a node that mounts only the real path (no `/home/<user>` link to `/users/home/<user>`) finds them.
+
+In a job, the cores a process may use are the fewer of `$SLURM_CPUS_PER_TASK` and its affinity, so a `taskset` inside the job is heard.
 
 - **In `heimdall runs`:** one entry, `on Slurm · 0/4 (23/64 shards)`, its counts from the points' markers. `heimdall runs <A>/<E>/<R>` (or its job) prints each point, each job and worker task with its log when it failed, then `progress: 0/4 points · 23/64 shards · 3.10M/40.0M events · 85/s · ETA 09:12:00`, and a line a running unit. The finish job ends the entry: `done`, or `failed: k of n points complete`.
 - **Following it:** `heimdall runs -w` reads its jobs' `state.json`s: on a terminal a frame (the run's line with Slurm's word, a line a job, the running points slowest first, the ended by verdict with each failure's reason), piped what changed and the run's line a minute; a job lost, failed or never heard is named with its host and its log's last line. It leaves when the finish job has ended the entry; Ctrl-C leaves the jobs running. `heimdall runs -w <A>/<E>/<R>/<point>` follows one running point and its tools' logs.
@@ -61,4 +65,10 @@ A submission is a launch ([run-tree](../internals/run-tree.md)): its scripts, lo
 
 ## Sent to a client
 
-`[slurm] sync = ["lab"]` sends the Run, once the finish job has ended, to a client that machine.toml's `[clients.lab]` names (`ssh`, a Host of `~/.ssh/config` with the sync key; `inbox`, a folder under the root that key is locked to on the client; `site`, this site's name there). The key is set up once, on the client: its `authorized_keys` line `restrict,from="<site>",command="rrsync -wo <root>" <key>` lets it write under that root and do nothing else. A sync job (`[slurm.sync_job]`, 1 CPU) runs `heimdall runs --sync <A>/<E>/<R>`: the record without its logs, the results and reports, into `<inbox>/<site>/<work name>/`, every link sent as what it names, then `sync.toml` with the site's Heimdall revision. Three tries, 1, 4 and 16 minutes apart. The outcome goes into `jobs.toml`; `heimdall runs <A>/<E>/<R>` prints `synced to lab: …`. Typed by hand, the same command sends it again. On the client, `heimdall retrieve` reads the inbox ([sites](sites.md)).
+`[slurm] sync = ["lab"]` sends the Run, once the finish job has ended, to a client that machine.toml's `[clients.lab]` names (`ssh`, a Host of `~/.ssh/config` with the sync key; `inbox`, a folder under the root that key is locked to on the client; `site`, this site's name there).
+
+The key is set up once, on the client: its `authorized_keys` line `restrict,from="<site>",command="rrsync -wo <root>" <key>` lets it write under that root and do nothing else.
+
+A sync job (`[slurm.sync_job]`, 1 CPU) runs `heimdall runs --sync <A>/<E>/<R>`: the record without its logs, the results and reports, into `<inbox>/<site>/<work name>/`, every link sent as what it names, then `sync.toml` with the site's Heimdall revision. Three tries, 1, 4 and 16 minutes apart. The outcome goes into `jobs.toml`; `heimdall runs <A>/<E>/<R>` prints `synced to lab: …`.
+
+Typed by hand, the same command sends it again. On the client, `heimdall retrieve` reads the inbox ([sites](sites.md)).

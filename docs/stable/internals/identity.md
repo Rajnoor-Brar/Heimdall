@@ -39,9 +39,19 @@ Identity is per point: every point runs its whole chain, and nothing is shared b
 
 ## The points library
 
-`[errand] library = true` (the default, `"fill_only"` or `"existing_only"`) pools generation points per Assignment, so two Errands that ask for the same physics run it once. The key (`library.key`, `library.parts`) is the identity: no part names a point, so its parts are the key's, the seed rule with them (a manual seed is in the key, a random or generator seed is not). The setting is in no identity or seed, so nothing reruns when it turns on. A point whose folder in its Run is the Run's own (holding anything, not a link) is planned with no key and stays the Run's own (`library.own_folder`) until `heimdall u-lib adopt`. Under `"existing_only"` a point is present when it is complete for its plan or its entry's `.complete` holds its key (`library.present`); one that is not is planned `absent` (`library.ABSENT`) and never run. A point whose records folder is a link into the library is a library point whatever its config says (`library.linked`, V263), judged by the entry its link names (V267).
+`[errand] library = true` (the default, `"fill_only"` or `"existing_only"`) pools generation points per Assignment, so two Errands that ask for the same physics run it once. The key (`library.key`, `library.parts`) is the identity: no part names a point, so its parts are the key's, the seed rule with them (a manual seed is in the key, a random or generator seed is not).
 
-An entry is `records/<A>/library/<key16>/` (`.complete` holding the key, `identity.json`, `provenance.json`, `attempts.jsonl`, the lock) and `results/<A>/library/<key16>/`. A Run that uses it has relative links `points/<name>` → `../../../library/<key16>` in both trees, so every reader of those paths works as before, and a point complete in its entry is skipped for every Run whose key it is: `record.recorded_identity` returns the plan's own identity when the marker is the plan's key. A library point's seed is the entry's recorded one, whatever this plan's seed rule would draw: `seed = "random"` draws once a setup, and fresh events take `--rerun` or `library = false`. A shard's entry is linked as `points/<point>/shards/<tag>`, which `prune` keeps and `verify` checks. The entry's lock (`record.lock_file`) lets one session run it whichever Run asks. A stage (pre, post, an older Run's combined group) and a merged point's merges are never pooled. `library.py` is the module; `record` never imports it. The command and the setting are in [outputs](../guide/outputs.md) and [scale](../guide/scale.md).
+The setting is in no identity or seed, so nothing reruns when it turns on. A point whose folder in its Run is the Run's own (holding anything, not a link) is planned with no key and stays the Run's own (`library.own_folder`) until `heimdall u-lib adopt`.
+
+Under `"existing_only"` a point is present when it is complete for its plan or its entry's `.complete` holds its key (`library.present`); one that is not is planned `absent` (`library.ABSENT`) and never run. A point whose records folder is a link into the library is a library point whatever its config says (`library.linked`, V263), judged by the entry its link names (V267).
+
+An entry is `records/<A>/library/<key16>/` (`.complete` holding the key, `identity.json`, `provenance.json`, `attempts.jsonl`, the lock) and `results/<A>/library/<key16>/`.
+
+A Run that uses it has relative links `points/<name>` → `../../../library/<key16>` in both trees, so every reader of those paths works as before, and a point complete in its entry is skipped for every Run whose key it is: `record.recorded_identity` returns the plan's own identity when the marker is the plan's key.
+
+A library point's seed is the entry's recorded one, whatever this plan's seed rule would draw: `seed = "random"` draws once a setup, and fresh events take `--rerun` or `library = false`. A shard's entry is linked as `points/<point>/shards/<tag>`, which `prune` keeps and `verify` checks. The entry's lock (`record.lock_file`) lets one session run it whichever Run asks.
+
+A stage (pre, post, an older Run's combined group) and a merged point's merges are never pooled. `library.py` is the module; `record` never imports it. The command and the setting are in [outputs](../guide/outputs.md) and [scale](../guide/scale.md).
 
 ## Seeds
 
@@ -65,6 +75,8 @@ With manual seeds, two points of one generator set-up whose blocks overlap witho
 
 Anything in a point's identity reruns the points it touches, which costs generations: ask first ([invariants](../../rules/invariants.md)), and say so in the commit. Changing the seed basis moves every point's seeds.
 
-`tests/golden/identity_parts.json` keeps `identity.identity_parts` of every point of every fixture config (a point a line, keyed `<A>/<E>|<configuration>|<point>`), and `tests/runner/test_identity_golden.py` plans them all and compares, naming the point and the first key that differs. Binaries are masked (`exe_sha256`, and the `files_sha256` entries under `/build/`) so a rebuilt app does not fail it. Any change to what an identity hashes fails it; the file changes only with the developer's word and is never regenerated to pass. The parts of the Herwig, MadGraph and Sherpa fixture points hold an absolute path into the cache, so those identities depend on where the cache is (unlike the `{work}` and `{apps}` paths); the golden file masks it, and fixing it would be an identity change.
+`tests/golden/identity_parts.json` keeps `identity.identity_parts` of every point of every fixture config (a point a line, keyed `<A>/<E>|<configuration>|<point>`), and `tests/runner/test_identity_golden.py` plans them all and compares, naming the point and the first key that differs. Binaries are masked (`exe_sha256`, and the `files_sha256` entries under `/build/`) so a rebuilt app does not fail it.
+
+Any change to what an identity hashes fails it; the file changes only with the developer's word and is never regenerated to pass. The parts of the Herwig, MadGraph and Sherpa fixture points hold an absolute path into the cache, so those identities depend on where the cache is (unlike the `{work}` and `{apps}` paths); the golden file masks it, and fixing it would be an identity change.
 
 Why: [decisions](../design/decisions/identity.md).

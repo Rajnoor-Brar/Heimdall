@@ -30,7 +30,11 @@ With `--plan` it stops here. **Running** (`session.run_one`): the Run's `config/
 
 A configuration with an integer serial goes into that Run, refused on other inputs. One the runner numbers (no serial, or `serial = { auto_mode }`) goes into the Run of its **baseline** (`serials.baseline`: the sha256 of `serials.baseline_parts`: each tool the chain can run, its executable's sha256 and base cards, the fixed values, events, threads, seeds' type, the chain, `pre`, `post`, the swept quantities' names; [identity](identity.md)).
 
-`serials.choose`, before the plan: the newest Run of the label (latest written `config/baseline.toml`, V326) with this baseline, when its points are the configuration's (`serial: 03_default has this baseline: its complete points are skipped`); with other points, the question (`serials.approve`, before the plan, V338; its answers in [errand-file](../guide/errand-file.md)); none, a new number (`append_last` the largest + 1, `occupy_first` the least free). The numbers taken are read by the folder's pattern (`config_model.name_pattern`), a serial in any place; a Run's own serial is read from its record, a folder's leading digits only for an older record. A configuration no serial names (`Configuration.numbered` false) has one Run and numbers nothing. Runs with no `baseline.toml` match nothing and are named once, to be run again. A point of the Run whose identity is not its `point.toml`'s runs again in place, said as `N point(s) changed inside 03_default`. `--why`, when nothing matches, names the nearest Run and its differing parts (`serials.nearest`).
+`serials.choose`, before the plan: the newest Run of the label (latest written `config/baseline.toml`, V326) with this baseline, when its points are the configuration's (`serial: 03_default has this baseline: its complete points are skipped`); with other points, the question (`serials.approve`, before the plan, V338; its answers in [errand-file](../guide/errand-file.md)); none, a new number (`append_last` the largest + 1, `occupy_first` the least free).
+
+The numbers taken are read by the folder's pattern (`config_model.name_pattern`), a serial in any place; a Run's own serial is read from its record, a folder's leading digits only for an older record. A configuration no serial names (`Configuration.numbered` false) has one Run and numbers nothing. Runs with no `baseline.toml` match nothing and are named once, to be run again.
+
+A point of the Run whose identity is not its `point.toml`'s runs again in place, said as `N point(s) changed inside 03_default`. `--why`, when nothing matches, names the nearest Run and its differing parts (`serials.nearest`).
 
 `configure` carries the answer (`Configured.answer`) into the worker's argv with `--serial-seen` (`serials.seen`, a hash of the Run's point names at acceptance); a worker that finds the Run's `config/` holding other points at its start refuses, `serial: 03_default changed since it was configured` (V340). An `o` removes the dropped points at acceptance (`configure.remove_points`: its links or files, its `config/<name>/` and `points.json` line).
 
@@ -62,7 +66,11 @@ A failure stops the point: products keep partial names, no `.complete`, the work
 
 ## Points at once
 
-`execute.run_points`: points not yet complete run `parallelism` at a time on a thread pool made for `Stopper.CEILING` (`heimdall-point` threads, started as points start; a run at 1 is a pool of one), each emitting to the run's event bus. It reads the cap (`Stopper.cap`) at every dispatch, so `heimdall runs -i N --jobs M` changes it while the run goes ([live runs](live-runs.md)). The main thread waits in half-second steps, so Ctrl-C gets in, and starts nothing more once a stop or pause is set (`Stopper.halted`). `"auto"` (`execute.auto_parallelism`) is the most points whose need, by the costliest point, fits the usable cores (`paths.usable_cores`: the affinity, or a Slurm job's CPUs): a point's busiest group needs Σ over its tables of ⌈P × instances × per-instance cores × `core_weight`⌉ at P points at once ([scale](../guide/scale.md)).
+`execute.run_points`: points not yet complete run `parallelism` at a time on a thread pool made for `Stopper.CEILING` (`heimdall-point` threads, started as points start; a run at 1 is a pool of one), each emitting to the run's event bus. It reads the cap (`Stopper.cap`) at every dispatch, so `heimdall runs -i N --jobs M` changes it while the run goes ([live runs](live-runs.md)).
+
+The main thread waits in half-second steps, so Ctrl-C gets in, and starts nothing more once a stop or pause is set (`Stopper.halted`).
+
+`"auto"` (`execute.auto_parallelism`) is the most points whose need, by the costliest point, fits the usable cores (`paths.usable_cores`: the affinity, or a Slurm job's CPUs): a point's busiest group needs Σ over its tables of ⌈P × instances × per-instance cores × `core_weight`⌉ at P points at once ([scale](../guide/scale.md)).
 
 **Units.** What runs is units: each shard of a merged point not complete, with its own lock, `.complete`, attempts and library entry, and a merged point whose shards are all complete and that is not. The thread that completes a point's last shard merges it (`execute.merge_ready`), under the point's lock; `merge_left` merges what a worker left. Counts are of merged points; `parallelism` and `--jobs` cap the shards running at once.
 
@@ -80,7 +88,11 @@ No executor of its own ([slurm](../guide/slurm.md)). A submission is configured 
 
 ## Combine
 
-`tools.units` groups the sweep's points that differ only in `combine`'s quantities into one merged point (a plain split, `shards`/`shard_events`, keeps the point's name). Each shard is planned by `tools.plan_point` as a point of its values and events, `<point>/shards/<tag>`; the merged point by `tools.plan_unit`, a chain of its merges, a group a level (every `append` before any `stack`), each a table `<table>.<mode>` of the producer's `[shard]` handler, then the groups that run once on the merged products. `--plan` prints the tree under it (`session_plan.tree_lines`), and the Run's points are the merged points. `merge.json` records the tree, each shard's and merge's count and σ, and which merged; an `append` whose count is not its inputs' sum fails the point (cause `count`). `quorum.py` merges a point's first N shards complete; its spares stop. `post.plan_combined` plans only an older Run's combined group.
+`tools.units` groups the sweep's points that differ only in `combine`'s quantities into one merged point (a plain split, `shards`/`shard_events`, keeps the point's name).
+
+Each shard is planned by `tools.plan_point` as a point of its values and events, `<point>/shards/<tag>`; the merged point by `tools.plan_unit`, a chain of its merges, a group a level (every `append` before any `stack`), each a table `<table>.<mode>` of the producer's `[shard]` handler, then the groups that run once on the merged products.
+
+`--plan` prints the tree under it (`session_plan.tree_lines`), and the Run's points are the merged points. `merge.json` records the tree, each shard's and merge's count and σ, and which merged; an `append` whose count is not its inputs' sum fails the point (cause `count`). `quorum.py` merges a point's first N shards complete; its spares stop. `post.plan_combined` plans only an older Run's combined group.
 
 ## Where a check lives
 

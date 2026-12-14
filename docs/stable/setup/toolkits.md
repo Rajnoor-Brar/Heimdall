@@ -57,6 +57,10 @@ The stack is one ABI, one C++ standard (`cxx_std`, 17 by default), since ROOT, R
 
 ## Ready-made
 
-A recipe with `from = "conda-forge"` is installed into the base, not built. Ready-made is the run's choice, not a toolkit's: the setting `from = "conda-forge"` (the installer's "take them ready-made?") sets it for every recipe that names a conda package, with any toolkit. What differs: FastJet without the SISCone patch, so `rivet_threads > 1` is refused; fjcontrib without its separate libraries; ROOT built for C++20 or 23 only, so a ready-made ROOT sets the stack's `cxx_std` to 20 (one set to another standard by a layer is refused); Pythia 8.312; Sherpa 3.0.0 without Rivet's interface. Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.
+A recipe with `from = "conda-forge"` is installed into the base, not built. Ready-made is the run's choice, not a toolkit's: the setting `from = "conda-forge"` (the installer's "take them ready-made?") sets it for every recipe that names a conda package, with any toolkit.
+
+What differs: FastJet without the SISCone patch, so `rivet_threads > 1` is refused; fjcontrib without its separate libraries; ROOT built for C++20 or 23 only, so a ready-made ROOT sets the stack's `cxx_std` to 20 (one set to another standard by a layer is refused); Pythia 8.312; Sherpa 3.0.0 without Rivet's interface.
+
+Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.
 
 Recipes with `status = "new"` are unproven, and their first failure is yours to judge.

@@ -38,7 +38,9 @@ A rebuild makes only what changed, and removes what no section shows any more. U
 
 A report is the documents engine's `report` preset ([documents](../internals/documents.md)): an **Overview** (the tiles, what was run), then **Results**, **Pages**, **Compare** and **Tools** as parts, the method record and your files as appendices, numbered `part.section`, no title page. A recipe's section goes in the part its kind belongs to: `tools` in Tools, `files` in the appendix, the rest in Results, in the recipe's order.
 
-**A report with no sections of its own** (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections ([errand-file](errand-file.md#presets)); when they name none, **the default report**, the preset's own: Results the summary's `overview`, `marginals` and `best-by-value` sections of each measured set (`include`, each section's ids and tables prefixed by its source, its tiles left to the Overview), each drawn set's pages, the compare figures, then the tools, last; every one optional. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--plan` says how many.
+**A report with no sections of its own** (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections ([errand-file](errand-file.md#presets)); when they name none, **the default report**, the preset's own: Results the summary's `overview`, `marginals` and `best-by-value` sections of each measured set (`include`, each section's ids and tables prefixed by its source, its tiles left to the Overview), each drawn set's pages, the compare figures, then the tools, last; every one optional.
+
+With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--plan` says how many.
 
 ## A recipe
 
@@ -104,6 +106,10 @@ What was run (the tools sections) and **How the numbers are made** come first, w
 
 ## Its look
 
-`[report.layout]` is the documents' `[layout]` over the report preset's ([documents keys](../../reference/documents.md): `font`, `size`, `density`, `contents_depth`, `paper`, `margins`, `engine`, …; the five densities are [the summary's](plots-summary.md#density)), and two of its own: `accent` (`#rrggbb`, palettes.toml's `[report]` accent by default) and `figure_columns` (a grid's when its section names none, the density's by default). `[report]`'s old `font`, `size`, `accent`, `density`, `columns` and `contents` are refused, each naming its new key (`contents = false` is `contents_depth = 0`); `forge/rewrites/stats_forms.py` moves them. The report's statistics keep palettes.toml's `[report]` colours. Typeset by latexmk, lualatex by default, pdflatex when lualatex's TeX is missing, said; without either, `index.html` alone, said. A rebuild with the same files, engine and stamps typesets nothing.
+`[report.layout]` is the documents' `[layout]` over the report preset's ([documents keys](../../reference/documents.md): `font`, `size`, `density`, `contents_depth`, `paper`, `margins`, `engine`, …; the five densities are [the summary's](plots-summary.md#density)), and two of its own: `accent` (`#rrggbb`, palettes.toml's `[report]` accent by default) and `figure_columns` (a grid's when its section names none, the density's by default).
+
+`[report]`'s old `font`, `size`, `accent`, `density`, `columns` and `contents` are refused, each naming its new key (`contents = false` is `contents_depth = 0`); `forge/rewrites/stats_forms.py` moves them. The report's statistics keep palettes.toml's `[report]` colours. Typeset by latexmk, lualatex by default, pdflatex when lualatex's TeX is missing, said; without either, `index.html` alone, said.
+
+A rebuild with the same files, engine and stamps typesets nothing.
 
 A report is not a talk or a paper. Take what it made into your own tools: vector PDFs from `figures/`, numbers from `stats/`, `tex/` as a start.

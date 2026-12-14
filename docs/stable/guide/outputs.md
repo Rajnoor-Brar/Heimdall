@@ -55,7 +55,11 @@ build/                  compiled modules and Rivet plugins
 
 ## The points library
 
-By default (`[errand] library = true`) the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"fill_only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). `library = false` keeps every point in the Run's own folders. `"existing_only"` links the points the library holds and generates nothing, no `pre` stage either: a point it lacks stays in the sweep, its state `absent` in points.json with the cause `not in the library`, and `combine`, `post`, `plot` and `stats` take the present points, skipping an absent one as a failed one. `--plan` and the run say how many are in the library; `heimdall status` counts `absent`. `--rerun`, or a configuration none of whose points the library holds, is refused at planning. Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
+By default (`[errand] library = true`) the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"fill_only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). `library = false` keeps every point in the Run's own folders.
+
+`"existing_only"` links the points the library holds and generates nothing, no `pre` stage either: a point it lacks stays in the sweep, its state `absent` in points.json with the cause `not in the library`, and `combine`, `post`, `plot` and `stats` take the present points, skipping an absent one as a failed one. `--plan` and the run say how many are in the library; `heimdall status` counts `absent`.
+
+`--rerun`, or a configuration none of whose points the library holds, is refused at planning. Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
 
 - **A Run's own folders stay its own.** A point whose folder in its Run holds anything and is not a link is run, skipped and drawn as before, nothing of it moved, until `heimdall u-lib adopt` pools it; a run and `--plan` say how many such points there are, naming `adopt`.
 - **Copying a Run:** a pooled point is a relative link into the library, so copy a Run's folder by following the links, `cp -rL results/<A>/<E>/<R> /somewhere/`.
@@ -68,7 +72,11 @@ heimdall u-lib prune [A] [--duplicates] --yes   # the entries no Run links; with
 heimdall u-lib adopt <A>/<E>/<R> --yes          # file a Run's finished points into the library, and link them back
 ```
 
-`--rerun` reruns a library point in its entry, replacing it for every Run that links it; `--rerun --plan` lists those Runs, and the run's start says them. `heimdall u-rec clean` takes a Run's link away and never an entry. `prune` and `adopt` refuse while a job of the work dir goes. `adopt` judges a point by its recorded parts: a point whose key is already in the library is linked to that entry and its own folders stay beside the link as `<name>.adopted-duplicate`; an unfinished entry of its key stops it. A duplicate drawn with another seed than its entry is other events, and `prune --duplicates` keeps it. Adopt rewrites the Run's `points.json` and its plot document with the keys, so the Run reads complete, keeps its number and draws as before; its config need not pool, since the link is the record of the adoption.
+`--rerun` reruns a library point in its entry, replacing it for every Run that links it; `--rerun --plan` lists those Runs, and the run's start says them. `heimdall u-rec clean` takes a Run's link away and never an entry. `prune` and `adopt` refuse while a job of the work dir goes.
+
+`adopt` judges a point by its recorded parts: a point whose key is already in the library is linked to that entry and its own folders stay beside the link as `<name>.adopted-duplicate`; an unfinished entry of its key stops it. A duplicate drawn with another seed than its entry is other events, and `prune --duplicates` keeps it.
+
+Adopt rewrites the Run's `points.json` and its plot document with the keys, so the Run reads complete, keeps its number and draws as before; its config need not pool, since the link is the record of the adoption.
 
 ## What a run keeps
 

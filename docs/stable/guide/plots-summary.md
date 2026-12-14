@@ -39,7 +39,9 @@ A set whose pages have no measured bins has no default metric with a number, so 
 
 ## Typesetting
 
-The web page is written first, whatever the formats; then the TeX project in the set's working folder, `.cache/<A>/plots/<E>/<R>/stats/<set>/summary/` (`main.tex` and its files, your notes copied in from the work dir's `notes/summary/`, the figures linked), typeset by latexmk ([documents](../internals/documents.md#the-tex)), lualatex unless `[stats.summary.layout] engine` names pdflatex. Its `.log` stays there, so a TeX error can be read. The PDF is `summary/main.pdf`, copied to `summary.pdf` when `pdf` is a format; once it is typeset the web page is written again, each section linked to its PDF page. The PNG pages come from the PDF by `pdftoppm`, the SVG by `pdftocairo`, the old pages removed first.
+The web page is written first, whatever the formats; then the TeX project in the set's working folder, `.cache/<A>/plots/<E>/<R>/stats/<set>/summary/` (`main.tex` and its files, your notes copied in from the work dir's `notes/summary/`, the figures linked), typeset by latexmk ([documents](../internals/documents.md#the-tex)), lualatex unless `[stats.summary.layout] engine` names pdflatex.
+
+Its `.log` stays there, so a TeX error can be read. The PDF is `summary/main.pdf`, copied to `summary.pdf` when `pdf` is a format; once it is typeset the web page is written again, each section linked to its PDF page. The PNG pages come from the PDF by `pdftoppm`, the SVG by `pdftocairo`, the old pages removed first.
 
 The typesetting is a job of the set's drawing, run once the views it sets have settled; a view that failed is said `(not drawn)` in it, and the next pass that draws the view typesets it again. Its stamp is the project's files (your notes too), the engine and the documents' code (`statstable.DOCUMENT_CODE`); each page is made again only when the PDF moved.
 

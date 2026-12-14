@@ -75,7 +75,9 @@ output = "merged.yoda"
 
 ## The same point twice
 
-Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit. `"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall u-lib adopt` pools it. [The library](outputs.md#the-points-library).
+Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit.
+
+`"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall u-lib adopt` pools it. [The library](outputs.md#the-points-library).
 
 ## Several event counts
 

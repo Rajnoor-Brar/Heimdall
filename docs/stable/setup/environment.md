@@ -6,7 +6,13 @@ code: gjallarhorn.sh, launch.sh, env/heimdall_env.sh, framework/runner/bifrost.p
 
 # The environment
 
-`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir. In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall u-env where` says which Heimdall, stack and work dir a shell sees. In bash, TAB after `heimdall` completes its commands, options and arguments (run ids, tools, schema keys, and each command's own targets from the root it reads: `run` and `status` the errand files of `configs/`, `plot` the Errands and Runs of `records/` and `results/`, `u-res stats` and `rank` those of `results/`), from `env/complete.bash`, which `heimdall_env.sh` sources and which reads the words from `COMP_LINE`, so a word with `=` or `:` (`-D a.b=1`, `--state=ru`, which completes its value) is one word; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it. Nothing is installed.
+`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir.
+
+In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall u-env where` says which Heimdall, stack and work dir a shell sees.
+
+In bash, TAB after `heimdall` completes its commands, options and arguments (run ids, tools, schema keys, and each command's own targets from the root it reads: `run` and `status` the errand files of `configs/`, `plot` the Errands and Runs of `records/` and `results/`, `u-res stats` and `rank` those of `results/`), from `env/complete.bash`, which `heimdall_env.sh` sources and which reads the words from `COMP_LINE`, so a word with `=` or `:` (`-D a.b=1`, `--state=ru`, which completes its value) is one word; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it.
+
+Nothing is installed.
 
 **On this page:** [Building](#building) · [bifrost: what is in the environment](#bifrost-what-is-in-the-environment) · [The work dirs this machine knows](#the-work-dirs-this-machine-knows) · [Variables](#variables)
 

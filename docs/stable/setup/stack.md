@@ -47,7 +47,15 @@ args = ["-Dcuda=ON"]          # after ROOT's own arguments
 
 ## Resuming and rebuilding
 
-A finished package is stamped (`stack/.stamps/<name>-<release>`: its recipe's digest, then `minutes=<n>`, the build's time, the next estimate when the recipe has no `minutes`) and skipped, so the same command resumes after a failure, a reboot or Ctrl-C. A changed release builds. A recipe changed otherwise is named, never rebuilt by itself: `--rebuild <package>` builds it, with every installed package needing it; `--rebuild-all` every package of `packages=…` (built here, not ready-made or external), or with no `packages=` every one installed or failed here and what needs them (`nothing is installed to rebuild` when none is). `--rebuild all` is refused: `all` names a group, not a package. A `.building` marker means the attempt did not finish. A package installed another way, its probe file there, is used as it is. Source is unpacked afresh each time, and a rebuild installs into an empty folder: the old install is moved to `<folder>.old` before the first package of that folder is configured and removed after the last is built (FastJet's folder is fjcontrib's too, ThePEG's Herwig's); one a failed try left is kept, as the older install. A shared folder one of whose packages the build leaves as it is, is installed over, said. The C++ standard of a built stack cannot change in place: an isolated toolkit builds another.
+A finished package is stamped (`stack/.stamps/<name>-<release>`: its recipe's digest, then `minutes=<n>`, the build's time, the next estimate when the recipe has no `minutes`) and skipped, so the same command resumes after a failure, a reboot or Ctrl-C. A changed release builds.
+
+A recipe changed otherwise is named, never rebuilt by itself: `--rebuild <package>` builds it, with every installed package needing it; `--rebuild-all` every package of `packages=…` (built here, not ready-made or external), or with no `packages=` every one installed or failed here and what needs them (`nothing is installed to rebuild` when none is). `--rebuild all` is refused: `all` names a group, not a package.
+
+A `.building` marker means the attempt did not finish. A package installed another way, its probe file there, is used as it is.
+
+Source is unpacked afresh each time, and a rebuild installs into an empty folder: the old install is moved to `<folder>.old` before the first package of that folder is configured and removed after the last is built (FastJet's folder is fjcontrib's too, ThePEG's Herwig's); one a failed try left is kept, as the older install. A shared folder one of whose packages the build leaves as it is, is installed over, said.
+
+The C++ standard of a built stack cannot change in place: an isolated toolkit builds another.
 
 **After an OS upgrade.** On the base, nothing but glibc comes from the OS. `heimdall u-env stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
 
@@ -55,7 +63,11 @@ A finished package is stamped (`stack/.stamps/<name>-<release>`: its recipe's di
 
 Every tarball is fetched first, four at a time, so a dead link stops the run in its first minute. A `url` may list mirrors; a download resumes and retries; a web page, cut-off file or wrong `sha256` is refused and named. `--check-urls` asks every URL first, `--sha256` prints checksums as recipe lines. A tarball already in `forge/downloads/<name>-<release>.<ext>` is used as it is, so a machine with no network can build from copied tarballs.
 
-`--dry-run` prints the whole build as a bash script (`--resume`: only what the prefix lacks); `--platform mac --dry-run` another platform's. `--toolkits` lists the toolkits, `--base` makes the base only, `--update-base` brings its packages to their newest first. On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/progress.py`; `HEIMDALL_PLAIN` for plain). Each package logs to `forge/logs/<name>.log`; a failure stops at once, prints its first error lines with a line of context and the log's last 15, and names the log.
+`--dry-run` prints the whole build as a bash script (`--resume`: only what the prefix lacks); `--platform mac --dry-run` another platform's. `--toolkits` lists the toolkits, `--base` makes the base only, `--update-base` brings its packages to their newest first.
+
+On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/progress.py`; `HEIMDALL_PLAIN` for plain).
+
+Each package logs to `forge/logs/<name>.log`; a failure stops at once, prints its first error lines with a line of context and the log's last 15, and names the log.
 
 ## A new package
 

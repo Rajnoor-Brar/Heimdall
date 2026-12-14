@@ -33,13 +33,19 @@ A stat set's `ranking = { … }` lays over it for that set. Names are checked wh
 
 A missing metric is skipped; a point with no scored observable has no loss and ranks after those that have, before the vetoed. When some observables are against data and others against a point, only those against data count.
 
-The opt-in costs, `cost = "median" | "mad" | "minmax" | "surprisal"`, use the set's other points on the observable, so adding a point moves everyone, and are neither hinged nor compressed; `surprisal` needs a null (`chi2_ndf`, `chi2_sigma`, …). `weights_by = "critic"` refuses fewer than 15 points. `aggregate` combines otherwise: `fisher`; `topsis` and `promethee`, pool-dependent; `cct`, the Cauchy combination of every observable's p-values, valid under any correlation; `tippett`, the least p, Šidák-corrected for their number, so one bad observable alone flags its point. `cct` and `tippett` need every scored metric to have a null (`chi2_ndf`, `chi2_sigma`, `tail_excess_sigma`), and a set naming another is refused. `dominated = true` marks a point not in the `pareto` analysis' first front.
+The opt-in costs, `cost = "median" | "mad" | "minmax" | "surprisal"`, use the set's other points on the observable, so adding a point moves everyone, and are neither hinged nor compressed; `surprisal` needs a null (`chi2_ndf`, `chi2_sigma`, …). `weights_by = "critic"` refuses fewer than 15 points.
+
+`aggregate` combines otherwise: `fisher`; `topsis` and `promethee`, pool-dependent; `cct`, the Cauchy combination of every observable's p-values, valid under any correlation; `tippett`, the least p, Šidák-corrected for their number, so one bad observable alone flags its point.
+
+`cct` and `tippett` need every scored metric to have a null (`chi2_ndf`, `chi2_sigma`, `tail_excess_sigma`), and a set naming another is refused. `dominated = true` marks a point not in the `pareto` analysis' first front.
 
 **Metric values.** Beside its loss, each point carries the median over its observables of each metric scored or shown (the `values` analysis): the values explain the loss and are not in it.
 
 ## Gates and the order
 
-The integrity metrics are scored like any other, so a broken curve costs as much as it is broken. **Gates** are opt-in: with `gates = true` (every gate metric: `peak_bin_ratio`, `yield_sign`) or a list, an observable fails when a gate metric is at its gate or past it, or infinite (NaN never fails); with `veto_loss`, when its loss is above it. A point with a failed observable is **vetoed**, and ranks after every point that passes, fewer failed observables first, then the smaller loss; it has no rank number, and its reason names the gate, the count and the largest value. A gate compares the value, never its orientation. A table without the column a gate needs says "not evaluated" in the record, never an error.
+The integrity metrics are scored like any other, so a broken curve costs as much as it is broken. **Gates** are opt-in: with `gates = true` (every gate metric: `peak_bin_ratio`, `yield_sign`) or a list, an observable fails when a gate metric is at its gate or past it, or infinite (NaN never fails); with `veto_loss`, when its loss is above it.
+
+A point with a failed observable is **vetoed**, and ranks after every point that passes, fewer failed observables first, then the smaller loss; it has no rank number, and its reason names the gate, the count and the largest value. A gate compares the value, never its orientation. A table without the column a gate needs says "not evaluated" in the record, never an error.
 
 Points are ordered by loss, then name; the `leaderboard` and `ranks` views draw the order. Losses equal to three significant figures share a rank (1, 2, 2, 4).
 
@@ -72,6 +78,10 @@ Marginals and the baseline need the sweep's values, so a curve merged from sever
 
 ## The method record
 
-`rank` returns, with the numbers, a record of every choice it applied, stage by stage: gates, metrics, then each chain step (its mean and source, its weights other than 1), order, marginals, opt-in, analyses. Each choice has its value, its source (`default`, `registry`, `[ranking]`, `set <name>`, `figure`, `--<flag>`, `table`) and a note; a choice that computes something has its formula, as LaTeX and as plain text. A flag over a key (`--by`, `--baseline`, `--trim`, `--head-to-head`, `--detail`) is the source `--<flag>`, and a flag given to `plot` is kept in the sidecar. The observables' step lists only the weights other than 1, then the rest with their count; a set's own weight says so when a glob also matched. The Marginals stage says how vetoed and broken points are treated (`Vetoed points: out`, `Broken points: out`, or `none counted` under another cost), and each quantity's peer groups with their counts.
+`rank` returns, with the numbers, a record of every choice it applied, stage by stage: gates, metrics, then each chain step (its mean and source, its weights other than 1), order, marginals, opt-in, analyses. Each choice has its value, its source (`default`, `registry`, `[ranking]`, `set <name>`, `figure`, `--<flag>`, `table`) and a note; a choice that computes something has its formula, as LaTeX and as plain text.
+
+A flag over a key (`--by`, `--baseline`, `--trim`, `--head-to-head`, `--detail`) is the source `--<flag>`, and a flag given to `plot` is kept in the sidecar. The observables' step lists only the weights other than 1, then the rest with their count; a set's own weight says so when a glob also matched.
+
+The Marginals stage says how vetoed and broken points are treated (`Vetoed points: out`, `Broken points: out`, or `none counted` under another cost), and each quantity's peer groups with their counts.
 
 The record is shown under every table of the summary and the report as "Made by", in full at the summary's front and the report's "How the numbers are made", under each of `rank`'s tables as "made by:", and as `method` in `rank --json` and `statistics.json`. Presenters render it and state no rule of their own. A test fails if a `[ranking]` key, a set's key, its `ranking` or a flag of `rank` moves a number while the record (or `set.json`) does not change.

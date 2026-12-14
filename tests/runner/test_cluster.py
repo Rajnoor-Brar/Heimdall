@@ -448,11 +448,20 @@ def test_runs_shows_a_submission_by_its_job_or_its_run(work):
 
 
 def test_cancel_cancels_the_latest_submission(work):
+    """design 29 P5.2: a first stop asks the launch (its jobs end their points cleanly), naming what it stops; a second
+    scancels; --force scancels at once."""
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
+    asked = work.heimdall("runs", "-s", f"P/c/{RUN}")
+    assert asked.returncode == 0 and "asked the submission" in asked.stdout and "again, or with --force" in asked.stdout
+    assert not any(c.startswith("scancel") for c in work.calls()) and "verdict" not in _entry()
+    assert launch.read(work.submissions()[-1])["asks"]["stop"]["count"] == 1
     done = work.heimdall("runs", "-s", f"P/c/{RUN}")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102"
     entry = _entry()
     assert entry["verdict"] == "cancelled" and entry.get("finished")              # V184
+    assert work.heimdall("run", "--with", "slurm", "P/c", "--force").returncode == 0
+    forced = work.heimdall("runs", "-s", f"P/c/{RUN}", "--force")
+    assert forced.returncode == 0 and work.calls()[-1].startswith("scancel ") and "asked" not in forced.stdout
 
 
 def _auto_serial(work) -> Path:
@@ -521,7 +530,7 @@ def test_cancel_finds_the_submission_after_its_errand_changed(work):
     config = _auto_serial(work)
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
     _edit(config)
-    done = work.heimdall("runs", "-s", f"id:{_entry()['id']}")
+    done = work.heimdall("runs", "-s", f"id:{_entry()['id']}", "--force")
     assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102", done.stdout + done.stderr
 
 

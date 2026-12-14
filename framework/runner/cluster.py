@@ -762,6 +762,25 @@ def status(folder: Path, out=print) -> int:
     return 0
 
 
+def stop(folder: Path, force: bool = False, out=print) -> int:
+    """`heimdall runs -s` on a submission (design 29 P5.2): a launch's first stop is an ask (its running jobs end their
+    points cleanly, partial outputs kept, a rerun resumes; one not yet started begins nothing), naming what it stops;
+    a second, `--force`, or an older submission (no launch.json) is `scancel`."""
+    if force or not (folder / launch.LAUNCH).is_file() or (launch.read(folder).get("asks") or {}).get("stop"):
+        return cancel(folder, out)
+    from .launch_read import Reader
+    launch.ask(folder, "stop", by="heimdall runs -s")
+    seen, run = Reader(folder).read(), folder.parent.parent
+    jobs, points = [j.id for j in seen.jobs if j.state == "running"], [r.point for r in seen.running]
+    shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run}"
+    few = lambda names: ", ".join(names[:6]) + (f", … ({len(names)})" if len(names) > 6 else "")   # noqa: E731
+    out(f"{shown}: asked the submission {folder.name} to stop: {len(jobs)} job(s) running" + (f" ({few(jobs)})" if jobs else "")
+        + f" end their {len(points)} running point(s) cleanly" + (f" ({few(points)})" if points else "")
+        + " within a heartbeat, partial outputs kept; a job not yet started begins nothing")
+    out(f"heimdall runs -s {shown} again, or with --force, scancels its jobs at once")
+    return 0
+
+
 def cancel(folder: Path, out=print) -> int:
     """scancel a submission's jobs (its folder)."""
     _need("scancel")

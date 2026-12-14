@@ -21,21 +21,21 @@ from .paths import find_work
 from .watch import follow_events, follow_file
 
 
-def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
+def stop_named(job: str | None, hold: bool = False, wait: bool = True, force: bool = False) -> int:
     """`heimdall runs -s [JOB]` (once `heimdall stop`; V183): a running job of yours asked to stop, as s in its view does (its
     points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting). Without
     a JOB: your only running job in this work dir."""
-    if job and submission_named(job):                     # a Run: its latest submission's jobs scancelled
-        from .cluster import cancel
-        return cancel(submission_named(job)[0])
+    if job and submission_named(job):                     # a Run: its latest submission asked, or scancelled
+        from .cluster import stop
+        return stop(submission_named(job)[0], force)
     if job:
         live = house_status.live_runs()
         entry = session_jobs.run_ref(job, live)[0]
-        if entry.cluster:                                   # a submission: its jobs scancelled (design 19 P2)
-            from .cluster import cancel
+        if entry.cluster:                                   # a submission: asked to stop, or scancelled (design 29 P5.2)
+            from .cluster import stop
             if not entry.submission:
                 raise HeimdallError(f"{entry.id} is a submission with no jobs yet: nothing to cancel")
-            return cancel(Path(entry.submission))
+            return stop(Path(entry.submission), force)
         return stop_job(*job_at(job, "stopped", live), hold, wait)
     work = find_work()
     if work is None:
@@ -102,8 +102,8 @@ def cmd_runs(args) -> int:
         raise HeimdallError("--queued-to goes with --resume or --again", hint="heimdall runs --again JOB --queued-to JOB")
     if args.priority and args.queued_to is None:
         raise HeimdallError("--priority goes with --queued-to", hint="heimdall runs --again JOB --queued-to JOB --priority")
-    if args.force and args.jobs is None:
-        raise HeimdallError("--force goes with --jobs", hint="heimdall runs --jobs JOB M --force")
+    if args.force and args.jobs is None and not args.stop:
+        raise HeimdallError("--force goes with --jobs or -s", hint="heimdall runs --jobs JOB M --force")
     for name in ("older", "every", "keep_logs", "plan", "yes"):
         if getattr(args, name) not in (None, False) and not args.clean:
             flag = "--all" if name == "every" else "--" + name.replace("_", "-")
@@ -121,7 +121,7 @@ def cmd_runs(args) -> int:
     if args.watch is not None:
         return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session_queue.live(args))
     if args.stop is not None:
-        return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
+        return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait, args.force)
     if args.sync is not None:                               # round 47 P0: once heimdall run … --with slurm --sync
         return site.sync(session_jobs.submission_of(args.sync))
     if args.resume is not None:
@@ -792,7 +792,7 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
 
 
 def cmd_stop(args) -> int:
-    return stop_named(args.job, args.hold, not args.no_wait)
+    return stop_named(args.job, args.hold, not args.no_wait, getattr(args, "force", False))
 
 
 def cmd_watch(args) -> int:

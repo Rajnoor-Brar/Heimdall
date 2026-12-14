@@ -385,7 +385,7 @@ def parser() -> argparse.ArgumentParser:
                         help="with --queued-to: in that queue's first place, behind its head")
     listed.add_argument("--force", action="store_true",
                         help="with --jobs: the running points over M with the least progress stop now and run again later, "
-                             "from their start")
+                             "from their start; with -s on a Slurm submission: scancel its jobs at once, not asking first")
     listed.add_argument("--older", metavar="DAYS", type=float,
                         help="with --clean: the chains whose last attempt ended more than DAYS ago (default 1)")
     listed.add_argument("--all", action="store_true", dest="every", help="with --clean: ended chains of any age")

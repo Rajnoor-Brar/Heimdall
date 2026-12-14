@@ -94,3 +94,13 @@ def test_ring_asks_the_entry_s_launch_then_signals(scratch, monkeypatch):
     assert "asks" not in launch.read(other)                             # another launch of the Run: untouched
     launch.ring(999, "pause")                                          # no entry of that pid: the bell alone
     assert sent[-1] == (999, signal.SIGUSR1)
+
+
+def test_a_job_started_after_a_stop_begins_nothing(work):  # noqa: F811
+    """design 29 P5.2: a Slurm task pending when its launch was asked to stop heeds it as it starts."""
+    run = _run(work)
+    folder = launch.begin(run, {"scheduler": "slurm"}, run / launch.FOLDER / "20261214-000000")
+    launch.ask(folder, "stop", by="test")
+    done = work.heimdall("run", "P/c", "--stages", "points", "--plain", **{launch.VAR: str(folder), "SLURM_JOB_ID": "7"})
+    assert "asked: stop 1 (heimdall runs)" in done.stdout, done.stdout + done.stderr
+    assert not any((run / "points" / p / ".complete").is_file() for p in "abc")

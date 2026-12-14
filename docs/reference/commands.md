@@ -116,7 +116,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--merge ('Q1', 'Q2')` | append queue Q1's waiting jobs, in order, after queue Q2's last (a job of each, or grand); Q1's running head stays |
 | `--queued-to JOB` | with --resume or --again: queue the relaunch in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place, as heimdall run --queued-to does |
 | `--priority` | with --queued-to: in that queue's first place, behind its head |
-| `--force` | with --jobs: the running points over M with the least progress stop now and run again later, from their start |
+| `--force` | with --jobs: the running points over M with the least progress stop now and run again later, from their start; with -s on a Slurm submission: scancel its jobs at once, not asking first |
 | `--older DAYS` | with --clean: the chains whose last attempt ended more than DAYS ago (default 1) |
 | `--all` | with --clean: ended chains of any age |
 | `--keep-logs` | with --clean: keep their logs |

@@ -46,6 +46,7 @@ class JobState:
     def __init__(self, folder: Path, job: str, stages, every: float | None = None, *, stopper=None, say=None):
         self.path, self.folder, self.stopper, self.say = state_file(folder, job), folder, stopper, say
         self._seen: dict = {}                            # the asks heeded (Stopper.heed)
+        self._unsaid: list[str] = []                     # those heeded at its start, said when its run starts
         self.every = every if every is not None else launch.runs_settings()["heartbeat"]
         self.record = {"job": job, "host": socket.gethostname(), "pid": os.getpid(),
                        "attempt": int(read(self.path).get("attempt") or 0) + 1, "stages": list(stages),
@@ -56,12 +57,17 @@ class JobState:
         self._thread = threading.Thread(target=self._beat, name=f"heimdall-job-{job}", daemon=True)
 
     def start(self) -> JobState:
+        if self.stopper is not None:                     # an ask made before it began (a pending Slurm task): at once
+            self._unsaid = self.stopper.heed(launch.asks_of(self.folder, self.record["job"]), self._seen)
         self.write()
         self._thread.start()
         return self
 
     def event(self, event: dict) -> None:
         kind, state, point = event.get("k"), event.get("state"), event.get("point", "")
+        if kind == "run" and state == "started" and self._unsaid and self.say is not None:
+            self.say(f"asked: {', '.join(self._unsaid)} (heimdall runs)")     # heeded at its start, said once heard
+            self._unsaid = []
         with self._lock:
             if kind == "point" and point:
                 if state == "started":

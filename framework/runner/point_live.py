@@ -14,7 +14,7 @@ import socket
 import threading
 from pathlib import Path
 
-from . import paths
+from . import launch
 from .fileio import iso, write_atomic
 from .record import record_dir
 
@@ -52,7 +52,7 @@ class Writer:
 
     def __init__(self, plan, states: list, attempt: int, since: str, every: float | None = None):
         self.plan, self.states, self.attempt, self.since = plan, states, attempt, since
-        self.every = every if every is not None else paths.runs_settings()["live_every"]
+        self.every = every if every is not None else launch.runs_settings()["live_every"]
         self.path = live_file(plan)
         self._lock, self._closed, self._ring = threading.Lock(), False, threading.Event()
         self._thread = threading.Thread(target=self._loop, name=f"heimdall-live-{plan.point.name}", daemon=True)

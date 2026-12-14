@@ -37,7 +37,7 @@ def _watched(plan, every=0.05):
 
 @pytest.mark.usefixtures("trees")
 def test_a_running_point_keeps_its_live_file_and_none_after(monkeypatch):
-    monkeypatch.setattr(point_live.paths, "runs_settings", lambda: {"live_every": 0.1})
+    monkeypatch.setattr(point_live.launch, "runs_settings", lambda: {"live_every": 0.1})
     p, plan, tag = fake("for i in 1 2 3 4 5 6; do echo \"event $((i*10)) of 100\"; sleep 0.15; done")
     plan.groups[0][0] = replace(plan.groups[0][0], filters=PROGRESS)
     seen, stop, reader = _watched(plan)
@@ -78,11 +78,11 @@ def test_the_point_s_own_progress_is_its_slowest_tool_s():
 
 
 def test_the_runs_keys_are_checked(monkeypatch):
-    from runner import paths
+    from runner import launch, paths
     from runner.errors import HeimdallError
     monkeypatch.setattr(paths, "machine_settings", lambda: {"runs": {"live_every": 2.5}})
-    assert paths.runs_settings() == {**paths.RUNS_DEFAULTS, "live_every": 2.5}
+    assert launch.runs_settings() == {**launch.RUNS_DEFAULTS, "live_every": 2.5}
     for bad in ({"live_every": 0}, {"stalled_after": 1.5}, {"heartbeet": 10}, {"lost_after": True}):
         monkeypatch.setattr(paths, "machine_settings", lambda bad=bad: {"runs": bad})
         with pytest.raises(HeimdallError):
-            paths.runs_settings()
+            launch.runs_settings()

@@ -63,6 +63,7 @@ class Context:
     verdict: str = "stopped"
     finished: bool = False                    # the walk reached its end: the verdict is said
     document: tuple | None = None             # the Run's plot document, once written (run_document)
+    launch: Path | None = None                # the launch's folder this job is of (launch.py)
 
     @property
     def run(self) -> str:

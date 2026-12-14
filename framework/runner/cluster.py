@@ -9,7 +9,7 @@ does exactly what the same command does when typed:
                                                                          configuration's stages after its points
 
 `heimdall run --with slurm` plans everything first (every check of `heimdall run --plan`), writes the scripts into
-records/<A>/<E>/<R>/cluster/<stamp>/ and submits them with sbatch, chained by dependencies: the
+records/<A>/<E>/<R>/launches/<stamp>/ (a launch: launch.py; an older Heimdall's cluster/<stamp>/ is read as it is) and submits them with sbatch, chained by dependencies: the
 points after the pre job succeeded (afterok), the finish job after every point ended (afterany). A
 point is skipped in its job when its identity is complete, as anywhere. Nothing here enters an
 identity or a seed, so a point run as a job equals the same point run by hand.
@@ -30,7 +30,6 @@ import re
 import shlex
 import time
 import tomllib
-from datetime import datetime, timezone
 from pathlib import Path
 
 import tomli_w
@@ -44,14 +43,14 @@ from .tools_point import cores, cores_parts, demand
 from .image import image_path
 from .paths import (IMAGE_ROOT_VAR, MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, host_run, host_which, machine_file,
                     himinbjorg, machine_settings, records_root, work_meta, work_root)
-from . import runs, site
+from . import launch, runs, site
 from .tools import shards_of
-from .record import git_state, is_complete
+from .record import is_complete
 from .fileio import write_atomic
 
-#: Where a submission's files go, under the configuration's output folder.
-FOLDER = "cluster"
-RECORD = "jobs.toml"
+#: Where a submission's files go, under its Run's records: its launch's folder (launch.py), and its Slurm record there.
+FOLDER = launch.FOLDER
+RECORD = launch.SLURM
 #: Set in a worker's job (design 19 P2): its parallelism is "auto", from the CPUs it asked for.
 WORKER_VAR = "HEIMDALL_SLURM_WORKER"
 #: The finish job's environment: its submission's folder, whose registry entry it ends (audit C4).
@@ -128,9 +127,10 @@ def real(path) -> str:
 
 
 def script(directive_list: list[str], keys: dict, command: list[str], *, title: str, worker: str = "",
-           submission: Path | None = None) -> str:
+           submission: Path | None = None, launched: Path | None = None) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the heimdall run. A
-    worker's (`worker`, its label) exports its label and its submission, where it keeps its own events (round 47 P1)."""
+    worker's (`worker`, its label) exports its label and its submission, where it keeps its own events (round 47 P1).
+    Every job of a launch (`launched`, its folder) exports it, so its run joins the launch (design 29 P2.1)."""
     q = shlex.quote
     lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (V114). A job is an ordinary heimdall run.",
              *(f"#SBATCH {d}" for d in directive_list), ""]
@@ -148,6 +148,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                    f"--env {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                    *([f"--env {WORKER_VAR}={q(worker)}"] if worker else []),
                    *([f"--env {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),
+                   *([f"--env {launch.VAR}={q(str(launched))}"] if launched else []),
                    q(str(sif)), "/opt/heimdall/launch.sh", "heimdall", *command[1:]]
     else:                                     # natively; or in the image this plan was made in, by its shim (V583)
         shim = os.environ.get(SHIM_VAR) if os.environ.get(IMAGE_ROOT_VAR) else None
@@ -159,6 +160,7 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
                   f"export {runs.CLUSTER_VAR}={q(title)}",                  # recorded by its submission (V184)
                   *([f"export {WORKER_VAR}={q(worker)}"] if worker else []),   # its shards as many at once as fit its CPUs
                   *([f"export {SUBMISSION_VAR}={q(str(submission))}"] if submission else []),   # the finish job ends its entry
+                  *([f"export {launch.VAR}={q(str(launched))}"] if launched else []),         # its run joins the launch
                   f"cd {q(str(work_root()))}"]
         if shim:
             command = [q(shim), *command[1:]]
@@ -201,23 +203,14 @@ def heimdall_run(planned, args, stages: str, since: float | None = None) -> list
     return argv + (["--rerun-since", repr(since)] if since is not None else ["--rerun"])
 
 
-def base(planned) -> Path:
-    """records/<A>/<E>/<R>/cluster: every submission's folder."""
-    return records_root() / tools_point.run_dir(planned.errand, planned.configuration) / FOLDER
-
-
-def _stamp(folder: Path) -> Path:
-    now = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    target, n = folder / now, 1
-    while target.exists():
-        n += 1
-        target = folder / f"{now}-{n}"
-    return target
+def run_of(planned) -> Path:
+    """records/<A>/<E>/<R>: the Run, whose launches/ holds every submission's folder."""
+    return records_root() / tools_point.run_dir(planned.errand, planned.configuration)
 
 
 def latest(planned) -> Path | None:
-    """The latest submission's folder (one with a record; a --plan's has none)."""
-    found = sorted(p.parent for p in base(planned).glob(f"*/{RECORD}")) if base(planned).is_dir() else []
+    """The latest submission's folder (one with a record; a --plan's has none), an older cluster/<stamp>/ too."""
+    found = submissions_of(run_of(planned))
     return found[-1] if found else None
 
 
@@ -425,7 +418,7 @@ def live_submission(planned, force: bool, why: str, *, hint: str, force_hint: st
     if force or (last := latest(planned)) is None:
         return
     errand, configuration = planned.errand, planned.configuration
-    ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
+    ids = list(launch.recorded(last).get("jobs", {}).values())
     if ids and not host_which("squeue"):
         raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no squeue here to check the "
                             f"submission {last.name}'s jobs", where=str(last), hint=force_hint)
@@ -448,7 +441,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
     refusals(planned, args)
     clients = site.checked(merged.get("sync"))   # a client machine.toml does not know: refused before writing
-    folder = _stamp(base(planned))
+    folder = launch.stamped(run_of(planned))
     if not dry:
         (folder / "logs").mkdir(parents=True)
 
@@ -466,7 +459,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         keys = job_settings(merged, "pre")
         asked["pre"] = cpus(merged, "pre", [pre])
         text = script(directives(keys, name=f"{name}-pre", log=folder / "logs" / "pre-%j.log", cpus=asked["pre"][0]),
-                      keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre")
+                      keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre", launched=folder)
         jobs["pre"] = (folder / "pre.sbatch", [])
         put(folder / "pre.sbatch", text)
     every = shards_of(planned.plans)
@@ -493,14 +486,14 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                                      array=f"1-{count}" if count > 1 else "") + extra + signal,
                           keys, heimdall_run(planned, args, "points", since=since),
                           title=f"{run_name(errand, configuration)} · {configuration.key}: {label}", worker=label,
-                          submission=folder)
+                          submission=folder, launched=folder)
             jobs[label] = (folder / f"{label}.sbatch", [])
             put(folder / f"{label}.sbatch", text)
     keys = job_settings(merged, "finish")
     asked["finish"] = cpus(merged, "finish", [])
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log", cpus=asked["finish"][0]),
                   keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish",
-                  submission=folder)
+                  submission=folder, launched=folder)
     jobs["finish"] = (folder / "finish.sbatch", [])
     put(folder / "finish.sbatch", text)
     if clients:                                            # design 19 P5: after the finish job, whatever it did
@@ -509,7 +502,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         run = records_root() / tools_point.run_dir(errand, configuration)
         text = script(directives(keys, name=f"{name}-sync", log=folder / "logs" / "sync-%j.log", cpus=1), keys,
                       [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "runs", "--sync", q(str(run))],
-                      title=f"{run_name(errand, configuration)} · {configuration.key}: sync")
+                      title=f"{run_name(errand, configuration)} · {configuration.key}: sync", launched=folder)
         jobs["sync"] = (folder / "sync.sbatch", [])
         put(folder / "sync.sbatch", text)
 
@@ -528,18 +521,21 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     forced = bool(getattr(args, "force", False))
     if forced and not dry:
         out("--force: the previous submission's jobs were not checked")
-    record = {"stamp": folder.name, "scheduler": "slurm", "config": str(errand.path),
-              "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
-              "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
-              "units": {u.point.name: int(u.events or 0) for u in every},     # each shard's events: its progress (round 47 P2)
-              "spares": [s.point.name for p in planned.plans if p.quorum for s in p.shards[p.quorum:]],   # V596
-              "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}, "sync": clients}
+    expected = {**({"pre": {"pre": 1}} if "pre" in jobs else {}),
+                **({"points": {label: count for label, _, count, _ in groups}} if units else {}),
+                "finish": {"finish": 1}, **({"sync": {"sync": 1}} if clients else {})}
+    record = {"stamp": folder.name, "scheduler": "slurm", "state": "submitting", "forced": forced, "jobs": ids,
+              "sbatch": {}, "sync": clients}               # Slurm's own; the launch's is its launch.json (design 29 P2.1)
 
     def keep(state: str) -> None:                      # written before the first sbatch, after each: the guard reads it
         record.update(state=state, jobs=dict(ids), sbatch={job: argv for job, (_, argv) in jobs.items() if argv})
         write_atomic(folder / RECORD, tomli_w.dumps(record))
 
     if not dry:
+        launch.begin(run_of(planned), launch.fields(          # each shard's events: its progress (round 47 P2)
+            planned, "slurm", list(expected), expected, units=every, todo=todo,
+            sets=getattr(args, "overrides", None) or [], rerun=rerun,
+            spares=[s.point.name for p in planned.plans if p.quorum for s in p.shards[p.quorum:]]), folder)   # V596
         keep("submitting")
     workers = [job for job in jobs if job not in ("pre", "finish", "sync")]
     for job, (path, _) in jobs.items():                # the workers after the pre job, the finish after every worker
@@ -626,8 +622,9 @@ def _states(ids: list[str]) -> dict:
 
 
 def submissions_of(run: Path) -> list[Path]:
-    """A Run's submissions, records/<A>/<E>/<R>/cluster/<stamp>/ holding a jobs.toml, oldest first (a --plan's has none)."""
-    return sorted((p.parent for p in (run / FOLDER).glob(f"*/{RECORD}")), key=lambda p: p.name)
+    """A Run's Slurm submissions, records/<A>/<E>/<R>/launches/<stamp>/ (an older cluster/<stamp>/) holding a jobs.toml,
+    oldest first (a --plan's has none)."""
+    return launch.of_run(run, slurm=True)
 
 
 def submissions(errand, configuration) -> list[Path]:
@@ -638,10 +635,7 @@ def submissions(errand, configuration) -> list[Path]:
     found = []
     for run in sorted(p for p in runs_of.glob("*") if p.is_dir()) if runs_of.is_dir() else []:
         for folder in submissions_of(run):
-            try:
-                record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
-            except (OSError, tomllib.TOMLDecodeError):
-                continue
+            record = launch.recorded(folder)
             if record.get("configuration") == configuration.key and Path(record.get("config", "")) == Path(errand.path):
                 found.append(folder)
     return sorted(found, key=lambda p: p.name)
@@ -697,14 +691,14 @@ def ended(code: int) -> bool:
 
 
 def submission_log(target: str) -> Path | None:
-    """`heimdall log <A>/<E>/<R>/cluster[/<stamp>[/<job>]]` (design 19 P2): a Slurm job's log, `<job>` its file's name
+    """`heimdall log <A>/<E>/<R>/launches[/<stamp>[/<job>]]` (design 19 P2; an older Run's cluster/): a Slurm job's log, `<job>` its file's name
     without `.log` (`workers-4-102_3`, `finish-105`) or its start; a submission's logs folder when none is named, its
     latest submission's when no stamp is. None when the target names no submission."""
     parts = [part for part in target.split("/") if part]
     path = Path(target).expanduser()
     if (path.is_absolute() or path.exists()) and path.resolve().is_relative_to(records_root().resolve()):
         parts = list(path.resolve().relative_to(records_root().resolve()).parts)
-    if len(parts) < 4 or parts[3] != "cluster":
+    if len(parts) < 4 or parts[3] not in (launch.OLD_FOLDER, launch.FOLDER):
         return None
     folder = records_root() / Path(*parts[:4])
     stamps = sorted(p for p in folder.glob("*") if (p / "logs").is_dir()) if folder.is_dir() else []
@@ -726,7 +720,7 @@ def submission_log(target: str) -> Path | None:
 def status(folder: Path, out=print) -> int:
     """Each point of a submission (its folder): complete (its marker against its point.toml) or to run; then what Slurm
     says of each job, a worker array's each task (a submission before workers: its points array's)."""
-    record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
+    record = launch.recorded(folder)
     run = folder.parent.parent
     given = _given_points(run)
     complete = sum(recorded_complete(run, name, g) for name, g in given.items())
@@ -771,7 +765,7 @@ def status(folder: Path, out=print) -> int:
 def cancel(folder: Path, out=print) -> int:
     """scancel a submission's jobs (its folder)."""
     _need("scancel")
-    record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
+    record = launch.recorded(folder)
     ids = list(record["jobs"].values())
     run = folder.parent.parent
     shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run} · {record['configuration']}"

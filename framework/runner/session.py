@@ -19,12 +19,13 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    cluster_watch, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
+    cluster_watch, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError
 from .request import RunRequest
 from .paths import records_root
+from .tools import shards_of
 from .events import Bus, Hub, Journal, RunBus, RunLog, Writer
 from .watch import view
 from .stages import draw_run
@@ -376,6 +377,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
                          wait_held=request.wait, force=request.restat, redraw=request.redraw, compares=compares, sweep=sweep,
                          narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
+    ctx.launch = launch.joined() or _launched(request, planned, names)
     outcomes: list = []
     with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally), following):
         if number > 1:
@@ -400,6 +402,16 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
             if failures := ctx.tally.failures(ctx.run):          # V200: which failed, and why
                 bus.say("failed:\n" + "\n".join(failures))
     return stagesmod.code_of(ctx, outcomes)
+
+
+def _launched(request, planned: Planned, names) -> Path:
+    """A local run's launch (design 29 P2.1): its Run's launches/<stamp>/launch.json, its one job each phase's."""
+    rerun = request.rerun is True
+    phases = launch.phases_of(names)
+    made = launch.fields(planned, "local", phases, {phase: {request.worker or "local": 1} for phase in phases},
+                           units=shards_of(planned.plans), todo=[p for p in planned.plans if rerun or not record.is_complete(p)],
+                           sets=request.overrides, rerun=rerun)
+    return launch.begin(records_root() / tools_point.run_dir(planned.errand, planned.configuration), made)
 
 
 def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str, number: int) -> int:

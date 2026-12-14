@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, cli_parse, cluster, fileio, paths, record, record_snapshot, session_plan, sweep, tools_point
+from runner import cli, cli_parse, cluster, fileio, launch, paths, record, record_snapshot, session_plan, sweep, tools_point
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -105,7 +105,7 @@ class Work:
         Path(f"{self.log}.{name}").write_text(text, encoding="utf-8")
 
     def submissions(self) -> list[Path]:
-        return sorted(p for p in (self.root / "records" / "P" / "c" / RUN / "cluster").glob("*") if p.is_dir())
+        return cluster.submissions_of(self.root / "records" / "P" / "c" / RUN)          # launches/<stamp>/ with a jobs.toml
 
 
 def printed(out: str) -> dict[str, str]:
@@ -282,7 +282,13 @@ def test_the_points_then_the_finish_after_any(work):
     assert len(calls) == 2 and calls[0].startswith("sbatch --parsable ") and calls[0].endswith("workers-3.sbatch")
     assert "--dependency=afterany:101 --kill-on-invalid-dep=yes" in calls[1] and calls[1].endswith("finish.sbatch")
     saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
-    assert saved["jobs"] == {"workers-3": "101", "finish": "102"} and saved["points"] == ["a", "b", "c"]
+    assert saved["jobs"] == {"workers-3": "101", "finish": "102"} and "points" not in saved        # Slurm's own alone
+    made = launch.read(work.submissions()[-1])                                      # the launch's (design 29 P2.1)
+    assert made["scheduler"] == "slurm" and made["points"] == ["a", "b", "c"] and made["complete"] == []
+    assert made["phases"] == ["points", "finish"] and made["expected"] == {"points": {"workers-3": 3}, "finish": {"finish": 1}}
+    assert work.submissions()[-1].parent.name == "launches"
+    scripts = [(work.submissions()[-1] / n).read_text(encoding="utf-8") for n in ("workers-3.sbatch", "finish.sbatch")]
+    assert all(f"export {launch.VAR}=" in text for text in scripts)                # each job's run joins the launch
 
 
 def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
@@ -406,7 +412,7 @@ def test_status_reads_the_markers_then_sacct_and_squeue(work):
     assert lines[6].split() == ["finish", "PENDING", "(Dependency)"]
     assert "1 of 3 point(s) complete" in lines[7]
     assert lines[8] == "progress: 1/3 points · 10/30 events"                      # round 47 P2: each unit's events
-    units = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))["units"]
+    units = launch.recorded(work.submissions()[-1])["units"]
     assert units == {"a": 10, "b": 10, "c": 10}
 
 
@@ -478,7 +484,7 @@ def test_dry_runs_make_no_run_so_the_next_real_run_takes_the_first_number(work):
 def test_finding_a_submission_after_its_errand_changed(work):
     config = _auto_serial(work)
     assert work.heimdall("run", "--with", "slurm", "P/c").returncode == 0
-    [folder] = [p.parent for p in (work.root / "records" / "P" / "c").glob(f"*/cluster/*/{cluster.RECORD}")]
+    [folder] = [p.parent for p in (work.root / "records" / "P" / "c").glob(f"*/launches/*/{cluster.RECORD}")]
     _edit(config)
     done = work.heimdall("runs", str(folder.parent.parent.relative_to(work.root / "records")))
     assert done.returncode == 0, done.stderr

@@ -1,0 +1,152 @@
+"""A launch (design 29 P2.1; rank 3): `records/<A>/<E>/<R>/launches/<stamp>/`, one a run of a Run, local or on Slurm.
+
+Its `launch.json`, written by the launch alone (whole, by rename): the scheduler, the Run's config, configuration and
+--set's, the phases and the jobs expected in each (`expected`), the units to run and each its events, the points complete at launch,
+its spares, and the run's asks (`asks`, design 29 P5). A Slurm launch's own (its scripts, `jobs.toml`: the job ids, the
+sbatch lines, the submission's state, its sync) lives beside it, as do its jobs' folders (`jobs/<id>/`, P2.2).
+
+A run started inside a launch (a Slurm job, a phase the run manager starts) has the launch's folder in `HEIMDALL_LAUNCH`
+and joins it; any other run begins its own. Before this, a Slurm submission's folder was `cluster/<stamp>/`, its
+`jobs.toml` holding all of it: such folders are read as they are (`recorded`, `of_run`), never rewritten.
+
+Here too the tree's intervals, machine.toml `[runs]` (`runs_settings`): a filesystem's speed is the machine's."""
+
+from __future__ import annotations
+
+import json
+import os
+import socket
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import paths
+from .errors import HeimdallError, did_you_mean
+from .fileio import write_atomic
+
+FOLDER = "launches"
+LAUNCH = "launch.json"
+#: A Slurm launch's own record, and the folder an older Heimdall kept a submission in (with its record, all of it).
+SLURM = "jobs.toml"
+OLD_FOLDER = "cluster"
+#: The launch a run is started inside: it joins it, begins none.
+VAR = "HEIMDALL_LAUNCH"
+FORMAT = 1
+
+
+def base(run: Path) -> Path:
+    return run / FOLDER
+
+
+def stamped(run: Path) -> Path:
+    """A new launch's folder (not made): its UTC time, a `-2` and so on after it when that one is taken."""
+    now = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    target, n = base(run) / now, 1
+    while target.exists():
+        n += 1
+        target = base(run) / f"{now}-{n}"
+    return target
+
+
+def write(folder: Path, record: dict) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    write_atomic(folder / LAUNCH, json.dumps({"format": FORMAT, **record}, indent=1, default=str) + "\n")
+
+
+def read(folder: Path) -> dict:
+    """A launch's `launch.json`; {} when it has none (an older submission's, or one being written)."""
+    try:
+        return json.loads((folder / LAUNCH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def recorded(folder: Path) -> dict:
+    """What a launch recorded: its `jobs.toml` (a Slurm launch's; an older submission's whole record), under its
+    `launch.json`. {} when neither reads."""
+    try:
+        slurm = tomllib.loads((folder / SLURM).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        slurm = {}
+    return {**slurm, **read(folder)}
+
+
+def of_run(run: Path, *, slurm: bool = False) -> list[Path]:
+    """A Run's launches, oldest first by stamp: `launches/<stamp>/` with a launch.json, and an older Heimdall's
+    `cluster/<stamp>/` with a jobs.toml. `slurm`: the Slurm ones alone (with a jobs.toml; a --plan's has none)."""
+    found = list((run / OLD_FOLDER).glob(f"*/{SLURM}"))
+    found += base(run).glob(f"*/{SLURM}" if slurm else f"*/{LAUNCH}")
+    return sorted({p.parent for p in found}, key=lambda p: p.name)
+
+
+#: A launch's phases, in their order, and the stages each runs (a Slurm launch's jobs: cluster.submit).
+PHASES = {"pre": ("pre",), "points": ("points",), "finish": ("combine", "post", "stats", "plot", "report")}
+
+
+def phases_of(stages) -> list[str]:
+    """The phases that run `stages`, in their order."""
+    return [phase for phase, its in PHASES.items() if set(its) & set(stages)]
+
+
+def joined() -> Path | None:
+    """The launch this process was started inside (`HEIMDALL_LAUNCH`), or None."""
+    folder = os.environ.get(VAR)
+    return Path(folder) if folder else None
+
+
+def fields(planned, scheduler: str, phases: list[str], jobs: dict, *, units: list, todo: list, sets=(),
+           rerun: bool = False, spares=()) -> dict:
+    """A launch's record: what `launch.json` holds (the module's docstring). `jobs`: each phase's jobs expected, by
+    their label (a Slurm array's, its tasks)."""
+    from .paths import heimdall_root, work_root
+    from .record import git_state, is_complete
+    errand, configuration = planned.errand, planned.configuration
+    return {"stamp": None, "scheduler": scheduler, "config": str(errand.path), "configuration": configuration.key,
+            "sets": list(sets), "rerun": rerun, "work": str(work_root()), "heimdall": git_state(heimdall_root()),
+            "host": socket.gethostname(), "pid": os.getpid(),
+            "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "phases": list(phases), "expected": jobs, "points": [p.point.name for p in todo],
+            "complete": [p.point.name for p in planned.every if is_complete(p)],
+            "units": {u.point.name: int(u.events or 0) for u in units}, "spares": list(spares), "asks": {}}
+
+
+def begin(run: Path, record: dict, folder: Path | None = None) -> Path:
+    """A launch begun: its folder (`folder`, or a new one) and its `launch.json`."""
+    folder = folder or stamped(run)
+    write(folder, {**record, "stamp": folder.name})
+    return folder
+
+
+def note(folder: Path, **changed) -> None:
+    """The launch's record with `changed` (a phase's start, an ask): by its one writer, the launch or its manager."""
+    record = read(folder)
+    if record:
+        write(folder, {**record, **changed})
+
+
+# ── the tree's intervals: machine.toml [runs] (design 29) ──
+
+#: machine.toml's [runs]: how a run's state files are kept and read here (design 29): a point's live.json
+#: rewritten every `live_every` seconds, a job's state.json every `heartbeat`; a job silent `lost_after` seconds is asked after, and a
+#: point's live.json `stalled_after` intervals old while its job lives is stalled. Its filesystem's speed decides.
+RUNS_DEFAULTS = {"live_every": 5, "heartbeat": 10, "lost_after": 180, "stalled_after": 6}
+
+
+def runs_settings() -> dict:
+    """machine.toml's [runs] over RUNS_DEFAULTS, the machine's alone: each a number of seconds above 0, but
+    `stalled_after`, a whole number of intervals, 1 or more."""
+    given = paths.machine_settings().get("runs", {})
+    where = f"{paths.machine_file()}: [runs]"
+    if not isinstance(given, dict):
+        raise HeimdallError(f"{where} is a table, [runs] live_every = 5", where=str(paths.machine_file()))
+    for key, value in given.items():
+        if key not in RUNS_DEFAULTS:
+            raise HeimdallError(f"{where}: no '{key}' to set", where=str(paths.machine_file()),
+                                hint=did_you_mean(key, RUNS_DEFAULTS) or f"it has {', '.join(RUNS_DEFAULTS)}")
+        whole = key == "stalled_after"
+        if isinstance(value, bool) or not isinstance(value, int if whole else (int, float)) or value < (1 if whole else 0) \
+                or (not whole and value == 0):
+            raise HeimdallError(f"{where}: {key} must be " + ("a whole number, 1 or more" if whole else
+                                                              "a number of seconds above 0") + f", got {value!r}",
+                                where=str(paths.machine_file()))
+    return {**RUNS_DEFAULTS, **given}

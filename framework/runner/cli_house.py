@@ -66,7 +66,7 @@ def cmd_log(args) -> int:
 
 
 def _workers_logs(record_dir: Path) -> list[Path]:
-    """The event files of the workers of a Run's latest Slurm submission, `cluster/<stamp>/events/*.jsonl` (round 47 P1):
+    """The event files of the workers of a Run's latest Slurm submission, `launches/<stamp>/events/*.jsonl` (an older Run's cluster/) (round 47 P1):
     a worker's account, which the Run's run.jsonl (the finish job's) does not hold."""
     from .cluster import submissions_of
     from .cluster_watch import EVENTS

@@ -208,9 +208,10 @@ DRY = ".dry"
 
 def dry_run(record: Path) -> bool:
     """A Run folder a dry run made and nothing real has used since: its mark, and no config/, points/, run.jsonl or
-    submission (a `jobs.toml`) in it."""
+    submission or launch in it."""
     return ((record / DRY).is_file() and not (record / "config").exists() and not (record / "points").exists()
-            and not (record / "run.jsonl").exists() and not any(record.glob("cluster/*/jobs.toml")))
+            and not (record / "run.jsonl").exists() and not any(record.glob("cluster/*/jobs.toml"))
+            and not any(record.glob("launches/*/launch.json")))
 
 
 def serials_taken(errand, configuration) -> set[int]:

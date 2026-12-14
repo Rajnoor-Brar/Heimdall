@@ -91,12 +91,7 @@ WITH = ("direct", "slurm")
 #: logs, and a detached worker's progress line every so many seconds.
 LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 60, "runs": 5, "compact": True}
 #: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
-WATCH_DEFAULTS = {"columns": 5}
-#: How a run's state files are kept and read on this machine (design 29): a point's live.json rewritten every
-#: `live_every` seconds, a job's state.json every `heartbeat`; a job silent `lost_after` seconds is asked after, and a
-#: point's live.json `stalled_after` intervals old while its job lives is stalled. Its filesystem's speed decides.
-RUNS_DEFAULTS = {"live_every": 5, "heartbeat": 10, "lost_after": 180, "stalled_after": 6}
-#: The free space a run or a drawing needs on each filesystem it writes, in GB (V443); `0` turns the floor off.
+WATCH_DEFAULTS = {"columns": 5}#: The free space a run or a drawing needs on each filesystem it writes, in GB (V443); `0` turns the floor off.
 DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
@@ -221,26 +216,6 @@ def watch_settings() -> dict:
             raise HeimdallError(f"{where}: {key} must be a whole number from 1 to 12, got {value!r}",
                                 where=str(machine_file()))
     return {**WATCH_DEFAULTS, **given}
-
-
-def runs_settings() -> dict:
-    """machine.toml's [runs] over RUNS_DEFAULTS, the machine's alone: each a number of seconds above 0, but
-    `stalled_after`, a whole number of intervals, 1 or more."""
-    given = machine_settings().get("runs", {})
-    where = f"{machine_file()}: [runs]"
-    if not isinstance(given, dict):
-        raise HeimdallError(f"{where} is a table, [runs] live_every = 5", where=str(machine_file()))
-    for key, value in given.items():
-        if key not in RUNS_DEFAULTS:
-            raise HeimdallError(f"{where}: no '{key}' to set", where=str(machine_file()),
-                                hint=did_you_mean(key, RUNS_DEFAULTS) or f"it has {', '.join(RUNS_DEFAULTS)}")
-        whole = key == "stalled_after"
-        if isinstance(value, bool) or not isinstance(value, int if whole else (int, float)) or value < (1 if whole else 0) \
-                or (not whole and value == 0):
-            raise HeimdallError(f"{where}: {key} must be " + ("a whole number, 1 or more" if whole else
-                                                              "a number of seconds above 0") + f", got {value!r}",
-                                where=str(machine_file()))
-    return {**RUNS_DEFAULTS, **given}
 
 
 def disk_settings() -> dict:

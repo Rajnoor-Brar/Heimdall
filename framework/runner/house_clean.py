@@ -30,9 +30,9 @@ def _stage_dirs(planned) -> tuple[set[Path], set[Path]]:
     return outs, ress
 
 
-#: Folders of a configuration's that are no point's: the stages, the pages, the submissions, the plot stage's
+#: Folders of a configuration's that are no point's: the stages, the pages, the submissions and launches, the plot stage's
 #: failures (logs/plot/, V204).
-KEEP_NAMES = {"plots", "pre", "post", "cluster", "compare", "plot"}
+KEEP_NAMES = {"plots", "pre", "post", "cluster", "launches", "compare", "plot"}
 
 
 def older_serials(planned: list) -> list[Path]:

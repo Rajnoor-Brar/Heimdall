@@ -6,11 +6,10 @@ from __future__ import annotations
 import json
 import os
 import time
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import cluster, paths, record_snapshot, runs
+from . import cluster, launch, paths, record_snapshot, runs
 from .errors import HeimdallError
 
 #: A submission's folder of its workers' event files.
@@ -30,7 +29,7 @@ def submission_named(ref: str) -> tuple[Path, runs.RunEntry | None] | None:
         raise HeimdallError(f"no Run {ref}", hint="a Run is <A>/<E>/<R>, as records/ holds it; a job is as heimdall runs lists it")
     folders = submissions_of(run)
     if not folders:
-        raise HeimdallError(f"{run.relative_to(paths.records_root())} has no Slurm submission", where=str(run / "cluster"),
+        raise HeimdallError(f"{run.relative_to(paths.records_root())} has no Slurm submission", where=str(run / launch.FOLDER),
                             hint="heimdall run CONFIG --with slurm submits one")
     entry = next((e for e in runs.entries() if e.cluster and e.submission == str(folders[-1])), None)
     return folders[-1], entry
@@ -64,7 +63,7 @@ class Running:
 @dataclass
 class Progress:
     """A submission's progress: points complete by their markers (`cluster.counts`); with the units the submission
-    recorded (`jobs.toml`'s `units`, each its events), shards complete by theirs and events done (a complete unit's
+    recorded (its launch's `units`, each its events), shards complete by theirs and events done (a complete unit's
     whole, a running one's latest count); the rate, the running units' latest rates together; what each runs."""
     points: int
     points_total: int
@@ -135,14 +134,11 @@ def running_units(folder: Path) -> list[Running]:
 
 
 def progress(folder: Path, running: bool = True) -> Progress:
-    """A submission's progress (its folder, `<Run>/cluster/<stamp>/`), from the record alone: no plan, no Slurm.
+    """A submission's progress (its folder, `<Run>/launches/<stamp>/`), from the record alone: no plan, no Slurm.
     `running` False: its markers alone, no event file read (`heimdall runs`' listing, for every submission listed)."""
     run = folder.parent.parent
     points, total = cluster.counts(folder)
-    try:
-        recorded = tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
-        recorded = {}
+    recorded = launch.recorded(folder)
     units, spares = recorded.get("units") or {}, set(recorded.get("spares") or [])
     seen = Progress(points, total)
     if not units:
@@ -187,10 +183,7 @@ GOING = ("PENDING", "RUNNING", "CONFIGURING", "COMPLETING", "SUSPENDED", "REQUEU
 def slurm_said(folder: Path) -> tuple[str, bool]:
     """A submission's jobs as Slurm says (`cluster._states`, sacct under squeue): 'Slurm: 8 RUNNING, 2 PENDING', and
     whether any has not ended. ('', True) where neither command is (a client reading a synced Run)."""
-    try:
-        ids = list(tomllib.loads((folder / cluster.RECORD).read_text(encoding="utf-8")).get("jobs", {}).values())
-    except (OSError, tomllib.TOMLDecodeError):
-        return "", True
+    ids = list(launch.recorded(folder).get("jobs", {}).values())
     states = cluster._states(ids) if ids else {}
     if not states:
         return "", True

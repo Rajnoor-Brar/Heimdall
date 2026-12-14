@@ -161,5 +161,5 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-run-control](live/run-control.md): a run's control (design 29, round 60): the worker as its run's manager, its phases as processes, asks down and their signals, a Slurm stop clean first (4 KB)
+- [live-run-control](live/run-control.md): a run's control (design 29, round 60): the worker as its run's manager, its phases as processes, asks down and their signals, a Slurm stop clean first (5 KB)
 - [live-run-tree](live/run-tree.md): a run as a tree (design 29, round 60): run manager, jobs, point workers, tools; state files overwritten, history appended; the watch reads state (9 KB)

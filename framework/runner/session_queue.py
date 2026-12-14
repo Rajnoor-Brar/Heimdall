@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import time
+import tomllib
 from dataclasses import replace
 from pathlib import Path
 
@@ -445,3 +446,15 @@ def notify(errand, code: int, paused: bool = False) -> bool:
     except OSError:
         return False
     return True
+
+
+def file_queues(name: str, configs: Path) -> bool:
+    """Whether an errand file (`<A>/<E>` under `configs`, or a path) sets [heimdall] or [heimdall.run] queued_to
+    itself; its imports are not read. False when it cannot be read: the relaunch then says nothing of it."""
+    path = Path(name) if name.endswith(".toml") else configs / f"{name}.toml"
+    try:
+        table = tomllib.loads(path.read_text(encoding="utf-8")).get("heimdall", {})
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return False
+    tables = [table, table.get("run", {})] if isinstance(table, dict) else []
+    return any(isinstance(t, dict) and "queued_to" in t for t in tables)

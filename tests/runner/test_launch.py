@@ -205,6 +205,7 @@ def test_a_pause_reaches_the_running_phase_and_the_run_is_paused_with_what_it_le
     started = work.heimdall("run", "P/c", "--detach", SLOW="3")
     assert started.returncode == 0, started.stdout + started.stderr
     (entry,) = [e for e in runs.entries() if e.records]
+    _until(lambda: launch.of_entry(entry))                                          # its manager begins the launch
     folder = launch.of_entry(entry)
     state = folder / "jobs" / f"points-{entry.id}" / "state.json"
     _until(lambda: _held_by(work.root / "records", json_pid(state)))         # its points child runs a point
@@ -227,3 +228,37 @@ def json_pid(path) -> int:
         return int(json.loads(path.read_text(encoding="utf-8")).get("pid") or 0)
     except (OSError, ValueError):
         return 0
+
+
+def test_a_run_whose_manager_died_resumes_its_launch_from_the_phase_it_had_reached(work):  # noqa: F811
+    """design 29 P4.3: the manager killed while its points child runs; that child goes on (a session of its own) and
+    ends. `heimdall runs --resume` of the lost run starts a manager in the same launch, which waits for the points job,
+    then starts the finish from its carry: no point run again, the run's verdict one process's."""
+    import os
+    import signal
+    import time
+    from runner import runs
+    from test_siblings import SLOW, _held_by, _until
+    work.config(own="parallelism = 1")
+    work.tool.write_text(SLOW, encoding="utf-8")
+    assert work.heimdall("run", "P/c", "--detach", SLOW="2").returncode == 0
+    (entry,) = [e for e in runs.entries() if e.records]
+    _until(lambda: launch.of_entry(entry))                                          # its manager begins the launch
+    folder = launch.of_entry(entry)
+    state = folder / "jobs" / f"points-{entry.id}" / "state.json"
+    _until(lambda: _held_by(work.root / "records", json_pid(state)))
+    os.kill(entry.pid, signal.SIGKILL)                                              # the manager dies mid-points
+    _until(lambda: runs.state(runs.entry(entry.id)) == "lost")
+    resumed = work.heimdall("runs", "--resume", f"id:{entry.id}", SLOW="2")
+    assert resumed.returncode == 0, resumed.stdout + resumed.stderr
+    new = runs.entry(entry.id).resumed_by
+    deadline = time.time() + 120
+    while time.time() < deadline and (runs.entry(new) is None or runs.entry(new).finished is None):
+        time.sleep(0.2)
+    after = runs.entry(new)
+    log = Path(after.log).read_text(encoding="utf-8")
+    assert after.code == 0 and after.verdicts[""] == "3 done, 0 failed, 0 skipped", log
+    assert launch.of_run(_run(work)) == [folder] and launch.read(folder)["entry"] == new
+    jobs = sorted(p.name for p in (folder / "jobs").iterdir())
+    assert jobs == sorted([f"points-{entry.id}", f"finish-{new}"]), jobs                # no points job again
+    assert f"resume: waiting for points-{entry.id}" in log, log

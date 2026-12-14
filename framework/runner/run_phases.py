@@ -13,6 +13,9 @@ worker's log; its job is `<phase>-<ID>` in the launch, its account, `state.json`
   failures); the next begins from it (`seed`), and each knows the run's whole stages, so the verdict, a pause's
   "not run: …" and the exit code are what one process gives. The child that ends the chain (`ends`) says the
   verdict; the others say nothing at their end.
+* **A resume** (`heimdall runs --resume` of a run whose manager died, `resumable`): a new manager joins the same
+  launch and starts the phases not yet ended; a phase whose job still runs (the dead manager's child, in a session of
+  its own) is waited for, and the next begins from its carry; one that died is run again.
 * **Signals:** the manager passes SIGINT, SIGTERM, SIGHUP, SIGUSR1 and SIGUSR2 to the running child, whose handlers
   are a run's own (the stop ladder, the pause, `--jobs`); a stop or a pause between two phases is an ask in the
   launch, which the next child heeds as it starts (job_state), saying what it leaves.
@@ -27,7 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import job_state, launch
+from . import job_state, launch, launch_read
 
 PHASE_VAR = "HEIMDALL_PHASE"
 RELAY_VAR = "HEIMDALL_RELAY"
@@ -114,6 +117,47 @@ def write_carry(ctx, phase: dict) -> None:
         pass
 
 
+def _begun(folder: Path) -> dict[str, launch_read.JobSeen]:
+    """A launch's phases begun: each phase's latest job (`<phase>-<id>`), as the reader sees it."""
+    out: dict[str, launch_read.JobSeen] = {}
+    for job in launch_read.Reader(folder).read().jobs:
+        phase = job.id.split("-", 1)[0]
+        if phase in launch.PHASES and (phase not in out or job.record.get("started", "") >= out[phase].record.get("started", "")):
+            out[phase] = job
+    return out
+
+
+def _through(job: launch_read.JobSeen) -> bool:
+    """A phase's job that saw it through: ended, not halted (a pause, a stop) and not a failed pre."""
+    verdict = str(job.record.get("verdict") or "")
+    return job.state == "ended" and not verdict.startswith(("paused", "stopped", "pre failed"))
+
+
+def resumable(entry) -> Path | None:
+    """The launch a run's manager began, when a phase of it has not ended: what `heimdall runs --resume` continues."""
+    folder = launch.of_entry(entry)
+    if folder is None or launch.read(folder).get("entry") != entry.id:
+        return None
+    begun = _begun(folder)
+    phases = launch.read(folder).get("phases") or []
+    return folder if any(phase not in begun or not _through(begun[phase]) for phase in phases) else None
+
+
+def _waited(folder: Path, job: str, stopper, say, poll: float = 2.0) -> str:
+    """A phase's job still running, waited for until it is not (said once); its state then ("ended", "lost", …)."""
+    import time
+    said = False
+    while True:
+        seen = _begun(folder)
+        found = next((j for j in seen.values() if j.id == job), None)
+        if found is None or found.state != "running" or stopper.halted:
+            return found.state if found is not None else "?"
+        if not said:
+            said = True
+            say(f"resume: waiting for {job} (pid {found.record.get('pid')} on {found.record.get('host')}) to end")
+        time.sleep(poll)
+
+
 def _stages(argv: list[str], stages: list[str]) -> list[str]:
     """The worker's command with its `--stages` the phase's."""
     out, skip = [], False
@@ -127,8 +171,9 @@ def _stages(argv: list[str], stages: list[str]) -> list[str]:
     return [*out, "--stages", ",".join(stages)]
 
 
-def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None) -> int:
-    """The run's phases, each a child, in order (the module's docstring); the last child's exit."""
+def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None, *, resume: bool = False) -> int:
+    """The run's phases, each a child, in order (the module's docstring); the last child's exit. `resume`: the phases
+    the launch has not ended, a running one waited for."""
     from .stages import STAGES
     order = [s for s in STAGES if s in names]
     phases = [(p, [s for s in order if s in launch.PHASES[p]]) for p in launch.phases_of(names)]
@@ -150,8 +195,17 @@ def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None
 
     before = {signum: signal.signal(signum, passed) for signum in PASSED}
     code, first, held, carry = 0, True, None, None
+    begun = _begun(folder) if resume else {}
     try:
         for n, (phase, stages) in enumerate(phases):
+            if phase in begun:                           # a resume: this phase's job ended, or still runs
+                old = begun[phase]
+                if old.state == "running":
+                    _waited(folder, old.id, stopper, bus.say)
+                    old = _begun(folder).get(phase, old)
+                if _through(old):
+                    carry = folder / job_state.JOBS / old.id / CARRY
+                    continue
             asked = launch.read(folder).get("asks") or {}
             if stopper.halted:                           # a stop or a pause heard between two phases: the next heeds it
                 kind = "pause" if stopper.paused else "stop"

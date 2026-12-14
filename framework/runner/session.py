@@ -439,13 +439,18 @@ def _managed(request, planned: Planned, stopper: stopping.Stopper, bus, recorder
     """A worker's run as its run manager (run_phases): refused and launched here, its phases each a child, heard on
     this process's bus through the manager's view and journal."""
     names = run_names(request, planned.configuration)
+    names = names - {"pre"} if planned.pre is None else names    # no pre tools: no pre phase, no process for it
     refusals(request, planned)
     if stopper.halted:
         said = f"{'paused' if stopper.paused else 'stopped'} before it began: nothing run"
         print(said)
         bus.say(said)
         return 6
-    folder = _launched(request, planned, names, manager=request.worker)
+    joined = launch.joined()
+    resume = joined is not None and bool(launch.read(joined).get("entry"))     # a dead manager's launch, resumed
+    if resume:
+        launch.note(joined, entry=request.worker)             # its manager now (launch.of_entry)
+    folder = joined if resume else _launched(request, planned, names, manager=request.worker)
     shown = view(request.plain, every=paths.log_settings()["worker_every"])
     journal = Writer(Journal(planned.plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
                      "journal") if planned.plans and paths.keeping("journal") else None
@@ -453,7 +458,7 @@ def _managed(request, planned: Planned, stopper: stopping.Stopper, bus, recorder
     for each in heard:
         bus.subscribe(each)
     try:
-        return run_phases.manage(request, request.worker, folder, names, bus, stopper, recorder)
+        return run_phases.manage(request, request.worker, folder, names, bus, stopper, recorder, resume=resume)
     finally:
         for each in heard:
             bus.unsubscribe(each)

@@ -8,10 +8,9 @@ import os
 import shutil
 import sys
 import time
-import tomllib
 from pathlib import Path
 
-from . import (house_clean, house_render, house_status, jobqueue, launch, launch_view, paths, record_snapshot, runs, session_jobs, session_queue, site,
+from . import (house_clean, house_render, house_status, jobqueue, launch, launch_view, paths, record_snapshot, run_phases, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
 from .cluster_watch import progress_lines, submission_named
@@ -219,7 +218,7 @@ def unparsed(command: list[str], named: str) -> None:
 
 def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: str | None = None,
                    from_snapshot: bool = True, new: str | None = None, quiet: bool = False, priority: bool = False,
-                   grand: float | None = None) -> int:
+                   grand: float | None = None, joined=None) -> int:
     """A run's own command again (runs.again: its argv without --worker, detached), by its checkout's bin/heimdall,
     from its work dir ($HEIMDALL_WORK and $HEIMDALL said so), with the latest attempted Run's recorded config snapshot
     in place of live `configs/`, so it continues from its records, its complete points skipped. Its new run's id is
@@ -228,7 +227,8 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     A lost run of a queue is resumed the same way (`heimdall runs --resume-queue`). `after`: the run it is queued to (`--queued-to`;
     `priority`: in its queue's first place). `from_snapshot` False: a run that never began has no record, so it runs
     its own argv against today's `configs/`. `new`: the id it is given. `quiet`: the caller says what was done. `grand`:
-    a lost grand queue member's place (V486), kept: it joins the grand queue again where it was."""
+    a lost grand queue member's place (V486), kept: it joins the grand queue again where it was. `joined`: the launch
+    its dead manager began, joined to start what is left of it (run_phases)."""
     label = f"[{ref}]" if isinstance(ref, int) else ref
     named = f"{label} {entry.id}" if isinstance(ref, int) else entry.id
     command = runs.again(entry)
@@ -258,13 +258,17 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     else:
         config_root = Path(work) / "configs"
         env.pop(paths.CONFIGS_VAR, None)
-    if command[0] == "run" and _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
+    if command[0] == "run" and session_queue.file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
         command += ["-D", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
     if after:
         command += ["--queued-to", after] + (["--priority"] if priority else [])
     elif grand is not None:
         command += ["--queue"]
         env[runs.GRAND_PLACE_VAR] = repr(float(grand))
+    if joined is not None:                                   # the launch it joins; else none this shell is in
+        env[launch.VAR] = str(joined)
+    else:
+        env.pop(launch.VAR, None)
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
         env[paths.HEIMDALL_VAR] = str(checkout)
     if not quiet:
@@ -290,18 +294,6 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     return 0
 
 
-def _file_queues(name: str, configs: Path) -> bool:
-    """Whether an errand file (`<A>/<E>` under `configs`, or a path) sets [heimdall] or [heimdall.run] queued_to
-    itself; its imports are not read. False when it cannot be read: the relaunch then says nothing of it."""
-    path = Path(name) if name.endswith(".toml") else configs / f"{name}.toml"
-    try:
-        table = tomllib.loads(path.read_text(encoding="utf-8")).get("heimdall", {})
-    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
-        return False
-    tables = [table, table.get("run", {})] if isinstance(table, dict) else []
-    return any(isinstance(t, dict) and "queued_to" in t for t in tables)
-
-
 def _queue_target(entry: runs.RunEntry, after: str | None) -> str | None:
     """`--queued-to JOB` on a relaunch: the id of the run it names, which the relaunch's own `heimdall run --queued-to`
     then checks as any queued run's (an ended one, a cluster submission). Refused: a run of the relaunched run's own chain,
@@ -323,6 +315,8 @@ def resume_run(ref: str | int, after: str | None = None, priority: bool = False)
     session_jobs.refuse_newer(entry)
     if entry.drawing:
         raise HeimdallError(session_queue.NOTHING_TO_RESUME.format(entry.id), hint="its pages are drawn again from the records, whole")
+    if state.word == "lost" and (joined := run_phases.resumable(entry)) is not None:    # its manager died mid-launch
+        return relaunch_entry(entry, number or entry.id, True, _queue_target(entry, after), priority=priority, joined=joined)
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",

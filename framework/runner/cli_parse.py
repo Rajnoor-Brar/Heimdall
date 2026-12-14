@@ -340,7 +340,8 @@ def parser() -> argparse.ArgumentParser:
                                  "points end cleanly, a rerun resumes; a second stop kills its tools at once")
     run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
                             help="resume a paused job: its own command again, detached, in its work dir and "
-                                 "checkout (its complete points skipped)")
+                                 "checkout (its complete points skipped); a lost one whose manager died mid-launch: "
+                                 "the phases it had not ended, in the same launch")
     run_limits.add_argument("--pause", metavar="JOB", type=job_ref,
                             help="pause a running job as p in its view does: no point more starts, its running points "
                                  "end, then heimdall runs --resume continues it; a second --pause stops them at once")

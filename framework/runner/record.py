@@ -404,6 +404,11 @@ def holder_file(plan: PointPlan) -> Path:
     return lock_file(plan).with_name(HOLDER_FILE)
 
 
+#: What this process's holder files say beside host, pid and since: its launch's folder (design 29 P2.3), set by the
+#: run (session), so a job can tell its siblings' locks from another session's.
+HOLDER_EXTRA: dict = {}
+
+
 class PointLock:
     """one session runs a point at a time. An flock on the point's `.lock` (in its logs folder), and beside it
     `.lock.holder`, who holds it ({host, pid, since}); the kernel lets the lock go when that process ends, however
@@ -429,7 +434,8 @@ class PointLock:
                     return False
                 time.sleep(1.0)
         try:
-            write_atomic(self.who, json.dumps({"host": socket.gethostname(), "pid": os.getpid(), "since": now()}))
+            write_atomic(self.who, json.dumps({"host": socket.gethostname(), "pid": os.getpid(), "since": now(),
+                                                **HOLDER_EXTRA}))
         except BaseException:
             fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)

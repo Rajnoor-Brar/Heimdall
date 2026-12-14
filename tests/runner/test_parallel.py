@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from runner import execute, identity, tools_point
+from runner import execute, identity, stopping, tools_point
 from runner.errors import HeimdallError
 from runner.events import Bus, Journal
 from runner.execute import PointResult, Stopper
@@ -128,7 +128,7 @@ def test_a_prepare_entry_is_filled_by_one_point_at_a_time(scratch):
     lock = threading.Lock()
 
     def fill():
-        with execute._prepare_lock(entry, Stopper()) as had:
+        with stopping.prepare_lock(entry, Stopper()) as had:
             assert had
             with lock:
                 inside[0] += 1
@@ -151,7 +151,7 @@ def test_a_wait_for_a_prepare_entry_hears_a_stop(scratch, monkeypatch):
     polls, the entry untouched; without one, it goes on once the other lets go."""
     import subprocess
     import sys
-    monkeypatch.setattr(execute, "PREPARE_POLL", 0.05)
+    monkeypatch.setattr(stopping, "PREPARE_POLL", 0.05)
     entry = scratch / "cache" / "abc"
     entry.parent.mkdir(parents=True)
     code = ("import fcntl, sys, time; h = open(sys.argv[1], 'w'); fcntl.flock(h, fcntl.LOCK_EX); "
@@ -164,7 +164,7 @@ def test_a_wait_for_a_prepare_entry_hears_a_stop(scratch, monkeypatch):
         if stop:
             threading.Timer(0.2, lambda: setattr(stopper, "requested", True)).start()
         began = time.monotonic()
-        with execute._prepare_lock(entry, stopper) as had:
+        with stopping.prepare_lock(entry, stopper) as had:
             took = time.monotonic() - began
         if stop:
             assert had is False and 0.2 <= took < 0.2 + 3 * 0.05 + 0.1 and child.poll() is None

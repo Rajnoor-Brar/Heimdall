@@ -1,10 +1,14 @@
 """A run's stop, and a point's own (rank 3, cut from execute): `Stopper`, set by the CLI's signal handlers and a job's
 control file and read by execute's supervisor (its stop ladder, doc:failures); `PointStop`, one point's view of it,
-which `heimdall runs --jobs JOB M --force` stops alone and puts back in the run's todo (V484)."""
+which `heimdall runs --jobs JOB M --force` stops alone and puts back in the run's todo (V484); `prepare_lock`, a prepare cache entry's lock, whose wait a stop ends."""
 
 from __future__ import annotations
 
+import fcntl
 import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
 
 
 class Stopper:
@@ -106,3 +110,43 @@ def cause_of(stopper, blamed: str) -> str:
     if getattr(stopper, "spare", False) is True:
         return "spare"
     return "requeued" if getattr(stopper, "requeued", False) else blamed
+
+
+_PREPARE_LOCKS: dict[Path, threading.Lock] = {}
+_PREPARE_GUARD = threading.Lock()
+
+
+#: How often a point waiting for a prepare entry another point fills looks again, and at its stopper (K2).
+PREPARE_POLL = 1.0
+
+
+@contextmanager
+def prepare_lock(directory: Path, stopper: Stopper):
+    """One point at a time in a prepare cache entry: a lock per entry in this process, and flock on
+    <entry>.lock beside it across processes (two heimdall runs), so the entry's own folder stays the tool's. Both are
+    polled (K2): a stop (Ctrl-C, or the point shed) ends the wait, and it yields False, the entry untouched. A pause
+    waits on: the point is running, and a pause lets it end."""
+    with _PREPARE_GUARD:
+        lock = _PREPARE_LOCKS.setdefault(directory, threading.Lock())
+    while not lock.acquire(timeout=PREPARE_POLL):
+        if stopper.requested:
+            yield False
+            return
+    try:
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as handle:
+            while True:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if stopper.requested:
+                        yield False
+                        return
+                    time.sleep(PREPARE_POLL)
+            try:
+                yield True
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+    finally:
+        lock.release()

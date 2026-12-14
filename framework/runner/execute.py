@@ -19,7 +19,7 @@ when both exits are seen in the same poll (found by P1's failure injection).
 **Points at once** (`parallelism = K`, V36): `run_points` runs up to K points on threads of their
 own, each through the same `run_point`. Nothing of a point is shared with another (its folder holds
 its FIFOs, logs and products), except the event bus (locked) and a prepare cache entry, which one
-point at a time may fill (`_prepare_lock`: a lock in this process and flock across processes).
+point at a time may fill (`stopping.prepare_lock`: a lock in this process and flock across processes).
 
 **What is said** goes onto the run's event bus (events.py, V72): a point's and a tool's start and end,
 and every status message. A tool's output is read from a pipe (status.Reader); only a failed tool's last
@@ -39,7 +39,6 @@ exit, stall (its phase, last line, how long silent and since when), warnings, er
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -51,7 +50,6 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -59,7 +57,7 @@ from . import formats, hepfiles, library, quorum
 from .errors import HeimdallError
 from .paths import keeping, log_settings, portable, usable_cores
 from . import point_live
-from .record import (HOLDER_FILE, LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
+from .record import (HOLDER_EXTRA, HOLDER_FILE, LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
 from .fileio import write_atomic
 from .status import Reader, ToolState, stall_context, stalled
@@ -67,7 +65,7 @@ from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE
 from .tools_point import PointPlan, Step, demand
 from .quorum import SPARE
-from .stopping import REQUEUED, PointStop, Stopper, cause_of
+from .stopping import REQUEUED, PointStop, Stopper, cause_of, prepare_lock
 from .execute_prelim import COMMANDS_FILE, HISTORY, MERGE_RECORD, diagnose, full_of, merge_record, prepare, read_count, report_of
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
@@ -103,6 +101,7 @@ class PointResult:
     ok: bool
     stopped: bool = False
     held: bool = False                   # skipped, neither done nor failed: another session runs it, or a twin of this run did
+    busy: bool = False                   # its lock was held: another runs it now (a sibling job's, `held` and silent)
     cause: str = ""                      # the tag to blame
     message: str = ""
     tools: dict[str, ToolResult] = field(default_factory=dict)
@@ -125,7 +124,9 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     failed, halted). A stop (Ctrl-C) starts nothing more and stops the running points through
     their groups' stop ladder; a pause starts nothing more and lets them end, and the run then ends
     halted however many were left (its later stages wait for the rerun). An error of the runner itself is
-    raised once the running points have ended. A point another session runs is skipped, or with `wait_held` waited for.
+    raised once the running points have ended. A point another session runs is skipped, or with `wait_held` waited for;
+    one a sibling job of this launch runs is passed over saying nothing, and once every unit has been tried, run here
+    if it is free and not complete by then (design 29 P2.3: a dead sibling's point is run in the same launch).
     Points of these plans that share a library entry (a name that differs in a quantity no tool reads) each wait for
     it: one runs it, and the others come from the library (V436).
 
@@ -159,11 +160,13 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     lost, merged_now = Counter(), set()                  # spares: a point's shards failed, and points merged, this run
     stopped = False
     error: BaseException | None = None
+    passed: list = []                                    # the units a sibling job held: the second pass's
+    second = False
     with ThreadPoolExecutor(max_workers=max(Stopper.CEILING, configuration.parallelism),
                             thread_name_prefix="heimdall-point") as pool:
         running: set = set()
         each: dict = {}                                  # future → (its unit, its point, its point's stop)
-        while todo or running:
+        while todo or running or (passed and not second):
             if stopper.force:                            # `--jobs … --force`: the least advanced over the cap, back to todo
                 stopper.force = False
                 over = len(running) - stopper.cap(configuration.parallelism)
@@ -180,6 +183,10 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                                      logs=logs, wait=wait_held or twins, twins=twins, rerun=rerun)
                 each[future] = (unit, point, own)
                 running.add(future)
+            if not running and not todo and passed and not second and not stopper.halted and error is None:
+                second = True                            # design 29 P2.3: those now free and not complete, run here
+                todo, passed = [(u, p) for u, p in passed if stale(u, rerun) and (p is None or stale(p, rerun))], []
+                continue
             if not running:
                 break
             finished, running = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)   # SIGINT gets in
@@ -194,6 +201,9 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                     todo.insert(0, (unit, point))
                     continue
                 if result.cause == "spare":              # its point merged without it: neither stopped nor failed
+                    continue
+                if result.busy and not result.message:  # a sibling job's, said nothing: looked at again at the pass's end
+                    passed.append((unit, point))
                     continue
                 stopped |= result.stopped or bool(merged and merged.stopped)
                 name = (point or unit).point.name
@@ -285,46 +295,6 @@ def auto_parallelism(plans: list[PointPlan]) -> int:
             break
         best = at
     return best
-
-
-_PREPARE_LOCKS: dict[Path, threading.Lock] = {}
-_PREPARE_GUARD = threading.Lock()
-
-
-#: How often a point waiting for a prepare entry another point fills looks again, and at its stopper (K2).
-PREPARE_POLL = 1.0
-
-
-@contextmanager
-def _prepare_lock(directory: Path, stopper: Stopper):
-    """One point at a time in a prepare cache entry: a lock per entry in this process, and flock on
-    <entry>.lock beside it across processes (two heimdall runs), so the entry's own folder stays the tool's. Both are
-    polled (K2): a stop (Ctrl-C, or the point shed) ends the wait, and it yields False, the entry untouched. A pause
-    waits on: the point is running, and a pause lets it end."""
-    with _PREPARE_GUARD:
-        lock = _PREPARE_LOCKS.setdefault(directory, threading.Lock())
-    while not lock.acquire(timeout=PREPARE_POLL):
-        if stopper.requested:
-            yield False
-            return
-    try:
-        directory.parent.mkdir(parents=True, exist_ok=True)
-        with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as handle:
-            while True:
-                try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    if stopper.requested:
-                        yield False
-                        return
-                    time.sleep(PREPARE_POLL)
-            try:
-                yield True
-            finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
-    finally:
-        lock.release()
 
 
 # ── one group ──────────────────────────────────────────────────────────────────────────────────
@@ -505,10 +475,16 @@ def _describe(code: int) -> str:
 
 # ── one point ──────────────────────────────────────────────────────────────────────────────────
 
+def sibling(who: dict | None) -> bool:
+    """A lock's holder is a job of this process's launch (record.HOLDER_EXTRA), not this process."""
+    mine = HOLDER_EXTRA.get("launch")
+    return bool(mine and who and who.get("launch") == mine)
+
+
 def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None,
               logs: bool = False, wait: bool = False, twins: bool = False, rerun=False) -> PointResult:
     """One point, under its lock: a point another session runs is skipped, naming who runs it,
-    or (`wait`) waited for. Once the lock is had, completeness is read again (K1): a point another session completed
+    or (`wait`) waited for; one a sibling job of this launch runs is `busy`, with no event. Once the lock is had, completeness is read again (K1): a point another session completed
     since run_points read it is skipped, unless `rerun` (record.stale). `twins`: another point of this run has its
     library entry, so one completed by the time the lock is had came from the library, even under --rerun."""
     bus = _bus(bus)
@@ -521,9 +497,11 @@ def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stop
         if stopper.halted:
             return PointResult(False, stopped=stopper.requested, held=not stopper.requested)
         who = holder(plan)
+        if sibling(who):                               # a job of this launch runs it: no event (design 29 P2.3)
+            return PointResult(False, held=True, busy=True)
         message = f"running in another session ({held_by(who)}): skipped" if who else "running in another session: skipped"
         bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, "msg": message, **stage})
-        return PointResult(False, held=True, message=message)
+        return PointResult(False, held=True, busy=True, message=message)
     try:
         if (twins and is_complete(plan)) or not stale(plan, rerun):   # completed meanwhile, by a twin or another session
             said = {"msg": "from the library: another point of this run ran its entry" if twins
@@ -634,7 +612,7 @@ def run_prepares(plan: PointPlan, *, bus=None, stopper: Stopper, results: dict[s
             _hit_log(results[tag], step.prepare_dir)
             _bus(bus).emit(plan.point.name, "", {"k": "note", "msg": f"   {tag}: cached ({step.prepare_dir})"})
             continue
-        with _prepare_lock(step.prepare_dir, stopper) as had:   # another point may be filling it (V36)
+        with prepare_lock(step.prepare_dir, stopper) as had:   # another point may be filling it (V36)
             if not had or stopper.requested:
                 return False, step.tag, "stopped before its prepare step"
             if stamp.exists():

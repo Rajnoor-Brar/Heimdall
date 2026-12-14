@@ -5,7 +5,6 @@ pause, the running points stopped as a hard stop stops them; a rerun resumes. Re
 
 from __future__ import annotations
 
-import json
 import os
 import signal
 import threading
@@ -16,6 +15,7 @@ import pytest
 
 from runner.request import RunRequest
 from runner import cli, cli_parse, record, runs, session, session_plan, session_signals, stopping
+from support import account
 
 POINT = """#!/bin/sh
 # $1: the exec tool's config file; $2: the point's value of q
@@ -120,7 +120,7 @@ def test_a_pause_lets_the_running_points_end_and_starts_no_more(errand, capsys):
     assert entry.counts["done"] == 2 and entry.counts["stopped"] == 0
     out = capsys.readouterr().out
     assert "paused: 2 done, 2 left; not run: stats, plot" in out
-    told = [json.loads(line) for line in (Path(entry.records[0]) / "run.jsonl").read_text(encoding="utf-8").splitlines()]
+    told = account(Path(entry.records[0]))
     assert told[-1]["state"] == "finished" and told[-1]["verdict"] == "paused: 2 done, 2 left; not run: stats, plot"
     assert cli.main(["log", entry.records[0]]) == 0
     assert "paused: 2 done, 2 left" in capsys.readouterr().out

@@ -17,7 +17,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## reference
 
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
-- [commands](reference/commands.md): every heimdall command and its arguments (30 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (31 KB)
 - [documents-keys](reference/documents.md): every key of a document preset, a section preset, a block, a recipe and [layout] (7 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)
 
@@ -161,4 +161,4 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## live
 
-- [live-run-tree](live/run-tree.md): a run as a tree (design 29, round 60): run manager, jobs, point workers, tools; state files overwritten, history appended; the watch reads state (10 KB)
+- [live-run-tree](live/run-tree.md): a run as a tree (design 29, round 60): run manager, jobs, point workers, tools; state files overwritten, history appended; the watch reads state (11 KB)

@@ -19,8 +19,8 @@ from .watch import PlainView, show
 
 
 def cmd_log(args) -> int:
-    """`heimdall log RECORD[/POINT[/TOOL]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
-    (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
+    """`heimdall log RECORD[/POINT[/TOOL]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its latest
+    launch's jobs' (design 29; --run N, the Nth launch before it, then an older Run's run.jsonl and its log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
     logs; --attempt N: an earlier attempt's, from its history/); a tool's log."""
     from .cluster import submission_log
     if (slurm := submission_log(args.target)) is not None:    # a Slurm job's log, or a submission's logs
@@ -34,15 +34,18 @@ def cmd_log(args) -> int:
     if point is None:
         if args.full or args.attempt is not None:
             raise HeimdallError("--full and --attempt are a point's: name one", hint=f"heimdall log {args.target}/<point>")
-        path = record_dir / "run.jsonl"
-        if (back := getattr(args, "run", None)) is not None:       # log's --run; show has none
+        from .launch import accounts, events_of
+        path, back, launches = record_dir / "run.jsonl", getattr(args, "run", None), accounts(record_dir)
+        if launches and (back or 0) < len(launches):               # its launches: a run each, its jobs' accounts
+            return _play_all([(f.parent.name, f) for f in events_of(launches[-1 - (back or 0)])])
+        if back is not None:                                       # log's --run; show has none
             from .events import kept_runs
-            kept = kept_runs(path)
-            if back < 1 or back > len(kept):
-                raise HeimdallError(f"no run {back} before the last: {len(kept)} kept", where=str(record_dir / "log"),
-                                    hint=f"[run] log.runs keeps {paths.log_settings()['runs']} runs, the last counted"
-                                         + (f"; --run 1 to {len(kept)}" if kept else ""))
-            path = kept[-back]
+            kept, rest = kept_runs(path), back - len(launches)     # then an older Run's run.jsonl, and its log/
+            if back < 1 or rest > len(kept) or (rest == 0 and not path.is_file()):
+                raise HeimdallError(f"no run {back} before the last: {len(launches) + len(kept)} kept",
+                                    where=str(record_dir / "launches"),
+                                    hint=f"[run] log.runs keeps {paths.log_settings()['runs']} runs, the last counted")
+            path = kept[-rest] if rest else path
         workers = [] if back is not None else _workers_logs(record_dir)   # a Slurm submission's (round 47 P4)
         if not path.is_file() and not workers:
             raise HeimdallError("this record has no run.jsonl: it ran before Runs kept their own log", where=str(record_dir),
@@ -62,6 +65,19 @@ def cmd_log(args) -> int:
     full = args.full or args.target.endswith(".full.log")              # a whole log named by its path
     for line in house_status.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
         print(line)
+    return 0
+
+
+def _play_all(files: list[tuple[str, Path]]) -> int:
+    """Accounts printed as the plain view prints them, each under its job's name, its events kept apart by it."""
+    shown = PlainView(stream=sys.stdout, every=float("inf"))
+    try:
+        for name, file in files:
+            shown.say(f"── {name} ──")
+            _play(shown, file, run=name)
+        shown.screen.drain(timeout=60.0)
+    finally:
+        shown.end()
     return 0
 
 

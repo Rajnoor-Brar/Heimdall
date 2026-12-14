@@ -33,9 +33,10 @@ runs.py: the user, 2026-10-23). Who hears the bus:
   events before the stream ends;
 * the **Journal**, only with `--journal`: the same events in records/…/status.jsonl, the last run's only (the runs
   before it in log/status-<t>.jsonl), for replay (`heimdall runs -w --file`) and tests;
-* the **RunLog**, always (V202): records/…/run.jsonl, the run's own account, appended run after run: every event
-  but a tool's latest line (`line`), and a tool's progress, or a step's count, at most once a minute. `heimdall log RECORD` prints it
-  as the plain view would; `heimdall runs -w --file` follows it.
+* the **RunLog**, always (V202): the job's own account, its launch's `jobs/<id>/events.jsonl` (design 29; an older
+  Run's records/…/run.jsonl, appended run after run): every event but a tool's latest line (`line`), and a tool's
+  progress, or a step's count, at most once a minute. `heimdall log RECORD` prints it as the plain view would;
+  `heimdall runs -w --file` follows it.
 
 A subscriber is called on the emitting thread and must not block; the Hub queues for each client and
 drops a client that stops reading (it gets a `dropped` event, then the end). In a sweep of runs, each run emits through a `RunBus`, which adds
@@ -240,9 +241,9 @@ class Journal:
 
 
 class RunLog:
-    """records/…/run.jsonl (V202): a run's own account, always written, the last run's only: every event of the
+    """A job's account (V202): its launch's jobs/<id>/events.jsonl (design 29), or a run.jsonl (`rotate`), always written, the last run's only: every event of the
     run (with `run`, that run's alone) but its tools' latest lines, and a tool's progress and running σ (`xsec`) at
-    most once every PROGRESS seconds each, the latest held one written before the tool's `exit`; a final σ always. The run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
+    most once every PROGRESS seconds each, the latest held one written before the tool's `exit`; a final σ always. With `rotate`, the run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
     of them (`[run] log.runs`; 0 keeps every one). With `compact` (`[run] log.compact`), a run whose points all ended
     done or skipped is rewritten at its `run finished` to three parts: its `run started`, a line a point (its ending
     event, with its index, `started` and `tools`: each exit's tool, code and seconds), its `run finished`. A run with a

@@ -104,3 +104,27 @@ def test_a_job_started_after_a_stop_begins_nothing(work):  # noqa: F811
     done = work.heimdall("run", "P/c", "--stages", "points", "--plain", **{launch.VAR: str(folder), "SLURM_JOB_ID": "7"})
     assert "asked: stop 1 (heimdall runs)" in done.stdout, done.stdout + done.stderr
     assert not any((run / "points" / p / ".complete").is_file() for p in "abc")
+
+
+def test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches(work, capsys):  # noqa: F811
+    """No run.jsonl: each run's account is its job's events.jsonl in its launch; heimdall log prints the latest under
+    its job's name, --run 1 the launch before; [run] log runs keeps that many local launches, a live one and a Slurm
+    one whatever their age."""
+    work.heimdall_toml('[work]\nname = "t"\n\n[run]\nlog = { runs = 2 }\n')
+    for point in ("a", "b", "c"):
+        assert work.heimdall("run", "P/c", "--points", point, "--stages", "points", "--plain").returncode == 0
+    run = _run(work)
+    folders = launch.of_run(run)
+    assert len(folders) == 2 and not (run / "run.jsonl").exists() and launch.accounts(run) == folders
+    [account] = launch.events_of(folders[-1])
+    assert account == folders[-1] / "jobs" / "local" / launch.EVENTS
+    assert '"point": "c"' in account.read_text(encoding="utf-8")
+    shown = work.heimdall("log", "P/c/" + RUN)
+    assert shown.returncode == 0 and "── local ──" in shown.stdout and "   c: done" in shown.stdout and "   b:" not in shown.stdout
+    before = work.heimdall("log", "P/c/" + RUN, "--run", "1")
+    assert before.returncode == 0 and "   b: done" in before.stdout and "no run 2" in work.heimdall("log", "P/c/" + RUN, "--run", "2").stderr
+    live = folders[0] / "jobs" / "local"
+    (live / "state.json").write_text('{"state": "running"}', encoding="utf-8")         # a job heard just now: kept
+    slurm = launch.begin(run, {"scheduler": "slurm"}, run / launch.FOLDER / "20000101-000000")
+    (slurm / launch.SLURM).write_text("", encoding="utf-8")
+    assert launch.prune(run, 0) == [folders[1]] and launch.of_run(run) == [slurm, folders[0]]

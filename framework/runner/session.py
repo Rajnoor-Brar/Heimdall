@@ -19,7 +19,7 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    cluster, cluster_watch, job_state, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
+    cluster, job_state, jobqueue, launch, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError
@@ -415,7 +415,9 @@ def _launched(request, planned: Planned, names) -> Path:
     made = launch.fields(planned, "local", phases, {phase: {job_id(request, names): 1} for phase in phases},
                            units=shards_of(planned.plans), todo=[p for p in planned.plans if rerun or not record.is_complete(p)],
                            sets=request.overrides, rerun=rerun)
-    return launch.begin(records_root() / tools_point.run_dir(planned.errand, planned.configuration), made)
+    run = records_root() / tools_point.run_dir(planned.errand, planned.configuration)
+    launch.prune(run, max(0, paths.log_settings()["runs"] - 1))         # [run] log runs: the runs kept, this one with them
+    return launch.begin(run, made)
 
 
 def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str, number: int) -> int:
@@ -460,13 +462,15 @@ def _listeners(request, planned: Planned, bus, tally, launched: Path | None = No
     the job's state.json in its launch (design 29 P2.2)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
-    own = cluster_watch.worker_log()                    # a Slurm worker's: its own file, whole (round 47 P1)
-    run_log = Writer(RunLog(own or tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
-                            runs=paths.log_settings()["runs"], compact=own is None and paths.log_settings()["compact"],
-                            rotate=own is None), "runlog")
+    job_name = job_id(request, names)                   # its account: the job's own, in its launch (design 29, gate 5)
+    account = launched / job_state.JOBS / job_name / launch.EVENTS if launched is not None \
+        else tools_point.run_folders(errand, configuration).run_log
+    whole = bool(os.environ.get(cluster.WORKER_VAR))    # a Slurm worker's whole (round 47 P1)
+    run_log = Writer(RunLog(account, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"],
+                            compact=not whole and paths.log_settings()["compact"], rotate=launched is None), "runlog")
     journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
                      "journal") if plans and paths.keeping("journal") else None
-    job = Writer(job_state.JobState(launched, job_id(request, names), sorted(names, key=stagesmod.STAGES.index),
+    job = Writer(job_state.JobState(launched, job_name, sorted(names, key=stagesmod.STAGES.index),
                                     stopper=stopper, say=bus.say).start(), "job") if launched is not None else None
     return [shown, tally, run_log, *([journal] if journal else []), *([job] if job else [])]
 

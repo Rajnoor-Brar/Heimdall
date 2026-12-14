@@ -709,13 +709,13 @@ def _inode(path: Path) -> int | None:
 
 
 def follow_file(journal: Path, *, plain: bool = False, idle_exit: float = 0.0) -> int:
-    """`heimdall runs -w --file`: a --journal run's status.jsonl, or any run's run.jsonl (V202), each the one run it
+    """`heimdall runs -w --file`: a --journal run's status.jsonl, a job's events.jsonl, or an older run's run.jsonl (V202), each the one run it
     holds (an older file of many runs: from its last run's start), followed until that run says it finished (or
     `idle_exit` seconds of silence). A run of a sweep of runs names the next one's journal when it finishes: follow
     on to it, from the run begun there since; a run begun after moves the file away, and the new one is read whole."""
     from .events import last_run
     shown = view(plain)
-    appended = journal.name != "run.jsonl"          # an older status.jsonl may hold many runs: scanned
+    appended = journal.name not in ("run.jsonl", "events.jsonl")    # an older status.jsonl may hold many: scanned
     offset, last = (last_run(journal)[0] if appended and journal.exists() else 0), time.monotonic()
     begun, told, inode = 0.0, [], _inode(journal)
     try:

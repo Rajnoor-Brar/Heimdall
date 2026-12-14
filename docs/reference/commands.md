@@ -122,7 +122,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--keep-logs` | with --clean: keep their logs |
 | `--plan` | with --clean: list what it would remove, and remove nothing |
 | `--yes` | with --clean: remove without asking |
-| `--file EVENTS.JSONL` | with -w: follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
+| `--file EVENTS.JSONL` | with -w: follow a job's events.jsonl (launches/<stamp>/jobs/<id>/), or a --journal job's status.jsonl, instead |
 | `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
 | `--state S[,S]` | only the runs (with --clean: the chains whose latest attempt is) at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
@@ -136,7 +136,7 @@ a record's own account, a point's attempts and logs, or a tool's log
 | Argument | Meaning |
 |---|---|
 | `AER[/POINT[/TOOL]]` | a record, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
-| `--run N` | the Nth run before the last (1: the one before), from the record's log/, which keeps [run] log.runs of them |
+| `--run N` | the Nth run before the last (1: the one before): its launches, [run] log.runs of them kept, then an older Run's log/ |
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
 

@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from support import HEIMDALL, WORK, env
+from support import account
 
 pytestmark = pytest.mark.slow
 
@@ -158,8 +159,7 @@ def test_jobs_changes_a_detached_runs_points_at_once_while_it_runs(where):
     assert watched.returncode == 0, watched.stdout
     (entry,) = entries(scratch)
     assert entry["code"] == 0 and entry["parallelism"] == 3 and entry["counts"]["done"] == 6
-    events = [json.loads(line) for record in (scratch / "records").glob("Demo/det/*/run.jsonl")
-              for line in record.read_text(encoding="utf-8").splitlines()]
+    events = [e for record in (scratch / "records").glob("Demo/det/*") for e in account(record)]
     assert [e["k"] for e in events] == ["run"] + ["point"] * 6 + ["run"]    # a clean run's log, compacted: the change
     assert all(e["state"] == "done" and e["tools"] for e in events[1:-1])      # is its worker's log's, above
 

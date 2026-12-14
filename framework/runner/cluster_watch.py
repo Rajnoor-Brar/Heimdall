@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,7 +11,7 @@ from pathlib import Path
 from . import cluster, job_state, launch, launch_read, paths, record_snapshot, runs
 from .errors import HeimdallError
 
-#: A submission's folder of its workers' event files.
+#: An older submission's folder of its workers' event files (a launch's are its jobs', launch.events_of).
 EVENTS = "events"
 
 
@@ -33,18 +32,6 @@ def submission_named(ref: str) -> tuple[Path, runs.RunEntry | None] | None:
                             hint="heimdall run CONFIG --with slurm submits one")
     entry = next((e for e in runs.entries() if e.cluster and e.submission == str(folders[-1])), None)
     return folders[-1], entry
-
-
-def worker_log() -> Path | None:
-    """A Slurm worker's run log (round 47 P1): `<submission>/events/<label>-<job>_<task>.jsonl`, beside its Slurm log
-    (`logs/<label>-%A_%a.log`), named by the job and task Slurm gave it (by its pid outside Slurm). None for any other
-    run, whose log is the Run's run.jsonl."""
-    label, folder = os.environ.get(cluster.WORKER_VAR), os.environ.get(cluster.SUBMISSION_VAR)
-    if not label or not folder:
-        return None
-    job, task = os.environ.get("SLURM_ARRAY_JOB_ID"), os.environ.get("SLURM_ARRAY_TASK_ID")
-    name = f"{job}_{task}" if job and task else os.environ.get("SLURM_JOB_ID") or f"pid{os.getpid()}"
-    return Path(folder) / EVENTS / f"{'worker' if label == '1' else label}-{name}.jsonl"
 
 
 # ── a submission's progress (round 47 P2): its markers, and its workers' own event files ─────────────────────────

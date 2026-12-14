@@ -716,7 +716,7 @@ def compact_line(event: dict) -> str:
 
 def watch_named(job: str | None, file: str | None = None, plain: bool = False, keyed: bool = False) -> int:
     """`heimdall runs -w [JOB]` (once `heimdall watch`; V72): a running job followed from another terminal, the latest
-    one without a JOB, refused for a paused one; with `file`, a Run's run.jsonl or a --journal job's status.jsonl instead."""
+    one without a JOB, refused for a paused one; with `file`, a job's events.jsonl (an older Run's run.jsonl) or a --journal job's status.jsonl instead."""
     if file:
         if job:
             raise HeimdallError("--file follows a file, not a job: no JOB with it", hint=f"heimdall runs -w --file {file}")

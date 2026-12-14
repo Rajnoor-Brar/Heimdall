@@ -9,6 +9,11 @@ A run started inside a launch (a Slurm job, a phase the run manager starts) has 
 and joins it; any other run begins its own. Before this, a Slurm submission's folder was `cluster/<stamp>/`, its
 `jobs.toml` holding all of it: such folders are read as they are (`recorded`, `of_run`), never rewritten.
 
+Each job's account is its `jobs/<id>/events.jsonl` (events.RunLog: every event of its run but a tool's lines), so
+a launch's history is its jobs' (`events_of`), and a Run's runs are its launches (`accounts`); a Run's `run.jsonl` and
+its `log/`, an older submission's `events/`, are read as they are. Only the `[run] log runs` latest local launches
+are kept (`prune`); a Slurm launch is never removed here.
+
 Here too the tree's intervals, machine.toml `[runs]` (`runs_settings`): a filesystem's speed is the machine's."""
 
 from __future__ import annotations
@@ -36,6 +41,9 @@ POINTS_LOCK = "points.lock"
 #: The launch a run is started inside: it joins it, begins none.
 VAR = "HEIMDALL_LAUNCH"
 FORMAT = 1
+#: A job's account, beside its state.json (design 29, the gate's 5); an older submission's workers' were in events/.
+EVENTS = "events.jsonl"
+OLD_EVENTS = "events"
 
 
 def base(run: Path) -> Path:
@@ -81,6 +89,43 @@ def of_run(run: Path, *, slurm: bool = False) -> list[Path]:
     found = list((run / OLD_FOLDER).glob(f"*/{SLURM}"))
     found += base(run).glob(f"*/{SLURM}" if slurm else f"*/{LAUNCH}")
     return sorted({p.parent for p in found}, key=lambda p: p.name)
+
+
+def events_of(folder: Path) -> list[Path]:
+    """A launch's accounts, a job's each, in the order its jobs began (their state.json's `started`); an older
+    submission's workers' event files when it has none."""
+    found = sorted(folder.glob(f"jobs/*/{EVENTS}"), key=lambda p: (_state(p.parent).get("started") or "", p.parent.name))
+    return found or sorted((folder / OLD_EVENTS).glob("*.jsonl"))
+
+
+def _state(job: Path) -> dict:
+    try:
+        return json.loads((job / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def accounts(run: Path) -> list[Path]:
+    """A Run's launches whose jobs hold an account, oldest first: its runs, as `heimdall log --run N` counts them (an
+    older Run's run.jsonl and log/ after them)."""
+    return [folder for folder in of_run(run) if any(folder.glob(f"jobs/*/{EVENTS}"))]
+
+
+def prune(run: Path, keep: int, now: float | None = None) -> list[Path]:
+    """The Run's local launches but the latest `keep` removed, each whose jobs have all ended or gone silent past
+    `[runs] lost_after` (a live one is kept); a Slurm launch is never removed. The launches removed."""
+    import shutil
+    now = time.time() if now is None else now
+    local = [f for f in of_run(run) if read(f).get("scheduler") == "local" and not (f / SLURM).exists()]
+    quiet = runs_settings()["lost_after"]
+    gone = []
+    for folder in local[:max(0, len(local) - keep)]:
+        if any(_state(job).get("state") == "running" and now - (job / "state.json").stat().st_mtime < quiet
+               for job in folder.glob("jobs/*") if (job / "state.json").is_file()):
+            continue
+        shutil.rmtree(folder, ignore_errors=True)
+        gone.append(folder)
+    return gone
 
 
 #: A launch's phases, in their order, and the stages each runs (a Slurm launch's jobs: cluster.submit).

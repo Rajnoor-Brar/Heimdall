@@ -39,7 +39,7 @@ TARGETS_HELP = f"{AER_HELP}; or {AE_HELP}"
 POINTS_HELP = "only these points: tags, indices, names, globs or quantity=tag, comma-separated"
 
 
-WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
+WATCH_FILE_HELP = "follow a job's events.jsonl (launches/<stamp>/jobs/<id>/), or a --journal job's status.jsonl, instead"
 
 
 STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start"
@@ -410,8 +410,8 @@ def parser() -> argparse.ArgumentParser:
 
     logged = commands.add_parser("log", help="a record's own account, a point's attempts and logs, or a tool's log")
     record_options(logged, "a record, <A>/<E>/<R>, then a point and a tool, or a path under records/", own=lambda p: (
-        p.add_argument("--run", type=int, metavar="N", help="the Nth run before the last (1: the one before), from the "
-                                                            "record's log/, which keeps [run] log.runs of them")))
+        p.add_argument("--run", type=int, metavar="N", help="the Nth run before the last (1: the one before): its launches, "
+                                                            "[run] log.runs of them kept, then an older Run's log/")))
 
     shown = commands.add_parser("show", help="what a Run, a point or a tool did, read from its record: identity, seed, tools, "
                                               "cross section, products, attempts")

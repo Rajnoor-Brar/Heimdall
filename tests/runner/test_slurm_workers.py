@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cluster, execute, paths, session_plan, tools
+from runner import cluster, execute, launch, paths, session_plan, tools
 from runner.request import RunRequest
 from support import HEIMDALL
 
@@ -126,7 +126,7 @@ def worker(work: Path, cpus: int = 1, sleep: float = 0.0, task: int | None = Non
            "HEIMDALL_CLUSTER_JOB": "s · one: workers-1"}
     if task is not None:
         env.update({"SLURM_JOB_ID": str(300 + task), "SLURM_ARRAY_JOB_ID": "301", "SLURM_ARRAY_TASK_ID": str(task),
-                    cluster.SUBMISSION_VAR: str(submission)})
+                    cluster.SUBMISSION_VAR: str(submission), launch.VAR: str(submission)})     # as its script exports
     return subprocess.Popen([str(HEIMDALL), "run", "P/s", "--stages", "points", "--plain"], cwd=work, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                             start_new_session=True)
@@ -217,20 +217,21 @@ def test_worker_two_share_six_shards_none_twice_each_point_merged_once(work):
         assert sorted((result / "x.txt").read_text(encoding="utf-8").split()) == [value] * 3
 
 
-def test_worker_each_keeps_its_own_events_beside_its_log_and_the_runs_log_is_left_alone(work):
-    """Round 47 P1: a worker's run log is <submission>/events/<label>-<job>_<task>.jsonl, never moved or cut; two
-    workers started together once moved each other's run.jsonl away, and past [log] runs deleted it."""
-    folder = work / "records" / "P" / "s" / "01_one" / "cluster" / "20261207-000000"
+def test_worker_each_keeps_its_own_account_in_its_launch_and_no_run_log_is_written(work):
+    """Round 47 P1, design 29: a worker's account is its launch's jobs/<label>-<job>_<task>/events.jsonl, never moved or
+    cut (two workers started together once moved each other's run.jsonl away); no run.jsonl is written."""
+    folder = work / "records" / "P" / "s" / "01_one" / launch.FOLDER / "20261207-000000"
     (folder / "logs").mkdir(parents=True)
     first, second = worker(work, sleep=0.5, task=1, submission=folder), worker(work, sleep=0.5, task=2, submission=folder)
     said = [p.communicate(timeout=300)[0] for p in (first, second)]
     assert (first.returncode, second.returncode) == (0, 0), said
-    files = sorted((folder / "events").glob("*.jsonl"))
-    assert [f.name for f in files] == ["workers-1-301_1.jsonl", "workers-1-301_2.jsonl"]
+    files = launch.events_of(folder)
+    assert sorted(f.parent.name for f in files) == ["workers-1-301_1", "workers-1-301_2"]
+    assert all(f.name == launch.EVENTS for f in files) and not (folder / launch.OLD_EVENTS).exists()
     ended = []
     for file in files:
         events = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
-        assert [e["state"] for e in events if e["k"] == "run"] == ["started", "finished"], file.name
+        assert [e["state"] for e in events if e["k"] == "run"] == ["started", "finished"], file
         ended += [e["point"] for e in events if e["k"] == "point" and e["state"] == "done"]
     assert len([p for p in ended if "/" in p]) == 6                                  # each shard's end, in one file
     run = work / "records" / "P" / "s" / "01_one"

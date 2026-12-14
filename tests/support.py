@@ -131,3 +131,12 @@ def shipped_release(name: str) -> str:
     import tomllib
     data = tomllib.loads((REPO / "recipes" / "packages" / f"{name}.toml").read_text(encoding="utf-8"))
     return str(data.get("release", data.get("default")))
+
+
+def account(run: Path) -> list[dict]:
+    """A Run's latest run's account: its latest launch's jobs' events.jsonl, in the order they began (design 29)."""
+    import json
+    from runner import launch
+    found = launch.accounts(run)
+    return [json.loads(line) for file in (launch.events_of(found[-1]) if found else [])
+            for line in file.read_text(encoding="utf-8").splitlines()]

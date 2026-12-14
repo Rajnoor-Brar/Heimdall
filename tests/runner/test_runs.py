@@ -15,6 +15,7 @@ import pytest
 
 from runner import cli, cli_parse, cli_runs, house_status, runs, runs_recorder, session_jobs, session_queue
 from runner.events import Hub
+from support import account
 
 
 def test_an_entry_says_who_where_and_how_it_ended():
@@ -491,8 +492,8 @@ def test_a_run_records_itself(scratch):
     assert (entry.code, entry.verdict) == (code, runs.VERDICTS[code]) and entry.records
     assert entry.detached is False and entry.log is None
     assert entry.counts == {"done": 1, "failed": 0, "stopped": 0, "warned": 0}          # its points (V202)
-    told = (Path(entry.records[0]) / "run.jsonl").read_text(encoding="utf-8").splitlines()   # the run's own log
-    assert json.loads(told[0])["state"] == "started" and json.loads(told[-1])["state"] == "finished"
+    told = account(Path(entry.records[0]))                          # the run's own log: its job's
+    assert told[0]["state"] == "started" and told[-1]["state"] == "finished"
 
 
 #: What `runs.state` printed for each entry below, before the state became a value: the text is the screen's, unchanged.

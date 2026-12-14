@@ -40,3 +40,7 @@ Each ⏸ writes the state reached here and in the live doc, then goes on (the de
 ## Progress
 
 - 2026-12-14: written.
+- 2026-12-14, step 1 (`02103246`): the holder file `.lock.holder`; the race test finds no nameless read.
+- 2026-12-14, step 2 (`528ce6ee`): `point_live.py`, a point's `live.json`; `[runs]` keys in `paths.runs_settings`; test_point_live (4).
+- 2026-12-14, step 3: nothing to build. `events.RunLog` already writes a tool's progress and running σ at most once every 60 s (`[run] log.worker_every`) a (point, tool), its latest held one before the tool's exit, proven by test_runlog's two once-a-minute tests. The design said "a point"; the code's (point, tool) is kept: still bounded by tools, not lines, and no tool's count is lost. P2.2's `events.jsonl` is written through the same sampler.
+- ⏸ P1 done (2026-12-14): a point's state is written (holder, `live.json`); its history sampled. Next: step 4, `launch.json`.

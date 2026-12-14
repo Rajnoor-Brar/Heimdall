@@ -10,6 +10,7 @@
 # (doc:stack): a list appends to the list below it unless the table names it in
 # replace = ["key"]; anything else replaces. --config files and the command line come after it.
 # This machine's own toolkits go in Himinbjorg's toolkits/ (doc:stack).
+# Every table and key, its default and which file wins: docs/reference/files.md.
 
 # [settings]                      # recipes/settings.toml's keys, this machine's values
 # cores       = 20
@@ -38,7 +39,7 @@
 # keep = ["logs"]                 # work dir's heimdall.toml [run] keep, and --keep): logs, journal, work, cache
 # with = "slurm"                  # how heimdall run runs its points here: slurm or direct (--with, --here win)
 
-# [watch]                         # how heimdall watch reads on this machine's terminal
+# [watch]                         # how heimdall runs -w reads on this machine's terminal
 # columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)
 
 # [runs]                          # a run's state files on this machine's filesystems (slower ones: larger)

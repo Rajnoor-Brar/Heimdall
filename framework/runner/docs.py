@@ -140,11 +140,118 @@ SETTINGS = {
     "stack": ("settings-stack", "every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them",
               "From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.",
               lambda: _nested(schema.stack_entries(), "`[settings]`")),
+    "stats-look": ("settings-stats-look", "every look key of stats' drawings (the views, landscapes, duets, the summary), nested as the file nests them",
+                   "From `framework/stats/style.toml`, which every stats drawing starts from; plot's pages never read it. Laid over it, "
+                   "in order: Himinbjorg's `style.toml`'s `[stats]` tables, then the work dir's (`duet.side_ticks` is such a file's "
+                   "`[stats.duet] side_ticks`), then an errand file's `[stats] landscape_map` and `[stats.summary] density`. A "
+                   "configuration's `style_file` reaches plot's look alone. One view's sizes: an errand file's `[stats.view.<view>]` "
+                   "over `[layout]` (`[stats.view.duet.text] cell = 5`). A look is in a drawing's stamp alone: a change draws again, "
+                   "and measures nothing. `heimdall utils explain` does not answer these keys.",
+                   lambda: _nested([(k, v, _unprovenanced(c)) for k, v, c in schema.style_entries("framework/stats/style.toml")])),
 }
 #: Where each settings page's facts live, for the drift report.
 SOURCES = {"errand": "framework/schema/run.toml", "tools": "framework/schema/run.toml, framework/tools",
            "plot": "framework/schema/run.toml", "style": "framework/plot/style/base.toml", "report": "framework/schema/report.toml",
-           "cluster": "framework/schema/run.toml", "stack": "recipes/settings.toml"}
+           "cluster": "framework/schema/run.toml", "stack": "recipes/settings.toml", "stats-look": "framework/stats/style.toml"}
+
+
+def _unprovenanced(comment: str) -> str:
+    """A look file's comment without who chose it and when (`(the developer's, 2026-12-09)`, `(round 52 P4)`): a
+    reader's page says what a key does."""
+    return re.sub(r"\s*\((?:the developer'?s?,?[^)]*|round \d+[^)]*|[^()]*\bK\d+)\)", "", comment).strip()
+
+
+# ── heimdall.toml and machine.toml: their keys from the constants that read them ───────────────────
+
+#: Each key of the two settings files a reader writes by hand, as (file, table, key, type, default, values, effect). A default
+#: is the code's own constant; `tests/runner/test_docs.py` holds every key the code reads to a row here.
+def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
+    from . import launch, site
+    from .paths import DISK_DEFAULTS, KEEP_WORDS, LOG_DEFAULTS, WATCH_DEFAULTS, WITH
+    log = {"head": "a tool's digest keeps its first this many lines", "tail": "… and its last this many lines",
+           "digests": "earlier attempts of a point keeping their digests and cards (`history/<n>/`)",
+           "full": "earlier attempts keeping their whole logs too",
+           "worker_every": "seconds between a detached run's progress lines",
+           "runs": "runs a Run's log keeps (`run.jsonl` and `log/`)",
+           "compact": "a clean run's log compacted to a line a point"}
+    keep = ", ".join(f"`{w}`" for w in KEEP_WORDS)
+    run = lambda file: [
+        (file, "[run]", "keep", "list of strings", "`[]`", keep,
+         "What every run here keeps beyond `records/` and `results/`: " + "; ".join(f"`{w}`: {m}" for w, m in KEEP_WORDS.items())
+         + ". The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up."),
+        (file, "[run]", "with", "string", "—", ", ".join(f"`{w}`" for w in WITH),
+         "How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; "
+         "unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere."),
+        *((file, "[run] log", k, "true or false" if isinstance(v, bool) else "whole number, 0 or more", f"`{_value(v)}`", "—",
+           f"{log[k][0].upper()}{log[k][1:]}.") for k, v in LOG_DEFAULTS.items())]
+    work = [("heimdall.toml", "[work]", "name", "string", "the folder's name", "—",
+             "The work dir's title: what `gjallarhorn <title>` and `heimdall utils recognise` call it, and what a site's twin is checked against."),
+            ("heimdall.toml", "[framework]", "expects", "string", "written by `heimdall utils setup`", "a git revision",
+             "The Heimdall revision the work dir was made by. A Heimdall without it in its history warns."),
+            *run("heimdall.toml"),
+            ("heimdall.toml", "[sites.<site>]", "work", "string", "**required** for `--on <site>`", "a path on the site",
+             "This work dir's twin on `<site>` (`~/` is the site's home); its one key. The site itself is `machine.toml`'s `[sites.<site>]`.")]
+    machine = [
+        ("machine.toml", "[install]", "toolkit", "string", "—", "a toolkit's name, `\"\"` none", "`./install.sh`'s answer, written by it: a rerun asks nothing (`--yes`)."),
+        ("machine.toml", "[install]", "tools", "list of strings", "—", "tool names", "The tools added to the toolkit."),
+        ("machine.toml", "[install]", "from", "string", "—", "`source`, `conda-forge`", "`conda-forge`: what exists ready-made is taken from there."),
+        *run("machine.toml"),
+        *(("machine.toml", "[watch]", k, "whole number", f"`{v}`", "1 to 12",
+           "The names a row of a watch view's grid of points ended before the view began. The machine's alone.") for k, v in WATCH_DEFAULTS.items()),
+        *(("machine.toml", "[disk]", k, "number", f"`{v}`", "0 or more; `0` off",
+           "GB a run or a drawing needs free on each filesystem it writes (`records/`, `results/`, the runs registry), else refused before writing.")
+          for k, v in DISK_DEFAULTS.items()),
+        *(("machine.toml", "[runs]", k, "whole number, 1 or more" if k == "stalled_after" else "seconds, above 0", f"`{v}`", "—", m)
+          for k, v, m in [(k, v, {"live_every": "A running point's `live.json` rewritten this often.",
+                                  "heartbeat": "A job's `state.json` rewritten this often when nothing else changed.",
+                                  "lost_after": "A job silent this long is asked after (`kill -0`, `squeue`).",
+                                  "stalled_after": "Intervals a point's `live.json` may age while its job lives before it is called stalled."}[k])
+                          for k, v in launch.RUNS_DEFAULTS.items()]),
+        *(("machine.toml", "[clients.<client>]", k, "string", "**required**" if k != "site" else "the host's short name", "—", m)
+          for k, m in [("ssh", "A `Host` of `~/.ssh/config` reaching the client, its key locked to `rrsync -wo` there."),
+                       ("inbox", "The folder a finished Run is pushed to, under that key's root."),
+                       ("site", "This site's name on the client: where its Runs land (`sites/<site>/`).")]
+          if k in site.CLIENT_KEYS),
+        *(("machine.toml", "[sites]", k, "number, above 0", f"`{v}`", "—",
+           {"connect_timeout": "Seconds an ssh profile of a site has to answer.",
+            "retrieve_warn": "GB a `heimdall retrieve` fetches before it asks."}[k]) for k, v in site.SITES_OWN.items()),
+        *(("machine.toml", "[sites.<site>]", k, t, d, a, m) for k, t, d, a, m in [
+            ("ssh", "string or list of strings", "**required**", "`Host`s of `~/.ssh/config`", "The site's ssh profiles, tried in order."),
+            ("with", "string", f"`\"{site.Site.with_}\"`", "`direct`, `slurm`", "How `heimdall run --on <site>` runs there unless `--with` says."),
+            ("route", "string", f"`\"{site.Site.route}\"`", "`native`, `image`", "`image`: the site runs Heimdall from an Apptainer image, through its shim."),
+            ("heimdall", "string", f"`\"{site.Site.heimdall}\"`", "a path on the site", "The site's Heimdall checkout (with `route = \"image\"`, the shim)."),
+            ("himinbjorg", "string", "the site's own", "a path on the site", "The site's Himinbjorg, when not where its loader finds it.")]
+          if k in site.SITE_KEYS)]
+    return work + machine
+
+
+def files_page() -> str:
+    """docs/reference/files.md: heimdall.toml's and machine.toml's tables and keys, defaults from the code."""
+    out = _head("files", "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins",
+                "framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/machine.template.toml")
+    out += ["# heimdall.toml and machine.toml", "",
+            "Generated from the code that reads them; change it there.", "",
+            "| File | Where | Says | Starts from |", "|---|---|---|---|",
+            "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |",
+            "| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/machine.template.toml`, copied once |", "",
+            "**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); "
+            "`[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, "
+            "`[sites]`, `[clients]` and `[install]` are the machine's alone.", "",
+            "**Tables kept elsewhere.** `[slurm]` (either file; an errand file's `[slurm]` lies over them, a configuration's over that) "
+            "has every key of [settings-cluster](settings/cluster.md); in `machine.toml` it also makes the machine a login node, and "
+            "`[slurm.build]` gives a stack build's job its own keys. `machine.toml`'s `[settings]`, `[env]` and `[packages.<name>]` are "
+            "the stack build's: [settings-stack](settings/stack.md).", "",
+            "**Mistakes.** `heimdall.toml` refuses any table or key not below, naming the known ones, and a value of the wrong "
+            "kind. In `machine.toml`, `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[run] log` refuse a key they do not "
+            "know; a table no part of Heimdall reads, or a key of `[run]` other than `keep`, `log` and `with`, is silently unread.", ""]
+    for file in ("heimdall.toml", "machine.toml"):
+        out += [f"## `{file}`", ""]
+        rows = [r for r in _file_keys() if r[0] == file]
+        for table in dict.fromkeys(r[1] for r in rows):
+            out += [f"### `{table}`", "", "| Key | Type | Default | Acceptable | Effect |", "|---|---|---|---|---|"]
+            out += [f"| `{k}` | {_cell(t)} | {_cell(d)} | {_cell(a)} | {_cell(m)} |" for _, at, k, t, d, a, m in rows if at == table]
+            out.append("")
+    return "\n".join(out).rstrip() + "\n"
 
 
 def _slug(title: str) -> str:
@@ -195,7 +302,8 @@ def settings_page(name: str) -> str:
     sections = build()
     anchors = _anchors(sections)
     out = _head(ident, summary, SOURCES[name])
-    out += [f"Generated from the code; change it there. `heimdall utils explain <key>` says the same.{' ' + note if note else ''}", ""]
+    said = "" if name == "stats-look" else " `heimdall utils explain <key>` says the same."
+    out += [f"Generated from the code; change it there.{said}{' ' + note if note else ''}", ""]
     for section in sections:
         out += _render_section(section, 1, anchors)
     return "\n".join(out).rstrip() + "\n"
@@ -337,7 +445,7 @@ def context_page() -> str:
 def generated() -> dict[str, str]:
     """Whole pages under docs/, by path. The map comes last: it lists what the others are on disk."""
     out = {f"reference/settings/{name}.md": settings_page(name) for name in SETTINGS}
-    return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(),
+    return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(), "reference/files.md": files_page(),
                   "reference/colormaps.md": colormaps_page(), "reference/views.md": views_page(),
                   "reference/documents.md": documents_page(), "client/CONTEXT.md": context_page()}
 

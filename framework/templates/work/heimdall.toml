@@ -1,6 +1,7 @@
 # heimdall.toml — this folder is a Heimdall work dir (made by `heimdall utils setup`, {{date}}).
 # [work] marks it; [framework] expects is the Heimdall it was made by: a Heimdall without that
-# revision warns. [run] and [slurm] are optional; any other table is refused.
+# revision warns. [run], [slurm] and [sites.<site>] are optional; any other table is refused.
+# Every key, its default and which file wins: docs/reference/files.md in Heimdall.
 [work]
 name = "{{name}}"
 

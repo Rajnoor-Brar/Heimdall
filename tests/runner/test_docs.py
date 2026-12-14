@@ -186,6 +186,19 @@ def test_a_key_nests_under_its_table():
     assert "\n# `output`\n" in style and "\n## `margins`\n" in style and "\n### `left`\n" in style
 
 
+def test_the_files_page_holds_every_key_the_code_reads():
+    """heimdall.toml's and machine.toml's keys (doc:files): each one the code reads has its row, defaults the code's."""
+    from runner import launch, paths, site
+    rows = {(table, key) for _, table, key, *_ in docs._file_keys()}
+    read = ({(f"[{t}]", k) for t, keys in paths.WORK_KEYS.items() for k in keys if (t, k) != ("run", "log")}
+            | {("[run] log", k) for k in paths.LOG_DEFAULTS} | {("[watch]", k) for k in paths.WATCH_DEFAULTS}
+            | {("[disk]", k) for k in paths.DISK_DEFAULTS} | {("[runs]", k) for k in launch.RUNS_DEFAULTS}
+            | {("[clients.<client>]", k) for k in site.CLIENT_KEYS} | {("[sites]", k) for k in site.SITES_OWN}
+            | {("[sites.<site>]", k) for k in (*site.SITE_KEYS, "work")})
+    assert read <= rows, sorted(read - rows)
+    assert f"| `head` | whole number, 0 or more | `{paths.LOG_DEFAULTS['head']}` |" in docs.files_page()
+
+
 def test_keys_lists_every_setting_and_stack_entries_read_the_file():
     body = docs.keys_page()
     for needle in ("plot.axes.y.gutter |", "errand.events |", "plot.output.font |", "stack.cores |", "stack.env.CXXFLAGS |"):

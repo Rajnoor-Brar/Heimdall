@@ -644,11 +644,11 @@ def stack_entries() -> list[tuple[str, str, str]]:
     return [tuple(e) for e in out]
 
 
-def style_entries() -> list[tuple[str, str, str]]:
-    """base.toml's keys in file order: (dotted key, default as written, comment). A comment-only line
-    under a key, indented to its comment, continues that key's comment; a key without one has its
-    table's (`[page.margins]   # fractions of the page`)."""
-    path = heimdall_root() / "framework" / "plot" / "style" / "base.toml"
+def style_entries(rel: str = "framework/plot/style/base.toml") -> list[tuple[str, str, str]]:
+    """A look file's keys in file order (base.toml's unless `rel` names another, as framework/stats/style.toml):
+    (dotted key, default as written, comment). A comment-only line under a key, indented to its comment, continues
+    that key's comment; a key without one has its table's (`[page.margins]   # fractions of the page`)."""
+    path = heimdall_root() / rel
     text = path.read_text(encoding="utf-8")
     values = tomllib.loads(text)
     out: list[list[str]] = []

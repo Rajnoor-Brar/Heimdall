@@ -383,7 +383,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
     if "points" in names:
         ctx.phases.points()                                # shared while it runs points (design 29 P4.1)
     outcomes: list = []
-    with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally, ctx.launch, names), following):
+    with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally, ctx.launch, names, ctx.stopper), following):
         if number > 1:
             bus.say("")
         bus.emit("", "", stagesmod.started(planned, stopper, mark, title_line, run_title(errand, configuration, plans, mark),
@@ -454,7 +454,7 @@ def job_id(request, names) -> str:
     return request.worker or "local"
 
 
-def _listeners(request, planned: Planned, bus, tally, launched: Path | None = None, names=()) -> list:
+def _listeners(request, planned: Planned, bus, tally, launched: Path | None = None, names=(), stopper=None) -> list:
     """A run's listeners, the view first: the view (a worker's: a progress line each [run] log worker_every seconds,
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal),
     the job's state.json in its launch (design 29 P2.2)."""
@@ -466,8 +466,8 @@ def _listeners(request, planned: Planned, bus, tally, launched: Path | None = No
                             rotate=own is None), "runlog")
     journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
                      "journal") if plans and paths.keeping("journal") else None
-    job = Writer(job_state.JobState(launched, job_id(request, names), sorted(names, key=stagesmod.STAGES.index)).start(),
-                 "job") if launched is not None else None
+    job = Writer(job_state.JobState(launched, job_id(request, names), sorted(names, key=stagesmod.STAGES.index),
+                                    stopper=stopper, say=bus.say).start(), "job") if launched is not None else None
     return [shown, tally, run_log, *([journal] if journal else []), *([job] if job else [])]
 
 

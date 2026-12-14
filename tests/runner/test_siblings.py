@@ -101,3 +101,33 @@ def test_a_finish_waits_for_the_launch_s_points_jobs(work):  # noqa: F811
     assert all((run / "points" / p / ".complete").is_file() for p in "abc")     # the finish ended after every point
     state = json.loads(job_state.state_file(folder, "finish-2").read_text(encoding="utf-8"))
     assert state["state"] == "ended" and ended > 0
+
+
+def test_two_jobs_of_a_launch_stop_cleanly_on_an_ask(work):  # noqa: F811
+    """design 29 P5.1: a run's stop asked in launch.json, no signal sent: each job hears it at its heartbeat, its
+    running point ends cleanly (stopped, not failed), and nothing more starts."""
+    work.config(own="parallelism = 1")
+    work.tool.write_text(SLOW, encoding="utf-8")
+    run = work.root / "records" / "P" / "c" / RUN
+    folder = launch.begin(run, {"scheduler": "test"}, run / launch.FOLDER / "20261214-000000")
+    env = {**work.env, launch.VAR: str(folder), "SLOW": "60"}
+    jobs = [subprocess.Popen([str(HEIMDALL), "run", "P/c", "--stages", "points", "--plain"], cwd=work.root,
+                             env={**env, "SLURM_JOB_ID": str(n)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, encoding="utf-8", errors="replace", start_new_session=True) for n in (1, 2)]
+    try:
+        for job in jobs:
+            _until(lambda job=job: _held_by(work.root / "records", job.pid))
+        asked = time.monotonic()
+        launch.ask(folder, "stop", by="test")
+        outs = [job.communicate(timeout=60)[0] for job in jobs]
+        took = time.monotonic() - asked
+    finally:
+        for job in jobs:
+            if job.poll() is None:
+                os.killpg(job.pid, signal.SIGKILL)
+    assert took < 45, took                                              # a heartbeat (10 s) and a clean stop, not the tool's 60 s
+    for n, out in zip((1, 2), outs):
+        assert "asked: stop 1 (heimdall runs)" in out, out
+        state = json.loads(job_state.state_file(folder, f"points-{n}").read_text(encoding="utf-8"))
+        assert state["state"] == "ended" and len(state["stopped"]) == 1 and state["failed"] == [] and state["done"] == []
+    assert not any((run / "points" / p / ".complete").is_file() for p in "abc")

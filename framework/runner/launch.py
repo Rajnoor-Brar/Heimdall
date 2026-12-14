@@ -92,6 +92,76 @@ def phases_of(stages) -> list[str]:
     return [phase for phase, its in PHASES.items() if set(its) & set(stages)]
 
 
+#: An ask file of one job's, beside its state.json (design 29 P5.1); a run's asks are its launch.json's `asks`.
+ASK = "ask.json"
+
+
+def ask(folder: Path, kind: str, job: str | None = None, **fields) -> dict:
+    """An ask written (`heimdall runs -s / --pause / --jobs`): a `stop` or `pause` counted up (its count, when, by
+    whom), or a cap (`jobs`: `count`, `force`, when) given; the run's in launch.json, or one job's in its ask.json.
+    Each job heeds them at its heartbeat (Stopper.heed); locally a signal rings at once besides. The asks after."""
+    path = folder / "jobs" / job / ASK if job else folder / LAUNCH
+    try:
+        whole = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        whole = {}
+    asks = dict(whole.get("asks") or {}) if not job else dict(whole)
+    stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    if kind == "jobs":
+        asks["jobs"] = {"at": stamp, **fields}
+    else:
+        asks[kind] = {"count": int((asks.get(kind) or {}).get("count") or 0) + 1, "at": stamp, **fields}
+    if job:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, json.dumps(asks) + "\n")
+    else:
+        write(folder, {**{k: v for k, v in whole.items() if k != "format"}, "asks": asks})
+    return asks
+
+
+def asks_of(folder: Path, job: str) -> dict:
+    """What a job is asked: the run's asks and its own, the larger count of each, the later cap."""
+    run = read(folder).get("asks") or {}
+    try:
+        own = json.loads((folder / "jobs" / job / ASK).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        own = {}
+    out = {}
+    for kind in ("stop", "pause"):
+        counts = [a for a in (run.get(kind), own.get(kind)) if a]
+        if counts:
+            out[kind] = max(counts, key=lambda a: int(a.get("count") or 0))
+    caps = [a for a in (run.get("jobs"), own.get("jobs")) if a and a.get("at")]
+    if caps:
+        out["jobs"] = max(caps, key=lambda a: a["at"])
+    return out
+
+
+def of_entry(entry) -> Path | None:
+    """A local run's launch, its registry entry's: the latest launch of its Run that expects a job of its id."""
+    for record in reversed(list(getattr(entry, "records", None) or [])):
+        for folder in reversed(of_run(Path(record))):
+            expected = read(folder).get("expected") or {}
+            if any(entry.id in jobs for jobs in expected.values()):
+                return folder
+    return None
+
+
+def ring(pid, kind: str, **fields) -> None:
+    """A local run asked (`stop`, `pause`, `jobs`): the ask written to its launch (its registry entry's, by its pid) for
+    the jobs it runs, then its process signalled, the bell that rings at once (SIGINT, SIGUSR1, SIGUSR2)."""
+    import signal
+    from . import runs
+    entry = next((e for e in runs.entries() if str(e.pid) == str(pid)), None)
+    folder = of_entry(entry) if entry is not None else None
+    if folder is not None:
+        try:
+            ask(folder, kind, by="heimdall runs", **fields)
+        except OSError:
+            pass                                         # the bell still rings: this process hears it
+    os.kill(int(pid), {"stop": signal.SIGINT, "pause": signal.SIGUSR1, "jobs": signal.SIGUSR2}[kind])
+
+
 def joined() -> Path | None:
     """The launch this process was started inside (`HEIMDALL_LAUNCH`), or None."""
     folder = os.environ.get(VAR)

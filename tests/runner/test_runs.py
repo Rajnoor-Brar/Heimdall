@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import time
 from dataclasses import replace
@@ -1075,7 +1076,7 @@ def test_runs_pause_sends_a_running_job_sigusr1_once(monkeypatch, capsys):
     sent = []
     monkeypatch.setattr(cli_runs.os, "kill", lambda pid, sig: sent.append((pid, sig)))
     assert cli_runs.pause_run(run_id) == 0
-    assert [s for s in sent if s[1]] == [(os.getpid(), cli_runs.signal.SIGUSR1)]           # 0: the liveness probe
+    assert [s for s in sent if s[1]] == [(os.getpid(), signal.SIGUSR1)]           # 0: the liveness probe
     assert "pausing: no point more starts" in capsys.readouterr().out
 
 

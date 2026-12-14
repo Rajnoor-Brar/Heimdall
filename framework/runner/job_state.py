@@ -7,7 +7,8 @@ raises it), the stages it runs, its `state` (`running`, then `ended` with its `v
 running ones a line each, from their `live.json`s' writers (point_live): the point, since, its slowest tool, phase,
 count, total, rate and time left. A view: nothing decides from it alone; a point is complete by its marker.
 
-It is a listener of the job's bus: what it holds comes from the `point` and `run` events, so the point workers know
+At each heartbeat it heeds the job's asks (`launch.asks_of`: the run's in launch.json, its own in `ask.json`), as
+their signals would be (Stopper.heed). It is a listener of the job's bus: what it holds comes from the `point` and `run` events, so the point workers know
 nothing of it. `<id>`: `<label>-<job>_<task>` on Slurm (its event file's), the registry id locally (session)."""
 
 from __future__ import annotations
@@ -42,8 +43,9 @@ def read(path: Path) -> dict:
 class JobState:
     """One job's `state.json` (the module's docstring): `event` hears its bus, `close` writes its end."""
 
-    def __init__(self, folder: Path, job: str, stages, every: float | None = None):
-        self.path = state_file(folder, job)
+    def __init__(self, folder: Path, job: str, stages, every: float | None = None, *, stopper=None, say=None):
+        self.path, self.folder, self.stopper, self.say = state_file(folder, job), folder, stopper, say
+        self._seen: dict = {}                            # the asks heeded (Stopper.heed)
         self.every = every if every is not None else launch.runs_settings()["heartbeat"]
         self.record = {"job": job, "host": socket.gethostname(), "pid": os.getpid(),
                        "attempt": int(read(self.path).get("attempt") or 0) + 1, "stages": list(stages),
@@ -89,7 +91,17 @@ class JobState:
 
     def _beat(self) -> None:
         while not self._ring.wait(self.every):
+            self.heed()
             self.write()
+
+    def heed(self) -> list[str]:
+        """The launch's asks and this job's own, heeded (design 29 P5.1): at each heartbeat; each said once."""
+        if self.stopper is None:
+            return []
+        heeded = self.stopper.heed(launch.asks_of(self.folder, self.record["job"]), self._seen)
+        if heeded and self.say is not None:
+            self.say(f"asked: {', '.join(heeded)} (heimdall runs)")
+        return heeded
 
     def close(self, verdict: str | None = None) -> None:
         """The job ended: its last state written, `ended`, with its verdict (or the run's, heard)."""

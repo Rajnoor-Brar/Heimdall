@@ -30,6 +30,31 @@ class Stopper:
         self.control = threading.Event()            # SIGUSR2: the control file is to be read (never in the handler itself)
         self.force = False                          # a `--jobs … --force`: run_points sheds the points over the cap, once
 
+    def heed(self, asks: dict, seen: dict) -> list[str]:
+        """A launch's asks (design 29 P5.1: `stop`, `pause`, each with its `count`; `jobs`, a cap) applied as their
+        signals would be, each new one once (`seen`: the counts and the cap's time already heeded, kept by the caller):
+        a first stop is clean, a second hard; a first pause a pause, a second a force pause; a stop stays a stop.
+        What was heeded, a word each."""
+        heeded = []
+        for kind in ("stop", "pause"):
+            count = int((asks.get(kind) or {}).get("count") or 0)
+            for n in range(int(seen.get(kind) or 0) + 1, count + 1):
+                if kind == "stop":
+                    self.hard, self.requested, self.paused = self.requested, True, False   # as catch_signals
+                elif not (self.requested and not self.paused):
+                    if self.pausing:
+                        self.requested = self.hard = True
+                    self.pausing = self.paused = True
+                heeded.append(f"{kind} {n}")
+            seen[kind] = max(count, int(seen.get(kind) or 0))
+        jobs = asks.get("jobs") or {}
+        if jobs.get("at") and jobs.get("at") != seen.get("jobs") and isinstance(jobs.get("count"), int):
+            seen["jobs"] = jobs["at"]
+            self.set_parallelism(jobs["count"])
+            self.force = self.force or jobs.get("force") is True
+            heeded.append(f"jobs {jobs['count']}")
+        return heeded
+
     def track(self, state) -> None:
         """A running tool's state, for its point's progress: kept by a point's own stop (PointStop), not by the run's."""
 

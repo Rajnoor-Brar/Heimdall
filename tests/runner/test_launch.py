@@ -55,3 +55,42 @@ def test_runs_watch_names_one_point(work):  # noqa: F811
     assert work.heimdall("run", "P/c", "--points", "a", "--stages", "points", "--plain").returncode == 0
     done = work.heimdall("runs", "-w", f"P/c/{RUN}/a")
     assert done.returncode == 0 and done.stdout.strip() == "a is not running; its last attempt: ok", done.stdout + done.stderr
+
+
+def test_asks_are_counted_and_heeded_once(scratch):
+    """design 29 P5.1: a run's asks in launch.json, a job's in its ask.json; a job heeds each new one as its signal."""
+    from runner.stopping import Stopper
+    folder = launch.begin(scratch / "R", {"scheduler": "local"})
+    launch.ask(folder, "pause")
+    launch.ask(folder, "jobs", count=3, force=False)
+    asks = launch.asks_of(folder, "w")
+    assert asks["pause"]["count"] == 1 and asks["jobs"]["count"] == 3 and launch.read(folder)["scheduler"] == "local"
+    stopper, seen = Stopper(), {}
+    assert stopper.heed(asks, seen) == ["pause 1", "jobs 3"] and stopper.paused and stopper.pausing and not stopper.requested
+    assert stopper.heed(launch.asks_of(folder, "w"), seen) == [] and stopper.parallelism == 3   # each once
+    launch.ask(folder, "stop", job="w")                                 # this job's alone
+    assert stopper.heed(launch.asks_of(folder, "w"), seen) == ["stop 1"] and stopper.requested and not stopper.hard
+    assert launch.asks_of(folder, "other").get("stop") is None
+    launch.ask(folder, "stop", job="w")
+    assert stopper.heed(launch.asks_of(folder, "w"), seen) == ["stop 2"] and stopper.hard and not stopper.paused
+
+
+def test_ring_asks_the_entry_s_launch_then_signals(scratch, monkeypatch):
+    """`heimdall runs -s / --pause / --jobs` on a local run: the ask in its launch (the one expecting its id), then the
+    signal, at once."""
+    import signal
+    from types import SimpleNamespace
+    from runner import runs
+    run = scratch / "R"
+    other = launch.begin(run, {"expected": {"points": {"x-2": 1}}}, run / launch.FOLDER / "1")
+    mine = launch.begin(run, {"expected": {"points": {"x-1": 1}, "finish": {"x-1": 1}}}, run / launch.FOLDER / "0")
+    monkeypatch.setattr(runs, "entries", lambda: [SimpleNamespace(id="x-1", pid=4242, records=[str(run)])])
+    sent = []
+    monkeypatch.setattr(launch.os, "kill", lambda pid, sig: sent.append((pid, sig)))
+    launch.ring(4242, "stop")
+    launch.ring("4242", "jobs", count=2, force=True)
+    assert sent == [(4242, signal.SIGINT), (4242, signal.SIGUSR2)]
+    assert launch.read(mine)["asks"]["stop"]["count"] == 1 and launch.read(mine)["asks"]["jobs"]["count"] == 2
+    assert "asks" not in launch.read(other)                             # another launch of the Run: untouched
+    launch.ring(999, "pause")                                          # no entry of that pid: the bell alone
+    assert sent[-1] == (999, signal.SIGUSR1)

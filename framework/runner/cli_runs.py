@@ -6,13 +6,12 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
-import signal
 import sys
 import time
 import tomllib
 from pathlib import Path
 
-from . import (house_clean, house_render, house_status, jobqueue, launch_view, paths, record_snapshot, runs, session_jobs, session_queue, site,
+from . import (house_clean, house_render, house_status, jobqueue, launch, launch_view, paths, record_snapshot, runs, session_jobs, session_queue, site,
                stopping)
 from .cli_parse import parse
 from .cluster_watch import progress_lines, submission_named
@@ -71,7 +70,7 @@ def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool
         jobqueue.refuse_pending(f.id for f in held)         # a refused hold stops nothing
         for follower in held:
             jobqueue.ask(follower.id, "hold", locked=True)
-    os.kill(pid, signal.SIGINT)
+    launch.ring(pid, "stop")
     what = f"{Path(hello.get('config', '')).stem} · {', '.join(hello.get('configurations', []))}"
     print(f"stopping pid {pid}: {what} (a first stop lets its points end cleanly, a second kills its tools at once; "
           f"heimdall runs -w pid:{pid} shows it)")
@@ -370,7 +369,7 @@ def pause_run(ref: str | int) -> int:
         raise HeimdallError(f"{shown} is {state}, not running: there is nothing to pause",
                             hint=f"heimdall runs --resume {number} continues a pause" if number and runs.paused(entry) else
                             "heimdall runs lists what runs")
-    os.kill(int(entry.pid), signal.SIGUSR1)
+    launch.ring(entry.pid, "pause")
     print(f"{shown} {entry.id}: pausing: no point more starts, its running points end first, then it is paused "
           f"(heimdall runs --resume {number or 'id:' + entry.id}); --pause again stops its running points at once")
     return 0
@@ -662,7 +661,7 @@ def set_jobs(ref: str | int, count: int, force: bool = False) -> int:
         raise HeimdallError(f"{shown} records no pid to tell", hint="heimdall runs lists what runs")
     if not runs.write_control(entry.id, count, force=force):
         raise HeimdallError(f"the request could not be written to {runs.control_file(entry.id)}", hint="is Himinbjorg writable?")
-    os.kill(int(entry.pid), signal.SIGUSR2)
+    launch.ring(entry.pid, "jobs", count=count, force=force)
     was = entry.parallelism
     print(f"{shown} {entry.id}: points at once " + (f"{was} → {count}" if was else f"→ {count}")
           + (": the running points over it with the least progress stop now and run again later from their start"
@@ -780,7 +779,7 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
             shown.say(f"already stopping; heimdall runs -s pid:{hello['pid']} asks again: a hard stop, its tools killed at once")
         else:
             stopping.append(True)
-            os.kill(hello["pid"], signal.SIGINT)
+            launch.ring(hello["pid"], "stop")
             shown.keys("stopping: each point ends cleanly · d or Ctrl-C: detach")
         return None
 

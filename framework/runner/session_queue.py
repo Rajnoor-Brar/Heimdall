@@ -13,7 +13,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from . import config_imports, jobqueue, paths, record_snapshot, runs, serials
+from . import config_imports, jobqueue, launch, paths, record_snapshot, runs, serials
 from . import configure as configuremod
 from .errors import HeimdallError
 from .paths import records_root
@@ -391,7 +391,7 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_
 
     def stop(shown) -> None:                                # s: once cleanly, twice hard, then killed
         asked.append(True)
-        os.kill(proc.pid, signal.SIGINT)
+        launch.ring(proc.pid, "stop")
         shown.keys({1: "stopping: each point ends cleanly (s again: a hard stop)",
                     2: "stopping hard: the tools are killed (s again: at once)"}.get(len(asked), "killing it"))
 
@@ -422,7 +422,7 @@ def pause_key(pid: int, shown, pausing: list, rest: str) -> None:
         return
     running = len(shown.state.running())
     pausing.append(True)
-    os.kill(pid, signal.SIGUSR1)
+    launch.ring(pid, "pause")
     if len(pausing) == 1:
         shown.keys(f"pausing: {running} running point{'' if running == 1 else 's'} end first, no more start; "
                    f"p again discards them · {rest}")

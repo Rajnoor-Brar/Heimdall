@@ -12,7 +12,7 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **Heimdall** | the framework's repository, `$HEIMDALL` |
 | **Himinbjorg** | what a machine built, `$HIMINBJORG`, by default `~/Himinbjorg` (once: machine root, `$HEIMDALL_MACHINE`) |
 | **site**, **twin** | another machine this work dir runs on; the work dir there holding its configs, modules and tools |
-| **shard**, **merged point** | one part of a point split by `combine` or `shards`, run as a point; the point its shards merge into |
+| **shard**, **merged point** | one part of a point split by `[errand]`'s `combine` or `shards`, run as a point; the point its shards merge into |
 | **copies** | K processes of one tool table in a point, each on a share of the events, merged into its output (once: shards) |
 | **work dir** | a folder whose `heimdall.toml` has `[work]`: a study |
 | **package** | a recipe of the stack |

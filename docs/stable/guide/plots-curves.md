@@ -8,6 +8,8 @@ code: framework/plot/engine/fit.py, framework/plot/engine/ratio.py, framework/ru
 
 A curve is labelled by its points' `label`s, joined with `, `, and drawn in the next colour of the style's palette (`curves.palette`: a name in `framework/plot/palettes.toml`, `distinct` by default, or a list of colours; served again from its start past its end, said once a page). A quantity can give a point its own look, kept on every page:
 
+**On this page:** [Fills, stacks and colour by value](#fills-stacks-and-colour-by-value) · [Pads and fits](#pads-and-fits) · [Labels on the frame](#labels-on-the-frame)
+
 ```toml
 [quantities.pdf]
 points = [

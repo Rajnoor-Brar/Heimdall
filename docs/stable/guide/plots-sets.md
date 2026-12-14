@@ -8,6 +8,8 @@ code: framework/runner/sweep.py, framework/runner/plot.py, framework/runner/plot
 
 Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/<batch>/`; its pages' numbers come from a stat set ([below](#numbers)). Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
 
+**On this page:** [totality](#totality) · [Which are drawn](#which-are-drawn) · [Named sets](#named-sets) · [Numbers](#numbers) · [Derived axes](#derived-axes) · [Merging a quantity's values](#merging-a-quantitys-values) · [Looks](#looks) · [Short forms](#short-forms)
+
 ## `totality`
 
 Every Run's document holds it first: every point. With `plot_points`, pages along them and curves along the rest. Without, curves along the axis whose number of values is in 4–7 and closest to 5 (else closest to 5; a tie goes to the quantity named first in `points`), pages along every other axis with several values. The choice is written into the document.

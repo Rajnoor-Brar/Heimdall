@@ -6,6 +6,8 @@ code: framework/runner/cluster.py, framework/runner/cluster_probe.py, framework/
 
 # On a cluster
 
+**On this page:** [A machine's role](#a-machines-role) · [Building the stack (Way B)](#building-the-stack-way-b) · [The submission's rules](#the-submissions-rules) · [The probe](#the-probe) · [Filesystems and nodes](#filesystems-and-nodes) · [Proven so far](#proven-so-far)
+
 | Way | When | How |
 |---|---|---|
 | **A. An image** | Apptainer or Singularity is installed | build elsewhere, copy the `.sif` over, install its shim ([images](images.md)) |

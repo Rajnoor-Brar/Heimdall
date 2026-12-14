@@ -8,6 +8,8 @@ code: framework/runner/sweep.py, framework/runner/quantities.py, framework/runne
 
 No `points` means one point, with every active quantity at its `fixed` point. Every key: [quantities](../../reference/settings/errand.md).
 
+**On this page:** [A sweep, a grid, listed points](#a-sweep-a-grid-listed-points) · [Quantities that move together](#quantities-that-move-together) · [Fixed values](#fixed-values) · [Choosing values](#choosing-values) · [Where a quantity goes](#where-a-quantity-goes) · [Several configurations](#several-configurations)
+
 ## A sweep, a grid, listed points
 
 `points` (in `[errand]`, inherited, or `[cfgs.<name>]`) is one expression: a quantity's name, a product `{ … }`, or a sum `[ … ]`.

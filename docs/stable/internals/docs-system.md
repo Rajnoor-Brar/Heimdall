@@ -13,8 +13,9 @@ code: framework/runner/knowledge.py, framework/runner/docs.py, framework/runner/
 | Output | From | Where | Committed |
 |---|---|---|---|
 | The map | every page's frontmatter | `docs/MAP.md` | yes, and a test fails when it is stale |
-| Settings reference | the schema, `base.toml`, `settings.toml`, `tool.toml`. Keys nest under their tables by heading level; each has a Type / Default / Acceptable table, then its special keywords as a list, then its prose | `docs/reference/settings/` | yes, likewise |
+| Settings reference | the schema, `base.toml`, `framework/stats/style.toml` (the stats look, which `explain` does not answer), `settings.toml`, `tool.toml`. Keys nest under their tables by heading level; each has a Type / Default / Acceptable table, then its special keywords as a list, then its prose | `docs/reference/settings/` | yes, likewise |
 | Commands, key index | the CLI's parser, its commands in the help's order, a group's under its full spelling; every setting, one line each | `docs/reference/` | yes, likewise |
+| The settings files | `heimdall.toml`'s and `machine.toml`'s keys, from the constants that read them (`docs._file_keys`); a test holds every key the code reads to a row | `docs/reference/files.md` | yes, likewise |
 | Colour maps, views | the colour maps' files, by source; `schema/views.toml`, each view's question, tables and when it is drawn | `docs/reference/colormaps.md`, `views.md` | yes, likewise |
 | Documents' keys | `schema/documents.toml`: a document preset's, a section's, a block's, a recipe's and `[layout]`'s keys | `docs/reference/documents.md` | yes, likewise |
 | The work-dir agent's context | `stable/start/model.md`, `everyday.md`'s "What to write", the first errand file of `guide/errand-file.md`, the commands; at most 16 KB | `docs/client/CONTEXT.md`, printed by `heimdall utils context` | yes, likewise |

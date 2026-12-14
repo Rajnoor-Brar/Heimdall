@@ -8,6 +8,8 @@ code: framework/runner/paths.py, framework/runner/tools.py
 
 ## Paths
 
+**On this page:** [Paths](#paths) · [A Run's folder](#a-runs-folder) · [In argv, cards and arguments](#in-argv-cards-and-arguments) · [In page texts](#in-page-texts)
+
 Every key that takes a path has one convention root. There is no search path and no fallback. Roots are the work dir's, found by walking up from here, never the working directory itself.
 
 | Written as | Resolves to |

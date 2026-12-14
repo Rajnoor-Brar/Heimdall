@@ -8,6 +8,8 @@ code: framework/plot/style/base.toml, framework/runner/plot_style.py, framework/
 
 Every page starts from `framework/plot/style/base.toml`: rivet-mkhtml's look, its numbers YODA's `default.mplstyle`'s, each with its source. One merge, `plot_style.style_of`, gives a page's style, and matplotlib draws from it. Its tables are `[plot]`'s, at the same paths: `output`, `text`, `axes` (with `axes.x`, `axes.y`, `axes.z`), `curves`, `data`, `ratio`, `legend`, `heat`. A key base.toml holds is a look key; the same table's other keys are Heimdall's (`curves.band`, `ratio.show`, `axes.x.range`). Every look key: [style settings](../../reference/settings/style.md). Over base.toml, key by key:
 
+**On this page:** [Colour by value](#colour-by-value) · [The legend](#the-legend) · [Stats' look](#stats-look) · [Outside the frame](#outside-the-frame) · [A page's text](#a-pages-text) · [Checking](#checking)
+
 1. Himinbjorg's `style.toml`: every study on this machine;
 2. the work dir's `style.toml`;
 3. `[plot].style_file`: a style file beside the errand file;

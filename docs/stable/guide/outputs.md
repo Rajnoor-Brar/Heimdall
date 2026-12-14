@@ -1,7 +1,7 @@
 ---
 id: outputs
-summary: what a run writes and where: records, results, reports, cache; what is kept; what may be deleted
-code: framework/runner/tools.py, framework/runner/paths.py
+summary: what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python
+code: framework/runner/results.py, framework/runner/tools.py, framework/runner/paths.py
 ---
 
 # Outputs
@@ -77,3 +77,16 @@ Besides `records/` and `results/`, a finished point keeps its `cards/`, `config/
 More with a `keep` word: `logs` (every tool's whole output), `journal` (`status.jsonl`), `work` (a finished point's whole working folder), `cache` (card checks, converted data, the plot stage's working files). The words come from `heimdall run --keep` (`--logs` and `--journal` are two of them), the work dir's `heimdall.toml [run] keep` and the machine's `machine.toml [run] keep`, together.
 
 `[run] log` in those files sets a digest's `head` and `tail`, the history's `digests` and `full`, a detached worker's `worker_every` (seconds between its progress lines, 60), `runs` (how many runs' logs a Run keeps, its last counted: 5; 0 keeps every one) and `compact` (a clean run's log compacted: true).
+
+## Results from Python
+
+For notebooks and statistics tools:
+
+```python
+from runner import results     # framework/ is on the base's path; elsewhere, sys.path.insert(0, os.environ["HEIMDALL"] + "/framework")
+
+for point in results.load("Demo/jets", "energy_pdf"):
+    print(point.name, point.values["pdf"].label, point.complete, point.yoda())
+```
+
+`results.load(CONFIG, CONFIGURATION)` reads `points.json` and returns its points. Each has `name`, `index`; `values` (quantity → `tag`, `label`, `value`, `swept`); `products` (name → path), `results`, `output`; `complete`, `identity`, `seed`; `page` (its `plot_points` values); `yoda()` and `root()`. For a configuration the runner numbers, the Run read is the one made with the config's inputs as they are now, else the Run this file last ran. `results.runs(CONFIG)` gives every configuration that has run. It plans nothing, so it needs no tool installed.

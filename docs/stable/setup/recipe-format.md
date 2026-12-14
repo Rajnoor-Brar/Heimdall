@@ -8,6 +8,8 @@ code: recipes/packages, recipes/order.toml, recipes/recipe.py, recipes/build_sta
 
 A recipe says how one package is fetched and built. Read this before adding a recipe, changing one, or writing a machine's own. Why a recipe is written as it is: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md), [build-fixes-mac](build-fixes-mac.md).
 
+**On this page:** [Where recipes are](#where-recipes-are) · [A machine's own recipes](#a-machines-own-recipes) · [The keys](#the-keys) · [Several releases](#several-releases) · [When blocks](#when-blocks) · [Placeholders](#placeholders) · [What rebuilds a package](#what-rebuilds-a-package)
+
 ## Where recipes are
 
 - `recipes/packages/<name>.toml`: one recipe a file, its keys at the top level, `[[verify]]` tables after them. Files a recipe uses (its patches) sit in `recipes/packages/<name>/`.

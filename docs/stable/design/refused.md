@@ -12,7 +12,7 @@ summary: what Heimdall deliberately does not do, and why
 | An in-process event loop in the framework | V2; your own program may run one |
 | Inferring connections, units, data maps, or which tool a quantity is for | a wrong guess looks plausible |
 | Silently ignoring a key a backend or tool cannot honour | it is an error |
-| Built-in statistics and fits | V4: a fit is a custom tool in `post` |
+| Built-in fits | V4: a fit is a custom tool, run once after every point (`{ after = [...] }` in `chain`); the stats stage measures and ranks, it does not fit |
 | Sharing events between points | V9: keep events as a `[prelim]` file instead |
 | A C++ library layer | V7: a program links what it needs |
 | CMake | V6: `make <path>.exe` is the interface |

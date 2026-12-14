@@ -8,6 +8,8 @@ code: src/Module.hh, framework/tools/module/tool.toml, framework/tools/exec/tool
 
 ## An analysis program
 
+**On this page:** [An analysis program](#an-analysis-program) · [An integrated program](#an-integrated-program) · [An exec tool](#an-exec-tool) · [A tool of your own](#a-tool-of-your-own)
+
 When Rivet is not the right tool, write a program with the module kit ([its calls](../internals/cxx-kits.md)):
 
 ```toml

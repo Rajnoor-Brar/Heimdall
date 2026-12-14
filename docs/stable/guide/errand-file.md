@@ -8,6 +8,8 @@ code: framework/runner/config.py, framework/schema/run.toml
 
 A table per concern: `[file]` (how the file is read: imports, vars), `[errand]` (the errand, and what every configuration starts from), `[cfgs.<name>]`, `[tools.<name>]`, `[quantities.<name>]`, `[plot]`, `[stats]`, `[report]`, `[slurm]`, and `[heimdall]` (the commands' own flags). Every key: [errand settings](../../reference/settings/errand.md), [tools](../../reference/settings/tools.md), [plot](../../reference/settings/plot.md).
 
+**On this page:** [Which value wins](#which-value-wins) · [A study built on another](#a-study-built-on-another) · [Presets](#presets) · [A new assignment](#a-new-assignment)
+
 ```toml
 # configs/Demo/mini.toml
 [errand]

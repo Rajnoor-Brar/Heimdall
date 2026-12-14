@@ -8,6 +8,8 @@ code: framework/runner/report.py, framework/schema/report.toml, framework/runner
 
 A **report** is a quick, informal account of Runs' pages and numbers, the kind you send a colleague after a job: one A4 PDF, a page to browse, and every figure in its own folder. It is made only when you ask. Every key: [report settings](../../reference/settings/report.md).
 
+**On this page:** [Where it is built](#where-it-is-built) · [A recipe](#a-recipe) · [Drawn for itself](#drawn-for-itself) · [What comes first](#what-comes-first) · [Its look](#its-look)
+
 ```bash
 heimdall u-res report Demo/validation/02_pdf          # its report.toml: what its config asks for
 heimdall u-res report Demo/validation                           # the default report of the errand's Runs

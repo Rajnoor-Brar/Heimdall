@@ -8,6 +8,8 @@ code: framework/documents/presets/summary.toml, framework/plot/figures/summary_e
 
 Each measured set has a summary of its [ranking](ranking.md): `statistics/[<set>/]summary.html`, one page in the shell, each table sortable by its header, nothing to fetch; and `summary.pdf`, A4 portrait. A metric's cell is shaded by its cost, so a colour means the same on every table; the shades are stats' look's `[summary] map` and `ratio_map` ([plots-style](plots-style.md)). With `png` among the formats each PDF page is also `summary/summary_NN.png`, with `svg` `summary/summary_NN.svg`, in the PDF's order.
 
+**On this page:** [What it holds](#what-it-holds) · [Typesetting](#typesetting) · [Density](#density) · [The explorer](#the-explorer)
+
 The summary is the documents engine's `summary` preset ([documents](../internals/documents.md)): results first, the method last, its findings the analyses' own numbers. The errand's `[stats.summary]` is a recipe laid over it (`drop`, `add`, `include`, `order`, `[stats.summary.layout]`, `density`; [documents keys](../../reference/documents.md)), checked as the errand is read; it is in no identity, and the set's stamp holds `[stats]`, so a change makes the summary again. No title page by default: the title and contents on the first page.
 
 ## What it holds

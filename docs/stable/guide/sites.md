@@ -8,6 +8,8 @@ code: framework/runner/site.py, framework/runner/cli_house.py
 
 A **site** is another machine that runs this work dir's studies, in a **twin**: a work dir there holding this one's configs, modules and tools. A Slurm site runs them as [submissions](slurm.md).
 
+**On this page:** [Connecting](#connecting) · [Sending and running](#sending-and-running) · [Fetching](#fetching)
+
 ```toml
 # machine.toml (this machine's)
 [sites.hpc]

@@ -8,6 +8,8 @@ code: launch.sh, recipes/platforms/container/shim.sh, recipes/build_stack.py, fr
 
 A site holds two things that change: **Heimdall**, the checkout that runs, and **Himinbjorg**, the stack it runs on (the base, the tools, the apps built against them). How each is updated depends on where the stack comes from: built on the site (native), or an Apptainer image (an image site, when the site's OS is too old for the build: [cluster](cluster.md)).
 
+**On this page:** [Before any update](#before-any-update) · [Native site](#native-site) · [Image site](#image-site) · [After an update](#after-an-update)
+
 | | Native site | Image site |
 |---|---|---|
 | Heimdall | `git pull --ff-only` in its checkout | `git pull --ff-only` in the checkout bound over the image |

@@ -8,6 +8,8 @@ code: framework/stats/ranking.py, framework/stats/chain.py, framework/stats/sett
 
 The **Grand Ranking** orders a stat set's points from its `statistics.csv`, a row a point and observable ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool (but under the pool-dependent options below). The engine is `stats/ranking.py` (`ranking.rank`), the chain `stats/chain.py`; the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); [rank](rank.md) ranks a measured table at the terminal; `heimdall utils explain ranking` lists them with the metrics and the means.
 
+**On this page:** [The loss](#the-loss) · [Gates and the order](#gates-and-the-order) · [Marginals](#marginals) · [Baseline and head to head](#baseline-and-head-to-head) · [The method record](#the-method-record)
+
 A point's number is its **loss**, lower is better. A metric's contribution on an observable is its **cost**. Metrics fall into **categories** ([metrics](metrics.md)).
 
 ```toml

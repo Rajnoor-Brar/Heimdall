@@ -68,7 +68,7 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 | **figure** | a recipe for pages (`[plot.figures.<f>]`) |
 | **page** | output: one drawn file. A page per batch and object; the other varied quantities are its curves |
 
-
+More: [glossary]; the ideas behind these words: [concepts].
 
 ## Three places
 

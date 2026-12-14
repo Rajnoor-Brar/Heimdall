@@ -8,6 +8,8 @@ code: recipes/toolkits
 
 A toolkit is a configuration for building the stack: which recipes, with which settings. One file each in `recipes/toolkits/`, named as invoked (`lab.toml` is `@lab`). `packages=@<toolkit>` builds it with what it needs; they mix (`packages="@lab @heavy-flavour"`). `--toolkits` lists them; `--list @<toolkit>` prints the set and why.
 
+**On this page:** [Your own](#your-own) · [Isolated: a C++ standard of its own](#isolated-a-c-standard-of-its-own) · [Ready-made](#ready-made)
+
 | Toolkit | For | Brings beyond the core |
 |---|---|---|
 | **`@primary`** | the primary workflow | the lab stack, MadAnalysis 5, HepMC2 |

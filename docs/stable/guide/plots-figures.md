@@ -6,6 +6,8 @@ code: framework/runner/plot.py, framework/plot/figures/derive.py, framework/plot
 
 # Figures
 
+**On this page:** [defined](#defined) · [overlay](#overlay) · [merged is gone](#merged-is-gone) · [compare](#compare) · [derived](#derived) · [scan](#scan) · [sheet](#sheet) · [view](#view) · [Types](#types)
+
 ```toml
 [plot.figures.tails]          # the figure's key
 class        = "defined"      # how its pages are built (the default)

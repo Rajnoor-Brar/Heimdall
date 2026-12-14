@@ -8,6 +8,8 @@ code: framework/runner/execute.py, framework/runner/record.py, framework/runner/
 
 How to run a study on a cluster: [slurm](slurm.md); from this machine on another: [sites](sites.md).
 
+**On this page:** [More Rivets](#more-rivets) · [Several points at once](#several-points-at-once) · [Shards and combine](#shards-and-combine) · [The same point twice](#the-same-point-twice) · [Several event counts](#several-event-counts) · [Seeds](#seeds)
+
 ## More Rivets
 
 A Rivet process uses one core, so in a Pythia → Rivet chain it is the limit (about 1,500 events/s with ZEUS_2012), and more Pythia threads only wait for it.

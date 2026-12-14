@@ -8,6 +8,8 @@ code: recipes/build_stack.py, recipes/install.py, recipes/settings.toml, recipes
 
 `build_stack.py` builds the software Heimdall runs on, into Himinbjorg. The data says what is built; the engine knows five steps (fetch, unpack, configure or cmake, install, stamp) and five kinds of package: `autotools`, `cmake`, `unpack`, `none` and `external`. A version bump, flag or package is a TOML edit, never a code change. Every setting: [stack settings](../../reference/settings/stack.md).
 
+**On this page:** [Settings and layers](#settings-and-layers) · [Resuming and rebuilding](#resuming-and-rebuilding) · [Downloads](#downloads) · [A new package](#a-new-package) · [The core packages](#the-core-packages)
+
 | File | Is |
 |---|---|
 | `packages/<name>.toml` | one recipe a file, its patches in `packages/<name>/`: [recipe-format](recipe-format.md) |

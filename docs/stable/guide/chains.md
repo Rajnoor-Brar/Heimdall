@@ -8,6 +8,8 @@ code: framework/runner/tools.py, framework/runner/config.py
 
 How one tool's output reaches another follows from the chain:
 
+**On this page:** [A file chain](#a-file-chain) · [Other generators](#other-generators) · [Comparing generators and setups](#comparing-generators-and-setups) · [Something every point needs, made once](#something-every-point-needs-made-once)
+
 | The reader of an `output` is | It is | It lives in |
 |---|---|---|
 | in the producer's group | a **FIFO**, fresh per attempt | the point's working folder |

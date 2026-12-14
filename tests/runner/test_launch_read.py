@@ -11,7 +11,7 @@ from runner import cluster_watch, job_state, launch, launch_read
 from runner.fileio import iso
 
 SETTINGS = {"live_every": 5, "heartbeat": 10, "lost_after": 180, "stalled_after": 6}
-NOW = float(int(time.time()))                     # now: the moved-on reader (cluster_watch) reads the real clock
+NOW = float(int(time.time()))                     # the readers' clock, given them; one reading the real one is told
 
 
 def _state(folder, job: str, **fields) -> None:
@@ -90,6 +90,9 @@ def test_alive_is_known_on_its_own_host_alone():
 def test_a_submission_s_progress_reads_its_jobs_state(scratch):
     """`heimdall runs <Run>`'s progress lines: a launch's running units from its jobs' state files, not event files."""
     folder = _launch(scratch)
+    fresh = json.loads(job_state.state_file(folder, "w-1_1").read_text(encoding="utf-8"))
+    _state(folder, "w-1_1", **{k: v for k, v in fresh.items() if k not in ("job", "heartbeat")}, heartbeat=iso())   # heard now
+    _state(folder, "w-1_2", heartbeat=iso(time.time() - 600), running=[{"point": "e", "done": 50, "total": 100, "rate": 5.0}])
     seen = cluster_watch.progress(folder)
     assert [(r.unit, r.worker, r.done) for r in seen.running] == [("c", "w-1_1", 40), ("d", "w-1_1", 10)]   # e's job lost
     assert seen.events_total == 600 and seen.rate == 3.0

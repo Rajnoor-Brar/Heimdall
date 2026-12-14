@@ -12,7 +12,8 @@ worker's log; its job is `<phase>-<ID>` in the launch, its account, `state.json`
 * **The carry:** a child ends by writing `jobs/<id>/carry.json` (its verdict, the points done, failed and lost, the
   failures); the next begins from it (`seed`), and each knows the run's whole stages, so the verdict, a pause's
   "not run: …" and the exit code are what one process gives. The child that ends the chain (`ends`) says the
-  verdict; the others say nothing at their end.
+  verdict; the others say nothing at their end. A child that exits non-zero with no carry (an error, a crash) ends
+  the chain with its code, as the error would end one process.
 * **A resume** (`heimdall runs --resume` of a run whose manager died, `resumable`): a new manager joins the same
   launch and starts the phases not yet ended; a phase whose job still runs (the dead manager's child, in a session of
   its own) is waited for, and the next begins from its carry; one that died is run again.
@@ -127,10 +128,12 @@ def _begun(folder: Path) -> dict[str, launch_read.JobSeen]:
     return out
 
 
-def _through(job: launch_read.JobSeen) -> bool:
-    """A phase's job that saw it through: ended, not halted (a pause, a stop) and not a failed pre."""
+def _through(folder: Path, job: launch_read.JobSeen) -> bool:
+    """A phase's job that saw it through: ended with its carry written (an error or a crash writes none), not halted
+    (a pause, a stop) and not a failed pre."""
     verdict = str(job.record.get("verdict") or "")
-    return job.state == "ended" and not verdict.startswith(("paused", "stopped", "pre failed"))
+    return job.state == "ended" and (folder / job_state.JOBS / job.id / CARRY).is_file() and \
+        not verdict.startswith(("paused", "stopped", "pre failed"))
 
 
 def resumable(entry) -> Path | None:
@@ -140,7 +143,7 @@ def resumable(entry) -> Path | None:
         return None
     begun = _begun(folder)
     phases = launch.read(folder).get("phases") or []
-    return folder if any(phase not in begun or not _through(begun[phase]) for phase in phases) else None
+    return folder if any(phase not in begun or not _through(folder, begun[phase]) for phase in phases) else None
 
 
 def _waited(folder: Path, job: str, stopper, say, poll: float = 2.0) -> str:
@@ -203,7 +206,7 @@ def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None
                 if old.state == "running":
                     _waited(folder, old.id, stopper, bus.say)
                     old = _begun(folder).get(phase, old)
-                if _through(old):
+                if _through(folder, old):
                     carry = folder / job_state.JOBS / old.id / CARRY
                     continue
             asked = launch.read(folder).get("asks") or {}
@@ -243,7 +246,7 @@ def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None
             running.pop("proc", None)
             code = 128 - exit_code if exit_code < 0 else exit_code
             carry = folder / job_state.JOBS / job / CARRY
-            if ends(told, exit_code):
+            if ends(told, exit_code) or (exit_code and not carry.is_file()):    # an error or a crash: no carry, no next
                 break
     finally:
         for signum, handler in before.items():

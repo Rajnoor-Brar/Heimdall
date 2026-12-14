@@ -235,6 +235,8 @@ def manage(request, entry: str, folder: Path, names, bus, stopper, recorder=None
                         held = event
                         continue
                     elif event.get("k") == "parallelism" and recorder is not None and isinstance(event.get("to"), int):
+                        if event.get("from") is None:    # the child has no recorder: what it was, the manager's
+                            event["from"] = recorder.parallelism
                         recorder.set_parallelism(event["to"])
                     bus.forward(event)
             exit_code = child.wait()

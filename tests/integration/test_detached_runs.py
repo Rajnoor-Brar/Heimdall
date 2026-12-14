@@ -160,8 +160,9 @@ def test_jobs_changes_a_detached_runs_points_at_once_while_it_runs(where):
     (entry,) = entries(scratch)
     assert entry["code"] == 0 and entry["parallelism"] == 3 and entry["counts"]["done"] == 6
     events = [e for record in (scratch / "records").glob("Demo/det/*") for e in account(record)]
-    assert [e["k"] for e in events] == ["run"] + ["point"] * 6 + ["run"]    # a clean run's log, compacted: the change
-    assert all(e["state"] == "done" and e["tools"] for e in events[1:-1])      # is its worker's log's, above
+    points = events[:8]                                 # its phases' accounts, each a job's: the points', then the finish's
+    assert [e["k"] for e in events] == ["run"] + ["point"] * 6 + ["run"] * 3   # a clean run's log, compacted: the change
+    assert all(e["state"] == "done" and e["tools"] for e in points[1:-1])      # is its worker's log's, above
 
 
 def test_a_detached_run_that_does_not_plan_says_why(where):

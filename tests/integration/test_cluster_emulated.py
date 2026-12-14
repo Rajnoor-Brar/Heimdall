@@ -56,7 +56,7 @@ def test_a_point_run_as_a_job_equals_the_same_point_run_here(scratch):
                           timeout=1800, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
     assert "workers-3: job 201" in done.stdout and "finish: job 202" in done.stdout     # two workers (design 19 P2)
-    [folder] = sorted((work / "records" / "Starter" / "starter" / "01_pdf" / "cluster").glob("*/jobs.toml"))
+    [folder] = sorted((work / "records" / "Starter" / "starter" / "01_pdf" / "launches").glob("*/jobs.toml"))
     logs = folder.parent / "logs"
     assert sorted(p.name for p in logs.iterdir()) == ["finish-202.log", "workers-3-201_1.log", "workers-3-201_2.log"]
     assert "stats, plot done" in (logs / "finish-202.log").read_text(encoding="utf-8")   # the stages that ran: none to combine or post

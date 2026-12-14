@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import cluster, launch, paths, record_snapshot, runs
+from . import cluster, job_state, launch, launch_read, paths, record_snapshot, runs
 from .errors import HeimdallError
 
 #: A submission's folder of its workers' event files.
@@ -104,7 +104,11 @@ def unit_complete(run: Path, unit: str) -> bool:
 
 
 def running_units(folder: Path) -> list[Running]:
-    """The units the workers' event files say started and not ended, each with its latest progress or phase."""
+    """The units running: a launch's from its jobs' state files (design 29 P3.1, launch_read); an older submission's,
+    those its workers' event files say started and not ended, each with its latest progress or phase."""
+    if (folder / job_state.JOBS).is_dir():
+        return [Running(r.point, r.job, r.done, r.total, float(r.rate or 0.0), r.phase or "")
+                for r in launch_read.Reader(folder).read().running]
     found: dict[str, Running] = {}
     for file in sorted((folder / EVENTS).glob("*.jsonl")) if (folder / EVENTS).is_dir() else []:
         try:

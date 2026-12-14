@@ -1,3 +1,3 @@
 # The commit the stable pages were last reconciled against. heimdall docs --drift reads it; crystallising sets it.
-commit = "889ee0394c56c1da697240a9f767ff4c67cd7d6a"
+commit = "8482ce0d6e1f5001791ed0a8684c3c79d3c0789f"
 date   = "2026-12-15"

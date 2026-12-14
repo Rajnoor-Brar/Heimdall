@@ -3,9 +3,10 @@ three hours in costs and shows what one begun at once does.
 
 * **On a terminal**, a frame fitted to it, drawn again each read: the run's line (points, events, rate, time left, the
   jobs by state, Slurm's word), a line a job, the running points slowest first ("… and N more" past its height), the
-  ended by verdict, each failure with its reason.
-* **Piped** (or `--plain`), what changed between two reads ("point a done (w-1_3)", "job w-1_4 lost", "point b
-  failed: pythia failed: exit 2"), and the run's line once a minute.
+  ended by verdict, each failure with its reason, each job in trouble (lost, failed, unheard) with its host and its
+  log's last line.
+* **Piped** (or `--plain`), what changed between two reads ("point a done (w-1_3)", "job w-1_4 lost on n118: …",
+  "point b failed: pythia failed: exit 2"), and the run's line once a minute.
 * **A point** (`runs -w <A>/<E>/<R>/<point>`): its `live.json` a line when it changes, its tools' logs followed, and its
   attempt's verdict when it ends.
 
@@ -72,7 +73,7 @@ def _slowest(running: list) -> list:
 def frame(seen: launch_read.Seen, said: str = "", height: int = 24, width: int = 80) -> list[str]:
     """The terminal's frame, fitted to `height` lines of `width`."""
     head = [run_line(seen, said), *(job_line(job) for job in seen.jobs)]
-    tail = []
+    tail = [f"  job {line}" for line in seen.troubles]
     for verdict in ("done", "failed", "stopped"):
         points = seen.ended.get(verdict) or []
         if not points:
@@ -100,7 +101,9 @@ def changes(before: launch_read.Seen | None, after: launch_read.Seen) -> list[st
         if was is None or was.state != job.state:
             word = "started" if was is None and job.state == "running" else job.state
             out.append(f"job {job.id} {word}" + (f": {job.record.get('verdict')}" if job.state == "ended"
-                                                 and job.record.get("verdict") else ""))
+                                                 and job.record.get("verdict") else "")
+                       + (f"{' on ' + job.record['host'] if job.record.get('host') else ''}"
+                          f"{': ' + job.last if job.last else ''}" if job.trouble else ""))
     by = {p: job.id for job in after.jobs for k in ("done", "failed", "stopped") for p in job.record.get(k) or []}
     for verdict in ("done", "failed", "stopped"):
         old = set(before.ended.get(verdict) or []) if before else set()

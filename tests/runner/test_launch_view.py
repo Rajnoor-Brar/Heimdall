@@ -24,7 +24,7 @@ def test_the_frame_is_fitted_slowest_first(scratch):
     assert lines[2].startswith("  w-1_2  lost")
     assert lines[3] == "  running:" and lines[4].startswith("    d  w-1_1  pythia 10/100") and lines[4].endswith("STALLED")
     assert lines[5].startswith("    c  w-1_1  pythia 40/100")                       # slowest first: d has 90 s left
-    assert lines[-2:] == ["  done: a", "  failed: b (pythia failed: exit code 2)"]
+    assert lines[-3:] == ["  job w-1_2 lost on n1", "  done: a", "  failed: b (pythia failed: exit code 2)"]
     short = launch_view.frame(seen, height=7, width=30)
     assert "    … and 2 more" in short and all(len(line) <= 30 for line in short)
 
@@ -33,7 +33,7 @@ def test_piped_it_says_what_changed(scratch):
     folder = _launch(scratch)
     first = _seen(folder)
     said = launch_view.changes(None, first)
-    assert "job w-1_1 started" in said and "job w-1_2 lost" in said and "point a done (w-1_1)" in said
+    assert "job w-1_1 started" in said and "job w-1_2 lost on n1" in said and "point a done (w-1_1)" in said
     assert "point b failed (w-1_1): pythia failed: exit code 2" in said and "point d stalled (w-1_1): its tools quiet" in said
     _state(folder, "w-1_1", state="ended", done=["a", "c", "d"], failed=["b"], verdict="3 done, 1 failed")
     assert launch_view.changes(first, _seen(folder)) == ["job w-1_1 ended: 3 done, 1 failed", "point c done (w-1_1)",

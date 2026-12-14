@@ -28,6 +28,8 @@ from .fileio import epoch
 
 #: How often a silent job's process is asked after, at most.
 ASK_EVERY = 60.0
+#: A job's states that name it, with its log's last line.
+TROUBLE = ("lost", "failed", "unheard")
 
 
 @dataclass
@@ -36,10 +38,16 @@ class JobSeen:
     record: dict
     age: float | None = None                      # seconds since its heartbeat
     lost: bool = False
+    last: str = ""                                # its log's last line, when it is in trouble
 
     @property
     def state(self) -> str:
-        return "lost" if self.lost else self.record.get("state") or "?"
+        state = self.record.get("state") or "?"
+        return "lost" if self.lost else "failed" if state == "ended" and not self.record.get("verdict") else state
+
+    @property
+    def trouble(self) -> bool:
+        return self.state in TROUBLE
 
 
 @dataclass
@@ -77,6 +85,12 @@ class Seen:
     def lost(self) -> list[str]:
         return [job.id for job in self.jobs if job.lost]
 
+    @property
+    def troubles(self) -> list[str]:
+        """'workers-4-102_16 lost on n118: slurmstepd: … CANCELLED … DUE TO TIME LIMIT', a line a job in trouble."""
+        return [f"{job.id} {job.state}" + (f" on {job.record['host']}" if job.record.get("host") else "")
+                + (f": {job.last}" if job.last else "") for job in self.jobs if job.trouble]
+
 
 def alive(record: dict) -> bool | None:
     """A job's process alive: True or False on its own host (`kill -0`), None elsewhere (unknown)."""
@@ -102,6 +116,7 @@ class Reader:
         self._asked: dict[str, tuple[float, bool | None]] = {}   # job → (when asked, what was said)
         self._reasons: dict[str, str] = {}
         self._record: tuple[tuple, dict] | None = None
+        self._lasts: dict[Path, tuple[tuple, str]] = {}          # a log → (its stat, its last line)
 
     def _launch(self) -> dict:
         stats = tuple(_stat(self.folder / name) for name in (launch.LAUNCH, launch.SLURM))
@@ -133,6 +148,25 @@ class Reader:
             self._reasons[point] = ": ".join(p for p in (said, str(last.get("message") or "")) if p)
         return self._reasons[point]
 
+    def _last(self, job: str) -> str:
+        path = self.folder / "logs" / f"{job}.log"
+        stat = _stat(path)
+        if path not in self._lasts or self._lasts[path][0] != stat:
+            self._lasts[path] = (stat, last_line(path))
+        return self._lasts[path][1]
+
+    def _unheard(self, record: dict, heard: set[str], now: float) -> list[JobSeen]:
+        """The launch's logs of jobs that never wrote a state, quiet past `lost_after`: each a job unheard."""
+        labels = tuple(f"{label}-" for jobs in (record.get("expected") or {}).values() for label in jobs)
+        out = []
+        for log in sorted((self.folder / "logs").glob("*.log")) if labels else []:
+            stat = _stat(log)
+            if log.stem in heard or not log.stem.startswith(labels) or not stat or \
+                    now - stat[0] / 1e9 <= self.settings["lost_after"]:
+                continue
+            out.append(JobSeen(log.stem, {"job": log.stem, "state": "unheard"}, age=now - stat[0] / 1e9))
+        return out
+
     def read(self) -> Seen:
         now, record = self.clock(), self._launch()
         seen = Seen(record)
@@ -160,6 +194,10 @@ class Reader:
                 point.stalled = bool(written) and now - written[0] / 1e9 > \
                     self.settings["stalled_after"] * self.settings["live_every"]
                 seen.running.append(point)
+        seen.jobs += self._unheard(record, {job.id for job in seen.jobs}, now)
+        for job in seen.jobs:
+            if job.trouble:
+                job.last = self._last(job.id)
         done = set(seen.ended["done"])
         for verdict, points in seen.ended.items():            # a point failed in one job and done in another: done
             if verdict != "done":
@@ -184,6 +222,17 @@ def _stat(path: Path) -> tuple:
     except OSError:
         return ()
     return (st.st_mtime_ns, st.st_size)
+
+
+def last_line(path: Path, size: int = 4096) -> str:
+    """A file's last line that says something (its last `size` bytes read); '' when it has none."""
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(max(0, handle.seek(0, os.SEEK_END) - size))
+            text = handle.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    return next((line.strip() for line in reversed(text.splitlines()) if line.strip()), "")
 
 
 def _complete(run: Path, unit: str) -> bool:

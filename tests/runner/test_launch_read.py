@@ -96,3 +96,24 @@ def test_a_submission_s_progress_reads_its_jobs_state(scratch):
     seen = cluster_watch.progress(folder)
     assert [(r.unit, r.worker, r.done) for r in seen.running] == [("c", "w-1_1", 40), ("d", "w-1_1", 10)]   # e's job lost
     assert seen.events_total == 600 and seen.rate == 3.0
+
+
+def test_a_job_in_trouble_is_named_with_its_host_and_its_log_s_last_line(scratch):
+    """Lost (silent, not known alive), failed (ended with no verdict: its runner failed) and unheard (a log of the
+    launch's jobs, quiet, with no state file): each named, its log's last line said; a quiet log of no job of the
+    launch's, and a fresh one, are not."""
+    folder = _launch(scratch)
+    launch.write(folder, {**launch.read(folder), "expected": {"points": {"w": 3}, "finish": {"finish": 1}}})
+    _state(folder, "w-1_1", heartbeat=iso(NOW - 600), host="n118")
+    _state(folder, "w-1_2", state="ended", verdict=None, host="n119")
+    logs = folder / "logs"
+    logs.mkdir()
+    for name, last in (("w-1_1", "slurmstepd: error: *** JOB 1 CANCELLED DUE TO TIME LIMIT ***"),
+                       ("w-1_2", "RuntimeError: the disk is full"), ("w-1_3", "apptainer: not found"),
+                       ("finish-2", "still planning"), ("sync-3", "rsync: failed")):
+        (logs / f"{name}.log").write_text(f"heimdall slurm: {name}\n{last}\n\n", encoding="utf-8")
+        os.utime(logs / f"{name}.log", (NOW - 600, NOW - 600) if name != "finish-2" else (NOW, NOW))
+    seen = launch_read.Reader(folder, ask=lambda record: None, clock=lambda: NOW, settings=SETTINGS).read()
+    assert [(j.id, j.state) for j in seen.jobs] == [("w-1_1", "lost"), ("w-1_2", "failed"), ("w-1_3", "unheard")]
+    assert seen.troubles == ["w-1_1 lost on n118: slurmstepd: error: *** JOB 1 CANCELLED DUE TO TIME LIMIT ***",
+                             "w-1_2 failed on n119: RuntimeError: the disk is full", "w-1_3 unheard: apptainer: not found"]

@@ -256,6 +256,19 @@ From the audit of 2026-12-03 (in git at the close's parent, `.plans/audits/data_
 ### I-266 The live docs' stable pages needs (rounds 46–58) · P3 · open
 Beside I-250: `docs/live/` `formats`, `view-layout`, `duet-contour`, `stats-folders`, `spare-shards`, `documents-web`, `recipes`, `installer`, `rebuild-all` each list under "Stable pages need" what stable pages must say (round 58's `pixi` throwaway replaces V513 in `live-installer`). **Done when:** the next crystallise, on the developer's order, merges them.
 
+## From round 60 (closed 2026-12-14)
+
+### I-267 The `run.jsonl` write that no run reaches · P3 · open
+`session._listeners` writes a job's account to `tools_point.run_folders(…).run_log` (`run.jsonl`), rotating it, when `launched` is None; `run_one` always sets `ctx.launch` (`session.py:393`), so no run reaches that branch, nor `RunLog`'s `rotate`. Remove both, keeping `kept_before` for the journal and the reading of old `run.jsonl` files (`heimdall log --run N`, `runs -w --file`). Check: test_runlog, test_runs, test_launch.
+
+### I-268 The launch's terminal frame against a real Slurm launch · P3 · held
+Design 29's P3 fog: `launch_view.frame`'s layout was drawn from a hand-written launch. Check it on `hpc` against a real launch of about 17 tasks (heights 24 and 50, widths 80 and 120): the jobs' lines, "… and N more", a lost job's line. Held until the developer next runs on `hpc`.
+
+### I-269 Two tests that lean on the machine's state · P3 · open
+- `test_slurm_workers`' six-shards test assumes one of two workers started together meets a shard the other holds; under the fast suite's load one may find every shard complete first (it passes alone, 4 of 4; round 60 step 12).
+- `test_live`'s `runs --again id:9abc` meets a registry entry another session left with the same id tail (round 60 step 5).
+Each should make its own state rather than assume the machine's. Check: each run 10 times under `stress`-like load, and with a stale registry entry of the same tail.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

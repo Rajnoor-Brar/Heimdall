@@ -82,6 +82,36 @@ def test_a_point_another_session_runs_is_skipped_naming_it(trees):
     assert record.holder(plan) is None and record.state_of(plan)[0] == "to run"
 
 
+def test_a_held_lock_always_names_its_holder(trees):
+    """a reader never finds a held lock nameless (`pid ? on ?`): the holder is in place before the lock is seen held,
+    and gone only after it is let go. One thread takes and lets go the lock over and over while another reads."""
+    import threading
+    import time
+    plan = planned("Demo/jets", "single").every[0]
+    nameless, done = [], threading.Event()
+
+    def churn():
+        lock = record.PointLock(plan)
+        try:
+            for _ in range(400):
+                while not lock.acquire():                # the reader's own look at it, for an instant
+                    time.sleep(0)
+                lock.release()
+        finally:
+            done.set()
+
+    worker = threading.Thread(target=churn)
+    worker.start()
+    while not done.is_set():
+        who = record.holder(plan)
+        if who is not None and who.get("pid") == "?":
+            nameless.append(who)
+        time.sleep(0)
+    worker.join()
+    assert not nameless, f"{len(nameless)} reads found the lock held and nameless"
+    assert record.holder(plan) is None
+
+
 def test_a_point_completed_elsewhere_while_queued_is_not_run_again(trees, monkeypatch):
     """K1: run_points reads completeness once; a point another session completes before this one takes its lock is
     read again under the lock and skipped, saying so. --rerun still runs it."""

@@ -329,7 +329,7 @@ def state_of(plan: PointPlan) -> tuple[str, dict | None]:
         return "stale", last                     # a library point's link to an entry made for another key is stale too
     if last is not None and last.get("verdict") in ("failed", "stopped"):
         return last["verdict"], last
-    if any(at.exists() and any(p.name != LOCK_FILE for p in at.iterdir()) for at in (plan.out, record_dir(plan))):
+    if any(at.exists() and any(p.name not in (LOCK_FILE, HOLDER_FILE) for p in at.iterdir()) for at in (plan.out, record_dir(plan))):
         return "incomplete", last                # a library point's lock is in its entry: the entry alone is not begun
     return "to run", last
 
@@ -389,6 +389,9 @@ def overwritten(stages) -> list:
 
 
 LOCK_FILE = ".lock"
+#: Who holds a point's lock, beside it (design 29 P1.1): written whole and renamed in once the lock is had, removed
+#: before it is let go, so a reader that finds the lock held finds a holder (never `pid ? on ?`).
+HOLDER_FILE = ".lock.holder"
 
 
 def lock_file(plan: PointPlan) -> Path:
@@ -397,13 +400,18 @@ def lock_file(plan: PointPlan) -> Path:
     return _folders(plan).library_entry(plan.library) / LOCK_FILE if plan.library else plan.out / LOCK_FILE
 
 
+def holder_file(plan: PointPlan) -> Path:
+    return lock_file(plan).with_name(HOLDER_FILE)
+
+
 class PointLock:
-    """one session runs a point at a time. An flock on the point's `.lock` (in its logs folder),
-    which says who holds it ({host, pid, since}); the kernel lets it go when that process ends, however
-    it ends, so a lock is never stale on this host."""
+    """one session runs a point at a time. An flock on the point's `.lock` (in its logs folder), and beside it
+    `.lock.holder`, who holds it ({host, pid, since}); the kernel lets the lock go when that process ends, however
+    it ends, so a lock is never stale on this host (a holder file a dead process left is read only while held)."""
 
     def __init__(self, plan: PointPlan):
         self.path = lock_file(plan)
+        self.who = self.path.with_name(HOLDER_FILE)
         self.fd: int | None = None
 
     def acquire(self, wait: bool = False, stopper=None) -> bool:
@@ -420,36 +428,50 @@ class PointLock:
                     os.close(fd)
                     return False
                 time.sleep(1.0)
-        os.ftruncate(fd, 0)
-        os.write(fd, json.dumps({"host": socket.gethostname(), "pid": os.getpid(), "since": now()}).encode("utf-8"))
+        try:
+            write_atomic(self.who, json.dumps({"host": socket.gethostname(), "pid": os.getpid(), "since": now()}))
+        except BaseException:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+            raise
         self.fd = fd
         return True
 
     def release(self) -> None:
         if self.fd is not None:
-            os.ftruncate(self.fd, 0)
+            self.who.unlink(missing_ok=True)             # while still held: no reader finds the lock held and nameless
             fcntl.flock(self.fd, fcntl.LOCK_UN)
             os.close(self.fd)
             self.fd = None
 
 
 def holder(plan: PointPlan) -> dict | None:
-    """Who runs this point now, from its lock ({host, pid, since}); None when no process does."""
+    """Who runs this point now ({host, pid, since}); None when no process does. A held lock's `.lock.holder` is
+    looked for again, the lock with it, while its holder renames it in or takes it away before letting go; after
+    that, what the lock file itself says (an older Heimdall wrote the holder there)."""
     path = lock_file(plan)
     try:
         fd = os.open(path, os.O_RDONLY)
     except OSError:
         return None
     try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        except BlockingIOError:
+        for _ in range(50):
             try:
-                return json.loads(path.read_text(encoding="utf-8") or "{}") or {"pid": "?", "host": "?"}
-            except (OSError, ValueError):
-                return {"pid": "?", "host": "?"}
-        fcntl.flock(fd, fcntl.LOCK_UN)
-        return None
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                try:
+                    return json.loads(path.with_name(HOLDER_FILE).read_text(encoding="utf-8"))
+                except FileNotFoundError:
+                    time.sleep(0.002)
+                    continue
+                except (OSError, ValueError):
+                    break
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8") or "{}") or {"pid": "?", "host": "?"}
+        except (OSError, ValueError):
+            return {"pid": "?", "host": "?"}
     finally:
         os.close(fd)
 

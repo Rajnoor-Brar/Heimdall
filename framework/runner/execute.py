@@ -58,7 +58,7 @@ from pathlib import Path
 from . import formats, hepfiles, library, quorum
 from .errors import HeimdallError
 from .paths import keeping, log_settings, portable, usable_cores
-from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
+from .record import (HOLDER_FILE, LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
 from .fileio import write_atomic
 from .status import Reader, ToolState, stall_context, stalled
@@ -778,7 +778,7 @@ def _tidy(plan: PointPlan) -> None:
     if keeping("work") or plan.folders is None or plan.out.parent != plan.folders.logs or not plan.out.is_dir():
         return
     for entry in plan.out.iterdir():
-        if entry.name in ("cards", "config", HISTORY, LOCK_FILE, COMMANDS_FILE, CONTEXT_FILE) or (entry.suffix == ".log" and entry.is_file()):
+        if entry.name in ("cards", "config", HISTORY, LOCK_FILE, HOLDER_FILE, COMMANDS_FILE, CONTEXT_FILE) or (entry.suffix == ".log" and entry.is_file()):
             continue
         if entry.is_dir() and not entry.is_symlink():
             shutil.rmtree(entry)

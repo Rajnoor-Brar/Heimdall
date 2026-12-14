@@ -37,9 +37,9 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 2 | `tools.py`, `tools_packages.py`, `tools_folders.py`, `tools_cards.py`, `tools_point.py`, `tools_argv.py`, `tools_check.py` | the tool folders ([tool-contract](tool-contract.md)) and their packages, a card's values, a point's plan (`PointPlan`, `plan_point`) and its folders, a step's argv, the cards checked |
 | 2 | `identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
 | 3 | `execute.py`, `execute_prelim.py`, `quorum.py`, `stopping.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
-| 3 | `launch.py` | a run's launch, `launches/<stamp>/launch.json`, local or on Slurm; an older `cluster/<stamp>/` read as it is; the `[runs]` keys: [run-tree](../../live/run-tree.md) |
-| 3 | `job_state.py` | a job's `jobs/<id>/state.json` in its launch, a listener of its bus, with its heartbeat: [run-tree](../../live/run-tree.md) |
-| 3 | `point_live.py` | a running point's `live.json`, written by a thread of its own, gone at its end: [run-tree](../../live/run-tree.md) |
+| 3 | `launch.py` | a run's launch, `launches/<stamp>/launch.json`, local or on Slurm; an older `cluster/<stamp>/` read as it is; the `[runs]` keys: [run-tree](run-tree.md) |
+| 3 | `job_state.py` | a job's `jobs/<id>/state.json` in its launch, a listener of its bus, with its heartbeat: [run-tree](run-tree.md) |
+| 3 | `point_live.py` | a running point's `live.json`, written by a thread of its own, gone at its end: [run-tree](run-tree.md) |
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
 | 3 | `record.py`, `record_snapshot.py` | seeds assigned, skip, `--why`, provenance, `points.json`; a Run's snapshot, given cards and marks |
 | 3 | `library.py`, `archive.py` | the points library: `records|results/<A>/library/<key16>/`, its key (the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, a run's lookups: [identity](identity.md); archives (V488) |
@@ -55,11 +55,11 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 4 | `rankcmd.py` | `heimdall u-res rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
 | 4 | `post.py` | the pre, combined and post stages |
 | 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_fill.py` | `heimdall u-res report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, filled as a document (V600), and what a source lacks drawn for it (V211) |
-| 4 | `launch_read.py` | a launch read from its state files alone: jobs (lost), running points (stalled), the ended by verdict, the totals: [run-tree](../../live/run-tree.md) |
+| 4 | `launch_read.py` | a launch read from its state files alone: jobs (lost), running points (stalled), the ended by verdict, the totals: [run-tree](run-tree.md) |
 | 4 | `cluster.py`, `cluster_probe.py`, `site.py` | `run --with slurm`: [slurm]'s layers, the Slurm scripts (pre, workers, finish, sync), the mix, `jobs.toml`, a submission's state and cancel, the probe (stdlib, paths, errors); the machine's role, a build job, a client's sites and twins, a site's clients |
 | 5 | `cli.py`, `cli_parse.py`, `groups.py`, `cli_plot.py`, `cli_runs.py`, `cluster_watch.py`, `cli_house.py` | `argparse`: the parser (binding no handler), its groups (V487), `RunRequest.of`, each command's handler by its name (`HANDLERS`: drawing, a job's, house), and printing; a run's handler hands its request to `session` |
-| 5 | `launch_view.py` | `runs -w` on a launch: a terminal's frame, piped the changes, one point's live.json and logs: [run-tree](../../live/run-tree.md) |
-| 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py`, `run_phases.py` | a run from a `RunRequest`: plan and refusals (`build_plans`), `run_command` (`run_one`), signals, its worker (`background`, `follow_worker`) and its phases as processes (`run_phases.manage`), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
+| 5 | `launch_view.py` | `runs -w` on a launch: a terminal's frame, piped the changes, one point's live.json and logs: [run-tree](run-tree.md) |
+| 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py`, `run_phases.py` | a run from a `RunRequest`: plan and refusals (`build_plans`), `run_command` (`run_one`), signals, its worker (`background`, `follow_worker`) and its phases as processes (`run_phases.manage`, [run-control](run-control.md)), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
 | 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (the lock reads `house_status`; never imports `cli`) |
 | 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |

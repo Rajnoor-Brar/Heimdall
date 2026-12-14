@@ -48,7 +48,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB)
 - [metrics](stable/guide/metrics.md): the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges (2 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (9 KB) ⟵ live: live-run-tree
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (9 KB)
 - [overlay](stable/guide/overlay.md): heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file (2 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
@@ -67,10 +67,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
-- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (8 KB) ⟵ live: live-run-control, live-run-tree
+- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
-- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (7 KB) ⟵ live: live-run-control, live-run-tree
+- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (7 KB)
 
 ## stable/tools
 
@@ -117,23 +117,25 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
 - [documents](stable/internals/documents.md): the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js (9 KB)
 - [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (11 KB) ⟵ live: live-run-tree
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (11 KB)
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (9 KB)
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (6 KB)
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (11 KB) ⟵ live: live-run-control, live-run-tree
+- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (11 KB)
 - [plot-backends](stable/internals/plot-backends.md): how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures (4 KB)
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps (10 KB)
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (9 KB)
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB) ⟵ live: live-run-control, live-run-tree
+- [run-control](stable/internals/run-control.md): a run's control: a worker manages its phases as child processes, relayed and carried; points.lock orders them; a lost run resumed; asks down; a Slurm stop clean first (6 KB)
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB)
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB)
+- [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB)
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB)
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB)
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB)
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
 - [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (12 KB)
-- [views](stable/internals/views.md): the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal (4 KB) ⟵ live: live-run-tree
+- [views](stable/internals/views.md): the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal (4 KB)
 
 ## stable/design/decisions
 
@@ -150,7 +152,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [decisions-stack](stable/design/decisions/stack.md): why the stack is built as it is: recipes, toolkits, the conda base, Himinbjorg, images, the cluster (4 KB)
 - [decisions-stat-sets](stable/design/decisions/stat-sets.md): why statistics are measured once and drawn as views: the stamps, stat sets apart from plot sets, the ensemble, the ranking chain, analyses, forms and views (8 KB)
 - [decisions-statistics](stable/design/decisions/statistics.md): why the statistics and the ranking work as they do: what is measured, the summary, the loss, gates, marginals, the method record (11 KB)
-- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (9 KB)
+- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (10 KB)
 
 ## stable/design
 
@@ -158,8 +160,3 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
-
-## live
-
-- [live-run-control](live/run-control.md): a run's control (design 29, round 60): the worker as its run's manager, its phases as processes, asks down and their signals, a Slurm stop clean first (5 KB)
-- [live-run-tree](live/run-tree.md): a run as a tree (design 29, round 60): run manager, jobs, point workers, tools; state files overwritten, history appended; the watch reads state (9 KB)

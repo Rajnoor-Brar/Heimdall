@@ -58,4 +58,4 @@ A sweep is not pipelined: the runs do not overlap, share no cores budget, view o
 
 ## Why this way
 
-A queued run is its own waiting worker, not started by the run before it, so one that crashes or is killed and never finishes still lets it start (`lost`). The waiter asks nothing of that run's process, so the registry keeps one writer per entry. A waiter costs a sleeping process. Steps are said in the run's log, not in `run.jsonl`, whose record does not exist until its turn.
+A queued run is its own waiting worker, not started by the run before it, so one that crashes or is killed and never finishes still lets it start (`lost`). The waiter asks nothing of that run's process, so the registry keeps one writer per entry. A waiter costs a sleeping process. Steps are said in the run's log, not in its job's account, whose launch does not exist until its turn.

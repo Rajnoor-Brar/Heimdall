@@ -66,7 +66,7 @@ A failure stops the point: products keep partial names, no `.complete`, the work
 
 **Units.** What runs is units: each shard of a merged point not complete, with its own lock, `.complete`, attempts and library entry, and a merged point whose shards are all complete and that is not. The thread that completes a point's last shard merges it (`execute.merge_ready`), under the point's lock; `merge_left` merges what a worker left. Counts are of merged points; `parallelism` and `--jobs` cap the shards running at once.
 
-Shared across points: the event bus and the views it feeds, and prepare cache entries (a lock per entry, `flock` on `<entry>.lock`, the `.prepared` stamp rechecked inside). A point waiting on an entry another fills polls both locks every `PREPARE_POLL` (1 s), so a stop ends its wait, the entry untouched; a pause waits on. The bus's writers (the journal, `run.jsonl`, the registry's recorder) each hand events on from a thread of their own (`events.Writer`), so a slow disk never holds the bus; a run's end drains them first.
+Shared across points: the event bus and the views it feeds, and prepare cache entries (a lock per entry, `flock` on `<entry>.lock`, the `.prepared` stamp rechecked inside). A point waiting on an entry another fills polls both locks every `PREPARE_POLL` (1 s), so a stop ends its wait, the entry untouched; a pause waits on. The bus's writers (journal, job account and state, recorder) each hand events on from a thread of their own (`events.Writer`), so a slow disk never holds the bus; a run's end drains them first.
 
 ## Several runs
 

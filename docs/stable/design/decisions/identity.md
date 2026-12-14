@@ -14,7 +14,7 @@ summary: why identity, seeds and skipping work as they do
 - **V137** Fingerprints name no folder: paths are portable in the identity, so moving a root reruns nothing.
 - **V244** The golden file masks the Herwig, MadGraph and Sherpa fixtures' cache path, which makes their identities depend on where the cache is; fixing that would be an identity change.
 - **V245** The points library's key drops every card comment line, so the identity is unchanged and nothing reruns. `record.FORMAT` stays 1: an older Heimdall takes a library point as stale. Superseded by V271, V272: the key is the identity, format 2.
-- **V246** The library is a flat `library` key, not a `[points]` table. `"fill_only"` (`"only"` until 2026-11-30) keeps the Run's logs and `run.jsonl` in its records, as built (the gate's Q13). `prune` and `adopt` are dry runs unless `--yes`; `adopt` judges a point by its recorded parts.
+- **V246** The library is a flat `library` key, not a `[points]` table. `"fill_only"` (`"only"` until 2026-11-30) keeps the Run's logs and its accounts (its launches, V619) in its records, as built (the gate's Q13). `prune` and `adopt` are dry runs unless `--yes`; `adopt` judges a point by its recorded parts.
 - **V263** A link into the library makes a point a library point; the link is the record of the adoption, so the config need not say `library = true`.
 - **V264** An Errand's folder in `results/<A>/<E>/` is a Run only when it is none of `compare`, `plots`, `statistics`.
 - **V267** Adopt rewrites the Run's plot document with the keys, and a library point whose link names another entry is judged by that entry.

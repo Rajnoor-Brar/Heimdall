@@ -33,8 +33,8 @@ time = "00:30:00"
 heimdall run Demo/jets energy_pdf --with slurm --plan   # print the job scripts, the sbatch lines and the mix; writes nothing
 heimdall run Demo/jets energy_pdf --with slurm          # submit
 heimdall runs Demo/jets/01_energy_pdf                         # its points, jobs, workers and progress
-heimdall runs -w Demo/jets/01_energy_pdf                      # follow its workers
-heimdall runs -s Demo/jets/01_energy_pdf                      # scancel it
+heimdall runs -w Demo/jets/01_energy_pdf                      # follow its jobs, from their state
+heimdall runs -s Demo/jets/01_energy_pdf                      # stop it cleanly; a second -s (or --force) scancels
 ```
 
 ## Workers
@@ -49,12 +49,13 @@ heimdall runs -s Demo/jets/01_energy_pdf                      # scancel it
 
 ## A submission
 
-Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`; its `jobs.toml` is written before the first `sbatch` and holds the job ids, the units it runs and their events. Each script's last line is the `heimdall run` it makes, which can be typed by hand. A script writes `$HIMINBJORG`, the loader it sources and each root variable (`HEIMDALL_RECORDS`, …) resolved, as it writes the work dir: a node that mounts only the real path (no `/home/<user>` link to `/users/home/<user>`) finds them. In a job, the cores a process may use are the fewer of `$SLURM_CPUS_PER_TASK` and its affinity, so a `taskset` inside the job is heard.
+A submission is a launch ([run-tree](../internals/run-tree.md)): its scripts, logs, `launch.json` (the units it runs and their events, the jobs it expects, the asks) and `jobs.toml` (Slurm's own: the job ids, its state) are in `records/<A>/<E>/<R>/launches/<stamp>/`, written before the first `sbatch`; an older Heimdall's `cluster/<stamp>/` is read as it is. Each script's last line is the `heimdall run` it makes, which can be typed by hand. A script writes `$HIMINBJORG`, the loader it sources and each root variable (`HEIMDALL_RECORDS`, …) resolved, as it writes the work dir: a node that mounts only the real path (no `/home/<user>` link to `/users/home/<user>`) finds them. In a job, the cores a process may use are the fewer of `$SLURM_CPUS_PER_TASK` and its affinity, so a `taskset` inside the job is heard.
 
 - **In `heimdall runs`:** one entry, `on Slurm · 0/4 (23/64 shards)`, its counts from the points' markers. `heimdall runs <A>/<E>/<R>` (or its job) prints each point, each job and worker task with its log when it failed, then `progress: 0/4 points · 23/64 shards · 3.10M/40.0M events · 85/s · ETA 09:12:00`, and a line a running unit. The finish job ends the entry: `done`, or `failed: k of n points complete`.
-- **Following it:** `heimdall runs -w` reads every worker's events into the usual view, with Slurm's word for its jobs and the progress each minute; it leaves when the finish job has ended the entry. Ctrl-C leaves the jobs running.
-- **Its logs:** each worker keeps its events in `<submission>/events/<label>-<job>_<task>.jsonl`, beside its Slurm log; the Run's `run.jsonl` is the finish job's. `heimdall log <A>/<E>/<R>` prints the latest submission's workers' files, then `run.jsonl`; `heimdall log <A>/<E>/<R>/cluster/<job>` prints one job's Slurm log, and without a job lists them.
-- **A dry run** (`--plan`) writes nothing: no `cluster/<stamp>/` folder, no Run, no script. It prints each script, headed `── <job>.sbatch (not written) ──`, then the sbatch lines and `dry run: nothing written, nothing submitted`; the folder a submission would make is said `(not made)`. A `.dry` Run an older dry run left is taken back by the next real run.
+- **Following it:** `heimdall runs -w` reads its jobs' `state.json`s: on a terminal a frame (the run's line with Slurm's word, a line a job, the running points slowest first, the ended by verdict with each failure's reason), piped what changed and the run's line a minute; a job lost, failed or never heard is named with its host and its log's last line. It leaves when the finish job has ended the entry; Ctrl-C leaves the jobs running. `heimdall runs -w <A>/<E>/<R>/<point>` follows one running point and its tools' logs.
+- **Stopping it:** `heimdall runs -s` asks every job to stop: each ends its running points cleanly within a heartbeat (10 s), partial outputs kept, and a job not yet started begins nothing. A second `-s`, or `--force`, `scancel`s at once ([run-control](../internals/run-control.md)).
+- **Its logs:** each job keeps its account in `<submission>/jobs/<id>/events.jsonl` (a worker's id `<label>-<job>_<task>`), beside its Slurm log in `logs/`. `heimdall log <A>/<E>/<R>` prints the latest launch's jobs' accounts in the order they began; `heimdall log <A>/<E>/<R>/launches/<job>` (or `/cluster/…`) prints one job's Slurm log, and without a job lists them.
+- **A dry run** (`--plan`) writes nothing: no `launches/<stamp>/` folder, no Run, no script. It prints each script, headed `── <job>.sbatch (not written) ──`, then the sbatch lines and `dry run: nothing written, nothing submitted`; the folder a submission would make is said `(not made)`. A `.dry` Run an older dry run left is taken back by the next real run.
 
 ## Sent to a client
 

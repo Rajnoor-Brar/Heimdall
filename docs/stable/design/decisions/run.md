@@ -17,7 +17,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V195** What a run saves is clean: each line a tool prints is cleaned before it is matched, shown or saved.
 - **V200** Every attempt is recorded with its cause, and the run's constants too.
 - **V201** A digest of every tool's output: head, tail and every matched line. `--logs` had been 90–99 % counters.
-- **V202** `run.jsonl`: a run's own log in its record; `heimdall log`.
+- **V202** `run.jsonl`: a run's own log in its record; `heimdall log` (a job's account in its launch since V619).
 - **V203** `filters.toml` gains new kinds; a failed tool is asked for its reason.
 - **V204** The plot stage's failures are logged the same way.
 - **V223** A Run may carry a tag; it distinguishes Runs when drawn together.

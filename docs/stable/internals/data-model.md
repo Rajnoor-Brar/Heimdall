@@ -19,7 +19,7 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/sw
 | `Step` | `tools` | one tool of one point: folder, group, exe, argv, env, cwd, log, status mode, filters, inputs, outputs, products, sidecar, count check, card lines and paths, config, prepare entry, `identity_parts`, `texts` |
 | `PointPlan` | `tools` | one point or stage: `point`, `values`, `out`, `res`, `groups`, `rendered`, `context_tools`, `interfaces`, `consumers`, `identity`, `seed`, `writes`, `context`, `upstream`, `deal`, `card_checked` (its cards read in configuration; else at its start), `changed` (why a configured point is not run) |
 | `ToolState`, `Reader` | `status` | what views show per tool; one process's status and output pipes, on a thread |
-| `Bus`, `RunBus`, `Hub`, `Journal`, `RunLog` | `events` | the event stream; a run's view of it in a sweep; the watch socket; `status.jsonl`; `run.jsonl` |
+| `Bus`, `RunBus`, `Hub`, `Journal`, `RunLog` | `events` | the event stream; a run's view of it in a sweep; the watch socket; `status.jsonl`; a job's `events.jsonl` |
 | `State`, `PlainView`, `LiveView` | `watch` | the reducer of events, and the views that render it |
 | `ToolResult`, `PointResult`, `Stopper`, `Budget` | `execute` | exits, causes (`prelim`, `card` and `changed` blame no tool), messages; the stop and pause flags; the cores runs share |
 | `Configured` | `configure` | one configuration as configured: its plans, its Run, the serial question's answer |

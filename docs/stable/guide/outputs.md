@@ -14,9 +14,10 @@ Each tree has one purpose. **`records/`** is what a run needs while it runs or i
 records/<A>/library/<key16>/   a library point's records (the default), beside results/<A>/library/<key16>/ its products; index points.jsonl
 records/<A>/<E>/<R>/
   points.json           every point's values, products, identity, state
-  run.jsonl             the last run's own log; log/<t>.jsonl the ones before        status.jsonl with keep journal
+  status.jsonl          the last run's events, with keep journal; log/status-<t>.jsonl the ones before
   tag                   the folder's tag and labels (TOML), when it has any
   points/<point>/       provenance.json identity.json .complete attempts.jsonl   (delete only with clean --records)
+                        while it runs: live.json (its present), .lock and .lock.holder (who holds it)
   points/pre/, post/, <combined group>/   the same, for the stages
   logs/<point>/         cards/ config/ context.toml commands.sh <tag>.log (each tool's digest)   <tag>.full.log with keep logs
                         cards/: <tag>.<ext> the card the tool reads, <tag>.json where each value came from, <tag>.point.<ext> the point's own lines (read by no tool)
@@ -26,7 +27,9 @@ records/<A>/<E>/<R>/
   config/               the errand file, its imports and cards it ran with, snapshot.toml, .presets/ (the presets it read);
                         what each point was given: baseline.toml, <tag>.base.<ext> (each tool's base cards merged),
                         <point>/point.toml and its final cards, and pre/, post/ alike: inputs only, files never links
-  cluster/<stamp>/      its Slurm submissions
+  launches/<stamp>/     a run each (local or on Slurm): launch.json, jobs/<id>/ (state.json, events.jsonl: a job's
+                        present and account), points.lock, a submission's scripts, jobs.toml and logs/; the latest
+                        [run] log runs local ones kept (run-tree). cluster/<stamp>/: an older Heimdall's submissions
 
 results/<A>/<E>/<R>/
   plot.toml             its plot document, what every drawing reads

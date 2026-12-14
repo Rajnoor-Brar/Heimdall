@@ -19,7 +19,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a Run's pages as it ran | `heimdall plot <A>/<E>/<R>` |
 | only the post or pre tools | `--stages post`, `--stages pre` |
 | plain lines (logs, CI) | `--plain`, automatic when not a terminal |
-| to follow a job | `heimdall runs -w [CONFIG [CFG]]`, `heimdall runs -w N`, `pid:N` or `id:<tail>`; a `--journal` job's: `--file …` |
+| to follow a job | `heimdall runs -w [CONFIG [CFG]]`, `heimdall runs -w N`, `pid:N` or `id:<tail>`; one running point: `heimdall runs -w <A>/<E>/<R>/<point>`; a job's account or a `--journal` job's: `--file …` |
 | to pause, and go on later | `p`; later `heimdall runs --resume N` |
 | to leave a job running | `d` or Ctrl-C; or start with `--detach` |
 | to stop the job you follow | `s` (a second: a hard stop, a third: a kill); a job nothing follows (`--plain`, a pipe) stops on Ctrl-C |

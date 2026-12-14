@@ -69,3 +69,35 @@ def test_a_sibling_s_point_is_passed_silently_and_a_dead_one_s_run_by_the_other(
     state = json.loads(job_state.state_file(folder, "points-2").read_text(encoding="utf-8"))
     assert state["done"] == ["b", "c", "a"] and state["skipped"] == [] and state["state"] == "ended"   # a: second pass
     assert all((run / "points" / p / ".complete").is_file() for p in "abc")
+
+
+def test_a_finish_waits_for_the_launch_s_points_jobs(work):  # noqa: F811
+    """design 29 P4.1: a points job holds the launch's points.lock shared; a finish started meanwhile takes it
+    exclusive, waiting and saying so, and runs only once the points job has ended."""
+    work.config(own="parallelism = 1")
+    work.tool.write_text(SLOW, encoding="utf-8")
+    run = work.root / "records" / "P" / "c" / RUN
+    folder = launch.begin(run, {"scheduler": "test"}, run / launch.FOLDER / "20261214-000000")
+    env = {**work.env, launch.VAR: str(folder), "SLOW": "1"}
+
+    def start(stages: str, job: str) -> subprocess.Popen:
+        return subprocess.Popen([str(HEIMDALL), "run", "P/c", "--stages", stages, "--plain"], cwd=work.root,
+                                env={**env, "SLURM_JOB_ID": job}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8", errors="replace", start_new_session=True)
+
+    points = start("points", "1")
+    try:
+        _until(lambda: _held_by(work.root / "records", points.pid))
+        finish = start("stats", "2")
+        out, _ = finish.communicate(timeout=120)
+        ended = time.monotonic()
+        points.wait(60)
+    finally:
+        for p in (points, *(() if "finish" not in locals() else (finish,))):
+            if p.poll() is None:
+                os.killpg(p.pid, signal.SIGKILL)
+    assert finish.returncode == 0 and points.returncode == 0, out
+    assert out.count("finish: waiting for this launch's points jobs to end") == 1, out
+    assert all((run / "points" / p / ".complete").is_file() for p in "abc")     # the finish ended after every point
+    state = json.loads(job_state.state_file(folder, "finish-2").read_text(encoding="utf-8"))
+    assert state["state"] == "ended" and ended > 0

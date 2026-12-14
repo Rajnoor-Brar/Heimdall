@@ -379,6 +379,9 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     ctx.launch = launch.joined() or _launched(request, planned, names)
     record.HOLDER_EXTRA["launch"] = str(ctx.launch)        # its jobs' locks are siblings' (design 29 P2.3)
+    ctx.phases = launch.PhaseLock(ctx.launch)
+    if "points" in names:
+        ctx.phases.points()                                # shared while it runs points (design 29 P4.1)
     outcomes: list = []
     with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally, ctx.launch, names), following):
         if number > 1:

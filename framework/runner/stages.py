@@ -24,6 +24,8 @@ from .paths import config_name, records_root, results_root
 
 #: A job's stages, in order (G2). `--stages` names some of them; the default is all but `report`.
 STAGES = ("pre", "points", "combine", "post", "stats", "plot", "report")
+#: The finish phase's stages: after every points job of the launch (launch.PHASES).
+FINISH_STAGES = ("combine", "post", "stats", "plot", "report")
 DEFAULT = frozenset(STAGES) - {"report"}
 #: The stages `--stages` takes, as its help names them once.
 NAMED = ", ".join(STAGES)
@@ -64,6 +66,7 @@ class Context:
     finished: bool = False                    # the walk reached its end: the verdict is said
     document: tuple | None = None             # the Run's plot document, once written (run_document)
     launch: Path | None = None                # the launch's folder this job is of (launch.py)
+    phases: object = None                     # its points.lock (launch.PhaseLock), once the job is of a launch
 
     @property
     def run(self) -> str:
@@ -257,6 +260,8 @@ def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
             write_manifest(ctx)
         if not _applies(ctx, stage):
             continue
+        if stage in FINISH_STAGES and ctx.phases is not None and ctx.phases.held != "exclusive":
+            ctx.phases.finish(ctx.bus.say, ctx.stopper)      # every points job of the launch ended first (design 29 P4.1)
         if stage != "pre" and (stop := halted(ctx, stage)) is not None:
             outcomes.append(stop)
             return outcomes
@@ -368,6 +373,8 @@ def listening(ctx: Context, subscribers: list, following: Path | None = None):
             bus.unsubscribe(each)
             if hasattr(each, "close"):
                 each.close()
+        if ctx.phases is not None:
+            ctx.phases.release()
 
 
 # ── the plot stage's drawing ─────────────────────────────────────────────────────────────────────

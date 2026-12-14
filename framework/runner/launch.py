@@ -13,9 +13,11 @@ Here too the tree's intervals, machine.toml `[runs]` (`runs_settings`): a filesy
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import socket
+import time
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +31,8 @@ LAUNCH = "launch.json"
 #: A Slurm launch's own record, and the folder an older Heimdall kept a submission in (with its record, all of it).
 SLURM = "jobs.toml"
 OLD_FOLDER = "cluster"
+#: Held shared by each points job of a launch while it runs, exclusive by a finish before its first stage (design 29 P4.1).
+POINTS_LOCK = "points.lock"
 #: The launch a run is started inside: it joins it, begins none.
 VAR = "HEIMDALL_LAUNCH"
 FORMAT = 1
@@ -122,6 +126,56 @@ def note(folder: Path, **changed) -> None:
     record = read(folder)
     if record:
         write(folder, {**record, **changed})
+
+
+class PhaseLock:
+    """A launch's `points.lock`: a points job holds it shared from its start; a finish takes it exclusive before its
+    first stage, so it starts only once every points job of the launch has ended, however (the kernel frees a dead
+    one's). One process running both lets its share go first. Its file is never removed: a lock, not a mark."""
+
+    POLL = 1.0
+
+    def __init__(self, folder: Path):
+        self.path = folder / POINTS_LOCK
+        self._handle = None
+        self.held = ""                                   # "", "shared" or "exclusive"
+
+    def _open(self):
+        if self._handle is None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._handle = open(self.path, "a+", encoding="utf-8")
+        return self._handle
+
+    def points(self) -> None:
+        """Held shared while this job runs points (a finish holding it makes a points job wait; none does in order)."""
+        fcntl.flock(self._open(), fcntl.LOCK_SH)
+        self.held = "shared"
+
+    def finish(self, say=print, stopper=None) -> bool:
+        """Held exclusive, waiting for the points jobs and saying so once; False when a stop ended the wait."""
+        handle = self._open()
+        if self.held == "shared":
+            fcntl.flock(handle, fcntl.LOCK_UN)
+            self.held = ""
+        said = False
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.held = "exclusive"
+                return True
+            except BlockingIOError:
+                if stopper is not None and stopper.halted:
+                    return False
+                if not said:
+                    said = True
+                    say("finish: waiting for this launch's points jobs to end (points.lock)")
+                time.sleep(self.POLL)
+
+    def release(self) -> None:
+        if self._handle is not None:
+            fcntl.flock(self._handle, fcntl.LOCK_UN)
+            self._handle.close()
+            self._handle, self.held = None, ""
 
 
 # ── the tree's intervals: machine.toml [runs] (design 29) ──

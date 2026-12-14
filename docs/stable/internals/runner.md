@@ -37,6 +37,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 2 | `tools.py`, `tools_packages.py`, `tools_folders.py`, `tools_cards.py`, `tools_point.py`, `tools_argv.py`, `tools_check.py` | the tool folders ([tool-contract](tool-contract.md)) and their packages, a card's values, a point's plan (`PointPlan`, `plan_point`) and its folders, a step's argv, the cards checked |
 | 2 | `identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
 | 3 | `execute.py`, `execute_prelim.py`, `quorum.py`, `stopping.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
+| 3 | `point_live.py` | a running point's `live.json`, written by a thread of its own, gone at its end: [run-tree](../../live/run-tree.md) |
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
 | 3 | `record.py`, `record_snapshot.py` | seeds assigned, skip, `--why`, provenance, `points.json`; a Run's snapshot, given cards and marks |
 | 3 | `library.py`, `archive.py` | the points library: `records|results/<A>/library/<key16>/`, its key (the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, a run's lookups: [identity](identity.md); archives (V488) |

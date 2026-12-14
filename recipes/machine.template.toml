@@ -41,6 +41,12 @@
 # [watch]                         # how heimdall watch reads on this machine's terminal
 # columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)
 
+# [runs]                          # a run's state files on this machine's filesystems (slower ones: larger)
+# live_every    = 5               # seconds: a running point's live.json rewritten
+# heartbeat     = 10              # seconds: a job's state.json rewritten when nothing else changed
+# lost_after    = 180             # seconds: a job silent this long is asked after (kill -0, squeue)
+# stalled_after = 6               # intervals: a point's live.json this old while its job lives is stalled
+
 # [disk]                          # the free space a run or a drawing needs on each filesystem it writes
 # free_gb = 1                     # in GB (records/, results/, the runs registry); 0 turns the floor off
 

@@ -58,6 +58,7 @@ from pathlib import Path
 from . import formats, hepfiles, library, quorum
 from .errors import HeimdallError
 from .paths import keeping, log_settings, portable, usable_cores
+from . import point_live
 from .record import (HOLDER_FILE, LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
 from .fileio import write_atomic
@@ -512,6 +513,8 @@ def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stop
     library entry, so one completed by the time the lock is had came from the library, even under --rerun."""
     bus = _bus(bus)
     stopper = stopper or Stopper()
+    if not isinstance(stopper, PointStop):            # its tools' states tracked: its live.json (design 29 P1.2)
+        stopper = PointStop(stopper)
     lock = PointLock(plan)
     stage = {"stage": plan.point.stage} if plan.point.stage else {}
     if not lock.acquire(wait=wait, stopper=stopper):
@@ -533,6 +536,7 @@ def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stop
             library.link(plan)
         return _run_point(plan, errand, configuration, bus=bus, stopper=stopper, logs=logs)
     finally:
+        point_live.close(plan)                         # an error of the runner's own: no live.json left behind
         lock.release()
 
 
@@ -540,6 +544,7 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
     started = now()
     attempt = len(attempts(plan)) + 1                 # this attempt's number (V200, V201)
     results: dict[str, ToolResult] = {}
+    point_live.open_for(plan, getattr(stopper, "states", []), attempt, started)
     bus.emit(plan.point.name, "", {"k": "point", "state": "started", "index": plan.point.index,
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
     if plan.changed:                                  # its inputs differ from what configuration recorded: not run
@@ -734,7 +739,8 @@ def empty_analyses(group: list[Step]) -> list[tuple[str, str]]:
 
 
 def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> None:
-    """A point ended: its attempt recorded (V200), then said."""
+    """A point ended: its live.json gone, its attempt recorded (V200), then said."""
+    point_live.close(plan)
     verdict = "ok" if result.ok else "stopped" if result.stopped else "failed"
     blamed, cause = blame(result)
     said = result.cause if result.stopped and result.cause in ("requeued", "spare") else verdict      # V484, V596

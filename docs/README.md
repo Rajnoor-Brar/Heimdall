@@ -9,7 +9,7 @@
 | **an AI in a work dir** | `heimdall utils context` |
 | **an AI working on Heimdall** | [AGENTS.md](../AGENTS.md), [rules](rules/invariants.md), then [MAP.md](MAP.md) |
 
-`heimdall docs` opens all of this as one searchable page: settings, pages by reader, and a graph of pages, code and decisions.
+[docs.html](docs.html) browses these pages in a browser, with search. `heimdall docs` opens all of this as one searchable page: settings, pages by reader, and a graph of pages, code and decisions.
 
 ## I want to
 

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heimdall docs</title>
+<!-- The docs to read in a browser, from a checkout: open this file. Its pages are docs/html/pages.js, written by
+     `heimdall utils build --framework docs`; live docs are left out. How it works: stable/internals/docs-system.md. -->
+<link rel="stylesheet" href="html/style.css">
+</head>
+<body>
+<header class="bar">
+  <button class="icon" id="menu" aria-label="Show the contents" aria-expanded="false">☰</button>
+  <a class="brand" href="#/README.md">Heimdall docs</a>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search every page  ( / )" aria-label="Search every page" autocomplete="off">
+  </div>
+  <button class="icon" id="theme" aria-label="Switch light and dark" title="Light or dark">◐</button>
+</header>
+<div class="frame">
+  <nav id="side" aria-label="Pages"></nav>
+  <main id="main" tabindex="-1"></main>
+  <aside id="toc" aria-label="On this page"></aside>
+</div>
+<noscript><p class="noscript">This browser needs JavaScript. The same pages are the Markdown files beside this one, starting at README.md.</p></noscript>
+<script src="html/pages.js"></script>
+<script src="html/app.js"></script>
+</body>
+</html>

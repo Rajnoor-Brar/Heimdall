@@ -19,6 +19,7 @@ code: framework/runner/knowledge.py, framework/runner/docs.py, framework/runner/
 | Colour maps, views | the colour maps' files, by source; `schema/views.toml`, each view's question, tables and when it is drawn | `docs/reference/colormaps.md`, `views.md` | yes, likewise |
 | Documents' keys | `schema/documents.toml`: a document preset's, a section's, a block's, a recipe's and `[layout]`'s keys | `docs/reference/documents.md` | yes, likewise |
 | The work-dir agent's context | `stable/start/model.md`, `everyday.md`'s "What to write", the first errand file of `guide/errand-file.md`, the commands; at most 16 KB | `docs/client/CONTEXT.md`, printed by `heimdall utils context` | yes, likewise |
+| The browser | every page but `live/`'s, one string a line so its diff is the page's (`docs.browser_pages`) | `docs/html/pages.js`, read by `docs/docs.html` with `html/app.js` and `html/style.css` (authored) | yes, likewise |
 | The site | the same, as one self-contained page | the forge's `docs/index.html`, by `heimdall docs` | no: Heimdall holds nothing built |
 
 **Drift** is `git diff --name-only <CRYSTAL.toml's commit>` against each stable page's `code:`, leaving out pages a live doc names. It finds what prose alone never could: code that moved under a page.

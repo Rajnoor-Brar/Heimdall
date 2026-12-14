@@ -24,6 +24,7 @@ def submission(scratch, monkeypatch):
     run = root / "records" / "P" / "s" / "01_one"
     folder = run / "cluster" / "20261207-120000"
     (folder / "logs").mkdir(parents=True)
+    (root / "heimdall.toml").write_text('[work]\nname = "t"\n', encoding="utf-8")       # a work dir of its own
     for var, value in (("HEIMDALL_WORK", root), ("HEIMDALL_RECORDS", root / "records"), ("HEIMDALL_RESULTS", root / "results")):
         monkeypatch.setenv(var, str(value))
     paths.reset()

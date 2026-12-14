@@ -75,6 +75,40 @@ def test_asks_are_counted_and_heeded_once(scratch):
     assert stopper.heed(launch.asks_of(folder, "w"), seen) == ["stop 2"] and stopper.hard and not stopper.paused
 
 
+def test_a_stop_asked_and_rung_is_one_stop_whichever_is_heard_first(scratch):
+    """`runs -s` writes the ask, then signals: the job that hears both, in either order, stops once (cleanly), not
+    twice (hard); a signal with no ask (a Ctrl-C) still counts, and the next ask after it is the second."""
+    import os
+    import signal
+    from runner.session_signals import catch_signals
+    from runner.stopping import Stopper
+    folder = launch.begin(scratch / "R", {"scheduler": "local"})
+    for heed_first in (True, False):
+        stopper = Stopper()
+        previous = catch_signals(stopper)
+        try:
+            launch.ask(folder, "stop", job=f"w{heed_first}")
+            if heed_first:
+                assert stopper.heed(launch.asks_of(folder, f"w{heed_first}"), {}) == ["stop 1"]
+            os.kill(os.getpid(), signal.SIGINT)                          # the bell, heard by this process's handler
+            assert stopper.heed(launch.asks_of(folder, f"w{heed_first}"), {}) == []
+            assert stopper.requested and not stopper.hard, heed_first
+        finally:
+            for signum, handler in previous.items():
+                signal.signal(signum, handler)
+    stopper = Stopper()
+    previous = catch_signals(stopper)
+    try:
+        os.kill(os.getpid(), signal.SIGINT)                              # a Ctrl-C: no ask
+        assert stopper.requested and not stopper.hard
+        launch.ask(folder, "stop", job="c")
+        launch.ask(folder, "stop", job="c")
+        assert stopper.heed(launch.asks_of(folder, "c"), {}) == ["stop 2"] and stopper.hard
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
 def test_ring_asks_the_entry_s_launch_then_signals(scratch, monkeypatch):
     """`heimdall runs -s / --pause / --jobs` on a local run: the ask in its launch (the one expecting its id), then the
     signal, at once."""

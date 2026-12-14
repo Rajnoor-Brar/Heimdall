@@ -19,6 +19,8 @@ def catch_signals(stopper: stopping.Stopper) -> dict:
     def on_signal(signum, frame):
         if signum == signal.SIGHUP:
             _quiet()
+        if not stopper.bell("stop"):                     # the bell of a stop asked and heeded already
+            return
         if stopper.hard and not stopper.paused:
             signal.signal(signum, signal.SIG_DFL)
             os.kill(os.getpid(), signum)
@@ -42,6 +44,8 @@ def catch_pause(stopper: stopping.Stopper):
     points' tools killed at once, recorded stopped, their partial outputs kept; the run still paused). A stop
     stays a stop. Returns the handler it replaced."""
     def on_pause(signum, frame):
+        if not stopper.bell("pause"):
+            return
         if stopper.requested and not stopper.paused:
             return
         if stopper.pausing:

@@ -29,16 +29,27 @@ class Stopper:
         self.parallelism: int | None = None         # a live `--jobs`: the points at once, over each configuration's own
         self.control = threading.Event()            # SIGUSR2: the control file is to be read (never in the handler itself)
         self.force = False                          # a `--jobs … --force`: run_points sheds the points over the cap, once
+        self.rang = {"stop": 0, "pause": 0}         # the signals of each kind received …
+        self.heard = {"stop": 0, "pause": 0}        # … and the stops and pauses applied, by a signal or an ask
+
+    def bell(self, kind: str) -> bool:
+        """A stop's or a pause's signal received: whether it is to be applied. An ask rings its signal after it is
+        written (launch.ring), so a signal whose ask was heeded first is that ask's bell, not one more."""
+        self.rang[kind] += 1
+        if self.rang[kind] <= self.heard[kind]:
+            return False
+        self.heard[kind] = self.rang[kind]
+        return True
 
     def heed(self, asks: dict, seen: dict) -> list[str]:
         """A launch's asks (design 29 P5.1: `stop`, `pause`, each with its `count`; `jobs`, a cap) applied as their
-        signals would be, each new one once (`seen`: the counts and the cap's time already heeded, kept by the caller):
-        a first stop is clean, a second hard; a first pause a pause, a second a force pause; a stop stays a stop.
-        What was heeded, a word each."""
+        signals would be, each new one once (counted with the signals: `heard`; `seen`, the cap's time already heeded,
+        kept by the caller): a first stop is clean, a second hard; a first pause a pause, a second a force pause; a stop
+        stays a stop. What was heeded, a word each."""
         heeded = []
         for kind in ("stop", "pause"):
             count = int((asks.get(kind) or {}).get("count") or 0)
-            for n in range(int(seen.get(kind) or 0) + 1, count + 1):
+            for n in range(self.heard[kind] + 1, count + 1):
                 if kind == "stop":
                     self.hard, self.requested, self.paused = self.requested, True, False   # as catch_signals
                 elif not (self.requested and not self.paused):
@@ -46,7 +57,7 @@ class Stopper:
                         self.requested = self.hard = True
                     self.pausing = self.paused = True
                 heeded.append(f"{kind} {n}")
-            seen[kind] = max(count, int(seen.get(kind) or 0))
+            self.heard[kind] = max(count, self.heard[kind])
         jobs = asks.get("jobs") or {}
         if jobs.get("at") and jobs.get("at") != seen.get("jobs") and isinstance(jobs.get("count"), int):
             seen["jobs"] = jobs["at"]

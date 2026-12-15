@@ -31,6 +31,20 @@ POLL = {"local": 2.0, "slurm": 5.0}
 SLURM_EVERY = 60.0
 
 
+BAR = 16
+
+
+def bar(done: float | None, total: float | None, cells: int = BAR) -> str:
+    """'████░░░░ 50%': `done` of `total`, in eighths of a cell; empty when there is no total to be a share of."""
+    if done is None or not total or total <= 0:
+        return ""
+    share = min(max(done / total, 0.0), 1.0)
+    eighths = round(share * cells * 8)
+    full, part = divmod(eighths, 8)
+    cell = " ▏▎▍▌▋▊▉"[part] if part and full < cells else ""
+    return f"{'█' * full}{cell}{'░' * (cells - full - len(cell))} {share:.0%}"
+
+
 def run_line(seen: launch_read.Seen, said: str = "") -> str:
     """'3/6 points · 250/600 events · 3/s · ETA 01:56 · jobs: 1 running, 1 lost · Slurm: 8 RUNNING'."""
     parts = [f"{seen.points}/{seen.points_total} points"]
@@ -94,8 +108,8 @@ def _jobs_shown(jobs: list, room: int) -> list[str]:
             f"  … and {len(hidden)} more jobs (" + ", ".join(f"{n} {k}" for k, n in states.items()) + ")"]
 
 
-def point_line(point: launch_read.PointSeen) -> str:
-    count = (f"{_count(point.done)}/{_count(point.total)}" + (f" {point.rate:.3g}/s" if point.rate else "")
+def point_line(point: launch_read.PointSeen, bars: bool = False) -> str:
+    count = ((bar(point.done, point.total, 10) + " " if bars else "") + f"{_count(point.done)}/{_count(point.total)}" + (f" {point.rate:.3g}/s" if point.rate else "")
              + (f" ETA {clock(point.eta)}" if point.eta is not None else "")) if point.done is not None \
         else (point.phase or "starting")
     return f"    {point.point}  {point.job}  " + " ".join(p for p in (point.tool or "", count) if p) + \
@@ -128,10 +142,13 @@ def frame(seen: launch_read.Seen, said: str = "", height: int = 24, width: int =
     body = []
     if running:
         fit = max(points_room - 1, 1)
-        body = ["  running:"] + [point_line(r) for r in running[:fit]]
+        body = ["  running:"] + [point_line(r, bars=True) for r in running[:fit]]
         if len(running) > fit:
             body[-1:] = [f"    … and {len(running) - fit + 1} more"]
-    lines = [run_line(seen, said), *jobs, *body, *tail]
+    head = run_line(seen, said)
+    if seen.events_total and width >= 60:                      # the whole run's share of its events, then its numbers
+        head = f"{bar(seen.events, seen.events_total)}  {head}"
+    lines = [head, *jobs, *body, *tail]
     return [line if len(line) <= width else line[:width - 1] + "…" for line in lines]
 
 

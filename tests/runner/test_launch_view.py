@@ -19,12 +19,12 @@ def test_the_frame_is_fitted_slowest_first(scratch):
     folder = _launch(scratch)
     seen = _seen(folder)
     lines = launch_view.frame(seen, "Slurm: 1 RUNNING", height=24, width=200)
-    assert lines[0] == "2/6 points · 250/600 events · 3/s · ETA 01:56 · jobs: 1 running, 1 lost · Slurm: 1 RUNNING"
+    assert lines[0] == "██████▋░░░░░░░░░ 42%  2/6 points · 250/600 events · 3/s · ETA 01:56 · jobs: 1 running, 1 lost · Slurm: 1 RUNNING"
     assert lines[1].startswith("  w-1_1  running · 2 points · 1 done, 1 failed")
     assert "heard" not in lines[1] and "2 running" not in lines[1]            # a job heard just now says nothing of it
     assert lines[2].startswith("  w-1_2  lost")
-    assert lines[3] == "  running:" and lines[4].startswith("    d  w-1_1  pythia 10/100") and lines[4].endswith("STALLED")
-    assert lines[5].startswith("    c  w-1_1  pythia 40/100")                       # slowest first: d has 90 s left
+    assert lines[3] == "  running:" and lines[4].startswith("    d  w-1_1  pythia █░░░░░░░░░ 10% 10/100") and lines[4].endswith("STALLED")
+    assert lines[5].startswith("    c  w-1_1  pythia ████░░░░░░ 40% 40/100")                       # slowest first: d has 90 s left
     assert lines[-3:] == ["  job w-1_2 lost on n1", "  done: a", "  failed: b (pythia failed: exit code 2)"]
     short = launch_view.frame(seen, height=7, width=30)
     assert "    … and 2 more" in short and all(len(line) <= 30 for line in short)
@@ -96,3 +96,16 @@ def test_many_jobs_are_in_natural_order_and_the_well_ones_one_line():
     assert [line.split()[0] for line in few] == ["w_1", "w_2", "w_10"]               # numbers, not text, order
     cut = launch_view._jobs_shown(jobs[:3], 2)
     assert cut[-1].startswith("  … and 2 more jobs (")
+
+
+def test_a_bar_is_a_share_of_its_total_and_empty_without_one():
+    assert launch_view.bar(0, 100, 8) == "░░░░░░░░ 0%" and launch_view.bar(100, 100, 8) == "████████ 100%"
+    assert launch_view.bar(50, 100, 8) == "████░░░░ 50%" and launch_view.bar(150, 100, 8).endswith("100%")
+    assert launch_view.bar(3, None) == "" and launch_view.bar(None, 5) == "" and launch_view.bar(1, 0) == ""
+    assert len(launch_view.bar(37, 100, 8).split()[0]) == 8                            # a part cell still fills the width
+
+
+def test_a_narrow_frame_drops_the_header_bar_and_plain_lines_have_none(scratch):
+    seen = _seen(_launch(scratch))
+    assert not launch_view.frame(seen, height=24, width=50)[0].startswith(("█", "░"))
+    assert "█" not in launch_view.run_line(seen) and "░" not in launch_view.run_line(seen)

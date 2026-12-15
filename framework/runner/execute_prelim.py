@@ -128,21 +128,23 @@ def rotate(plan: PointPlan, digests: int, full: int) -> Path | None:
 
 
 def make_dir(path: Path) -> None:
-    """`path` a folder, made with its parents. Several workers and sessions of a Run make the same folders at once, on a
-    shared disk (NFS) too, where `mkdir` may say "File exists" for a folder another made a moment before and `is_dir` not
-    yet see it: asked again a few times. What stays a non-folder is refused naming it (a point that cannot be prepared
-    fails alone; it never ends the run with a traceback)."""
+    """`path` a folder, made with its parents. A link to nothing is replaced by a folder: a pooled point's link into a
+    library entry (`../../library/<key>`) outlives the entry when the library is emptied or the config stops pooling,
+    and a run of the point must not die on it; it holds nothing, so nothing is lost. Several workers and sessions make
+    the same folders at once, on a shared disk (NFS) too, where `mkdir` may say "File exists" for a folder another made a
+    moment before and `is_dir` not yet see it: asked again a few times. What stays a non-folder is refused naming it
+    (a point that cannot be prepared fails alone; it never ends the run with a traceback)."""
     for wait in (0.0, 0.2, 0.5, 1.0, 2.0):
         time.sleep(wait)
         try:
+            if path.is_symlink() and not path.exists():
+                path.unlink(missing_ok=True)
             path.mkdir(parents=True, exist_ok=True)
             return
         except FileExistsError:
             if path.is_dir():
                 return
-    what = (f"a link to {os.readlink(path)}" + ("" if path.exists() else ", which is not there")
-            if path.is_symlink() else "a file")
-    raise HeimdallError(f"{path} is {what}, not a folder", hint="move it away; the point is run again")
+    raise HeimdallError(f"{path} is a file, not a folder", hint="move it away; the point is run again")
 
 
 def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:

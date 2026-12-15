@@ -16,6 +16,7 @@ launch) has none of it left; Ctrl-C leaves it, the jobs going on."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 import time
@@ -47,14 +48,50 @@ def run_line(seen: launch_read.Seen, said: str = "") -> str:
     return " · ".join(parts + ([said] if said else []))
 
 
+#: A job heard more recently than this (s) says nothing of it: only a quiet one is told when.
+QUIET = 30.0
+
+
+def _natural(text: str) -> list:
+    """`w-2` before `w-10`: digits compared as numbers."""
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", text)]
+
+
 def job_line(job: launch_read.JobSeen) -> str:
+    """'  w-3  running · 5 points · 2 done' (its state, the points it runs now, what it ended, a verdict or how long it has
+    been quiet: nothing while it is heard)."""
     record = job.record
     counts = ", ".join(f"{len(record.get(k) or [])} {k}" for k in ("done", "failed", "stopped") if record.get(k))
     running = len(record.get("running") or [])
-    beat = f"heard {clock(job.age)} ago" if job.age is not None else "not heard"
-    tail = record.get("verdict") if job.state == "ended" and record.get("verdict") else beat
-    return f"  {job.id}  {job.state}" + (f" · {running} running" if running and not job.lost else "") + \
-        (f" · {counts}" if counts else "") + f" · {tail}"
+    tail = record.get("verdict") if job.state == "ended" and record.get("verdict") else (
+        "not heard" if job.age is None else f"quiet {clock(job.age)}" if job.age >= QUIET else "")
+    parts = [job.state, *([f"{running} point{'s' if running != 1 else ''}"] if running and not job.lost else []),
+             *([counts] if counts else []), *([tail] if tail else [])]
+    return f"  {job.id}  " + " · ".join(parts)
+
+
+#: Past this many jobs the ones running and heard are one line; each other is its own.
+EACH = 8
+
+
+def _jobs_shown(jobs: list, room: int) -> list[str]:
+    """The job lines in `room`: with many jobs, those in trouble or quiet each and the rest one line ('26 jobs running, 130
+    points'); else every job in its numbers' order; too many for `room`, the last left out and counted by state."""
+    def well(j) -> bool:
+        return j.state == "running" and not j.trouble and j.age is not None and j.age < QUIET
+    folded = [j for j in jobs if well(j)] if len(jobs) > EACH else []
+    each = sorted((j for j in jobs if j not in folded), key=lambda j: (not (j.trouble or j.age is None or j.age >= QUIET), _natural(j.id)))
+    summary = ([f"  {len(folded)} more jobs running, heard · " + f"{sum(len(j.record.get('running') or []) for j in folded)} points"]
+               if folded else [])
+    if len(each) + len(summary) <= room:
+        return [*(job_line(j) for j in sorted(each, key=lambda j: _natural(j.id))), *summary]
+    keep = max(room - 1, 0)
+    hidden = [j for j in each[keep:]] + folded
+    states: dict[str, int] = {}
+    for j in hidden:
+        states[j.state] = states.get(j.state, 0) + 1
+    return [*(job_line(j) for j in sorted(each[:keep], key=lambda j: _natural(j.id))),
+            f"  … and {len(hidden)} more jobs (" + ", ".join(f"{n} {k}" for k, n in states.items()) + ")"]
 
 
 def point_line(point: launch_read.PointSeen) -> str:
@@ -71,8 +108,9 @@ def _slowest(running: list) -> list:
 
 
 def frame(seen: launch_read.Seen, said: str = "", height: int = 24, width: int = 80) -> list[str]:
-    """The terminal's frame, fitted to `height` lines of `width`."""
-    head = [run_line(seen, said), *(job_line(job) for job in seen.jobs)]
+    """The terminal's frame, fitted to `height` lines of `width`: the run's line, the jobs, the running points, what ended.
+    The room left is shared: the running points keep at least a third of it (their slowest first), the jobs the rest, each
+    saying how many it leaves out."""
     tail = [f"  job {line}" for line in seen.troubles]
     for verdict in ("done", "failed", "stopped"):
         points = seen.ended.get(verdict) or []
@@ -84,11 +122,16 @@ def frame(seen: launch_read.Seen, said: str = "", height: int = 24, width: int =
             shown = ", ".join(points[:8]) + (f", … ({len(points)})" if len(points) > 8 else "")
             tail.append(f"  {verdict}: {shown}")
     running = _slowest(seen.running)
-    room = max(1, height - len(head) - len(tail) - 1)
-    body = [point_line(r) for r in running[:room]]
-    if len(running) > room:
-        body[-1:] = [f"    … and {len(running) - room + 1} more"]
-    lines = [*head, *(["  running:"] + body if body else []), *tail]
+    room = max(2, height - 1 - len(tail))                      # after the run's line and the ended
+    points_room = min(len(running) + 1, max(room // 3, room - len(seen.jobs))) if running else 0     # +1: its heading
+    jobs = _jobs_shown(seen.jobs, max(room - points_room, 1)) if seen.jobs else []
+    body = []
+    if running:
+        fit = max(points_room - 1, 1)
+        body = ["  running:"] + [point_line(r) for r in running[:fit]]
+        if len(running) > fit:
+            body[-1:] = [f"    … and {len(running) - fit + 1} more"]
+    lines = [run_line(seen, said), *jobs, *body, *tail]
     return [line if len(line) <= width else line[:width - 1] + "…" for line in lines]
 
 

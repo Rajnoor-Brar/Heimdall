@@ -20,7 +20,8 @@ def test_the_frame_is_fitted_slowest_first(scratch):
     seen = _seen(folder)
     lines = launch_view.frame(seen, "Slurm: 1 RUNNING", height=24, width=200)
     assert lines[0] == "2/6 points · 250/600 events · 3/s · ETA 01:56 · jobs: 1 running, 1 lost · Slurm: 1 RUNNING"
-    assert lines[1].startswith("  w-1_1  running · 2 running · 1 done, 1 failed · heard 00:05 ago")
+    assert lines[1].startswith("  w-1_1  running · 2 points · 1 done, 1 failed")
+    assert "heard" not in lines[1] and "2 running" not in lines[1]            # a job heard just now says nothing of it
     assert lines[2].startswith("  w-1_2  lost")
     assert lines[3] == "  running:" and lines[4].startswith("    d  w-1_1  pythia 10/100") and lines[4].endswith("STALLED")
     assert lines[5].startswith("    c  w-1_1  pythia 40/100")                       # slowest first: d has 90 s left
@@ -82,3 +83,16 @@ def test_a_point_not_running_says_so(scratch):
     assert launch_view.follow_point(run, "p", out=out.append, sleep=lambda s: None) == 0
     assert out == ["p is not running; its last attempt: failed"]
     assert job_state.JOBS == "jobs"
+
+
+def test_many_jobs_are_in_natural_order_and_the_well_ones_one_line():
+    def job(n, age):
+        return launch_read.JobSeen(f"w_{n}", {"state": "running", "running": [1, 2]}, age=age)
+    jobs = [job(n, 3.0) for n in (10, 2, 1, 20, 3, 4, 5, 6, 7, 8)] + [job(9, 90.0)]
+    shown = launch_view._jobs_shown(jobs, 20)
+    assert shown[0].startswith("  w_9  running") and "quiet 01:30" in shown[0]       # the quiet one first
+    assert shown[1] == "  10 more jobs running, heard · 20 points"
+    few = launch_view._jobs_shown(jobs[:3], 20)
+    assert [line.split()[0] for line in few] == ["w_1", "w_2", "w_10"]               # numbers, not text, order
+    cut = launch_view._jobs_shown(jobs[:3], 2)
+    assert cut[-1].startswith("  … and 2 more jobs (")

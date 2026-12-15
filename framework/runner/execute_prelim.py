@@ -11,6 +11,7 @@ import shlex
 import shutil
 import stat
 import subprocess
+import time
 from pathlib import Path
 
 from . import hepfiles
@@ -126,9 +127,27 @@ def rotate(plan: PointPlan, digests: int, full: int) -> Path | None:
     return target
 
 
+def make_dir(path: Path) -> None:
+    """`path` a folder, made with its parents. Several workers and sessions of a Run make the same folders at once, on a
+    shared disk (NFS) too, where `mkdir` may say "File exists" for a folder another made a moment before and `is_dir` not
+    yet see it: asked again a few times. What stays a non-folder is refused naming it (a point that cannot be prepared
+    fails alone; it never ends the run with a traceback)."""
+    for wait in (0.0, 0.2, 0.5, 1.0, 2.0):
+        time.sleep(wait)
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+            return
+        except FileExistsError:
+            if path.is_dir():
+                return
+    what = (f"a link to {os.readlink(path)}" + ("" if path.exists() else ", which is not there")
+            if path.is_symlink() else "a file")
+    raise HeimdallError(f"{path} is {what}, not a folder", hint="move it away; the point is run again")
+
+
 def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
     for directory in (plan.out, plan.res):        # a log is made by what writes it (V149)
-        directory.mkdir(parents=True, exist_ok=True)
+        make_dir(directory)
     settings = log_settings()
     rotate(plan, settings["digests"], settings["full"])          # the last attempt's logs into history/ (V201)
     marker = complete_marker(plan)
@@ -141,7 +160,7 @@ def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
         (plan.out / COMMANDS_FILE).chmod(0o755)
     for step in plan.rendered.values():  # a product left by an earlier attempt must not pass for this one's
         for final, partial in step.products:
-            final.parent.mkdir(parents=True, exist_ok=True)          # a copy's is under records/…/logs/<point>/shards/
+            make_dir(final.parent)                                   # a copy's is under records/…/logs/<point>/shards/
             for path in (final, partial, report_of(final), report_of(partial)):
                 path.unlink(missing_ok=True)
     for interface in plan.interfaces.values():

@@ -329,6 +329,41 @@ SPELLINGS = {"color": "colour", "colors": "colours"}
 TOTALITY = "totality"
 
 
+def is_across(errand) -> bool:
+    """Whether `errand` is an across-Runs plot document (level = "name"), which has no `totality` set."""
+    source = getattr(errand, "source", None)
+    return isinstance(source, dict) and source.get("level") == "name"
+
+
+def effective_draw(errand, configuration, table: dict) -> tuple[object, bool]:
+    """The raw `draw` setting for [plot] (`list` if given, else `None`), and whether `errand` is an across
+    document (which has no `totality` set). `configuration.draw` overrides `table.get("draw")`."""
+    draw = getattr(configuration, "draw", None)
+    if draw is None and isinstance(table.get("draw"), list):
+        draw = table["draw"]
+    return draw, is_across(errand)
+
+
+def drawn_names(draw, *, across: bool = False) -> list[str] | None:
+    """Which sets of [plot] are drawn: `draw` when it is a list, `[TOTALITY]` when no `draw` is given (and not an
+    across document), or `None` for an across document (every set)."""
+    if isinstance(draw, list):
+        return list(draw)
+    if across:
+        return None
+    return [TOTALITY]
+
+
+def omitted_draw_note(sets, draw, *, across: bool = False) -> str:
+    """When no `draw` is set and [plot].sets defines sets beyond totality, explain why they are skipped."""
+    if isinstance(draw, list) or across or not sets or sets == schema.DEFAULT:
+        return ""
+    skipped = [s.name for s in set_entries(sets, "[plot].sets") if s.name != TOTALITY]
+    if not skipped:
+        return ""
+    return f"no draw set: drawing {TOTALITY} only (skipping {', '.join(skipped)})"
+
+
 def named_sets(sets) -> dict:
     """[plot].sets in the named form (V167): {name: its table}, in order; a V159 entry is { points = […] }."""
     if not sets or sets == schema.DEFAULT:

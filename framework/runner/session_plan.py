@@ -304,10 +304,12 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
         count = len(sweep_sets.set_batches(errand, points, spec)[0])
     except Exception:                    # a count never stops a plan (listed points' KeyError): plot_points'
         count = len(sweep.pages(configuration, points))
-    drawn = configuration.draw
-    others = ([s for s in drawn if s != sweep_sets.TOTALITY] if isinstance(drawn, list)
-              else [s for s in (errand.plot or {}).get("sets", {}) if s != sweep_sets.TOTALITY] if "plot" in configuration.stages else [])
-    return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
+    raw_draw, across = sweep_sets.effective_draw(errand, configuration, errand.plot or {})
+    drawn = (sweep_sets.drawn_names(raw_draw, across=across) or []) if "plot" in configuration.stages else []
+    others = [s for s in drawn if s != sweep_sets.TOTALITY]
+    note = f" ({found})" if "plot" in configuration.stages and (
+        found := sweep_sets.omitted_draw_note((errand.plot or {}).get("sets"), raw_draw, across=across)) else ""
+    return count, (f", and {len(others)} more set(s) ({', '.join(others)})" if others else "") + note
 
 
 def writes_line(points: int, configuration, kept: set[str]) -> str:

@@ -32,7 +32,8 @@ from .errors import HeimdallError
 from .paths import heimdall_root, results_root
 from . import statstable
 from .sweep import group_tag
-from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_batches, set_entries
+from .sweep_sets import (
+    OLDER_DRAWINGS, TOTALITY, Group, chosen_points, drawn_names, effective_draw, set_batches, set_entries)
 from .plot_figures import (
     DEFAULT, FORMATS, Figure, Page, by_class, figures, formats_of, mpl)
 from .plot_style import chosen, errand_style, look_of, palette_of, style_of
@@ -341,12 +342,14 @@ def plan_lines(errand, configuration, plans) -> list[str]:
         wanted = table.get("sets")
         if not wanted or wanted == DEFAULT:
             continue
-        shown = True
-        drawing = table.get("draw") if table is settings else None
+        raw_draw, across = effective_draw(errand, configuration, table) if table is settings else (None, True)
+        drawing = drawn_names(raw_draw, across=across)
         for spec in set_entries(wanted, f"{errand.path}: {at}.sets"):
-            if drawing not in (None, DEFAULT) and spec.name not in drawing:
-                lines.append(f"set {spec.name} ({at}): not drawn ([plot].draw: {', '.join(drawing)})")
+            if drawing is not None and spec.name not in drawing:
+                why = f"[plot].draw: {', '.join(drawing)}" if isinstance(raw_draw, list) else f"no draw set: defaulting to {TOTALITY}"
+                lines.append(f"set {spec.name} ({at}): not drawn ({why})")
                 continue
+            shown = True
             split = int(chosen("split", 0, 0, (spec.keys, table, settings)) or 0)
             extra = (f", objects {', '.join(spec.keys['objects'])}" if spec.keys.get("objects") else "") + \
                     (f", split {split}" if split else "")

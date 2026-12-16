@@ -181,7 +181,8 @@ def parser() -> argparse.ArgumentParser:
                       help="this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of "
                            "the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…)")
     draw.add_argument("--sets", metavar="NAMES", dest="draw_sets",
-                      help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set); "
+                      help="draw these sets only (comma-separated; default: the document's [plot].draw, else totality "
+                           "(or every set for across)); "
                            "points=SEL, last, is a set of those points, in SEL's order, in the folder points/")
     draw.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     draw.add_argument("-o", "--out", metavar="DIR", help="draw the one target's document into DIR, not beside it (a one-off)")

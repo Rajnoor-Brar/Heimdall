@@ -458,7 +458,7 @@ def test_sets_may_be_named_tables(scratch):
 
 def test_stages_choose_the_stages_and_draw_the_sets(scratch):
     """[errand].stages and .draw (V167): a configuration's own over [errand]'s; left out, all stages but the
-    report, and every set."""
+    report, and totality only."""
     errand = parse_at(raw(errand__stages=["points", "plot"],
                               errand__cfgs__two={"tools": [["pythia", "rivet"]], "draw": ["totality"]}), scratch / "t.toml")
     assert errand.pick("one").stages == {"points", "plot"} and errand.pick("two").draw == ["totality"]

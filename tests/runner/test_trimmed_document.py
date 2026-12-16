@@ -72,7 +72,7 @@ def test_a_document_s_sets_check_with_a_fixed_quantity_it_keeps_no_table_for(scr
     from runner import plot_checks
     data = raw(quantities__ptref=EIGHT, errand__cfgs__one__sweeps={"ptref": TAGS[:2]}, errand__name="trim_fixed",
                quantities__beam={"values": [2212], "tags": ["p"], "fixed": "p", "key": {"pythia": "Beams:idA"}},
-               plot={"sets": [{"name": "late", "curves": {"ptref": ["pt28"]}}]})
+               plot={"sets": [{"name": "late", "curves": {"ptref": ["pt28"]}}], "draw": ["totality", "late"]})
     errand = parse(data, scratch)
     conf = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)

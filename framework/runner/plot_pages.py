@@ -28,7 +28,9 @@ from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .sweep import SHARDS, group_key, group_labels, group_tag
-from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_batches, set_entries
+from .sweep_sets import (
+    TOTALITY, Group, chosen_points, drawn_names, is_across, legend_groups, legend_key, omitted_draw_note,
+    read_alike, set_batches, set_entries)
 from .tools_cards import merge_files, sha256_file
 from .tools_point import label_of
 from .values import label_of as value_label
@@ -82,13 +84,13 @@ def pages(errand, configuration, plans, notes: list | None = None) -> list[Page]
     page_groups, curve_groups = axes_of(configuration)
     shards = drawable([s for plan in complete for s in getattr(plan, "shards", None) or ()])[0]   # design 22 P5
     sources = point_yodas(errand, complete + shards)
-    standins = {**merged_curves(errand, complete, sources, out_dir / "sets"),   # set-merge: a `merge` entry's curves
+    standins = {**merged_curves(errand, complete, sources, out_dir / "sets", draw=getattr(configuration, "draw", None)),
                 **{s.point.name: s for s in shards}}            # a shard's curve: a set's <point>/<shard> alone
     classes = group(declared)
     drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
     made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
-                  standins=standins)
+                  standins=standins, draw=getattr(configuration, "draw", None))
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
@@ -198,7 +200,7 @@ def _set_tables(errand) -> list[dict]:
     return [settings] + [f.table for f in figures(errand) if f in classes["defined"] or f in classes["overlay"]]
 
 
-def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
+def merged_curves(errand, complete: list, sources: dict, where: Path, *, draw=None) -> dict:
     """set-merge: the curve each `merge` entry of a drawn set makes, written under `where` and added to `sources`
     ({name: YODA}), with the stand-in member that draws it ({name: member}) and, for a band, the two stand-ins whose objects
     are its edges (`<name>__lo`, `<name>__hi`). `combine` pools the members' statistics (the combine folder's command); any
@@ -206,7 +208,8 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
     changed (a stamp of their sha256). A name two sets give different curves is refused."""
     merging = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "curves.py", "curves")
     settings = errand.plot or {}
-    drawing = settings.get("draw")
+    raw_draw = draw if draw is not None else settings.get("draw")
+    drawing = drawn_names(raw_draw, across=is_across(errand))
     stand: dict = {}
     seen: dict[str, tuple] = {}
 
@@ -258,7 +261,7 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
         if not wanted or wanted == DEFAULT:
             continue
         for spec in set_entries(wanted, f"{errand.path}: [plot].sets"):
-            if not spec.merge or (table is settings and drawing not in (None, DEFAULT) and spec.name not in drawing):
+            if not spec.merge or (table is settings and drawing is not None and spec.name not in drawing):
                 continue
             batches, _ = set_batches(errand, complete, spec)
             for batch in batches:
@@ -304,12 +307,13 @@ class _Paging:
     known: dict = field(default_factory=dict)
     where: str = ""
     palette: list = field(default_factory=list)
+    draw: list | None = None
 
 
 def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: list, curve_groups: list,
            out_dir: Path, plots_dir: Path, stats_dir: Path, *, implicit: bool, folder: str = "",
            labels_from: dict | None = None, grouped: bool = True, notes: list | None = None,
-           set_name: str = "totality", standins: dict | None = None) -> list[Page]:
+           set_name: str = "totality", standins: dict | None = None, draw: list | None = None) -> list[Page]:
     """The pages of these figures from these members (a point, or a stand-in: a set's merged curve, a scan's), their YODAs
     `yodas` by name. `implicit`: [plot].objects's
     pages too. `folder`: the figure's own, between the batch and the object. `grouped`: the members may be
@@ -318,7 +322,7 @@ def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: lis
     drawn into <plots_dir>/<set>/<batch>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""
     p = _Paging(errand, complete, yodas, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
-                grouped, notes, set_name, standins or {}, labels_from or {})
+                grouped, notes, set_name, standins or {}, labels_from or {}, draw=draw)
     pages_of = _read_members(p)
     _claim(p, declared, pages_of, implicit)
     _texts(p)
@@ -443,9 +447,16 @@ def _set_cells(p: _Paging, override) -> list:
     if wanted in (DEFAULT, None) or not wanted:
         return None
     made = []
-    drawing = p.settings.get("draw") if not override.get("sets") else None    # V167: [plot].draw, --sets
-    for spec in set_entries(wanted, f"{p.where}.sets"):
-        if drawing not in (None, DEFAULT) and spec.name not in drawing:
+    specs = set_entries(wanted, f"{p.where}.sets")
+    drawing = None
+    if not override.get("sets"):                                               # V167: [plot].draw, --sets, else totality
+        raw_draw = p.draw if p.draw is not None else p.settings.get("draw")
+        across = is_across(p.errand)
+        drawing = drawn_names(raw_draw, across=across)
+        if p.notes is not None and (note := omitted_draw_note(wanted, raw_draw, across=across)):
+            p.notes.append(note)
+    for spec in specs:
+        if drawing is not None and spec.name not in drawing:
             continue
         if spec.axes:                                 # V163: a batch per combination of its page axes
             found, said = set_batches(p.errand, p.complete, spec, palette_of(merge_style({"curves": {"palette": p.palette}},
@@ -469,6 +480,9 @@ def _set_cells(p: _Paging, override) -> list:
             name = picked[0].point.name if picked else name[1:]
         if picked:
             made.append((name, "", picked, name, None, spec.keys, {}, {}))
+    if drawing is not None and TOTALITY in drawing and not any(s.name == TOTALITY for s in specs):
+        made = [(p.set_name, key, members, None, p.curve_groups, {}, {}, {})
+                for key, members in p.by_page.items()] + made
     return made
 
 

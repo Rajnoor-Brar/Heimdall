@@ -662,16 +662,17 @@ def test_a_band_folds_its_axis_into_one_curve_per_other_value():
 
 def test_a_configuration_checks_the_sets_it_draws(scratch):
     """V179: a set's filters are checked against the points of a configuration that draws it, not of
-    every configuration: the file's sets are there to be picked. Drawing every set (the default) checks them all."""
+    every configuration: the file's sets are there to be picked. Leaving draw out defaults to totality alone."""
     sets = {"nn": {"curves": {"pdf": "NNPDF23lo"}}}                            # one sets no pdf
     two = {"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "draw": ["totality", "nn"]}
     errand = parse(raw(plot={"sets": sets}, errand__draw=["totality"], errand__cfgs__two=two), scratch)
     plot_checks.check_figures(errand, errand.pick("one"))                     # it draws totality alone
     plot_checks.check_figures(errand, errand.pick("two"))
-    for picked in ({"errand__cfgs__one__draw": ["nn"]}, {}):
-        errand = parse(raw(plot={"sets": sets}, **picked), scratch)
-        with pytest.raises(HeimdallError, match="which no point of the configuration sets"):
-            plot_checks.check_figures(errand, errand.pick("one"))
+    errand = parse(raw(plot={"sets": sets}), scratch)                         # no draw: totality alone, skips nn
+    plot_checks.check_figures(errand, errand.pick("one"))
+    errand = parse(raw(plot={"sets": sets}, errand__cfgs__one__draw=["nn"]), scratch)
+    with pytest.raises(HeimdallError, match="which no point of the configuration sets"):
+        plot_checks.check_figures(errand, errand.pick("one"))
 
 
 def test_a_band_must_be_a_curve_axis(scratch):

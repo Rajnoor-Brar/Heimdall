@@ -204,7 +204,7 @@ def check_figures(errand, configuration) -> None:
                                where=f"{errand.path}: {at}.curves.band",
                                hint="a sum's points are not a grid to band across: write points as one product")
     from .quantities import static_values
-    from .sweep_sets import TOTALITY, named_sets
+    from .sweep_sets import TOTALITY, drawn_names, effective_draw, named_sets
     from .sweep import points as sweep_points
     known = {TOTALITY, *named_sets(settings.get("sets"))}                        # V167: what [errand].draw picks
     for name in getattr(configuration, "draw", None) or ():
@@ -212,14 +212,14 @@ def check_figures(errand, configuration) -> None:
             raise HeimdallError(f"draw = [...] names '{name}', which is no set", where=f"{errand.path}: draw",
                            hint=did_you_mean(name, sorted(known)) or f"sets: {', '.join(sorted(known))}")
     def mine(at: str, table: dict):
-        """The sets of [plot] this configuration draws or measures (V179), None for every one: a file's sets are
-        there to be picked, and one naming a value this configuration has not is another configuration's."""
+        """The sets of [plot] this configuration draws or measures (V179): `draw` if set (plus totality),
+        `{totality}` when no `draw` is set (and not an across document), or `None` for every set (a figure's own
+        sets, or an across document)."""
         if at != "[plot]":
             return None
-        draw = getattr(configuration, "draw", None)
-        if draw is None and isinstance(table.get("draw"), list):                  # a plot document's own picks
-            draw = table["draw"]
-        return None if draw is None else {TOTALITY, *draw}
+        draw, across = effective_draw(errand, configuration, table)
+        chosen_sets = drawn_names(draw, across=across)
+        return None if chosen_sets is None else {TOTALITY, *chosen_sets}
 
     made = None
     built = derived.axes(settings, errand.quantities, f"{errand.path}: [plot]")    # a set names them as quantities

@@ -362,7 +362,7 @@ def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
     derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}", "label": "E_p = {}"},
                "beam_e": {"from": "energies", "part": 1, "tag": "e{}", "label": "E_e = {}"}}
     sets = {"by_beam": {"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}}
-    target = a_document(derived, energies=grid, bare=False, plot={"sets": sets}, yodas=True)
+    target = a_document(derived, energies=grid, bare=False, plot={"sets": sets, "draw": ["by_beam"]}, yodas=True)
     doc, configuration, members = plotdoc.load(target)
     lines = plot.plan_lines(doc, configuration, members)
     head = next((line for line in lines if line.startswith("set by_beam")), str(lines))     # all of them, when it is not

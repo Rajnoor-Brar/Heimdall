@@ -201,12 +201,12 @@ notes = """\
 type    = "list"
 items   = "str"
 inherit = true
-doc     = "the sets the plot stage draws (the document's [plot].draw); left out, every set"
+doc     = "the sets the plot stage draws (the document's [plot].draw); left out, totality only"
 notes = """\
-  the sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` \
+  the sets the plot stage draws, written as the Run's document's `[plot].draw` \
   (`[\"totality\", \"pdf_by_generator\"]`), so that sets defined once for the file are each drawn by the \
-  configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` \
-  narrows one drawing"""
+  configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; \
+  `heimdall plot --sets` narrows one drawing"""
 
 [errand.plot_from]
 type    = "list"
@@ -861,9 +861,10 @@ notes = """\
 [plot.draw]
 type  = "list"
 items = "str"
-doc   = "the sets a drawing draws (default: every one): their names, totality included"
+doc   = "the sets a drawing draws (default: totality): their names, totality included"
 notes = """\
-  the names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job \
+  the names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default \
+  (logged when other sets exist; for `[plot.across]`, every set); a job \
   writes `[errand].draw` here. A name no set has is refused"""
 
 [plot.split]

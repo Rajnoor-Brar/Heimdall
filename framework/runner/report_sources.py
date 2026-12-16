@@ -28,7 +28,7 @@ from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, config_name, configs_root, results_root
 from .quantities import quantity_label
-from .sweep_sets import OLDER_DRAWINGS, TOTALITY, named_sets
+from .sweep_sets import OLDER_DRAWINGS, TOTALITY, drawn_names, named_sets
 
 
 #: What a run writes beside each folder's plot.toml: its report's recipe (V209).
@@ -300,14 +300,14 @@ def filled(text: str, facts: list[dict]) -> str:
 
 
 def _drawn_sets(plot: dict) -> list[str]:
-    """The sets a plot document draws: its [plot].draw, else every set of its [plot].sets (the totality alone when
-    it names none); none without a [plot]."""
+    """The sets a plot document draws: its [plot].draw, else `[totality]` (or every set of its [plot].sets for an
+    across document without totality); none without a [plot]."""
     if not plot:
         return []
-    if isinstance(plot.get("draw"), list):
-        return list(plot["draw"])
     sets = plot.get("sets")
-    return list(sets) if isinstance(sets, dict) and sets else ["totality"]
+    across = isinstance(sets, dict) and bool(sets) and TOTALITY not in sets
+    chosen = drawn_names(plot.get("draw"), across=across)
+    return list(sets) if chosen is None else chosen
 
 
 class NoSections(HeimdallError):

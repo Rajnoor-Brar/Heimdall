@@ -231,13 +231,14 @@ def _retarget(quantities: dict, tag: str, copies: list[str]) -> dict:
 
 def plan_point(errand, configuration, point, master: dict, *, post: dict | None = None,
                pre: "PointPlan | None" = None, events: int | None = None,
-               merging: dict | None = None) -> PointPlan:
+               merging: dict | None = None, selectors: list[str] | None = None) -> PointPlan:
     """The plan of one point. With `post` ({"manifest": Path, "products": {name: [Path]}}) it is a
     stage's (pre or post): no quantities, and an `input` naming a product of the points reads all of
     them. With `pre`, the pre stage's products are inputs the point may name, and its identity is
     part of the point's. `events`: its count over the configuration's and an events quantity's (a shard's
     share, design 22). `merging` ({name: [(shard, Path)]}): a merged point's merges and what runs once
-    (plan_unit), each name the shards' product a merge reads; its quantities only those its tools read."""
+    (plan_unit), each name the shards' product a merge reads; its quantities only those its tools read.
+    `selectors`: `@quantity` chain selectors from the uncut chain when a sharded unit cuts `configuration.chain`."""
     check_read_for(errand, configuration)                                       # V179: never another's cards
     out, res = point_dirs(errand, configuration, point)
     groups_tags = _resolve_chain(errand, configuration, point)
@@ -256,7 +257,8 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     values = dict(point.choice)
     for name, index in ({} if post else qmod.static_values(errand, configuration)).items():
         values.setdefault(name, index)
-    selectors = [m[1:] for group in configuration.chain for m in group if m.startswith("@")]
+    if selectors is None:
+        selectors = [m[1:] for group in configuration.chain for m in group if m.startswith("@")]
     alternatives = [t for name in selectors if name in errand.quantities for v in errand.quantities[name].values
                     for t in fragment_tags(v) if t in errand.tools]
     configured = {t for t in rendered_tags if folder_of(errand.tools[t]).get("tool", "config_file")}
@@ -561,12 +563,18 @@ def _cut(errand, configuration, point: Point) -> tuple[list[list[str]], list[lis
 def plan_unit(errand, configuration, unit: Unit, master: dict, pre=None, key=None):
     """A merged point's plan: its shards planned as points, then its merges and what runs once. `key`: the library key
     of a shard plan (library.key), when the configuration pools its points."""
-    each, once = _cut(errand, configuration, unit.shards[0])
-    shard_conf = configuration if not once else replace(
-        configuration, chain=each, prelim=chain_prelim(configuration, each, errand.tools, errand.quantities))
+    selectors = [m[1:] for group in configuration.chain for m in group if m.startswith("@")]
+    _, once = _cut(errand, configuration, unit.shards[0])
     shards = []
     for point, events, k in zip(unit.shards, unit.events, unit.index):
-        plan = plan_point(errand, shard_conf, point, master, pre=pre, events=events)
+        each, point_once = _cut(errand, configuration, point)
+        if point_once != once:
+            raise HeimdallError("a unit's shards must share what runs once after the merge",
+                                where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'chain')}",
+                                hint="keep every group after the last [shard] tool the same across combined shards")
+        shard_conf = configuration if not once else replace(
+            configuration, chain=each, prelim=chain_prelim(configuration, each, errand.tools, errand.quantities))
+        plan = plan_point(errand, shard_conf, point, master, pre=pre, events=events, selectors=selectors)
         if k > 1:                                       # shard 1 carries none: an unsharded point of its size (item 10)
             seeded = [s for s in plan.rendered.values() if s.folder.get("tool", "produces_events")]
             if not seeded:

@@ -158,6 +158,53 @@ def test_tree_what_runs_once_reads_the_merged_product(scratch):
     assert str(first.res / "jets.yoda") in first.rendered["yd2rt"].argv
 
 
+def test_tree_a_selector_with_a_post_shard_tool_keeps_its_selectors_and_alternatives(scratch):
+    data = raw(
+        errand__cfgs__one__tools=[["@gen", "rivet"], "yd2rt"],
+        errand__cfgs__one__sweeps=["gen"],
+        errand__cfgs__one__shards=2,
+        tools__first={"tool": "pythia", "baseconfig": "ep.cmnd", "output_file": "events.hepmc"},
+        tools__alt={"tool": "pythia", "baseconfig": "ep.cmnd", "output_file": "events.hepmc"},
+        tools__yd2rt={"tool": "yd2rt", "input": "jets.yoda", "output_file": "jets.root"},
+        quantities__gen={"values": ["first", "alt"], "tags": ["f1", "al"]},
+        quantities__only_first={"values": [10.0, 20.0], "tags": ["t10", "t20"], "target": "first",
+                                "key": "PhaseSpace:pTHatMin"},
+        static={"pdf": "MSTW08lo", "only_first": "t10"},
+    )
+    _, _, plans = merged_plans(data, scratch)
+    assert [p.point.name for p in plans] == ["f1", "al"]
+    assert plans[0].shards[0].consumers["gen"] == [] and "first" in plans[0].shards[0].rendered
+    assert plans[1].shards[0].consumers["gen"] == [] and "alt" in plans[1].shards[0].rendered
+    assert plans[1].shards[0].consumers["only_first"] == []
+    assert "yd2rt" not in plans[0].shards[0].rendered and str(plans[0].res / "jets.yoda") in plans[0].rendered["yd2rt"].argv
+
+
+def test_tree_combined_selector_plans_each_shard_and_refuses_different_once(scratch):
+    data = raw(
+        errand__cfgs__one__tools=[["@gen", "rivet"], "yd2rt"],
+        errand__cfgs__one__sweeps=["gen"],
+        errand__cfgs__one__combine={"gen": "stack"},
+        tools__alt={"tool": "pythia", "baseconfig": "ep.cmnd", "output_file": "events.hepmc"},
+        tools__yd2rt={"tool": "yd2rt", "input": "jets.yoda", "output_file": "jets.root"},
+        quantities__gen={"values": ["pythia", "alt"], "tags": ["py", "al"]},
+        static={"pdf": "MSTW08lo"},
+    )
+    _, _, (point,) = merged_plans(data, scratch)
+    assert "pythia" in point.shards[0].rendered and "alt" in point.shards[1].rendered
+    assert [[s.tag for s in g] for g in point.groups] == [["rivet.stack"], ["yd2rt"]]
+
+    bad = raw(
+        errand__cfgs__one__tools=[["pythia", "rivet"], "@after"],
+        errand__cfgs__one__sweeps=["after"],
+        errand__cfgs__one__combine={"after": "stack"},
+        tools__yd2rt={"tool": "yd2rt", "input": "jets.yoda", "output_file": "jets.root"},
+        quantities__after={"values": ["yd2rt", []], "tags": ["with", "without"]},
+        static={"pdf": "MSTW08lo"},
+    )
+    with pytest.raises(HeimdallError, match="share what runs once after the merge"):
+        merged_plans(bad, scratch)
+
+
 def test_tree_a_product_with_no_handler_is_refused(scratch):
     data = replicas(errand__cfgs__one__tools=["pythia"], prelim={}, tools__rivet=None)
     with pytest.raises(HeimdallError, match="pythia writes events.hepmc inside a shard and has no \\[shard\\] handler"):

@@ -9,6 +9,8 @@ affects: runner, verify
 **Now holds:**
 - Design 31 is built on the branch `overhaul`, in the worktree `~/Github/Heimdall-3`. Today's `framework/` and `tests/` run there as on `main`, untouched until the switch.
 - The new packages live in a venv of their own, `<Himinbjorg>/venv3`, on the base's Python and seeing the base's packages. `env/overhaul.sh --sizes` resolves `recipes/overhaul.txt` and prints each wheel's size from PyPI without fetching; `env/overhaul.sh` makes the venv; `venv3/bin/python env/overhaul_probe.py` checks the five facts the design leans on (CURVE, SQLite ≥ 3.45, fastavro's zstandard levels, zstd Parquet, uvloop). The base and its lock are not touched until the merge.
+- The new tree is `framework3/`: `core/` (primitives, logging, errand, tools, execution, offices, watcher, ui, cli), `painter/`, `plots/`, `documents/`, `stats/`, `reports/`, `utilities/`, `standard/`. Its ranks are pyproject.toml's `[tool.importlinter]` contracts, checked by `PYTHONPATH=framework3 ~/Himinbjorg/venv3/bin/lint-imports` and by `tests3/test_isolation.py`; nothing in it imports today's `runner`.
+- Its tests are `tests3/`, run alone with the stack loaded: `taskset -c 0-5 nice -n 10 ~/Himinbjorg/venv3/bin/python -m pytest -q tests3`. They write only `<Himinbjorg>/forge/scratch/v3/` (roots, basetemp, hypothesis database), never the old suite's `forge/scratch/`.
 - `pytest-textual-snapshot` is not yet pinned: its release pins pytest below 9, under the base's 9.1.
 
 **Decisions:** none yet.

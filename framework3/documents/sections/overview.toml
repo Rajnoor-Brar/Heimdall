@@ -1,0 +1,30 @@
+id    = "overview"
+title = "Who is best"
+ask   = "overview.ask"
+
+[[block]]
+kind = "tiles"
+
+[[block]]
+kind     = "prose"
+template = "overview.finding"
+
+[[block]]
+kind = "view"
+view = "leaderboard"
+
+[[block]]
+kind  = "table"
+table = "leaderboard"
+
+[[block]]
+kind = "view"
+view = "ranks"
+
+[[block]]
+kind = "view"
+view = "distribution"
+
+[[block]]
+kind     = "prose"
+template = "overview.reading"

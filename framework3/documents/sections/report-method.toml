@@ -1,0 +1,5 @@
+id    = "report-method"
+title = "How the numbers are made"
+
+[[block]]
+kind = "record"

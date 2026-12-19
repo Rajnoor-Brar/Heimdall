@@ -1,0 +1,6 @@
+id    = "method"
+title = "How the numbers are made"
+ask   = "method.ask"
+
+[[block]]
+kind = "record"

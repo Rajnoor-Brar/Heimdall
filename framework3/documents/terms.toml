@@ -1,0 +1,35 @@
+# framework/documents/terms.toml — the words a document's prose defines once (round 43 P2.2, R43 § Prose): a template
+# writes {{ term("loss") }}, and the word's first use in a document links to its definition, listed once in the
+# document; later uses are the word alone. Each is the glossary's (docs/stable/design/glossary.md), said for a reader of
+# the summary. `word`: the word as written in the prose (default: the name).
+
+[terms.point]
+text = "One run of the generator with one choice of settings: a curve on each observable."
+
+[terms.observable]
+text = "An object of the Run by its YODA path, or a region of one: what the set measures."
+
+[terms.cost]
+text = "A metric's value on an observable made comparable: 0 within its good threshold, 1 at bad, compressed beyond."
+
+[terms.loss]
+text = "An observable's: the mean of its categories' costs. A point's: the mean over its observables. Lower is better."
+
+[terms.vetoed]
+text = "Failing a gate on an observable: the point is ranked after every point that passes."
+
+[terms.slice]
+text = "The points sharing one value of a quantity."
+
+[terms.stratum]
+text = "A point's values of the set's `within` quantities: the points of one stratum are ranked apart."
+
+[terms.peer_group]
+word = "peer group"
+text = "The points equal to one on every other varied quantity: a marginal's unit of comparison."
+
+[terms.marginal]
+text = "A quantity's table, a row a value: each value's trimmed mean log loss against its peer groups."
+
+[terms.reference]
+text = "The curve a curve is compared against: the data, else the point the lens names, else the set's ensemble."

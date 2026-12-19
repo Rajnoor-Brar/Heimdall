@@ -1,0 +1,8 @@
+id    = "best-by-value"
+title = "Best by value"
+ask   = "best-by-value.ask"
+when  = "varied >= 1"
+
+[[block]]
+kind  = "table"
+table = "best-by-value"

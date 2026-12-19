@@ -1,0 +1,7 @@
+id    = "category-similarity"
+title = "Shape similarity, as distributions"
+when  = "category_similarity"
+
+[[block]]
+kind  = "table"
+table = "category-similarity"

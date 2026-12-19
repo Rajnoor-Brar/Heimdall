@@ -1,0 +1,14 @@
+# Heimdall's default choices: what a config that says nothing gets. A config's own keys win, key by key.
+
+[stats]
+# the metrics computed: those scored, the shown (n_eff) and the gates
+metrics = ["chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt", "pull_autocorr",
+           "peak_pull2", "log_ratio_roughness", "n_eff", "peak_bin_ratio", "yield_sign"]
+
+[ranking]
+# the metrics scored, each of weight 1
+metrics = ["chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt", "pull_autocorr",
+           "peak_pull2", "log_ratio_roughness", "peak_bin_ratio", "yield_sign"]
+
+# A report with no sections of its own is framework/documents/presets/report.toml (round 57): its results first,
+# each measured set's summary sections, then each drawn set's pages, the compare figures and the tools.

@@ -1,0 +1,6 @@
+id    = "report-compare"
+title = "Compare"
+
+[[block]]
+kind   = "compare"
+figure = "*"

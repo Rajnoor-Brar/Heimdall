@@ -1,0 +1,7 @@
+id    = "head-to-head"
+title = "Head to head"
+when  = "head_to_head"
+
+[[block]]
+kind  = "table"
+table = "head-to-head"

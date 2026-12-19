@@ -1,0 +1,11 @@
+id    = "tradeoffs"
+title = "Trade-offs"
+ask   = "tradeoffs.ask"
+
+[[block]]
+kind = "view"
+view = "pareto"
+
+[[block]]
+kind = "view"
+view = "correlations"

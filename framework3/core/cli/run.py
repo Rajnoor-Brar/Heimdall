@@ -28,6 +28,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--intensity", type=int, default=2, choices=range(6), help="the logs' level, 0–5")
     parser.add_argument("--packaging", default="normal", choices=("throughput", "normal", "archive"))
     parser.add_argument("--wait", action="store_true", help="follow the run until its end")
+    parser.add_argument("--with", dest="scheduler", choices=("direct", "slurm"), default="direct",
+                        help="direct: on this machine (default); slurm: an overseer job and foreman jobs")
     parser.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
     parser.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
     given = parser.parse_args(argv)
@@ -41,10 +43,10 @@ def main(argv: list[str]) -> int:
                          points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait,
                          argv=tuple(argv))
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
-                              packaging=given.packaging,
+                              packaging=given.packaging, scheduler=given.scheduler,
                               lost_after=float(merged["lost_after"]))
     process = initiator.start(made, runs=runs, workers=given.workers)
     verdict = initiator.follow(made, process, wait=given.wait)
-    if given.wait:
+    if given.wait and not isinstance(process, str):
         process.wait(float(merged["lost_after"]) + 60)       # its staff gone before we are
     return 0 if verdict in (None, "done") else 1

@@ -63,3 +63,15 @@ step = "round 63 P0d"
 path = ["sections", "order"]
 was  = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "heimdall"]
 step = "round 63 P0d"
+
+[[added]]
+path = "slurm.port"
+step = "round 63 P7b"
+
+[[added]]
+path = "slurm.advertise"
+step = "round 63 P7b"
+
+[[added]]
+path = "slurm.replace"
+step = "round 63 P7c"

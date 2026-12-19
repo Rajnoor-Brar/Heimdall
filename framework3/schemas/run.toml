@@ -2090,6 +2090,27 @@ notes = """\
 
 # ── [slurm.overseer]: the overseer's own job (design 31 01, round 62 P0c) ─────────────────────
 
+[slurm.port]
+type    = "int"
+min     = 0
+default = 0
+doc     = "the overseer's desk port (its beats the next); 0: ephemeral ports"
+notes = """\
+  the overseer binds `tcp://*:<port>` for its desk and `<port + 1>` for its beats, as a CurveZMQ server \
+  admitting only the Run's client key (design 31 · 01 § The wire); `0`: two ephemeral ports, which \
+  `live/endpoint` names"""
+
+[slurm.advertise]
+type    = "str"
+default = ""
+doc     = "the address live/endpoint names: an address or an interface name; empty: this host's name resolved"
+
+[slurm.replace]
+type    = "int"
+min     = 0
+default = 3
+doc     = "a foreman job lost while work remains is replaced at most this often a size, then a Failure"
+
 # ── [local]: a direct run on this machine (round 63 P0d, V663) ─────────────────────────────────────
 # Also Himinbjorg's machine.toml [local] and a work dir's heimdall.toml [local], under the errand file's, a
 # configuration's ([cfgs.<name>].local) over that, -D local.<key>=… over all. Not read on Slurm.

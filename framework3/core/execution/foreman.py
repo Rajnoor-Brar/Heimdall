@@ -17,6 +17,11 @@ the overseer, between the overseer and its workers. Slurm's parts (walltime, `sa
   each `beat_max`, and on a new `seq` says `Hello` again and sends what it held. After `orphan_after` unheard, it
   quits its workers and fails `foreman.orphaned` (exit 3).
 
+- **Walltime** (Slurm, round 63 P7c; F3): on `SIGUSR1` (`--signal=B:USR1@<stop_before>`), or when
+  `SLURM_JOB_END_TIME − now < stop_before`, it wants no more. A running task whose ETA fits the time left runs on; one
+  that does not is cancelled here and sent back with `Requeue` (cause `requeued`, no try). Then its workers drain,
+  and it says `Bye` and exits 0.
+
 - **Writes** `live/foremen/<who>.state` (02's `ForemanState`) each `state_every` when it moved, and once more as it
   ends, before its `Bye`: the overseer moves the folder into `logs/<attempt>/state/` once every foreman has left."""
 
@@ -39,7 +44,7 @@ from core.execution import measures, wire
 from core.execution import settings as runs_settings
 from core.execution.worker import Worker
 from core.logging import state as statemod
-from core.logging.rate import Bema, summed
+from core.logging.rate import Bema, summed, task_eta
 from core.logging.stream import Stream
 from core.primitives.errors import HeimdallError
 
@@ -139,11 +144,15 @@ class Foreman:
 
     def __init__(self, record: Path, *, who: str = "", job: str = "", cores: int | None = None,
                  workers: str | None = None, settings: dict | None = None, context=None, rundir: Path | None = None,
-                 up: tuple[str, str] | None = None, slots: int | None = None):
+                 up: tuple[str, str] | None = None, slots: int | None = None, stage: str = "",
+                 stop_before: float | None = None, secure: bool = False):
         self.record = Path(record)
         self.who, self.job = who, job
         self.cores = cores or len(os.sched_getaffinity(0))
         self.count = slots
+        self.stage, self.stop_before = stage, stop_before
+        self.secure = secure
+        self.walltime_said = False
         self.settings = {**runs_settings.runs(), **(settings or {})}
         self.kind = workers or self.settings["workers"]
         if self.kind not in ("process", "inline"):
@@ -174,8 +183,12 @@ class Foreman:
         else:
             desk, beats = self.endpoint["desk"], self.endpoint["beats"]
         self.up = wire.socket(self.context, zmq.DEALER)
-        self.up.connect(desk)
         self.up_beats = wire.socket(self.context, zmq.PUSH)
+        if self.secure or desk.startswith("tcp://"):   # a Slurm launch: the Run's CURVE client (P7b)
+            from core.execution import keys
+            keys.client(self.up, self.record)
+            keys.client(self.up_beats, self.record)
+        self.up.connect(desk)
         self.up_beats.connect(beats)
         self._up_now = zmq.Socket.shadow(self.up.underlying)           # sends that never wait
         self._beats_now = zmq.Socket.shadow(self.up_beats.underlying)
@@ -491,6 +504,35 @@ class Foreman:
         self._notify("down", slot.who, body)
         self._desk_now.send_multipart([slot.who.encode(), data or self.sender.wrap(body, to=slot.who)], zmq.NOBLOCK)
 
+    def walltime(self) -> None:
+        """The job's time is nearly out (F3): no more work; a task whose ETA does not fit the time left is cancelled
+        and requeued (no try); the workers drain, then the foreman ends."""
+        if self.walltime_said or not self.joined:
+            return
+        self.walltime_said, self.ending = True, True
+        left = time_left()
+        left = left if left is not None else float(self.stop_before or 0)
+        requeued = 0
+        for slot in self.slots:
+            if slot.task is None or slot.ended:
+                continue
+            name, fence = slot.task
+            beat = slot.beat if slot.beat is not None and slot.beat.task == name else None
+            eta = None
+            if beat is not None and name in self.rates:
+                totals = [t.total for t in beat.tools if t.total]
+                eta = task_eta(measures.done(beat) or 0, min(totals) if totals else None, self.rates[name].rate()).seconds
+            if eta is not None and eta < left:
+                continue                               # it fits: it runs on
+            self._send_up(wire.Requeue(task=name, fence=fence, cause="requeued"))
+            self._down(slot, wire.Cancel(task=name, fence=fence, why="walltime"))
+            requeued += 1
+        if self.log is not None:
+            self.log.log(2, "foreman.walltime", observed_by=self.who, left_s=round(left, 1), requeued=requeued)
+        for slot in self.slots:
+            if not slot.ended:
+                self._down(slot, wire.Drain(why="walltime"))
+
     def quit(self) -> None:
         """Its workers told `Quit`; it ends when each has said `Bye`."""
         self.ending = True
@@ -565,6 +607,8 @@ class Foreman:
         while True:
             await asyncio.sleep(float(self.settings["beat_max"]))
             self.throttle.tick()
+            if self.stop_before is not None and (left := time_left()) is not None and left < self.stop_before:
+                self.walltime()
             now = time.monotonic()
             waiting = [s.sent_at for s in self.slots if s.outstanding is not None]
             gone = False
@@ -615,6 +659,12 @@ class Foreman:
                 await self.up.send(slot.outstanding)
         self.asking = None
         self._ask()
+
+
+def time_left() -> float | None:
+    """Seconds to this Slurm job's end (`SLURM_JOB_END_TIME`, epoch s); None outside a job that says it."""
+    end = os.environ.get("SLURM_JOB_END_TIME", "")
+    return float(end) - time.time() if end.isdigit() else None
 
 
 class _Orphaned(Exception):

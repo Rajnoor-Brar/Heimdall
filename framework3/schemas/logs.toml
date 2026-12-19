@@ -100,6 +100,21 @@ crit = 1
 text = "{old} = {value} is read as {new}, its new name; set {new} in its place"
 args = ["old", "new", "value"]
 
+[codes."slurm.submitted"]
+crit = 1
+text = "{what} submitted as job {job}"
+args = ["job", "what"]
+
+[codes."slurm.retry"]
+crit = 2
+text = "sbatch of {job} failed (try {tries}); tried again in {after_s} s: {stderr}"
+args = ["job", "tries", "after_s", "stderr"]
+
+[codes."foreman.walltime"]
+crit = 2
+text = "{staff}'s job ends in {left_s} s: it takes no more work; {requeued} task(s) requeued"
+args = ["left_s", "requeued"]
+
 [codes."ask.applied"]
 crit = 1
 text = "the ask {verb} applied: {result}"
@@ -210,6 +225,11 @@ args = ["age_s"]
 crit = 4
 text = "the overseer stops: its work.db failed its check ({check})"
 args = ["check"]
+
+[codes."slurm.replace"]
+crit = 4
+text = "foremen of {size} CPUs lost {lost} times, past [slurm] replace = {replace}: none of that size is submitted again"
+args = ["size", "lost", "replace"]
 
 [codes."slurm.submit"]
 crit = 4

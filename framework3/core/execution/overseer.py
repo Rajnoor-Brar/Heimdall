@@ -84,7 +84,8 @@ class Overseer:
     def __init__(self, record: Path, attempt: int, *, desk: str, beats: str, context=None, settings: dict | None = None,
                  workdir: Path | None = None, level: int = 2, packaging: str = "normal",
                  complete: Callable | None = None, places: tuple[str, ...] = ("overseer", "foremen", "stage"),
-                 clock: Callable[[], int] = now_ms, uid: int | None = None):
+                 clock: Callable[[], int] = now_ms, uid: int | None = None, secure: bool = False,
+                 advertise: str = ""):
         self.record, self.attempt = Path(record), attempt
         self.desk_at, self.beats_at = desk, beats
         self.context = context or zmq.asyncio.Context.instance()
@@ -111,6 +112,11 @@ class Overseer:
         self.asked: list[statemod.AskRow] = []
         self.publish_ms: float | None = None
         self.state_at = 0.0
+        self.scheduler = "direct"
+        self.submitter = None                          # a Slurm launch's (P7a)
+        self.kinds: dict[str, str] = {}               # a foreman's kind: 'foreman' or 'stage'
+        self.secure, self.advertise = secure, advertise   # a Slurm launch's TCP binds, CURVE and ZAP (P7b)
+        self.gate = None
 
     # ── start ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -153,6 +159,10 @@ class Overseer:
         self.sender = wire.Sender(self.run, "overseer")
         self.publisher = workdb.Publisher(self.conn, live)
         self.published_at = time.monotonic()
+        found = self.conn.execute("SELECT scheduler FROM launches WHERE launch = ?", (self.attempt,)).fetchone()
+        self.scheduler = found[0] if found else "direct"
+        if self.scheduler == "slurm":
+            self._slurm()
         with workdb.transaction(self.conn):
             self.reconcile()
             self.conn.execute("""INSERT INTO staff(staff, launch, kind, seq, host, pid, state, began)
@@ -161,9 +171,19 @@ class Overseer:
                                    pid = excluded.pid, state = 'up', began = excluded.began""",
                               (self.attempt, self.seq, socket.gethostname(), os.getpid(), self.now()))
         self.desk = wire.socket(self.context, zmq.ROUTER)
-        self.desk.bind(self.desk_at)
         self.beats = wire.socket(self.context, zmq.PULL)
+        if self.secure:                                # CURVE server, only the Run's client key admitted (P7b)
+            from core.execution import keys
+            self.gate = keys.gate(self.context, self.record, self._refused)
+            keys.server(self.desk, self.record)
+            keys.server(self.beats, self.record)
+        self.desk.bind(self.desk_at)
         self.beats.bind(self.beats_at)
+        if self.secure:                                # what live/endpoint names: the advertised address, the port bound
+            from core.execution import keys
+            address = keys.advertise(self.advertise)
+            self.desk_at = _advertised(self.desk.getsockopt_string(zmq.LAST_ENDPOINT), address)
+            self.beats_at = _advertised(self.beats.getsockopt_string(zmq.LAST_ENDPOINT), address)
         self.inner = self.desk_at, self.beats_at       # f00's, in this process (01): inproc:// beside the ipc://
         if not self.desk_at.startswith("inproc://"):
             self.inner = f"inproc://overseer-{self.run}.desk", f"inproc://overseer-{self.run}.beats"
@@ -175,6 +195,20 @@ class Overseer:
         self.phase = "running"
         self.publish(force=True)
         self.write_state()
+
+    def _slurm(self) -> None:
+        """A Slurm launch (P7a): f00 takes the run's own tasks alone; foremen and stage foremen are submitted by a
+        `Submitter` over `run/slurm.json` and `meta.workers`, a predecessor's jobs adopted from `staff`."""
+        from core.execution import slurm
+        merged = json.loads((self.record / "run" / "slurm.json").read_text(encoding="utf-8"))
+        self.submitter = slurm.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)))
+        self.submitter.adopt(self.conn.execute(
+            "SELECT staff, kind, size, job FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND staff != 'f00' "
+            "AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall())
+        self.places = ("overseer",)
+
+    def _refused(self, address: str) -> None:
+        self.log.log(2, "wire.refused", peer=address or "?")
 
     def _next_seq(self) -> int:
         row = self.conn.execute("SELECT max(seq) FROM staff WHERE kind = 'overseer'").fetchone()
@@ -265,6 +299,8 @@ class Overseer:
     def close(self) -> None:
         self.desk.close()
         self.beats.close()
+        if self.gate is not None:
+            self.gate.stop()
         self.log.close()
         self.conn.close()
         if self._lock_fd is not None:
@@ -388,7 +424,8 @@ class Overseer:
     def _number(self, widths: dict) -> str:
         """A new foreman's number (01 § Names): one past the attempt's highest, from 1; never reused."""
         taken = [int(s[1:]) for (s,) in self.conn.execute(
-            "SELECT staff FROM staff WHERE launch = ? AND kind = 'foreman'", (self.attempt,)) if s[1:].isdigit()]
+            "SELECT staff FROM staff WHERE launch = ? AND kind IN ('foreman','stage')", (self.attempt,))
+            if s[1:].isdigit()]
         return f"f{max([0, *taken]) + 1:0{int(widths.get('foreman', 2))}d}"
 
     def _on_Want(self, body: wire.Want, sender: str, ident: bytes):
@@ -477,7 +514,8 @@ class Overseer:
         row = self._live(body.task, body.fence)
         if row is not None and row["fence"] == body.fence and row["state"] in ("leased", "running", "committing"):
             self._end_try(row["task"], body.fence, "requeued", body.cause)
-            workdb.transition(self.conn, row["task"], "ready", body.fence, cause=body.cause)
+            if workdb.transition(self.conn, row["task"], "ready", body.fence, cause=body.cause) == "failed":
+                self._failed_requeues(row["task"], body.task)
         return wire.Ack()
 
     def _on_Bye(self, body: wire.Bye, sender: str, ident: bytes):
@@ -523,7 +561,8 @@ class Overseer:
             if self.paused or self.stopping:
                 self.parked.append(want)
                 continue
-            places = self.places if _foreman_of(want.sender) == "f00" else ("foremen",)   # f00 hosts the run's own
+            foreman = _foreman_of(want.sender)
+            places = self.places if foreman == "f00" else ("stage",) if self._kind(foreman) == "stage" else ("foremen",)
             task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places)
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
@@ -531,6 +570,14 @@ class Overseer:
                 self._reply(want.ident, wire.NoWork(retry_after_s=float(self.settings["beat_max"])), want.sender)
             else:
                 self.parked.append(want)
+
+    def _kind(self, who: str) -> str:
+        if who not in self.kinds:
+            row = self.conn.execute("SELECT kind FROM staff WHERE launch = ? AND staff = ?", (self.attempt, who)).fetchone()
+            if row is None:
+                return "foreman"
+            self.kinds[who] = row[0]
+        return self.kinds[who]
 
     def _pending(self) -> bool:
         """Whether any task may yet be handed out: one blocked, ready or held."""
@@ -612,6 +659,9 @@ class Overseer:
         """Each `state_every`: the asks waiting applied, then `overseer.state` written when it moved."""
         with workdb.transaction(self.conn):
             self.apply_asks()
+            if self.submitter is not None:
+                self.submitter.tend(self)
+                self._ask_slurm()
         self.flush()
         self.write_state()
         self.state_at = time.monotonic()
@@ -663,10 +713,87 @@ class Overseer:
                     self.send(holder, wire.Cancel(task=task, fence=fence, why="cancel asked"))
                     return f"cancelling {name}"
             return f"refused: {name or 'no task named'} is not running"
-        return "refused: a direct run has one foreman, f00; more foremen are Slurm's (round 63)"
+        if self.submitter is None:
+            return "refused: a direct run has one foreman, f00; more foremen are Slurm's"
+        try:
+            jobs = int(ask.args.get("jobs", ask.args.get("n", -1)))
+        except (TypeError, ValueError):
+            jobs = -1
+        if jobs < 0:
+            return "refused: foremen takes a number of jobs, 0 or more"
+        self.submitter.merged["max_jobs"] = jobs
+        return f"foremen: at most {jobs} foreman job(s) from now" if jobs else "foremen: no limit from now"
+
+    # ── Slurm's word on a foreman (P7c; 01 § Leases) ─────────────────────────────────────────────────────────
+
+    def _ask_slurm(self) -> None:
+        """Slurm asked about each foreman job that holds a suspect task, or that is unheard past `lost_after` (at most
+        once a minute a job, in a thread: `Submitter.ask`)."""
+        lost_after = int(float(self.settings["lost_after"]) * 1000)
+        whose = {_foreman_of(h) for (h,) in self.conn.execute("SELECT holder FROM tasks WHERE state = 'suspect'")}
+        for who, heard, state in self.conn.execute(
+                "SELECT staff, last_heard, state FROM staff WHERE launch = ? AND kind IN ('foreman','stage') "
+                "AND staff != 'f00' AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall():
+            unheard = state != "submitted" and (heard is None or self.now() - heard > lost_after)
+            if who in whose or unheard:
+                self.submitter.ask(who)
+
+    def slurm_said(self, job, state: str, reason: str) -> None:
+        """Slurm's answer about `job` (a `slurm.Job`), in the overseer's turn. Ended: the foreman is `lost` (an Error
+        `foreman.lost`), each task it held goes back to `ready` (fence + 1, cause `lost`, no try), and a replacement
+        is counted. Running but unheard past `lost_after`: `scancel`led first; its tasks wait for Slurm's word that it
+        ended."""
+        from core.execution import slurm
+        if not state:
+            return
+        self.conn.execute("UPDATE staff SET slurm = ?, reason = ? WHERE launch = ? AND staff = ?",
+                          (state, reason[:200] or None, self.attempt, job.who))
+        row = self.conn.execute("SELECT state, host, last_heard FROM staff WHERE launch = ? AND staff = ?",
+                                (self.attempt, job.who)).fetchone()
+        if row is None or row[0] in ("gone", "lost", "failed"):
+            return
+        if state in slurm.ENDED:
+            requeued = self._requeue_lost(job.who)
+            self.conn.execute("UPDATE staff SET state = 'lost', ended = ? WHERE launch = ? AND staff = ?",
+                              (self.now(), self.attempt, job.who))
+            self.log.log(3, "foreman.lost", observed_by=job.who, host=row[1] or "?", slurm=f"{state} {reason}".strip(),
+                         tasks=requeued, last_line="")
+            self.parked = [p for p in self.parked if _foreman_of(p.sender) != job.who]
+            if self._pending():
+                self.submitter.lost_one(self, job.size)
+            self._serve_parked()
+            return
+        lost_after = int(float(self.settings["lost_after"]) * 1000)
+        if row[0] != "submitted" and (row[2] is None or self.now() - row[2] > lost_after):
+            self.submitter.cancel(job.who)            # its tasks wait for Slurm's word that it ended
+
+    def _requeue_lost(self, who: str) -> int:
+        """Each task `who`'s workers held, back to `ready`: a staff requeue (cause `lost`), costing no try."""
+        count = 0
+        for task, name, fence, state, holder in self.conn.execute(
+                "SELECT task, name, fence, state, holder FROM tasks WHERE state IN "
+                "('leased','running','committing','suspect')").fetchall():
+            if _foreman_of(holder) != who:
+                continue
+            self._end_try(task, fence, "requeued", "lost")
+            if state == "suspect":
+                reached = workdb.transition(self.conn, task, "ready", fence)
+            else:
+                reached = workdb.transition(self.conn, task, "ready", fence, cause="lost")
+            if reached == "failed":
+                self._failed_requeues(task, name)
+            count += 1
+        return count
+
+    def _failed_requeues(self, task: int, name: str) -> None:
+        """A task requeued past its `max_requeues` ([runs] requeues): failed, cause `requeues`."""
+        row = self._task(name)
+        self.conn.execute("UPDATE tries SET cause = 'requeues' WHERE task = ? AND fence = ?", (task, row["fence"]))
+        self.log.log(3, "task.failed", task=name, fence=row["fence"], tool=None, cause="requeues", exit=None)
+        self._failed(row, "requeues")
 
     def _to_foremen(self, body: wire.Message) -> None:
-        for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'up'",
+        for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state = 'up'",
                                         (self.attempt,)).fetchall():
             if (ident := self.idents.get(who)) is not None:
                 self.outbox.append((ident, body, who))
@@ -727,7 +854,7 @@ class Overseer:
         later = tuple(s for s in ("combine", "post", "stats", "plot") if s in fractions and fractions[s].value == 0)
         foremen = []
         for who, job, host, slots, state in self.conn.execute(
-                "SELECT staff, job, host, slots, state FROM staff WHERE launch = ? AND kind = 'foreman' ORDER BY staff",
+                "SELECT staff, job, host, slots, state FROM staff WHERE launch = ? AND kind IN ('foreman','stage') ORDER BY staff",
                 (self.attempt,)).fetchall():
             beat, at = self.heard.get(who, (None, None))
             age = None if at is None else round(time.monotonic() - at, 1)
@@ -795,10 +922,17 @@ class Overseer:
         `logs/<attempt>/`. `close()` then leaves `live/` with `work.db` alone."""
         self.phase = "draining"
         self._to_foremen(wire.Quit())
+        if self.submitter is not None:                # a foreman job never started: cancelled, it has nothing to do
+            for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND state = 'submitted'",
+                                            (self.attempt,)).fetchall():
+                self.submitter.cancel(who)
+            with workdb.transaction(self.conn):
+                self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND state = 'submitted'",
+                                  (self.now(), self.attempt))
         self.flush()
         deadline = time.monotonic() + float(self.settings["lost_after"])
         while time.monotonic() < deadline and self.conn.execute(
-                "SELECT count(*) FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'up'",
+                "SELECT count(*) FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state = 'up'",
                 (self.attempt,)).fetchone()[0]:
             await poller.poll(timeout=100)
             self.turn()
@@ -882,6 +1016,11 @@ def _total(beat: wire.WorkerBeat) -> int | None:
 def _stage_defaults() -> dict:
     from core.errand import schema
     return dict(schema.default("errand", "stage_weights") or {})
+
+
+def _advertised(bound: str, address: str) -> str:
+    """`tcp://0.0.0.0:41234` as a peer reaches it: `tcp://<address>:41234`."""
+    return f"tcp://{address}:{bound.rsplit(':', 1)[1]}"
 
 
 def _foreman_of(holder: str | None) -> str:

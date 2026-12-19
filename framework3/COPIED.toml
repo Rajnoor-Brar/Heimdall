@@ -956,3 +956,16 @@ to = "framework3/core/execution/sizing.py"
 blob = "3ca9601feaa261026eb2de5c23630ff0c8d1cf95"
 split = true
 edited = true
+
+[[copy]]
+from = "framework/runner/cluster_probe.py"
+to = "framework3/core/offices/probe.py"
+blob = "490a24538b376e75960025453969ec8aad16007f"
+edited = true
+
+[[copy]]
+from = "framework/runner/cluster.py"
+to = "framework3/core/execution/slurm.py"
+blob = "f4ab71f34512424c0522393f139f82815cb03d02"
+split = true
+edited = true

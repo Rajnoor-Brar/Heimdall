@@ -1,0 +1,289 @@
+"""An emulated Slurm on this PC (round 63 P7c, P7e; A19): `sbatch`, `squeue`, `sacct` and `scancel` on `PATH`, with
+the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
+
+- `sbatch [--parsable] [--test-only] <script> [args…]` reads the script's `#SBATCH` lines (`--job-name`, `--output`,
+  `--cpus-per-task`, `--time`, `--dependency=singleton`, `--signal=B:USR1@N`), numbers the job, and starts it as a
+  detached process group: `python fake_slurm.py job <id>`, which waits out `singleton` (an earlier job of the same name
+  not yet ended), then runs `bash <script> args…` with `SLURM_JOB_ID`, `SLURM_CPUS_PER_TASK`, `SLURM_JOB_NAME` and
+  `SLURM_JOB_END_TIME` set, sends `SIGUSR1` at `end − N`, and records the exit (`TIMEOUT` past `--time`).
+- `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`).
+- `sacct -n -P [-X] -j ID -o State,ExitCode,Reason`: a job's state; a job whose group is gone without its record
+  is `NODE_FAIL` (a `kill -9` of the group).
+- `scancel ID`: SIGTERM to the job's group, then SIGKILL after 5 s; `CANCELLED`.
+- `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
+
+Every job's group is ended by `stop_all()` (a test's teardown)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+COMMANDS = ("sbatch", "squeue", "sacct", "scancel")
+
+
+def install(folder: Path, python: str = sys.executable) -> dict:
+    """The fake commands into `folder/bin`, its state in `folder/state`: the environment that puts them first."""
+    bin_ = folder / "bin"
+    state = folder / "state"
+    bin_.mkdir(parents=True, exist_ok=True)
+    (state / "jobs").mkdir(parents=True, exist_ok=True)
+    for name in COMMANDS:
+        path = bin_ / name
+        path.write_text(f'#!/bin/sh\nexec "{python}" "{HERE}" {name} "$@"\n', encoding="utf-8")
+        path.chmod(0o755)
+    return {"PATH": f"{bin_}{os.pathsep}{os.environ.get('PATH', '')}", "FAKE_SLURM": str(state)}
+
+
+def _state() -> Path:
+    return Path(os.environ["FAKE_SLURM"])
+
+
+def _job_file(job: str) -> Path:
+    return _state() / "jobs" / f"{job}.json"
+
+
+def _read(job: str) -> dict:
+    try:
+        return json.loads(_job_file(job).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write(job: str, data: dict) -> None:
+    path = _job_file(job)
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:                                               # a zombie is not alive
+        return Path(f"/proc/{pid}/stat").read_text().split(")")[-1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+def state_of(job: str) -> tuple[str, str]:
+    """(State, reason): RUNNING or PENDING while its group lives, else its recorded end, else NODE_FAIL."""
+    data = _read(job)
+    if not data:
+        return "", ""
+    if data.get("ended"):
+        return data["ended"], data.get("exit", "0:0")
+    if data.get("pid") and _alive(int(data["pid"])):
+        return ("RUNNING" if data.get("started") else "PENDING"), data.get("reason", "")
+    return "NODE_FAIL", "the job's processes are gone"
+
+
+def _directives(script: Path) -> dict:
+    out: dict = {}
+    for line in script.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#SBATCH "):
+            continue
+        option = line.split(None, 1)[1]
+        key, _, value = option.partition("=")
+        out[key.lstrip("-")] = value
+    return out
+
+
+def _seconds(text: str) -> float:
+    parts = [int(p) for p in text.replace("-", ":").split(":")]
+    if "-" in text:
+        d, h, m, s = (parts + [0, 0, 0])[:4]
+        return d * 86400 + h * 3600 + m * 60 + s
+    if len(parts) == 1:
+        return parts[0] * 60
+    if len(parts) == 2:
+        return parts[0] * 60 + parts[1]
+    return parts[0] * 3600 + parts[1] * 60 + parts[2]
+
+
+def sbatch(argv: list[str]) -> int:
+    parsable = "--parsable" in argv
+    test_only = "--test-only" in argv
+    rest = [a for a in argv if a not in ("--parsable", "--test-only")]
+    if not rest:
+        print("sbatch: error: no script", file=sys.stderr)
+        return 1
+    script, args = Path(rest[0]), rest[1:]
+    if test_only:
+        print(f"sbatch: Job 0 to start at now using 1 processors on nodes localhost", file=sys.stderr)
+        return 0
+    fails = _state() / "fail"
+    if fails.exists() and int(fails.read_text() or 0) > 0:
+        fails.write_text(str(int(fails.read_text()) - 1))
+        print("sbatch: error: QOSMaxSubmitJobPerUserLimit", file=sys.stderr)
+        return 1
+    counter = _state() / "next"
+    job = str(int(counter.read_text()) if counter.exists() else 1000)
+    counter.write_text(str(int(job) + 1))
+    found = _directives(script)
+    _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
+                 "directives": found, "submitted": time.time()})
+    out = found.get("output", f"slurm-{job}.out").replace("%j", job)
+    with open(os.devnull, "rb") as nothing, open(out, "ab") as log:
+        child = subprocess.Popen([sys.executable, str(HERE), "job", job], stdin=nothing, stdout=log,
+                                 stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ))
+    data = _read(job)
+    data["pid"] = child.pid
+    _write(job, data)
+    print(job if parsable else f"Submitted batch job {job}")
+    return 0
+
+
+def run_job(job: str) -> int:
+    """The job's own process (its group's leader): singleton, then the script; its end recorded."""
+    data = _read(job)
+    found = data["directives"]
+    if found.get("dependency") == "singleton":
+        while True:
+            earlier = [j for j in _jobs() if int(j) < int(job) and _read(j).get("name") == data["name"]
+                       and state_of(j)[0] in ("RUNNING", "PENDING")]
+            if not earlier:
+                break
+            data["reason"] = "Dependency"
+            _write(job, data)
+            time.sleep(0.3)
+    limit = _seconds(found["time"]) if found.get("time") else 86400.0
+    began = time.time()
+    data.update(started=began, reason="None")
+    _write(job, data)
+    env = {**os.environ, "SLURM_JOB_ID": job, "SLURM_CPUS_PER_TASK": found.get("cpus-per-task", "1"),
+           "SLURM_JOB_NAME": data["name"], "SLURM_JOB_END_TIME": str(int(began + limit))}
+    child = subprocess.Popen(["bash", data["script"], *data["args"]], env=env)
+    ended = {"why": ""}
+
+    def forward(signum, frame):
+        child.send_signal(signum)
+    signal.signal(signal.SIGTERM, forward)
+    timers = []
+    match = re.match(r"B:USR1@(\d+)", found.get("signal", ""))
+    if match:
+        timers.append(threading.Timer(max(limit - int(match.group(1)), 0), lambda: child.send_signal(signal.SIGUSR1)))
+
+    def timeout():
+        ended["why"] = "TIMEOUT"
+        child.terminate()
+    timers.append(threading.Timer(limit, timeout))
+    for t in timers:
+        t.daemon = True
+        t.start()
+    code = child.wait()
+    data = _read(job)
+    if not data.get("ended"):
+        data["ended"] = ended["why"] or ("COMPLETED" if code == 0 else "CANCELLED" if data.get("cancelled")
+                                         else "FAILED")
+        data["exit"] = f"{code if code >= 0 else 0}:{-code if code < 0 else 0}"
+        _write(job, data)
+    return 0
+
+
+def _jobs() -> list[str]:
+    return sorted((p.stem for p in (_state() / "jobs").glob("*.json")), key=int)
+
+
+def squeue(argv: list[str]) -> int:
+    fmt, wanted, name = "%i %T %j %r", None, None
+    i = 0
+    while i < len(argv):
+        if argv[i] == "-o":
+            fmt, i = argv[i + 1], i + 2
+        elif argv[i] == "-j":
+            wanted, i = argv[i + 1].split(","), i + 2
+        elif argv[i] == "--name":
+            name, i = argv[i + 1], i + 2
+        elif argv[i].startswith("--name="):
+            name, i = argv[i].split("=", 1)[1], i + 1
+        else:
+            i += 1
+    for job in _jobs():
+        data = _read(job)
+        state, reason = state_of(job)
+        if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") != name):
+            continue
+        line = fmt.replace("%i", job).replace("%T", state).replace("%j", data.get("name", "")).replace(
+            "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace(
+            "%M", f"{int(time.time() - data.get('started', time.time()))}")
+        print(line)
+    return 0
+
+
+def sacct(argv: list[str]) -> int:
+    job = argv[argv.index("-j") + 1] if "-j" in argv else ""
+    state, reason = state_of(job)
+    if state:
+        exit_ = _read(job).get("exit", "0:0")
+        print(f"{state}|{exit_}|{reason}")
+    return 0
+
+
+def scancel(argv: list[str]) -> int:
+    for job in [a for a in argv if not a.startswith("-")]:
+        data = _read(job)
+        if not data or data.get("ended"):
+            continue
+        data["cancelled"] = True
+        _write(job, data)
+        pid = int(data.get("pid") or 0)
+        if pid and _alive(pid):
+            try:
+                os.killpg(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            end = time.time() + 5
+            while time.time() < end and _alive(pid):
+                time.sleep(0.1)
+            if _alive(pid):
+                try:
+                    os.killpg(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        data = _read(job)
+        data.update(ended="CANCELLED", exit="0:15")
+        _write(job, data)
+    return 0
+
+
+def jobs(state: Path) -> list[dict]:
+    """Every job of a state folder, as recorded (a test's view)."""
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((state / "jobs").glob("*.json"),
+                                                                       key=lambda p: int(p.stem))]
+
+
+def stop_all(state: Path) -> None:
+    """Every job's group killed (a test's teardown)."""
+    for data in jobs(state):
+        pid = int(data.get("pid") or 0)
+        if pid:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+
+def kill_group(state: Path, job: str) -> None:
+    """`kill -9` of a job's group: what a node's death looks like (P7e)."""
+    data = json.loads((state / "jobs" / f"{job}.json").read_text(encoding="utf-8"))
+    os.killpg(int(data["pid"]), signal.SIGKILL)
+
+
+if __name__ == "__main__":
+    command, rest = sys.argv[1], sys.argv[2:]
+    if command == "job":
+        raise SystemExit(run_job(rest[0]))
+    raise SystemExit({"sbatch": sbatch, "squeue": squeue, "sacct": sacct, "scancel": scancel}[command](rest))

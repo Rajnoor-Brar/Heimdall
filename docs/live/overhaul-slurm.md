@@ -1,0 +1,35 @@
+---
+id: live-overhaul-slurm
+summary: the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime
+affects: runner, verify
+---
+
+# The overhaul on Slurm, while it is built
+
+What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what holds for the new tree as a whole. Nothing here has run on a cluster yet: Slurm's commands are emulated on one PC (`tests3/fake_slurm.py`), and the cluster's drills are round 64's.
+
+**Now holds:**
+- `env/heimdall3 run <config> [configuration] --with slurm` makes a Slurm launch. The merged `[slurm]` is checked as today's is, and `time` is required. `[slurm] image` is refused: the new staff run natively until round 64. A task needing more cores than every `[slurm] sizes` entry is refused at planning, naming the task, its cores and the sizes.
+- `core.execution.slurm` writes the launch's scripts into the Run's `run/` folder, whole at each launch. It keeps today's sizing rules, copied from `runner/cluster.py` (`settings`, `job_settings`, `directives`, `max_jobs`, `mix`, `spread`, `seconds`). The scripts are:
+  - `overseer.sbatch`: `--job-name=heimdall-<run uuid8>`, `--dependency=singleton` and `--requeue`, with `[slurm.overseer]` over `[slurm]`;
+  - `foreman.<size>.sbatch`: one per `[slurm] sizes` entry, running `staff foreman <AER> --job $SLURM_JOB_ID --cores <size> --slots <its workers>`, plus `--signal=B:USR1@<stop_before>` when `stop_before` is set;
+  - `stage.<stage>.sbatch`: sized by `[slurm.pre]` or `[slurm.finish]`.
+  `run/slurm.json` holds the merged `[slurm]` the overseer reads.
+- Step 7 `sbatch`es the overseer's script and appends `{"kind": "submitted", "overseer": {"job": …}}` to `attempts.jsonl`. A failed `sbatch` appends an `end` line `failed` with the failure `slurm.submit` and Slurm's words.
+- The overseer submits through a `Submitter`, from its turn. `sbatch` and `sacct` run in a thread, and their answers are read in the next turn.
+  - Foremen are submitted once `pre` is done, as many as `mix` gives for the work left, capped by `max_jobs`.
+  - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds; today's code sizes it to the gap itself.
+  - A stage foreman is submitted for a run-level task that does not fit `f00`.
+  - Each job is a `staff` row, `submitted` with its job id. A foreman says `--who fNN`, given as its script's argument.
+  - A failed `sbatch` is tried again after 1, 4 and 16 minutes. After that it is a Failure `slurm.submit`, and no more foremen of that size are submitted.
+- The overseer binds `tcp://*:<[slurm] port>` and the port after it, or ephemeral ports, as a CurveZMQ server with the Run's `run/keys/`. ZAP (`core.execution.keys.Gate`) admits only the Run's client key, and a refused peer is a Warning `wire.refused` that names its address. `live/endpoint` names `[slurm] advertise` (an address, or an interface read through `ip -j addr`), else the address the host's name resolves to. No key's text is logged or written to `.state` or the endpoint. A direct launch binds no TCP port.
+- **A lost foreman:**
+  - A suspect task held by a Slurm foreman goes back to `ready` only when `sacct` says that foreman's job has ended. `sacct` is asked at most once a minute per job.
+  - A job Slurm says is running but that has been unheard past `lost_after` is `scancel`led first.
+  - The foreman's row becomes `lost` with Slurm's state, in an Error `foreman.lost`.
+  - A foreman lost while work remains is replaced, at most `[slurm] replace` (3) times per size. After that it is a Failure `slurm.replace`.
+  - A task requeued more than `[runs] requeues` (5) times fails with cause `requeues`.
+- **Walltime:** a foreman acts on `SIGUSR1`, or when `SLURM_JOB_END_TIME` minus now is below `stop_before`. A running task whose estimated time fits what is left runs on. Any other running task is cancelled and requeued, which costs no try. The workers then drain, and the foreman ends 0, logging `foreman.walltime`.
+- `core.offices.probe` (today's `cluster_probe.py`, copied) adds three rows: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.
+
+**Stable pages need:** at the merge, the runner's Slurm page is rewritten for these scripts and the Submitter.

@@ -7830,6 +7830,23 @@
      "type": "integer",
      "minimum": 1,
      "default": 4
+    },
+    "port": {
+     "description": "the overseer's desk port (its beats the next); 0: ephemeral ports\n\nthe overseer binds `tcp://*:<port>` for its desk and `<port + 1>` for its beats, as a CurveZMQ server admitting only the Run's client key (design 31 · 01 § The wire); `0`: two ephemeral ports, which `live/endpoint` names",
+     "type": "integer",
+     "minimum": 0,
+     "default": 0
+    },
+    "advertise": {
+     "description": "the address live/endpoint names: an address or an interface name; empty: this host's name resolved",
+     "type": "string",
+     "default": ""
+    },
+    "replace": {
+     "description": "a foreman job lost while work remains is replaced at most this often a size, then a Failure",
+     "type": "integer",
+     "minimum": 0,
+     "default": 3
     }
    },
    "additionalProperties": false

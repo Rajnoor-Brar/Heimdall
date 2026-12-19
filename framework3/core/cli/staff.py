@@ -18,7 +18,7 @@ from core.execution import workdb
 from core.execution.foreman import Foreman
 from core.execution.overseer import Overseer, rundir
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import records_root
+from core.primitives.paths import records_root, usable_cores
 
 
 def _loop_factory():
@@ -56,6 +56,15 @@ def settle(local: dict) -> int | None:
     return len(cpus) or None
 
 
+def binds(merged: dict | None, folder: Path) -> tuple[str, str]:
+    """The overseer's desk and beats. Direct (`merged` None): `ipc://` in its rundir, no TCP port (RD5). Slurm:
+    `tcp://*:<[slurm] port>` and the port after it, or ephemeral ports."""
+    if merged is None:
+        return f"ipc://{folder}/overseer.desk", f"ipc://{folder}/overseer.beats"
+    port = int(merged.get("port") or 0)
+    return (f"tcp://*:{port}", f"tcp://*:{port + 1}") if port else ("tcp://*:*", "tcp://*:*")
+
+
 def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None, cores: int | None) -> int:
     """The overseer and `f00` until the run's end; 0 when it ended `done`, else 1."""
     conn = workdb.read_only(record / "live" / "work.db")
@@ -63,21 +72,28 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
         meta = workdb.meta(conn)
         run = meta["run"]
         local = json.loads(meta.get("local") or "{}")
-        found = conn.execute("SELECT intensity, packaging FROM launches WHERE launch = ?", (attempt,)).fetchone()
+        found = conn.execute("SELECT intensity, packaging, scheduler FROM launches WHERE launch = ?",
+                             (attempt,)).fetchone()
     finally:
         conn.close()
     if found is None:
         raise HeimdallError(f"{record}: no launch {attempt} in its work.db")
-    intensity, packaging = found
-    cores = cores or settle(local)
+    intensity, packaging, scheduler = found
     folder = rundir(run)
-    desk, beats = f"ipc://{folder}/overseer.desk", f"ipc://{folder}/overseer.beats"
-    boss = Overseer(record, attempt, desk=desk, beats=beats, settings=settings, level=intensity, packaging=packaging)
+    slurm = scheduler == "slurm"
+    merged = json.loads((record / "run" / "slurm.json").read_text(encoding="utf-8")) if slurm else None
+    desk, beats = binds(merged, folder)
+    if slurm:                                          # its job's CPUs, one its own; TCP with CURVE (P7b)
+        cores = cores or max(usable_cores() - 1, 1)
+    else:
+        cores = cores or settle(local)
+    boss = Overseer(record, attempt, desk=desk, beats=beats, settings=settings, level=intensity, packaging=packaging,
+                    secure=slurm, advertise=str(merged.get("advertise", "")) if slurm else "")
 
     async def both() -> int:
         boss.start()
         f00 = Foreman(record, who="f00", cores=cores, workers=workers, settings=settings, context=boss.context,
-                      rundir=folder, up=boss.inner)
+                      rundir=folder, up=boss.inner, slots=cores if slurm else None, secure=slurm)
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, boss.stop)
@@ -101,9 +117,19 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
 
 
 def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | None, job: str = "",
-            slots: int | None = None) -> int:
-    """A foreman joining by `live/endpoint` until its workers have left; its exit code (3: orphaned)."""
-    return _run(Foreman(record, job=job, cores=cores, workers=workers, settings=settings, slots=slots).serve())
+            slots: int | None = None, who: str = "", stage: str = "", stop_before: float | None = None) -> int:
+    """A foreman joining by `live/endpoint` until its workers have left; its exit code (3: orphaned). On Slurm, SIGUSR1
+    is its walltime (F3)."""
+    boss = Foreman(record, who=who, job=job, cores=cores, workers=workers, settings=settings, slots=slots, stage=stage,
+                   stop_before=stop_before)
+
+    async def go() -> int:
+        loop = asyncio.get_running_loop()
+        loop.add_signal_handler(signal.SIGUSR1, boss.walltime)
+        loop.add_signal_handler(signal.SIGTERM, boss.quit)
+        return await boss.serve()
+
+    return _run(go())
 
 
 def main(argv: list[str]) -> int:
@@ -115,6 +141,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--workers", choices=("process", "inline"), help="over [runs] workers")
     parser.add_argument("--job", default="", help="foreman: its Slurm job")
     parser.add_argument("--slots", type=int, help="foreman: its workers (a Slurm job's, from its script)")
+    parser.add_argument("--who", default="", help="foreman: its id, given by the overseer that submitted it")
+    parser.add_argument("--stage", default="", help="foreman: the stage of a stage foreman")
+    parser.add_argument("--stop-before", type=float, help="foreman: seconds before its job's end it takes no more")
     parser.add_argument("--runs", default="{}", help="[runs] over its defaults, as JSON")
     given = parser.parse_args(argv)
     record = _record(given.aer)
@@ -125,4 +154,4 @@ def main(argv: list[str]) -> int:
             raise HeimdallError("heimdall staff overseer: name the attempt (--attempt N)")
         return overseer(record, given.attempt, settings=settings, workers=given.workers, cores=given.cores)
     return foreman(record, settings=settings, workers=given.workers, cores=given.cores, job=given.job,
-                   slots=given.slots)
+                   slots=given.slots, who=given.who, stage=given.stage, stop_before=given.stop_before)

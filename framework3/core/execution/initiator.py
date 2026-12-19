@@ -32,6 +32,7 @@ from typing import Callable
 import msgspec
 
 from core.errand import schema
+from core.execution import settings as runs_settings
 from core.execution import sizing, workdb
 from core.logging import state as statemod
 from core.logging.progress import described
@@ -58,6 +59,11 @@ class Run:
     attempt: int
     tasks: dict[str, int] = field(default_factory=dict)
     skipped: int = 0                                   # points complete before the launch: not enqueued
+    scheduler: str = "direct"
+    slurm: dict | None = None                          # the merged [slurm] of a Slurm launch
+    workers: dict = field(default_factory=dict)        # a Slurm launch's workers a size (P0d)
+    stage_cpus: dict = field(default_factory=dict)     # a Slurm launch's stage foremen's CPUs a stage
+    overseer_cpus: int = 0
 
 
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
@@ -72,6 +78,9 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     if not planned.every:
         raise HeimdallError(f"{request.config} {key}: no point to run")
     stages = planning.stages_of(request, planned.configuration)
+    if scheduler == "slurm" and slurm is None:
+        from core.execution import slurm as slurmmod
+        slurm = slurmmod.settings(planned.configuration)
     folders = tools_point.run_folders(planned.errand, planned.configuration)
     run = folders.record
     aer = run.relative_to(records_root()).as_posix()
@@ -84,11 +93,14 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     rerun = request.rerun or False
     overseer = overseer_cpus(slurm) if slurm is not None else None
     built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
-                           overseer_cpus=overseer)
+                           overseer_cpus=overseer, max_requeues=int(runs_settings.runs()["requeues"]))
+    staffing = workers_of(planned, slurm)
+    if slurm is not None:                              # Q2 a: a task no foreman job can hold, refused before writing
+        from core.execution import slurm as slurmmod
+        slurmmod.refuse_too_large(built.tasks, [int(s) for s in staffing["workers"]])
     hook("graph")
     # 4. work.db
     began = int(time.time() * 1000)
-    staffing = workers_of(planned, slurm)
     widths = id_widths(slurm, [t.cores for t in built.tasks], workers=staffing["most"])
     made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
                         packaging=packaging, began=began, widths=widths, since=seen,
@@ -104,6 +116,14 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
         write_keys(run / KEYS)
     hook("keys")
     made.skipped = skipped
+    made.scheduler, made.slurm = scheduler, slurm
+    if slurm is not None:
+        made.workers = {int(k): int(v) for k, v in staffing["workers"].items()}
+        made.overseer_cpus = overseer or 1
+        made.stage_cpus = {}
+        for task in built.tasks:
+            if task.place == "stage":
+                made.stage_cpus[task.stage] = max(made.stage_cpus.get(task.stage, 1), task.cores)
     return made
 
 
@@ -374,10 +394,12 @@ def _fsync_folder(folder: Path) -> None:
 # ── 7. the overseer ───────────────────────────────────────────────────────────────────────────────────────
 
 def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
-          command: list[str] | None = None) -> subprocess.Popen:
-    """Step 7, direct: `heimdall staff overseer <AER> --attempt N` in its own session, stdin from /dev/null, stdout and
+          command: list[str] | None = None) -> subprocess.Popen | str:
+    """Step 7. Direct: `heimdall staff overseer <AER> --attempt N` in its own session, stdin from /dev/null, stdout and
     stderr to `logs/<attempt>/staff/overseer.std`; the `submitted` line appended. `runs`: `[runs]` over its defaults
-    (a test's); `command`: the process started in its place (a test's seam)."""
+    (a test's); `command`: the process started in its place (a test's seam). Slurm: `submit`, the overseer's job id."""
+    if made.scheduler == "slurm":
+        return submit(made, runs=runs)
     staff = made.record / LOGS / f"{made.attempt:03d}" / "staff"
     staff.mkdir(parents=True, exist_ok=True)
     argv = command or [sys.executable, "-m", "core.cli", "staff", "overseer", made.aer, "--attempt", str(made.attempt),
@@ -393,9 +415,29 @@ def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
     return process
 
 
+def submit(made: Run, *, runs: dict | None = None) -> str:
+    """Step 7, Slurm (P7a): the launch's scripts written into `run/`, the overseer's submitted, and `{"kind":
+    "submitted", "overseer": {"job": …}}` appended. A failed `sbatch` closes the attempt `failed` and is refused with
+    Slurm's own words (a Failure `slurm.submit`)."""
+    from core.execution import slurm as slurmmod
+    scripts = slurmmod.write_scripts(made.record, made.aer, made.uuid, made.attempt, made.slurm or {}, made.workers,
+                                     overseer_cpus=made.overseer_cpus, stage_cpus=made.stage_cpus, runs=runs)
+    try:
+        job = slurmmod.sbatch(scripts.overseer)
+    except HeimdallError as error:
+        fileio.append_line(made.record / LOGS / ATTEMPTS, {
+            "format": 1, "kind": "end", "attempt": made.attempt, "at": fileio.iso(), "verdict": "failed",
+            "by": "initiator", "failure": {"code": "slurm.submit", "stderr": str(error)[-400:]}}, lock=True)
+        raise
+    fileio.append_line(made.record / LOGS / ATTEMPTS, {
+        "format": 1, "kind": "submitted", "attempt": made.attempt, "at": fileio.iso(),
+        "overseer": {"job": job, "host": socket.gethostname()}}, lock=True)
+    return job
+
+
 # ── 8. the hand-over ──────────────────────────────────────────────────────────────────────────────────────
 
-def follow(made: Run, process: subprocess.Popen, *, wait: bool, say: Callable[[str], None] = print,
+def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Callable[[str], None] = print,
            every: float = 0.5, sleep: Callable[[float], None] = time.sleep) -> str | None:
     """Step 8: the Run, the attempt and how to follow it; with `wait`, `overseer.state` as plain lines, one a change,
     until the end. The verdict (`done`, `failed`, `stopped`, or `lost` when the overseer died without one); None
@@ -403,14 +445,14 @@ def follow(made: Run, process: subprocess.Popen, *, wait: bool, say: Callable[[s
     live = made.record / LIVE
     say(f"{made.aer}: attempt {made.attempt} launched, {len(made.tasks)} tasks"
         + (f", {made.skipped} points complete before it" if made.skipped else "")
-        + f"; overseer pid {process.pid}")
+        + (f"; overseer job {process}" if isinstance(process, str) else f"; overseer pid {process.pid}"))
     say(f"  its state: {live / 'overseer.state'}; its log: {made.record / LOGS / f'{made.attempt:03d}' / 'staff'}")
     if not wait:
         return None
     seq = None
     while True:
         verdict = _ended(made)
-        if verdict is None and process.poll() is not None:
+        if verdict is None and _gone(process):
             verdict = _ended(made) or "lost"
         path = live / "overseer.state" if verdict is None else (
             made.record / LOGS / f"{made.attempt:03d}" / "state" / "overseer.state")
@@ -425,6 +467,15 @@ def follow(made: Run, process: subprocess.Popen, *, wait: bool, say: Callable[[s
             say(f"{made.aer}: attempt {made.attempt} ended {verdict}")
             return verdict
         sleep(every)
+
+
+def _gone(process: "subprocess.Popen | str") -> bool:
+    """Whether the overseer is gone: its process exited, or Slurm says its job ended."""
+    if isinstance(process, str):
+        from core.execution import slurm as slurmmod
+        state, _ = slurmmod.sacct(process)
+        return state in slurmmod.ENDED
+    return process.poll() is not None
 
 
 def _ended(made: Run) -> str | None:

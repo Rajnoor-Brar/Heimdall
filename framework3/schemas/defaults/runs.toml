@@ -16,3 +16,4 @@ workers      = "process"  # a foreman's workers: "process" (by forkserver) or "i
 respawn      = 3          # a dead worker respawned in its slot at most this often, then the slot is closed (01)
 orphan_after = 1800.0     # s: a foreman unheard by any overseer this long quits its workers and exits 3 (01)
 state_every  = 2.0        # s: .state files written this often when their seq moved (02, 04)
+requeues     = 5          # a task requeued by the staff more often than this fails, cause requeues (R4, P7c)

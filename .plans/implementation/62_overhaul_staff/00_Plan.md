@@ -45,7 +45,7 @@ The phase files hold each step: [P0 the review's defects](P0_review.md), [P5 the
 
 Read from the code on 2026-12-19, at `overhaul`'s `8ad17371`, and from round 61's review.
 
-- **F1 · `-D errand.events=N` exists** (`tests/integration/test_modules_p4.py:34`). Round 61's gate answer to RQ6 said `heimdall run` has no events flag and that the copy's errand would be edited. That was wrong. M1 runs the copy unedited, with `-D errand.events=5000` given to the old run and to the new alike. Round 61's 00_Plan is history, so it is corrected here.
+- **F1 · `-D errand.events=N` exists** (`tests/integration/test_modules_p4.py:34`). Round 61's gate answer to RQ6 said `heimdall run` has no events flag and that the copy's errand would be edited. That was wrong. M1 runs the copy unedited, with `-D errand.events=5000` given to the old run and to the new alike. Round 61's 00_Plan is history, so it is corrected here. **Corrected at PM1 (N33):** a configuration's own `events` beats `-D errand.events`, and a `-D cfgs.<key>.events` on an imported table replaces it whole, so M1 restates the table's `points` and `fixed` beside `events=5000`.
 - **F2 · `finish_points` is new code.** No module has it today (G19 a). `core/execution/order.py` writes it from 01's rule: of the ready tasks that fit, a merge first, then the tasks of the point with the most shards done, then by cost, largest first.
 - **F3 · The merge task is today's merged point run again.** `_run_point` of a plan with `shards` runs the merge groups and writes `merge.json` (`execute.py:578-586`). A merge task is that call, with its shards' `.complete` as its inputs.
 - **F4 · Today's `[runs]`** (`launch.py:306`: `live_every`, `heartbeat`, `lost_after` 180, `stalled_after`) means other things than 04's `[runs]` (`lost_after` 60, beats, leases): A14.
@@ -120,6 +120,7 @@ As round 61's:
 - 2026-12-19: written, after round 61's review; Q1–Q4 open.
 - 2026-12-19: gate answered, every question (a); A13–A15 stand. Runs on the developer's order.
 - 2026-12-19: implementing. P0a–P0c done (phase end: tests3 715 passed), P5a, P5d, P5b, P5c done (phase end: tests3 738 passed), P6a, P8a, P8b done (phase end: tests3 791 passed), P6b, P6c done (tests3 832 passed), P6e, P6d done (phase end: tests3 838 passed, slow 4 passed). The round's end (9b403ddc): old fast 18 failed / 5204 passed / 6 skipped and old slow 13 / 160, both round 61's baseline and main's own; tests3 838 passed, 4 skipped; tests3 -m slow 4 passed. Next PM1.
+- 2026-12-19: PM1 done (overhaul 11be8398): M1's two runs, 2 points at 5,000 events each, compare equal (identities, seeds, verdicts, 4 of 4 products). The copy, both runs, `compare.txt` and `m1/README` (the study, its configuration, the commands to run it yourself) are in `~/Himinbjorg/forge/scratch/v3/m1/`. `products()` keyed by file name, comparing one library entry of several; fixed, and its four tests hold (15 fast, the Demo's 4). Notes N33, issue I5. **⏸ M1: the round stops here.**
 
 ## The ledger
 

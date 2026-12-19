@@ -36,3 +36,8 @@ RQ6 a: the developer named the work dir and its Pythia errands. The name is in t
 - **Seam:** a real study's configuration, run both ways.
 - **Blocked by:** the round's end.
 - **Log:**
+  - 2026-12-19, at overhaul 11be8398. **The copy:** `rsync -a` into `m1/work/` (35 MB), leaving out `sites/` (7.2 GB of a remote site's outputs) and `reports/` too (N33). The original was only read: 1,470,431 files and the same newest mtime before the copy and after both runs. `machine.toml`, `recipes.toml`, `workdirs.toml` and `runs/` kept their mtimes.
+  - **The runs:** a Pythia errand's two-point configuration at 5,000 events a point. `-D errand.events` does not reach it, and a lone `-D cfgs.<key>.events` collapses it to one point; the table is restated in `-D` instead (N33, I5). Today's `heimdall run … --plain` exited 0 in 20 s, stats and plots included. `env/heimdall3 run … --wait` ended `done` in 10 s, the points stage alone.
+  - **The comparison:** `compare.py m1/old m1/new` gives 2 points equal in identity, seed and verdict (complete), and 4 products of 4 equal (2 YODA, 2 ROOT). **M1: every point equal.**
+  - **Off the plan:** `tests3/products.py` keyed products by file name, so only one library entry of several was compared, here and in test_worker, test_worker_cost, test_foreman and test_direct_demo. It keys by the path under `results/` now; the three fast tests 15 passed, the Demo 4 passed. The new run's ETA said "no fleet rate yet" throughout: a 10 s run ends before `rate_min_samples` beats.
+  - **For the developer:** `~/Himinbjorg/forge/scratch/v3/m1/README` names the study and configuration and gives the commands to run both ways into a fresh `m1/<name>/` and compare. ⏸ M1.

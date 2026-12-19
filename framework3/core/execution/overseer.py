@@ -839,13 +839,14 @@ class Overseer:
                 fraction = progress[mine[0][0]] if mine else Fraction(value=1.0 if state == "complete" else 0.0,
                                                                       method=state)
             holder = next((r[6] for r in mine if r[6]), None)
+            outside = not mine and merge is None and state != "complete"      # left out of this launch: no total
             point_rows.append(statemod.PointRow(
                 point=point, state=state, progress=fraction,
                 events=statemod.Events(done=int(events * fraction.value), total=events),
                 shards=statemod.Shards(done=sum(r[4] == "done" for r in mine), quorum=quorum, total=shards,
                                        running=sum(r[4] in workdb.HELD for r in mine),
                                        spared=sum(r[4] == "spared" for r in mine)),
-                holder=holder))
+                holder=holder, in_launch=not outside))
         running = {r[0]: self.rates[r[0]].rate() for r in rows if r[0] in self.rates and r[4] in workdb.HELD}
         fleet = summed(list(running.values()), what="running tasks")
         etas = {name: task_eta(measures.done(beats[name]) or 0, _total(beats[name]), rate)
@@ -869,10 +870,11 @@ class Overseer:
             phase=self.phase, verdict=self.verdict, began_ms=self.began_ms,
             elapsed_s=round((self.now() - self.began_ms) / 1000, 1), publish_ms=self.publish_ms,
             id_widths=json.loads(meta.get("id_widths", "{}")), stages=stages,
-            totals=statemod.Totals(points=_count([r.state for r in point_rows], points=True),
+            totals=statemod.Totals(points=_count([r.state for r in point_rows if r.in_launch], points=True),
                                    shards=_count([r[4] for r in rows if r[3]]), tasks=tasks,
-                                   events=statemod.Events(done=sum(r.events.done for r in point_rows),
-                                                          total=sum(r.events.total for r in point_rows))),
+                                   events=statemod.Events(done=sum(r.events.done for r in point_rows if r.in_launch),
+                                                          total=sum(r.events.total for r in point_rows
+                                                                    if r.in_launch))),
             progress=run_progress(fractions, weights) if fractions else Fraction(value=0.0, method="no stage"),
             rate=fleet, eta=run_eta(left, fleet, etas, foremen=len(foremen), later=later, now_ms=self.now()),
             foremen=foremen, points=point_rows, alerts=list(self.alerts), asks=list(self.asked))

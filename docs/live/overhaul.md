@@ -27,6 +27,7 @@ affects: runner, verify
 - `python -m core.cli stage pack <AER> --attempt N --point P` packs a point's logs; `stats`, `plot` and `report` are refused until round 64. `[runs]` is `framework3/schemas/defaults/runs.toml` under machine.toml's `[runs]` (`core.execution.settings`; today's `live_every`, `heartbeat`, `stalled_after` ignored with a Notice `settings.retired`) (`kill_grace`, `beat_min`, `beat_max`, `order`, `lease`, `publish_every`, `busy_wait`, `lost_after`, `rate_alpha`, `rate_min_samples`, `workers`, `respawn`, `orphan_after`, `state_every`).
 - `pytest-textual-snapshot` is not yet pinned: its release pins pytest below 9, under the base's 9.1.
 - A Slurm launch of the new staff (round 63 P7): [overhaul-slurm](overhaul-slurm.md).
+- The watcher and the app (round 63 P9): [overhaul-app](overhaul-app.md).
 
 **Decisions:** V623–V663, in [overhaul-decisions](overhaul-decisions.md).
 

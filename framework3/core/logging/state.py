@@ -67,6 +67,7 @@ class PointRow(msgspec.Struct, kw_only=True):
     eta_s: float | None = None
     cause: str | None = None
     holder: str | None = None
+    in_launch: bool = True                          # False: no task of it in this launch (`--points` left it out)
 
 
 class ForemanRow(msgspec.Struct, kw_only=True):

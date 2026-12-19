@@ -1,0 +1,124 @@
+"""Finding a Run's staff and reading their `.state` (rank 6, round 63 P9a; design 31 · 06 § The watcher; 02 § The
+tree, § `.state` snapshots): `live/overseer.state` and `live/foremen/*.state` while a launch runs, else its last view
+in `logs/<attempt>/state/` and `attempts.jsonl`'s `end` line.
+
+The count of foremen and workers is what is found, nothing assumed. A file is re-read only when its `stat` changed
+and re-decoded state counts only when its `seq` moved. The watcher's one measurement (R7) is here: the time since it
+last saw a file's `seq` move, on its own monotonic clock. It never reads a file's `written_ms` against its own clock,
+since the writer may be on another host."""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from core.logging import state as statemod
+
+LIVE, LOGS = "live", "logs"
+OVERSEER, FOREMEN, ENDPOINT = "overseer.state", "foremen", "endpoint"
+ATTEMPTS = "attempts.jsonl"
+
+
+def attempts(record: Path) -> list[dict]:
+    """`logs/attempts.jsonl`'s lines, oldest first; a torn last line is left out."""
+    path = Path(record) / LOGS / ATTEMPTS
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+    return out
+
+
+def last_attempt(record: Path) -> int | None:
+    """The newest attempt that began."""
+    begun = [line["attempt"] for line in attempts(record) if line.get("kind") == "begin"]
+    return max(begun) if begun else None
+
+
+def end_line(record: Path, attempt: int) -> dict | None:
+    """An attempt's `end` line, once it has one."""
+    return next((line for line in reversed(attempts(record))
+                 if line.get("kind") == "end" and line.get("attempt") == attempt), None)
+
+
+@dataclass
+class Staff:
+    """Where a Run's `.state` files are: `live/` while it runs (`ended` False), its attempt's `state/` once ended."""
+    record: Path
+    attempt: int | None
+    ended: bool
+    overseer: Path | None
+    foremen: list[Path] = field(default_factory=list)
+
+
+def staff(record: Path) -> Staff:
+    """The `.state` files to read now (06): `live/`'s when it has an endpoint or a `.state`, else the last attempt's
+    `logs/<attempt>/state/`."""
+    record = Path(record)
+    live = record / LIVE
+    found = sorted((live / FOREMEN).glob("*.state")) if (live / FOREMEN).is_dir() else []
+    overseer = live / OVERSEER
+    attempt = last_attempt(record)
+    if (live / ENDPOINT).exists() or overseer.exists() or found:
+        return Staff(record, attempt, False, overseer if overseer.exists() else None, found)
+    if attempt is None:
+        return Staff(record, None, True, None, [])
+    folder = record / LOGS / f"{attempt:03d}" / "state"
+    kept = folder / OVERSEER
+    return Staff(record, attempt, True, kept if kept.exists() else None,
+                 sorted((folder / FOREMEN).glob("*.state")) if (folder / FOREMEN).is_dir() else [])
+
+
+@dataclass
+class Seen:
+    """One file as the watcher last saw it: its `stat`, its struct, and when (its own clock) its `seq` last moved."""
+    stat: tuple | None = None
+    state: statemod.State | None = None
+    moved_at: float | None = None
+
+
+class Reader:
+    """`.state` files read as they change: `read(path, kind)` gives the struct and the seconds since its `seq` last
+    moved, by `clock` (monotonic seconds; a test's own)."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self.clock = clock
+        self.seen: dict[Path, Seen] = {}
+
+    def read(self, path: Path, kind: type[statemod.State]) -> tuple[statemod.State | None, float | None]:
+        seen = self.seen.setdefault(Path(path), Seen())
+        try:
+            info = Path(path).stat()
+        except OSError:
+            return seen.state, self.age(path)
+        stat = (info.st_ino, info.st_size, info.st_mtime_ns)
+        if stat != seen.stat:
+            try:
+                state = statemod.read(path, kind)
+            except (OSError, ValueError):                 # renamed away between the stat and the read
+                return seen.state, self.age(path)
+            seen.stat = stat
+            if seen.state is None or state.seq != seen.state.seq:
+                seen.moved_at = self.clock()
+            seen.state = state
+        return seen.state, self.age(path)
+
+    def age(self, path: Path) -> float | None:
+        """Seconds since this watcher saw `path`'s `seq` move: its own clock against its own clock."""
+        seen = self.seen.get(Path(path))
+        if seen is None or seen.moved_at is None:
+            return None
+        return self.clock() - seen.moved_at
+
+    def forget(self, keep: set[Path]) -> None:
+        for path in [p for p in self.seen if p not in keep]:
+            del self.seen[path]

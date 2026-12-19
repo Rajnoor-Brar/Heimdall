@@ -160,6 +160,11 @@ class Overseer:
         self.desk.bind(self.desk_at)
         self.beats = wire.socket(self.context, zmq.PULL)
         self.beats.bind(self.beats_at)
+        self.inner = self.desk_at, self.beats_at       # f00's, in this process (01): inproc:// beside the ipc://
+        if not self.desk_at.startswith("inproc://"):
+            self.inner = f"inproc://overseer-{self.run}.desk", f"inproc://overseer-{self.run}.beats"
+            self.desk.bind(self.inner[0])
+            self.beats.bind(self.inner[1])
         self._desk = zmq.Socket.shadow(self.desk.underlying)      # a turn's reads and sends, never waiting
         self._beats = zmq.Socket.shadow(self.beats.underlying)
         self.write_endpoint()

@@ -41,6 +41,7 @@ from core.logging.stream import Stream
 from core.primitives.errors import HeimdallError
 
 ORPHANED = 3                                       # its exit code
+WHOLE = 1 << 20                                    # the cores an idle foreman offers: any task fits
 
 
 class Throttle:
@@ -458,14 +459,17 @@ class Foreman:
 
     def _ask(self) -> None:
         """The first waiting worker's `Want` up with the foreman's free cores (01: "cores free"); said again when they
-        changed while it waits. None while fewer cores are free than the smallest task needs."""
+        changed while it waits. None while fewer cores are free than the smallest task needs. An idle foreman offers
+        itself whole (`WHOLE`): a task larger than its cores runs alone on it, never parked for ever."""
         if not self.joined or self.ending:
             return
         if self.asking is not None and not self.asking.wanting:
             self.asking = None
         slot = self.asking or next((s for s in self.slots if s.wanting and not s.ended), None)
         free = self.free()
-        if slot is None or free < self.min_cores or (slot is self.asking and free == self.asked_cores):
+        if free == self.cores and not any(s.task is not None for s in self.slots):
+            free = WHOLE
+        if slot is None or free < min(self.min_cores, self.cores) or (slot is self.asking and free == self.asked_cores):
             return
         self.asking, self.asked_cores = slot, free
         slot.sender = slot.sender or wire.Sender(self.run, slot.who)

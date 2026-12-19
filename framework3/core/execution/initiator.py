@@ -1,7 +1,9 @@
 """The initiator, steps 1–6 (design 01 § The initiator; 02 § The tree, § attempts.jsonl): `heimdall run`'s part before
 the overseer. It plans the request, writes the Run's `configs/`, builds the task graph into `live/work.db` (a new one,
 or added to the last launch's with its history kept), begins the attempt in `logs/`, and on Slurm makes the Run's
-CurveZMQ keys. Steps 7 and 8 (start the overseer, hand over) are round 62's.
+CurveZMQ keys. `start` is step 7 (the overseer started, detached) and `follow` step 8 (what was launched, and with
+`--wait` the overseer's state as plain lines until the end, A13). A launch that began and never ended is closed
+`lost` by the next one, in `attempts.jsonl` and in `work.db`.
 
 Each file is written whole and renamed in, so a launch stopped between any two steps leaves the Run as it was before
 it or with a step's whole result, never a half-written file. Once step 4 is done the initiator writes nothing in
@@ -14,11 +16,13 @@ from __future__ import annotations
 import fcntl
 import getpass
 import hashlib
+import json
 import math
 import os
 import shutil
 import socket
 import subprocess
+import sys
 import time
 import uuid as uuidlib
 from dataclasses import dataclass, field
@@ -29,6 +33,9 @@ import msgspec
 
 from core.errand import schema
 from core.execution import workdb
+from core.logging import state as statemod
+from core.logging.progress import described
+from core.logging.rate import duration
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import heimdall_root, records_root, usable_cores
@@ -146,6 +153,7 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
             if not last:
                 workdb.set_meta(conn, run=run_id, aer=aer, created=fileio.iso(), format="1",
                                 heimdall=record.git_state(heimdall_root()).get("revision", ""))
+            conn.execute("UPDATE launches SET ended = ?, verdict = 'lost' WHERE ended IS NULL", (began,))
             attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
                                         packaging=packaging, began=began)
             workdb.set_meta(conn, id_widths=widths, stage_weights=weights or {})   # the run's progress (04)
@@ -257,6 +265,7 @@ def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: i
           enqueued: int, skipped: int) -> None:
     """`logs/<attempt>/` and the attempt's `begin` line in `logs/attempts.jsonl` (02 § attempts.jsonl)."""
     logs = run / LOGS
+    close_lost(logs / ATTEMPTS)
     (logs / f"{made.attempt:03d}").mkdir(parents=True, exist_ok=True)
     work = record.work_record()
     heimdall, here = record.git_state(heimdall_root()), record.git_state(Path(work["root"])) if work else {}
@@ -268,6 +277,32 @@ def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: i
         "host": socket.gethostname(), "user": getpass.getuser(),
         "tasks": {"enqueued": enqueued, "skipped_complete": skipped}, "configs_sha256": configs_digest(run / CONFIGS),
     }, lock=True)
+
+
+def attempts(path: Path) -> list[dict]:
+    """`attempts.jsonl`'s lines; a torn last line (a writer killed mid-line) left out."""
+    out = []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return out
+    for line in text.splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def close_lost(path: Path) -> list[int]:
+    """Each attempt with a `begin` and no `end` closed `lost`, by the initiator (02 § attempts.jsonl); their numbers."""
+    lines = attempts(path)
+    ended = {line.get("attempt") for line in lines if line.get("kind") == "end"}
+    lost = [line["attempt"] for line in lines if line.get("kind") == "begin" and line.get("attempt") not in ended]
+    for attempt in lost:
+        fileio.append_line(path, {"format": 1, "kind": "end", "attempt": attempt, "at": fileio.iso(),
+                                  "verdict": "lost", "by": "initiator"}, lock=True)
+    return lost
 
 
 def configs_digest(folder: Path) -> str:
@@ -298,3 +333,76 @@ def _fsync_folder(folder: Path) -> None:
         os.fsync(fd)
     finally:
         os.close(fd)
+
+
+# ── 7. the overseer ───────────────────────────────────────────────────────────────────────────────────────
+
+def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
+          command: list[str] | None = None) -> subprocess.Popen:
+    """Step 7, direct: `heimdall staff overseer <AER> --attempt N` in its own session, stdin from /dev/null, stdout and
+    stderr to `logs/<attempt>/staff/overseer.std`; the `submitted` line appended. `runs`: `[runs]` over its defaults
+    (a test's); `command`: the process started in its place (a test's seam)."""
+    staff = made.record / LOGS / f"{made.attempt:03d}" / "staff"
+    staff.mkdir(parents=True, exist_ok=True)
+    argv = command or [sys.executable, "-m", "core.cli", "staff", "overseer", made.aer, "--attempt", str(made.attempt),
+                       "--runs", json.dumps(runs or {})] + (["--workers", workers] if workers else [])
+    tree = str(Path(__file__).resolve().parents[2])                 # framework3/
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [tree, os.environ.get("PYTHONPATH")]))}
+    with open(staff / "overseer.std", "ab") as out, open(os.devnull, "rb") as nothing:
+        process = subprocess.Popen(argv, stdin=nothing, stdout=out, stderr=subprocess.STDOUT, env=env,
+                                   start_new_session=True)
+    fileio.append_line(made.record / LOGS / ATTEMPTS, {
+        "format": 1, "kind": "submitted", "attempt": made.attempt, "at": fileio.iso(),
+        "overseer": {"pid": process.pid, "host": socket.gethostname()}}, lock=True)
+    return process
+
+
+# ── 8. the hand-over ──────────────────────────────────────────────────────────────────────────────────────
+
+def follow(made: Run, process: subprocess.Popen, *, wait: bool, say: Callable[[str], None] = print,
+           every: float = 0.5, sleep: Callable[[float], None] = time.sleep) -> str | None:
+    """Step 8: the Run, the attempt and how to follow it; with `wait`, `overseer.state` as plain lines, one a change,
+    until the end. The verdict (`done`, `failed`, `stopped`, or `lost` when the overseer died without one); None
+    without `wait`."""
+    live = made.record / LIVE
+    say(f"{made.aer}: attempt {made.attempt} launched, {len(made.tasks)} tasks"
+        + (f", {made.skipped} points complete before it" if made.skipped else "")
+        + f"; overseer pid {process.pid}")
+    say(f"  its state: {live / 'overseer.state'}; its log: {made.record / LOGS / f'{made.attempt:03d}' / 'staff'}")
+    if not wait:
+        return None
+    seq = None
+    while True:
+        verdict = _ended(made)
+        if verdict is None and process.poll() is not None:
+            verdict = _ended(made) or "lost"
+        path = live / "overseer.state" if verdict is None else (
+            made.record / LOGS / f"{made.attempt:03d}" / "state" / "overseer.state")
+        try:
+            now = statemod.read(path, statemod.OverseerState)
+        except (OSError, ValueError):
+            now = None
+        if now is not None and now.seq != seq:
+            seq = now.seq
+            say(state_line(now))
+        if verdict is not None:
+            say(f"{made.aer}: attempt {made.attempt} ended {verdict}")
+            return verdict
+        sleep(every)
+
+
+def _ended(made: Run) -> str | None:
+    for line in attempts(made.record / LOGS / ATTEMPTS):
+        if line.get("kind") == "end" and line.get("attempt") == made.attempt:
+            return line.get("verdict")
+    return None
+
+
+def state_line(state) -> str:
+    """`overseer.state` as one plain line: its phase, its counts, its progress and ETA, each with its method (04)."""
+    tasks = state.totals.tasks
+    counts = f"tasks {tasks.done}/{tasks.total} done, {tasks.running + tasks.held} running"
+    counts += f", {tasks.failed} failed" if tasks.failed else ""
+    eta = (f"ETA {duration(state.eta.seconds)} ({state.eta.method})" if state.eta.seconds is not None else
+           f"ETA unknown ({state.eta.method})")
+    return f"  {state.phase} · {counts} · {described(state.progress)} · {eta}"

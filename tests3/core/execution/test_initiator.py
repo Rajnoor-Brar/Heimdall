@@ -236,3 +236,22 @@ def test_a_second_launch_adds_and_keeps_the_history(work_built, no_squeue):
     assert db.execute("SELECT launch, verdict FROM launches").fetchall() == [(1, "failed"), (2, None)]
     assert db.execute("SELECT count(*) FROM tasks WHERE launch = 2").fetchone()[0] == len(second.tasks)
     assert [b["attempt"] for b in _begins(second)] == [1, 2]
+
+
+def test_a_launch_whose_overseer_dies_before_its_endpoint_is_closed_lost_by_the_next(work_built, no_squeue):
+    import sys
+    first = _launch()
+    process = initiator.start(first, command=[sys.executable, "-c", "raise SystemExit(9)"])   # dead at once
+    said: list[str] = []
+    assert initiator.follow(first, process, wait=True, say=said.append, every=0.05) == "lost"
+    assert said[-1].endswith("attempt 1 ended lost")
+    assert not (first.record / "live" / "endpoint").exists()
+    lines = initiator.attempts(first.record / "logs" / initiator.ATTEMPTS)
+    assert [(line["kind"], line["attempt"]) for line in lines] == [("begin", 1), ("submitted", 1)]
+    assert lines[1]["overseer"]["pid"] == process.pid
+    second = _launch()
+    lines = initiator.attempts(second.record / "logs" / initiator.ATTEMPTS)
+    assert [(line["kind"], line["attempt"]) for line in lines] == [("begin", 1), ("submitted", 1), ("end", 1),
+                                                                  ("begin", 2)]
+    assert (lines[2]["verdict"], lines[2]["by"]) == ("lost", "initiator")
+    assert _db(second).execute("SELECT launch, verdict FROM launches").fetchall() == [(1, "lost"), (2, None)]

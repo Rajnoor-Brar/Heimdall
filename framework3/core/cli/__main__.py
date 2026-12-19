@@ -1,4 +1,4 @@
-"""`python -m core.cli <command> …` (A13: env/heimdall3 runs it until round 63's CLI). Round 62 P5b: `stage`."""
+"""`python -m core.cli <command> …` (A13: env/heimdall3 runs it until round 63's CLI). Round 62: `run` (P6e), `staff` (P6e), `stage` (P5b)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from core.primitives.errors import HeimdallError
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    commands = {"stage": "core.cli.stage"}
+    commands = {"run": "core.cli.run", "staff": "core.cli.staff", "stage": "core.cli.stage"}
     if not argv or argv[0] not in commands:
         print(f"usage: heimdall3 {{{','.join(commands)}}} …", file=sys.stderr)
         return 2

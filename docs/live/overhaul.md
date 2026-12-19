@@ -27,25 +27,6 @@ affects: runner, verify
 - `python -m core.cli stage pack <AER> --attempt N --point P` packs a point's logs; `stats`, `plot` and `report` are refused until round 64. `[runs]`' defaults are in `framework3/schemas/defaults/runs.toml` (`kill_grace`, `beat_min`, `beat_max`, `order`, `lease`, `publish_every`, `busy_wait`, `lost_after`, `rate_alpha`, `rate_min_samples`, `workers`, `respawn`, `orphan_after`, `state_every`).
 - `pytest-textual-snapshot` is not yet pinned: its release pins pytest below 9, under the base's 9.1.
 
-**Decisions** (round 61, made by its implementer, waiting for the developer's yes; .plans/Notes.md):
-- V624 · The new packages live in `venv3` until the merge. `backports.zstd` is pinned, since fastavro 1.14 needs it for zstd on Python 3.12. `pytest-textual-snapshot` waits for round 63, because its release pins pytest below 9.
-- V625 · Modules are copied, not moved, until the switch: each is in `framework3/COPIED.toml` with its source's blob, and `test_copies` names a changed source.
-  - `stats/` and `documents/` are copied whole already, since the errand's checks import them.
-  - The copy moves `stats.run_table`'s code digest, so each Run table is written once again after the switch.
-- V626 · `framework3/runner/` is a shim. Each name it keeps is its new module (`sys.modules` aliased): the tool plugins' imports, rt2yd's two, and `from runner import results`. Any other name is refused, and the tree never imports it.
-- V627 · `core.tools.planning.build_plans` is today's planning without the plot checks (round 64) and without `parallelism = "auto"`. In its place, the staff's slots decide how many points run at once.
-- V628 · The graph:
-  - a merged point's merge is its own task `<point>/merge`, stage `combine`, priority 1;
-  - a task's cost is max(events, 1) × cores;
-  - each run-level stage needs every task of the stages before it.
-- V629 · A relaunch takes each task no worker holds back to `blocked` (cause `launch`), with its tries and requeues reset. A held task refuses the launch.
-- V630 · `live/work.db` is written whole: the last launch's file is copied to `work.db.new`, added to in one transaction, set to `journal_mode=DELETE`, fsynced and renamed in. Publishing lives in `workdb.py`.
-- V631 · Id widths: the foreman's are the digits of the most foremen an attempt may hold, and the worker's the digits of the most slots one foreman may hold, each at least 2. Both are kept in `meta.id_widths`.
-- V632 · The log catalogue's sentences are written from designs 01–03. `workdb.corrupt` is an alias of `overseer.workdb_corrupt`.
-- V633 · A packed point's Parquet:
-  - holds `args` as one JSON string, plus the columns `shard`, `tool` and `source`;
-  - has one row group a shard.
-  On a row-count mismatch the Parquet is deleted and the `.avro` files kept, so a point never has both.
-- V634 · The plan recorder (`tests3/golden/record.py`) runs on `tests3`'s roots and build, so identities and seeds are compared whenever the build digest is the recorded one.
+**Decisions:** V623–V662, in [overhaul-decisions](overhaul-decisions.md).
 
 **Stable pages need:** nothing until the merge; then `verify` names `tests3` and the runner's page is rewritten for `framework3/`.

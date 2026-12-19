@@ -1,0 +1,422 @@
+/* ── 6. AerCommandView & CommandView ─────────────────────────────────────── */
+
+#aer-header-card {
+    height: auto;
+    padding: 1 2;
+}
+
+#aer-input-row {
+    height: 1;
+    margin-top: 1;
+    align-vertical: middle;
+}
+
+#aer-req-box {
+    width: 21;
+    height: 1;
+    margin-right: 1;
+    align-vertical: middle;
+}
+
+#aer-required-tag {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    margin-right: 1;
+    background: $foreground;
+    color: $surface;
+    text-style: bold;
+}
+
+#aer-arg-label {
+    width: 1fr;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#aer-arg-input {
+    width: 1fr;
+    margin-right: 1;
+}
+
+#aer-extra-row {
+    height: 1;
+    margin-top: 1;
+    align-vertical: middle;
+}
+
+#aer-extra-row.-hidden {
+    display: none;
+}
+
+#aer-extra-label {
+    width: 21;
+    height: 1;
+    margin-right: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#aer-extra-input {
+    width: 1fr;
+}
+
+#aer-flags-box {
+    height: auto;
+    max-height: 8;
+    overflow-y: auto;
+    padding-top: 1;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+#aer-flags-box.-hidden {
+    display: none;
+}
+
+#aer-stages-box {
+    height: auto;
+}
+
+#aer-flags-box .flags-row {
+    margin-bottom: 0;
+}
+
+#aer-val-flags {
+    height: auto;
+}
+
+#aer-bool-flags {
+    height: auto;
+}
+
+#aer-preview {
+    height: 1;
+    margin-top: 1;
+    color: $accent;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#aer-preview.-missing {
+    color: $error;
+    text-style: bold;
+}
+
+#aer-tree-card {
+    height: 1fr;
+    min-height: 7;
+}
+
+#aer-tree-head {
+    height: 1;
+    margin: 1 0 1 0;
+    padding: 0 2;
+    align-vertical: middle;
+}
+
+#aer-tree-title {
+    width: auto;
+    height: 1;
+    color: $foreground;
+    text-style: bold;
+}
+
+#aer-tree-hint {
+    width: 1fr;
+    height: 1;
+    text-align: right;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#aer-tree-scroll {
+    width: 100%;
+    height: 1fr;
+    margin-bottom: 1;
+    padding: 0;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+#aer-tree-rows {
+    height: auto;
+    padding: 0 2 1 2;
+}
+
+.aer-tree-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+.aer-tree-row:hover,
+.aer-tree-row.-selected {
+    background: $boost;
+}
+
+.aer-tree-branch {
+    width: 30;
+    height: 1;
+    color: $foreground;
+    text-wrap: nowrap;
+}
+
+.aer-tree-row.-selected .aer-tree-branch {
+    color: $accent;
+    text-style: bold;
+}
+
+.aer-tree-row .runs-state-pill {
+    width: 10;
+    text-align: center;
+}
+
+.aer-tree-meta {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    margin-right: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.aer-pick-btn {
+    margin-right: 0;
+}
+
+#aer-output-card {
+    height: 15;
+    min-height: 14;
+}
+
+#aer-output-scroll {
+    height: 1fr;
+    margin-bottom: 1;
+    padding: 0;
+    background: $boost;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+#aer-output-text {
+    height: auto;
+    padding: 0 2;
+    color: $text-muted;
+}
+
+#cmd-header-card {
+    height: auto;
+    padding: 1 2;
+}
+
+#cmd-title-row,
+#aer-title-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+#cmd-heading,
+#aer-heading {
+    width: auto;
+    height: 1;
+    text-style: bold;
+    color: $foreground;
+}
+
+#cmd-summary,
+#aer-summary {
+    width: 1fr;
+    height: 1;
+    padding-left: 2;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#cmd-preview {
+    height: 1;
+    color: $accent;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#cmd-args-card {
+    height: auto;
+    padding: 1 2;
+}
+
+#cmd-stepper-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+#cmd-stepper-row.-hidden {
+    display: none;
+}
+
+#cmd-stepper-label {
+    width: 14;
+    height: 1;
+    color: $text-muted;
+}
+
+#cmd-dec-btn {
+    margin-right: 1;
+}
+
+#cmd-count-input {
+    width: 6;
+    text-align: center;
+}
+
+#cmd-inc-btn {
+    margin-left: 1;
+    margin-right: 2;
+}
+
+#cmd-exec-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+#cmd-exec-row.-hidden {
+    display: none;
+}
+
+#cmd-arg-fields {
+    height: auto;
+    padding-bottom: 0;
+}
+
+.cmd-arg-row {
+    height: 1;
+    margin-top: 1;
+    align-vertical: middle;
+}
+
+.cmd-arg-label {
+    width: 21;
+    height: 1;
+    margin-right: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cmd-arg-input {
+    width: 1fr;
+}
+
+#cmd-flags-card {
+    height: auto;
+    padding: 1 2;
+}
+
+#cmd-flags-card.-hidden {
+    display: none;
+}
+
+#cmd-bool-flags {
+    height: auto;
+    padding-top: 0;
+}
+
+.cmd-bool-chip {
+    margin: 0 1 0 0;
+}
+
+#cmd-val-flags {
+    height: auto;
+    padding-top: 1;
+}
+
+#cmd-output-card {
+    height: 1fr;
+    min-height: 15;
+}
+
+#cmd-output-scroll {
+    height: 1fr;
+    margin-bottom: 1;
+    padding: 0;
+    background: $boost;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+#cmd-output-text {
+    height: auto;
+    padding: 1 2;
+    color: $text-muted;
+}
+
+#aer-left-pane,
+#cmd-left-pane {
+    width: 100%;
+    height: auto;
+}
+
+/* ── Short UI Mode (two main areas: form/tree left, full-height output right) */
+
+Screen.-mode-short #view-aer,
+Screen.-mode-short #view-cmd {
+    layout: horizontal;
+    overflow-y: hidden;
+}
+
+Screen.-mode-short #aer-left-pane,
+Screen.-mode-short #cmd-left-pane {
+    width: 52%;
+    height: 1fr;
+    overflow-y: auto;
+    margin-right: 1;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+Screen.-mode-short #aer-header-card,
+Screen.-mode-short #aer-tree-card,
+Screen.-mode-short #cmd-header-card,
+Screen.-mode-short #cmd-args-card,
+Screen.-mode-short #cmd-flags-card {
+    margin: 0 0 1 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #aer-tree-card {
+    height: auto;
+    min-height: 8;
+}
+
+Screen.-mode-short #aer-tree-head {
+    margin: 0 0 1 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #aer-output-card,
+Screen.-mode-short #cmd-output-card {
+    width: 1fr;
+    height: 1fr;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+}
+
+Screen.-mode-short #aer-output-card .card-head,
+Screen.-mode-short #cmd-output-card .card-head {
+    margin: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #aer-output-scroll,
+Screen.-mode-short #cmd-output-scroll {
+    height: 1fr;
+    min-height: 0;
+    max-height: 100%;
+    margin-bottom: 0;
+}

@@ -1,0 +1,262 @@
+/* ── 5. RunsView (`runs` tab) ─────────────────────────────────────────────── */
+
+#runs-filter-card {
+    height: auto;
+    margin: 1 0 0 0;
+    padding: 1 2;
+    border: round $panel;
+    background: $surface;
+}
+
+#runs-filter-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+.runs-filter-chip {
+    margin-right: 1;
+}
+
+#runs-slots-label {
+    width: 1fr;
+    height: 1;
+    text-align: right;
+    color: $text-muted;
+}
+
+#runs-cards-scroll {
+    width: 100%;
+    height: 1fr;
+    margin: 0;
+    padding: 0 1 0 0;
+    scrollbar-gutter: stable;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+.runs-card {
+    height: auto;
+    margin: 1 0 0 0;
+    padding: 0;
+    border: round $panel;
+    background: $surface;
+}
+
+.runs-head-toggle {
+    height: 1;
+    margin: 1 0 0 0;
+    padding: 0 2;
+}
+
+.runs-card.-collapsed .runs-head-toggle {
+    margin: 1 0;
+}
+
+.runs-head-toggle:focus {
+    background: $boost;
+}
+
+.runs-head-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+.runs-card-title {
+    width: auto;
+    height: 1;
+    color: $foreground;
+    text-style: bold;
+}
+
+.runs-card-scroll {
+    height: auto;
+    max-height: 24;
+    margin-bottom: 1;
+    padding: 0;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+#runs-current-scroll {
+    min-height: 12;
+    max-height: 24;
+}
+
+#runs-history-scroll {
+    min-height: 22;
+    max-height: 36;
+}
+
+.runs-card.-collapsed .runs-card-scroll,
+#runs-current-card.-collapsed #runs-current-scroll,
+#runs-history-card.-collapsed #runs-history-scroll {
+    display: none;
+    min-height: 0;
+}
+
+.runs-entry {
+    height: auto;
+    padding: 0 3 1 3;
+    border-top: solid $panel;
+}
+
+.runs-entry.-first {
+    border-top: none;
+    padding: 1 3 1 3;
+}
+
+.runs-entry-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+.runs-margin {
+    width: 18;
+    height: 1;
+    text-align: right;
+    padding-right: 1;
+    border-right: solid $panel;
+    color: $text-muted;
+    text-wrap: nowrap;
+}
+
+.runs-state-pill {
+    width: auto;
+    height: 1;
+    margin-left: 1;
+    padding: 0 1;
+    background: $boost;
+    color: $accent;
+    text-style: bold;
+}
+
+.runs-state-pill.-done {
+    color: $success;
+}
+
+.runs-state-pill.-failed {
+    color: $error;
+}
+
+.runs-state-pill.-paused,
+.runs-state-pill.-queued,
+.runs-state-pill.-stopped {
+    color: $warning;
+}
+
+.runs-target {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    color: $foreground;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.runs-meta-text {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.runs-actions-bar {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+}
+
+.runs-act-btn {
+    margin-right: 1;
+}
+
+/* ── Short UI Mode & Density Levels ──────────────────────────────────────── */
+
+#runs-history-pane {
+    width: 100%;
+    height: auto;
+}
+
+Screen.-mode-short #runs-cards-scroll {
+    layout: horizontal;
+    overflow-y: hidden;
+    padding: 0;
+}
+
+Screen.-mode-short #runs-current-card {
+    width: 48%;
+    height: 1fr;
+    margin: 0 1 0 0;
+}
+
+Screen.-mode-short #runs-history-pane {
+    width: 1fr;
+    height: 1fr;
+}
+
+Screen.-mode-short #runs-filter-card {
+    margin: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #runs-history-card {
+    height: 1fr;
+    margin: 1 0 0 0;
+}
+
+Screen.-mode-short .runs-head-toggle {
+    margin: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #runs-current-scroll,
+Screen.-mode-short #runs-history-scroll {
+    min-height: 0;
+    height: 1fr;
+    max-height: 100%;
+    margin-bottom: 0;
+}
+
+Screen.-density-micro .runs-entry {
+    padding: 0 2;
+}
+
+Screen.-density-micro .runs-entry.-first {
+    padding: 0 2;
+}
+
+Screen.-density-micro .runs-row-time,
+Screen.-density-micro .runs-row-counts {
+    display: none;
+}
+
+Screen.-density-compact .runs-entry {
+    padding: 0 2;
+}
+
+Screen.-density-compact .runs-entry.-first {
+    padding: 0 2;
+}
+
+Screen.-density-compact .runs-row-counts {
+    display: none;
+}
+
+Screen.-density-detailed #runs-current-scroll {
+    max-height: 28;
+}
+
+Screen.-density-detailed #runs-history-scroll {
+    max-height: 44;
+}
+
+Screen.-density-full #runs-current-scroll {
+    max-height: 40;
+}
+
+Screen.-density-full #runs-history-scroll {
+    max-height: 60;
+}
+

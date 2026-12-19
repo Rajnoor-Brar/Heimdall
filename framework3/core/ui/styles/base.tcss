@@ -1,0 +1,522 @@
+/* Rajnoor-styled Textual CSS for the execution monitor UI */
+
+* {
+    scrollbar-size: 1 1;
+    scrollbar-background: $surface;
+    scrollbar-background-hover: $surface;
+    scrollbar-background-active: $surface;
+    scrollbar-color: $panel;
+    scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
+}
+
+Screen {
+    layers: base topbar menu;
+    layout: vertical;
+    background: $background;
+    overflow-y: hidden;
+}
+
+#monitor-center {
+    width: 100%;
+    height: 1fr;
+}
+
+#heimdall-banner {
+    width: 100%;
+    height: auto;
+    padding: 1 0 0 0;
+    text-align: left;
+    text-style: bold;
+    color: $foreground;
+    text-wrap: nowrap;
+    overflow-x: hidden;
+}
+
+Screen.-cramped LogPanel #log-panel-scroll {
+    max-height: 1;
+}
+
+Screen.-cramped #aer-output-card,
+Screen.-cramped #cmd-output-card {
+    height: auto;
+    min-height: 5;
+    max-height: 7;
+}
+
+Screen.-cramped #aer-output-scroll,
+Screen.-cramped #cmd-output-scroll {
+    height: auto;
+    min-height: 2;
+    max-height: 4;
+}
+
+Screen.-compact #jobs-scroll,
+Screen.-mode-short #jobs-scroll {
+    margin: 0 0 0 0;
+}
+
+Screen.-compact #key-actions-pane,
+Screen.-mode-short #key-actions-pane {
+    border: none;
+    height: 1;
+    margin-top: 0;
+    padding: 0 1;
+}
+
+Screen.-compact #layout-controls-pane,
+Screen.-mode-short #layout-controls-pane {
+    border: none;
+    height: 2;
+    margin-top: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short #workspace-row {
+    width: 100%;
+    max-width: 100%;
+}
+
+Screen.-mode-short #nav-panel {
+    width: 16;
+    padding: 0 1 0 0;
+}
+
+Screen.-mode-short #content-area {
+    width: 1fr;
+    max-width: 100%;
+}
+
+Screen.-mode-short #work-dirs-bar {
+    height: 2;
+    border: none;
+    padding: 0 1;
+}
+
+Screen.-mode-short #heimdall-banner {
+    padding: 0 0 0 1;
+}
+
+Screen.-narrow StageRow .stage-bar {
+    width: 12;
+}
+
+#workspace-row {
+    width: 100%;
+    max-width: 130;
+    height: 1fr;
+}
+
+#nav-panel {
+    width: 18;
+    height: 1fr;
+    padding: 5 1 0 0;
+    border: none;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+    scrollbar-background: $background;
+    scrollbar-background-hover: $background;
+    scrollbar-background-active: $background;
+}
+
+#nav-panel .nav-item {
+    width: 100%;
+    height: 1;
+}
+
+#nav-panel .nav-item.-section-start {
+    margin-top: 1;
+}
+
+#nav-panel .nav-group {
+    width: 6;
+    height: 1;
+    text-align: left;
+    color: $panel;
+    text-wrap: nowrap;
+}
+
+#nav-panel .nav-label {
+    width: 1fr;
+    height: 1;
+    padding: 0 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#nav-panel .nav-item:hover .nav-label {
+    color: $foreground;
+}
+
+#nav-panel .nav-item.-active .nav-label {
+    background: $boost;
+    color: $accent;
+    text-style: bold;
+}
+
+#content-area {
+    width: 1fr;
+    max-width: 112;
+    height: 1fr;
+    border: none;
+}
+
+#page-switcher {
+    width: 100%;
+    height: 1fr;
+}
+
+#view-watch,
+#view-run,
+#view-runs,
+#view-aer,
+#view-cmd {
+    width: 100%;
+    height: 1fr;
+}
+
+#view-aer,
+#view-cmd {
+    overflow-y: auto;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+/* Shared compact Input & Button styling */
+#content-area Input,
+#selector-menu Input {
+    height: 1;
+    border: none;
+    padding: 0 1;
+    background: $boost;
+    color: $foreground;
+}
+
+#content-area Input:focus,
+#selector-menu Input:focus {
+    background: $panel;
+}
+
+#content-area Button,
+#selector-menu Button,
+#work-dirs-bar Button {
+    height: 1;
+    min-width: 3;
+    border: none;
+    padding: 0 1;
+    background: $boost;
+    color: $foreground;
+}
+
+#content-area Button:hover,
+#selector-menu Button:hover,
+#work-dirs-bar Button:hover {
+    background: $panel;
+}
+
+#content-area Button.-primary,
+#selector-menu Button.-primary {
+    background: $accent;
+    color: $surface;
+    text-style: bold;
+}
+
+#content-area Button.-active,
+#selector-menu Button.-active {
+    background: $accent;
+    color: $surface;
+    text-style: bold;
+}
+
+#content-area Button.-danger,
+#selector-menu Button.-danger {
+    color: $error;
+}
+
+/* Flag & stage toggles: fainter when unchosen, proper black/white when chosen */
+#content-area Button.flag-chip,
+#content-area Button.flag-toggle-btn,
+#content-area Button.cmd-bool-chip,
+#content-area Button.stage-chip,
+#content-area Button.site-chip,
+#content-area Button.with-chip,
+#content-area Button.profile-chip {
+    background: $boost;
+    color: $text-muted;
+}
+
+#content-area Button.flag-chip:hover,
+#content-area Button.flag-toggle-btn:hover,
+#content-area Button.cmd-bool-chip:hover,
+#content-area Button.stage-chip:hover,
+#content-area Button.site-chip:hover,
+#content-area Button.with-chip:hover,
+#content-area Button.profile-chip:hover {
+    background: $panel;
+    color: $foreground;
+}
+
+#content-area Button.flag-chip.-chosen,
+#content-area Button.flag-toggle-btn.-chosen,
+#content-area Button.cmd-bool-chip.-chosen,
+#content-area Button.stage-chip.-chosen,
+#content-area Button.site-chip.-chosen,
+#content-area Button.with-chip.-chosen,
+#content-area Button.profile-chip.-chosen,
+#content-area Button.flag-chip.-chosen:hover,
+#content-area Button.flag-toggle-btn.-chosen:hover,
+#content-area Button.cmd-bool-chip.-chosen:hover,
+#content-area Button.stage-chip.-chosen:hover,
+#content-area Button.site-chip.-chosen:hover,
+#content-area Button.with-chip.-chosen:hover,
+#content-area Button.profile-chip.-chosen:hover,
+#content-area Button.flag-chip.-chosen:focus,
+#content-area Button.flag-toggle-btn.-chosen:focus,
+#content-area Button.cmd-bool-chip.-chosen:focus,
+#content-area Button.stage-chip.-chosen:focus,
+#content-area Button.site-chip.-chosen:focus,
+#content-area Button.with-chip.-chosen:focus,
+#content-area Button.profile-chip.-chosen:focus {
+    background: $foreground;
+    color: $surface;
+    text-style: bold;
+}
+
+#work-dirs-bar {
+    layer: topbar;
+    width: 29;
+    height: auto;
+    padding: 0 1;
+    border: round $panel;
+    background: $surface;
+}
+
+#work-dirs-bar.-hidden {
+    display: none;
+}
+
+#workdir-top-row {
+    width: 100%;
+    height: 1;
+    align-vertical: middle;
+}
+
+#workdir-title {
+    width: auto;
+    height: 1;
+    margin-right: 2;
+    color: $text-muted;
+    text-wrap: nowrap;
+}
+
+#workdir-current {
+    width: 1fr;
+    height: 1;
+    color: $foreground;
+    text-style: bold;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#work-dirs-bar Button#workdir-toggle {
+    width: 3;
+    min-width: 3;
+    height: 1;
+    margin-left: 1;
+    padding: 0 1;
+    background: $boost;
+    color: $foreground;
+}
+
+#work-dirs-bar Button#workdir-toggle:hover {
+    background: $panel;
+}
+
+#work-dirs-bar Button#workdir-toggle.-active {
+    background: $accent;
+    color: $surface;
+    text-style: bold;
+}
+
+#workdir-meta {
+    width: 100%;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#actions-dock {
+    width: 100%;
+    height: auto;
+    padding: 0 1 0 1;
+    align: left bottom;
+}
+
+#layout-controls-pane {
+    width: auto;
+    height: 2;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 0 1;
+    border: none;
+    background: $surface;
+}
+
+#density-ctrl {
+    width: 19;
+    height: 2;
+    margin-right: 2;
+}
+
+#ui-mode-ctrl {
+    width: 23;
+    height: 2;
+}
+
+.ctrl-btn-row {
+    width: 100%;
+    height: 1;
+}
+
+#layout-controls-pane Button.density-btn {
+    width: 3;
+    min-width: 3;
+    max-width: 3;
+    height: 1;
+    margin-right: 1;
+    padding: 0;
+    border: none;
+    content-align: center middle;
+    text-align: center;
+    background: $boost;
+    color: $text-muted;
+}
+
+#layout-controls-pane Button.mode-btn {
+    width: 7;
+    min-width: 7;
+    max-width: 7;
+    height: 1;
+    margin-right: 1;
+    padding: 0;
+    border: none;
+    content-align: center middle;
+    text-align: center;
+    background: $boost;
+    color: $text-muted;
+}
+
+#layout-controls-pane Button.-last {
+    margin-right: 0;
+}
+
+#layout-controls-pane Button.density-btn:hover,
+#layout-controls-pane Button.density-btn:focus,
+#layout-controls-pane Button.mode-btn:hover,
+#layout-controls-pane Button.mode-btn:focus {
+    background: $panel;
+    color: $foreground;
+    text-style: none;
+}
+
+#layout-controls-pane Button.density-btn.-chosen,
+#layout-controls-pane Button.density-btn.-chosen:hover,
+#layout-controls-pane Button.density-btn.-chosen:focus,
+#layout-controls-pane Button.mode-btn.-chosen,
+#layout-controls-pane Button.mode-btn.-chosen:hover,
+#layout-controls-pane Button.mode-btn.-chosen:focus {
+    background: $accent;
+    color: $surface;
+    text-style: bold;
+}
+
+#layout-controls-pane Button.mode-auto-btn.-chosen,
+#layout-controls-pane Button.mode-auto-btn.-chosen:hover,
+#layout-controls-pane Button.mode-auto-btn.-chosen:focus {
+    background: $foreground;
+    color: $surface;
+    text-style: bold;
+}
+
+#density-active-label {
+    width: 19;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#mode-active-label {
+    width: 23;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#key-actions-pane {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    padding: 0 1;
+    border: round $panel;
+    background: $surface;
+    align-vertical: middle;
+}
+
+#key-actions-pane .action-item {
+    width: auto;
+    height: 1;
+    margin-right: 1;
+    align-vertical: middle;
+}
+
+#key-actions-pane .action-item.-last {
+    margin-right: 0;
+}
+
+#key-actions-pane .action-key {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    background: $boost;
+    color: $accent;
+    text-style: bold;
+}
+
+#key-actions-pane .action-label {
+    width: auto;
+    height: 1;
+    margin-left: 1;
+    color: $text-muted;
+}
+
+
+#run-address-card,
+#run-tree-card,
+.runs-card,
+#aer-header-card,
+#aer-tree-card,
+#aer-output-card,
+#cmd-header-card,
+#cmd-args-card,
+#cmd-flags-card,
+#cmd-output-card {
+    margin: 1 2 0 0;
+    padding: 0;
+    border: round $panel;
+    background: $surface;
+}
+
+
+.card-head {
+    height: 1;
+    margin: 1 0 0 0;
+    padding: 0 2;
+    color: $foreground;
+    text-style: bold;
+}
+

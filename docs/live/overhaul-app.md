@@ -18,5 +18,13 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
   - A tool with no total is a spinner.
   - A point with no task in this launch (left out by `--points`) is shown as `not in this launch`. The overseer marks it with `PointRow.in_launch = false` and leaves it out of every total.
 - `core.watcher.logs` reads the attempt's staff `.avro` at a chosen criticality (Warning by default) and a task's tools' logs, through `core.logging.read`, worded by `schemas/logs.toml`.
+- `core.ui.app.HeimdallApp` is the app: its tabs sit in one `ContentSwitcher`, its themes come from `schemas/style/ui_themes.toml`, and its styles are `core/ui/styles/*.tcss`. The themes and styles are carried from the prototype. The Watch tab (`core.ui.screens.watch`) re-reads the Run every `refresh` (1 s) and shows:
+  - the header and its stage strip;
+  - the foremen, and the selected foreman's workers, each tool a bar, or a spinner when it has no total;
+  - the points;
+  - the staff's log.
+  The foreman, worker and point tables are Line-API views (`core.ui.widgets.line_table`): they draw only the rows in view and redraw only the rows that changed.
+- Keys: `m` shows each number's method, and `l` folds the log. `s`, `p`, `r` and `k` write a stop, pause, resume or kill ask into `live/asks/`, as the CLI does. `c` asks to cancel the selected worker's task. `d`, `q` or Ctrl-C leaves the app, and the Run is unchanged. The app opens no socket.
+- Its snapshots are compared by `tests3/core/ui/snap.py`, our own helper (V624).
 
 **Stable pages need:** at the merge, a page for the app and the watcher.

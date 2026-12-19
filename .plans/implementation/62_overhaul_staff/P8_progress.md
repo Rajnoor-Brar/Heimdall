@@ -40,3 +40,4 @@ Design 04, whole. Pure functions over the staff's own numbers, each returning it
 - **Seam:** the functions.
 - **Blocked by:** P8a.
 - **Log:**
+  - 2026-12-19, 575a8b2e: `core/logging/rate.py`, `[runs] rate_alpha` and `rate_min_samples` in `schemas/defaults/runs.toml` (not `added_keys`, by N6). `$T3 tests3/core/logging/test_rate.py`: 10 passed. Phase end: `$T3 tests3` 791 passed; lint-imports 3 kept; old-tree diff empty.

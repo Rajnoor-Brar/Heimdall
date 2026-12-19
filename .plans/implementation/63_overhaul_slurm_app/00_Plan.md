@@ -8,7 +8,7 @@ Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../..
 
 The real cluster (07 P7d's drills on `hpc`) is round 64's (L3 a). `stats`, `plot`, `report` and `sync` as internal stages are round 64's too.
 
-**Status: written 2026-12-19; its gate (Q1–Q5) open. Nothing built.** It runs on the developer's order, after the gate.
+**Status: written 2026-12-19; its gate answered 2026-12-19 (Q1–Q5 each (a), A16–A20 as written). Nothing built.** It runs on the developer's order.
 
 The phase files hold each step: [P0 the review's defects](P0_review.md), [P7 Slurm](P7_slurm.md), [P9 the watcher and the app](P9_app.md), [PM2 the milestone](PM2_milestone.md). Steps keep 07's ids where they are 07's step. A step re-cut here has a new id, and this round's files hold it, not 07.
 
@@ -16,7 +16,7 @@ The phase files hold each step: [P0 the review's defects](P0_review.md), [P7 Slu
 
 **Binding, from round 61's gate** (answered 2026-12-19; in git at round 61's close commit's parent): rounds 61–65 run with implementation autonomy (RQ4 a), and each round is reviewed by a fresh session before the next (RQ5 a). M2 stays a stop (RQ7 a). The cluster drills are round 64's (L3 a). From design 31: D1–D7 and the invariants. No identity or seed changes. Nothing is rebuilt. No work dir is written but scratch copies. Nothing is pushed. `tests/reference/` stays untouched. The machine goes light, and runs at most 5k events.
 
-**Open (asked 2026-12-19).** A "yes" accepts each (a).
+**Answered 2026-12-19:** each (a); the assumptions stand. Q1 was answered "the plugin if it is better and battle-tested, else (a)". Checked the same day: it is battle-tested (Textual's own suite runs it, with pytest `^8.3.1`), but not better here. Its last release, 1.1.0 (2025-01-23), pins `syrupy==4.8.0`, which needs pytest below 9, and `venv3`'s pytest 9.1.1 is the base's (`recipes/devtools.txt`: the dev tools see the base's pytest). So it would need a second pytest for the app's tests alone, from a plugin with no release in nearly two years. Hence (a), and nothing is downloaded. The helper borrows the plugin's way: `run_test()` at a fixed size, `export_screenshot()`, the SVG compared as text, an update flag.
 
 - **Q1 · Snapshot tests without `pytest-textual-snapshot`.** Round 61 left the plugin out of `venv3` because its release pins pytest below 9 (V624), and `venv3` has pytest 9.1.1. Textual 8.2.8 is there, with `App.run_test()` and `export_screenshot()`.
   - (a) **Recommended.** A small helper of our own, `tests3/core/ui/snap.py`: render a screen under `run_test()` at a fixed size and theme, export its SVG, and compare it with the file kept in `tests3/core/ui/snapshots/`. `--snap-update` rewrites a snapshot, and only on the developer's word, as a golden. Nothing is downloaded.
@@ -116,6 +116,7 @@ As round 62's:
 ## Progress
 
 - 2026-12-19: written, after round 62's review; Q1–Q5 open.
+- 2026-12-19: the gate answered, each (a); Q1 checked: our own snapshot helper (the plugin needs pytest below 9).
 
 ## The ledger
 

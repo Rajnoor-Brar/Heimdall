@@ -16,7 +16,7 @@ The identity golden exists (`tests/golden/identity_parts.json`, written by `test
 - **Files:** `tests3/golden/record.py`, `tests3/fixtures/plans.json`.
 - **Seam:** the recorder's own `--check`.
 - **Blocked by:** P0d.
-- **Log:**
+- **Log:** done 2026-12-19, 1723618e: 46 configurations recorded, no plot refusal among them.
 
 ### P1b · The plain primitives (M)
 
@@ -28,6 +28,6 @@ The identity golden exists (`tests/golden/identity_parts.json`, written by `test
 - **Files:** `framework3/core/primitives/`, `framework3/schemas/style/`, `tests3/core/primitives/`, `framework3/COPIED.toml`.
 - **Seam:** the copied tests.
 - **Blocked by:** P0d.
-- **Log:**
+- **Log:** done 2026-12-19, 5633c4b7: tests3 and lint-imports green; old tree untouched.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat <P0a> -- framework tests` empty.

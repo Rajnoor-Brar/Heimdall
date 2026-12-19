@@ -12,7 +12,7 @@ The planning code copied into ranks 2 and 3 (00_Plan F1), proven against today's
 - **Files:** `framework3/core/errand/`, `framework3/schemas/`, `tests3/core/errand/`, `framework3/COPIED.toml`.
 - **Seam:** the copied tests; the schema file's bytes.
 - **Blocked by:** P1b.
-- **Log:**
+- **Log:** done 2026-12-19, 81f31311: `stats/` and `documents/` copied whole (Notes); the byte-equal check against the committed `run.schema.json` blocked by main's stale file (Issues), equal to the old code's output.
 
 ### P2b · The tools (M)
 
@@ -24,7 +24,7 @@ The planning code copied into ranks 2 and 3 (00_Plan F1), proven against today's
 - **Files:** `framework3/core/tools/`, `tests3/core/tools/`, `framework3/COPIED.toml`.
 - **Seam:** the copied tests.
 - **Blocked by:** P2a.
-- **Log:**
+- **Log:** done 2026-12-19, 38313c81 (with P2c): the `runner` shim brought forward (Notes); 94 old tests not copied until their modules move.
 
 ### P2c · The records side (M)
 
@@ -36,7 +36,7 @@ The planning code copied into ranks 2 and 3 (00_Plan F1), proven against today's
 - **Files:** `framework3/core/tools/`, `tests3/core/tools/`, `framework3/COPIED.toml`.
 - **Seam:** the copied tests; the contract.
 - **Blocked by:** P2b.
-- **Log:**
+- **Log:** done 2026-12-19, 38313c81 (with P2b).
 
 ### P2d · Golden, end to end (S)
 
@@ -47,7 +47,7 @@ The planning code copied into ranks 2 and 3 (00_Plan F1), proven against today's
 - **Files:** `tests3/golden/test_identity_golden.py`, `tests3/golden/test_plans.py`.
 - **Seam:** the two golden files.
 - **Blocked by:** P1a, P2c.
-- **Log:**
+- **Log:** done 2026-12-19, 3fa11fab: the identity golden and the plan recorder equal on every configuration.
 
 ### P2e · The task graph (M)
 
@@ -64,6 +64,6 @@ The planning code copied into ranks 2 and 3 (00_Plan F1), proven against today's
 - **Files:** `framework3/core/primitives/spec.py`, `framework3/core/tools/graph.py`, `tests3/core/tools/test_graph.py`.
 - **Seam:** the recorded plans.
 - **Blocked by:** P2d.
-- **Log:**
+- **Log:** done 2026-12-19, 5918e43d: the graph's rules in Notes. Phase end: tests3 green, lint-imports kept, old tree untouched.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat <P0a> -- framework tests` empty.

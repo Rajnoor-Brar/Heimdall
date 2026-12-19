@@ -178,6 +178,8 @@ Read from the code on 2026-12-19, at `81e38ae0`. Each changes something the desi
 - 2026-12-19: written; RQ1 open.
 - 2026-12-19: every question of rounds 61–65 that can be asked now added to the gate (RQ2–RQ7, L1–L9), on the developer's word ("question that can be asked now, ask them").
 - 2026-12-19: gate answered (§ The answers): every question (a); RQ3 noted, as round 59's review is running; RQ6's work dir and configurations named by the developer. Runs on the developer's order once round 59's review is done.
+- 2026-12-19 08:10: paused at the usage limit. In `~/Github/Heimdall-3` (branch `overhaul`): P0a done; P0b committed (9f228ae1). P0c, P0d, P1a, P1b, P2a–e, P3a and P3b written but **uncommitted and not yet run under pytest**, because round 59's slow suite (pid 1593729) still holds pytest. The old fast baseline at P0a has not run yet either. Next: once `pgrep -af pytest` is empty, run the old fast baseline, then `$T3 tests3`, then lint-imports; fix what fails; commit step by step by path; write the notes and issues (the stale `run.schema.json` on main blocks P2a's byte-equal check). Then P3c, P4, P11 and the round's end.
+- 2026-12-19: **done.** Every step done in `~/Github/Heimdall-3` (`overhaul`, 9f228ae1..8ad17371, not pushed). The round's end at 8ad17371, each suite alone: the old fast suite 18 failed, 5204 passed, 6 skipped (the baseline's 19 less the flaky one, Issues); the old slow suite 13 failed, 160 passed, the same 13 failing on main at 4107eb93 (Issues); `$T3 tests3` 704 passed; lint-imports 3 contracts kept. `main` moved only by this round's own plan files, so there was nothing to merge. Decisions in Implementation_Notes, findings in Implementation_Issues. Next: round 61's review by another session.
 
 ## The ledger
 

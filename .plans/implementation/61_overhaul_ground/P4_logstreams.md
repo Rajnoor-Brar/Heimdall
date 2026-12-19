@@ -17,7 +17,7 @@ Design 03, without its staff: the record, the writer, the capture of a tool's st
 - **Files:** `framework3/core/logging/stream.py`, `catalogue.py`; `framework3/schemas/logs.toml`, `logs/record.avsc`, `defaults/logs.toml`; `tests3/core/logging/`.
 - **Seam:** a real writer process.
 - **Blocked by:** P0d.
-- **Log:**
+- **Log:** done 2026-12-19, dd90456e: `workdb.corrupt` kept as an alias (Issues).
 
 ### P4b · Capture (M)
 
@@ -29,7 +29,7 @@ Design 03, without its staff: the record, the writer, the capture of a tool's st
 - **Files:** `framework3/core/logging/capture.py`, `ring.py`, `tests3/core/logging/test_capture.py`.
 - **Seam:** recorded tool output; `zstdcat` itself.
 - **Blocked by:** P4a.
-- **Log:**
+- **Log:** done 2026-12-19, 7aad5ec5: the three Sherpa logs equal at every chunk size 1–64.
 
 ### P4c · Readers, the pack, the costs (M)
 
@@ -43,6 +43,6 @@ Design 03, without its staff: the record, the writer, the capture of a tool's st
 - **Files:** `framework3/core/logging/read.py`, `pack.py`, `costs.py`, `tests3/core/logging/`.
 - **Seam:** real files in the test's scratch.
 - **Blocked by:** P4b.
-- **Log:**
+- **Log:** done 2026-12-19, eef7241c: the costs in Notes. Phase end: tests3 704 passed, lint-imports 3 contracts kept, old tree untouched.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat <P0a> -- framework tests` empty.

@@ -13,7 +13,7 @@ The worktree, the packages, the new tree's empty skeleton, and the map of what i
 - **Files:** none.
 - **Seam:** the old suite.
 - **Blocked by:** none (the gate is answered); round 59's review done (RQ3).
-- **Log:**
+- **Log:** done 2026-12-19: the old fast suite on main at 4107eb93: 19 failed, 5199 passed, 6 skipped (Issues); no pytest ran before it (round 59's review had ended).
 
 ### P0b · The overhaul's venv (S)
 
@@ -34,7 +34,7 @@ Written for RQ1 (a).
 - **Files:** `recipes/overhaul.txt`, `env/overhaul.sh`, `env/overhaul_probe.py`, `docs/live/overhaul.md` (new: the branch, `venv3`, how to make it, how the new tests run).
 - **Seam:** the probe.
 - **Blocked by:** P0a.
-- **Log:**
+- **Log:** done 2026-12-19, 9f228ae1: venv3 made, the probe's five facts hold (Notes); `backports.zstd` added; `pytest-textual-snapshot` postponed.
 
 ### P0c · The new tree's skeleton (S)
 
@@ -63,7 +63,7 @@ Written for RQ1 (a).
 - **Files:** `framework3/**/__init__.py`, `pyproject.toml`, `tests3/conftest.py`, `tests3/test_isolation.py`.
 - **Seam:** `tests3`'s session.
 - **Blocked by:** P0b.
-- **Log:**
+- **Log:** done 2026-12-19, b82f8b03: tests3 green, lint-imports 3 contracts kept, test_isolation green.
 
 ### P0d · The copy map (S)
 
@@ -75,4 +75,4 @@ Written for RQ1 (a).
 - **Files:** `framework3/COPIED.toml`, `tests3/test_copies.py`.
 - **Seam:** the test.
 - **Blocked by:** P0c.
-- **Log:**
+- **Log:** done 2026-12-19, 81e38b38: test_copies green.

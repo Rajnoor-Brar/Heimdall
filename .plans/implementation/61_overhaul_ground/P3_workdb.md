@@ -18,7 +18,7 @@ Design 02's database with its one writer, its publishing, and the initiator up t
 - **Files:** `framework3/core/execution/schema.sql`, `workdb.py`, `tests3/core/execution/`.
 - **Seam:** the database itself (a real file in the test's scratch).
 - **Blocked by:** P0d.
-- **Log:**
+- **Log:** done 2026-12-19, 9d3beb13: the `launch` cause (Notes).
 
 ### P3b · Publishing (S)
 
@@ -30,7 +30,7 @@ Design 02's database with its one writer, its publishing, and the initiator up t
 - **Files:** `framework3/core/execution/workdb.py`, `tests3/core/execution/test_publish.py`.
 - **Seam:** two real processes on one scratch folder.
 - **Blocked by:** P3a.
-- **Log:**
+- **Log:** done 2026-12-19, dea37536: publishing tested where it lives, `workdb.py` (Notes).
 
 ### P3c · The initiator, steps 1–6 (M)
 
@@ -48,6 +48,6 @@ Design 02's database with its one writer, its publishing, and the initiator up t
 - **Files:** `framework3/core/execution/initiator.py`, `tests3/core/execution/test_initiator.py`.
 - **Seam:** the fixture work in `forge/scratch/v3/work`, planned for real; Slurm's `squeue` faked by a script on `PATH`.
 - **Blocked by:** P2e, P3b.
-- **Log:**
+- **Log:** done 2026-12-19, 29ed64d7: the id widths, the copy-and-rename, the three-way live check (Notes). Phase end: tests3 green, lint-imports kept, old tree untouched.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat <P0a> -- framework tests` empty.

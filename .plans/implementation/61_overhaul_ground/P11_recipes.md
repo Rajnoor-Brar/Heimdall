@@ -22,7 +22,7 @@ Design 05 § `recipes/` (G26 a). The one phase that changes code the old suite r
 - **Files:** `recipes/`, `install.sh`, `gjallarhorn.sh`, `launch.sh`, `Makefile`, `env/*.sh`, the runner's and tests' files that name `recipes/`, `docs/`, `docs/live/recipes-layout.md`.
 - **Seam:** `build_stack.py --list`; the old suite.
 - **Blocked by:** P0a.
-- **Log:**
+- **Log:** done 2026-12-19, 8ad17371: digests and `--list` equal before and after (`forge/scratch/v3/p11/`), with "no package says `changed`" replaced by digests equal, since 26 say it on main already (Notes, Issues); no `installers/` (Notes); `verify.py` and `./install.sh --help` exit 0; Himinbjorg's mtimes equal. The old fast suite after the move: 22 failed against the baseline's 19, the four new ones the move's (`test_install`'s fake repo, `test_recipes`' patched `HERE`), fixed in the commit (52 passed); `test_the_runs_together_by_their_marks` passed where the baseline failed it.
 
 ## The round's end
 

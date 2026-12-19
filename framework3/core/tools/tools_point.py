@@ -145,14 +145,10 @@ class RunFolders:
         return self.library_results / key[:16]
 
     @property
-    def points(self) -> Path:          # each point's and stage's provenance, identity.json and .complete: kept
+    def points(self) -> Path:          # each point's one folder, {out} (G14 a): working while it runs (cards/, config/,
+                                       # commands.sh, context.toml, FIFOs, scratch), its outcome after (.complete,
+                                       # identity.json, provenance.json, merge.json); a merged point's shards in shards/
         return self.record / "points"
-
-    @property
-    def logs(self) -> Path:            # each point's working folder: deleting it reruns nothing, but its cards/, config/,
-                                       # commands.sh and context.toml are what the point ran with, its logs and history/
-                                       # what it said (V201); FIFOs and scratch files while it runs
-        return self.record / "logs"
 
     @property
     def pages(self) -> Path:           # the page documents and the drawing's working files (V164): rebuilt on demand
@@ -235,12 +231,12 @@ def run_folders(errand, configuration) -> RunFolders:
 
 
 def point_dirs(errand, configuration, point) -> tuple[Path, Path]:
-    """A point's working folder, records/<A>/<E>/<R>/logs/<name>, and its products' folder: results/<A>/<E>/<R>/points/<name>
-    for a point or a combined group, results/<A>/<E>/<R>/<pre|post> for a stage (index ≤ 0), whose products a later
-    stage names, so they stay where they were (V157)."""
+    """A point's folder, records/<A>/<E>/<R>/points/<name>, its {out} and its outcome's (G14 a), and its products'
+    folder: results/<A>/<E>/<R>/points/<name> for a point or a combined group, results/<A>/<E>/<R>/<pre|post> for a
+    stage (index ≤ 0), whose products a later stage names, so they stay where they were (V157)."""
     here = run_folders(errand, configuration)
     results = here.results if point.index <= 0 else here.products
-    return here.logs / point.name, results / point.name
+    return here.points / point.name, results / point.name
 
 
 # ── a point's cores (round 45 P3, doc:scale) ──────────────────────────────────────────────

@@ -1,6 +1,8 @@
 # What the overhaul's tree copied from today's (round 61 F2, RD2): one [[copy]] a file, `from` its path in the
 # checkout, `to` its copy's, `blob` the source's git blob when it was copied (`git rev-parse HEAD:<from>`).
 # tests3/test_copies.py fails, naming each file to port, when a source's blob has moved or a copy is missing.
+# `edited = true`: the copy was changed past its imports since (round 62), so a source's change is ported by hand;
+# `split = true`: the copy is the source split across new modules (its `to` the main one), ported by hand too.
 
 [[copy]]
 from = "framework/runner/errors.py"
@@ -111,11 +113,13 @@ blob = "40773f42459dad6ad6a15e164fbf1abcce32b392"
 from = "framework/schema/run.schema.json"
 to = "framework3/schemas/run.schema.json"
 blob = "7d1328d906eae80fc70e733d3dfddf699a7dd7d8"
+edited = true
 
 [[copy]]
 from = "framework/schema/run.toml"
 to = "framework3/schemas/run.toml"
 blob = "e4031709fcf8f56b28824bb25f0e5485a9150db7"
+edited = true
 
 [[copy]]
 from = "framework/schema/views.toml"
@@ -186,6 +190,7 @@ blob = "61d417519720697b4bd92c590302101d86a090c1"
 from = "framework/runner/tools.py"
 to = "framework3/core/tools/tools.py"
 blob = "77ae0303c3304ea6193c871d50e88ab6132ec83f"
+edited = true
 
 [[copy]]
 from = "framework/runner/tools_argv.py"
@@ -216,6 +221,7 @@ blob = "d4c051660380158e1a9301277ec566dbec11c61b"
 from = "framework/runner/tools_point.py"
 to = "framework3/core/tools/tools_point.py"
 blob = "01f9e4fb3ae21289e650fc90fec8b701d343dddb"
+edited = true
 
 [[copy]]
 from = "framework/runner/cards.py"
@@ -236,6 +242,7 @@ blob = "648a7cba9dd42a97758d866146f98566dda13a5a"
 from = "framework/runner/record.py"
 to = "framework3/core/tools/record.py"
 blob = "7740b539382b528b65fa851f403e186b95e61ee1"
+edited = true
 
 [[copy]]
 from = "framework/runner/record_snapshot.py"

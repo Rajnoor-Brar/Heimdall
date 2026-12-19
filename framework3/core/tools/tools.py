@@ -144,7 +144,7 @@ def _builtin_value(errand, name: str, index: int) -> int:
 def _copies(errand, configuration, groups_tags: list[list[str]], out: Path):
     """`copies = K` on a table (V31; `shards` until round 46): the table becomes K copies in its group, each reading a
     share of the events (`events.s1.hepmc` … `events.sK.hepmc`) and writing its product under the point's
-    records/…/logs/<point>/shards/ (a folder name in every such point's identity: kept); the folder's merge tool ([copies] merge) runs as its own group right after,
+    records/…/points/<point>/shards/ (a folder name in every such point's identity: kept); the folder's merge tool ([copies] merge) runs as its own group right after,
     reading the K products and writing the table's own output. The producer deals its events
     among the K interfaces instead of copying them to each (its folder says [outputs] deal = true).
 

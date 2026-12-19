@@ -115,3 +115,33 @@ def without_build(summary):
     if isinstance(summary, list):
         return [without_build(v) for v in summary]
     return summary
+
+
+#: The one move the recorded argv is mapped through (round 62 P5d, G14 a under Q2 a): a point's {out} was
+#: records/<A>/<E>/<R>/logs/<p>/ and is records/<A>/<E>/<R>/points/<p>/, the folder of its outcome. Identities, seeds
+#: and parts are compared unmapped.
+MOVED = re.compile(r"(\{scratch\}/records/[^/]+/[^/]+/[^/]+)/logs/")
+
+
+def moved(value):
+    """The recorded argv with each point's {out} where it is now (MOVED); nothing else touched."""
+    if isinstance(value, str):
+        return MOVED.sub(r"\1/points/", value)
+    if isinstance(value, list):
+        return [moved(v) for v in value]
+    return value
+
+
+def mapped(kept: dict) -> dict:
+    """A recorded configuration with each argv through `moved`."""
+    units = []
+    for unit in kept.get("units", []):
+        unit = dict(unit, groups=moved(unit["groups"]))
+        if "shards" in unit:
+            unit["shards"] = [dict(s, groups=moved(s["groups"])) for s in unit["shards"]]
+        units.append(unit)
+    out = dict(kept, units=units)
+    for stage in ("pre", "post"):
+        if out.get(stage):
+            out[stage] = dict(out[stage], groups=moved(out[stage]["groups"])) if "groups" in out[stage] else out[stage]
+    return out

@@ -61,7 +61,7 @@ def _run_name(errand, configuration) -> str:
 FORMAT = 3
 
 #: What a point's records and digests cost on disk, by default (`--plan` states it): bytes and files, measured on a
-#: Pythia → Rivet point (records/…/points/<p>/, logs/<p>/, its share of points.json; held by a slow test).
+#: Pythia → Rivet point (records/…/points/<p>/, its share of points.json; held by a slow test).
 RECORD_BYTES = 40_000
 RECORD_FILES = 15
 #: A journal's `xsec` line, as App_Pythia sends one a chunk of 100 events a thread (measured: its mean).
@@ -231,8 +231,8 @@ def _folders(plan: PointPlan) -> RunFolders:
 
 
 def record_dir(plan: PointPlan) -> Path:
-    """A point's or stage's records, records/<A>/<E>/<R>/points/<name>/ (V157): apart from its working folder
-    (records/<A>/<E>/<R>/logs/<name>/), so deleting logs or .cache/ reruns nothing."""
+    """A point's or stage's records, records/<A>/<E>/<R>/points/<name>/: since G14 a the same folder as its {out}, the
+    outcome's four files beside what it ran with; a pooled point's, its library entry."""
     return _folders(plan).library_entry(plan.library) if plan.library else _folders(plan).points / plan.point.name
 
 
@@ -340,7 +340,7 @@ def manifest_file(plans: list) -> Path:
 
 
 def complete_marker(plan: PointPlan) -> Path:
-    return record_dir(plan) / ".complete"     # recorded: beside the provenance, never with the logs
+    return record_dir(plan) / ".complete"     # recorded: beside the provenance
 
 
 def marker_text(plan: PointPlan) -> str:

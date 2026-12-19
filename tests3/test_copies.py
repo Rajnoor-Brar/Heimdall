@@ -24,7 +24,8 @@ def _blobs(paths: list[str]) -> dict[str, str]:
 
 def test_each_entry_names_from_to_and_blob():
     for entry in _copies():
-        assert set(entry) == {"from", "to", "blob"}, entry
+        assert {"from", "to", "blob"} <= set(entry) <= {"from", "to", "blob", "edited", "split"}, entry
+        assert all(entry.get(k, True) is True for k in ("edited", "split")), entry
         assert entry["to"].startswith(("framework3/", "tests3/")), entry
 
 

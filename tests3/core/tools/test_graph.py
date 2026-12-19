@@ -37,7 +37,7 @@ def _argv(spec: TaskSpec, unit: dict) -> list:
 
 @pytest.mark.parametrize("entry", CONFIGURATIONS)
 def test_the_graph_holds_the_recorded_units_shards_merges_and_stages(entry, work_built):
-    kept = PLANS[entry]
+    kept = summary.mapped(PLANS[entry])          # each {out} where it is now (round 62 P5d)
     planned, built = _graph(entry)
     tasks = built.by_name()
     stages = set(kept["stages"])

@@ -56,7 +56,7 @@ def test_every_configuration_plans_as_it_did(work_built):
             if now.get("refusal") != kept["refusal"]:
                 differences.append(f"{entry}: refused {kept['refusal']!r}, now {now.get('refusal', 'planned')!r}")
             continue
-        kept = {k: v for k, v in kept.items() if k != "plot_refusal"}      # the plot checks are the run command's (F3)
+        kept = summary.mapped({k: v for k, v in kept.items() if k != "plot_refusal"})   # plot checks: the run command's (F3)
         if not same_build:
             kept, now = summary.without_build(kept), summary.without_build(now)
         if found := summary.first_difference(kept, now):
@@ -70,6 +70,14 @@ def test_the_build_compared_is_the_recorded_one(work_built):
     if summary.build_digest(WORK) != _recorded()["build_digest"]:
         pytest.xfail("the fixture work's build differs from the recorded one: identities and seeds were not compared "
                      "(parts and argv were); tests3/golden/record.py records this build")
+
+
+def test_the_one_move_is_mapped_and_nothing_else():
+    out = "{scratch}/records/Decay/decay/01_costheta/logs/noct/cards/pythia.cmnd"
+    assert summary.moved(out) == "{scratch}/records/Decay/decay/01_costheta/points/noct/cards/pythia.cmnd"
+    product = "{scratch}/results/Decay/decay/01_costheta/points/noct/decay.partial.root"
+    assert summary.moved(product) == product
+    assert summary.moved("{scratch}/records/A/E/R/logs.txt") == "{scratch}/records/A/E/R/logs.txt"
 
 
 def test_a_difference_names_the_first_key():

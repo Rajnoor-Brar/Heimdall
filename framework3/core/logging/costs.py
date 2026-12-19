@@ -96,3 +96,11 @@ def measure(levels=catalogue.PACKAGING, n: int = SYNTHETIC, lines: int = LINES) 
 if __name__ == "__main__":
     import json
     print(json.dumps(measure(), indent=1))
+
+#: What a worker costs in resident memory (round 62 P5c), measured on the lab PC (2026-12-19, under
+#: `taskset -c 0-5 nice -n 10`, two runs each, 12.3 and 12.4; 66.5 and 66.3) with P5b's point (Demo/jets single, 2000
+#: events): `process_mb`, a worker process's peak resident set (`VmHWM`) at its commit, its tools not counted (each a
+#: process of its own); `inline_mb`, what an inline worker adds to its host: the host's peak from the task's start (its
+#: peak reset by `/proc/self/clear_refs`) to the commit, less its resident set at the start, after the worker module's
+#: import and the launch. tests3/core/execution/test_worker_cost.py holds a fresh measure within a factor of two.
+WORKER = {"process_mb": 66.4, "inline_mb": 12.4}

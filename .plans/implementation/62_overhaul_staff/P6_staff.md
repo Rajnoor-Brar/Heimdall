@@ -51,6 +51,7 @@ Design 01 (the overseer, the foreman, the wire, leases and fences, failure modes
 - **Seam:** real processes on `ipc://` and `inproc://`.
 - **Blocked by:** P6a, P8b.
 - **Log:**
+  - 2026-12-19, c51c52d5: `foreman.py` (new), `overseer.py` (foreman numbers, only greeted connections answered, `ForemanBeat`, a process entry), `wire.py` (`ForemanBeat`, `socket`), `worker.py` (a log part; `Quit` and `Drain` answer a `Want` in hand), `runs.toml` (workers, respawn, orphan_after, state_every; not `added_keys`, by N6). `$T3 tests3/core/execution/test_foreman.py tests3/core/execution/test_wire.py`: 6 + 28 passed (the fixture point 13 s a kind; the two death tests five times over); `tests3/core/execution tests3/core/logging tests3/test_copies.py tests3/test_isolation.py` 259 passed; lint-imports 3 kept. Off the plan: Notes N15-N17.
 
 ### P6c · States, asks, the end (S)
 

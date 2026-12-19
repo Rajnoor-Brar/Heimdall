@@ -13,6 +13,7 @@
 - **Check:** `$LIGHT python -m pytest -q -m 'not slow'`; `$LIGHT python -m pytest -q -m slow`; `$T3 tests3`; `$T3 -m slow tests3`.
 - **Blocked by:** every step done or `blocked`.
 - **Log:**
+  - 2026-12-19, at overhaul 9b403ddc: `main` moved only in `.plans/` (14 log commits), so nothing to merge. Each alone: the old fast suite 18 failed / 5204 passed / 6 skipped (27 min) and the old slow suite 13 failed / 160 passed (17 min), each equal to round 61's baseline at 8ad17371, every failure main's own (I-270, I-271, I-273); `$T3 tests3` 838 passed, 4 skipped (217 s); `$T3 -m slow tests3` 4 passed (263 s). lint-imports 3 kept; the old tree unchanged since 8ad17371.
 
 ### PM1 · M1, prepared, then ⏸ (S)
 

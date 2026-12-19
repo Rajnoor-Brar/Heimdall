@@ -331,9 +331,9 @@ def test_quit_undoes_machine_sh_and_refresh_never_piles_it_up(scratch):
 def a_base_machine(root: Path) -> Path:
     """A Himinbjorg on a conda base, for the test: the real environment's Python dressed as the base's prefix
     (bin/python and lib/ linked), an activate.d script as a compiler's, and the
-    activate.sh the build writes (recipes/build_stack.py)."""
+    activate.sh the build writes (recipes/engine/build_stack.py)."""
     from runner import plugins
-    bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    bs = plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
     env = root / "base" / ".pixi" / "envs" / "default"
     (env / "bin").mkdir(parents=True)
     venv = Path(os.environ["HEIMDALL_VENV"])                # the real base's env

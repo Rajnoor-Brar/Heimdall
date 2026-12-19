@@ -140,7 +140,7 @@ SETTINGS = {
     "cluster": ("settings-cluster", "every key of [slurm], for running a job on Slurm",
                 "", lambda: [_table("`[slurm]`", schema.keys("slurm"))]),
     "stack": ("settings-stack", "every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them",
-              "From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.",
+              "From `recipes/config/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.",
               lambda: _nested(schema.stack_entries(), "`[settings]`")),
     "stats-look": ("settings-stats-look", "every look key of stats' drawings (the views, landscapes, duets, the summary), nested as the file nests them",
                    "From `framework/stats/style.toml`, which every stats drawing starts from; plot's pages never read it. Laid over it, "
@@ -154,7 +154,7 @@ SETTINGS = {
 #: Where each settings page's facts live, for the drift report.
 SOURCES = {"errand": "framework/schema/run.toml", "tools": "framework/schema/run.toml, framework/tools",
            "plot": "framework/schema/run.toml", "style": "framework/plot/style/base.toml", "report": "framework/schema/report.toml",
-           "cluster": "framework/schema/run.toml", "stack": "recipes/settings.toml", "stats-look": "framework/stats/style.toml"}
+           "cluster": "framework/schema/run.toml", "stack": "recipes/config/settings.toml", "stats-look": "framework/stats/style.toml"}
 
 
 def _unprovenanced(comment: str) -> str:
@@ -230,12 +230,12 @@ def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
 def files_page() -> str:
     """docs/reference/files.md: heimdall.toml's and machine.toml's tables and keys, defaults from the code."""
     out = _head("files", "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins",
-                "framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/machine.template.toml")
+                "framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/config/machine.template.toml")
     out += ["# heimdall.toml and machine.toml", "",
             "Generated from the code that reads them; change it there.", "",
             "| File | Where | Says | Starts from |", "|---|---|---|---|",
             "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |",
-            "| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/machine.template.toml`, copied once |", "",
+            "| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |", "",
             "**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); "
             "`[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, "
             "`[sites]`, `[clients]` and `[install]` are the machine's alone.", "",
@@ -335,7 +335,7 @@ def commands_page() -> str:
 
 def keys_page() -> str:
     """One line a key, for grep: where it lives, its type and default."""
-    out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schema, framework/plot/style/base.toml, recipes/settings.toml")
+    out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schema, framework/plot/style/base.toml, recipes/config/settings.toml")
     out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.", "", "```"]
     for prefix, entries in knowledge.key_lines():
         out += [f"{prefix}.{name} | {kind} | {default}" if prefix else f"{name} | {kind} | {default}" for name, kind, default in entries]

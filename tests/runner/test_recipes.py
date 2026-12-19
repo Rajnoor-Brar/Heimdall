@@ -1,4 +1,4 @@
-"""recipes/recipe.py through build_stack.py: a recipe's releases, its [[when]] blocks, its patches and what its digest
+"""recipes/engine/recipe.py through build_stack.py: a recipe's releases, its [[when]] blocks, its patches and what its digest
 holds (round 58 P2, doc:recipe-format). Only options, digests and dry runs: nothing is built or downloaded."""
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ args = ["-DROOT=ON"]
 
 @pytest.fixture(scope="module")
 def bs():
-    return plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    return plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
 
 
 def mine(bs, tmp_path, *args, text=MINE):
@@ -210,7 +210,7 @@ def test_a_helper_script_and_what_it_names_are_in_the_digest(bs, tmp_path, monke
     (repo / "recipes" / "packages" / "tool" / "fix.patch").write_text("one\n", encoding="utf-8")
     for module, name in ((bs, "REPO"), (bs.recipes, "REPO")):
         monkeypatch.setattr(module, name, repo)
-    monkeypatch.setattr(bs.recipes, "HERE", repo / "recipes")
+    monkeypatch.setattr(bs.recipes, "RECIPES", repo / "recipes")
     p = dict(packages["fastjet"], post=["{venv}/bin/python {repo}/recipes/tool.py go {install}"])
     assert [f.name for f in bs.recipes.helpers(p)] == ["fix.patch", "tool.py"]
     first = bs.digest("fastjet", p, c)

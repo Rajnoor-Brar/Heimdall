@@ -1,4 +1,4 @@
-"""`heimdall u-env stack doctor` and recipes/verify.py: a package's checks from its
+"""`heimdall u-env stack doctor` and recipes/engine/verify.py: a package's checks from its
 recipe, the scan for libraries that no longer resolve, the report and the support matrix."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="module")
 def verify():
-    return plugins.load(REPO / "recipes" / "verify.py", "verify")
+    return plugins.load(REPO / "recipes" / "engine" / "verify.py", "verify")
 
 
 def rows(verify, entries, tmp_path, quick=False):
@@ -56,7 +56,7 @@ def test_a_bad_entry_is_named(verify):
 
 def test_every_recipes_checks_are_well_formed(verify):
     import tomllib
-    packages = {f.stem: tomllib.loads(f.read_text(encoding="utf-8")) for f in (REPO / "recipes" / "packages").glob("*.toml")}
+    packages = {f.parent.name: tomllib.loads(f.read_text(encoding="utf-8")) for f in (REPO / "recipes" / "packages").glob("*/recipe.toml")}
     checked = [name for name, p in packages.items() if p.get("verify")]
     for name in checked:
         assert not verify.problems(name, packages[name]["verify"]), name

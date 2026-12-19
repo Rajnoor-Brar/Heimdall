@@ -1,11 +1,11 @@
 ---
 id: settings-stack
 summary: every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them
-code: recipes/settings.toml
+code: recipes/config/settings.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `recipes/config/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.
 
 # `[settings]`
 
@@ -33,7 +33,7 @@ Where the archives are kept, across rebuilds: "": <Himinbjorg>/forge/downloads.
 |---|---|---|
 | string | `"conda"` | — |
 
-What the stack is built with: a conda-forge base made by pixi (recipes/base.toml: compilers, libraries, Python; no root needed); the only one ("system", apt and a venv, is retired)
+What the stack is built with: a conda-forge base made by pixi (recipes/config/base.toml: compilers, libraries, Python; no root needed); the only one ("system", apt and a venv, is retired)
 
 ## `base_python`
 

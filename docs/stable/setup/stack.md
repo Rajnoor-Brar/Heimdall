@@ -1,7 +1,7 @@
 ---
 id: stack
 summary: how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is
-code: recipes/build_stack.py, recipes/install.py, recipes/settings.toml, recipes/order.toml, recipes/platforms.toml, recipes/machine.py
+code: recipes/engine/build_stack.py, recipes/engine/install.py, recipes/config/settings.toml, recipes/config/order.toml, recipes/config/platforms.toml, recipes/engine/machine.py
 ---
 
 # Building the stack
@@ -22,7 +22,7 @@ code: recipes/build_stack.py, recipes/install.py, recipes/settings.toml, recipes
 | `verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
 | `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 
-`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
+`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/engine/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
 ## Settings and layers
 
@@ -65,7 +65,7 @@ Every tarball is fetched first, four at a time, so a dead link stops the run in 
 
 `--dry-run` prints the whole build as a bash script (`--resume`: only what the prefix lacks); `--platform mac --dry-run` another platform's. `--toolkits` lists the toolkits, `--base` makes the base only, `--update-base` brings its packages to their newest first.
 
-On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/progress.py`; `HEIMDALL_PLAIN` for plain).
+On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/engine/progress.py`; `HEIMDALL_PLAIN` for plain).
 
 Each package logs to `forge/logs/<name>.log`; a failure stops at once, prints its first error lines with a line of context and the log's last 15, and names the log.
 

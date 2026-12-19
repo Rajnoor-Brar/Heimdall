@@ -1,0 +1,33 @@
+# recipes/packages/sherpa/recipe.toml — the sherpa recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "3.0.5"
+url     = "https://gitlab.com/sherpa-team/sherpa/-/archive/v{release}/sherpa-v{release}.tar.gz"
+kind    = "cmake"
+conda   = "sherpa"
+group   = "extra"
+needs   = ["hepmc3", "lhapdf", "rivet", "fastjet"]
+# The _DIR spellings are Sherpa's own; HepMC3_DIR is the CMake config directory.
+args = [
+  "-DSHERPA_ENABLE_HEPMC3=ON", "-DHepMC3_DIR={dir_hepmc3}/share/HepMC3/cmake",
+  "-DSHERPA_ENABLE_RIVET=ON", "-DRIVET_DIR={dir_rivet}",
+  "-DSHERPA_ENABLE_FASTJET=ON", "-DFASTJET_DIR={dir_fastjet}",
+  "-DSHERPA_ENABLE_LHAPDF=ON", "-DLHAPDF_DIR={dir_lhapdf}",
+  "-DSHERPA_ENABLE_INTERNAL_PDFS=ON", "-DSHERPA_ENABLE_EXAMPLES=ON",
+]
+# The one-loop providers (@loops), each when it is installed; `--rebuild sherpa` after adding one.
+optional.blackhat  = ["-DSHERPA_ENABLE_BLACKHAT=ON", "-DBLACKHAT_DIR={dir_blackhat}"]
+optional.openloops = ["-DSHERPA_ENABLE_OPENLOOPS=ON", "-DOPENLOOPS_DIR={dir_openloops}"]
+optional.recola    = ["-DSHERPA_ENABLE_RECOLA=ON", "-DRECOLA_DIR={dir_recola}"]
+optional.openmpi   = ["-DSHERPA_ENABLE_MPI=ON", "-DMPI_HOME={dir_openmpi}"]   # a plain `Sherpa` still runs, as one rank
+
+[releases."3.0.5"]
+sha256 = "6c3804d48e1955ee82f713b3d3ffd16b013a9912752f488aab0ba6c1b1634288"
+
+[[verify]]
+name    = "version"
+command = "Sherpa --version"
+
+[[verify]]
+name  = "HepMC3, Rivet and LHAPDF interfaces"
+files = ["{install}/lib/SHERPA-MC/libSherpaHepMC3Output.*", "{install}/lib/SHERPA-MC/libSherpaRivetAnalysis.*",
+         "{install}/lib/SHERPA-MC/libLHAPDFSherpa.*"]

@@ -24,7 +24,7 @@ SHELL := /bin/bash
 
 CXX      ?= g++
 CXXFLAGS ?= -O2
-# The loaded stack's C++ standard, as recipes/build_stack.py built it: an isolated toolkit's may be 20
+# The loaded stack's C++ standard, as recipes/engine/build_stack.py built it: an isolated toolkit's may be 20
 CXX_STD  := $(or $(shell cat $(HEIMDALL_INSTALL)/.stamps/cxx_std 2>/dev/null),17)
 # -pthread: the conda base's glibc (2.28) keeps threads in libpthread, which nothing else links (App_Pythia's
 # std::thread: "undefined reference to pthread_join", 2026-10-15); harmless where glibc has them in libc.

@@ -5,7 +5,7 @@ to that work dir (`heimdall utils recognise` records them in <Himinbjorg>/workdi
 environment's packages (framework/bin/bifrost), reachable before the environment is loaded. In bash,
 gjallarhorn sources gjallarhorn.sh into the shell itself; in zsh, which cannot hold the environment (it is
 bash), it opens launch.sh's bash. The block sits between two marker lines: written again in place, taken out
-whole, the rest of the file left as it was. recipes/build_stack.py writes it at the end of a build (unless
+whole, the rest of the file left as it was. recipes/engine/build_stack.py writes it at the end of a build (unless
 shell_rc = false) and loads this file by its path, so it uses the standard library only; `bifrost --shell
 install|remove` writes or removes it.
 

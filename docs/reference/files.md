@@ -1,7 +1,7 @@
 ---
 id: files
 summary: every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins
-code: framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/machine.template.toml
+code: framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/config/machine.template.toml
 generated: true
 ---
 
@@ -12,7 +12,7 @@ Generated from the code that reads them; change it there.
 | File | Where | Says | Starts from |
 |---|---|---|---|
 | `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |
-| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/machine.template.toml`, copied once |
+| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |
 
 **Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.
 

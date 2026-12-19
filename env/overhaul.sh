@@ -1,5 +1,5 @@
 #!/bin/bash
-# env/overhaul.sh — the overhaul's venv (design 31, round 61 RQ1 a): the packages pinned by recipes/overhaul.txt,
+# env/overhaul.sh — the overhaul's venv (design 31, round 61 RQ1 a): the packages pinned by recipes/config/overhaul.txt,
 # in <Himinbjorg>/venv3 on the base's Python, seeing the base's packages, as env/devtools.sh makes the dev venv.
 # The base and its lock are left as they are. Run it with the stack loaded (source gjallarhorn.sh).
 #   --sizes   resolve (pip --dry-run, nothing fetched but metadata), read each wheel's size from PyPI's JSON,
@@ -10,7 +10,7 @@ py="${HEIMDALL_VENV:?source gjallarhorn.sh first}/bin/python"
 venv=${HIMINBJORG:-$HOME/Himinbjorg}/venv3
 limit_mb=150
 if [[ ${1:-} == --sizes ]]; then
-    "$py" -m pip install --dry-run --quiet --only-binary :all: --report - -r "$here/recipes/overhaul.txt" \
+    "$py" -m pip install --dry-run --quiet --only-binary :all: --report - -r "$here/recipes/config/overhaul.txt" \
         | "$py" -c '
 import json, sys, urllib.request
 report, limit, total = json.load(sys.stdin), float(sys.argv[1]), 0
@@ -27,4 +27,4 @@ sys.exit(0 if total / 1e6 <= limit else 1)
     exit
 fi
 "$py" -m venv --system-site-packages "$venv"
-"$venv/bin/python" -m pip install --timeout 60 --only-binary :all: -r "$here/recipes/overhaul.txt"
+"$venv/bin/python" -m pip install --timeout 60 --only-binary :all: -r "$here/recipes/config/overhaul.txt"

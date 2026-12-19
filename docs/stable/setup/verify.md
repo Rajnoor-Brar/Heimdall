@@ -1,7 +1,7 @@
 ---
 id: verify
 summary: how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point
-code: framework/runner/doctor.py, recipes/verify.py
+code: framework/runner/doctor.py, recipes/engine/verify.py
 ---
 
 # Verifying a machine

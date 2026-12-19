@@ -3441,7 +3441,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/yd2rt.md", "shelf": 4, "title
 "- **`/RAW`, `/TMP`** are skipped unless `--keep-raw`, which also writes `<name>__entries` per-bin raw counts, for a ROOT reader; the plot stage's `min_entries` reads the YODA's `/RAW` twins.",
 "- **`--merge`:** each input's objects go under a directory named for it. Into `.yoda`, the name is a path prefix.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/fresh-machine.md", "shelf": 5, "title": "A fresh machine", "id": "fresh-machine", "summary": "from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks", "code": ["install.sh", "recipes/install.py", "recipes/build_stack.py", "gjallarhorn.sh", "framework/runner/setup.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/fresh-machine.md", "shelf": 5, "title": "A fresh machine", "id": "fresh-machine", "summary": "from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks", "code": ["install.sh", "recipes/engine/install.py", "recipes/engine/build_stack.py", "gjallarhorn.sh", "framework/runner/setup.py"]}, body: [
 "# A fresh machine",
 "",
 "## What you need",
@@ -3486,7 +3486,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/fresh-machine.md", "shelf": 5
 "",
 "Verify: [verify](verify.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/stack.md", "shelf": 5, "title": "Building the stack", "id": "stack", "summary": "how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is", "code": ["recipes/build_stack.py", "recipes/install.py", "recipes/settings.toml", "recipes/order.toml", "recipes/platforms.toml", "recipes/machine.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/stack.md", "shelf": 5, "title": "Building the stack", "id": "stack", "summary": "how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is", "code": ["recipes/engine/build_stack.py", "recipes/engine/install.py", "recipes/config/settings.toml", "recipes/config/order.toml", "recipes/config/platforms.toml", "recipes/engine/machine.py"]}, body: [
 "# Building the stack",
 "",
 "`build_stack.py` builds the software Heimdall runs on, into Himinbjorg. The data says what is built; the engine knows five steps (fetch, unpack, configure or cmake, install, stamp) and five kinds of package: `autotools`, `cmake`, `unpack`, `none` and `external`. A version bump, flag or package is a TOML edit, never a code change. Every setting: [stack settings](../../reference/settings/stack.md).",
@@ -3505,7 +3505,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/stack.md", "shelf": 5, "title
 "| `verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |",
 "| `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |",
 "",
-"`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.",
+"`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/engine/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.",
 "",
 "## Settings and layers",
 "",
@@ -3548,7 +3548,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/stack.md", "shelf": 5, "title
 "",
 "`--dry-run` prints the whole build as a bash script (`--resume`: only what the prefix lacks); `--platform mac --dry-run` another platform's. `--toolkits` lists the toolkits, `--base` makes the base only, `--update-base` brings its packages to their newest first.",
 "",
-"On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/progress.py`; `HEIMDALL_PLAIN` for plain).",
+"On a terminal, each download draws a bar (bytes, rate, time left) and each package its stage, `k of n objects` while it compiles, the whole's bar weighted by minutes and its log's last three lines; each settles as one `✓` line, all a pipe or a log gets (`recipes/engine/progress.py`; `HEIMDALL_PLAIN` for plain).",
 "",
 "Each package logs to `forge/logs/<name>.log`; a failure stops at once, prints its first error lines with a line of context and the log's last 15, and names the log.",
 "",
@@ -3585,7 +3585,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/cluster.md", "shelf": 5, "tit
 "",
 "## Building the stack (Way B)",
 "",
-"`./install.sh` finds a Python of 3.9 or newer for the installer (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/base.toml` pins it: Himinbjorg's own pixi when a build set it up, else a throwaway in `~/.pixi`, marked `.heimdall-bootstrap`, which the build moves into the Himinbjorg chosen and removes; someone's own `~/.pixi` is used, only `bin/heimdall-python` added and then removed), says which it took and why each before failed, then runs the installer. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.",
+"`./install.sh` finds a Python of 3.9 or newer for the installer (`$HEIMDALL_PYTHON`, then `python3.14` … `python3.9` and `python3` on PATH; with `--module NAME`, that module loaded; else pixi's, fetched as `recipes/config/base.toml` pins it: Himinbjorg's own pixi when a build set it up, else a throwaway in `~/.pixi`, marked `.heimdall-bootstrap`, which the build moves into the Himinbjorg chosen and removes; someone's own `~/.pixi` is used, only `bin/heimdall-python` added and then removed), says which it took and why each before failed, then runs the installer. A site's `/usr/bin/python3` of 3.6 is passed over. Build arguments follow, after `--` when one could be read as the script's.",
 "",
 "`./install.sh --slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch \"WORDS\"]` builds in a job instead, with the saved answers, and prints its id and log. In a job, the build's `cores = 0` is the job's CPUs.",
 "",
@@ -3630,7 +3630,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/cluster.md", "shelf": 5, "tit
 "",
 "What it taught: a node can lack DNS, and the probe sees one node only (exclude such a node with `sbatch = [\"--exclude=…\"]`); a node's clock can run a minute ahead; with no `pdflatex` on the nodes the finish job makes `summary.html` and no `summary.pdf`. That run was a job a point: the workers, the mix and `spread` came after it, and are tested against an emulated Slurm. Way B has run on no second site: expect a failure per missing library.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "title": "Apptainer images", "id": "images", "summary": "Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do", "code": ["recipes/images.py", "recipes/install.py", "framework/runner/image.py", "framework/runner/paths.py", "recipes/platforms/container/heimdall.def", "recipes/platforms/container/shim.sh", "launch.sh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "title": "Apptainer images", "id": "images", "summary": "Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do", "code": ["recipes/engine/images.py", "recipes/engine/install.py", "framework/runner/image.py", "framework/runner/paths.py", "recipes/platforms/container/heimdall.def", "recipes/platforms/container/shim.sh", "launch.sh"]}, body: [
 "# Apptainer images",
 "",
 "An image holds a clean copy of this Heimdall and Himinbjorg built inside it (`/opt/heimdall`, `/opt/himinbjorg`), read-only, in Himinbjorg's `images/`. Work dirs stay outside, bound at their own paths, so paths in provenance mean the same on both sides. No Docker.",
@@ -3674,7 +3674,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "titl
 "",
 "Checks: `launch.sh --image <name> heimdall u-env where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall utils check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "title": "Keeping a site current", "id": "updates", "summary": "keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site", "code": ["launch.sh", "recipes/platforms/container/shim.sh", "recipes/build_stack.py", "framework/runner/image.py", "framework/runner/site.py", "recipes/install.py", "recipes/images.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "title": "Keeping a site current", "id": "updates", "summary": "keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site", "code": ["launch.sh", "recipes/platforms/container/shim.sh", "recipes/engine/build_stack.py", "framework/runner/image.py", "framework/runner/site.py", "recipes/engine/install.py", "recipes/engine/images.py"]}, body: [
 "# Keeping a site current",
 "",
 "A site holds two things that change: **Heimdall**, the checkout that runs, and **Himinbjorg**, the stack it runs on (the base, the tools, the apps built against them). How each is updated depends on where the stack comes from: built on the site (native), or an Apptainer image (an image site, when the site's OS is too old for the build: [cluster](cluster.md)).",
@@ -3739,12 +3739,12 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "tit
 "- `heimdall utils sites --probe`: a node against the login node.",
 "- From the lab PC, `heimdall site do <site> -- u-env where` says the same at a distance.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/base.md", "shelf": 5, "title": "The base", "id": "base", "summary": "the conda base: what it holds, what stays the OS's, updating it, and base=system", "code": ["recipes/base.toml", "recipes/build_stack.py", "framework/runner/bifrost.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/base.md", "shelf": 5, "title": "The base", "id": "base", "summary": "the conda base: what it holds, what stays the OS's, updating it, and base=system", "code": ["recipes/config/base.toml", "recipes/engine/build_stack.py", "framework/runner/bifrost.py"]}, body: [
 "# The base",
 "",
 "\"Base\" is Heimdall's word: a pixi workspace at `<Himinbjorg>/base/`, not conda's own `base` environment. Before any package, pixi (fetched once into `forge/pixi/`, checked against `base.toml`'s sha256) makes it from conda-forge: Python (`base_python`), GCC (`base_gcc`; clang on macOS), build tools, the libraries the stack links, `python_packages` (the framework's own: numpy, matplotlib, uproot, scipy, iminuit for the plots' fits beyond polynomials, …) and `base_packages`, and PyPI's `base_pypi`. So it needs no apt, no sudo and no Homebrew, and an OS upgrade no longer reaches the stack. HEP tools are still built from source inside it, unless taken ready-made.",
 "",
-"`recipes/base.toml` lists packages by what needs them, splitting **libraries**, which the stack links and which make it stale when changed, from **tools**, which do not. A recipe's own go in its `base = [...]`; yours through `bifrost`. pixi solves them into `base/pixi.lock`. `pixi install` is tried `base_tries` times (3), `base_wait` seconds (60) before the second try and doubled before each next, so a stream cut from conda-forge fails a try, not the build; each retry is said and written in `forge/logs/base.log`.",
+"`recipes/config/base.toml` lists packages by what needs them, splitting **libraries**, which the stack links and which make it stale when changed, from **tools**, which do not. A recipe's own go in its `base = [...]`; yours through `bifrost`. pixi solves them into `base/pixi.lock`. `pixi install` is tried `base_tries` times (3), `base_wait` seconds (60) before the second try and doubled before each next, so a stream cut from conda-forge fails a try, not the build; each retry is said and written in `forge/logs/base.log`.",
 "",
 "Every build runs inside it: its compilers, whose sysroot keeps `/usr/include` and `/usr/lib` out, its headers, an rpath to its libraries. Its `lib/` never joins `LD_LIBRARY_PATH`. The prefix cannot move, as it carries absolute paths; `machine.py adopt` links it.",
 "",
@@ -3756,7 +3756,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/base.md", "shelf": 5, "title"
 "",
 "## One base",
 "",
-"The conda base is the only one. `base = \"system\"` (apt's packages or Homebrew's, and a venv) is retired: `build_stack.py`, `gjallarhorn.sh` and bifrost refuse it, and refuse a Himinbjorg with a `venv/` and no `base/`, naming `python3 recipes/build_stack.py --base`, which makes the base.",
+"The conda base is the only one. `base = \"system\"` (apt's packages or Homebrew's, and a venv) is retired: `build_stack.py`, `gjallarhorn.sh` and bifrost refuse it, and refuse a Himinbjorg with a `venv/` and no `base/`, naming `python3 recipes/engine/build_stack.py --base`, which makes the base.",
 "",
 "Why a conda base, and what it cost: [decisions](../design/decisions/stack.md).",
 ]});
@@ -3791,10 +3791,10 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes-generators.md", "
 "| QCDLoop | MadGraph's tarball carries a macOS build (objects, a configured Makefile: `install QCDLoop` installs `.dylib`s on Linux); gfortran 10+ refuses its argument mismatches | `make distclean` first; `FFLAGS=-std=legacy` |",
 "| MadAnalysis 5 | its GitHub tarball lacks the `version.txt` its interpreter (MadGraph starts it so) reads; on the base it takes zlib from `/usr/include`; a failed compile still exits 0; its Delphes interface wants a Delphes source tree | `recipes/madanalysis5.py`: the file written, `zlib_includes` from the base, the core library checked, the Delphes interface off (as MadGraph's installer has it) |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes-mac.md", "shelf": 5, "title": "Build fixes: the Mac", "id": "build-fixes-mac", "summary": "why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done", "code": ["recipes/packages", "recipes/platforms.toml", "recipes/base.toml", "recipes/madgraph.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes-mac.md", "shelf": 5, "title": "Build fixes: the Mac", "id": "build-fixes-mac", "summary": "why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done", "code": ["recipes/packages", "recipes/config/platforms.toml", "recipes/config/base.toml", "recipes/madgraph.py"]}, body: [
 "# Build fixes: the Mac",
 "",
-"Each was hit building the stack on an arm64 Mac on the conda base (conda-forge's Clang 23 with its libc++, `ld64`, `cctools`). The fixes are the recipes' own `[[when]] os = \"mac\"` blocks, each with a one-line `why`, and `recipes/platforms.toml` for what is no recipe's. A patch named below is in `recipes/packages/<name>/`. The other pages: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md). Recipe keys: [recipe-format](recipe-format.md).",
+"Each was hit building the stack on an arm64 Mac on the conda base (conda-forge's Clang 23 with its libc++, `ld64`, `cctools`). The fixes are the recipes' own `[[when]] os = \"mac\"` blocks, each with a one-line `why`, and `recipes/config/platforms.toml` for what is no recipe's. A patch named below is in `recipes/packages/<name>/`. The other pages: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md). Recipe keys: [recipe-format](recipe-format.md).",
 "",
 "Most of these come from the toolchain, not the release: libc++ 23 no longer includes headers through others, and conda-forge's Python on the Mac is static. So each patch is applied to every release the Mac builds, and remade where a release's code differs.",
 "",
@@ -3824,7 +3824,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes-mac.md", "shelf":
 "",
 "Built on an arm64 Mac, each passing its checks, at the releases that Mac pins (`machine.toml`): LHAPDF 6.5.6, HepMC3 3.3.1, FastJet 3.5.3, YODA 2.1.5, MadAnalysis 5 1.11.3, QCDLoop 1.9.0. ROOT 6.42.00 compiled past each fix above in turn, and `rmain.cxx` compiles with the libc++ define, but its whole build has not finished. Rivet's patch, Whizard's and MadGraph's settings are checked only in dry runs; MadGraph's loop libraries built one by one with the installers' fixes. Each patch applies (`patch --dry-run`) to every release it is chosen for, the older defaults included, which no Mac has built.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes.md", "shelf": 5, "title": "Build fixes: the core", "id": "build-fixes", "summary": "why the core recipes are written as they are: each problem a build hit and what is done about it", "code": ["recipes/packages", "recipes/base.toml", "recipes/helpers/h5cc_plain.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes.md", "shelf": 5, "title": "Build fixes: the core", "id": "build-fixes", "summary": "why the core recipes are written as they are: each problem a build hit and what is done about it", "code": ["recipes/packages", "recipes/config/base.toml", "recipes/helpers/h5cc_plain.py"]}, body: [
 "# Build fixes: the core",
 "",
 "Each was hit on a real build, and the recipes do what the right column says. Before changing a recipe, read its row. The generators: [build-fixes-generators](build-fixes-generators.md).",
@@ -3925,7 +3925,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/environment.md", "shelf": 5, 
 "| `RIVET_ANALYSIS_PATH` | the rivet and merge folders | `build/Rivet`; not set in the shell on purpose |",
 "| `LHAPDF_DATA_PATH`, `GEANT4_DATA_DIR`, `ONNXRUNTIME_DIR`, `DELPHES_DIR` | `heimdall_env.sh` | the toolchain's data |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/platforms.md", "shelf": 5, "title": "Platforms", "id": "platforms", "summary": "what differs on Ubuntu and on macOS; what is proven and what is not", "code": ["install.sh", "recipes/platforms.toml", "recipes/base.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/platforms.md", "shelf": 5, "title": "Platforms", "id": "platforms", "summary": "what differs on Ubuntu and on macOS; what is proven and what is not", "code": ["install.sh", "recipes/config/platforms.toml", "recipes/config/base.toml"]}, body: [
 "# Platforms",
 "",
 "## Ubuntu",
@@ -3934,7 +3934,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/platforms.md", "shelf": 5, "t
 "",
 "## macOS",
 "",
-"**The stack has been built on an arm64 Mac on the conda base in part,** not end to end: which packages, at which releases, and each fix the build needed are in [build-fixes-mac](build-fixes-mac.md). That Mac pins the newer releases in its `machine.toml`; the older defaults are checked there only by their patches applying. Expect failures to judge. `build_stack.py` lays `recipes/platforms.toml`'s `[mac]` and each recipe's `os = \"mac\"` blocks by itself; `--platform mac` shows them anywhere.",
+"**The stack has been built on an arm64 Mac on the conda base in part,** not end to end: which packages, at which releases, and each fix the build needed are in [build-fixes-mac](build-fixes-mac.md). That Mac pins the newer releases in its `machine.toml`; the older defaults are checked there only by their patches applying. Expect failures to judge. `build_stack.py` lays `recipes/config/platforms.toml`'s `[mac]` and each recipe's `os = \"mac\"` blocks by itself; `--platform mac` shows them anywhere.",
 "",
 "1. **A native terminal.** On Apple Silicon, `uname -m` must print `arm64`: `./install.sh` refuses Rosetta.",
 "2. **Xcode's command-line tools:** `xcode-select --install`, about 1 GB.",
@@ -3949,7 +3949,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/platforms.md", "shelf": 5, "t
 "",
 "`launch.sh` opens a bash with the environment; macOS's own bash is 3.2. `machine.sh`, from `platforms.toml`'s `[mac.settings]` `setup_extra`, adds `DYLD_LIBRARY_PATH` (GNU `sed`, coreutils and bash are the base's). macOS drops `DYLD_LIBRARY_PATH` whenever one of its own programs starts, so the stack relies on absolute install names and rpaths. The watch socket is a file in `$TMPDIR/heimdall-watch/`. Some integration tests use `/proc`, and must skip with that reason.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/recipe-format.md", "shelf": 5, "title": "The recipe format", "id": "recipe-format", "summary": "a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own", "code": ["recipes/packages", "recipes/order.toml", "recipes/recipe.py", "recipes/build_stack.py", "recipes/platforms.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/recipe-format.md", "shelf": 5, "title": "The recipe format", "id": "recipe-format", "summary": "a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own", "code": ["recipes/packages", "recipes/config/order.toml", "recipes/engine/recipe.py", "recipes/engine/build_stack.py", "recipes/config/platforms.toml"]}, body: [
 "# The recipe format",
 "",
 "A recipe says how one package is fetched and built. Read this before adding a recipe, changing one, or writing a machine's own. Why a recipe is written as it is: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md), [build-fixes-mac](build-fixes-mac.md).",
@@ -3958,14 +3958,14 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/recipe-format.md", "shelf": 5
 "",
 "## Where recipes are",
 "",
-"- `recipes/packages/<name>.toml`: one recipe a file, its keys at the top level, `[[verify]]` tables after them. Files a recipe uses (its patches) sit in `recipes/packages/<name>/`.",
-"- `recipes/order.toml`: the order they are built in. A file not named there, or a name without a file, is refused.",
+"- `recipes/packages/<name>/recipe.toml`: one recipe a file, its keys at the top level, `[[verify]]` tables after them. Files a recipe uses (its patches) sit in `recipes/packages/<name>/`.",
+"- `recipes/config/order.toml`: the order they are built in. A file not named there, or a name without a file, is refused.",
 "- A layer changes a recipe with a `[packages.<name>]` table: a toolkit (`recipes/toolkits/`, or Himinbjorg's `toolkits/`), Himinbjorg's `recipes.toml` and `machine.toml`, a `--config` file, the command line (`root.extra+=-Droofit=OFF`). The layers and their order: [stack](stack.md). A list a layer gives appends to the one below it, unless the table names it in `replace = [\"key\"]`; anything else replaces.",
-"- `recipes/platforms.toml`: what a platform changes that is no recipe's (its settings, the build's environment, under `[[<platform>.when]]` conditions).",
+"- `recipes/config/platforms.toml`: what a platform changes that is no recipe's (its settings, the build's environment, under `[[<platform>.when]]` conditions).",
 "",
 "## A machine's own recipes",
 "",
-"Himinbjorg's `recipes.toml` holds `[packages.<name>]` tables laid right after the shipped recipes: a recipe there is as one of them. A toolkit may name it, `bifrost -b <name>` builds it, `bifrost -c <name>` takes it from conda-forge when it names a `conda` package, and `python3 recipes/build_stack.py --list` shows it. A table with a shipped recipe's name changes that recipe for every toolkit. This machine's changes to a shipped recipe belong in `machine.toml`'s `[packages.<name>]`, laid last.",
+"Himinbjorg's `recipes.toml` holds `[packages.<name>]` tables laid right after the shipped recipes: a recipe there is as one of them. A toolkit may name it, `bifrost -b <name>` builds it, `bifrost -c <name>` takes it from conda-forge when it names a `conda` package, and `python3 recipes/engine/build_stack.py --list` shows it. A table with a shipped recipe's name changes that recipe for every toolkit. This machine's changes to a shipped recipe belong in `machine.toml`'s `[packages.<name>]`, laid last.",
 "",
 "```toml",
 "[packages.mytool]",
@@ -4002,8 +4002,8 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/recipe-format.md", "shelf": 5
 "| `status` | `proven`, `new` (no build has proven it) or `broken` |",
 "| `exports` | `{ VAR = \"…\" }`: written when it is built into `stack/.stamps/exports`; the shell exports each |",
 "| `gb`, `minutes` | its size installed and its build's time at full cores: the installer's summary sums them. Without `minutes`, the last build's time (the stamp's) is the estimate |",
-"| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall u-env stack doctor` (`recipes/verify.py`) |",
-"| `base` | the conda-forge packages it needs in the base besides `recipes/base.toml`'s |",
+"| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall u-env stack doctor` (`recipes/engine/verify.py`) |",
+"| `base` | the conda-forge packages it needs in the base besides `recipes/config/base.toml`'s |",
 "| `conda` | its conda-forge package when taken ready-made (`\"fastjet-cxx\"`, a spec may follow), or a list: the package, then specs pinning its build (`\"root_base * cxx{cxx_std}*\"`) |",
 "| `conda_std` | the C++ standards conda-forge builds it for, when only some: taken ready-made, it sets the stack's `cxx_std` |",
 "| `from` | `source` (built here) or `conda-forge` (installed ready-made into the base). The setting `from = \"conda-forge\"` gives it to every recipe with `conda` that no layer gave its own. What it needs must then be ready-made too |",
@@ -4100,7 +4100,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/toolkits.md", "shelf": 5, "ti
 "",
 "Recipes with `status = \"new\"` are unproven, and their first failure is yours to judge.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/verify.md", "shelf": 5, "title": "Verifying a machine", "id": "verify", "summary": "how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point", "code": ["framework/runner/doctor.py", "recipes/verify.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/verify.md", "shelf": 5, "title": "Verifying a machine", "id": "verify", "summary": "how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point", "code": ["framework/runner/doctor.py", "recipes/engine/verify.py"]}, body: [
 "# Verifying a machine",
 "",
 "```bash",
@@ -4665,7 +4665,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/colormaps.md", "shelf": 6, "titl
 "",
 "`report_scale`, `report_ratio`",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": "heimdall.toml and machine.toml", "id": "files", "summary": "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins", "code": ["framework/runner/paths.py", "framework/runner/site.py", "framework/runner/launch.py", "recipes/machine.template.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": "heimdall.toml and machine.toml", "id": "files", "summary": "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins", "code": ["framework/runner/paths.py", "framework/runner/site.py", "framework/runner/launch.py", "recipes/config/machine.template.toml"]}, body: [
 "# heimdall.toml and machine.toml",
 "",
 "Generated from the code that reads them; change it there.",
@@ -4673,7 +4673,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": 
 "| File | Where | Says | Starts from |",
 "|---|---|---|---|",
 "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |",
-"| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/machine.template.toml`, copied once |",
+"| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |",
 "",
 "**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.",
 "",
@@ -4931,7 +4931,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/documents.md", "shelf": 6, "titl
 "| `roomy` | 10.5 | 8 | 1.5 | 0 | 8 | 2 |",
 "| `spacious` | 11.5 | 8.5 | 1.55 | 2 | 10 | 2 |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "Every key", "id": "keys", "summary": "every setting in one line each, for grep: key, type, default", "code": ["framework/schema", "framework/plot/style/base.toml", "recipes/settings.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "Every key", "id": "keys", "summary": "every setting in one line each, for grep: key, type, default", "code": ["framework/schema", "framework/plot/style/base.toml", "recipes/config/settings.toml"]}, body: [
 "# Every key",
 "",
 "`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.",
@@ -9435,8 +9435,8 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/stats-look.md", "shelf"
 "",
 "A ratio's or a difference's: warm below, its middle 1, dark above.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/stack.md", "shelf": 7, "title": "Stack settings", "id": "settings-stack", "summary": "every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them", "code": ["recipes/settings.toml"]}, body: [
-"Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.",
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/stack.md", "shelf": 7, "title": "Stack settings", "id": "settings-stack", "summary": "every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them", "code": ["recipes/config/settings.toml"]}, body: [
+"Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `recipes/config/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.",
 "",
 "# `[settings]`",
 "",
@@ -9464,7 +9464,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/stack.md", "shelf": 7, 
 "|---|---|---|",
 "| string | `\"conda\"` | — |",
 "",
-"What the stack is built with: a conda-forge base made by pixi (recipes/base.toml: compilers, libraries, Python; no root needed); the only one (\"system\", apt and a venv, is retired)",
+"What the stack is built with: a conda-forge base made by pixi (recipes/config/base.toml: compilers, libraries, Python; no root needed); the only one (\"system\", apt and a venv, is retired)",
 "",
 "## `base_python`",
 "",
@@ -9701,7 +9701,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/layout.md", "shelf": 8, "
 "",
 "| Path | Holds |",
 "|---|---|",
-"| `base/` | the conda base: `pixi.toml` (from `recipes/base.toml`), `pixi.lock`, `.pixi/envs/default/` (`$HEIMDALL_BASE`), `activate.sh`, `pkgconfig/` |",
+"| `base/` | the conda base: `pixi.toml` (from `recipes/config/base.toml`), `pixi.lock`, `.pixi/envs/default/` (`$HEIMDALL_BASE`), `activate.sh`, `pkgconfig/` |",
 "| `stack/` | the installed stack: a folder per package, `.stamps/` |",
 "| `venv/` | with `base = \"system\"`, or in an older root: the Python environment |",
 "| `apps/` | compiled apps (`$HEIMDALL_APPS`): `App_*.exe`, `Herwig/` |",
@@ -9714,7 +9714,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/layout.md", "shelf": 8, "
 "| `inbox/<site>/<work name>/` | the Runs a site sent here (`[slurm] sync`), read by `heimdall retrieve` |",
 "| `images/` | Apptainer images; inside one, what runs is the image's own Himinbjorg (`$HIMINBJORG_IMAGE`), what is kept this one ([images](../setup/images.md)) |",
 "",
-"Several checkouts may share one Himinbjorg. `recipes/machine.py adopt` moves an older checkout's stack in.",
+"Several checkouts may share one Himinbjorg. `recipes/engine/machine.py adopt` moves an older checkout's stack in.",
 "",
 "A record names a file under a known root by that root's placeholder, never its absolute path: `{apps}`, `{stack}`, `{base}`, `{work}`, `{machine}`, `{heimdall}`, and the point's `{out}` and `{res}` (`paths.portable_texts`). Identities do the same: [identity](identity.md).",
 "",
@@ -9755,7 +9755,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runner.md", "shelf": 8, "
 "| 0 | `formats.py` | the files plot reads, by their ending: YODA's as they are, the others converted |",
 "| 0 | `palettes.py`, `colormaps.py` | palettes.toml read once: the palettes, grid, report and terminal colours, each checked; the colour maps, one registry for every key that takes one: matplotlib's (generated, `make colormaps`), `colormaps.toml`'s, a style layer's own |",
 "| 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `provider.py`, the figures' plugins |",
-"| 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, its labels and the listing (`heimdall u-env image build` is the installer's: `recipes/images.py`), the image a point runs in for provenance |",
+"| 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, its labels and the listing (`heimdall u-env image build` is the installer's: `recipes/engine/images.py`), the image a point runs in for provenance |",
 "| 0 | `fileio.py` | records' one writer and reader |",
 "| 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |",
 "| 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |",
@@ -9801,7 +9801,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runner.md", "shelf": 8, "
 "| 5 | `diffcmd.py` | `heimdall u-rec diff`: two Runs of one Errand from their records, read only |",
 "| 5 | `house.py`, `house_render.py`, `house_explain.py`, `house_status.py`, `house_clean.py` | `ls`; the terminal's colours; `explain`; what a Run is and was (`status`, `runs`' listing, `show`, `log`, `mark`'s lines); `clean` |",
 "| 5 | `docs.py` | `heimdall utils build --framework docs`: the generated pages (`docs/reference/`, `docs/client/CONTEXT.md`, `docs/MAP.md`) from the schema, base.toml, settings.toml, the tool folders and the CLI |",
-"| 5 | `doctor.py` | `heimdall u-env stack doctor`: each installed package's recipe `[[verify]]` (through `recipes/verify.py`), the scan for libraries no longer resolving, Heimdall's own rows |",
+"| 5 | `doctor.py` | `heimdall u-env stack doctor`: each installed package's recipe `[[verify]]` (through `recipes/engine/verify.py`), the scan for libraries no longer resolving, Heimdall's own rows |",
 "| 5 | `bifrost.py` | `bifrost` (also `heimdall bifrost`): the environment's packages, conda-forge's (`base_packages`) and PyPI's (`base_pypi`) |",
 "| 5 | `setup.py` | `heimdall utils setup` (a work dir from `framework/templates/work/`, never overwriting) and `heimdall u-env where`; the `[framework] expects` warning |",
 "",
@@ -10248,7 +10248,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/documents.md", "shelf": 8
 "",
 "**What it needs:** `typeset.NEEDS`, each engine's programs, packages and files. `heimdall u-env stack doctor` has a `tex` row, `in use` first (which TeX latexmk is, Heimdall's or the system's, and when Heimdall's is there but not first), then latexmk and each engine with its version, and each engine's files by kpsewhich, saying where a missing one comes from. `heimdall utils check` warns, never fails, where an errand's summary is a PDF and its engine lacks something.",
 "",
-"**Heimdall's own TeX Live:** `recipes/texlive.toml` names the release, the repository, the scheme (`scheme-infraonly`) and the packages: both engines, latexmk, the fonts and what `heimdall.sty` and a sheet's grid load. `python3 recipes/texlive.py install` installs it from the installer fetched into `<forge>/downloads/texlive/` (a download, asked) into `<stack>/texlive/<year>/`, no docs or sources and nothing outside it, logging to `<forge>/logs/texlive.log`; `check` finds each file `typeset.py` needs. `gjallarhorn.sh` puts the newest `<stack>/texlive/<year>/bin/<arch>/` first on PATH; without it, the system's TeX.",
+"**Heimdall's own TeX Live:** `recipes/config/texlive.toml` names the release, the repository, the scheme (`scheme-infraonly`) and the packages: both engines, latexmk, the fonts and what `heimdall.sty` and a sheet's grid load. `python3 recipes/texlive.py install` installs it from the installer fetched into `<forge>/downloads/texlive/` (a download, asked) into `<stack>/texlive/<year>/`, no docs or sources and nothing outside it, logging to `<forge>/logs/texlive.log`; `check` finds each file `typeset.py` needs. `gjallarhorn.sh` puts the newest `<stack>/texlive/<year>/bin/<arch>/` first on PATH; without it, the system's TeX.",
 "",
 "## The web page",
 "",
@@ -10769,7 +10769,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/provenance.md", "shelf": 
 "- **Versions:** a record a reader acts on is refused when newer or unversioned (`record.check_format`). A registry entry of a newer Heimdall is listed and never acted on (`RunEntry.newer`). A stream, a log, an attempts line (`record.ATTEMPT_VERSION`) and a library index line (`library.INDEX_VERSION`) of a newer Heimdall are shown as far as they are understood, and said so once (`watch.show`, `record.newer_lines`). A table is refused when its format differs (`stats.table.FORMAT`).",
 "- **Paths:** a work dir's record names paths relative to its tree, or portable (`paths.portable`); the registry, the machine's, names absolute ones.",
 "- **Times:** ISO 8601 in UTC, to the second, in a record (`record.now`); epoch seconds in a stream or a registry entry; local time in a file's name. `fileio.iso` and `fileio.epoch` go each way, an ISO time without a zone read as UTC. A day (`workdirs.toml`'s `recognised`, a setup's `date`) is a date.",
-"- **Writers:** `runner/fileio.py`, rank 0, the standard library alone (V466): `write_atomic` writes `<name>.<pid>.<thread>.tmp` beside the file and renames it over, removing it on a failure; `append_line` appends one JSON line in one write, under an flock when asked; `read_lines` gives a JSON-lines file's objects and how many lines were not one, a torn last line uncounted; `encode` is `json.dumps(obj, default=str)`. Every record, the registry's entries, a report recipe, the card checks' cache, the run log's compaction and the plot documents are written through it; `shellrc` (loaded by `recipes/build_stack.py` by its path) and `record_snapshot`'s staged folder keep their own. `heimdall log` and `show`'s point view say `(<N> line(s) of <file> not read)` when a line was passed over. An attempt is numbered by the last one read, plus one (`record.append_attempt`). `workdirs.toml` is changed under an flock on `workdirs.toml.lock` (`workdirs.edit()`), so two at once keep both entries.",
+"- **Writers:** `runner/fileio.py`, rank 0, the standard library alone (V466): `write_atomic` writes `<name>.<pid>.<thread>.tmp` beside the file and renames it over, removing it on a failure; `append_line` appends one JSON line in one write, under an flock when asked; `read_lines` gives a JSON-lines file's objects and how many lines were not one, a torn last line uncounted; `encode` is `json.dumps(obj, default=str)`. Every record, the registry's entries, a report recipe, the card checks' cache, the run log's compaction and the plot documents are written through it; `shellrc` (loaded by `recipes/engine/build_stack.py` by its path) and `record_snapshot`'s staged folder keep their own. `heimdall log` and `show`'s point view say `(<N> line(s) of <file> not read)` when a line was passed over. An attempt is numbered by the last one read, plus one (`record.append_attempt`). `workdirs.toml` is changed under an flock on `workdirs.toml.lock` (`workdirs.edit()`), so two at once keep both entries.",
 "- **Ownership:** a point's outcome is told in five places, each answering one question: `.complete` and `identity.json` (is it done, for which inputs), `provenance.json` (how the last success was made), `attempts.jsonl` (each try), its launch's jobs' `events.jsonl` (what the run did, in order; [run-tree](run-tree.md)), `points.json`'s `state` and `cause` (its state now, rewritten each run).",
 "- **Costs:** about 40 kB in 15 files of records and logs a point (`record.RECORD_BYTES`, `RECORD_FILES`, measured on a Pythia → Rivet point and held within a factor of two by `tests/integration/test_record_volume.py`); the journal about 204 B a line (`record.JOURNAL_LINE`). `--plan` says it after its count line (`session_plan.writes_line`): `records and logs: about <size> in <files> files`, adding each tool's whole output when `logs` is kept, and the journal's estimate with `--journal`. Nothing is refused.",
 ]});
@@ -11073,7 +11073,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/testing.md", "shelf": 8, 
 "",
 "## The dev tools",
 "",
-"`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings.",
+"`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/config/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings.",
 "",
 "Ruff reads `framework/` as Python 3.11 at 120 columns, leaving out `forge/`, `tests/fixtures/` and `framework/tools/*/`: `E9` and `F` are enforced, `B`, `UP`, `SIM` and `RUF` only reported (`ruff check framework --select B`). mypy checks `runs.py`, `record.py` and `identity.py`.",
 "",
@@ -11999,8 +11999,8 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/design/decisions/stack.md", "shelf"
 "- **V446** The dev tools live in `~/Himinbjorg/devtools/`, apart from the base: a base rebuilt or relocked never carries them, and they never move a package the stack was built against.",
 "- **V513** The bootstrap's pixi is a throwaway in `~/.pixi`, marked, which the build sets up in the Himinbjorg chosen and removes: the place is known only after the questions. Gave up: the build's own places first (round 58's); a second pin.",
 "- **V517** In a Slurm job the build's idle CPUs are the job's affinity, at most `$SLURM_CPUS_PER_TASK`, with no load subtracted: the load average is the node's, and other users' jobs made it 1 of 8. Outside Slurm V192 holds.",
-"- **V613** One installer: `./install.sh` finds a Python and runs `recipes/install.py`, which asks, saves the answers into `machine.toml`, then becomes the engine (`os.execv`) with the answers as its words. Gave up: a bootstrap and a build script a platform.",
-"- **V614** An image's build lives in `recipes/images.py`, not the framework: the installer runs on Python 3.9, before any stack, and the framework needs 3.11's `tomllib`.",
+"- **V613** One installer: `./install.sh` finds a Python and runs `recipes/engine/install.py`, which asks, saves the answers into `machine.toml`, then becomes the engine (`os.execv`) with the answers as its words. Gave up: a bootstrap and a build script a platform.",
+"- **V614** An image's build lives in `recipes/engine/images.py`, not the framework: the installer runs on Python 3.9, before any stack, and the framework needs 3.11's `tomllib`.",
 ]});
 HEIMDALL_DOCS.pages.push({...{"rel": "stable/design/decisions/stat-sets.md", "shelf": 10, "title": "Decisions: stat sets and views", "id": "decisions-stat-sets", "summary": "why statistics are measured once and drawn as views: the stamps, stat sets apart from plot sets, the ensemble, the ranking chain, analyses, forms and views", "code": []}, body: [
 "# Decisions: stat sets and views",
@@ -12213,7 +12213,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "rules/writing.md", "shelf": 11, "title": "
 "",
 "| The fact is | Its owner | Written by hand? |",
 "|---|---|---|",
-"| A setting's type, default, accepted values, effect | `framework/schema/`, `base.toml`, `recipes/settings.toml`, `tool.toml` | Only there; `reference/` is generated |",
+"| A setting's type, default, accepted values, effect | `framework/schema/`, `base.toml`, `recipes/config/settings.toml`, `tool.toml` | Only there; `reference/` is generated |",
 "| A command's arguments | `cli.parser()`'s help | Only there; `reference/commands.md` is generated |",
 "| How to get something done | one page in `stable/guide/` or `stable/setup/` | Yes |",
 "| A whole scenario, start to end, its files verified | one page in `stable/examples/`, linking each fact's owner | Yes |",

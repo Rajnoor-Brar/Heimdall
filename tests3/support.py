@@ -127,9 +127,9 @@ def v3(text: str) -> str:
 
 
 def shipped_release(name: str) -> str:
-    """The release a shipped recipe builds by default (recipes/packages/<name>.toml): a test names no version."""
+    """The release a shipped recipe builds by default (recipes/packages/<name>/recipe.toml): a test names no version."""
     import tomllib
-    data = tomllib.loads((REPO / "recipes" / "packages" / f"{name}.toml").read_text(encoding="utf-8"))
+    data = tomllib.loads((REPO / "recipes" / "packages" / name / "recipe.toml").read_text(encoding="utf-8"))
     return str(data.get("release", data.get("default")))
 
 

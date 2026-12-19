@@ -83,7 +83,7 @@ def _shadow_machine() -> None:
             link.unlink()
         if target.exists() and not link.is_symlink():
             link.symlink_to(target)
-    (SHADOW / "machine.toml").write_bytes((REPO / "recipes" / "machine.template.toml").read_bytes())
+    (SHADOW / "machine.toml").write_bytes((REPO / "recipes" / "config" / "machine.template.toml").read_bytes())
     (SHADOW / "recipes.toml").write_text("# this test session's own recipes: none\n", encoding="utf-8")
     os.environ["HIMINBJORG"] = str(SHADOW)
     for name, value in pinned.items():

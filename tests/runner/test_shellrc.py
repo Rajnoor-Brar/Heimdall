@@ -71,7 +71,7 @@ def test_both_blocks_define_gjallarhorn_and_bifrost(tmp_path):
 
 
 def test_a_build_writes_the_block_once_and_leaves_another(tmp_path, monkeypatch, capsys):
-    bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    bs = plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))

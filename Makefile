@@ -81,7 +81,7 @@ colormaps:                      # framework/plot/colormaps_matplotlib.toml, matp
 docs:                           # the generated pages (docs/reference, CONTEXT.md, MAP.md), from the schema, base.toml, settings.toml and the CLI (V91)
 	cd framework && python3 -m runner.docs
 registry:                       # env/packages.sh, the shell's install folders, from the recipes (V123)
-	python3 recipes/build_stack.py --packages-sh > env/packages.sh
+	python3 recipes/engine/build_stack.py --packages-sh > env/packages.sh
 clean:
 	rm -rf $(APPS) $(MK) $(FORGE)/tests
 

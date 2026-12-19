@@ -13,7 +13,7 @@ from runner import bifrost, cli, cli_parse, paths, site
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
-TEMPLATE = (REPO / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
+TEMPLATE = (REPO / "recipes" / "config" / "machine.template.toml").read_text(encoding="utf-8")
 CLUSTER = '\n[slurm]\naccount = "gen"\npartition = "day"\nsbatch = ["--exclude=n76"]\nsetup = ["module load x"]\n'
 
 
@@ -92,7 +92,7 @@ def test_a_login_node_submits_the_build_and_says_where_its_log_is(machine):
     for line in ("#SBATCH --cpus-per-task=8", "#SBATCH --time=23:00:00", "#SBATCH --account=gen",
                  "#SBATCH --partition=day", "#SBATCH --exclude=n76", "module load x", f"export HIMINBJORG={machine}",
                  f"cd {REPO}", "export HEIMDALL_INSTALL_SH=1",
-                 "exec /usr/bin/python3.11 recipes/install.py --yes packages=sherpa@primary"):
+                 "exec /usr/bin/python3.11 recipes/engine/install.py --yes packages=sherpa@primary"):
         assert line in lines, line
     assert f"#SBATCH --output={machine / 'forge' / 'logs' / 'build-%j.log'}" in lines and "--mem" not in "\n".join(lines)
     assert Path(os.environ["STUBLOG"]).read_text(encoding="utf-8").split() == ["sbatch", "--parsable", str(script)]
@@ -131,10 +131,10 @@ def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeyp
     assert submitted == [["packages=sherpa@primary"]] and not ran
     cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "packages=sherpa", "--here"]))
     cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--dry-run"]))   # reads only: here
-    assert len(submitted) == 1 and [a[1:] for a in ran] == [[str(REPO / "recipes" / "install.py"), "--yes", "packages=sherpa"],
-                                                           [str(REPO / "recipes" / "install.py"), "--dry-run"]]
+    assert len(submitted) == 1 and [a[1:] for a in ran] == [[str(REPO / "recipes" / "engine" / "install.py"), "--yes", "packages=sherpa"],
+                                                           [str(REPO / "recipes" / "engine" / "install.py"), "--dry-run"]]
     cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--base", "--here"]))      # no build: the engine's
-    assert ran[-1][1:] == [str(REPO / "recipes" / "build_stack.py"), "--base"]
+    assert ran[-1][1:] == [str(REPO / "recipes" / "engine" / "build_stack.py"), "--base"]
 
 
 def test_image_build_is_the_installers_image_mode_and_on_a_login_node_a_job(machine, monkeypatch):
@@ -146,7 +146,7 @@ def test_image_build_is_the_installers_image_mode_and_on_a_login_node_a_job(mach
     cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "packages=core", "--name", "core"]))
     assert submitted == [["--mode", "image", "--name", "core", "packages=core"]] and not ran
     cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "--dirty", "--here"]))
-    assert [a[1:] for a in ran] == [[str(REPO / "recipes" / "install.py"), "--yes", "--mode", "image", "--dirty",
+    assert [a[1:] for a in ran] == [[str(REPO / "recipes" / "engine" / "install.py"), "--yes", "--mode", "image", "--dirty",
                                      "packages=@primary"]]
 
 

@@ -1,4 +1,4 @@
-"""recipes/progress.py (round 58 P5.4): the build's progress drawn: bars, a board redrawn in place on a terminal, the
+"""recipes/engine/progress.py (round 58 P5.4): the build's progress drawn: bars, a board redrawn in place on a terminal, the
 downloads' bytes, the base's phase. A board is given a StringIO and told whether it redraws, as a terminal would."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="module")
 def drawn():
-    return plugins.load(REPO / "recipes" / "progress.py", "progress")
+    return plugins.load(REPO / "recipes" / "engine" / "progress.py", "progress")
 
 
 def test_bars_clocks_and_sizes(drawn):

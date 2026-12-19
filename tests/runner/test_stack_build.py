@@ -1,4 +1,4 @@
-"""recipes/build_stack.py: the stack's build, from recipes/toolkits/ and settings.toml. Only
+"""recipes/engine/build_stack.py: the stack's build, from recipes/toolkits/ and settings.toml. Only
 plans and dry runs here (nothing is built or downloaded); every prefix is a tmp_path."""
 
 from __future__ import annotations
@@ -21,14 +21,14 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="module")
 def bs():
-    return plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    return plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
 
 
 def release(name: str) -> str:
     """A recipe's release as the repo has it now (the pixi's from base.toml): a test names no version of its own."""
     import tomllib
     if name == "pixi":
-        return tomllib.loads((REPO / "recipes" / "base.toml").read_text(encoding="utf-8"))["pixi"]["release"]
+        return tomllib.loads((REPO / "recipes" / "config" / "base.toml").read_text(encoding="utf-8"))["pixi"]["release"]
     return shipped_release(name)
 
 
@@ -171,9 +171,9 @@ def test_machine_toml_s_clients_and_sites_are_heimdall_s_and_read_past(bs, tmp_p
 
 
 def test_the_templates_examples_are_the_tables_the_build_reads(bs, tmp_path):
-    """recipes/machine.template.toml, a new root's machine.toml: all commented out; uncommented, it reads."""
+    """recipes/config/machine.template.toml, a new root's machine.toml: all commented out; uncommented, it reads."""
     import tomllib
-    template = (REPO / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
+    template = (REPO / "recipes" / "config" / "machine.template.toml").read_text(encoding="utf-8")
     assert all(line.startswith("#") for line in template.splitlines() if line.strip())
     examples = template.split("\n\n", 1)[1]                          # after the header
     text = "\n".join(line[2:] if line.startswith("# ") else line for line in examples.splitlines())
@@ -219,12 +219,12 @@ def test_the_system_base_is_retired(bs, tmp_path):
     assert bs.options([f"machine={tmp_path / 'new'}"])[1]["base"] == "conda"
     with pytest.raises(SystemExit, match="base is"):
         bs.options([f"machine={tmp_path}", "base=brew"])
-    settings = bs.read(REPO / "recipes" / "settings.toml")
+    settings = bs.read(REPO / "recipes" / "config" / "settings.toml")
     assert not {"apt_packages", "system", "python"} & set(settings) and "apt" not in bs.FIELDS
 
 
 def test_the_mac_overlay(bs, tmp_path, monkeypatch, capsys):
-    """recipes/platforms.toml's [mac] and the recipes' os = "mac" blocks, laid by themselves with macOS switched on:
+    """recipes/config/platforms.toml's [mac] and the recipes' os = "mac" blocks, laid by themselves with macOS switched on:
     ROOT through Cocoa, absolute install names, DYLD_LIBRARY_PATH, the macOS ONNX Runtime."""
     monkeypatch.setattr(bs, "MAC", True)
     prefix = tmp_path / "heimdall"

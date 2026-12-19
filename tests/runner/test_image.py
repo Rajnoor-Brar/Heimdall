@@ -31,18 +31,18 @@ def fake(tmp_path, monkeypatch):
     return bin_
 
 
-IMAGES = plugins.load(REPO / "recipes" / "images.py", "images")
+IMAGES = plugins.load(REPO / "recipes" / "engine" / "images.py", "images")
 VALUES = {"HEIMDALL": "/tmp/h", "ANSWERS": "/tmp/answers.toml", "PACKAGES": "@core", "SETTINGS": "whizard.release=3.1.8",
           "REVISION": "abc", "ANSWERS_SHA": "0123456789ab", "BUILT": "2026-10-14"}
 
 
 def test_the_definition_is_filled_or_refused():
-    """recipes/images.py fills heimdall.def: the installer runs inside on the answers it was given."""
+    """recipes/engine/images.py fills heimdall.def: the installer runs inside on the answers it was given."""
     text = IMAGES.render(VALUES)
     assert "    /tmp/h /opt/heimdall" in text and "    /tmp/answers.toml /opt/answers.toml" in text
     assert "install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg" in text
     assert "shell_rc=false whizard.release=3.1.8" in text
-    assert text.index("OMPI_ALLOW_RUN_AS_ROOT=1") < text.index("recipes/install.py")      # --fakeroot builds as root
+    assert text.index("OMPI_ALLOW_RUN_AS_ROOT=1") < text.index("recipes/engine/install.py")      # --fakeroot builds as root
     assert "heimdall.revision abc" in text and "heimdall.answers 0123456789ab" in text and "Bootstrap: docker" in text
     assert 'echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"' in text
     with pytest.raises(IMAGES.Refused, match="not given"):

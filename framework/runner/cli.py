@@ -264,7 +264,7 @@ def cmd_help(args) -> int:
 
 def cmd_image(args) -> int:
     """`heimdall u-env image [list]` (image.py, V150), and `heimdall u-env image build [packages=@kit cores=N …]`: the
-    installer's image mode (recipes/install.py --mode image --yes), on a login node as one Slurm job."""
+    installer's image mode (recipes/engine/install.py --mode image --yes), on a login node as one Slurm job."""
     from . import image
     if args.action == "list":
         if args.settings:
@@ -282,7 +282,7 @@ def cmd_image(args) -> int:
         site.submit_build(words)                                   # doc:cluster: a login node builds in a job
         return 0
     from .paths import heimdall_root
-    argv = [site.builder_python(), str(heimdall_root() / "recipes" / "install.py"), "--yes", *words]
+    argv = [site.builder_python(), str(heimdall_root() / "recipes" / "engine" / "install.py"), "--yes", *words]
     os.environ["HEIMDALL_INSTALL_SH"] = "1"
     os.execvp(argv[0], argv)
 
@@ -390,8 +390,8 @@ ENGINE_MODES = ("--base", "--verify", "--check-urls", "--sha256", "--toolkits", 
 
 
 def cmd_stack(args) -> int:
-    """`heimdall u-env stack build|list|status|doctor`: the installer (recipes/install.py, as ./install.sh runs it)
-    or the engine (recipes/build_stack.py), and the stack's status and checks, under one noun."""
+    """`heimdall u-env stack build|list|status|doctor`: the installer (recipes/engine/install.py, as ./install.sh runs it)
+    or the engine (recipes/engine/build_stack.py), and the stack's status and checks, under one noun."""
     from .paths import heimdall_root
     rest = list(args.rest)
     action = rest.pop(0) if rest else "help"
@@ -422,10 +422,10 @@ def cmd_stack(args) -> int:
         return 0
     if action == "build" and not any(word in ENGINE_MODES for word in rest):   # through the installer: its
         scripted = any("=" in word for word in rest)              # summary; scripted (words given): nothing asked
-        argv = [site.builder_python(), str(root / "recipes" / "install.py"), *(["--yes"] if scripted else []), *rest]
+        argv = [site.builder_python(), str(root / "recipes" / "engine" / "install.py"), *(["--yes"] if scripted else []), *rest]
         os.environ["HEIMDALL_INSTALL_SH"] = "1"                   # build_stack.py's macOS preflight: the way in
     else:
-        argv = [site.builder_python(), str(root / "recipes" / "build_stack.py"), *(["--list"] if action == "list" else []), *rest]
+        argv = [site.builder_python(), str(root / "recipes" / "engine" / "build_stack.py"), *(["--list"] if action == "list" else []), *rest]
     os.execvp(argv[0], argv)
 
 

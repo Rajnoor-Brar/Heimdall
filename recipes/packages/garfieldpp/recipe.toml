@@ -1,0 +1,11 @@
+# recipes/packages/garfieldpp/recipe.toml — the garfieldpp recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "2025.12"   # gaseous and semiconductor detectors (ROOT, GSL)
+url     = "https://gitlab.cern.ch/garfield/garfieldpp/-/archive/{release}/garfieldpp-{release}.tar.gz"
+kind    = "cmake"
+needs   = ["root"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
+args    = ["-DWITH_EXAMPLES=OFF"]
+
+[releases."2025.12"]
+status = "new"

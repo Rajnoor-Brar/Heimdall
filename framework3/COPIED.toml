@@ -10,7 +10,7 @@ blob = "fd5af7925f05238aad8bd37cb3935bbaecec7ed9"
 [[copy]]
 from = "framework/runner/fileio.py"
 to = "framework3/core/primitives/fileio.py"
-blob = "b4592f6e26c06f2cb569c52800e644a71ec70224"
+blob = "83e785064f8a220e7ddae1b03c99116ee3c858bb"
 
 [[copy]]
 from = "framework/runner/formats.py"
@@ -30,7 +30,7 @@ blob = "d8e034fa7590f58e542c0444c5d1c624a3624852"
 [[copy]]
 from = "framework/runner/paths.py"
 to = "framework3/core/primitives/paths.py"
-blob = "554a925d3205bf79917751fed17ed6d6d3fc514b"
+blob = "f6184a9c220fb41a769a8e821d95bbb15ba5ad6e"
 
 [[copy]]
 from = "framework/runner/hepfiles.py"
@@ -55,7 +55,7 @@ blob = "620ac2c7eedd5717eac56de9b3140aa96cf19a2c"
 [[copy]]
 from = "framework/runner/image.py"
 to = "framework3/core/primitives/image.py"
-blob = "c671ce19c32c24949912862127e540df3288d845"
+blob = "33356469ea44bea014d0836b35ac10cca3993ccf"
 
 [[copy]]
 from = "framework/plot/colormaps.toml"
@@ -80,7 +80,7 @@ blob = "55c8922903477c33134cd61cfe1dc2164b24a7e6"
 [[copy]]
 from = "tests/support.py"
 to = "tests3/support.py"
-blob = "7b978aecb986f0b91e5630c41e2e295e399973e3"
+blob = "8077abb8538712d0d144d61746b1861c3793d613"
 
 [[copy]]
 from = "framework/schema/documents.toml"
@@ -160,7 +160,7 @@ blob = "507ea0eacd46894b408e1673a032d54b61de6d18"
 [[copy]]
 from = "framework/runner/schema.py"
 to = "framework3/core/errand/schema.py"
-blob = "497a001d10f7919ac93560e18dd04fab3cf170a2"
+blob = "f684251209aa23194d9c1791f70dee1abeeefdc8"
 
 [[copy]]
 from = "framework/runner/derived.py"
@@ -205,12 +205,12 @@ blob = "8fa901a6c39ece76e3791bf3c19e1fef274875cb"
 [[copy]]
 from = "framework/runner/tools_folders.py"
 to = "framework3/core/tools/tools_folders.py"
-blob = "17b6a043a0526956bcdad9d725af985b1fc1c6fd"
+blob = "d2fcf3f39473c0215af2102a1a467007d1d85d5f"
 
 [[copy]]
 from = "framework/runner/tools_packages.py"
 to = "framework3/core/tools/tools_packages.py"
-blob = "321ff334f699fee259e3919dbc2348bd16c25066"
+blob = "d4c051660380158e1a9301277ec566dbec11c61b"
 
 [[copy]]
 from = "framework/runner/tools_point.py"
@@ -810,7 +810,7 @@ blob = "d7938d58c2b8af381d94ff1bcba1d273aab6c53a"
 [[copy]]
 from = "tests/runner/test_image.py"
 to = "tests3/core/primitives/test_image.py"
-blob = "a1256a38cdd009306d6636867fe36aa60d0f69f6"
+blob = "fb38e45f2cf39ac9822c704aed39c62e39243a01"
 
 [[copy]]
 from = "tests/runner/test_palettes.py"
@@ -900,7 +900,7 @@ blob = "7e90eaf8008a35c2e6e4289af0c4c728f180ce40"
 [[copy]]
 from = "tests/runner/test_tool_packages.py"
 to = "tests3/core/tools/test_tool_packages.py"
-blob = "39a29a7273bb12122a7d34ec3d6c123632285760"
+blob = "fb9a46b8f98c67106031c69fdd9b50150a75bea7"
 
 [[copy]]
 from = "tests/runner/test_tool_path.py"

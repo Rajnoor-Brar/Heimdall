@@ -1,0 +1,11 @@
+# recipes/packages/contur/recipe.toml — the contur recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "3.1.3"   # model interpretation on Rivet's measurements (Rivet 4)
+kind    = "none"
+conda   = "contur"
+needs   = ["rivet", "yoda"]
+probe   = "{venv}/bin/contur"
+pre     = ["{venv}/bin/pip install contur=={release}"]
+
+[releases."3.1.3"]
+status = "new"

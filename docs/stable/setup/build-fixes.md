@@ -1,7 +1,7 @@
 ---
 id: build-fixes
 summary: why the core recipes are written as they are: each problem a build hit and what is done about it
-code: recipes/packages, recipes/base.toml, recipes/helpers/h5cc_plain.py
+code: recipes/packages, recipes/config/base.toml, recipes/helpers/h5cc_plain.py
 ---
 
 # Build fixes: the core

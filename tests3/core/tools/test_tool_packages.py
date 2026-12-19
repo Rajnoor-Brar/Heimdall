@@ -28,7 +28,7 @@ def machine(tmp_path, monkeypatch):
 
 
 def test_the_shipped_folders_name_recipes():
-    bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    bs = plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
     _, _, packages = bs.options([])
     for name, folder in tools_folders.folders().items():
         named = folder.get("tool", "packages", [])
@@ -39,7 +39,7 @@ def test_the_shipped_folders_name_recipes():
 
 
 def test_a_package_is_built_ready_made_installed_or_missing(machine):
-    bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
+    bs = plugins.load(REPO / "recipes" / "engine" / "build_stack.py", "build_stack")
     meta = machine / "base" / ".pixi" / "envs" / "default" / "conda-meta"      # the base first: stamps hold it
     meta.mkdir(parents=True)
     for name in ("python-3.12.15-h0_0", "yoda-2.1.4-py312h0_0"):

@@ -1,5 +1,0 @@
-# recipes/packages/mathematica.toml — the mathematica recipe (doc:recipe-format; doc:build-fixes says why).
-
-kind    = "external"
-probe   = ""
-how     = "a Mathematica (Wolfram) licence and installation, on PATH as `math` or `wolframscript`; FeynRules, SARAH and NLOCT run inside it"

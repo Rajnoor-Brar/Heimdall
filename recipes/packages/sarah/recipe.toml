@@ -1,0 +1,9 @@
+# recipes/packages/sarah/recipe.toml — the sarah recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "4.15.4"   # a Mathematica package: unusable without Mathematica
+url     = "https://sarah.hepforge.org/downloads/?f=SARAH-{release}.tar.gz"
+kind    = "unpack"
+needs   = ["mathematica"]
+
+[releases."4.15.4"]
+status = "new"

@@ -15,7 +15,7 @@ from support import shipped_release
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
-TEMPLATE = (REPO / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
+TEMPLATE = (REPO / "recipes" / "config" / "machine.template.toml").read_text(encoding="utf-8")
 
 
 @pytest.fixture

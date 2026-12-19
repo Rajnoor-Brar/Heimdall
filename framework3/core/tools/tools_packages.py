@@ -62,10 +62,10 @@ class Folder:
 
 @functools.lru_cache(maxsize=1)
 def _installed():
-    """recipes/build_stack.py's view of the loaded stack (Himinbjorg's, or an isolated toolkit's):
+    """recipes/engine/build_stack.py's view of the loaded stack (Himinbjorg's, or an isolated toolkit's):
     (the module, its recipes, its placeholders); None when it cannot be read."""
     try:
-        bs = plugins.load(heimdall_root() / "recipes" / "build_stack.py", "build_stack")
+        bs = plugins.load(heimdall_root() / "recipes" / "engine" / "build_stack.py", "build_stack")
         stack = os.environ.get("HEIMDALL_STACK", "")
         _, settings, packages = bs.options([f"packages=@{stack}"] if stack else [])
         return bs, packages, bs.context(settings)

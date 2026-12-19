@@ -1,0 +1,17 @@
+# recipes/packages/qd/recipe.toml — the qd recipe (doc:recipe-format; doc:build-fixes says why).
+
+# One-loop amplitudes for NLO (toolkit @loops): Sherpa builds its interface to each that is installed
+# (its `optional`). Sherpa carries only the interfaces; each provider is a library of its own.
+default = "2.3.24"   # double-double and quad-double arithmetic, for BlackHat
+url     = "https://www.davidhbailey.com/dhbsoftware/qd-{release}.tar.gz"
+kind    = "autotools"
+probe   = "{install}/lib/libqd.{dylib}"
+pre     = ["autoreconf -fi"]                          # its libtool misreads the conda compiler's link line (a
+args    = ["--enable-shared"]                         # bare -L before crtendS.o): regenerated
+
+[releases."2.3.24"]
+sha256 = "a47b6c73f86e6421e86a883568dd08e299b20e36c11a99bdfbe50e01bde60e38"
+
+[[verify]]
+name  = "library"
+files = ["{install}/lib/libqd.{dylib}", "{install}/include/qd/dd_real.h"]

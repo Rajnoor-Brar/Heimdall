@@ -10,7 +10,7 @@
 
 What is added is recorded in Himinbjorg's machine.toml ([settings] base_packages, base_pypi; its
 comments kept), so a later build keeps it and another machine can be given the same; then the base is made
-again (recipes/build_stack.py --base: pixi). A Himinbjorg made before the base (a venv/, base = "system") is
+again (recipes/engine/build_stack.py --base: pixi). A Himinbjorg made before the base (a venv/, base = "system") is
 refused, as build_stack.py refuses it: the system base is retired.
 """
 
@@ -33,7 +33,7 @@ KEYS = {False: "base_packages", True: "base_pypi"}
 
 
 def builder():
-    return plugins.load(paths.heimdall_root() / "recipes" / "build_stack.py", "build_stack")
+    return plugins.load(paths.heimdall_root() / "recipes" / "engine" / "build_stack.py", "build_stack")
 
 
 def loaded():
@@ -67,8 +67,8 @@ def name_of(spec: str) -> str:
 
 
 def toml_writer():
-    """recipes/machine_toml.py: machine.toml's text with one key set, its comments kept (the installer's too)."""
-    return plugins.load(paths.heimdall_root() / "recipes" / "machine_toml.py", "machine_toml")
+    """recipes/engine/machine_toml.py: machine.toml's text with one key set, its comments kept (the installer's too)."""
+    return plugins.load(paths.heimdall_root() / "recipes" / "engine" / "machine_toml.py", "machine_toml")
 
 
 def set_list(text: str, key: str, values: list[str]) -> str:
@@ -95,7 +95,7 @@ def record(key: str, values: list[str], root: Path | None = None) -> Path:
     """[settings] `key` = values in Himinbjorg's machine.toml (made from the template when missing)."""
     file = (root or paths.himinbjorg()) / "machine.toml"
     text = file.read_text(encoding="utf-8") if file.is_file() else \
-        (paths.heimdall_root() / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
+        (paths.heimdall_root() / "recipes" / "config" / "machine.template.toml").read_text(encoding="utf-8")
     new = set_list(text, key, values)
     if tomllib.loads(new).get("settings", {}).get(key) != values:      # never write what does not read back
         raise HeimdallError(f"could not set {key} in {file}", hint=f"set [settings] {key} by hand")
@@ -117,7 +117,7 @@ def refusals(specs: list[str], packages: dict, bs, c: dict) -> None:
         if name_of(spec) in built:
             recipe = built[name_of(spec)]
             raise HeimdallError(f"{name_of(spec)} is {recipe}'s, which the stack builds from source: two of it would clash",
-                           hint=f"take {recipe} ready-made instead: python3 recipes/build_stack.py {recipe}.from=conda-forge "
+                           hint=f"take {recipe} ready-made instead: python3 recipes/engine/build_stack.py {recipe}.from=conda-forge "
                                 "(or from=conda-forge: every recipe conda-forge carries)")
 
 
@@ -251,7 +251,7 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
     unknown = [n for n in names if n not in packages]
     if unknown:
         raise HeimdallError(f"no recipe {', '.join(unknown)}", hint=did_you_mean(unknown[0], packages)
-                       or "python3 recipes/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
+                       or "python3 recipes/engine/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
     choice: dict[str, str] = {}                                    # package → "conda-forge" | "source"
     if conda:
         def take(name: str, asked: bool) -> None:
@@ -295,7 +295,7 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
     file = paths.himinbjorg() / "machine.toml"
     before = file.read_text(encoding="utf-8") if file.is_file() else None
     text = before if before is not None else \
-        (paths.heimdall_root() / "recipes" / "machine.template.toml").read_text(encoding="utf-8")
+        (paths.heimdall_root() / "recipes" / "config" / "machine.template.toml").read_text(encoding="utf-8")
     for name, how in choice.items():
         text = set_key(text, f"packages.{name}", "from", how)
         if tomllib.loads(text).get("packages", {}).get(name, {}).get("from") != how:

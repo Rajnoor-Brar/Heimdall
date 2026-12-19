@@ -609,9 +609,9 @@ def toml_value(value) -> str:
 
 
 def stack_entries() -> list[tuple[str, str, str]]:
-    """recipes/settings.toml's keys in file order: (dotted key, default as written, comment): the comment beside a key,
+    """recipes/config/settings.toml's keys in file order: (dotted key, default as written, comment): the comment beside a key,
     with what continues it, else the comment block just above it."""
-    text = (heimdall_root() / "recipes" / "settings.toml").read_text(encoding="utf-8")
+    text = (heimdall_root() / "recipes" / "config" / "settings.toml").read_text(encoding="utf-8")
     values = tomllib.loads(text)
     out, table, above, column = [], "", [], None
     depth = 0

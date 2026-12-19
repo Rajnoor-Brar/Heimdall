@@ -480,13 +480,13 @@ def runs_folder() -> Path:
 
 
 def machine_file() -> Path:
-    """This machine's settings: <Himinbjorg>/machine.toml (recipes/machine.template.toml says what)."""
+    """This machine's settings: <Himinbjorg>/machine.toml (recipes/config/machine.template.toml says what)."""
     return himinbjorg() / "machine.toml"
 
 
 def machine_settings() -> dict:
     """machine.toml's tables ({} when there is none): [settings], [env] and [packages.<name>] are the
-    stack build's (recipes/build_stack.py), [slurm] is heimdall run --with slurm's defaults for every
+    stack build's (recipes/engine/build_stack.py), [slurm] is heimdall run --with slurm's defaults for every
     work dir, and makes this machine a login node."""
     file = machine_file()
     try:

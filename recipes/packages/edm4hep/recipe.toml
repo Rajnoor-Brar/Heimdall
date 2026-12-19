@@ -1,0 +1,11 @@
+# recipes/packages/edm4hep/recipe.toml — the edm4hep recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "01-03-01"   # needs podio >= 1.7 and C++20
+url     = "https://github.com/key4hep/EDM4hep/archive/refs/tags/v{release}.tar.gz"
+kind    = "cmake"
+needs   = ["podio", "hepmc3"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
+args    = ["-DBUILD_TESTING=OFF"]
+
+[releases."01-03-01"]
+status = "new"

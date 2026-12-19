@@ -1,0 +1,13 @@
+# recipes/packages/python/recipe.toml — the python recipe (doc:recipe-format; doc:build-fixes says why).
+
+# The base is the Python environment (its packages are the base's, python_packages): only heimdall.pth in its
+# site-packages, $HEIMDALL/framework on its path.
+kind  = "none"
+group = "core"
+probe = "{venv}/lib/python{py}/site-packages/heimdall.pth"
+pre   = ["{venv}/bin/python {repo}/recipes/pth.py {repo}"]
+
+[[verify]]
+name   = "venv packages"
+python = "import importlib.metadata as m; print(' '.join({v for d in m.distributions() for n in [d.metadata['Name'].lower()] for v in (n, n.replace('-', '_'), n.replace('_', '-'))}))"
+has    = ["{python_packages}"]

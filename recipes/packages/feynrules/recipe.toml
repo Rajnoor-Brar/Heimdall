@@ -1,0 +1,9 @@
+# recipes/packages/feynrules/recipe.toml — the feynrules recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "2.3.49"   # a Mathematica package: unusable without Mathematica
+url     = "https://feynrules.irmp.ucl.ac.be/downloads/feynrules-current.tar.gz"   # the site serves only "current"
+kind    = "unpack"
+needs   = ["mathematica"]
+
+[releases."2.3.49"]
+status = "new"

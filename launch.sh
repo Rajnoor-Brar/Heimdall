@@ -84,11 +84,11 @@ fi
 if [ ! -d "${HIMINBJORG_IMAGE:-$machine}/stack" ]; then                # inside an image, its own (design 19 P3)
     if [ -e "$here/stack" ] || [ -e "$here/env/venv" ]; then     # a checkout that still holds its stack
         echo "the stack is still in $here: adopt it into $machine once (nothing rebuilt):" >&2
-        echo "  python3 $here/recipes/machine.py adopt" >&2
+        echo "  python3 $here/recipes/engine/machine.py adopt" >&2
     elif [ "$(uname -s)" = Darwin ]; then
         echo "no stack in $machine: build it first ($here/install.sh)" >&2
     else
-        echo "no stack in $machine: build it first (python3 $here/recipes/build_stack.py)" >&2
+        echo "no stack in $machine: build it first (python3 $here/recipes/engine/build_stack.py)" >&2
     fi
     exit 1
 fi

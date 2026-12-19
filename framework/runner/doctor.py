@@ -1,7 +1,7 @@
 """`heimdall u-env stack doctor`: what this machine's stack and Heimdall can do, checked.
 
 The packages' checks are their recipes' (`[[packages.<name>.verify]]` in recipes/toolkits/, run by
-recipes/verify.py through recipes/build_stack.py), with a scan of every program and library for
+recipes/engine/verify.py through recipes/engine/build_stack.py), with a scan of every program and library for
 libraries that no longer resolve. Heimdall's own rows follow: the system, where things are, and the
 framework's apps. Nothing here names a tool: what a package must do is in its recipe.
 
@@ -27,7 +27,7 @@ RESULTS = ("ok", "MISSING", "FAIL", "n/a")
 
 
 def builder():
-    return plugins.load(heimdall_root() / "recipes" / "build_stack.py", "build_stack")
+    return plugins.load(heimdall_root() / "recipes" / "engine" / "build_stack.py", "build_stack")
 
 
 def loaded(bs):
@@ -85,7 +85,7 @@ def stack_status() -> list[str]:
             for row in stack_rows()]
     out += render(rows, STACK_COLUMNS, as_json=False, indent="  ").split("\n")
     if not rows:
-        out.append("  (nothing installed: python3 recipes/build_stack.py)")
+        out.append("  (nothing installed: python3 recipes/engine/build_stack.py)")
     if any(row["how"] == "installed" for row in rows):
         out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall u-env stack doctor)")
     out += ["", "libraries a module may require (env/stack.toml), and the programs' versions:"]
@@ -120,9 +120,9 @@ def system_rows() -> list[tuple[str, str, str, str]]:
 
 #: Where a missing TeX piece comes from, said with it (round 43 P4.5): the system's TeX until Heimdall's own lands (P6).
 TEX_HINT = {"lualatex": "Heimdall's own: python3 recipes/texlive.py install; or apt: latexmk texlive-luatex "
-                        "(recipes/settings.toml); or [stats.summary.layout] engine = \"pdflatex\"",
+                        "(recipes/config/settings.toml); or [stats.summary.layout] engine = \"pdflatex\"",
             "pdflatex": "Heimdall's own: python3 recipes/texlive.py install; or apt: latexmk "
-                        "texlive-latex-recommended texlive-latex-extra (recipes/settings.toml)"}
+                        "texlive-latex-recommended texlive-latex-extra (recipes/config/settings.toml)"}
 
 
 def tex_in_use() -> tuple[str, str]:

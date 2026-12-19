@@ -1,5 +1,0 @@
-# recipes/packages/key4hep.toml — the key4hep recipe (doc:recipe-format; doc:build-fixes says why).
-
-kind    = "external"
-probe   = "/cvmfs/sw.hsf.org/key4hep"
-how     = "CVMFS (https://cvmfs.readthedocs.io; sudo) with sw.hsf.org, then `source /cvmfs/sw.hsf.org/key4hep/setup.sh` in a shell of its own (an AlmaLinux 9 container on other systems). It brings EDM4hep, podio, DD4hep, Gaudi and k4FWCore, built with C++20: never in the same shell as gjallarhorn.sh"

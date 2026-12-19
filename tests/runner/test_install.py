@@ -1,4 +1,4 @@
-"""install.sh (round 58 P5.1; recipes/bootstrap.sh's before it): a Python found that runs recipes/install.py, here or
+"""install.sh (round 58 P5.1; recipes/bootstrap.sh's before it): a Python found that runs recipes/engine/install.py, here or
 as a Slurm job.
 
 Each test runs the script by dash, a POSIX sh, with a PATH of its own: stub Pythons (each says its version and
@@ -80,7 +80,7 @@ def test_finding_the_first_python_of_39_or_more(site):
     done = site.run("--", "--dry-run")
     assert done.returncode == 0, done.stderr
     assert f"using {good}: python3.11 on PATH (3.11.9)" in done.stderr
-    assert done.stdout.strip() == f"RAN {good} recipes/install.py --dry-run"
+    assert done.stdout.strip() == f"RAN {good} recipes/engine/install.py --dry-run"
 
 
 def test_finding_passes_over_a_310_without_tomli_and_says_why(site):
@@ -111,7 +111,7 @@ def test_finding_by_a_module(site):
     assert done.returncode == 0, done.stderr
     assert "module load nothing/1: failed" in done.stderr
     assert f"using {loaded}: python3.11 on PATH after module load python/3.11 (3.11.2)" in done.stderr
-    assert done.stdout.strip() == f"RAN {loaded} recipes/install.py --list"
+    assert done.stdout.strip() == f"RAN {loaded} recipes/engine/install.py --list"
 
 
 # ── pixi's Python ───────────────────────────────────────────────────────────────────────────────
@@ -129,13 +129,14 @@ def pixi_archive(path: Path, python: Path) -> str:
 def a_repo(site, sha: str, url: str) -> Path:
     """A copy of the files the script reads, its [pixi] pin this archive's: the script finds its repo by its place."""
     recipes = site.root / "repo" / "recipes"
-    recipes.mkdir(parents=True)
+    (recipes / "config").mkdir(parents=True)
+    (recipes / "engine").mkdir()
     shutil.copy(SCRIPT, recipes.parent / "install.sh")
     target = {("Linux", "x86_64"): "x86_64-unknown-linux-musl", ("Linux", "aarch64"): "aarch64-unknown-linux-musl"}[
         (os.uname().sysname, os.uname().machine)]
-    (recipes / "base.toml").write_text(f'[pixi]\nrelease = "0.85.0"\nurl     = "{url}"\n\n[pixi.sha256]\n'
+    (recipes / "config" / "base.toml").write_text(f'[pixi]\nrelease = "0.85.0"\nurl     = "{url}"\n\n[pixi.sha256]\n'
                                        f'{target} = "{sha}"\n', encoding="utf-8")
-    shutil.copy(REPO / "recipes" / "build_stack.py", recipes / "build_stack.py")       # its PIXI_TARGETS
+    shutil.copy(REPO / "recipes" / "engine" / "build_stack.py", recipes / "engine" / "build_stack.py")   # its PIXI_TARGETS
     return recipes.parent / "install.sh"
 
 
@@ -149,7 +150,7 @@ def test_finding_none_fetches_a_throwaway_pixi_into_dot_pixi_and_takes_its_pytho
     home = site.root / ".pixi"                                  # the fixture's HOME
     wrapper = home / "bin" / "heimdall-python"
     assert f"using {wrapper}: pixi 0.85.0's Python 3.12, a throwaway in {home} (3.12.7)" in done.stderr
-    assert done.stdout.strip() == f"RAN {python} recipes/install.py --dry-run"
+    assert done.stdout.strip() == f"RAN {python} recipes/engine/install.py --dry-run"
     assert (home / ".heimdall-bootstrap").is_file() and (home / "bin" / ".release").read_text(encoding="utf-8") == "0.85.0\n"
     archive = next((home / "downloads").glob("pixi-0.85.0-*.tar.gz"))
     text = wrapper.read_text(encoding="utf-8")
@@ -200,7 +201,7 @@ def test_finding_refuses_a_pixi_of_the_wrong_sha256(site):
     site.put("python3", stub_python("3.6.8"))
     pixi_archive(site.root / "pixi.tar.gz", site.root / "nothing")
     done = site.run("--", "--dry-run", HEIMDALL_BOOTSTRAP_PIXI_URL=f"file://{site.root}/pixi.tar.gz")  # the real pin
-    assert done.returncode == 2 and "not recipes/base.toml's" in done.stderr, done.stderr
+    assert done.returncode == 2 and "not recipes/config/base.toml's" in done.stderr, done.stderr
     assert not list((site.root / ".pixi" / "downloads").glob("pixi-*"))
     assert not (site.root / ".pixi" / "bin" / "pixi").exists()
 
@@ -210,7 +211,7 @@ def test_finding_refuses_a_pixi_of_the_wrong_sha256(site):
 def test_the_build_line_passes_its_arguments_as_given(site):
     good = site.put("python3", stub_python("3.12.0"))
     done = site.run("packages=core", "cores=4")
-    assert done.stdout.strip() == f"RAN {good} recipes/install.py packages=core cores=4", done.stderr
+    assert done.stdout.strip() == f"RAN {good} recipes/engine/install.py packages=core cores=4", done.stderr
 
 
 def test_slurm_writes_the_job_and_submits_it(site):
@@ -230,7 +231,7 @@ def test_slurm_writes_the_job_and_submits_it(site):
     for line in ("#SBATCH --cpus-per-task=8", "#SBATCH --time=23:00:00", "#SBATCH --partition=day",
                  "#SBATCH --account=gen", f"#SBATCH --output={site.machine}/forge/logs/install-%j.log",
                  f"export HIMINBJORG='{site.machine}' HEIMDALL_INSTALL_SH=1", f"cd '{REPO}'",
-                 f"exec '{good}' recipes/install.py --yes '--answers' '{saved}' 'packages=it'\\''s'"):
+                 f"exec '{good}' recipes/engine/install.py --yes '--answers' '{saved}' 'packages=it'\\''s'"):
         assert line in text.splitlines(), line
     assert "--mem" not in text and "module" not in text
     quoted = subprocess.run(["/usr/bin/dash", "-c", text.splitlines()[-1].replace("exec ", "printf '%s\\n' ", 1)],
@@ -274,14 +275,14 @@ def test_the_installer_tells_the_engine_it_came_through_it(site):
     assert done.stdout.strip() == "RAN HEIMDALL_INSTALL_SH=1", done.stderr
 
 
-# ── recipes/install.py: the questions, the summary, the answers saved (P5.2, P5.3) ──────────────
+# ── recipes/engine/install.py: the questions, the summary, the answers saved (P5.2, P5.3) ──────────────
 
 from runner import plugins  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def install():
-    return plugins.load(REPO / "recipes" / "install.py", "install")
+    return plugins.load(REPO / "recipes" / "engine" / "install.py", "install")
 
 
 class Script:

@@ -1,5 +1,5 @@
 #!/bin/sh
-# install.sh — install Heimdall's stack: find a Python, then recipes/install.py asks where, what and how, and builds;
+# install.sh — install Heimdall's stack: find a Python, then recipes/engine/install.py asks where, what and how, and builds;
 # here, or as a Slurm job. On macOS, a native shell with Xcode's command-line tools first.
 #
 #   ./install.sh [--module NAME]… [--slurm --time T [--partition P] [--account A] [--cpus N] [--sbatch ARGS]] [--] INSTALL_ARGS…
@@ -12,7 +12,7 @@
 # The Python, the first that is >= 3.9 (with tomli below 3.11), in order: $HEIMDALL_PYTHON; python3.14 … python3.9,
 # then python3, on PATH; each --module loaded (`module`, from $MODULESHOME/init/sh when undefined), then PATH again;
 # pixi's Python 3.12: Himinbjorg's own pixi (<Himinbjorg>/forge/pixi/) when a build set it up; else a throwaway in
-# ~/.pixi, fetched as recipes/base.toml's [pixi] pins it (release, url, sha256), until the build sets pixi up in the
+# ~/.pixi, fetched as recipes/config/base.toml's [pixi] pins it (release, url, sha256), until the build sets pixi up in the
 # Himinbjorg chosen and removes ~/.pixi (install.py's settle). Someone's own ~/.pixi is used: only its bin/ gains
 # install.sh's heimdall-python, which the build removes.
 # A site's modules only bootstrap: the stack is Heimdall's own (doc:stack).
@@ -114,14 +114,14 @@ found() {
     return 1
 }
 
-pixi_python() {    # Himinbjorg's pixi when there; else a throwaway in ~/.pixi, pinned by recipes/base.toml
-    base="$repo/recipes/base.toml"
+pixi_python() {    # Himinbjorg's pixi when there; else a throwaway in ~/.pixi, pinned by recipes/config/base.toml
+    base="$repo/recipes/config/base.toml"
     release=$(sed -n '/^\[pixi\]/,/^\[/ s/^release *= *"\([^"]*\)".*/\1/p' "$base" | head -n 1)
     url=$(sed -n '/^\[pixi\]/,/^\[/ s/^url *= *"\([^"]*\)".*/\1/p' "$base" | head -n 1)
     set -- $(uname -sm)
-    target=$(sed -n '/^PIXI_TARGETS/,/}/p' "$repo/recipes/build_stack.py" \
+    target=$(sed -n '/^PIXI_TARGETS/,/}/p' "$repo/recipes/engine/build_stack.py" \
              | sed -n "s/.*(\"$1\", \"$2\"): \"\([^\"]*\)\".*/\1/p" | head -n 1)
-    [ -n "$release" ] && [ -n "$url" ] || die "recipes/base.toml has no [pixi] release and url"
+    [ -n "$release" ] && [ -n "$url" ] || die "recipes/config/base.toml has no [pixi] release and url"
     [ -n "$target" ] || die "pixi has no release for $1 $2 (build_stack.PIXI_TARGETS): install a Python ≥ 3.9 by hand"
     own="$machine/forge/pixi/bin"                # the base's pixi, set up by an earlier build: no throwaway
     if [ -x "$own/pixi" ] && [ "$(cat "$own/.release" 2>/dev/null)" = "$release" ]; then
@@ -136,7 +136,7 @@ pixi_python() {    # Himinbjorg's pixi when there; else a throwaway in ~/.pixi, 
         return 0
     fi
     sha=$(sed -n '/^\[pixi\.sha256\]/,/^\[/ s/^'"$target"' *= *"\([0-9a-f]*\)".*/\1/p' "$base" | head -n 1)
-    [ -n "$sha" ] || die "recipes/base.toml's [pixi.sha256] has no $target"
+    [ -n "$sha" ] || die "recipes/config/base.toml's [pixi.sha256] has no $target"
     url=$(printf '%s' "${HEIMDALL_BOOTSTRAP_PIXI_URL:-$url}" | sed "s/{release}/$release/g; s/{target}/$target/g")
     archive="$home/downloads/pixi-$release-$target.tar.gz" binary="$home/bin/pixi"
     mkdir -p "$home/downloads" "$home/bin"
@@ -154,7 +154,7 @@ pixi_python() {    # Himinbjorg's pixi when there; else a throwaway in ~/.pixi, 
             got=$(digest "$archive.part")
             if [ "$got" != "$sha" ]; then
                 rm -f "$archive.part"
-                die "$url: sha256 $got, not recipes/base.toml's $sha"
+                die "$url: sha256 $got, not recipes/config/base.toml's $sha"
             fi
             mv "$archive.part" "$archive"
         fi
@@ -193,7 +193,7 @@ export HEIMDALL_INSTALL_SH=1                                     # build_stack.p
 
 if [ "$slurm" = 0 ]; then
     cd "$repo"
-    exec "$python" recipes/install.py "$@"
+    exec "$python" recipes/engine/install.py "$@"
 fi
 
 command -v sbatch >/dev/null 2>&1 || die "no sbatch here: --slurm submits from a cluster's login node"
@@ -206,7 +206,7 @@ fi
 stamp=$(date +%Y%m%d-%H%M%S)
 mkdir -p "$machine/forge/logs"
 job="$machine/forge/install-$stamp.sbatch" log="$machine/forge/logs/install-%j.log"
-line="exec $(quote "$python") recipes/install.py --yes"
+line="exec $(quote "$python") recipes/engine/install.py --yes"
 for arg in "$@"; do line="$line $(quote "$arg")"; done
 {
     printf '#!/bin/bash\n# written by install.sh: the stack'"'"'s install as one job\n'

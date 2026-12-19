@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""recipes/texlive.py — Heimdall's own TeX Live (round 43 P6), from recipes/texlive.toml; standard library only.
+"""recipes/texlive.py — Heimdall's own TeX Live (round 43 P6), from recipes/config/texlive.toml; standard library only.
 
   texlive.py install [STACK]   install-tl, unpacked from <forge>/downloads/texlive/<installer>, with a profile:
                                TEXDIR <STACK>/texlive/<year> (STACK: $HEIMDALL_INSTALL, else ~/Himinbjorg/stack),
@@ -28,7 +28,7 @@ FORGE = Path(os.environ.get("HEIMDALL_FORGE") or HIMINBJORG / "forge")
 
 
 def recipe() -> dict:
-    return tomllib.loads((HERE / "texlive.toml").read_text(encoding="utf-8"))["texlive"]
+    return tomllib.loads((HERE / "config" / "texlive.toml").read_text(encoding="utf-8"))["texlive"]
 
 
 def texdir(stack: Path, year: int) -> Path:

@@ -1,5 +1,5 @@
-# recipes/toolkits/standard.toml — @standard: the core of Heimdall's recipes, which are recipes/packages/<name>.toml
-# (one file each; doc:recipe-format says their keys) built in recipes/order.toml's order. This file is a toolkit:
+# recipes/toolkits/standard.toml — @standard: the core of Heimdall's recipes, which are recipes/packages/<name>/recipe.toml
+# (one file each; doc:recipe-format says their keys) built in recipes/config/order.toml's order. This file is a toolkit:
 # its [standard] table says what @standard builds. Another toolkit (doc:toolkits) borrows recipes the same way.
 #
 # A toolkit file (this one, the others in this folder, your own in Himinbjorg's toolkits/):

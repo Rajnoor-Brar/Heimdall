@@ -1,7 +1,7 @@
 ---
 id: keys
 summary: every setting in one line each, for grep: key, type, default
-code: framework/schema, framework/plot/style/base.toml, recipes/settings.toml
+code: framework/schema, framework/plot/style/base.toml, recipes/config/settings.toml
 generated: true
 ---
 

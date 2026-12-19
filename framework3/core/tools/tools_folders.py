@@ -226,7 +226,7 @@ def new_folder(name: str, source: str, packages: list[str] | None = None, runs: 
     unknown = [n for n, s in package_states(packages or []).items() if s == "unknown"]
     if unknown:
         raise HeimdallError(f"no recipe {', '.join(unknown)}", where="heimdall utils tools new --package",
-                       hint="python3 recipes/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
+                       hint="python3 recipes/engine/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
     from core.primitives.paths import find_work
     work = find_work()
     if work is None:

@@ -128,12 +128,12 @@ def _special(key: str) -> list[str] | None:
     style key, a report's recipe, machine.toml, [static]."""
     from . import tools_folders
     word = re.sub(r"\.+", ".", key.replace("[", "").replace("]", ".")).strip(".")      # [plot.axes.y].gutter as written
-    if word == "stack" or word.startswith("stack."):                     # recipes/settings.toml
+    if word == "stack" or word.startswith("stack."):                     # recipes/config/settings.toml
         stack = {k: (v, c) for k, v, c in schema.stack_entries()}
         name = word.removeprefix("stack").lstrip(".")
         if name in stack:
             return _stack_lines(name, stack[name])
-        return ["the stack's build settings (recipes/settings.toml; heimdall u-env stack build key=value, or machine.toml's [settings])",
+        return ["the stack's build settings (recipes/config/settings.toml; heimdall u-env stack build key=value, or machine.toml's [settings])",
                 *(f"  {k:24} {knowledge.plain(c)[:90]}" for k, (_, c) in stack.items() if k.startswith(name)),
                 "  (heimdall utils explain stack.<key> for one in full)"]
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
@@ -143,7 +143,7 @@ def _special(key: str) -> list[str] | None:
         return [TABLE_TEXT.get(table, f"[{table}]"), *(f"  {k:16} {e.get('doc', '')}" for k, e in schema.keys(table).items()),
                 "  (heimdall utils explain <table>.<key> for one in full)"]
     if word in ("machine.toml", "machine"):
-        return ["machine.toml (Himinbjorg's; recipes/machine.template.toml): this machine's layer",
+        return ["machine.toml (Himinbjorg's; recipes/config/machine.template.toml): this machine's layer",
                 "  [settings] [env] [packages.<name>]  the stack's build: over the recipes and toolkits",
                 "  [slurm]                              heimdall run --with slurm's defaults for every work dir here; a login node",
                 "  [run] with                           \"slurm\" or \"direct\": how heimdall run runs its points here"]
@@ -224,7 +224,7 @@ def _other_table(parts: list[str]) -> tuple[str, dict] | None:
 
 def _stack_lines(name: str, value_comment: tuple[str, str]) -> list[str]:
     value, comment = value_comment
-    return [f"stack.{name} (recipes/settings.toml; heimdall u-env stack build {name}=…, or machine.toml's [settings])",
+    return [f"stack.{name} (recipes/config/settings.toml; heimdall u-env stack build {name}=…, or machine.toml's [settings])",
             f"  default  {value}", *([f"  {knowledge.plain(comment)}"] if comment else [])]
 
 

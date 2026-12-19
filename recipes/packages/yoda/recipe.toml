@@ -1,0 +1,36 @@
+# recipes/packages/yoda/recipe.toml — the yoda recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "2.1.4"
+url     = ["https://cedar-tools.web.cern.ch/downloads/YODA-{release}.tar.gz",     # CEDAR: the releases' home now
+           "https://yoda.hepforge.org/downloads?f=YODA-{release}.tar.gz"]
+kind    = "autotools"
+conda   = "yoda"
+group   = "core"
+needs   = ["python"]
+# HDF5 only the stack's; the later --enable-h5 wins (doc:build-fixes, HDF5, YODA)
+args     = ["--disable-h5"]
+optional = { hdf5 = ["--enable-h5", "--with-hdf5={dir_hdf5}/bin/plain-h5cc", "--enable-h5-rpath"] }
+# the base's zlib, not /usr's (doc:build-fixes)
+extra = ["--with-zlib={base}"]
+
+[releases."2.1.4"]
+sha256 = "1a13aabdfe8d230cfb4a1107ed856608928bb3131e6ce0adf46b5b43934f17f7"
+
+[releases."2.1.5"]
+status = "new"
+why    = "not yet built on the lab PC (its 2.1.4 is, at df8410a27a)"
+sha256 = "72c24b2ae0fbd69cfb672b21a220ab9507f9740e5024d7b470a7e0040bf76fe7"
+
+[[when]]
+os      = "mac"
+why     = "pyext links libpython*.dylib with -shared (a segfault on import), and its install leaves core.so pointing into forge/src (doc:build-fixes-mac)"
+patch   = "yoda-2.1.5-mac-python.patch"
+
+[[verify]]
+name    = "version"
+command = "yoda-config --version"
+
+[[verify]]
+name   = "python: write and read"
+python = "import yoda; h = yoda.Histo1D(10, 0, 1, '/t/h'); [h.fill(0.05 + 0.1 * i) for i in range(10)]; yoda.write([h], 't.yoda'); print('entries', int(yoda.read('t.yoda')['/t/h'].numEntries()))"
+expect = 'entries 10'

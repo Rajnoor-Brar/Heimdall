@@ -1,12 +1,12 @@
 ---
 id: build-fixes-mac
 summary: why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done
-code: recipes/packages, recipes/platforms.toml, recipes/base.toml, recipes/madgraph.py
+code: recipes/packages, recipes/config/platforms.toml, recipes/config/base.toml, recipes/madgraph.py
 ---
 
 # Build fixes: the Mac
 
-Each was hit building the stack on an arm64 Mac on the conda base (conda-forge's Clang 23 with its libc++, `ld64`, `cctools`). The fixes are the recipes' own `[[when]] os = "mac"` blocks, each with a one-line `why`, and `recipes/platforms.toml` for what is no recipe's. A patch named below is in `recipes/packages/<name>/`. The other pages: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md). Recipe keys: [recipe-format](recipe-format.md).
+Each was hit building the stack on an arm64 Mac on the conda base (conda-forge's Clang 23 with its libc++, `ld64`, `cctools`). The fixes are the recipes' own `[[when]] os = "mac"` blocks, each with a one-line `why`, and `recipes/config/platforms.toml` for what is no recipe's. A patch named below is in `recipes/packages/<name>/`. The other pages: [build-fixes](build-fixes.md), [build-fixes-generators](build-fixes-generators.md). Recipe keys: [recipe-format](recipe-format.md).
 
 Most of these come from the toolchain, not the release: libc++ 23 no longer includes headers through others, and conda-forge's Python on the Mac is static. So each patch is applied to every release the Mac builds, and remade where a release's code differs.
 

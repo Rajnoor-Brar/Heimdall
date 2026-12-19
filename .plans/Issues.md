@@ -292,19 +292,22 @@ Failing at `4107eb93` and at `overhaul`'s `8ad17371` alike (round 61's end). Ten
 Homed in design 31's later rounds, which are written at their pickup from 07; listed here so none is lost:
 - round 64: the plot checks before planning (`session_plan.py:45, 84-86`), which the new run command makes before the graph;
 - round 64: the palettes test that draws through `plot`;
-- round 63: `pytest-textual-snapshot` (its release pins pytest below 9);
-- round 63: the sweeps test that calls `print_plan`.
+- round 63: `pytest-textual-snapshot` (its release pins pytest below 9), in round 63's Q1;
+- round 63: the sweeps test that calls `print_plan`, in round 63's P9c.
 
-Round 62 takes the initiator's steps 7–8, `heimdall stage pack` and `parallelism = "auto"` (its 00_Plan F7). **Done when:** each is in its round's ledger.
+Round 62 built the initiator's steps 7–8, `heimdall stage pack` and the foreman's slots in place of `parallelism = "auto"` (closed 2026-12-19). **Done when:** rounds 63 and 64 close with these built.
 
-### I-275 A merge is never ready below its shards · P1 · open
-Round 61's review: `workdb.transition`'s `blocked → ready` asks every need `done` (`workdb.py:193-197`, on `overhaul`). A merge needs every shard (`graph.py:121`), and a spared shard is never `done`. So a point whose quorum is below its shards never merges. A probe (3 shards, quorum 2, two done, one spared) got `no transition blocked → ready (1 of its needs not done)`. Design 02 holds both rules. **Done when:** round 62's P0a.
+### I-278 A suspect task's live holder is denied its commit, and the run never ends · P1 · open
+Round 62's review, proven by a probe on `overhaul` `11be8398`: a lease expired (`suspect`), then the holder's `Commit` with the live fence, before any beat, got `CommitDenied` ("fence 1 is not the live one (1, suspect)"); the task stayed `suspect` and the run pending. `_on_Commit` takes only `leased`, `running`, `committing`, `done` (`overseer.py:408-412`); `Failed`, `Cancelled` and `Requeue` likewise. A direct run has nothing else to move it (no `sacct`; `f00` re-says `Hello` only to a new overseer). Design 01 calls a suspect task "not yet free". **Done when:** round 63's P0a.
 
-### I-276 A launch refused as live has already rewritten `configs/` · P1 · open
-Round 61's review: `initiate` writes `configs/` at step 2 (`initiator.py:71`) and checks for a live launch only in step 4 (`initiator.py:132`), as design 01 orders them. So a refused relaunch swaps a running launch's inputs, which must stay immutable (R3). **Done when:** round 62's P0b.
+### I-279 The new staff never read machine.toml's `[runs]` · P2 · open
+Round 62's I4: A14 is unbuilt. `worker.runs_defaults()` reads `schemas/defaults/runs.toml` alone, and today's retired keys' Notice `settings.retired` is never written. This PC's machine.toml has no `[runs]`, so nothing differs here yet. **Done when:** round 63's P0b.
 
-### I-277 `[slurm.overseer] cpus` is a constant 1, and a task is placed on an overseer with no slot · P2 · open
-Round 61's review: `initiator.py:75` defaults it to 1 in code, where designs 01 and 04 say 2 (a key, by the developer's rule). `graph.py:95` places a run-level task on the overseer when `cores <= max(cpus − 1, 1)`, so at `cpus = 1` a one-core task goes to an overseer whose `f00` has no slot. **Done when:** round 62's P0c.
+### I-280 A `-D` into an imported table replaces that table, silently · P1 · open
+Round 62's I5, on both trees: `config_chain.apply_sets` (`framework/runner/config_chain.py:385`) writes `-D` into the errand file before its imports are merged. A `-D cfgs.<key>.events=N` whose table lives in an imported file makes a new table holding `events` alone: a real study's two-point configuration planned as one point named `point`, with no word. `docs/stable/guide/errand-file.md:81-83` says `-D` comes last, over everything a file gives. **Done when:** round 63's P0c (fixed on `main`, ported to the copy), or as its Q4 decides.
+
+### I-281 `Outcome.peak_rss_mb` is never filled · P3 · open
+Round 62's I3: the field (`core/primitives/spec.py:94`, on `overhaul`) stays 0; round 62's P5c measured a worker's cost into `costs.py` but filled no outcome. Round 63's watcher shows nothing unfilled. **Done when:** filled from each tool's own peak, or the field removed.
 
 ## Packages
 

@@ -12,8 +12,9 @@ process that owns a Run's `work.db` while a launch runs.
   (`core.execution.quorum`). A task's own failure costs a try (`tries`); a staff requeue does not (`requeues`, R4);
   `Busy` waits `busy_wait`, costing neither. A task failed for good fails its dependants (cause `upstream`).
 - Every request is answered from `work.db` as the first time when it is repeated (the same task and fence).
-- Leases expire to `suspect`; a suspect task is kept when its foreman re-announces it in `Hello` (or a beat names it),
-  and requeued when its foreman says `Hello` without it.
+- Leases expire to `suspect`; a suspect task is kept when its foreman re-announces it in `Hello`, a beat names it, or
+  its holder sends a `Commit`, `Failed`, `Cancelled` or `Requeue` with its live fence; it is requeued when its foreman
+  says `Hello` without it.
 - `work.db` is published every `publish_every` when it changed, and at the end.
 
 Its records go to `logs/<attempt>/staff/overseer.<seq>.avro`. The end, asks and `.state` are P6c's; the foremen
@@ -405,8 +406,18 @@ class Overseer:
             self.log.log(1, "task.busy", task=body.task, fence=body.fence, observed_by=sender, key=body.key)
         return wire.Ack()
 
+    def _live(self, name: str, fence: int) -> dict | None:
+        """The task, when `fence` is its live one; a suspect task first runs again (01 § Leases: a message with the
+        live fence from a suspect task's holder is proof the holder lives)."""
+        row = self._task(name)
+        if row is not None and row["fence"] == fence and row["state"] == "suspect":
+            workdb.transition(self.conn, row["task"], "running", fence, cause=workdb.KEPT)
+            workdb.renew(self.conn, row["task"], fence, self.now() + self._lease_ms())
+            row["state"] = "running"
+        return row
+
     def _on_Commit(self, body: wire.Commit, sender: str, ident: bytes):
-        row = self._task(body.task)
+        row = self._live(body.task, body.fence)
         if row is None or row["fence"] != body.fence or row["state"] not in ("leased", "running", "committing", "done"):
             self.log.log(1, "task.duplicate", task=body.task, fence=body.fence, observed_by=sender)
             return wire.CommitDenied(task=body.task, fence=body.fence,
@@ -431,7 +442,7 @@ class Overseer:
         return wire.Ack()
 
     def _on_Failed(self, body: wire.Failed, sender: str, ident: bytes):
-        row = self._task(body.task)
+        row = self._live(body.task, body.fence)
         if row is None or row["fence"] != body.fence or row["state"] not in ("leased", "running", "committing"):
             return wire.Ack()
         if row["state"] == "leased":
@@ -451,14 +462,14 @@ class Overseer:
         return wire.Ack()
 
     def _on_Cancelled(self, body: wire.Cancelled, sender: str, ident: bytes):
-        row = self._task(body.task)
+        row = self._live(body.task, body.fence)
         if row is not None and row["fence"] == body.fence and row["state"] in ("leased", "running"):
             self._end_try(row["task"], body.fence, "cancelled", None)
             workdb.transition(self.conn, row["task"], "cancelled", body.fence)
         return wire.Ack()
 
     def _on_Requeue(self, body: wire.Requeue, sender: str, ident: bytes):
-        row = self._task(body.task)
+        row = self._live(body.task, body.fence)
         if row is not None and row["fence"] == body.fence and row["state"] in ("leased", "running", "committing"):
             self._end_try(row["task"], body.fence, "requeued", body.cause)
             workdb.transition(self.conn, row["task"], "ready", body.fence, cause=body.cause)

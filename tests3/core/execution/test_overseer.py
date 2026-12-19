@@ -325,6 +325,50 @@ def test_an_expired_lease_is_suspect_and_a_beat_keeps_it(scratch):
     ran(go, staff)
 
 
+def test_a_suspect_tasks_live_holder_may_commit(scratch):
+    """Round 62's review, R1 (I-278): a lease expired, then its holder's `Commit` before any beat. The live fence is
+    proof the holder lives (01 § Leases): the task runs again and commits. A stale fence is still denied."""
+    staff = staffed(scratch, [task("pa")], [point("pa")], lease=120.0)
+
+    async def go(s):
+        assign = await s.say("w_01_001", wire.Want(cores=1))
+        await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
+        s.clock.t = T0 + 120_001
+        await s.turn()
+        assert row(s.ov.conn, "pa")["state"] == "suspect"
+        stale = await s.say("w_01_002", wire.Commit(task="pa", fence=assign.fence + 1, outcome=Outcome(verdict="done")))
+        assert isinstance(stale, wire.CommitDenied) and row(s.ov.conn, "pa")["state"] == "suspect"
+        commit = wire.Commit(task="pa", fence=assign.fence, outcome=Outcome(verdict="done"))
+        assert await s.say("w_01_001", commit) == wire.CommitOk(task="pa", fence=assign.fence)
+        assert row(s.ov.conn, "pa")["state"] == "committing"
+        await s.say("w_01_001", wire.Committed(task="pa", fence=assign.fence))
+        assert row(s.ov.conn, "pa")["state"] == "done"
+
+    ran(go, staff)
+
+
+@pytest.mark.parametrize("message", ["failed", "cancelled", "requeue"])
+def test_a_suspect_tasks_live_holder_may_end_it(scratch, message):
+    """`Failed` costs its try and readies the task; `Cancelled` cancels it; `Requeue` readies it, costing no try."""
+    staff = staffed(scratch, [task("pa", max_tries=3)], [point("pa")], lease=120.0)
+
+    async def go(s):
+        assign = await s.say("w_01_001", wire.Want(cores=1))
+        await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
+        s.clock.t = T0 + 120_001
+        await s.turn()
+        assert row(s.ov.conn, "pa")["state"] == "suspect"
+        body = {"failed": wire.Failed(task="pa", fence=assign.fence, outcome=FAILED),
+                "cancelled": wire.Cancelled(task="pa", fence=assign.fence),
+                "requeue": wire.Requeue(task="pa", fence=assign.fence)}[message]
+        assert isinstance(await s.say("w_01_001", body), wire.Ack)
+        now = row(s.ov.conn, "pa")
+        assert (now["state"], now["tries"], now["requeues"]) == {
+            "failed": ("ready", 1, 0), "cancelled": ("cancelled", 0, 0), "requeue": ("ready", 0, 1)}[message]
+
+    ran(go, staff)
+
+
 def test_recovery_from_a_planted_state(scratch):
     """1. done, no `.complete` → ready; 2. ready, `.complete` → done; 3. held → suspect, then kept by its foreman's
     `Hello` or requeued without it; 4. a merge whose quorum is done → ready."""

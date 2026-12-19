@@ -33,3 +33,33 @@ step = "P8a"
 [[added]]
 path = "cfg.chain_weights"
 step = "P8a"
+
+[[added]]
+path = "local.workers"
+step = "round 63 P0d"
+
+[[added]]
+path = "local.cores"
+step = "round 63 P0d"
+
+[[added]]
+path = "local.nice"
+step = "round 63 P0d"
+
+[[added]]
+path = "cfg.local"
+step = "round 63 P0d"
+
+[[added]]
+path = ["tree", "errand", "local"]
+step = "round 63 P0d"
+
+[[added]]
+path = ["tree", "errand", "cfgs.*.local"]
+step = "round 63 P0d"
+
+# A key the overhaul changes: its path and today's value, which the test puts back.
+[[changed]]
+path = ["sections", "order"]
+was  = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "heimdall"]
+step = "round 63 P0d"

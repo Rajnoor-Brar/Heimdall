@@ -32,7 +32,7 @@
 
 [sections]
 # An errand file's top-level tables, in the order the reference shows them.
-order = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "heimdall"]
+order = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "local", "heimdall"]
 # [heimdall] (V188): the commands' own flags, by their option names; the CLI checks them against its parser.
 # [report] (V209): what its folders' reports show, a report's recipe (framework/schema/report.toml, doc:reports).
 
@@ -2090,6 +2090,40 @@ notes = """\
 
 # ── [slurm.overseer]: the overseer's own job (design 31 01, round 62 P0c) ─────────────────────
 
+# ── [local]: a direct run on this machine (round 63 P0d, V663) ─────────────────────────────────────
+# Also Himinbjorg's machine.toml [local] and a work dir's heimdall.toml [local], under the errand file's, a
+# configuration's ([cfgs.<name>].local) over that, -D local.<key>=… over all. Not read on Slurm.
+
+[local.workers]
+type    = "int|str"
+choices = ["auto"]
+min     = 1
+default = "auto"
+doc     = "f00's workers, each running one task at a time; \"auto\": the most whose weighted cores fit [local] cores"
+notes = """\
+  how many tasks run at once on a direct run; `\"auto\"`: the largest number whose need, by the costliest \
+  point, fits `[local] cores` (Σ over its busiest group's tables of ⌈workers × instances × cores × core_weight⌉). \
+  `parallelism` is read as this key until the switch, with a Notice; never part of an identity"""
+
+[local.cores]
+type = "int|str"
+min  = 0
+default = 0
+doc  = "the CPUs a direct run uses: 0 all usable, N the first N, or a list (\"0-5\", \"0,2,4-7\")"
+notes = """\
+  set as the overseer's affinity at its start, so every process it starts inherits it; it narrows a \
+  `taskset`, never widens it"""
+
+[local.nice]
+type    = "int"
+min     = 0
+default = 0
+doc     = "the niceness of a direct run's processes, 0–19 (os.nice at the overseer's start)"
+
+[cfg.local]
+type = "table"
+doc  = "this configuration's [local] keys, over the errand file's (a direct run)"
+
 [slurm_overseer.cpus]
 type    = "int"
 min     = 1
@@ -2116,6 +2150,7 @@ notes = """\
 "errand"       = { table = "errand" }
 "cfgs.*"       = { table = "cfg" }
 "cfgs.*.slurm" = { tree = "slurm" }
+"cfgs.*.local" = { table = "local" }
 "tools.*"      = { table = "tool", extra = true }
 "quantities.*" = { table = "quantity" }
 "plot"         = { tree = "plot" }
@@ -2123,6 +2158,7 @@ notes = """\
 "ranking"      = { table = "ranking" }
 "report"       = { tree = "report" }
 "slurm"        = { tree = "slurm" }
+"local"        = { table = "local" }
 "heimdall"     = { checked_by = "cli" }
 
 # A plot document (results/<A>/<E>/<R>/plot.toml, or an errand's across the Runs): what a run writes

@@ -32,13 +32,13 @@ from typing import Callable
 import msgspec
 
 from core.errand import schema
-from core.execution import workdb
+from core.execution import sizing, workdb
 from core.logging import state as statemod
 from core.logging.progress import described
 from core.logging.rate import duration
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import heimdall_root, records_root, usable_cores
+from core.primitives.paths import heimdall_root, records_root
 from core.primitives.spec import encode
 from core.tools import graph as graphmod, planning, record, record_snapshot, tools_point
 
@@ -88,10 +88,11 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     hook("graph")
     # 4. work.db
     began = int(time.time() * 1000)
-    widths = id_widths(slurm, [t.cores for t in built.tasks], usable=usable_cores())
+    staffing = workers_of(planned, slurm)
+    widths = id_widths(slurm, [t.cores for t in built.tasks], workers=staffing["most"])
     made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
                         packaging=packaging, began=began, widths=widths, since=seen,
-                        weights=planned.configuration.stage_weights)
+                        weights=planned.configuration.stage_weights, staffing=staffing)
     hook("workdb")
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
@@ -129,7 +130,8 @@ def write_configs(planned, run: Path) -> Path:
 # ── 4. work.db ────────────────────────────────────────────────────────────────────────────────────────────
 
 def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str], intensity: int, packaging: str,
-                 began: int, widths: dict, since: "Seen | None" = None, weights: dict | None = None) -> Run:
+                 began: int, widths: dict, since: "Seen | None" = None, weights: dict | None = None,
+                 staffing: dict | None = None) -> Run:
     """`live/work.db`: written to `work.db.new` (a copy of the last launch's, when there is one, its history kept) in
     one transaction, then renamed in. Refused while the last launch may be live: `check_live` again, against what
     step 1's check saw (`since`), so a launch begun between the two refuses too."""
@@ -158,6 +160,9 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
             attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
                                         packaging=packaging, began=began)
             workdb.set_meta(conn, id_widths=widths, stage_weights=weights or {})   # the run's progress (04)
+            if staffing is not None:                   # a foreman's workers and how (P0d), [local]'s cpus and nice
+                workdb.set_meta(conn, workers=staffing["workers"], workers_how=staffing["how"],
+                                local=staffing["local"], notices=staffing["notices"])
             numbers = workdb.add_graph(conn, built, attempt, encode)
         conn.execute("PRAGMA journal_mode=DELETE")     # one whole file, no -wal beside it: what readers open
         conn.close()
@@ -254,20 +259,35 @@ def overseer_cpus(slurm: dict) -> int:
     return int(given if given is not None else schema.default("slurm_overseer", "cpus"))
 
 
-def id_widths(slurm: dict | None, cores: list[int], *, usable: int) -> dict[str, int]:
-    """01 § Names: the digits of the attempt's most foremen and of the most slots a foreman may have, each at least 2.
-    Direct: one foreman (`f00`), the machine's usable cores as slots. Slurm: 1 + the workers `[slurm] max_jobs` allows
-    (a cap a size summed; none: one a task) × (1 + `replace`), and the largest size ÷ the smallest task's cores."""
-    least = min(cores, default=1)
+def workers_of(planned, slurm: dict | None) -> dict:
+    """A foreman's workers (P0d, V663). Direct: `f00`'s, by `[local]` (`sizing.direct`), with its CPUs and nice.
+    Slurm: a foreman job's, a `[slurm] sizes` entry each (`sizing.slots`); `[local]` is not read. `most`: the
+    largest, for the id widths."""
     if slurm is None:
-        foremen, slots = 1, usable
+        settings, notices = sizing.local(planned.configuration)
+        count, how, cpus = sizing.direct(planned.every, settings)
+        return {"workers": count, "how": how, "most": count, "notices": notices,
+                "local": {"cpus": cpus, "nice": int(settings.get("nice", 0))}}
+    sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(
+        (tools_point.cores(p) for p in planned.every), default=1)]]
+    by_size = sizing.slurm_workers(planned.every, sizes)
+    how = ", ".join(f"{size} CPUs: {n} ({sizing.said(planned.every, n)} ≤ {size})" for size, n in by_size.items())
+    return {"workers": {str(k): v for k, v in by_size.items()}, "how": how, "most": max(by_size.values()),
+            "notices": [], "local": {}}
+
+
+def id_widths(slurm: dict | None, cores: list[int], *, workers: int) -> dict[str, int]:
+    """01 § Names: the digits of the attempt's most foremen and of the most workers a foreman may have, each at least
+    2. Direct: one foreman (`f00`) with `workers`. Slurm: 1 + the foremen `[slurm] max_jobs` allows (a cap a size
+    summed; none: one a task) × (1 + `replace`), and `workers` the largest size's (P0d: `slots`)."""
+    if slurm is None:
+        foremen, slots = 1, workers
     else:
-        sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(cores, default=1)]]
         given = slurm.get("max_jobs") or slurm.get("max_running") or 0
-        workers = sum(int(c) for c in given.values()) if isinstance(given, dict) else int(given)
-        workers = workers or len(cores)
-        foremen = 1 + workers * (1 + int(slurm.get("replace", 0)))
-        slots = max(sizes) // max(least, 1)
+        jobs = sum(int(c) for c in given.values()) if isinstance(given, dict) else int(given)
+        jobs = jobs or len(cores)
+        foremen = 1 + jobs * (1 + int(slurm.get("replace", 0)))
+        slots = workers
     return {"foreman": _digits(foremen), "worker": _digits(max(slots, 1))}
 
 

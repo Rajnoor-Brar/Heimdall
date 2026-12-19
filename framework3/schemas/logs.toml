@@ -95,6 +95,11 @@ crit = 1
 text = "{key} in {where} is today's and means nothing to the new staff: it is ignored"
 args = ["key", "where"]
 
+[codes."settings.renamed"]
+crit = 1
+text = "{old} = {value} is read as {new}, its new name; set {new} in its place"
+args = ["old", "new", "value"]
+
 [codes."ask.applied"]
 crit = 1
 text = "the ask {verb} applied: {result}"

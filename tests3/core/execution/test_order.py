@@ -1,7 +1,7 @@
 """Which ready task goes next (round 62 P6a; design 31 · 01 § The overseer, G19): `finish_points` hands out a merge
 first, then the point with the most shards done, then the largest cost, the task's number last; `longest_first` by
-cost; `file` by number. A task that does not fit the cores offered, whose `not_before` is ahead, or of another place
-is passed over."""
+cost; `file` by number. A task whose `not_before` is ahead, or of another place, is passed over; a worker takes a
+task whatever its cores (round 63 P0d)."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from core.execution import order, workdb
 from graphs import made, number, point, sharded, task
 
 
-def _order(conn, kind: str, cores: int = 8, now: int = 0, places=("overseer", "foremen", "stage")) -> list[str]:
+def _order(conn, kind: str, now: int = 0, places=("overseer", "foremen", "stage")) -> list[str]:
     """Every ready task, as `pick` hands them out (each leased as it is picked)."""
     out = []
-    while (picked := order.pick(conn, cores, now, order=kind, places=places)) is not None:
+    while (picked := order.pick(conn, now, order=kind, places=places)) is not None:
         name, fence = conn.execute("SELECT name, fence FROM tasks WHERE task = ?", (picked,)).fetchone()
         workdb.transition(conn, picked, "leased", fence, holder="w_01_001", lease_until=now + 1, now=now)
         out.append(name)
@@ -54,12 +54,12 @@ def test_what_is_passed_over(scratch):
     later = number(conn, "later")
     workdb.transition(conn, later, "leased", 0, holder="w_01_001", lease_until=1, now=0)
     workdb.transition(conn, later, "ready", 1, cause=workdb.BUSY, not_before=100)
-    assert _order(conn, "finish_points", cores=2, now=50, places=("foremen",)) == ["small"]
+    assert _order(conn, "finish_points", now=50, places=("foremen",)) == ["big", "small"]
     assert order.next_wait(conn, 50) == 100
-    assert _order(conn, "finish_points", cores=4, now=100, places=("foremen",)) == ["big", "later"]
+    assert _order(conn, "finish_points", now=100, places=("foremen",)) == ["later"]
 
 
 def test_an_unknown_order_is_refused(scratch):
     conn = made(scratch, [task("pa")], [point("pa")])
     with pytest.raises(ValueError, match="no order 'fastest'"):
-        order.pick(conn, 1, 0, order="fastest")
+        order.pick(conn, 0, order="fastest")

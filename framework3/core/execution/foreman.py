@@ -3,11 +3,13 @@ the overseer, between the overseer and its workers. Slurm's parts (walltime, `sa
 
 - **Joins**: reads `live/endpoint` (or is given the overseer's endpoints, as `f00` is), says `Hello` with the tasks it
   still runs, and takes `Welcome`'s number, id widths, settings and keep and abandon lists.
-- **Spawns** `slots` workers, its cores ÷ the smallest task's cores: processes by `forkserver`
-  (`[runs] workers = "process"`) or coroutines on `inproc://` (`"inline"`), each `w_<NN>_<MMM>` padded to the widths.
-- **Brokers**: a waiting worker's `Want` goes up as the foreman's free cores, one `Want` at a time (no prefetch), said
-  again when its free cores change; any other request goes up unchanged (its envelope names the worker); a reply comes
-  down to the worker its `to` names; an unasked `Cancel` to the worker holding the task.
+- **Spawns** a fixed number of workers (round 63 P0d, V663), each running one task at a time: `slots` when given (a
+  Slurm foreman's `--slots`, `sizing.slots` of its job's CPUs), else `Welcome`'s (`f00`'s `[local] workers`).
+  Processes by `forkserver` (`[runs] workers = "process"`) or coroutines on `inproc://` (`"inline"`), each
+  `w_<NN>_<MMM>` padded to the widths.
+- **Brokers**: a waiting worker's `Want` goes up, one at a time (no prefetch); any other request goes up unchanged
+  (its envelope names the worker); a reply comes down to the worker its `to` names; an unasked `Cancel` to the worker
+  holding the task.
 - **Beats**: its workers' beats folded into a `ForemanBeat`, sent by 04's throttle (`Throttle`).
 - **Respawns** a dead worker in its slot (its log's next part), at most `[runs] respawn` times, then closes the slot
   (`worker.slot_closed`); the dead worker's task goes back with `Requeue` (cause `worker`, no try).
@@ -42,7 +44,6 @@ from core.logging.stream import Stream
 from core.primitives.errors import HeimdallError
 
 ORPHANED = 3                                       # its exit code
-WHOLE = 1 << 20                                    # the cores an idle foreman offers: any task fits
 
 
 class Throttle:
@@ -94,12 +95,11 @@ class Slot:
     process: object = None
     task: tuple[str, int] | None = None
     beat: wire.WorkerBeat | None = None
-    cores: int = 0                                 # its task's cores, while it holds one
     wanting: bool = False                          # its Want waits for an Assign
     outstanding: bytes | None = None               # any other request without a reply
     asked: wire.Message | None = None
     sent_at: float = 0.0
-    sender: wire.Sender | None = None              # its Wants, re-said by the foreman with the free cores
+    sender: wire.Sender | None = None              # its Wants, said up by the foreman
     ended: bool = False                            # said Bye, or its slot closed
     closed: bool = False
 
@@ -133,15 +133,17 @@ def _alive(pid: int) -> bool:
 class Foreman:
     """`record`: the Run's records folder. `who`: `f00` for the overseer's own, else "" (the overseer numbers it).
     `up`: the overseer's (desk, beats) when given (`f00`'s `inproc://`), else read from `live/endpoint`. `cores`: its
-    usable cores (the machine's by default). `workers`: `"process"` or `"inline"`, over `[runs] workers`. `rundir`:
-    where its `ipc://` endpoints live (the Run's rundir by default)."""
+    usable cores (the machine's by default), shared among its workers. `slots`: its workers (P0d; None: `Welcome`'s).
+    `workers`: `"process"` or `"inline"`, over `[runs] workers`. `rundir`: where its `ipc://` endpoints live (the
+    Run's rundir by default)."""
 
     def __init__(self, record: Path, *, who: str = "", job: str = "", cores: int | None = None,
                  workers: str | None = None, settings: dict | None = None, context=None, rundir: Path | None = None,
-                 up: tuple[str, str] | None = None):
+                 up: tuple[str, str] | None = None, slots: int | None = None):
         self.record = Path(record)
         self.who, self.job = who, job
         self.cores = cores or len(os.sched_getaffinity(0))
+        self.count = slots
         self.settings = {**runs_settings.runs(), **(settings or {})}
         self.kind = workers or self.settings["workers"]
         if self.kind not in ("process", "inline"):
@@ -161,7 +163,6 @@ class Foreman:
         self.log: Stream | None = None
         self._done = asyncio.Event()
         self.asking: Slot | None = None                # the one slot whose Want is up (01: no prefetch)
-        self.asked_cores = 0
         self.rates: dict[str, Bema] = {}               # a running task's rate, from its beats
         self.state_file: statemod.StateFile | None = None
 
@@ -223,10 +224,11 @@ class Foreman:
     def _welcomed(self, welcome: wire.Welcome) -> None:
         self.welcome, self.who = welcome, welcome.who
         self.settings = {**self.settings, **{k: v for k, v in welcome.settings.items()
-                                              if k not in ("id_widths", "min_cores", "level", "packaging",
+                                              if k not in ("id_widths", "slots", "level", "packaging",
                                                            "attempt")}}
         self.widths = welcome.settings.get("id_widths") or {"foreman": 2, "worker": 3}
-        self.min_cores = int(welcome.settings.get("min_cores", 1))
+        if self.count is None:
+            self.count = int(welcome.settings.get("slots") or self.cores)
         self.level = int(welcome.settings.get("level", 2))
         self.packaging = welcome.settings.get("packaging", "normal")
         self.attempt = int(welcome.settings.get("attempt", 1))
@@ -252,8 +254,7 @@ class Foreman:
                                     "pid": os.getpid(), "job": self.job})
         self._bind()
         self.throttle = Throttle(self.settings["beat_min"], self.settings["beat_max"], self._beat_up)
-        count = max(self.cores // max(self.min_cores, 1), 1)
-        self.slots = [Slot(n, self.worker_id(n)) for n in range(1, count + 1)]
+        self.slots = [Slot(n, self.worker_id(n)) for n in range(1, max(int(self.count), 1) + 1)]
         for slot in self.slots:
             self._spawn(slot)
         self.state_file = statemod.StateFile(self.record / "live" / "foremen" / f"{self.who}.state")
@@ -353,7 +354,7 @@ class Foreman:
                      task=slot.task[0] if slot.task else None, fence=slot.task[1] if slot.task else None)
         if slot.task is not None:
             self._send_up(wire.Requeue(task=slot.task[0], fence=slot.task[1], cause="worker"))
-        slot.task, slot.cores, slot.outstanding, slot.asked, slot.beat = None, 0, None, None, None
+        slot.task, slot.outstanding, slot.asked, slot.beat = None, None, None, None
         self._unwant(slot)
         if self.joined:                                # its Want, if the overseer holds one, dropped
             self._up_now.send(wire.Sender(self.run, slot.who).wrap(wire.Bye(reason="died")), zmq.NOBLOCK)
@@ -447,7 +448,7 @@ class Foreman:
                     continue
                 self._unwant(slot)
                 if isinstance(body, wire.Assign):
-                    slot.task, slot.cores = (body.task, body.fence), body.spec.cores
+                    slot.task = (body.task, body.fence)
                 self._down(slot, body, data)
                 self._ask()
                 continue
@@ -458,28 +459,23 @@ class Foreman:
             slot.outstanding, slot.asked = None, None
             self._down(slot, body, data)
 
-    # ── asking for work: the foreman's free cores, one Want at a time ────────────────────────────────────────
-
-    def free(self) -> int:
-        return self.cores - sum(s.cores for s in self.slots if s.task is not None)
+    # ── asking for work: one Want at a time ───────────────────────────────────────────────────────────────────
 
     def _ask(self) -> None:
-        """The first waiting worker's `Want` up with the foreman's free cores (01: "cores free"); said again when they
-        changed while it waits. None while fewer cores are free than the smallest task needs. An idle foreman offers
-        itself whole (`WHOLE`): a task larger than its cores runs alone on it, never parked for ever."""
+        """The first waiting worker's `Want` up, while no other's is (01: no prefetch). A worker runs one task, whatever
+        its cores (P0d): the workers were counted for the costliest task."""
         if not self.joined or self.ending:
             return
         if self.asking is not None and not self.asking.wanting:
             self.asking = None
-        slot = self.asking or next((s for s in self.slots if s.wanting and not s.ended), None)
-        free = self.free()
-        if free == self.cores and not any(s.task is not None for s in self.slots):
-            free = WHOLE
-        if slot is None or free < min(self.min_cores, self.cores) or (slot is self.asking and free == self.asked_cores):
+        if self.asking is not None:
             return
-        self.asking, self.asked_cores = slot, free
+        slot = next((s for s in self.slots if s.wanting and not s.ended), None)
+        if slot is None:
+            return
+        self.asking = slot
         slot.sender = slot.sender or wire.Sender(self.run, slot.who)
-        self._up_now.send(slot.sender.wrap(wire.Want(cores=free)), zmq.NOBLOCK)
+        self._up_now.send(slot.sender.wrap(wire.Want()), zmq.NOBLOCK)
 
     def _unwant(self, slot: Slot) -> None:
         slot.wanting = False
@@ -487,8 +483,8 @@ class Foreman:
             self.asking = None
 
     def _release(self, slot: Slot) -> None:
-        """Its task ended: its cores free, the waiting Want said again with them."""
-        slot.task, slot.cores = None, 0
+        """Its task ended: the worker is free."""
+        slot.task = None
         self._ask()
 
     def _down(self, slot: Slot, body: wire.Message, data: bytes | None = None) -> None:

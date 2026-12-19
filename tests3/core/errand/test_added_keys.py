@@ -14,12 +14,21 @@ ADDED = Path(__file__).with_name("added_keys.toml")
 OLD = REPO / "framework" / "schema" / "run.toml"
 
 
-def _added() -> list[str]:
+def _added() -> list:
+    """Each added key's path: dotted, or a list of parts when a part holds a dot (a tree's `"cfgs.*.local"`)."""
     return [entry["path"] for entry in tomllib.loads(ADDED.read_text(encoding="utf-8"))["added"]]
 
 
-def _without(spec: dict, dotted: str) -> None:
-    *tables, key = dotted.split(".")
+def _changed() -> list[dict]:
+    return tomllib.loads(ADDED.read_text(encoding="utf-8")).get("changed", [])
+
+
+def _parts(path) -> list[str]:
+    return list(path) if isinstance(path, list) else path.split(".")
+
+
+def _without(spec: dict, dotted) -> None:
+    *tables, key = _parts(dotted)
     table = spec
     for part in tables:
         table = table[part]
@@ -29,7 +38,7 @@ def _without(spec: dict, dotted: str) -> None:
 
 
 def test_each_added_key_is_listed_once():
-    added = _added()
+    added = [tuple(_parts(p)) for p in _added()]
     assert len(added) == len(set(added)), added
 
 
@@ -37,6 +46,12 @@ def test_the_copys_run_toml_is_todays_but_the_added_keys():
     new = tomllib.loads(schema.path().read_text(encoding="utf-8"))
     for dotted in _added():
         _without(new, dotted)
+    for entry in _changed():
+        *tables, key = _parts(entry["path"])
+        table = new
+        for part in tables:
+            table = table[part]
+        table[key] = entry["was"]
     assert new == tomllib.loads(OLD.read_text(encoding="utf-8"))
 
 

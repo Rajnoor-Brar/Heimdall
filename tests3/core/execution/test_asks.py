@@ -47,7 +47,7 @@ def test_pause_parks_a_want_and_resume_serves_it_and_cancel_reaches_the_holder(s
     async def go(staff: Staff):
         asks.write(scratch, "pause")
         staff.ov.tend()
-        await staff.say("w_01_001", wire.Want(cores=1), reply=False)
+        await staff.say("w_01_001", wire.Want(), reply=False)
         assert await staff.quiet("w_01_001")
         asks.write(scratch, "resume")
         staff.ov.tend()
@@ -69,12 +69,12 @@ def test_pause_parks_a_want_and_resume_serves_it_and_cancel_reaches_the_holder(s
 
 def test_a_stop_ends_the_running_task_starts_none_and_leaves_live_with_work_db_alone(scratch):
     async def go(staff: Staff):
-        assign = await staff.say("w_01_001", wire.Want(cores=1))
+        assign = await staff.say("w_01_001", wire.Want())
         assert assign.task == "a"
         asks.write(scratch, "stop")
         staff.ov.tend()
         assert staff.ov.stopping == "stop" and not staff.ov.finished()
-        await staff.say("w_01_002", wire.Want(cores=1), reply=False)
+        await staff.say("w_01_002", wire.Want(), reply=False)
         assert await staff.quiet("w_01_002")                # nothing starts once stopping
         await staff.run_task("w_01_001", assign)
         assert staff.ov.finished()
@@ -112,7 +112,7 @@ def test_archive_adds_each_points_pack_before_the_end(scratch):
     async def go(staff: Staff):
         staff.ov.packaging = "archive"
         (scratch / "logs" / "001" / "points" / "p1").mkdir(parents=True)
-        assign = await staff.say("w_01_001", wire.Want(cores=1))
+        assign = await staff.say("w_01_001", wire.Want())
         await staff.run_task("w_01_001", assign)
         assert not staff.ov.finished()                      # p1/pack enqueued, for f00
         row = staff.ov.conn.execute("SELECT stage, kind, place, state FROM tasks WHERE name = 'p1/pack'").fetchone()

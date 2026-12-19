@@ -15,7 +15,7 @@ SPEC = TaskSpec(kind="internal", name="post", stage="post")
 DONE = Outcome(verdict="done")
 EVERY = [
     wire.Hello(who="f03", job="4812345+1", host="n1", pid=7, cores=64, slots=16, running=[("pth08", 4)]),
-    wire.Want(cores=4), wire.Started(task="t", fence=1), wire.Busy(task="t", fence=1, key="ab12"),
+    wire.Want(), wire.Started(task="t", fence=1), wire.Busy(task="t", fence=1, key="ab12"),
     wire.Commit(task="t", fence=1, outcome=DONE), wire.Committed(task="t", fence=1),
     wire.Failed(task="t", fence=1, outcome=Outcome(verdict="failed", cause="oom")), wire.Cancelled(task="t", fence=1),
     wire.Bye(reason="drained"), wire.Requeue(task="t", fence=2),

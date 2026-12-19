@@ -129,7 +129,7 @@ def test_a_task_through_the_two_step_commit(scratch):
     async def go(s):
         welcome = await s.say("f01", wire.Hello(who="f01", host="h", pid=1, slots=2))
         assert isinstance(welcome, wire.Welcome) and welcome.settings["id_widths"] == {"foreman": 2, "worker": 3}
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         assert (assign.task, assign.fence, assign.attempt) == ("pa", 1, 1)
         assert row(s.ov.conn, "pa")["state"] == "leased"
         await s.say("w_01_001", wire.Started(task="pa", fence=1))
@@ -144,9 +144,9 @@ def test_a_task_through_the_two_step_commit(scratch):
         assert s.ov.conn.execute("SELECT state FROM points WHERE point = 'pa'").fetchone()[0] == "complete"
         verdict, holder = s.ov.conn.execute("SELECT verdict, holder FROM tries WHERE fence = 1").fetchone()
         assert (verdict, holder) == ("done", "w_01_001")
-        post = await s.say("w_01_001", wire.Want(cores=1))
+        post = await s.say("w_01_001", wire.Want())
         await s.run_task("w_01_001", post)
-        assert isinstance(await s.say("w_01_001", wire.Want(cores=1)), wire.NoWork)       # nothing left
+        assert isinstance(await s.say("w_01_001", wire.Want()), wire.NoWork)       # nothing left
         s.ov.publish(force=True)
 
     ran(go, staff)
@@ -160,7 +160,7 @@ def test_a_stale_fence_is_denied_and_changes_nothing(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")])
 
     async def go(s):
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
         before = row(s.ov.conn, "pa")
         denied = await s.say("w_01_002", wire.Commit(task="pa", fence=assign.fence + 1, outcome=Outcome(verdict="done")))
@@ -178,7 +178,7 @@ def test_another_runs_staff_is_not_answered(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")])
 
     async def go(s):
-        await s.say("w_01_001", wire.Want(cores=1), reply=False, run="another")
+        await s.say("w_01_001", wire.Want(), reply=False, run="another")
         assert await s.quiet("w_01_001") and not s.ov.parked
         assert row(s.ov.conn, "pa")["state"] == "ready"
 
@@ -191,11 +191,10 @@ def test_assignment_follows_the_order_and_waits_are_parked(scratch):
                     [point(p) for p in ("pa", "pb", "pc")])
 
     async def go(s):
-        got = [(await s.say(f"w_01_00{i}", wire.Want(cores=1))).task for i in (1, 2)]
-        assert got == ["pb", "pa"]                                    # pc needs 4 cores
-        await s.say("w_01_003", wire.Want(cores=1), reply=False)
-        assert await s.quiet("w_01_003") and [p.sender for p in s.ov.parked] == ["w_01_003"]
-        assert (await s.say("w_01_004", wire.Want(cores=4))).task == "pc"
+        got = [(await s.say(f"w_01_00{i}", wire.Want())).task for i in (1, 2, 3)]
+        assert got == ["pb", "pc", "pa"]                    # a worker takes a task whatever its cores (P0d)
+        await s.say("w_01_004", wire.Want(), reply=False)
+        assert await s.quiet("w_01_004") and [p.sender for p in s.ov.parked] == ["w_01_004"]
 
     ran(go, staff)
 
@@ -206,11 +205,11 @@ def test_busy_waits_and_costs_no_try(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")], busy_wait=60.0)
 
     async def go(s):
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         await s.say("w_01_001", wire.Busy(task="pa", fence=assign.fence, key="k"))
         now = row(s.ov.conn, "pa")
         assert (now["state"], now["tries"], now["requeues"], now["not_before"]) == ("ready", 0, 0, T0 + 60_000)
-        await s.say("w_01_001", wire.Want(cores=1), reply=False)
+        await s.say("w_01_001", wire.Want(), reply=False)
         assert await s.quiet("w_01_001")                               # parked till its wait passes
         assert s.ov._timeout_ms() <= 60_000 + 1
         s.clock.t = T0 + 60_000
@@ -228,12 +227,12 @@ def test_a_requeue_costs_no_try_and_a_failure_does(scratch):
                     [point("pa"), point("pb")])
 
     async def go(s):
-        first = await s.say("w_01_001", wire.Want(cores=1))
+        first = await s.say("w_01_001", wire.Want())
         assert first.task == "pa"
         await s.say("f01", wire.Requeue(task="pa", fence=first.fence))
         assert (row(s.ov.conn, "pa")["tries"], row(s.ov.conn, "pa")["requeues"]) == (0, 1)
         for tries, state in ((1, "ready"), (2, "failed")):
-            assign = await s.say("w_01_001", wire.Want(cores=1))
+            assign = await s.say("w_01_001", wire.Want())
             assert assign.task == "pa"
             await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
             await s.say("w_01_001", wire.Failed(task="pa", fence=assign.fence, outcome=FAILED))
@@ -244,7 +243,7 @@ def test_a_requeue_costs_no_try_and_a_failure_does(scratch):
             "SELECT t.cause, t.blamed, t.outcome FROM tries t JOIN tasks USING(task) WHERE name = 'pa' "
             "ORDER BY t.fence DESC").fetchone()
         assert (cause, blamed, decode_outcome(outcome).tools["pythia"].exit) == ("failed", "pythia", 1)
-        assert (await s.say("w_01_001", wire.Want(cores=1))).task == "pb"
+        assert (await s.say("w_01_001", wire.Want())).task == "pb"
 
     ran(go, staff)
 
@@ -258,7 +257,7 @@ def test_at_quorum_the_merge_is_ready_and_the_spares_spared(scratch):
     async def go(s):
         held = {}
         for w in ("w_01_001", "w_01_002", "w_01_003"):
-            held[w] = await s.say(w, wire.Want(cores=1))
+            held[w] = await s.say(w, wire.Want())
         assert [a.task for a in held.values()] == ["pc/shards/s1", "pc/shards/s2", "pc/shards/s3"]
         await s.say("w_01_003", wire.Started(task="pc/shards/s3", fence=held["w_01_003"].fence))
         await s.run_task("w_01_001", held["w_01_001"])
@@ -268,7 +267,7 @@ def test_at_quorum_the_merge_is_ready_and_the_spares_spared(scratch):
         failed = Outcome(verdict="failed", cause="failed", blamed="pythia")
         assert isinstance(await s.say("w_01_002", wire.Failed(task=failed_shard.task, fence=failed_shard.fence,
                                                               outcome=failed)), wire.Ack)
-        again = await s.say("w_01_002", wire.Want(cores=1))
+        again = await s.say("w_01_002", wire.Want())
         assert again.task == "pc/shards/s2"                     # its point most done first, its number next
         await s.run_task("w_01_002", again)
         assert row(s.ov.conn, "pc/shards/s4")["state"] == "spared"
@@ -279,7 +278,7 @@ def test_at_quorum_the_merge_is_ready_and_the_spares_spared(scratch):
                                      why="its point's quorum is met")
         await s.say("w_01_003", wire.Cancelled(task="pc/shards/s3", fence=held["w_01_003"].fence))
         assert row(s.ov.conn, "pc/shards/s3")["state"] == "cancelled"
-        merge = await s.say("w_01_001", wire.Want(cores=1))
+        merge = await s.say("w_01_001", wire.Want())
         assert merge.task == "pc/merge"
         await s.run_task("w_01_001", merge)
         assert s.ov.conn.execute("SELECT state FROM points").fetchone()[0] == "complete"
@@ -294,7 +293,7 @@ def test_a_shard_failed_for_good_fails_its_point_only_below_quorum(scratch):
     async def go(s):
         for name in ("pc/shards/s1", "pc/shards/s2"):
             for _ in range(2):
-                assign = await s.say("w_01_001", wire.Want(cores=1))
+                assign = await s.say("w_01_001", wire.Want())
                 assert assign.task == name
                 await s.say("w_01_001", wire.Started(task=name, fence=assign.fence))
                 await s.say("w_01_001", wire.Failed(task=name, fence=assign.fence, outcome=FAILED))
@@ -311,7 +310,7 @@ def test_an_expired_lease_is_suspect_and_a_beat_keeps_it(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")], lease=120.0)
 
     async def go(s):
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
         s.clock.t = T0 + 60_000
         await s.beat(wire.WorkerBeat(who="w_01_001", task="pa", fence=assign.fence, phase="compute"))
@@ -331,7 +330,7 @@ def test_a_suspect_tasks_live_holder_may_commit(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")], lease=120.0)
 
     async def go(s):
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
         s.clock.t = T0 + 120_001
         await s.turn()
@@ -353,7 +352,7 @@ def test_a_suspect_tasks_live_holder_may_end_it(scratch, message):
     staff = staffed(scratch, [task("pa", max_tries=3)], [point("pa")], lease=120.0)
 
     async def go(s):
-        assign = await s.say("w_01_001", wire.Want(cores=1))
+        assign = await s.say("w_01_001", wire.Want())
         await s.say("w_01_001", wire.Started(task="pa", fence=assign.fence))
         s.clock.t = T0 + 120_001
         await s.turn()
@@ -423,9 +422,9 @@ def test_a_connection_that_never_said_hello_is_not_answered(scratch):
     async def go(s):
         s.client("f01")
         s.ov.known.discard(b"f01")
-        await s.say("f01", wire.Want(cores=1), reply=False)
+        await s.say("f01", wire.Want(), reply=False)
         assert await s.quiet("f01") and not s.ov.parked
         assert isinstance(await s.say("f01", wire.Hello(who="f01", host="h", pid=1, slots=1)), wire.Welcome)
-        assert (await s.say("f01", wire.Want(cores=1))).task == "pa"
+        assert (await s.say("f01", wire.Want())).task == "pa"
 
     ran(go, staff)

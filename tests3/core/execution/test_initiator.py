@@ -99,11 +99,11 @@ def test_a_slurm_launch_writes_its_keys_and_widths(work_built, monkeypatch, scra
 
 
 def test_id_widths():
-    assert initiator.id_widths(None, [1, 2], usable=12) == {"foreman": 2, "worker": 2}
-    assert initiator.id_widths(None, [1], usable=128) == {"foreman": 2, "worker": 3}
-    assert initiator.id_widths({"sizes": [64], "max_jobs": 4}, [1, 4], usable=12) == {"foreman": 2, "worker": 2}
-    assert initiator.id_widths({"sizes": [128], "max_jobs": {"128": 200}}, [1], usable=12) == {"foreman": 3, "worker": 3}
-    assert initiator.id_widths({"cpus": 4}, [2] * 7, usable=12) == {"foreman": 2, "worker": 2}   # no cap: the tasks
+    assert initiator.id_widths(None, [1, 2], workers=12) == {"foreman": 2, "worker": 2}
+    assert initiator.id_widths(None, [1], workers=128) == {"foreman": 2, "worker": 3}
+    assert initiator.id_widths({"sizes": [64], "max_jobs": 4}, [1, 4], workers=42) == {"foreman": 2, "worker": 2}
+    assert initiator.id_widths({"sizes": [128], "max_jobs": {"128": 200}}, [1], workers=128) == {"foreman": 3, "worker": 3}
+    assert initiator.id_widths({"cpus": 4}, [2] * 7, workers=2) == {"foreman": 2, "worker": 2}   # no cap: the tasks
 
 
 # ── the three signs of a live launch (R1) ────────────────────────────────────────────────────────────────

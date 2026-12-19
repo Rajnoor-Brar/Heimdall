@@ -130,7 +130,7 @@ class Worker:
         beater = asyncio.ensure_future(self._beat_loop())
         try:
             while not (self.quit or self.draining):
-                reply = await self.request(wire.Want(cores=self.cores))
+                reply = await self.request(wire.Want())
                 if isinstance(reply, wire.NoWork):
                     await self._idle(reply.retry_after_s)
                     continue

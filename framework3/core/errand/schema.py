@@ -35,7 +35,7 @@ NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "t
          "table": "a table"}
 #: The tables of run.toml that describe keys (the rest, [sections] and [tree], describe the file).
 TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "output", "axes", "axes_x", "axes_y", "curves",
-          "data", "ratio", "legend", "figure", "across_from", "stats", "ranking", "slurm")
+          "data", "ratio", "legend", "figure", "across_from", "stats", "ranking", "slurm", "local")
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
@@ -133,7 +133,7 @@ HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a 
          "plot": "[plot]", "output": "[plot.output]", "axes": "[plot.axes]", "axes_x": "[plot.axes.x]",
          "axes_y": "[plot.axes.y]", "curves": "[plot.curves]", "data": "[plot.data]", "ratio": "[plot.ratio]",
          "legend": "[plot.legend]", "figure": "a figure ([plot.figures.<f>])", "across_from": "[plot.across_from]",
-         "slurm": "[slurm]"}
+         "slurm": "[slurm]", "local": "[local]"}
 #: The tables of [plot]'s tree: a key there is a figure's (and a set's) at the same path.
 PLOT_TABLES = ("plot", "output", "axes", "axes_x", "axes_y", "curves", "data", "ratio", "legend", "figure")
 
@@ -583,6 +583,7 @@ def json_schema() -> dict:
             "ranking": _object("ranking"),
             "report": report,
             "slurm": _object("slurm"),
+            "local": _object("local"),
             "heimdall": {"type": "object", "description": "the commands' own flags, by their option names"},
         },
         "required": ["errand"],

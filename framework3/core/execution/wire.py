@@ -39,7 +39,7 @@ class Hello(Message):
 
 
 class Want(Message):
-    cores: int                                      # free: a worker's own; a foreman's per idle slot
+    """A worker is free (P0d, V663: a foreman's workers are fixed, each one task at a time): it carries no cores."""
 
 
 class Started(Message):

@@ -100,7 +100,7 @@ KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<poin
                          "million events at one thread, for Pythia",
               "work": "a finished point's whole working folder (scratch files, copies, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
-WORK_TABLES = ("slurm", "sites")
+WORK_TABLES = ("slurm", "sites", "local")
 
 
 def _slurm_table(data: dict, where: str) -> dict:
@@ -149,6 +149,7 @@ def work_meta(root: Path) -> dict:
             "expects": data.get("framework", {}).get("expects", ""),
             "slurm": dict(data.get("slurm", {})),
             "sites": dict(data.get("sites", {})),
+            "local": dict(data.get("local", {})),
             "with": data.get("run", {}).get("with", ""),
             "keep": sorted(keep_words(data.get("run", {}).get("keep", []), f"{marker}: [run] keep")),
             "log": log_values(data.get("run", {}).get("log", {}), f"{marker}: [run] log")}

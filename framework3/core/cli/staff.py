@@ -8,6 +8,7 @@ import argparse
 import asyncio
 import contextlib
 import json
+import os
 import shutil
 import signal
 from pathlib import Path
@@ -41,17 +42,34 @@ def _record(aer: str) -> Path:
     return record
 
 
+def settle(local: dict) -> int | None:
+    """A direct run's `[local]` (P0d), at the overseer's start: its CPUs as this process's affinity, which every process
+    it starts inherits (`sizing.cpus` kept them within the usable ones), and its niceness; f00's cores. None on Slurm."""
+    if not local:
+        return None
+    usable = os.sched_getaffinity(0)
+    cpus = [c for c in local.get("cpus", []) if c in usable]   # a launch from a wider taskset: never widened here
+    if cpus:
+        os.sched_setaffinity(0, cpus)
+    if int(local.get("nice", 0)) > os.nice(0):
+        os.nice(int(local["nice"]) - os.nice(0))
+    return len(cpus) or None
+
+
 def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None, cores: int | None) -> int:
     """The overseer and `f00` until the run's end; 0 when it ended `done`, else 1."""
     conn = workdb.read_only(record / "live" / "work.db")
     try:
-        run = workdb.meta(conn)["run"]
+        meta = workdb.meta(conn)
+        run = meta["run"]
+        local = json.loads(meta.get("local") or "{}")
         found = conn.execute("SELECT intensity, packaging FROM launches WHERE launch = ?", (attempt,)).fetchone()
     finally:
         conn.close()
     if found is None:
         raise HeimdallError(f"{record}: no launch {attempt} in its work.db")
     intensity, packaging = found
+    cores = cores or settle(local)
     folder = rundir(run)
     desk, beats = f"ipc://{folder}/overseer.desk", f"ipc://{folder}/overseer.beats"
     boss = Overseer(record, attempt, desk=desk, beats=beats, settings=settings, level=intensity, packaging=packaging)
@@ -82,9 +100,10 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
     return _run(both())
 
 
-def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | None, job: str = "") -> int:
+def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | None, job: str = "",
+            slots: int | None = None) -> int:
     """A foreman joining by `live/endpoint` until its workers have left; its exit code (3: orphaned)."""
-    return _run(Foreman(record, job=job, cores=cores, workers=workers, settings=settings).serve())
+    return _run(Foreman(record, job=job, cores=cores, workers=workers, settings=settings, slots=slots).serve())
 
 
 def main(argv: list[str]) -> int:
@@ -95,6 +114,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--cores", type=int, help="its foreman's cores (the usable cores by default)")
     parser.add_argument("--workers", choices=("process", "inline"), help="over [runs] workers")
     parser.add_argument("--job", default="", help="foreman: its Slurm job")
+    parser.add_argument("--slots", type=int, help="foreman: its workers (a Slurm job's, from its script)")
     parser.add_argument("--runs", default="{}", help="[runs] over its defaults, as JSON")
     given = parser.parse_args(argv)
     record = _record(given.aer)
@@ -104,4 +124,5 @@ def main(argv: list[str]) -> int:
         if given.attempt is None:
             raise HeimdallError("heimdall staff overseer: name the attempt (--attempt N)")
         return overseer(record, given.attempt, settings=settings, workers=given.workers, cores=given.cores)
-    return foreman(record, settings=settings, workers=given.workers, cores=given.cores, job=given.job)
+    return foreman(record, settings=settings, workers=given.workers, cores=given.cores, job=given.job,
+                   slots=given.slots)

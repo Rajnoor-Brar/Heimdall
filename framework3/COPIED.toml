@@ -33,6 +33,7 @@ blob = "d8e034fa7590f58e542c0444c5d1c624a3624852"
 from = "framework/runner/paths.py"
 to = "framework3/core/primitives/paths.py"
 blob = "f6184a9c220fb41a769a8e821d95bbb15ba5ad6e"
+edited = true
 
 [[copy]]
 from = "framework/runner/hepfiles.py"
@@ -140,6 +141,7 @@ blob = "77152660dec8cfc6218b91cdcc85c5ea5a679c95"
 from = "framework/runner/config.py"
 to = "framework3/core/errand/config.py"
 blob = "e9de6abb7298778f03f376d80f00588ba7d20271"
+edited = true
 
 [[copy]]
 from = "framework/runner/config_chain.py"
@@ -160,11 +162,13 @@ blob = "57a902847b174bc78907a4c457d67e616a25e2ac"
 from = "framework/runner/config_model.py"
 to = "framework3/core/errand/config_model.py"
 blob = "507ea0eacd46894b408e1673a032d54b61de6d18"
+edited = true
 
 [[copy]]
 from = "framework/runner/schema.py"
 to = "framework3/core/errand/schema.py"
 blob = "f684251209aa23194d9c1791f70dee1abeeefdc8"
+edited = true
 
 [[copy]]
 from = "framework/runner/derived.py"
@@ -938,3 +942,17 @@ from = "framework/runner/execute_prelim.py"
 to = "framework3/core/execution/point.py"
 blob = "152bbf1d37481d524cd77f5da35a94d5c3fe5724"
 split = true
+
+[[copy]]
+from = "framework/runner/cluster.py"
+to = "framework3/core/execution/sizing.py"
+blob = "f4ab71f34512424c0522393f139f82815cb03d02"
+split = true
+edited = true
+
+[[copy]]
+from = "framework/runner/execute.py"
+to = "framework3/core/execution/sizing.py"
+blob = "3ca9601feaa261026eb2de5c23630ff0c8d1cf95"
+split = true
+edited = true

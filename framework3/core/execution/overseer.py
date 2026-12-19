@@ -69,10 +69,9 @@ def now_ms() -> int:
 
 @dataclass
 class Parked:
-    """A `Want` not yet answered: its socket identity, its sender, the cores it offers."""
+    """A `Want` not yet answered: its socket identity, its sender, when it came."""
     ident: bytes
     sender: str
-    cores: int
     since: int
 
 
@@ -144,6 +143,8 @@ class Overseer:
         self.began_ms = self.now()
         for key in runs_settings.retired():            # today's [runs] keys, which mean nothing here (A14)
             self.log.log(1, "settings.retired", key=f"[runs] {key}", where=str(runs_settings.paths.machine_file()))
+        for notice in json.loads(workdb.meta(self.conn).get("notices", "[]")):   # the initiator's (P0d)
+            self.log.log(1, notice["code"], **notice["args"])
         self.state_file = statemod.StateFile(live / STATE)
         check = self.conn.execute("PRAGMA quick_check").fetchone()[0]
         if check != "ok":
@@ -377,9 +378,11 @@ class Overseer:
         if body.job:
             self.conn.execute("UPDATE staff SET job = ? WHERE launch = ? AND staff = ?", (body.job, self.attempt, who))
         self.log.log(0, "staff.joined", observed_by=who, host=body.host, slots=body.slots)
-        least = self.conn.execute("SELECT min(cores) FROM tasks WHERE place = 'foremen'").fetchone()[0]
-        settings = {**self.settings, "id_widths": widths, "min_cores": least or 1, "level": self.level,
-                    "packaging": self.packaging, "attempt": self.attempt}
+        settings = {**self.settings, "id_widths": widths, "level": self.level, "packaging": self.packaging,
+                    "attempt": self.attempt}
+        workers = json.loads(workdb.meta(self.conn).get("workers", "null"))
+        if who == "f00" and isinstance(workers, int):  # a direct run's f00: [local] workers (P0d)
+            settings["slots"] = workers
         return wire.Welcome(who=who, settings=settings, keep=keep, abandon=abandon)
 
     def _number(self, widths: dict) -> str:
@@ -390,7 +393,7 @@ class Overseer:
 
     def _on_Want(self, body: wire.Want, sender: str, ident: bytes):
         self.parked = [p for p in self.parked if p.sender != sender]        # a repeat replaces the first
-        self.parked.append(Parked(ident, sender, body.cores, self.now()))
+        self.parked.append(Parked(ident, sender, self.now()))
         return None                                    # served by `_serve_parked`, in this turn or a later one
 
     def _on_Started(self, body: wire.Started, sender: str, ident: bytes):
@@ -521,7 +524,7 @@ class Overseer:
                 self.parked.append(want)
                 continue
             places = self.places if _foreman_of(want.sender) == "f00" else ("foremen",)   # f00 hosts the run's own
-            task = order.pick(self.conn, want.cores, self.now(), order=self.settings["order"], places=places)
+            task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places)
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
             elif not self._pending():

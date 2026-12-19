@@ -608,6 +608,10 @@
        "manual"
       ],
       "default": "identity"
+     },
+     "local": {
+      "description": "this configuration's [local] keys, over the errand file's (a direct run)",
+      "type": "object"
      }
     },
     "additionalProperties": false
@@ -7826,6 +7830,39 @@
      "type": "integer",
      "minimum": 1,
      "default": 4
+    }
+   },
+   "additionalProperties": false
+  },
+  "local": {
+   "type": "object",
+   "properties": {
+    "workers": {
+     "description": "f00's workers, each running one task at a time; \"auto\": the most whose weighted cores fit [local] cores\n\nhow many tasks run at once on a direct run; `\"auto\"`: the largest number whose need, by the costliest point, fits `[local] cores` (Σ over its busiest group's tables of ⌈workers × instances × cores × core_weight⌉). `parallelism` is read as this key until the switch, with a Notice; never part of an identity",
+     "type": [
+      "integer",
+      "string"
+     ],
+     "minimum": 1,
+     "enum": [
+      "auto"
+     ],
+     "default": "auto"
+    },
+    "cores": {
+     "description": "the CPUs a direct run uses: 0 all usable, N the first N, or a list (\"0-5\", \"0,2,4-7\")\n\nset as the overseer's affinity at its start, so every process it starts inherits it; it narrows a `taskset`, never widens it",
+     "type": [
+      "integer",
+      "string"
+     ],
+     "minimum": 0,
+     "default": 0
+    },
+    "nice": {
+     "description": "the niceness of a direct run's processes, 0–19 (os.nice at the overseer's start)",
+     "type": "integer",
+     "minimum": 0,
+     "default": 0
     }
    },
    "additionalProperties": false

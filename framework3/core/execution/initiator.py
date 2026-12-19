@@ -83,7 +83,8 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     began = int(time.time() * 1000)
     widths = id_widths(slurm, [t.cores for t in built.tasks], usable=usable_cores())
     made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
-                        packaging=packaging, began=began, widths=widths, since=seen)
+                        packaging=packaging, began=began, widths=widths, since=seen,
+                        weights=planned.configuration.stage_weights)
     hook("workdb")
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
@@ -121,7 +122,7 @@ def write_configs(planned, run: Path) -> Path:
 # ── 4. work.db ────────────────────────────────────────────────────────────────────────────────────────────
 
 def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str], intensity: int, packaging: str,
-                 began: int, widths: dict, since: "Seen | None" = None) -> Run:
+                 began: int, widths: dict, since: "Seen | None" = None, weights: dict | None = None) -> Run:
     """`live/work.db`: written to `work.db.new` (a copy of the last launch's, when there is one, its history kept) in
     one transaction, then renamed in. Refused while the last launch may be live: `check_live` again, against what
     step 1's check saw (`since`), so a launch begun between the two refuses too."""
@@ -147,7 +148,7 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
                                 heimdall=record.git_state(heimdall_root()).get("revision", ""))
             attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
                                         packaging=packaging, began=began)
-            workdb.set_meta(conn, id_widths=widths)
+            workdb.set_meta(conn, id_widths=widths, stage_weights=weights or {})   # the run's progress (04)
             numbers = workdb.add_graph(conn, built, attempt, encode)
         conn.execute("PRAGMA journal_mode=DELETE")     # one whole file, no -wal beside it: what readers open
         conn.close()

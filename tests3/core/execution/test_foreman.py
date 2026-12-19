@@ -252,7 +252,12 @@ def test_an_overseer_killed_and_started_again_keeps_the_running_task_and_takes_i
     assert conn.execute("SELECT state, tries, requeues, fence FROM tasks").fetchone() == ("done", 0, 0, 1)
     assert conn.execute("SELECT fence, verdict, holder FROM tries").fetchall() == [(1, "done", "w_01_001")]
     assert conn.execute("SELECT seq FROM staff WHERE kind = 'overseer'").fetchall() == [(2,)]
-    assert "seq      = 2" in (scratch / "live" / "endpoint").read_text()
+    assert conn.execute("SELECT ended IS NOT NULL, verdict FROM launches").fetchall() == [(1, "done")]
+    assert sorted(p.name for p in (scratch / "live").iterdir()) == ["work.db"]       # the end: work.db alone (P6c)
+    assert sorted(p.name for p in (scratch / "logs" / "001" / "state").iterdir()) == ["f01.state",
+                                                                                      "overseer.state"]
+    ends = [json.loads(line) for line in (scratch / "logs" / "attempts.jsonl").read_text().splitlines()]
+    assert [(e["kind"], e["verdict"], e["by"]) for e in ends] == [("end", "done", "overseer")]
 
 
 # ── beats ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -90,12 +90,22 @@ crit = 1
 text = "ask {verb} capped at {cap}: this attempt's ids hold no more"
 args = ["verb", "cap"]
 
+[codes."ask.applied"]
+crit = 1
+text = "the ask {verb} applied: {result}"
+args = ["verb", "result"]
+
 [codes."launch.shares_cores"]
 crit = 1
 text = "this launch shares its cores with {other}"
 args = ["other"]
 
 # ── Warning ───────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."ask.refused"]
+crit = 2
+text = "the ask {file} refused: {why}"
+args = ["file", "why"]
 
 [codes."task.retry"]
 crit = 2

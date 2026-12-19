@@ -29,6 +29,7 @@ import os
 import shutil
 import socket
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -36,14 +37,21 @@ from typing import Callable
 import zmq
 import zmq.asyncio
 
-from core.execution import order, quorum, wire, workdb
+from core.execution import asks, measures, order, quorum, wire, workdb
 from core.execution.worker import runs_defaults
+from core.logging import state as statemod
+from core.logging.progress import Fraction, Unit, point_progress, run_progress, stage_fraction
+from core.logging.rate import Bema, run_eta, summed, task_eta
 from core.logging.stream import Stream, overseer_file
+from core.primitives import fileio
 from core.primitives.errors import HeimdallError
-from core.primitives.spec import Outcome, decode_spec, encode
+from core.primitives.spec import Outcome, TaskSpec, decode_spec, encode
 
 LIVE, LOGS = "live", "logs"
 LOCK, ENDPOINT = "overseer.lock", "endpoint"
+STATE, FOREMEN = "overseer.state", "foremen"
+ALERTS = 20                                        # the last records ≥ Warning kept in the state (02, [ui] alerts)
+OUT = ("failed", "spared", "cancelled")
 
 
 def rundir(run: str) -> Path:
@@ -76,7 +84,7 @@ class Overseer:
     def __init__(self, record: Path, attempt: int, *, desk: str, beats: str, context=None, settings: dict | None = None,
                  workdir: Path | None = None, level: int = 2, packaging: str = "normal",
                  complete: Callable | None = None, places: tuple[str, ...] = ("overseer", "foremen", "stage"),
-                 clock: Callable[[], int] = now_ms):
+                 clock: Callable[[], int] = now_ms, uid: int | None = None):
         self.record, self.attempt = Path(record), attempt
         self.desk_at, self.beats_at = desk, beats
         self.context = context or zmq.asyncio.Context.instance()
@@ -91,6 +99,18 @@ class Overseer:
         self.outbox: list[tuple[bytes, wire.Message, str]] = []
         self.stopped = False
         self._lock_fd: int | None = None
+        self.uid = os.getuid() if uid is None else uid    # the one owner whose asks are applied
+        self.phase, self.verdict = "starting", None
+        self.stopping: str | None = None               # "stop" or "kill" once asked
+        self.paused = False
+        self.ended = False
+        self.packs_added = False
+        self.heard: dict[str, tuple[wire.ForemanBeat, float]] = {}     # a foreman's last beat, at our monotonic
+        self.rates: dict[str, Bema] = {}                                # a running task's rate
+        self.alerts: deque = deque(maxlen=ALERTS)
+        self.asked: list[statemod.AskRow] = []
+        self.publish_ms: float | None = None
+        self.state_at = 0.0
 
     # ── start ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -116,9 +136,12 @@ class Overseer:
         self.seq = self._next_seq()
         logs = self.record / LOGS / f"{self.attempt:03d}" / "staff"
         logs.mkdir(parents=True, exist_ok=True)
-        self.log = Stream(overseer_file(logs, self.seq), staff="overseer", level=self.level, packaging=self.packaging,
-                          metadata={"run": self.run, "attempt": self.attempt, "host": socket.gethostname(),
-                                    "pid": os.getpid(), "seq": self.seq})
+        self.log = _Alerting(Stream(overseer_file(logs, self.seq), staff="overseer", level=self.level,
+                                    packaging=self.packaging,
+                                    metadata={"run": self.run, "attempt": self.attempt, "host": socket.gethostname(),
+                                              "pid": os.getpid(), "seq": self.seq}), self.alerts, self.now)
+        self.began_ms = self.now()
+        self.state_file = statemod.StateFile(live / STATE)
         check = self.conn.execute("PRAGMA quick_check").fetchone()[0]
         if check != "ok":
             self.log.log(4, "overseer.workdb_corrupt", check=check)
@@ -140,7 +163,9 @@ class Overseer:
         self._desk = zmq.Socket.shadow(self.desk.underlying)      # a turn's reads and sends, never waiting
         self._beats = zmq.Socket.shadow(self.beats.underlying)
         self.write_endpoint()
+        self.phase = "running"
         self.publish(force=True)
+        self.write_state()
 
     def _next_seq(self) -> int:
         row = self.conn.execute("SELECT max(seq) FROM staff WHERE kind = 'overseer'").fetchone()
@@ -161,7 +186,8 @@ class Overseer:
 
     def publish(self, *, force: bool = False) -> None:
         if force or time.monotonic() - self.published_at >= float(self.settings["publish_every"]):
-            self.publisher.publish()
+            cost = self.publisher.publish()
+            self.publish_ms = cost if cost is not None else self.publish_ms
             self.published_at = time.monotonic()
 
     # ── Recovery (02) ────────────────────────────────────────────────────────────────────────────────────────
@@ -215,8 +241,14 @@ class Overseer:
                 self.turn()
                 self.flush()
                 self.publish()
+                if time.monotonic() - self.state_at >= float(self.settings["state_every"]):
+                    self.tend()
+                if self.finished():
+                    await self.end(poller)
+                    return
         finally:
-            self.publish(force=True)
+            if not self.ended:
+                self.publish(force=True)
 
     def stop(self) -> None:
         self.stopped = True
@@ -227,6 +259,8 @@ class Overseer:
         self.log.close()
         self.conn.close()
         if self._lock_fd is not None:
+            if self.ended:                             # live/ keeps work.db alone (02)
+                (self.record / LIVE / LOCK).unlink(missing_ok=True)
             fcntl.flock(self._lock_fd, fcntl.LOCK_UN)
             os.close(self._lock_fd)
             self._lock_fd = None
@@ -243,6 +277,7 @@ class Overseer:
             due.append(wait)
         due.append(now + int(max(float(self.settings["publish_every"]) - (time.monotonic() - self.published_at), 0)
                               * 1000))
+        due.append(now + int(max(float(self.settings["state_every"]) - (time.monotonic() - self.state_at), 0) * 1000))
         return max(min(due) - now, 0) + 1
 
     def turn(self) -> None:
@@ -436,12 +471,18 @@ class Overseer:
         if isinstance(beat, wire.ForemanBeat):
             self.conn.execute("UPDATE staff SET last_heard = ?, slots = ? WHERE launch = ? AND staff = ?",
                               (self.now(), beat.slots, self.attempt, beat.who))
+            self.heard[beat.who] = (beat, time.monotonic())
             for one in beat.workers:
                 self._beat(one)
             return
         if isinstance(beat, wire.WorkerBeat) and beat.task:
             row = self._task(beat.task)
             if row is not None and row["fence"] == beat.fence:
+                if (x := measures.done(beat)) is not None:
+                    self.rates.setdefault(beat.task, Bema(float(self.settings["rate_alpha"]),
+                                                          float(self.settings["beat_max"]),
+                                                          int(self.settings["rate_min_samples"]))
+                                          ).add(time.monotonic(), x)
                 if row["state"] == "suspect":                   # its holder alive after all
                     workdb.transition(self.conn, row["task"], "running", beat.fence, cause=workdb.KEPT)
                 workdb.renew(self.conn, row["task"], beat.fence, self.now() + self._lease_ms())
@@ -458,7 +499,11 @@ class Overseer:
     def _serve_parked(self) -> None:
         waiting, self.parked = self.parked, []
         for want in waiting:
-            task = order.pick(self.conn, want.cores, self.now(), order=self.settings["order"], places=self.places)
+            if self.paused or self.stopping:
+                self.parked.append(want)
+                continue
+            places = self.places if _foreman_of(want.sender) == "f00" else ("foremen",)   # f00 hosts the run's own
+            task = order.pick(self.conn, want.cores, self.now(), order=self.settings["order"], places=places)
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
             elif not self._pending():
@@ -538,6 +583,284 @@ class Overseer:
                        WHERE deps.needs = ? AND t.state IN ('blocked','ready')""", (need,)).fetchall():
                 workdb.transition(self.conn, task, "failed", fence, cause="upstream")
                 failing.append(task)
+
+
+    # ── asks, the state (02) ─────────────────────────────────────────────────────────────────────────────────
+
+    def tend(self) -> None:
+        """Each `state_every`: the asks waiting applied, then `overseer.state` written when it moved."""
+        with workdb.transaction(self.conn):
+            self.apply_asks()
+        self.flush()
+        self.write_state()
+        self.state_at = time.monotonic()
+
+    def apply_asks(self) -> None:
+        for ask in asks.waiting(self.record):
+            now = self.now()
+            if ask.uid != self.uid:
+                result, where = f"refused: owned by uid {ask.uid}, not this Run's {self.uid}", asks.REFUSED
+            elif ask.verb not in asks.VERBS:
+                result, where = "refused: not an ask this overseer reads", asks.REFUSED
+            else:
+                result = self._apply(ask)
+                where = asks.REFUSED if result.startswith("refused") else asks.DONE
+            if where == asks.REFUSED:
+                self.log.log(2, "ask.refused", file=ask.path.name, why=result)
+            else:
+                self.log.log(1, "ask.applied", verb=ask.verb, result=result)
+            if ask.verb in asks.VERBS:
+                self.conn.execute("""INSERT INTO asks(file, verb, args, by_uid, at, applied, result)
+                                     VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(file) DO NOTHING""",
+                                  (ask.path.name, ask.verb, json.dumps(ask.args), ask.uid, ask.at_ms, now, result))
+            self.asked.append(statemod.AskRow(verb=ask.verb, at_ms=ask.at_ms, applied_ms=now, result=result))
+            asks.file_away(ask, where)
+
+    def _apply(self, ask: asks.Ask) -> str:
+        held = self.conn.execute("SELECT name, fence, holder FROM tasks WHERE state IN "
+                                 "('leased','running','committing')").fetchall()
+        if ask.verb == "stop":
+            self.stopping = self.stopping or "stop"
+            self._to_foremen(wire.Drain(why="stop asked"))
+            return f"stopping: {len(held)} running tasks end, none starts"
+        if ask.verb == "kill":
+            self.stopping = "kill"
+            for name, fence, holder in held:
+                self.send(holder, wire.Cancel(task=name, fence=fence, why="kill asked"))
+            self._to_foremen(wire.Drain(why="kill asked"))
+            return f"killing: {len(held)} running tasks cancelled"
+        if ask.verb == "pause":
+            self.paused = True
+            return "paused: no task starts until resume"
+        if ask.verb == "resume":
+            self.paused = False
+            return "resumed"
+        if ask.verb == "cancel":
+            name = str(ask.args.get("task", ""))
+            for task, fence, holder in held:
+                if task == name:
+                    self.send(holder, wire.Cancel(task=task, fence=fence, why="cancel asked"))
+                    return f"cancelling {name}"
+            return f"refused: {name or 'no task named'} is not running"
+        return "refused: a direct run has one foreman, f00; more foremen are Slurm's (round 63)"
+
+    def _to_foremen(self, body: wire.Message) -> None:
+        for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'up'",
+                                        (self.attempt,)).fetchall():
+            if (ident := self.idents.get(who)) is not None:
+                self.outbox.append((ident, body, who))
+
+    def write_state(self) -> bool:
+        return self.state_file.write(self.snapshot())
+
+    def snapshot(self) -> statemod.OverseerState:
+        """02's `OverseerState` from `work.db` and the beats, each number with its method (04)."""
+        meta = workdb.meta(self.conn)
+        weights = json.loads(meta.get("stage_weights") or "{}") or _stage_defaults()
+        beats = {b.task: b for beat, _ in self.heard.values() for b in beat.workers if b.task}
+        rows = self.conn.execute("""SELECT name, stage, point, shard, state, events, holder, spec FROM tasks
+                                    ORDER BY task""").fetchall()
+        progress: dict[str, Fraction] = {}
+        for name, stage, point, shard, state, events, holder, blob in rows:
+            if state == "done":
+                progress[name] = Fraction(value=1.0, method="done")
+            elif state in workdb.HELD and name in beats:
+                progress[name] = measures.progress(beats[name], decode_spec(blob))
+            else:
+                progress[name] = Fraction(value=0.0, method=state)
+        stages, fractions = [], {}
+        for stage in statemod_stages(rows):
+            mine = [r for r in rows if r[1] == stage]
+            count = _count([r[4] for r in mine])
+            units = [Unit(r[5], progress[r[0]].value, "running" if r[4] not in OUT else r[4]) for r in mine]
+            fractions[stage] = stage_fraction(units)
+            state = ("done" if count.done + count.spared == count.total else
+                     "failed" if count.failed and not (count.running or count.queued or count.held) else
+                     "running" if count.running or count.held else "waiting")
+            stages.append(statemod.StageRow(stage=stage, weight=float(weights.get(stage, 0.0)),
+                                            progress=fractions[stage], state=state, count=count))
+        point_rows = []
+        for point, state, events, quorum, shards in self.conn.execute(
+                "SELECT point, state, events, quorum, shards FROM points ORDER BY point").fetchall():
+            mine = [r for r in rows if r[2] == point and r[1] == "points"]
+            merge = next((r for r in rows if r[2] == point and r[1] == "combine"), None)
+            if merge is not None or len(mine) > 1 or any(r[3] for r in mine):
+                fraction = point_progress([progress[r[0]].value for r in mine if r[4] not in OUT], quorum,
+                                          merged=merge is not None and merge[4] == "done")
+            else:
+                fraction = progress[mine[0][0]] if mine else Fraction(value=1.0 if state == "complete" else 0.0,
+                                                                      method=state)
+            holder = next((r[6] for r in mine if r[6]), None)
+            point_rows.append(statemod.PointRow(
+                point=point, state=state, progress=fraction,
+                events=statemod.Events(done=int(events * fraction.value), total=events),
+                shards=statemod.Shards(done=sum(r[4] == "done" for r in mine), quorum=quorum, total=shards,
+                                       running=sum(r[4] in workdb.HELD for r in mine),
+                                       spared=sum(r[4] == "spared" for r in mine)),
+                holder=holder))
+        running = {r[0]: self.rates[r[0]].rate() for r in rows if r[0] in self.rates and r[4] in workdb.HELD}
+        fleet = summed(list(running.values()), what="running tasks")
+        etas = {name: task_eta(measures.done(beats[name]) or 0, _total(beats[name]), rate)
+                for name, rate in running.items() if name in beats}
+        left = sum(r[5] * (1 - progress[r[0]].value) for r in rows if r[1] == "points" and r[4] not in OUT)
+        later = tuple(s for s in ("combine", "post", "stats", "plot") if s in fractions and fractions[s].value == 0)
+        foremen = []
+        for who, job, host, slots, state in self.conn.execute(
+                "SELECT staff, job, host, slots, state FROM staff WHERE launch = ? AND kind = 'foreman' ORDER BY staff",
+                (self.attempt,)).fetchall():
+            beat, at = self.heard.get(who, (None, None))
+            age = None if at is None else round(time.monotonic() - at, 1)
+            health = ("lost" if state in ("lost", "gone") else "unheard" if age is None or age > float(
+                self.settings["lost_after"]) else "slow" if age > 2 * float(self.settings["beat_max"]) else "ok")
+            foremen.append(statemod.ForemanRow(foreman=who, job=job, host=host, slots=slots or 0,
+                                               busy=beat.busy if beat else 0, state=state, heard_age_s=age,
+                                               health=health))
+        tasks = _count([r[4] for r in rows])
+        return statemod.OverseerState(
+            run=self.run, aer=meta.get("aer", ""), attempt=self.attempt, host=socket.gethostname(), pid=os.getpid(),
+            phase=self.phase, verdict=self.verdict, began_ms=self.began_ms,
+            elapsed_s=round((self.now() - self.began_ms) / 1000, 1), publish_ms=self.publish_ms,
+            id_widths=json.loads(meta.get("id_widths", "{}")), stages=stages,
+            totals=statemod.Totals(points=_count([r.state for r in point_rows], points=True),
+                                   shards=_count([r[4] for r in rows if r[3]]), tasks=tasks,
+                                   events=statemod.Events(done=sum(r.events.done for r in point_rows),
+                                                          total=sum(r.events.total for r in point_rows))),
+            progress=run_progress(fractions, weights) if fractions else Fraction(value=0.0, method="no stage"),
+            rate=fleet, eta=run_eta(left, fleet, etas, foremen=len(foremen), later=later, now_ms=self.now()),
+            foremen=foremen, points=point_rows, alerts=list(self.alerts), asks=list(self.asked))
+
+    # ── the end (01) ─────────────────────────────────────────────────────────────────────────────────────────
+
+    def finished(self) -> bool:
+        """Every task done, failed, spared or cancelled; or a stop, once no task is held. Under ARCHIVE each point's
+        `pack` is enqueued first (it weighs 0)."""
+        held = self.conn.execute("SELECT count(*) FROM tasks WHERE state IN "
+                                 "('leased','running','committing','suspect')").fetchone()[0]
+        if self.stopping:
+            return not held
+        if self._pending():
+            return False
+        if self.packaging == "archive" and not self.packs_added:
+            self.packs_added = True
+            with workdb.transaction(self.conn):
+                added = self._add_packs()
+            if added:
+                self._serve_parked()
+                self.flush()
+                return False
+        return True
+
+    def _add_packs(self) -> int:
+        aer = workdb.meta(self.conn).get("aer", "")
+        folder = self.record / LOGS / f"{self.attempt:03d}" / "points"
+        added = 0
+        for (point,) in self.conn.execute("SELECT point FROM points ORDER BY point").fetchall():
+            if not (folder / point).is_dir():
+                continue
+            name = f"{point}/pack"
+            spec = TaskSpec(kind="internal", name=name, stage="pack", point=point,
+                            argv=["heimdall", "stage", "pack", aer, "--point", point])
+            if self.conn.execute("SELECT 1 FROM tasks WHERE name = ?", (name,)).fetchone() is None:
+                self.conn.execute("""INSERT INTO tasks(name, stage, kind, point, launch, cores, cost, place, spec,
+                                                       state, max_tries, max_requeues)
+                                     VALUES (?, 'pack', 'internal', ?, ?, 1, 1e-3, 'overseer', ?, 'ready', 1, 5)""",
+                                  (name, point, self.attempt, encode(spec)))
+                added += 1
+        return added
+
+    async def end(self, poller) -> None:
+        """The foremen told `Quit` and heard leave (at most `lost_after`); the verdict into `work.db` and the `end`
+        line into `attempts.jsonl`; published; `live/endpoint` removed, the `.state` files and asks moved into
+        `logs/<attempt>/`. `close()` then leaves `live/` with `work.db` alone."""
+        self.phase = "draining"
+        self._to_foremen(wire.Quit())
+        self.flush()
+        deadline = time.monotonic() + float(self.settings["lost_after"])
+        while time.monotonic() < deadline and self.conn.execute(
+                "SELECT count(*) FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'up'",
+                (self.attempt,)).fetchone()[0]:
+            await poller.poll(timeout=100)
+            self.turn()
+            self.flush()
+        failed = self.conn.execute("SELECT count(*) FROM tasks WHERE state = 'failed'").fetchone()[0]
+        self.verdict = "stopped" if self.stopping else "failed" if failed else "done"
+        now = self.now()
+        with workdb.transaction(self.conn):
+            self.conn.execute("UPDATE launches SET ended = ?, verdict = ? WHERE launch = ?",
+                              (now, self.verdict, self.attempt))
+            self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = 'overseer'",
+                              (now, self.attempt))
+        self.phase = "ended"
+        self.write_state()
+        self.publish(force=True)
+        points = dict(self.conn.execute("SELECT state, count(*) FROM points GROUP BY state").fetchall())
+        logs = self.record / LOGS
+        fileio.append_line(logs / "attempts.jsonl", {
+            "format": 1, "kind": "end", "attempt": self.attempt, "at": fileio.iso(), "verdict": self.verdict,
+            "points": {"complete": points.get("complete", 0), "failed": points.get("failed", 0)},
+            "elapsed_s": round((now - self.began_ms) / 1000, 1), "by": "overseer"}, lock=True)
+        live, kept = self.record / LIVE, logs / f"{self.attempt:03d}"
+        (live / ENDPOINT).unlink(missing_ok=True)
+        (kept / "state").mkdir(parents=True, exist_ok=True)
+        for state in [live / STATE, *sorted((live / FOREMEN).glob("*.state"))]:
+            if state.exists():
+                os.replace(state, kept / "state" / state.name)
+        shutil.rmtree(live / FOREMEN, ignore_errors=True)
+        if (live / asks.FOLDER).is_dir():
+            shutil.move(str(live / asks.FOLDER), str(kept / f"asks.{self.seq}"))
+        self.ended = True
+        self.stopped = True
+
+
+class _Alerting:
+    """The overseer's stream, keeping its records of Warning and above for the state's `alerts` (02)."""
+
+    def __init__(self, stream: Stream, alerts: deque, clock: Callable[[], int]):
+        self.stream, self.alerts, self.clock = stream, alerts, clock
+
+    def log(self, crit: int, code: str, *, task: str | None = None, **args) -> bool:
+        if crit >= 2:
+            self.alerts.append(statemod.LogRow(ts_ms=self.clock(), crit=crit, code=code, staff="overseer", task=task,
+                                               args={k: str(v) for k, v in args.items() if k != "fence"}))
+        return self.stream.log(crit, code, task=task, **args)
+
+    def close(self) -> None:
+        self.stream.close()
+
+
+def statemod_stages(rows) -> list[str]:
+    """The stages present, in 04's order."""
+    from core.logging.progress import STAGES
+    present = {r[1] for r in rows}
+    return [s for s in STAGES if s in present]
+
+
+def _count(states: list[str], *, points: bool = False) -> statemod.Count:
+    count = statemod.Count(total=len(states))
+    for state in states:
+        if state in ("done", "complete"):
+            count.done += 1
+        elif state == "failed":
+            count.failed += 1
+        elif state in ("running", "committing", "merging"):
+            count.running += 1
+        elif state in ("leased", "suspect"):
+            count.held += 1
+        elif state in ("spared", "cancelled", "absent"):
+            count.spared += 1
+        else:
+            count.queued += 1
+    return count
+
+
+def _total(beat: wire.WorkerBeat) -> int | None:
+    totals = [t.total for t in beat.tools if t.total]
+    return min(totals) if totals else None
+
+
+def _stage_defaults() -> dict:
+    from core.errand import schema
+    return dict(schema.default("errand", "stage_weights") or {})
 
 
 def _foreman_of(holder: str | None) -> str:

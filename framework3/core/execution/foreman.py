@@ -15,7 +15,8 @@ the overseer, between the overseer and its workers. Slurm's parts (walltime, `sa
   each `beat_max`, and on a new `seq` says `Hello` again and sends what it held. After `orphan_after` unheard, it
   quits its workers and fails `foreman.orphaned` (exit 3).
 
-`.state` files are P6c's."""
+- **Writes** `live/foremen/<who>.state` (02's `ForemanState`) each `state_every` when it moved, and once more as it
+  ends, before its `Bye`: the overseer moves the folder into `logs/<attempt>/state/` once every foreman has left."""
 
 from __future__ import annotations
 
@@ -32,8 +33,10 @@ from typing import Callable
 import zmq
 import zmq.asyncio
 
-from core.execution import wire
+from core.execution import measures, wire
 from core.execution.worker import Worker, runs_defaults
+from core.logging import state as statemod
+from core.logging.rate import Bema, summed
 from core.logging.stream import Stream
 from core.primitives.errors import HeimdallError
 
@@ -157,6 +160,8 @@ class Foreman:
         self._done = asyncio.Event()
         self.asking: Slot | None = None                # the one slot whose Want is up (01: no prefetch)
         self.asked_cores = 0
+        self.rates: dict[str, Bema] = {}               # a running task's rate, from its beats
+        self.state_file: statemod.StateFile | None = None
 
     # ── joining ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -249,8 +254,9 @@ class Foreman:
         self.slots = [Slot(n, self.worker_id(n)) for n in range(1, count + 1)]
         for slot in self.slots:
             self._spawn(slot)
+        self.state_file = statemod.StateFile(self.record / "live" / "foremen" / f"{self.who}.state")
         self._loops = {f.__name__: asyncio.ensure_future(f())
-                       for f in (self._from_up, self._from_workers, self._beats_in, self._watch)}
+                       for f in (self._from_up, self._from_workers, self._beats_in, self._watch, self._states)}
         try:
             await self._done.wait()
         finally:
@@ -286,6 +292,9 @@ class Foreman:
                 if slot.process.is_alive():
                     slot.process.kill()
                     slot.process.join()
+        if self.state_file is not None:
+            with _quiet():
+                self.state_file.write(self.snapshot(ended=True))
         with _quiet():
             self._send_up(wire.Bye(reason="orphaned" if self.code == ORPHANED else "ended"))
         for sock in (self.desk, self.beats, self.up, self.up_beats):
@@ -490,6 +499,11 @@ class Foreman:
             body = wire.decode(await self.beats.recv()).body
             if isinstance(body, wire.WorkerBeat) and (slot := self.slot_of(body.who)) is not None:
                 slot.beat = body
+                if body.task and (counted := measures.done(body)) is not None:
+                    self.rates.setdefault(body.task, Bema(float(self.settings["rate_alpha"]),
+                                                          float(self.settings["beat_max"]),
+                                                          int(self.settings["rate_min_samples"]))
+                                          ).add(time.monotonic(), counted)
                 self.throttle.changed()
 
     def state(self) -> wire.ForemanBeat:
@@ -497,6 +511,34 @@ class Foreman:
         return wire.ForemanBeat(who=self.who, state="draining" if self.ending else "working", slots=len(live),
                                 busy=sum(1 for s in live if s.task is not None),
                                 workers=[s.beat for s in live if s.beat is not None])
+
+    async def _states(self) -> None:
+        while True:
+            self.state_file.write(self.snapshot())
+            await asyncio.sleep(float(self.settings["state_every"]))
+
+    def snapshot(self, *, ended: bool = False) -> statemod.ForemanState:
+        """02's `ForemanState`: its slots and each worker's beat, progress and rate."""
+        workers, rates = [], []
+        for slot in self.slots:
+            beat = slot.beat if slot.task is not None else None
+            rate = self.rates[beat.task].rate() if beat is not None and beat.task in self.rates else None
+            if rate is not None:
+                rates.append(rate)
+            workers.append(statemod.WorkerRow(
+                worker=slot.who, pid=getattr(slot.process, "pid", None),
+                state="dead" if slot.closed else beat.phase if beat is not None else "idle",
+                task=slot.task[0] if slot.task else None, fence=slot.task[1] if slot.task else None,
+                progress=measures.progress(beat, None) if beat is not None else None, rate=rate,
+                tools=[statemod.ToolRow(tag=t.tag, group=beat.group, count=t.count, total=t.total,
+                                        state="running") for t in beat.tools] if beat is not None else []))
+        live = [s for s in self.slots if not s.closed]
+        return statemod.ForemanState(
+            foreman=self.who, job=self.job or None, host=socket.gethostname(), pid=os.getpid(), cores=self.cores,
+            slots=len(live), state="ended" if ended else "draining" if self.ending else "working",
+            overseer_heard_age_s=round(time.monotonic() - self.heard, 1),
+            totals=statemod.Count(total=len(self.slots), running=sum(s.task is not None for s in live)),
+            rate=summed(rates, what="workers"), workers=workers)
 
     def _beat_up(self) -> None:
         if not self.joined:

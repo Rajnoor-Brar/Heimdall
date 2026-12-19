@@ -70,6 +70,7 @@ Design 01 (the overseer, the foreman, the wire, leases and fences, failure modes
 - **Seam:** a real overseer process.
 - **Blocked by:** P6b.
 - **Log:**
+  - 2026-12-19, dbc662c8: `core/logging/state.py`, `core/execution/asks.py`, `core/execution/measures.py` (new); `overseer.py` (asks, `.state`, ARCHIVE packs, the end), `foreman.py` (its `.state`), `initiator.py` (`meta.stage_weights`), `logs.toml` (`ask.applied`, `ask.refused`). `$T3 tests3/core/execution/test_asks.py tests3/core/logging/test_state.py`: 4 + 2 passed; tests3 832 passed (202 s); lint-imports 3 kept; the old tree unchanged. The real overseer process is P6b's restart test, which now ends the run and checks `live/` holds `work.db` alone. Off the plan: Notes N18-N22.
 
 ### P6e · The initiator's steps 7 and 8, and the entry (S)
 

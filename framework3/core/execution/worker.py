@@ -107,10 +107,11 @@ class Worker:
     `settings`: `[runs]` over its defaults; `level`, `packaging`: the launch's logs."""
 
     def __init__(self, who: str, *, desk: str, beats: str, run: str, record: Path, context=None,
-                 settings: dict | None = None, level: int = 2, packaging: str = "normal", cores: int = 1):
+                 settings: dict | None = None, level: int = 2, packaging: str = "normal", cores: int = 1,
+                 part: int = 1):
         self.who, self.desk_at, self.beats_at, self.run, self.record = who, desk, beats, run, Path(record)
         self.settings = {**runs_defaults(), **(settings or {})}
-        self.level, self.packaging, self.cores = level, packaging, cores
+        self.level, self.packaging, self.cores, self.part = level, packaging, cores, part
         self.context = context or zmq.asyncio.Context.instance()
         self.sender = wire.Sender(run, who)
         self.running: Running | None = None
@@ -125,13 +126,9 @@ class Worker:
     async def serve(self) -> int:
         """Tasks until `Drain` or `Quit`; then `Bye`. Its exit code."""
         supervisor.become_subreaper()
-        self.desk = self.context.socket(zmq.DEALER)
-        self.desk.setsockopt(zmq.LINGER, 1000)
-        self.desk.setsockopt(zmq.IDENTITY, self.who.encode())
+        self.desk = wire.socket(self.context, zmq.DEALER, identity=self.who)
         self.desk.connect(self.desk_at)
-        self.beats = self.context.socket(zmq.PUSH)
-        self.beats.setsockopt(zmq.LINGER, 1000)
-        self.beats.setsockopt(zmq.SNDHWM, 100)
+        self.beats = wire.socket(self.context, zmq.PUSH)
         self.beats.connect(self.beats_at)
         reader = asyncio.ensure_future(self._read())
         beater = asyncio.ensure_future(self._beat_loop())
@@ -171,8 +168,12 @@ class Worker:
                         held.current.cancel(held.cancelled)
             elif isinstance(body, wire.Drain):
                 self.draining = True
+                if self.running is None:
+                    self._replies.put_nowait(None)     # a Want in hand is answered by the Drain
             elif isinstance(body, wire.Quit):
                 self.quit = True
+                if self.running is None:
+                    self._replies.put_nowait(None)
                 if self.running is not None:
                     self.running.cancelled = "quit"
                     if self.running.current is not None:
@@ -229,14 +230,16 @@ class Worker:
         return self.record / "logs" / f"{attempt:03d}"
 
     def stream(self, attempt: int) -> Stream:
-        """The worker's own records: `logs/<attempt>/staff/f<NN>/w_<NN>_<MMM>.avro`."""
+        """The worker's own records: `logs/<attempt>/staff/f<NN>/w_<NN>_<MMM>.avro`; a respawned worker's
+        `w_<NN>_<MMM>.<part>.avro` (01 § Names)."""
         if self._log is None or self._log_attempt != attempt:
             if self._log is not None:
                 self._log.close()
             foreman = f"f{self.who.split('_')[1]}" if self.who.count("_") == 2 else "f00"
             folder = self.logs(attempt) / "staff" / foreman
             folder.mkdir(parents=True, exist_ok=True)
-            self._log = Stream(folder / f"{self.who}.avro", staff=self.who, level=self.level,
+            name = f"{self.who}.avro" if self.part == 1 else f"{self.who}.{self.part}.avro"
+            self._log = Stream(folder / name, staff=self.who, level=self.level,
                                packaging=self.packaging,
                                metadata={"run": self.run, "attempt": attempt, "host": socket.gethostname(),
                                          "pid": os.getpid()})

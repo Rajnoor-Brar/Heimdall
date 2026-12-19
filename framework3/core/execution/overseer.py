@@ -87,6 +87,7 @@ class Overseer:
         self.places = places
         self.parked: list[Parked] = []
         self.idents: dict[str, bytes] = {}            # a worker's or foreman's address → its ROUTER identity
+        self.known: set[bytes] = set()                # the connections that said Hello to this overseer
         self.outbox: list[tuple[bytes, wire.Message, str]] = []
         self.stopped = False
         self._lock_fd: int | None = None
@@ -132,11 +133,9 @@ class Overseer:
                                  ON CONFLICT(launch, staff) DO UPDATE SET seq = excluded.seq, host = excluded.host,
                                    pid = excluded.pid, state = 'up', began = excluded.began""",
                               (self.attempt, self.seq, socket.gethostname(), os.getpid(), self.now()))
-        self.desk = self.context.socket(zmq.ROUTER)
-        self.desk.setsockopt(zmq.LINGER, 1000)
+        self.desk = wire.socket(self.context, zmq.ROUTER)
         self.desk.bind(self.desk_at)
-        self.beats = self.context.socket(zmq.PULL)
-        self.beats.setsockopt(zmq.LINGER, 1000)
+        self.beats = wire.socket(self.context, zmq.PULL)
         self.beats.bind(self.beats_at)
         self._desk = zmq.Socket.shadow(self.desk.underlying)      # a turn's reads and sends, never waiting
         self._beats = zmq.Socket.shadow(self.beats.underlying)
@@ -286,6 +285,8 @@ class Overseer:
         if envelope.run != self.run:                  # another Run's staff: never answered (01 § The wire)
             self.log.log(2, "wire.refused", peer=sender, run=envelope.run)
             return
+        if ident not in self.known and not isinstance(body, wire.Hello):
+            return                                     # sent to a predecessor, resent after its foreman's Hello
         self.idents[sender] = ident
         handler = getattr(self, f"_on_{type(body).__name__}", None)
         if handler is None:
@@ -302,6 +303,10 @@ class Overseer:
         return dict(zip(keys, row)) if row else None
 
     def _on_Hello(self, body: wire.Hello, sender: str, ident: bytes):
+        widths = json.loads(workdb.meta(self.conn).get("id_widths", "{}"))
+        who = body.who if body.who.startswith("f") else self._number(widths)     # a new foreman: the next number
+        self.idents[who] = ident
+        self.known.add(ident)
         keep, abandon = [], []
         for name, fence in body.running:
             row = self._task(name)
@@ -315,20 +320,30 @@ class Overseer:
         lost = 0
         for task, name, fence, holder in self.conn.execute(
                 "SELECT task, name, fence, holder FROM tasks WHERE state = 'suspect'").fetchall():
-            if _foreman_of(holder) == sender and name not in keep:          # its foreman says Hello without it
+            if _foreman_of(holder) == who and name not in keep:             # its foreman says Hello without it
                 self._end_try(task, fence, "requeued", "lost")
                 workdb.transition(self.conn, task, "ready", fence)
                 lost += 1
         if lost:
-            self.log.log(2, "foreman.requeued_tasks", observed_by=sender, tasks=lost)
+            self.log.log(2, "foreman.requeued_tasks", observed_by=who, tasks=lost)
         self.conn.execute("""INSERT INTO staff(staff, launch, kind, host, pid, slots, state, began, last_heard)
                              VALUES (?, ?, 'foreman', ?, ?, ?, 'up', ?, ?)
                              ON CONFLICT(launch, staff) DO UPDATE SET host = excluded.host, pid = excluded.pid,
                                slots = excluded.slots, state = 'up', last_heard = excluded.last_heard""",
-                          (sender, self.attempt, body.host, body.pid, body.slots, self.now(), self.now()))
-        self.log.log(0, "staff.joined", observed_by=sender, host=body.host, slots=body.slots)
-        widths = json.loads(workdb.meta(self.conn).get("id_widths", "{}"))
-        return wire.Welcome(who=sender, settings={**self.settings, "id_widths": widths}, keep=keep, abandon=abandon)
+                          (who, self.attempt, body.host, body.pid, body.slots, self.now(), self.now()))
+        if body.job:
+            self.conn.execute("UPDATE staff SET job = ? WHERE launch = ? AND staff = ?", (body.job, self.attempt, who))
+        self.log.log(0, "staff.joined", observed_by=who, host=body.host, slots=body.slots)
+        least = self.conn.execute("SELECT min(cores) FROM tasks WHERE place = 'foremen'").fetchone()[0]
+        settings = {**self.settings, "id_widths": widths, "min_cores": least or 1, "level": self.level,
+                    "packaging": self.packaging, "attempt": self.attempt}
+        return wire.Welcome(who=who, settings=settings, keep=keep, abandon=abandon)
+
+    def _number(self, widths: dict) -> str:
+        """A new foreman's number (01 § Names): one past the attempt's highest, from 1; never reused."""
+        taken = [int(s[1:]) for (s,) in self.conn.execute(
+            "SELECT staff FROM staff WHERE launch = ? AND kind = 'foreman'", (self.attempt,)) if s[1:].isdigit()]
+        return f"f{max([0, *taken]) + 1:0{int(widths.get('foreman', 2))}d}"
 
     def _on_Want(self, body: wire.Want, sender: str, ident: bytes):
         self.parked = [p for p in self.parked if p.sender != sender]        # a repeat replaces the first
@@ -418,6 +433,12 @@ class Overseer:
     # ── beats, leases, the parked wants ──────────────────────────────────────────────────────────────────────
 
     def _beat(self, beat) -> None:
+        if isinstance(beat, wire.ForemanBeat):
+            self.conn.execute("UPDATE staff SET last_heard = ?, slots = ? WHERE launch = ? AND staff = ?",
+                              (self.now(), beat.slots, self.attempt, beat.who))
+            for one in beat.workers:
+                self._beat(one)
+            return
         if isinstance(beat, wire.WorkerBeat) and beat.task:
             row = self._task(beat.task)
             if row is not None and row["fence"] == beat.fence:
@@ -529,3 +550,38 @@ def _foreman_of(holder: str | None) -> str:
 def _exit_of(outcome: Outcome) -> int | None:
     tool = outcome.tools.get(outcome.blamed)
     return tool.exit if tool is not None else None
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`python -m core.execution.overseer <record> --attempt N --desk … --beats …`: an overseer as its own process,
+    until a signal (its entry, `heimdall run`'s, is P6e's)."""
+    import argparse
+    import signal
+    parser = argparse.ArgumentParser(prog="python -m core.execution.overseer")
+    parser.add_argument("record", type=Path)
+    parser.add_argument("--attempt", type=int, required=True)
+    parser.add_argument("--desk", required=True)
+    parser.add_argument("--beats", required=True)
+    parser.add_argument("--workdir", type=Path)
+    parser.add_argument("--settings", default="{}", help="[runs] over its defaults, as JSON")
+    parser.add_argument("--level", type=int, default=2)
+    given = parser.parse_args(argv)
+    overseer = Overseer(given.record, given.attempt, desk=given.desk, beats=given.beats, workdir=given.workdir,
+                        settings=json.loads(given.settings), level=given.level)
+
+    async def run() -> None:
+        overseer.start()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, overseer.stop)
+        try:
+            await overseer.serve()
+        finally:
+            overseer.close()
+
+    asyncio.run(run())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

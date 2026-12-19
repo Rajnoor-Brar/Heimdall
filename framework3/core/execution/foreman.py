@@ -1,0 +1,581 @@
+"""The foreman (rank 5, round 62 P6b; design 31 · 01 § The foreman, 04 § Beats): one asyncio process, or `f00` inside
+the overseer, between the overseer and its workers. Slurm's parts (walltime, `sacct`) are round 63's.
+
+- **Joins**: reads `live/endpoint` (or is given the overseer's endpoints, as `f00` is), says `Hello` with the tasks it
+  still runs, and takes `Welcome`'s number, id widths, settings and keep and abandon lists.
+- **Spawns** `slots` workers, its cores ÷ the smallest task's cores: processes by `forkserver`
+  (`[runs] workers = "process"`) or coroutines on `inproc://` (`"inline"`), each `w_<NN>_<MMM>` padded to the widths.
+- **Brokers**: a waiting worker's `Want` goes up as the foreman's free cores, one `Want` at a time (no prefetch), said
+  again when its free cores change; any other request goes up unchanged (its envelope names the worker); a reply comes
+  down to the worker its `to` names; an unasked `Cancel` to the worker holding the task.
+- **Beats**: its workers' beats folded into a `ForemanBeat`, sent by 04's throttle (`Throttle`).
+- **Respawns** a dead worker in its slot (its log's next part), at most `[runs] respawn` times, then closes the slot
+  (`worker.slot_closed`); the dead worker's task goes back with `Requeue` (cause `worker`, no try).
+- **Loses the overseer**: keeps its tasks running and holds every request without a reply; re-reads `live/endpoint`
+  each `beat_max`, and on a new `seq` says `Hello` again and sends what it held. After `orphan_after` unheard, it
+  quits its workers and fails `foreman.orphaned` (exit 3).
+
+`.state` files are P6c's."""
+
+from __future__ import annotations
+
+import asyncio
+import multiprocessing
+import os
+import socket
+import time
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import zmq
+import zmq.asyncio
+
+from core.execution import wire
+from core.execution.worker import Worker, runs_defaults
+from core.logging.stream import Stream
+from core.primitives.errors import HeimdallError
+
+ORPHANED = 3                                       # its exit code
+
+
+class Throttle:
+    """04 § Beats, at the sender: a beat when `beat_max` has passed, or on a change once `beat_min` has; a change
+    inside `beat_min` schedules one trailing beat at `last + beat_min`, which carries the newest state (`send` reads
+    it when it runs). `later(delay, fn)`: the loop's `call_later` (a test's own scheduler)."""
+
+    def __init__(self, beat_min: float, beat_max: float, send: Callable[[], None], *,
+                 clock: Callable[[], float] = time.monotonic, later: Callable | None = None):
+        self.beat_min, self.beat_max, self.send = float(beat_min), float(beat_max), send
+        self.clock, self.later = clock, later
+        self.last = float("-inf")
+        self.pending = None
+        self.sent = 0
+
+    def changed(self) -> None:
+        now = self.clock()
+        if now - self.last >= self.beat_min:
+            self._send()
+        elif self.pending is None:
+            later = self.later or asyncio.get_running_loop().call_later
+            self.pending = later(self.last + self.beat_min - now, self._trail)
+
+    def tick(self) -> None:
+        if self.clock() - self.last >= self.beat_max:
+            self._send()
+
+    def _trail(self) -> None:
+        self.pending = None
+        self._send()
+
+    def _send(self) -> None:
+        if self.pending is not None:
+            self.pending.cancel()
+            self.pending = None
+        self.last = self.clock()
+        self.sent += 1
+        self.send()
+
+
+@dataclass
+class Slot:
+    """A worker's place: its number, id, log part and respawns; its process or coroutine; the task it holds; its
+    latest beat; its request without a reply (the envelope's bytes, and when it went)."""
+    number: int
+    who: str
+    part: int = 1
+    respawns: int = 0
+    process: object = None
+    task: tuple[str, int] | None = None
+    beat: wire.WorkerBeat | None = None
+    cores: int = 0                                 # its task's cores, while it holds one
+    wanting: bool = False                          # its Want waits for an Assign
+    outstanding: bytes | None = None               # any other request without a reply
+    asked: wire.Message | None = None
+    sent_at: float = 0.0
+    sender: wire.Sender | None = None              # its Wants, re-said by the foreman with the free cores
+    ended: bool = False                            # said Bye, or its slot closed
+    closed: bool = False
+
+
+def _worker_process(who: str, desk: str, beats: str, run: str, record: str, cores: int, level: int, packaging: str,
+                    settings: dict, part: int) -> None:
+    """A process worker's body, started by `forkserver`."""
+    worker = Worker(who, desk=desk, beats=beats, run=run, record=Path(record), cores=cores, level=level,
+                    packaging=packaging, settings=settings, part=part)
+    raise SystemExit(asyncio.run(worker.serve()))
+
+
+def read_endpoint(record: Path) -> dict | None:
+    """`live/endpoint` as a table, or None while there is none."""
+    try:
+        return tomllib.loads((Path(record) / "live" / "endpoint").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+class Foreman:
+    """`record`: the Run's records folder. `who`: `f00` for the overseer's own, else "" (the overseer numbers it).
+    `up`: the overseer's (desk, beats) when given (`f00`'s `inproc://`), else read from `live/endpoint`. `cores`: its
+    usable cores (the machine's by default). `workers`: `"process"` or `"inline"`, over `[runs] workers`. `rundir`:
+    where its `ipc://` endpoints live (the Run's rundir by default)."""
+
+    def __init__(self, record: Path, *, who: str = "", job: str = "", cores: int | None = None,
+                 workers: str | None = None, settings: dict | None = None, context=None, rundir: Path | None = None,
+                 up: tuple[str, str] | None = None):
+        self.record = Path(record)
+        self.who, self.job = who, job
+        self.cores = cores or len(os.sched_getaffinity(0))
+        self.settings = {**runs_defaults(), **(settings or {})}
+        self.kind = workers or self.settings["workers"]
+        if self.kind not in ("process", "inline"):
+            raise HeimdallError(f"[runs] workers = {self.kind!r}: one of \"process\", \"inline\"")
+        self.context = context or zmq.asyncio.Context.instance()
+        self.rundir, self.given_up = rundir, up
+        self.slots: list[Slot] = []
+        self.seq: int | None = None                # the endpoint's seq it joined
+        self.endpoint: dict | None = None
+        self.joined = False
+        self.heard = time.monotonic()              # the overseer last heard
+        self.lost_since: float | None = None
+        self.ending = False
+        self.code = 0
+        self.welcome: wire.Welcome | None = None
+        self.watchers: list[Callable[[str, str, wire.Message], None]] = []
+        self.log: Stream | None = None
+        self._done = asyncio.Event()
+        self.asking: Slot | None = None                # the one slot whose Want is up (01: no prefetch)
+        self.asked_cores = 0
+
+    # ── joining ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _connect(self) -> None:
+        if self.given_up is not None:
+            desk, beats = self.given_up
+        else:
+            desk, beats = self.endpoint["desk"], self.endpoint["beats"]
+        self.up = wire.socket(self.context, zmq.DEALER)
+        self.up.connect(desk)
+        self.up_beats = wire.socket(self.context, zmq.PUSH)
+        self.up_beats.connect(beats)
+        self._up_now = zmq.Socket.shadow(self.up.underlying)           # sends that never wait
+        self._beats_now = zmq.Socket.shadow(self.up_beats.underlying)
+
+    def _disconnect(self) -> None:
+        for sock in (self.up, self.up_beats):
+            sock.setsockopt(zmq.LINGER, 0)             # what was queued for the lost overseer goes with it
+            sock.close()
+
+    async def _hello(self) -> wire.Welcome:
+        """`Hello` with the tasks its workers hold, until `Welcome` (each `lost_after` the endpoint read again)."""
+        running = [s.task for s in self.slots if s.task is not None]
+        hello = wire.Hello(who=self.who, job=self.job, host=socket.gethostname(), pid=os.getpid(), cores=self.cores,
+                           slots=len(self.slots), running=running)
+        sender = wire.Sender(self.run, self.who or f"?{os.getpid()}")
+        await self.up.send(sender.wrap(hello))
+        while True:
+            if await self.up.poll(int(float(self.settings["lost_after"]) * 1000)):
+                body = wire.decode(await self.up.recv()).body
+                if isinstance(body, wire.Welcome):
+                    return body
+                continue                               # a stale reply to the last overseer's request
+            if self._orphaned():
+                raise _Orphaned()
+            if self.given_up is None:
+                found = read_endpoint(self.record)
+                if found is not None and found.get("seq") != self.seq:
+                    self.endpoint, self.seq = found, found.get("seq")
+                    self._disconnect()
+                    self._connect()
+                    await self.up.send(sender.wrap(hello))
+
+    async def _join(self) -> None:
+        if self.given_up is None:
+            began = time.monotonic()
+            while (found := read_endpoint(self.record)) is None:
+                if time.monotonic() - began > float(self.settings["orphan_after"]):
+                    raise _Orphaned()
+                await asyncio.sleep(float(self.settings["beat_max"]))
+            self.endpoint, self.seq = found, found.get("seq")
+            self.run = found["run"]
+        self._connect()
+        welcome = await self._hello()
+        self._welcomed(welcome)
+
+    def _welcomed(self, welcome: wire.Welcome) -> None:
+        self.welcome, self.who = welcome, welcome.who
+        self.settings = {**self.settings, **{k: v for k, v in welcome.settings.items()
+                                              if k not in ("id_widths", "min_cores", "level", "packaging",
+                                                           "attempt")}}
+        self.widths = welcome.settings.get("id_widths") or {"foreman": 2, "worker": 3}
+        self.min_cores = int(welcome.settings.get("min_cores", 1))
+        self.level = int(welcome.settings.get("level", 2))
+        self.packaging = welcome.settings.get("packaging", "normal")
+        self.attempt = int(welcome.settings.get("attempt", 1))
+        self.sender = wire.Sender(self.run, self.who)
+        self.joined, self.heard, self.lost_since = True, time.monotonic(), None
+        for slot in self.slots:                        # what the overseer gave up: stopped here too
+            if slot.task is not None and slot.task[0] in welcome.abandon:
+                self._down(slot, wire.Cancel(task=slot.task[0], fence=slot.task[1], why="abandoned"))
+
+    # ── the run ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    async def serve(self, run: str | None = None) -> int:
+        """Until its workers have all said `Bye` (after `Quit` or `Drain`) or it is orphaned; its exit code."""
+        self.run = run or ""
+        try:
+            await self._join()
+        except _Orphaned:
+            return ORPHANED
+        logs = self.record / "logs" / f"{self.attempt:03d}" / "staff" / self.who
+        logs.mkdir(parents=True, exist_ok=True)
+        self.log = Stream(logs / "foreman.avro", staff=self.who, level=self.level, packaging=self.packaging,
+                          metadata={"run": self.run, "attempt": self.attempt, "host": socket.gethostname(),
+                                    "pid": os.getpid(), "job": self.job})
+        self._bind()
+        self.throttle = Throttle(self.settings["beat_min"], self.settings["beat_max"], self._beat_up)
+        count = max(self.cores // max(self.min_cores, 1), 1)
+        self.slots = [Slot(n, self.worker_id(n)) for n in range(1, count + 1)]
+        for slot in self.slots:
+            self._spawn(slot)
+        self._loops = {f.__name__: asyncio.ensure_future(f())
+                       for f in (self._from_up, self._from_workers, self._beats_in, self._watch)}
+        try:
+            await self._done.wait()
+        finally:
+            for loop in self._loops.values():
+                loop.cancel()
+            await asyncio.gather(*self._loops.values(), return_exceptions=True)
+            self._close()
+        return self.code
+
+    def worker_id(self, number: int) -> str:
+        return f"w_{self.who[1:]}_{number:0{int(self.widths.get('worker', 3))}d}"
+
+    def _bind(self) -> None:
+        if self.kind == "inline":
+            base = f"inproc://{self.who}-{id(self)}"
+            self.desk_at, self.beats_at = f"{base}.desk", f"{base}.beats"
+        else:
+            from core.execution.overseer import rundir
+            folder = Path(self.rundir) if self.rundir else rundir(self.run)
+            self.desk_at, self.beats_at = f"ipc://{folder}/{self.who}.desk", f"ipc://{folder}/{self.who}.beats"
+        self.desk = wire.socket(self.context, zmq.ROUTER)
+        self.desk.bind(self.desk_at)
+        self._desk_now = zmq.Socket.shadow(self.desk.underlying)
+        self.beats = wire.socket(self.context, zmq.PULL)
+        self.beats.bind(self.beats_at)
+
+    def _close(self) -> None:
+        for slot in self.slots:
+            if self.kind == "process" and slot.process is not None:
+                with _quiet():
+                    asyncio.get_event_loop().remove_reader(slot.process.sentinel)
+                slot.process.join(timeout=float(self.settings["kill_grace"]))
+                if slot.process.is_alive():
+                    slot.process.kill()
+                    slot.process.join()
+        with _quiet():
+            self._send_up(wire.Bye(reason="orphaned" if self.code == ORPHANED else "ended"))
+        for sock in (self.desk, self.beats, self.up, self.up_beats):
+            sock.close()
+        if self.log is not None:
+            self.log.close()
+
+    # ── workers ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _spawn(self, slot: Slot) -> None:
+        cores = max(self.cores // len(self.slots), 1)
+        args = (slot.who, self.desk_at, self.beats_at, self.run, str(self.record), cores, self.level,
+                self.packaging, dict(self.settings), slot.part)
+        if self.kind == "process":
+            process = multiprocessing.get_context("forkserver").Process(target=_worker_process, args=args,
+                                                                        name=slot.who)
+            process.start()
+            slot.process = process
+            asyncio.get_running_loop().add_reader(process.sentinel, self._died, slot, process)
+        else:
+            worker = Worker(slot.who, desk=self.desk_at, beats=self.beats_at, run=self.run, record=self.record,
+                            context=self.context, settings=dict(self.settings), level=self.level,
+                            packaging=self.packaging, cores=cores, part=slot.part)
+            task = asyncio.ensure_future(worker.serve())
+            slot.process = task
+            task.add_done_callback(lambda t, s=slot: self._inline_ended(s, t))
+
+    def _inline_ended(self, slot: Slot, task: asyncio.Task) -> None:
+        """An inline worker's coroutine returned (it said `Bye`) or raised (it died)."""
+        if task.cancelled():
+            return
+        if task.exception() is None:
+            slot.ended = True
+            self._check_end()
+            return
+        self._lost_worker(slot, f"raised {task.exception()!r}")
+
+    def _died(self, slot: Slot, process) -> None:
+        asyncio.get_running_loop().remove_reader(process.sentinel)
+        process.join()
+        if slot.ended:                                 # it said Bye: its end, not a death
+            return
+        code = process.exitcode
+        self._lost_worker(slot, f"signal {-code}" if code is not None and code < 0 else f"exit {code}")
+
+    def _lost_worker(self, slot: Slot, how: str) -> None:
+        """A worker gone without `Bye`: its task back to the overseer (cause `worker`), the slot respawned or closed."""
+        self.log.log(5, "worker.died", observed_by=self.who, how=how, worker=slot.who,
+                     task=slot.task[0] if slot.task else None, fence=slot.task[1] if slot.task else None)
+        if slot.task is not None:
+            self._send_up(wire.Requeue(task=slot.task[0], fence=slot.task[1], cause="worker"))
+        slot.task, slot.cores, slot.outstanding, slot.asked, slot.beat = None, 0, None, None, None
+        self._unwant(slot)
+        if self.joined:                                # its Want, if the overseer holds one, dropped
+            self._up_now.send(wire.Sender(self.run, slot.who).wrap(wire.Bye(reason="died")), zmq.NOBLOCK)
+        self._ask()
+        if self.ending or slot.respawns >= int(self.settings["respawn"]):
+            slot.closed = slot.ended = True
+            if not self.ending:
+                self.log.log(4, "worker.slot_closed", observed_by=self.who, worker=slot.who,
+                             reason=f"died {slot.respawns + 1} times")
+            self._check_end()
+            return
+        slot.respawns += 1
+        slot.part += 1
+        self._spawn(slot)
+
+    def _check_end(self) -> None:
+        if self.slots and all(s.ended for s in self.slots):
+            self._done.set()
+
+    def slot_of(self, who: str) -> Slot | None:
+        return next((s for s in self.slots if s.who == who), None)
+
+    # ── brokering ────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _notify(self, direction: str, who: str, body: wire.Message) -> None:
+        for watcher in self.watchers:
+            watcher(direction, who, body)
+
+    def _send_up(self, body: wire.Message) -> None:
+        if self.joined:
+            self._up_now.send(self.sender.wrap(body), zmq.NOBLOCK)
+
+    async def _from_workers(self) -> None:
+        while True:
+            ident, data = await self.desk.recv_multipart()
+            envelope = wire.decode(data)
+            slot = self.slot_of(ident.decode())
+            if slot is None:
+                continue
+            body = envelope.body
+            self._notify("up", slot.who, body)
+            if isinstance(body, wire.Bye):
+                slot.ended = True
+                slot.outstanding = slot.asked = None
+                self._unwant(slot)
+                if self.joined:
+                    await self.up.send(data)               # the overseer drops a Want it holds for this worker
+                self._check_end()
+                continue
+            if isinstance(body, wire.Want):
+                slot.wanting = True
+                self._ask()
+                continue
+            if isinstance(body, (wire.Committed, wire.Failed, wire.Cancelled, wire.Busy)):
+                self._release(slot)
+            slot.outstanding, slot.asked, slot.sent_at = data, body, time.monotonic()
+            if self.joined:
+                await self.up.send(data)
+
+    async def _from_up(self) -> None:
+        while True:
+            data = await self.up.recv()
+            self.heard, self.lost_since = time.monotonic(), None
+            envelope = wire.decode(data)
+            body = envelope.body
+            if isinstance(body, wire.Quit):
+                self.ending = True
+                for slot in self.slots:
+                    if not slot.ended:
+                        self._down(slot, body)
+                continue
+            if isinstance(body, (wire.Drain, wire.Pause, wire.Resume)):
+                for slot in self.slots:
+                    if not slot.ended:
+                        self._down(slot, body)
+                self.ending = self.ending or isinstance(body, wire.Drain)
+                continue
+            slot = self.slot_of(envelope.to)
+            if slot is None:
+                if isinstance(body, wire.Cancel):      # by its task, when the overseer named the foreman
+                    slot = next((s for s in self.slots if s.task == (body.task, body.fence)), None)
+                if slot is None:
+                    continue                           # its own Ack (a Requeue's), or a worker gone since
+            if isinstance(body, wire.UNASKED):
+                self._down(slot, body)
+                continue
+            if isinstance(body, (wire.Assign, wire.NoWork)):
+                if not slot.wanting:
+                    if isinstance(body, wire.Assign):  # given to a worker that died meanwhile: back, at no try
+                        self._send_up(wire.Requeue(task=body.task, fence=body.fence, cause="worker"))
+                    continue
+                self._unwant(slot)
+                if isinstance(body, wire.Assign):
+                    slot.task, slot.cores = (body.task, body.fence), body.spec.cores
+                self._down(slot, body, data)
+                self._ask()
+                continue
+            if slot.outstanding is None:
+                continue                               # a second answer to a request resent across a change
+            if isinstance(body, wire.CommitDenied):
+                self._release(slot)
+            slot.outstanding, slot.asked = None, None
+            self._down(slot, body, data)
+
+    # ── asking for work: the foreman's free cores, one Want at a time ────────────────────────────────────────
+
+    def free(self) -> int:
+        return self.cores - sum(s.cores for s in self.slots if s.task is not None)
+
+    def _ask(self) -> None:
+        """The first waiting worker's `Want` up with the foreman's free cores (01: "cores free"); said again when they
+        changed while it waits. None while fewer cores are free than the smallest task needs."""
+        if not self.joined or self.ending:
+            return
+        if self.asking is not None and not self.asking.wanting:
+            self.asking = None
+        slot = self.asking or next((s for s in self.slots if s.wanting and not s.ended), None)
+        free = self.free()
+        if slot is None or free < self.min_cores or (slot is self.asking and free == self.asked_cores):
+            return
+        self.asking, self.asked_cores = slot, free
+        slot.sender = slot.sender or wire.Sender(self.run, slot.who)
+        self._up_now.send(slot.sender.wrap(wire.Want(cores=free)), zmq.NOBLOCK)
+
+    def _unwant(self, slot: Slot) -> None:
+        slot.wanting = False
+        if self.asking is slot:
+            self.asking = None
+
+    def _release(self, slot: Slot) -> None:
+        """Its task ended: its cores free, the waiting Want said again with them."""
+        slot.task, slot.cores = None, 0
+        self._ask()
+
+    def _down(self, slot: Slot, body: wire.Message, data: bytes | None = None) -> None:
+        self._notify("down", slot.who, body)
+        self._desk_now.send_multipart([slot.who.encode(), data or self.sender.wrap(body, to=slot.who)], zmq.NOBLOCK)
+
+    def quit(self) -> None:
+        """Its workers told `Quit`; it ends when each has said `Bye`."""
+        self.ending = True
+        for slot in self.slots:
+            if not slot.ended:
+                self._down(slot, wire.Quit())
+
+    # ── beats ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    async def _beats_in(self) -> None:
+        while True:
+            body = wire.decode(await self.beats.recv()).body
+            if isinstance(body, wire.WorkerBeat) and (slot := self.slot_of(body.who)) is not None:
+                slot.beat = body
+                self.throttle.changed()
+
+    def state(self) -> wire.ForemanBeat:
+        live = [s for s in self.slots if not s.closed]
+        return wire.ForemanBeat(who=self.who, state="draining" if self.ending else "working", slots=len(live),
+                                busy=sum(1 for s in live if s.task is not None),
+                                workers=[s.beat for s in live if s.beat is not None])
+
+    def _beat_up(self) -> None:
+        if not self.joined:
+            return
+        try:
+            self._beats_now.send(self.sender.wrap(self.state()), zmq.NOBLOCK)
+        except zmq.Again:
+            pass
+
+    # ── the overseer lost ────────────────────────────────────────────────────────────────────────────────────
+
+    def _orphaned(self) -> bool:
+        return self.lost_since is not None and time.monotonic() - self.lost_since > float(self.settings["orphan_after"])
+
+    async def _watch(self) -> None:
+        """Each `beat_max`: a beat if none went; the overseer's liveness; a new endpoint's `Hello`; orphaned."""
+        unheard_said = False
+        while True:
+            await asyncio.sleep(float(self.settings["beat_max"]))
+            self.throttle.tick()
+            now = time.monotonic()
+            waiting = [s.sent_at for s in self.slots if s.outstanding is not None]
+            gone = False
+            if self.given_up is None:
+                found = read_endpoint(self.record)
+                if found is not None and found.get("seq") != self.seq:
+                    await self._rejoin(found)
+                    unheard_said = False
+                    continue
+                if found is not None and found.get("host") == socket.gethostname():
+                    gone = not _alive(int(found.get("pid", 0)))
+            if gone or (waiting and now - min(waiting) > float(self.settings["lost_after"])):
+                if self.lost_since is None:
+                    self.lost_since = now
+                if not unheard_said:
+                    self.log.log(2, "overseer.unheard", age_s=round(now - self.heard, 1))
+                    unheard_said = True
+            if self._orphaned():
+                self.log.log(4, "foreman.orphaned", age_s=round(now - self.lost_since, 1))
+                self.code, self.ending = ORPHANED, True
+                for slot in self.slots:
+                    if not slot.ended:
+                        self._down(slot, wire.Quit())
+                await self._ended_or(float(self.settings["kill_grace"]))
+                self._done.set()
+                return
+
+    async def _ended_or(self, seconds: float) -> None:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not all(s.ended for s in self.slots):
+            await asyncio.sleep(0.1)
+
+    async def _rejoin(self, found: dict) -> None:
+        """A new overseer: `Hello` again with the running tasks, then every request held without a reply."""
+        self.joined = False
+        self.endpoint, self.seq = found, found.get("seq")
+        reader = self._loops["_from_up"]
+        reader.cancel()
+        await asyncio.gather(reader, return_exceptions=True)
+        self._disconnect()
+        self._connect()
+        welcome = await self._hello()
+        self._welcomed(welcome)
+        self._loops["_from_up"] = asyncio.ensure_future(self._from_up())
+        for slot in self.slots:
+            if slot.outstanding is not None:
+                slot.sent_at = time.monotonic()
+                await self.up.send(slot.outstanding)
+        self.asking = None
+        self._ask()
+
+
+class _Orphaned(Exception):
+    pass
+
+
+class _quiet:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return exc[0] is not None and issubclass(exc[0], Exception)

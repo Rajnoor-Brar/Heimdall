@@ -12,3 +12,7 @@ busy_wait     = 60.0    # s: a task whose library entry another Run holds waits 
 lost_after    = 60.0    # s: a foreman or worker unheard this long is lost (04, G22)
 rate_alpha       = 0.1  # the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max}
 rate_min_samples = 3    # below this many samples, no rate is shown (04 § Rate)
+workers      = "process"  # a foreman's workers: "process" (by forkserver) or "inline" (coroutines of it) (01, Q4)
+respawn      = 3          # a dead worker respawned in its slot at most this often, then the slot is closed (01)
+orphan_after = 1800.0     # s: a foreman unheard by any overseer this long quits its workers and exits 3 (01)
+state_every  = 2.0        # s: .state files written this often when their seq moved (02, 04)

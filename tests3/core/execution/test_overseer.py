@@ -57,6 +57,8 @@ class Staff:
             sock.setsockopt(zmq.LINGER, 0)
             sock.connect("inproc://desk")
             self.clients[who] = (sock, wire.Sender(run, who))
+            if run == RUN:                                 # as if it said Hello first, as its foreman's would
+                self.ov.known.add(who.encode())
         return self.clients[who]
 
     async def turn(self):
@@ -367,3 +369,19 @@ def test_one_overseer_a_run(scratch):
         staff.close()
     assert json.loads(workdb.meta(workdb.read_only(scratch / "live" / "work.db"))["id_widths"]) == {
         "foreman": 2, "worker": 3}
+
+
+def test_a_connection_that_never_said_hello_is_not_answered(scratch):
+    """A request queued for a predecessor and delivered to its successor by ZeroMQ's reconnect waits for its
+    foreman's `Hello` (P6b): this overseer answers only the connections that greeted it."""
+    staff = staffed(scratch, [task("pa")], [point("pa")])
+
+    async def go(s):
+        s.client("f01")
+        s.ov.known.discard(b"f01")
+        await s.say("f01", wire.Want(cores=1), reply=False)
+        assert await s.quiet("f01") and not s.ov.parked
+        assert isinstance(await s.say("f01", wire.Hello(who="f01", host="h", pid=1, slots=1)), wire.Welcome)
+        assert (await s.say("f01", wire.Want(cores=1))).task == "pa"
+
+    ran(go, staff)

@@ -4,8 +4,10 @@ Each frame is one `Envelope`: the Run's uuid, its sender's address, the sender's
 never compared across hosts), and its body. Requests go up a DEALER to a ROUTER and are answered there; `Cancel`,
 `Drain`, `Pause`, `Resume` and `Quit` come down unasked on the same socket; beats go up a PUSH to a PULL.
 
-Started in round 62 P5b with what a worker says and hears; the foreman's and the overseer's own (`Hello` with its
-running tasks, `Welcome`, `ForemanBeat`) join at P6."""
+Started in round 62 P5b with what a worker says and hears; P6a added `Requeue` and `Envelope.to` (a foreman routes a
+reply or a `Cancel` by it), P6b `ForemanBeat`. A foreman relays its workers' requests up unchanged (their envelope
+names the worker) and each reply down by its `to`. Every socket has `LINGER` 1000 ms; beats go on a PUSH with
+`SNDHWM` 100 (`socket`)."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import itertools
 import time
 
 import msgspec
+import zmq
 
 from core.primitives.spec import Outcome, TaskSpec
 
@@ -164,8 +167,18 @@ class WorkerBeat(Message):
     tools: list[ToolBeat] = []
 
 
+class ForemanBeat(Message):
+    """A foreman's state (02 § `.state`, 04 § Beats): its slots, how many are busy, each worker's latest beat (the
+    overseer renews the lease of each task named)."""
+    who: str
+    state: str = "working"                          # joining | working | draining | ended
+    slots: int = 0
+    busy: int = 0
+    workers: list[WorkerBeat] = []
+
+
 Body = (Hello | Want | Started | Busy | Commit | Committed | Failed | Cancelled | Bye | Requeue | Welcome | Assign
-        | NoWork | Ack | CommitOk | CommitDenied | Cancel | Drain | Pause | Resume | Quit | WorkerBeat)
+        | NoWork | Ack | CommitOk | CommitDenied | Cancel | Drain | Pause | Resume | Quit | WorkerBeat | ForemanBeat)
 
 UNASKED = (Cancel, Drain, Pause, Resume, Quit)
 
@@ -178,6 +191,20 @@ class Envelope(msgspec.Struct, frozen=True, kw_only=True):
     body: Body
     to: str = ""                                    # a reply's or a down message's addressee: a foreman routes by it
     format: int = FORMAT
+
+
+LINGER_MS, BEATS_HWM = 1000, 100
+
+
+def socket(context, kind: int, *, identity: str | None = None):
+    """A staff socket with 01's options: `LINGER` 1000 ms; a PUSH's `SNDHWM` 100 (a beat dropped when full)."""
+    sock = context.socket(kind)
+    sock.setsockopt(zmq.LINGER, LINGER_MS)
+    if kind == zmq.PUSH:
+        sock.setsockopt(zmq.SNDHWM, BEATS_HWM)
+    if identity is not None:
+        sock.setsockopt(zmq.IDENTITY, identity.encode())
+    return sock
 
 
 _decoder = msgspec.msgpack.Decoder(Envelope)

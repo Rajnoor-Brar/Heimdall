@@ -122,6 +122,8 @@ As round 62's:
 - 2026-12-19: written, after round 62's review; Q1–Q5 open.
 - 2026-12-19: the gate answered, each (a); Q1 checked: our own snapshot helper (the plugin needs pytest below 9).
 - 2026-12-20: V663, L1 a, L2 a: P0d added (a foreman's fixed workers, `[local]`).
+- 2026-12-20: P0a and P0b built and checked; then, by the developer's order ("write code first … then test and fix later"; then "write the code, and pause before beginning tests"), P0c–P9d and P7e built and committed with their tests, none run. Overhaul at `bf1bd954`; main at the notes' commit.
+- **Where the next session starts:** the test phase, which the developer starts. Merge `main` into overhaul if it moved; write the fixtures and snapshots from the code (`HEIMDALL_WRITE_FIXTURES=1` for `tests3/core/execution/fixtures/slurm/` and `tests3/core/watcher/fixtures/`, `HEIMDALL_WRITE_SNAPSHOTS=1` for `tests3/core/ui/snapshots/`) and read them before committing; run each step's check in the plan's order, fixing as they fail; then the round's end (the old suites, `tests3`, `tests3 -m slow`, `lint-imports`, `docs/MAP.md` regenerated) and PM2 ⏸.
 
 ## The ledger
 

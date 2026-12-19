@@ -14,7 +14,7 @@ The defect (round 62's review, R1; I-278): `Overseer._on_Commit` denies any stat
 - **Files:** `framework3/core/execution/overseer.py`, the test; `01_Staff.md` (on `main`).
 - **Seam:** the overseer with fake clients, as `test_overseer.py`.
 - **Blocked by:** Q3.
-- **Log:**
+- **Log:** 2026-12-20 · `13d07318` (overhaul) · checked: `test_overseer.py` 17 passed. Design 01 § Leases says it (`d25786ed`, main).
 
 ### P0b · machine.toml's `[runs]` read (S)
 
@@ -28,7 +28,7 @@ Round 62's I4, I-279 (A14 unbuilt): `worker.runs_defaults()` reads `schemas/defa
 - **Files:** `framework3/core/execution/settings.py` (new: `runs()`), `worker.py`, `overseer.py`, `foreman.py`, `initiator.py`, `framework3/schemas/logs.toml` (`settings.retired`), the test.
 - **Seam:** a shadow machine.toml.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-20 · `0b7fe2bf` (overhaul) · checked: `test_runs_settings.py` and its neighbours passed (the retired Notice needs intensity 4: crit 1).
 
 ### P0c · `-D` after the imports (S, on `main` first)
 
@@ -42,7 +42,7 @@ Round 62's I5, I-280, under Q4 a. `config_chain.apply_sets` (`framework/runner/c
 - **Files:** `framework/runner/config_chain.py` and `tests/runner/test_config.py` (on `main`); `framework3/core/errand/config_chain.py` (the port).
 - **Seam:** planning.
 - **Blocked by:** Q4.
-- **Log:**
+- **Log:** 2026-12-20 · `d4f3bcae` (main), merged into overhaul `f0253201`, live doc `0a630abc` · built, unchecked: its two tests in `tests/runner/test_errand_file.py` not yet run.
 
 ### P0d · A foreman's workers, and `[local]` (M)
 
@@ -65,4 +65,4 @@ The developer's word of 2026-12-20: V663 (in `docs/live/overhaul-decisions.md` o
 - **Files:** `framework3/core/execution/sizing.py`, `foreman.py`, `overseer.py`, `order.py`, `wire.py`, `initiator.py`, `framework3/core/errand/config.py` (the alias), `framework3/schemas/run.toml`, `run.schema.json`, `logs.toml` (`settings.renamed`), `added_keys.toml`, `COPIED.toml`, `docs/live/overhaul.md`, the tests.
 - **Seam:** the overseer with fake clients (`test_overseer.py`), a real `f00` for the affinity and nice cases.
 - **Blocked by:** P0b (the settings module).
-- **Log:**
+- **Log:** 2026-12-20 · `b3432c2d` (overhaul) · built, unchecked. Off the plan: `--slots`, not `--workers`; the `--plan` line in P9c; Notices through `meta.notices` (Implementation_Notes).

@@ -1,0 +1,214 @@
+# Heimdall's log codes (design 31 03 § The catalogue): one table a code, its criticality (0 Info, 1 Notice, 2 Warning,
+# 3 Error, 4 Failure, 5 Crash), its sentence and the args a writer gives it. A sentence names a record's own fields
+# ({staff}, {task}, {fence}, {observed_by}), its args, and the renderer's helpers ({exit_part}). Codes are stable: a
+# renamed code keeps its old name under [aliases].
+
+[aliases]
+"workdb.corrupt" = "overseer.workdb_corrupt"      # design 01's name for it
+
+# ── Info ──────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."task.started"]
+crit = 0
+text = "{task} started on {staff}"
+args = []
+
+[codes."task.done"]
+crit = 0
+text = "{task} done in {elapsed_s} s"
+args = ["elapsed_s"]
+
+[codes."staff.joined"]
+crit = 0
+text = "{staff} joined on {host} with {slots} slot(s)"
+args = ["host", "slots"]
+
+[codes."stage.done"]
+crit = 0
+text = "stage {stage} done"
+args = ["stage"]
+
+[codes."beat"]
+crit = 0
+text = "{staff} beat"
+args = []
+
+[codes."tool.line"]
+crit = 0
+text = "{tool}: {line}"
+args = ["tool", "line"]
+
+# ── Notice ────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."shard.spared"]
+crit = 1
+text = "{task} spared: its point's quorum is met"
+args = []
+
+[codes."tool.no_count"]
+crit = 1
+text = "{tool} gives no count: shown as a spinner"
+args = ["tool"]
+
+[codes."beat.throttled"]
+crit = 1
+text = "{staff}'s beats throttled to one every {every_s} s"
+args = ["every_s"]
+
+[codes."key.newer_passed"]
+crit = 1
+text = "a newer Heimdall's key passed on as it is: {key}"
+args = ["key"]
+
+[codes."task.found_done"]
+crit = 1
+text = "{task} found done on disk: not run again"
+args = []
+
+[codes."task.commit_denied"]
+crit = 1
+text = "{task}'s commit denied: fence {fence} is no longer live"
+args = []
+
+[codes."task.busy"]
+crit = 1
+text = "{task} back in the queue: {staff} was busy"
+args = []
+
+[codes."task.duplicate"]
+crit = 1
+text = "{task}: a second commit at fence {fence} denied"
+args = []
+
+[codes."ask.capped"]
+crit = 1
+text = "ask {verb} capped at {cap}: this attempt's ids hold no more"
+args = ["verb", "cap"]
+
+[codes."launch.shares_cores"]
+crit = 1
+text = "this launch shares its cores with {other}"
+args = ["other"]
+
+# ── Warning ───────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."task.retry"]
+crit = 2
+text = "{task} tried again ({tries} of {max_tries}): {cause}"
+args = ["tries", "max_tries", "cause"]
+
+[codes."foreman.unheard"]
+crit = 2
+text = "{staff} unheard for {age_s} s"
+args = ["age_s"]
+
+[codes."overseer.unheard"]
+crit = 2
+text = "the overseer unheard by {staff} for {age_s} s"
+args = ["age_s"]
+
+[codes."foreman.requeued_tasks"]
+crit = 2
+text = "{staff}'s {tasks} task(s) requeued"
+args = ["tasks"]
+
+[codes."tool.warning"]
+crit = 2
+text = "{tool} warned ({count}x): {line}"
+args = ["tool", "count", "line"]
+
+[codes."disk.near_floor"]
+crit = 2
+text = "{path} has {free} free, near its floor of {floor}"
+args = ["path", "free", "floor"]
+
+[codes."wire.refused"]
+crit = 2
+text = "a connection from {peer} refused: it has no client key"
+args = ["peer"]
+
+[codes."task.unmarked"]
+crit = 2
+text = "{task} was done but its point has no .complete: it runs again"
+args = []
+
+# ── Error ─────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."task.failed"]
+crit = 3
+text = "{task} failed: {tool} {cause}{exit_part}"
+args = ["tool", "cause", "exit"]
+
+[codes."point.failed"]
+crit = 3
+text = "point {point} failed: {cause}"
+args = ["point", "cause"]
+
+[codes."merge.count_mismatch"]
+crit = 3
+text = "{task} merged {got} events where {expected} were expected"
+args = ["got", "expected"]
+
+[codes."foreman.lost"]
+crit = 3
+text = "{staff} lost on {host}: {slurm}; {tasks} task(s) requeued"
+args = ["host", "slurm", "tasks", "last_line"]
+
+[codes."disk.low"]
+crit = 3
+text = "{path} has {free} free, below its floor of {floor}: no task starts"
+args = ["path", "free", "floor"]
+
+[codes."pack.mismatch"]
+crit = 3
+text = "point {point}'s pack: {file} has {rows} rows, the Parquet {packed}; the .avro files kept"
+args = ["point", "file", "rows", "packed"]
+
+[codes."tool.error"]
+crit = 3
+text = "{tool} said an error ({count}x): {line}"
+args = ["tool", "count", "line"]
+
+# ── Failure ───────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."foreman.orphaned"]
+crit = 4
+text = "{staff} stops: the overseer unheard for {age_s} s"
+args = ["age_s"]
+
+[codes."overseer.workdb_corrupt"]
+crit = 4
+text = "the overseer stops: its work.db failed its check ({check})"
+args = ["check"]
+
+[codes."slurm.submit"]
+crit = 4
+text = "sbatch of {job} failed: {stderr}"
+args = ["job", "stderr"]
+
+[codes."worker.slot_closed"]
+crit = 4
+text = "{staff}'s slot closed: {reason}"
+args = ["reason"]
+
+# ── Crash ─────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."worker.died"]
+crit = 5
+text = "{staff} died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."foreman.died"]
+crit = 5
+text = "{staff} died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."overseer.died"]
+crit = 5
+text = "the overseer died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."staff.unhandled"]
+crit = 5
+text = "{staff} stopped on an unhandled {error}"
+args = ["error"]

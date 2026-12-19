@@ -283,15 +283,17 @@ def workers_of(planned, slurm: dict | None) -> dict:
     """A foreman's workers (P0d, V663). Direct: `f00`'s, by `[local]` (`sizing.direct`), with its CPUs and nice.
     Slurm: a foreman job's, a `[slurm] sizes` entry each (`sizing.slots`); `[local]` is not read. `most`: the
     largest, for the id widths."""
+    from core.tools import tools as toolsmod
+    units = toolsmod.shards_of(planned.every)          # a sharded point's tasks are its shards (today's `units`)
     if slurm is None:
         settings, notices = sizing.local(planned.configuration)
-        count, how, cpus = sizing.direct(planned.every, settings)
+        count, how, cpus = sizing.direct(units, settings)
         return {"workers": count, "how": how, "most": count, "notices": notices,
                 "local": {"cpus": cpus, "nice": int(settings.get("nice", 0))}}
     sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(
-        (tools_point.cores(p) for p in planned.every), default=1)]]
-    by_size = sizing.slurm_workers(planned.every, sizes)
-    how = ", ".join(f"{size} CPUs: {n} ({sizing.said(planned.every, n)} ≤ {size})" for size, n in by_size.items())
+        (tools_point.cores(p) for p in units), default=1)]]
+    by_size = sizing.slurm_workers(units, sizes)
+    how = ", ".join(f"{size} CPUs: {n} ({sizing.said(units, n)} ≤ {size})" for size, n in by_size.items())
     return {"workers": {str(k): v for k, v in by_size.items()}, "how": how, "most": max(by_size.values()),
             "notices": [], "local": {}}
 

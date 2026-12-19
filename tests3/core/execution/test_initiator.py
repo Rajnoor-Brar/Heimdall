@@ -35,6 +35,8 @@ def _launch(scheduler: str = "direct", **kw) -> initiator.Run:
     paths.forget_work()
     config, key = SHARDED
     kw.setdefault("sleep", lambda seconds: None)
+    if scheduler == "slurm":                            # a Slurm launch needs its jobs' time (round 63 P7a)
+        kw["slurm"] = {"time": "01:00:00", **kw.get("slurm", {})}
     return initiator.initiate(RunRequest(config=config, configuration=key), key, argv=["run", config, key],
                               scheduler=scheduler, **kw)
 
@@ -90,7 +92,8 @@ def test_a_launch_writes_the_run(work_built, no_squeue):
 
 def test_a_slurm_launch_writes_its_keys_and_widths(work_built, monkeypatch, scratch):
     _squeue(monkeypatch, scratch, "exit 0")
-    run = _launch("slurm", slurm={"sizes": [8, 4], "max_jobs": 120})
+    largest = max(8, os.cpu_count() or 1)               # threads = 0: a shard takes every core (round 63 Q2 a)
+    run = _launch("slurm", slurm={"sizes": [largest, 4], "max_jobs": 120})
     keys = run.record / "run" / "keys"
     assert sorted(p.name for p in keys.iterdir()) == ["client.key", "client.key_secret", "server.key", "server.key_secret"]
     for key in keys.iterdir():

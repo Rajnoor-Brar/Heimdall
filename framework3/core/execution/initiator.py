@@ -1,0 +1,266 @@
+"""The initiator, steps 1–6 (design 01 § The initiator; 02 § The tree, § attempts.jsonl): `heimdall run`'s part before
+the overseer. It plans the request, writes the Run's `configs/`, builds the task graph into `live/work.db` (a new one,
+or added to the last launch's with its history kept), begins the attempt in `logs/`, and on Slurm makes the Run's
+CurveZMQ keys. Steps 7 and 8 (start the overseer, hand over) are round 62's.
+
+Each file is written whole and renamed in, so a launch stopped between any two steps leaves the Run as it was before
+it or with a step's whole result, never a half-written file. Once step 4 is done the initiator writes nothing in
+`live/` again. A launch is refused while the last one may still be live (R1): its overseer's state still moving, Slurm
+still listing its job, or its lock held."""
+
+from __future__ import annotations
+
+import fcntl
+import getpass
+import hashlib
+import math
+import os
+import shutil
+import socket
+import subprocess
+import time
+import uuid as uuidlib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import msgspec
+
+from core.execution import workdb
+from core.primitives import fileio
+from core.primitives.errors import HeimdallError
+from core.primitives.paths import heimdall_root, records_root, usable_cores
+from core.primitives.spec import encode
+from core.tools import graph as graphmod, planning, record, record_snapshot, tools_point
+
+#: The steps, in order; `initiate`'s `hook` is called with each name once the step is done.
+STEPS = ("configure", "configs", "graph", "workdb", "attempt", "keys")
+CONFIGS, LIVE, LOGS, KEYS = "configs", "live", "logs", Path("run") / "keys"
+ATTEMPTS = "attempts.jsonl"
+LIVE_HINT = "a launch of this Run is still live: heimdall runs -s {aer}"
+
+
+@dataclass
+class Run:
+    """What a launch made: the Run's `<A>/<E>/<R>`, its records folder, its uuid, the attempt and each task's number."""
+    aer: str
+    record: Path
+    uuid: str
+    attempt: int
+    tasks: dict[str, int] = field(default_factory=dict)
+    skipped: int = 0                                   # points complete before the launch: not enqueued
+
+
+def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
+             packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
+             hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep) -> Run:
+    """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `slurm`: the merged
+    `[slurm]` settings on a Slurm launch (None: direct). `lost_after`: how long the initiator watches a last overseer's
+    state for a sign of life. `hook(step)`: called after each step (a test stops the launch there)."""
+    hook = hook or (lambda step: None)
+    # 1. configure
+    planned = planning.build_plans(request, key)
+    if not planned.every:
+        raise HeimdallError(f"{request.config} {key}: no point to run")
+    stages = planning.stages_of(request, planned.configuration)
+    folders = tools_point.run_folders(planned.errand, planned.configuration)
+    run = folders.record
+    aer = run.relative_to(records_root()).as_posix()
+    hook("configure")
+    # 2. the Run's inputs
+    write_configs(planned, run)
+    hook("configs")
+    # 3. the task graph
+    rerun = request.rerun or False
+    overseer = int((slurm or {}).get("overseer", {}).get("cpus", 1)) if slurm is not None else None
+    built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
+                           overseer_cpus=overseer)
+    hook("graph")
+    # 4. work.db
+    began = int(time.time() * 1000)
+    widths = id_widths(slurm, [t.cores for t in built.tasks], usable=usable_cores())
+    made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
+                        packaging=packaging, began=began, widths=widths, lost_after=lost_after, sleep=sleep)
+    hook("workdb")
+    # 5. the attempt
+    skipped = sum(row.state == "complete" for row in built.points)
+    begin(run, made, scheduler=scheduler, argv=argv, intensity=intensity, packaging=packaging, widths=widths,
+          enqueued=len(made.tasks), skipped=skipped)
+    hook("attempt")
+    # 6. keys
+    if scheduler == "slurm":
+        write_keys(run / KEYS)
+    hook("keys")
+    made.skipped = skipped
+    return made
+
+
+# ── 2. configs/ ───────────────────────────────────────────────────────────────────────────────────────────
+
+def write_configs(planned, run: Path) -> Path:
+    """The Run's `configs/` (02 § The tree; today's `config/` snapshot): staged in `configs.new/`, then renamed in.
+    A point whose identity is unchanged keeps its folder of the last launch."""
+    target, staged = run / CONFIGS, run / f"{CONFIGS}.new"
+    shutil.rmtree(staged, ignore_errors=True)
+    record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every, planning.given_stages(planned),
+                                   target=staged, old=target)
+    if target.exists():                                # a relaunch: the old one aside, the new one in, the old gone
+        aside = run / f"{CONFIGS}.old.{os.getpid()}"
+        os.rename(target, aside)
+        os.rename(staged, target)
+        shutil.rmtree(aside)
+    else:
+        os.rename(staged, target)
+    _fsync_folder(run)
+    return target
+
+
+# ── 4. work.db ────────────────────────────────────────────────────────────────────────────────────────────
+
+def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str], intensity: int, packaging: str,
+                 began: int, widths: dict, lost_after: float, sleep: Callable[[float], None]) -> Run:
+    """`live/work.db`: written to `work.db.new` (a copy of the last launch's, when there is one, its history kept) in
+    one transaction, then renamed in. Refused while the last launch may be live (`check_live`)."""
+    live.mkdir(parents=True, exist_ok=True)
+    db, new = live / "work.db", live / "work.db.new"
+    last: dict[str, str] = {}
+    if db.is_file():
+        reader = workdb.read_only(db)
+        last = workdb.meta(reader)
+        reader.close()
+    run_id = last.get("run") or str(uuidlib.uuid4())
+    check_live(live, aer, run_id if last else None, lost_after=lost_after, sleep=sleep)
+    for stale in (new, new.with_name("work.db.new-wal"), new.with_name("work.db.new-shm"),
+                  new.with_name("work.db.new-journal")):
+        stale.unlink(missing_ok=True)
+    if last:
+        shutil.copyfile(db, new)
+    try:
+        conn = workdb.open_db(new, create=not last)
+        with workdb.transaction(conn):
+            if not last:
+                workdb.set_meta(conn, run=run_id, aer=aer, created=fileio.iso(), format="1",
+                                heimdall=record.git_state(heimdall_root()).get("revision", ""))
+            attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
+                                        packaging=packaging, began=began)
+            workdb.set_meta(conn, id_widths=widths)
+            numbers = workdb.add_graph(conn, built, attempt, encode)
+        conn.execute("PRAGMA journal_mode=DELETE")     # one whole file, no -wal beside it: what readers open
+        conn.close()
+        with open(new, "rb") as handle:
+            os.fsync(handle.fileno())
+        os.replace(new, db)
+        _fsync_folder(live)
+    finally:
+        new.unlink(missing_ok=True)
+    return Run(aer, live.parent, run_id, attempt, numbers)
+
+
+def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
+               sleep: Callable[[float], None]) -> None:
+    """Design 01's three signs of a live launch (R1), any one refusing: an `overseer.state` whose `seq` moves while
+    the initiator watches it `lost_after` (when there is a `live/endpoint`); a job `heimdall-<uuid8>` in `squeue`
+    (on a Slurm site, failing closed); a held `live/overseer.lock`."""
+    signs = []
+    if (live / "endpoint").exists():
+        seen = _seq(live / "overseer.state")
+        sleep(lost_after)
+        if _seq(live / "overseer.state") != seen:
+            signs.append(f"its overseer's state moved within {lost_after:g} s")
+    if run_id is not None and shutil.which("squeue"):
+        name = f"heimdall-{run_id[:8]}"
+        done = subprocess.run(["squeue", "-h", "--name", name, "-o", "%i"], capture_output=True, text=True,
+                              encoding="utf-8", timeout=60)
+        if done.returncode != 0:
+            said = (done.stderr or done.stdout).strip()
+            raise HeimdallError(f"squeue failed: {said[-300:] or f'exit {done.returncode}'}",
+                                hint=f"Slurm could not say whether {name} still runs; try again once it answers")
+        if done.stdout.strip():
+            signs.append(f"Slurm lists {name}: {' '.join(done.stdout.split())}")
+    if (live / "overseer.lock").exists():
+        fd = os.open(live / "overseer.lock", os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            signs.append("live/overseer.lock is held")
+        finally:
+            os.close(fd)
+    if signs:
+        raise HeimdallError(LIVE_HINT.format(aer=aer), where=str(live), hint="; ".join(signs))
+
+
+def _seq(path: Path) -> int | None:
+    try:
+        return msgspec.msgpack.decode(path.read_bytes()).get("seq")
+    except (OSError, msgspec.DecodeError, AttributeError):
+        return None
+
+
+def id_widths(slurm: dict | None, cores: list[int], *, usable: int) -> dict[str, int]:
+    """01 § Names: the digits of the attempt's most foremen and of the most slots a foreman may have, each at least 2.
+    Direct: one foreman (`f00`), the machine's usable cores as slots. Slurm: 1 + the workers `[slurm] max_jobs` allows
+    (a cap a size summed; none: one a task) × (1 + `replace`), and the largest size ÷ the smallest task's cores."""
+    least = min(cores, default=1)
+    if slurm is None:
+        foremen, slots = 1, usable
+    else:
+        sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(cores, default=1)]]
+        given = slurm.get("max_jobs") or slurm.get("max_running") or 0
+        workers = sum(int(c) for c in given.values()) if isinstance(given, dict) else int(given)
+        workers = workers or len(cores)
+        foremen = 1 + workers * (1 + int(slurm.get("replace", 0)))
+        slots = max(sizes) // max(least, 1)
+    return {"foreman": _digits(foremen), "worker": _digits(max(slots, 1))}
+
+
+def _digits(n: int) -> int:
+    return max(2, math.floor(math.log10(n)) + 1 if n > 0 else 1)
+
+
+# ── 5. the attempt ────────────────────────────────────────────────────────────────────────────────────────
+
+def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: int, packaging: str, widths: dict,
+          enqueued: int, skipped: int) -> None:
+    """`logs/<attempt>/` and the attempt's `begin` line in `logs/attempts.jsonl` (02 § attempts.jsonl)."""
+    logs = run / LOGS
+    (logs / f"{made.attempt:03d}").mkdir(parents=True, exist_ok=True)
+    work = record.work_record()
+    heimdall, here = record.git_state(heimdall_root()), record.git_state(Path(work["root"])) if work else {}
+    fileio.append_line(logs / ATTEMPTS, {
+        "format": 1, "kind": "begin", "attempt": made.attempt, "at": fileio.iso(), "scheduler": scheduler,
+        "argv": list(argv), "intensity": intensity, "packaging": packaging, "id_widths": widths,
+        "heimdall": {"commit": heimdall.get("revision", ""), "dirty": bool(heimdall.get("dirty"))},
+        "work": {"commit": here.get("revision", ""), "dirty": bool(here.get("dirty"))},
+        "host": socket.gethostname(), "user": getpass.getuser(),
+        "tasks": {"enqueued": enqueued, "skipped_complete": skipped}, "configs_sha256": configs_digest(run / CONFIGS),
+    }, lock=True)
+
+
+def configs_digest(folder: Path) -> str:
+    """sha256 over `configs/`: each file's path and bytes, in path order (two Runs' inputs equal when it is)."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(folder).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+# ── 6. keys ───────────────────────────────────────────────────────────────────────────────────────────────
+
+def write_keys(folder: Path) -> None:
+    """A CurveZMQ server pair and one client pair, fresh each launch, into `run/keys/` (each file 0600)."""
+    import zmq
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(0o700)
+    for who in ("server", "client"):
+        public, secret = zmq.curve_keypair()
+        fileio.write_atomic(folder / f"{who}.key", public.decode("ascii") + "\n", mode=0o600)
+        fileio.write_atomic(folder / f"{who}.key_secret", secret.decode("ascii") + "\n", mode=0o600)
+
+
+def _fsync_folder(folder: Path) -> None:
+    fd = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)

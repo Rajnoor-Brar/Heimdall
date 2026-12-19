@@ -46,7 +46,9 @@ def normalised(text: str, record: Path, scratch: Path) -> str:
 
 
 @pytest.mark.parametrize("setting", sorted(SETTINGS))
-def test_each_script_equals_its_fixture(setting, scratch):
+def test_each_script_equals_its_fixture(setting, scratch, monkeypatch):
+    for var in slurm.ROOTS:                            # the tests' own roots: a user's shell sets none of them
+        monkeypatch.delenv(var, raising=False)
     record = scratch / "record"
     given = SETTINGS[setting]
     made = slurm.write_scripts(record, AER, RUN_ID, 1, given["merged"], given["workers"],
@@ -145,3 +147,15 @@ def test_a_task_larger_than_every_size_is_refused_at_planning():
         slurm.refuse_too_large([task("pa", cores=1), task("big", cores=16)], [4, 8])
     assert "big needs 16 cores" in str(caught.value) and "[4, 8]" in str(caught.value)
     slurm.refuse_too_large([task("post", stage="post", cores=16, place="stage")], [4, 8])   # a stage's own job
+
+
+def test_a_root_set_where_the_run_is_launched_is_carried_into_its_jobs(scratch, monkeypatch):
+    for var in slurm.ROOTS:
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "elsewhere"))
+    given = SETTINGS["sizes-unset"]
+    made = slurm.write_scripts(scratch, AER, RUN_ID, 1, given["merged"], given["workers"], overseer_cpus=1,
+                               stage_cpus={})
+    lines = made.overseer.read_text(encoding="utf-8").splitlines()
+    assert f"export HEIMDALL_RECORDS={slurm.real(scratch / 'elsewhere')}" in lines
+    assert not any(line.startswith("export HEIMDALL_CACHE") for line in lines)

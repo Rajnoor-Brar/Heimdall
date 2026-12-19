@@ -103,7 +103,7 @@ def test_a_suspect_task_waits_for_slurms_word_then_goes_back_and_its_foreman_is_
         assert row(s.ov.conn, "pa")["state"] == "suspect"              # Slurm says it runs: it waits
         assert logged(scratch, "scancel") == []
         assert logged(scratch, "sacct") == ["-n -P -X -j 5001 -o State,ExitCode,Reason"]
-        s.ov.turn()
+        s.ov.tend()
         assert len(logged(scratch, "sacct")) == 1                      # at most once a minute
         sacct_says(scratch, "NODE_FAIL|0:0|None")
         s.mono.t += 61
@@ -143,7 +143,7 @@ def test_past_replace_losses_of_a_size_is_a_failure_and_no_replacement(scratch, 
         s.clock.t += 5_000
         await s.until(lambda: any(c == "slurm.replace" for c, _ in s.logs))
         assert 4 in s.ov.submitter.given_up
-        s.ov.turn()
+        s.ov.tend()
         assert not any("--who f02" in line for line in logged(scratch, "sbatch"))
         peers.close()
     ran(go, staff)

@@ -42,6 +42,8 @@ def stub_sbatch(scratch: Path, monkeypatch) -> Path:
     bin_.mkdir(exist_ok=True)
     log, fail = scratch / "sbatch.log", scratch / "sbatch.fail"
     (bin_ / "sbatch").write_text(f"""#!/bin/bash
+exec 9>>{scratch / 'sbatch.lock'}
+flock 9                                   # the overseer's threads submit at once: one at a time, as Slurm numbers them
 if [ -s {fail} ] && [ "$(cat {fail})" -gt 0 ]; then
   echo $(( $(cat {fail}) - 1 )) > {fail}
   echo "sbatch: error: QOSMaxSubmitJobPerUserLimit" >&2
@@ -102,11 +104,12 @@ class Staffed:
         self.ov.submitter.clock = self.mono
 
     async def until(self, done, seconds: float = 10.0):
-        """Turns until `done()`: a turn handles what Slurm's threads answered."""
+        """Turns and tends until `done()`: a tend handles what Slurm's threads answered."""
         end = time.monotonic() + seconds
         while True:
             self.ov.turn()
             self.ov.flush()
+            self.ov.tend()                             # Slurm is tended each state_every, as serve does
             if done():
                 return
             assert time.monotonic() < end, "the answer never came"

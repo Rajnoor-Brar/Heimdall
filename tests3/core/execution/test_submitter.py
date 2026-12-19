@@ -12,6 +12,7 @@ would. A turn submits in a thread and never waits for it: a test runs turns unti
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -27,7 +28,7 @@ def test_foremen_are_submitted_once_pre_is_done_by_the_mix(scratch, monkeypatch)
     staff = Staffed(scratch)
 
     async def go(s):
-        s.ov.turn()
+        s.ov.tend()
         assert calls(scratch) == [] and s.rows() == []                 # pre is not done
         s.ov.conn.execute("UPDATE tasks SET state = 'done' WHERE stage = 'pre'")
         s.ov.conn.execute("UPDATE tasks SET state = 'ready' WHERE stage = 'points'")
@@ -37,7 +38,7 @@ def test_foremen_are_submitted_once_pre_is_done_by_the_mix(scratch, monkeypatch)
         assert sorted(r[4] for r in s.rows()) == ["1000", "1001"]
         made = sorted(calls(scratch))
         assert made == sorted(f"--parsable {scratch / 'run' / 'foreman.4.sbatch'} --who {w}" for w in ("f01", "f02"))
-        s.ov.turn()
+        s.ov.tend()
         assert len(calls(scratch)) == 2                                # max_jobs = 2: no third
     ran(go, staff)
 
@@ -49,7 +50,7 @@ def test_nothing_is_submitted_once_no_work_for_foremen_remains(scratch, monkeypa
 
     async def go(s):
         s.ov.conn.execute("UPDATE tasks SET state = 'done'")
-        s.ov.turn()
+        s.ov.tend()
         assert calls(scratch) == [] and s.rows() == []
     ran(go, staff)
 
@@ -64,7 +65,7 @@ def test_a_run_level_task_that_does_not_fit_f00_gets_its_stage_foreman(scratch, 
         await s.until(lambda: s.rows() and s.rows()[0][4])
         assert [(r[0], r[1], r[2], r[3]) for r in s.rows()] == [("f01", "stage", 8, "submitted")]
         assert calls(scratch) == [f"--parsable {scratch / 'run' / 'stage.post.sbatch'} --who f01"]
-        s.ov.turn()
+        s.ov.tend()
         assert len(calls(scratch)) == 1                                # one a stage
     ran(go, staff)
 
@@ -83,7 +84,7 @@ def test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size(sc
                           and next(iter(sub.jobs.values())).tries == tries)
             job = next(iter(sub.jobs.values()))
             assert job.next_at == s.mono.t + wait
-            s.ov.turn()
+            s.ov.tend()
             assert job.tries == tries                                  # not before its wait
             s.mono.t += wait
         await s.until(lambda: job.tries == 4 and not job.busy)
@@ -91,7 +92,7 @@ def test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size(sc
         assert s.rows()[0][3] == "failed" and "QOSMaxSubmitJobPerUserLimit" in s.ov.conn.execute(
             "SELECT reason FROM staff WHERE staff = 'f01'").fetchone()[0]
         s.mono.t += 10_000
-        s.ov.turn()
+        s.ov.tend()
         assert len(sub.jobs) == 1                                      # no new foreman of a size given up
     ran(go, staff)
     (scratch / "sbatch.fail").unlink()
@@ -106,6 +107,9 @@ from core.tools.request import RunRequest  # noqa: E402
 from helpers import trees  # noqa: E402,F401  (a fixture)
 
 
+SIZE = max(4, os.cpu_count() or 1)                    # threads = 0: a shard takes every core (Q2 a)
+
+
 def _launch(monkeypatch, scratch):
     bin_ = scratch / "bin"
     bin_.mkdir(exist_ok=True)
@@ -114,7 +118,7 @@ def _launch(monkeypatch, scratch):
     paths.forget_work()
     return initiator.initiate(RunRequest(config="Demo/seed_sweep", configuration="default"), "default",
                               argv=["run", "Demo/seed_sweep", "default", "--with", "slurm"], scheduler="slurm",
-                              slurm={"time": "02:00:00", "sizes": [4]}, sleep=lambda s: None)
+                              slurm={"time": "02:00:00", "sizes": [SIZE]}, sleep=lambda s: None)
 
 
 def _lines(run) -> list[dict]:
@@ -131,7 +135,7 @@ def test_step_7_submits_the_overseer_and_says_so(work_built, monkeypatch, scratc
     assert calls(scratch) == [f"--parsable {run.record / 'run' / 'overseer.sbatch'}"]
     last = _lines(run)[-1]
     assert last["kind"] == "submitted" and last["overseer"]["job"] == "1000"
-    assert (run.record / "run" / "foreman.4.sbatch").is_file()
+    assert (run.record / "run" / f"foreman.{SIZE}.sbatch").is_file()
 
 
 @pytest.mark.usefixtures("trees")

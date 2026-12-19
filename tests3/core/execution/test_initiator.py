@@ -148,6 +148,39 @@ def test_a_held_overseer_lock_refuses_a_launch(work_built, no_squeue):
     assert _launch().attempt == 2
 
 
+def test_a_launch_refused_as_live_leaves_configs_whole(work_built, no_squeue):
+    """Round 61's review, R2: the live check comes before anything is written, so the live launch's inputs stay."""
+    first = _launch()
+    configs = first.record / "configs"
+    (configs / "planted").write_text("kept\n", encoding="utf-8")
+    inode = configs.stat().st_ino
+    fd = os.open(first.record / "live" / "overseer.lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(HeimdallError, match="still live"):
+            _launch()
+    finally:
+        os.close(fd)
+    assert configs.stat().st_ino == inode and (configs / "planted").read_text(encoding="utf-8") == "kept\n"
+    assert not _leftovers(first.record)
+
+
+def test_a_launch_begun_between_the_checks_refuses(work_built, no_squeue):
+    """Step 4 checks again: an overseer that wrote its endpoint after step 1's check refuses the launch."""
+    first = _launch()
+    live = first.record / "live"
+    before = (live / "work.db").read_bytes()
+
+    def hook(reached: str) -> None:
+        if reached == "graph":
+            (live / "endpoint").write_text("format = 1\nseq = 1\n", encoding="utf-8")
+            _state(live, 1)
+
+    with pytest.raises(HeimdallError, match="still live"):
+        _launch(hook=hook)
+    assert (live / "work.db").read_bytes() == before
+
+
 # ── killed between steps; launched again ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("step", initiator.STEPS)

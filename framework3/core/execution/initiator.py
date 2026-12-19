@@ -6,7 +6,8 @@ CurveZMQ keys. Steps 7 and 8 (start the overseer, hand over) are round 62's.
 Each file is written whole and renamed in, so a launch stopped between any two steps leaves the Run as it was before
 it or with a step's whole result, never a half-written file. Once step 4 is done the initiator writes nothing in
 `live/` again. A launch is refused while the last one may still be live (R1): its overseer's state still moving, Slurm
-still listing its job, or its lock held."""
+still listing its job, or its lock held. That check runs once planning is done, before anything is written (so a
+refused launch leaves the live one's `configs/` whole), and again before `work.db` is renamed in."""
 
 from __future__ import annotations
 
@@ -66,6 +67,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     folders = tools_point.run_folders(planned.errand, planned.configuration)
     run = folders.record
     aer = run.relative_to(records_root()).as_posix()
+    seen = check_live(run / LIVE, aer, _run_id(run / LIVE), lost_after=lost_after, sleep=sleep)
     hook("configure")
     # 2. the Run's inputs
     write_configs(planned, run)
@@ -80,7 +82,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     began = int(time.time() * 1000)
     widths = id_widths(slurm, [t.cores for t in built.tasks], usable=usable_cores())
     made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
-                        packaging=packaging, began=began, widths=widths, lost_after=lost_after, sleep=sleep)
+                        packaging=packaging, began=began, widths=widths, since=seen)
     hook("workdb")
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
@@ -118,9 +120,10 @@ def write_configs(planned, run: Path) -> Path:
 # ── 4. work.db ────────────────────────────────────────────────────────────────────────────────────────────
 
 def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str], intensity: int, packaging: str,
-                 began: int, widths: dict, lost_after: float, sleep: Callable[[float], None]) -> Run:
+                 began: int, widths: dict, since: "Seen | None" = None) -> Run:
     """`live/work.db`: written to `work.db.new` (a copy of the last launch's, when there is one, its history kept) in
-    one transaction, then renamed in. Refused while the last launch may be live (`check_live`)."""
+    one transaction, then renamed in. Refused while the last launch may be live: `check_live` again, against what
+    step 1's check saw (`since`), so a launch begun between the two refuses too."""
     live.mkdir(parents=True, exist_ok=True)
     db, new = live / "work.db", live / "work.db.new"
     last: dict[str, str] = {}
@@ -129,7 +132,7 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
         last = workdb.meta(reader)
         reader.close()
     run_id = last.get("run") or str(uuidlib.uuid4())
-    check_live(live, aer, run_id if last else None, lost_after=lost_after, sleep=sleep)
+    check_live(live, aer, run_id if last else None, lost_after=0, sleep=lambda seconds: None, since=since)
     for stale in (new, new.with_name("work.db.new-wal"), new.with_name("work.db.new-shm"),
                   new.with_name("work.db.new-journal")):
         stale.unlink(missing_ok=True)
@@ -156,17 +159,39 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
     return Run(aer, live.parent, run_id, attempt, numbers)
 
 
+@dataclass(frozen=True)
+class Seen:
+    """What a live check saw of a last launch: whether it had an endpoint, and its state's `seq`."""
+    endpoint: bool
+    seq: int | None
+
+
+def _run_id(live: Path) -> str | None:
+    """The Run's uuid from its published `work.db`; None for a first launch."""
+    if not (live / "work.db").is_file():
+        return None
+    reader = workdb.read_only(live / "work.db")
+    try:
+        return workdb.meta(reader).get("run")
+    finally:
+        reader.close()
+
+
 def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
-               sleep: Callable[[float], None]) -> None:
+               sleep: Callable[[float], None], since: Seen | None = None) -> Seen:
     """Design 01's three signs of a live launch (R1), any one refusing: an `overseer.state` whose `seq` moves while
     the initiator watches it `lost_after` (when there is a `live/endpoint`); a job `heimdall-<uuid8>` in `squeue`
-    (on a Slurm site, failing closed); a held `live/overseer.lock`."""
+    (on a Slurm site, failing closed); a held `live/overseer.lock`. Run before anything is written (step 1) and again
+    at step 4 with `since`, step 1's sight: an endpoint new since then, or a `seq` moved since then, refuses too."""
     signs = []
-    if (live / "endpoint").exists():
-        seen = _seq(live / "overseer.state")
+    endpoint = (live / "endpoint").exists()
+    seq = _seq(live / "overseer.state")
+    if endpoint:
         sleep(lost_after)
-        if _seq(live / "overseer.state") != seen:
+        if _seq(live / "overseer.state") != seq:
             signs.append(f"its overseer's state moved within {lost_after:g} s")
+        elif since is not None and (not since.endpoint or since.seq != seq):
+            signs.append("an overseer began, or its state moved, since this launch's first check")
     if run_id is not None and shutil.which("squeue"):
         name = f"heimdall-{run_id[:8]}"
         done = subprocess.run(["squeue", "-h", "--name", name, "-o", "%i"], capture_output=True, text=True,
@@ -187,6 +212,7 @@ def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
             os.close(fd)
     if signs:
         raise HeimdallError(LIVE_HINT.format(aer=aer), where=str(live), hint="; ".join(signs))
+    return Seen(endpoint, seq)
 
 
 def _seq(path: Path) -> int | None:

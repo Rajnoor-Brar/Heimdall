@@ -1,0 +1,7 @@
+# [runs]' defaults (design 31 · 01, 04; round 62, A14): read under machine.toml's own [runs]. Each key is a key here
+# with its default, never a constant in code. Round 62 P5b starts it with what a worker reads; P6a adds the rest.
+
+[runs]
+kill_grace = 10.0      # s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3)
+beat_min   = 0.5       # s: no beat sooner than this after the last, but a lifecycle change's (04, G22)
+beat_max   = 5.0       # s: a beat at least this often, the liveness signal (04, G22)

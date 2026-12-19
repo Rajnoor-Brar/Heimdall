@@ -34,6 +34,9 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 ENDS = re.compile(r"[\r\n]")
 LONGEST = 1 << 20                                      # a line past this is cut: a tool that never ends a line
 STATUS_MARK = '{"t": '                                 # where a status line begins: a cut one resynchronises at it
+SIGNALS = 50                    # distinct warnings (and errors) a try keeps for its provenance (today's V200)
+FACTS = 20                      # `fact` lines a try keeps (today's V203)
+ENVELOPE = ("k", "v", "t", "point", "tool", "run")     # a status message's own keys: no `summary` field
 
 
 def clean(text: str) -> str:
@@ -109,6 +112,7 @@ class Capture:
         self.lines = {"out": Lines(), "err": Lines()}
         self._status = ""
         self.seen: dict[str, dict[str, list]] = {"warning": {}, "error": {}}   # key → [count, first line]
+        self.record = Kept()                           # what its provenance keeps, as today's status.Reader
         self.flush_every = float(flush_every if flush_every is not None else given["flush_every"])
         self._whole = None                             # the whole stream's file, at VERBOSE and above
         self._buffer: list[str] = []
@@ -129,14 +133,18 @@ class Capture:
             if not line.strip():
                 continue
             message = _parsed(line)
-            if message is None and (mark := line.rfind(STATUS_MARK, 1)) > 0:
-                message = _parsed(line[mark:])
+            if message is None:                        # cut (a full pipe dropped its end): read on from its last mark
+                self.record.lost += 1
+                if (mark := line.rfind(STATUS_MARK, 1)) > 0:
+                    message = _parsed(line[mark:])
             if isinstance(message, dict) and "k" in message:
                 self._message(message)
 
     # ── lines ────────────────────────────────────────────────────────────────────────────────────────────────
 
     def _line(self, text: str, frame: bool) -> None:
+        if not frame:
+            self.record.count += 1
         if frame:
             self.ring.rewrite(text)
         else:
@@ -164,6 +172,8 @@ class Capture:
                 self.progress.count = int(groups["done"].replace(",", "").replace(" ", ""))
                 if groups.get("total"):
                     self.progress.total = int(groups["total"].replace(",", ""))
+                if groups.get("xsec"):
+                    self.record.cross_section(groups)
                 return True
             if emit == "phase":
                 self.progress.phase = rule.get("phase") or groups.get("phase") or match.group(0)
@@ -175,6 +185,12 @@ class Capture:
                 self._said("error" if rule["level"] == "error" else "warning", text.strip()[:300])
             if emit in ("xsec", "integration", "fact", "reason", "stat"):
                 self.progress.reported.setdefault(emit, []).append(text.strip()[:300])
+            if emit == "fact" and len(self.record.facts) < FACTS and text.strip() not in self.record.facts:
+                self.record.facts.append(text.strip()[:300])
+            if emit == "stat":
+                self.record.stats[(groups.get("what") or text).strip()[:200]] = int(groups["count"].replace(",", ""))
+            if emit in ("xsec", "integration") or (emit == "fact" and groups.get("xsec")):
+                self.record.cross_section(groups)
         except (KeyError, ValueError, AttributeError, TypeError):
             pass
         return False
@@ -191,9 +207,14 @@ class Capture:
         elif kind not in ("heartbeat",):
             self.progress.reported.setdefault(str(kind), []).append(
                 {k: v for k, v in message.items() if k not in ("k", "t", "v")})
+        if kind == "xsec":
+            self.record.xsec = (message.get("value_pb"), message.get("err_pb"))
+        elif kind == "summary":
+            self.record.summary.update({k: v for k, v in message.items() if k not in ENVELOPE})
 
     def _said(self, level: str, text: str) -> None:
         """A warning or an error: said at its first occurrence with its line; its repeats counted."""
+        self.record.keep("warn" if level == "warning" else "error", text)
         seen = self.seen[level].setdefault(said_key(text), [0, text])
         seen[0] += 1
         if seen[0] == 1:
@@ -256,6 +277,54 @@ class Capture:
         self.folder.mkdir(parents=True, exist_ok=True)
         tail.write_text(self.ring.text(), encoding="utf-8")
         return tail
+
+
+@dataclass
+class Kept:
+    """What a try's provenance keeps of a tool's own word, as today's `status.Reader` keeps it (V200, V203): its
+    warnings and errors with their counts and first lines, its `fact` lines, its `stat` table, its `summary` fields
+    merged, its last cross section, the status lines it could not read."""
+    count: int = 0                                     # the lines it printed (a counter's rewrites not counted)
+    kept: dict = field(default_factory=lambda: {"warn": {}, "error": {}})   # level → text → [count, first line]
+    more: dict = field(default_factory=lambda: {"warn": 0, "error": 0})
+    facts: list = field(default_factory=list)
+    stats: dict = field(default_factory=dict)
+    summary: dict = field(default_factory=dict)
+    xsec: tuple | None = None
+    lost: int = 0
+
+    def keep(self, level: str, text: str) -> None:
+        kept = self.kept[level]
+        if text in kept:
+            kept[text][0] += 1
+        elif len(kept) < SIGNALS:
+            kept[text] = [1, self.count or None]
+        else:
+            self.more[level] += 1
+
+    def cross_section(self, groups: dict) -> None:
+        self.xsec = (float(groups["xsec"]), float(groups["xsec_err"]) if groups.get("xsec_err") else None)
+
+    def signals(self, level: str) -> dict:
+        """A level's messages, {text: [count, first line]}, and those past SIGNALS under "…"."""
+        out = {text: list(entry) for text, entry in self.kept[level].items()}
+        if self.more[level]:
+            out["…"] = [self.more[level], None]
+        return out
+
+    def reported(self) -> dict:
+        out: dict = {}
+        if self.lost:
+            out["status_lines_lost"] = self.lost
+        if self.facts:
+            out["facts"] = list(self.facts)
+        if self.stats:
+            out["stats"] = dict(self.stats)
+        if self.summary:
+            out["summary"] = dict(self.summary)
+        if self.xsec and self.xsec[0] is not None:
+            out["xsec_pb"] = list(self.xsec)
+        return out
 
 
 def _parsed(line: str):

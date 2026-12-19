@@ -192,3 +192,22 @@ def test_a_tool_line_reaches_a_stream_at_traces_only(scratch):
             cap.feed(b"hello\n")
             cap.end(failed=False)
         assert path.exists() == expected
+
+
+def test_the_record_a_provenance_keeps_is_todays(scratch):
+    """Round 62 P5b: what today's `status.Reader` hands a provenance, from the same lines and messages: each warning by
+    its text with its count and first line's number (a status message's at the count so far), the `fact` lines, the
+    `stat` table, the `summary` fields merged, the last cross section, the cut status lines counted."""
+    cap, _ = _capture(scratch)
+    cap.rules = [(capture.re.compile(r["match"]), r) for r in (
+        {"match": "^WARN", "emit": "warn"},
+        {"match": "^seed", "emit": "fact"},
+        {"match": r"^(?P<what>\w+) errors: (?P<count>[\d,]+)", "emit": "stat"},
+        {"match": r"^sigma = (?P<xsec>[\d.]+) \+- (?P<xsec_err>[\d.]+)", "emit": "xsec"})]
+    cap.feed(b"start\nWARN step 1 slow\nWARN step 1 slow\nseed 42\nBeam errors: 1,204\nsigma = 3.5 +- 0.25\n")
+    cap.feed_status(b'{"t": 1, "v": 1, "k": "summary", "written": 10}\n{"t": 1, "v": 1, "k": "log", "level": "warn", '
+                    b'"msg": "late"}\n{"t": 1, "v": 1, "k": "summary", "accepted": 9}\n{"t": 1, "v"\n')
+    cap.end(failed=False)
+    assert cap.record.signals("warn") == {"WARN step 1 slow": [2, 2], "late": [1, 6]}
+    assert cap.record.reported() == {"status_lines_lost": 1, "facts": ["seed 42"], "stats": {"Beam": 1204},
+                                     "summary": {"written": 10, "accepted": 9}, "xsec_pb": [3.5, 0.25]}

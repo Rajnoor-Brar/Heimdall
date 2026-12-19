@@ -921,3 +921,20 @@ blob = "7ee5291fe0663efe4fcebf79463244f820262fc5"
 from = "tests/runner/test_identity_golden.py"
 to = "tests3/golden/test_identity_golden.py"
 blob = "0e52fffd7bea50cbc6654a37e6f7df2d38310a64"
+
+[[copy]]
+from = "framework/runner/quorum.py"
+to = "framework3/core/tools/quorum.py"
+blob = "9c3672a1d7fe2a40a2d6f97516b83715192e9f87"
+
+[[copy]]
+from = "framework/runner/execute.py"
+to = "framework3/core/execution/point.py"
+blob = "3ca9601feaa261026eb2de5c23630ff0c8d1cf95"
+split = true
+
+[[copy]]
+from = "framework/runner/execute_prelim.py"
+to = "framework3/core/execution/point.py"
+blob = "152bbf1d37481d524cd77f5da35a94d5c3fe5724"
+split = true

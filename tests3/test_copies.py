@@ -30,8 +30,13 @@ def test_each_entry_names_from_to_and_blob():
 
 
 def test_no_copy_is_recorded_twice():
-    tos = [entry["to"] for entry in _copies()]
-    assert len(tos) == len(set(tos)), sorted(t for t in tos if tos.count(t) > 1)
+    """A `to` once, but a module several sources were split into (each of its entries `split`); a `from` once a `to`."""
+    copies = _copies()
+    tos = [entry["to"] for entry in copies]
+    twice = {t for t in tos if tos.count(t) > 1}
+    assert not [e for e in copies if e["to"] in twice and not e.get("split")], sorted(twice)
+    pairs = [(entry["from"], entry["to"]) for entry in copies]
+    assert len(pairs) == len(set(pairs)), sorted(p for p in pairs if pairs.count(p) > 1)
 
 
 def test_each_copy_exists():

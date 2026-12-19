@@ -43,3 +43,26 @@ Round 62's I5, I-280, under Q4 a. `config_chain.apply_sets` (`framework/runner/c
 - **Seam:** planning.
 - **Blocked by:** Q4.
 - **Log:**
+
+### P0d · A foreman's workers, and `[local]` (M)
+
+The developer's word of 2026-12-20: V663 (in `docs/live/overhaul-decisions.md` on `overhaul`), L1 a and L2 a. Round 62's foreman counts free cores (`foreman.py:462-480`: `free()`, `Want(cores=…)`, `WHOLE`) and spawns `cores ÷ the smallest task's cores` workers (`foreman.py:254`). With Pythia (1 thread) and Rivet (`core_weight` 0.5) each point task counts ⌈1⌉ + ⌈0.5⌉ = 2 cores, so an 8-CPU foreman runs 4 points, where today's `cluster.slots` (`cluster.py:268`) runs 5: P + ⌈P/2⌉ ≤ 8. A numeric `parallelism` is read and never used by the new staff.
+
+- **Acceptance:**
+  - `framework3/core/execution/sizing.py` holds today's `cluster.slots` and `execute.auto_parallelism`, copied (`COPIED.toml`), over the copied `tools_point.demand`.
+  - A foreman has a fixed number of workers, each running one task at a time. A `Want` says a worker is free and carries no cores; `order.pick` takes no cores; `WHOLE`, `free()` and `min_cores` go. V648 and V655 are replaced.
+  - **Direct:** `f00` has `[local] workers` workers: a number, or `"auto"` (default), the largest P whose demand by the costliest task fits `[local] cores`. The initiator writes it as `meta.workers`.
+  - **Slurm:** a foreman job of S CPUs has `slots(plans, S)` workers, written into its script as `--workers N` (P7a); a stage foreman's, over its stage's tasks at its CPUs. `[local]` is not read.
+  - `[local]`, layered as `[slurm]` is (`cluster.settings`, `cluster.py:77`): machine.toml's, under the work dir's `heimdall.toml`, under the errand file's, a configuration's, `-D`. Its keys, each in `run.toml` and `added_keys.toml`:
+    - `workers`: an int ≥ 1 or `"auto"` (default `"auto"`);
+    - `cores`: an int (the first N of the usable cores) or a CPU list (`"0-5"`, `"0,2,4-7"`), set as the overseer's affinity at its start (`os.sched_setaffinity`), so every process it starts inherits it; it narrows a `taskset`, never widens it; default all usable;
+    - `nice`: an int 0–19 (default 0), `os.nice` at the overseer's start.
+  - **`parallelism` (L2 a):** until round 65's switch an errand's or configuration's `parallelism` is read as `[local] workers`, with a Notice `settings.renamed` naming `[local] workers`. Both set: refused, naming both. At the switch it is refused (Postponed, round 65).
+  - `id_widths` (V631): the worker digits from `meta.workers` (direct) or the largest `slots` of `[slurm] sizes` (Slurm).
+  - `--plan` says the workers and how: `f00: 5 workers ([local] workers = "auto": 5 + ⌈5 × 0.5⌉ = 8 ≤ 8 cores)`.
+  - Tests: Pythia + Rivet fixtures: 8 cores give 5 workers on both paths; `[local] workers = 3` gives `f00` 3; `parallelism = 3` gives 3 and the Notice; both set refused; `[local] cores = "0-1"` seen as the affinity of a worker's tool process; `nice = 10` seen in `/proc/<pid>/stat`; a Slurm plan with `parallelism = 4` gives `slots` and today's note.
+- **Check:** `$T3 tests3/core/execution/test_sizing.py tests3/core/execution/test_foreman.py tests3/core/execution/test_overseer.py tests3/core/execution/test_local.py`.
+- **Files:** `framework3/core/execution/sizing.py`, `foreman.py`, `overseer.py`, `order.py`, `wire.py`, `initiator.py`, `framework3/core/errand/config.py` (the alias), `framework3/schemas/run.toml`, `run.schema.json`, `logs.toml` (`settings.renamed`), `added_keys.toml`, `COPIED.toml`, `docs/live/overhaul.md`, the tests.
+- **Seam:** the overseer with fake clients (`test_overseer.py`), a real `f00` for the affinity and nice cases.
+- **Blocked by:** P0b (the settings module).
+- **Log:**

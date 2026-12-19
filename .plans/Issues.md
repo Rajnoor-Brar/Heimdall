@@ -309,6 +309,9 @@ Round 62's I5, on both trees: `config_chain.apply_sets` (`framework/runner/confi
 ### I-281 `Outcome.peak_rss_mb` is never filled · P3 · open
 Round 62's I3: the field (`core/primitives/spec.py:94`, on `overhaul`) stays 0; round 62's P5c measured a worker's cost into `costs.py` but filled no outcome. Round 63's watcher shows nothing unfilled. **Done when:** filled from each tool's own peak, or the field removed.
 
+### I-282 A generator that takes no threads still counts them · P2 · planned
+Sherpa and Herwig have `produces_events = true` and no `threads` mapping (only `framework/tools/pythia/quantities.toml:14` has one). At `threads = 4` such a point's identity and seed range move and it counts 4 cores (`tools_point.cores_parts`, `:283`), while the generator runs one thread on one seed, with no word. Read from the code, not run. Plan: [design 32](design_plans/32_threads/00_Plan.md). **Done when:** a tool without `[threads]` ignores `threads` and counts one core.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

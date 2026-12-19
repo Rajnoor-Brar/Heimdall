@@ -35,6 +35,8 @@ The phase files hold each step: [P0 the review's defects](P0_review.md), [P7 Slu
   - (a) **Recommended.** On this PC: a direct run of M1's copy and an emulated-Slurm run of the Demo (PM2), each live for you to watch in the app. The app on `hpc` comes with round 64's drills.
   - (b) M2 waits for round 64's push to `hpc`, and round 63 ends without it.
 
+**Asked after, answered 2026-12-20:** V663 (a foreman's workers: `parallelism` direct only, today's `slots` on Slurm); L1 a (`[local]` with `workers`, `cores`, `nice`); L2 a (`parallelism` read as `[local] workers` with a Notice until the switch, then refused). Built in [P0d](P0_review.md). Per-tool threads are design 32's, not this round's.
+
 **Assumptions** (correct any):
 - A16. Until round 64's switch, the app is `env/heimdall3` (no argument: Runs; `runs -w [AER]`: Watch). `heimdall` on your `PATH` stays today's, and so does its `runs`.
 - A17. The machine's run registry (G25) is planned only in round 65 (07 P12c). Until then the Runs tab scans the registered work dirs (`workdirs.toml`, read only) for `records/**/logs/attempts.jsonl`. The new staff write nothing to `runs/`.
@@ -58,12 +60,12 @@ Read from the code on 2026-12-19, at `overhaul`'s `11be8398`, and from round 62'
 
 | Phase | Steps | Verified when | Blocked by | Size |
 |---|---|---|---|---|
-| P0 the review's defects | P0a suspect commit · P0b `[runs]` from machine.toml · P0c `-D` after imports | each defect's probe is a test, failing first, then green | Q3, Q4 | S×3 |
+| P0 the review's defects, the workers | P0a suspect commit · P0b `[runs]` from machine.toml · P0c `-D` after imports · P0d a foreman's workers and `[local]` | each defect's probe is a test, failing first, then green; 8 cores give 5 workers | Q3, Q4, V663, L1, L2 | S×3, M |
 | P7 Slurm | P7a submission · P7b keys · P7c loss and walltime · P7e emulated end to end | scripts equal their fixtures; a keyless peer refused; a lost foreman's tasks back without a try; the Demo `done` on two foreman jobs | P0 | M, S, M, M |
 | P9 the app | P9a view · P9b Watch · P9c tabs, plain watch, entry · P9d asks | snapshots equal; no arithmetic in the watcher; asks take effect | P0 (P9d: P7a) | S, M, M, S |
 | End | main merged in; the suites; ⏸ M2 | the old fast and slow suites and `tests3`, each alone; two live runs ready | all | S |
 
-**Order:** P0a → P0b → P0c → P7a → P7b → P7c → P9a → P9b → P9c → P9d → P7e → End → PM2 ⏸.
+**Order:** P0a → P0b → P0c → P0d → P7a → P7b → P7c → P9a → P9b → P9c → P9d → P7e → End → PM2 ⏸.
 
 ## How a step is done
 
@@ -95,13 +97,15 @@ As round 62's:
 
 | | Decision | Why |
 |---|---|---|
-| RD1 | Our own snapshot helper (Q1 a, pending) | no download; pytest 9 kept |
-| RD2 | Only a direct `f00` offers itself whole (Q2 a, pending) | a Slurm job's cores are real |
-| RD3 | A suspect task's live fence is proof its holder lives (Q3 a, pending) | 01: suspect is "not yet free"; the SIGSTOP drill |
-| RD4 | `-D` applied after imports, fixed on `main` first (Q4 a, pending) | one bug, both trees; the copy stays golden |
-| RD5 | M2 on this PC, direct and emulated Slurm (Q5 a, pending) | the cluster needs round 64's push |
+| RD1 | Our own snapshot helper (Q1 a) | no download; pytest 9 kept |
+| RD2 | Only a direct `f00` offers itself whole (Q2 a) | a Slurm job's cores are real |
+| RD3 | A suspect task's live fence is proof its holder lives (Q3 a) | 01: suspect is "not yet free"; the SIGSTOP drill |
+| RD4 | `-D` applied after imports, fixed on `main` first (Q4 a) | one bug, both trees; the copy stays golden |
+| RD5 | M2 on this PC, direct and emulated Slurm (Q5 a) | the cluster needs round 64's push |
 | RD6 | `B:USR1@stop_before` kept; design 01's USR2 corrected (F3) | the key's documented behaviour |
 | RD7 | The Runs tab scans registered work dirs until the registry (A17) | G25 is planned in round 65 |
+| RD8 | A foreman's workers are fixed: `[local] workers` direct, today's `slots` on Slurm (V663, P0d) | the developer's word, 2026-12-20; today's packing (5 on 8 CPUs, not 4) |
+| RD9 | `[local]` with `workers`, `cores`, `nice`; `parallelism` its alias with a Notice until the switch (L1 a, L2 a) | the developer's word, 2026-12-20 |
 
 ## Not yet specified
 
@@ -117,6 +121,7 @@ As round 62's:
 
 - 2026-12-19: written, after round 62's review; Q1–Q5 open.
 - 2026-12-19: the gate answered, each (a); Q1 checked: our own snapshot helper (the plugin needs pytest below 9).
+- 2026-12-20: V663, L1 a, L2 a: P0d added (a foreman's fixed workers, `[local]`).
 
 ## The ledger
 
@@ -138,3 +143,4 @@ Every item of 07's P7a–c and P9, of 01–06 that rounds 61–62 homed to round
 | 02 | asks from the CLI and app, `kill`'s `scancel`; the last view in `logs/<attempt>/state/` read | P9d, P9b; P9a |
 | 03 | readers for the log panel (`.avro`, `.parquet`, `.log.zst`) | P9a |
 | 06 | all | P9a–d |
+| The developer, 2026-12-20 | V663 a foreman's fixed workers · L1 `[local]` · L2 `parallelism` as its alias | P0d · P0d · P0d, its refusal round 65 (Postponed) |

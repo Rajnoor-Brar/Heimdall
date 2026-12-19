@@ -1,0 +1,913 @@
+# What the overhaul's tree copied from today's (round 61 F2, RD2): one [[copy]] a file, `from` its path in the
+# checkout, `to` its copy's, `blob` the source's git blob when it was copied (`git rev-parse HEAD:<from>`).
+# tests3/test_copies.py fails, naming each file to port, when a source's blob has moved or a copy is missing.
+
+[[copy]]
+from = "framework/runner/errors.py"
+to = "framework3/core/primitives/errors.py"
+blob = "fd5af7925f05238aad8bd37cb3935bbaecec7ed9"
+
+[[copy]]
+from = "framework/runner/fileio.py"
+to = "framework3/core/primitives/fileio.py"
+blob = "b4592f6e26c06f2cb569c52800e644a71ec70224"
+
+[[copy]]
+from = "framework/runner/formats.py"
+to = "framework3/core/primitives/formats.py"
+blob = "2541ccef146d094f304cc62cdebf01d5ced506f5"
+
+[[copy]]
+from = "framework/runner/labels.py"
+to = "framework3/core/primitives/labels.py"
+blob = "8f8dbd8d4185a0d56c2dda9c3beaab4cb0268183"
+
+[[copy]]
+from = "framework/runner/values.py"
+to = "framework3/core/primitives/values.py"
+blob = "d8e034fa7590f58e542c0444c5d1c624a3624852"
+
+[[copy]]
+from = "framework/runner/paths.py"
+to = "framework3/core/primitives/paths.py"
+blob = "554a925d3205bf79917751fed17ed6d6d3fc514b"
+
+[[copy]]
+from = "framework/runner/hepfiles.py"
+to = "framework3/core/primitives/hepfiles.py"
+blob = "5d7144a9ae1097b868aa499fdb1fb753e6539c8e"
+
+[[copy]]
+from = "framework/runner/plugins.py"
+to = "framework3/core/primitives/plugins.py"
+blob = "e938822e1dfc0ef170f9973a2fc9b49f0ed3e42e"
+
+[[copy]]
+from = "framework/runner/colormaps.py"
+to = "framework3/core/primitives/colormaps.py"
+blob = "05376308bbd701336be97ef3c27d6b4decf8e089"
+
+[[copy]]
+from = "framework/runner/palettes.py"
+to = "framework3/core/primitives/palettes.py"
+blob = "620ac2c7eedd5717eac56de9b3140aa96cf19a2c"
+
+[[copy]]
+from = "framework/runner/image.py"
+to = "framework3/core/primitives/image.py"
+blob = "c671ce19c32c24949912862127e540df3288d845"
+
+[[copy]]
+from = "framework/plot/colormaps.toml"
+to = "framework3/schemas/style/colormaps.toml"
+blob = "07fb6ee6ba916734f39f0bbed21d1f23cd459583"
+
+[[copy]]
+from = "framework/plot/colormaps_matplotlib.toml"
+to = "framework3/schemas/style/colormaps_matplotlib.toml"
+blob = "72945a6a9dc13bfe1e631ce0d489d6cbd76d6704"
+
+[[copy]]
+from = "framework/plot/palettes.toml"
+to = "framework3/schemas/style/palettes.toml"
+blob = "937e025e502be241591ae4f936034f9747571fe8"
+
+[[copy]]
+from = "framework/schema/latex.toml"
+to = "framework3/schemas/latex.toml"
+blob = "55c8922903477c33134cd61cfe1dc2164b24a7e6"
+
+[[copy]]
+from = "tests/support.py"
+to = "tests3/support.py"
+blob = "7b978aecb986f0b91e5630c41e2e295e399973e3"
+
+[[copy]]
+from = "framework/schema/documents.toml"
+to = "framework3/schemas/documents.toml"
+blob = "150f2bda61f4cd172b2b94f51bcc879ad03e7e27"
+
+[[copy]]
+from = "framework/schema/figure_classes.toml"
+to = "framework3/schemas/figure_classes.toml"
+blob = "0738f940d7342d10652cb8d481c9339f43ab37e3"
+
+[[copy]]
+from = "framework/schema/look.toml"
+to = "framework3/schemas/look.toml"
+blob = "aa7649e3ec197faccaf67af8c4e1b3a02bd17db4"
+
+[[copy]]
+from = "framework/schema/quantities.toml"
+to = "framework3/schemas/quantities.toml"
+blob = "6582ac0e82ea77b556e146f707a687a9eb034f79"
+
+[[copy]]
+from = "framework/schema/report.toml"
+to = "framework3/schemas/report.toml"
+blob = "40773f42459dad6ad6a15e164fbf1abcce32b392"
+
+[[copy]]
+from = "framework/schema/run.schema.json"
+to = "framework3/schemas/run.schema.json"
+blob = "7d1328d906eae80fc70e733d3dfddf699a7dd7d8"
+
+[[copy]]
+from = "framework/schema/run.toml"
+to = "framework3/schemas/run.toml"
+blob = "e4031709fcf8f56b28824bb25f0e5485a9150db7"
+
+[[copy]]
+from = "framework/schema/views.toml"
+to = "framework3/schemas/views.toml"
+blob = "025b4f35660580dd4e3069195a14fe495efd7a9b"
+
+[[copy]]
+from = "framework/presets/default.toml"
+to = "framework3/schemas/presets/default.toml"
+blob = "c9f356ecfc567011e6cfafeb62dcdfc562fb4a1f"
+
+[[copy]]
+from = "framework/presets/root.toml"
+to = "framework3/schemas/presets/root.toml"
+blob = "77152660dec8cfc6218b91cdcc85c5ea5a679c95"
+
+[[copy]]
+from = "framework/runner/config.py"
+to = "framework3/core/errand/config.py"
+blob = "965563d1d5596f60c54c9961e05c5e6ee0554f9d"
+
+[[copy]]
+from = "framework/runner/config_chain.py"
+to = "framework3/core/errand/config_chain.py"
+blob = "070219d81f0732dde0ea1d2edd04b17866e1d20c"
+
+[[copy]]
+from = "framework/runner/config_check.py"
+to = "framework3/core/errand/config_check.py"
+blob = "72956dffb6c1a775cfd7080ba171b691cc4c11b4"
+
+[[copy]]
+from = "framework/runner/config_imports.py"
+to = "framework3/core/errand/config_imports.py"
+blob = "57a902847b174bc78907a4c457d67e616a25e2ac"
+
+[[copy]]
+from = "framework/runner/config_model.py"
+to = "framework3/core/errand/config_model.py"
+blob = "507ea0eacd46894b408e1673a032d54b61de6d18"
+
+[[copy]]
+from = "framework/runner/schema.py"
+to = "framework3/core/errand/schema.py"
+blob = "497a001d10f7919ac93560e18dd04fab3cf170a2"
+
+[[copy]]
+from = "framework/runner/derived.py"
+to = "framework3/core/errand/derived.py"
+blob = "6d84b711fb1a70f0377e8d782e799c7e1b77bb74"
+
+[[copy]]
+from = "framework/runner/sweep.py"
+to = "framework3/core/errand/sweep.py"
+blob = "2e0131ad1a5070a8b2be671b4c3765adf57563e5"
+
+[[copy]]
+from = "framework/runner/sweep_sets.py"
+to = "framework3/core/errand/sweep_sets.py"
+blob = "21d87248650a97957501146b801bf18046d46e64"
+
+[[copy]]
+from = "framework/runner/quantities.py"
+to = "framework3/core/errand/quantities.py"
+blob = "61d417519720697b4bd92c590302101d86a090c1"
+
+[[copy]]
+from = "framework/runner/tools.py"
+to = "framework3/core/tools/tools.py"
+blob = "77ae0303c3304ea6193c871d50e88ab6132ec83f"
+
+[[copy]]
+from = "framework/runner/tools_argv.py"
+to = "framework3/core/tools/tools_argv.py"
+blob = "e1fe0f04e9d310c9ff71d3f98e49b9eceb13e447"
+
+[[copy]]
+from = "framework/runner/tools_cards.py"
+to = "framework3/core/tools/tools_cards.py"
+blob = "b56df7441b972553c78ed2c74b623b0c6021f563"
+
+[[copy]]
+from = "framework/runner/tools_check.py"
+to = "framework3/core/tools/tools_check.py"
+blob = "8fa901a6c39ece76e3791bf3c19e1fef274875cb"
+
+[[copy]]
+from = "framework/runner/tools_folders.py"
+to = "framework3/core/tools/tools_folders.py"
+blob = "17b6a043a0526956bcdad9d725af985b1fc1c6fd"
+
+[[copy]]
+from = "framework/runner/tools_packages.py"
+to = "framework3/core/tools/tools_packages.py"
+blob = "321ff334f699fee259e3919dbc2348bd16c25066"
+
+[[copy]]
+from = "framework/runner/tools_point.py"
+to = "framework3/core/tools/tools_point.py"
+blob = "01f9e4fb3ae21289e650fc90fec8b701d343dddb"
+
+[[copy]]
+from = "framework/runner/cards.py"
+to = "framework3/core/tools/cards.py"
+blob = "5fc042aa4c76662c48827a11d8841ffac6add365"
+
+[[copy]]
+from = "framework/runner/identity.py"
+to = "framework3/core/tools/identity.py"
+blob = "76c8ab58b7b8e46ddf0989caf442309c172ef268"
+
+[[copy]]
+from = "framework/runner/serials.py"
+to = "framework3/core/tools/serials.py"
+blob = "648a7cba9dd42a97758d866146f98566dda13a5a"
+
+[[copy]]
+from = "framework/runner/record.py"
+to = "framework3/core/tools/record.py"
+blob = "7740b539382b528b65fa851f403e186b95e61ee1"
+
+[[copy]]
+from = "framework/runner/record_snapshot.py"
+to = "framework3/core/tools/record_snapshot.py"
+blob = "d9981d75ede3b6ca4f0d8d6a41a411bdb4385f49"
+
+[[copy]]
+from = "framework/runner/results.py"
+to = "framework3/core/tools/results.py"
+blob = "24fab4b8403e7fb759f493a8abe4a9d0ec9428e2"
+
+[[copy]]
+from = "framework/runner/library.py"
+to = "framework3/core/tools/library.py"
+blob = "2d1a3ff2309ebc41207acbc62a988f59d6ad640a"
+
+[[copy]]
+from = "framework/documents/__init__.py"
+to = "framework3/documents/__init__.py"
+blob = "227b429e9d2cd0d88361be5897a8bab19d45d2be"
+
+[[copy]]
+from = "framework/documents/blocks/__init__.py"
+to = "framework3/documents/blocks/__init__.py"
+blob = "8a67f7232f72baee3c135adb9dc08b6bf7888987"
+
+[[copy]]
+from = "framework/documents/blocks/compare.py"
+to = "framework3/documents/blocks/compare.py"
+blob = "66a82736174155df79856d58f6bcfb45512fadbb"
+
+[[copy]]
+from = "framework/documents/blocks/contents.py"
+to = "framework3/documents/blocks/contents.py"
+blob = "17396503093eddeb1ae91c2b79d5d21efeb0e46e"
+
+[[copy]]
+from = "framework/documents/blocks/files.py"
+to = "framework3/documents/blocks/files.py"
+blob = "b9625cf5ec6d7f368e864b58f00472794433ea1e"
+
+[[copy]]
+from = "framework/documents/blocks/pages.py"
+to = "framework3/documents/blocks/pages.py"
+blob = "04a7d17a129baad8cea007d3e4538546026ba152"
+
+[[copy]]
+from = "framework/documents/blocks/prose.py"
+to = "framework3/documents/blocks/prose.py"
+blob = "cce8a58cef098579054084e0514a191d7bf04e7b"
+
+[[copy]]
+from = "framework/documents/blocks/raw.py"
+to = "framework3/documents/blocks/raw.py"
+blob = "14ed28930a93c464c2911772381c51fdb736c919"
+
+[[copy]]
+from = "framework/documents/blocks/record.py"
+to = "framework3/documents/blocks/record.py"
+blob = "a676416ca35875a1216c5ff278780f40067c14e5"
+
+[[copy]]
+from = "framework/documents/blocks/table.py"
+to = "framework3/documents/blocks/table.py"
+blob = "3da3d2e45756d111c2da8e1ca10504934b6de862"
+
+[[copy]]
+from = "framework/documents/blocks/tiles.py"
+to = "framework3/documents/blocks/tiles.py"
+blob = "e3ef279930db3f1a97dacef7fb1bd4e9db8f96b4"
+
+[[copy]]
+from = "framework/documents/blocks/title.py"
+to = "framework3/documents/blocks/title.py"
+blob = "6ce918bea901dc9a3676303fc0f7d2573f5a8460"
+
+[[copy]]
+from = "framework/documents/blocks/tools.py"
+to = "framework3/documents/blocks/tools.py"
+blob = "626217f6e70e0240d1c1e99ee559a99fc2226ddc"
+
+[[copy]]
+from = "framework/documents/blocks/view.py"
+to = "framework3/documents/blocks/view.py"
+blob = "c9f66ccd905b7be7921064d7c114cc0ed057f250"
+
+[[copy]]
+from = "framework/documents/build.py"
+to = "framework3/documents/build.py"
+blob = "70b009e5badaf44774bfb2e20ddd19a417ee1036"
+
+[[copy]]
+from = "framework/documents/cards.py"
+to = "framework3/documents/cards.py"
+blob = "37aa63ab3457c4e6fa4ed3a2a1eedda7771c7f0c"
+
+[[copy]]
+from = "framework/documents/explorer.py"
+to = "framework3/documents/explorer.py"
+blob = "a5366ded71b68955d26346e3753d71f1a785443e"
+
+[[copy]]
+from = "framework/documents/findings.py"
+to = "framework3/documents/findings.py"
+blob = "f68081d606ed310c359ae7b8409b1f30b8fe1049"
+
+[[copy]]
+from = "framework/documents/html.py"
+to = "framework3/documents/html.py"
+blob = "fa7fbdeeb4e06d0ed07644ead5599248722746cd"
+
+[[copy]]
+from = "framework/documents/latex/heimdall.sty.j2"
+to = "framework3/documents/latex/heimdall.sty.j2"
+blob = "0027a560b242315c75ed7ba69d999a5126dba36a"
+
+[[copy]]
+from = "framework/documents/model.py"
+to = "framework3/documents/model.py"
+blob = "f46c43e62547c561840a81cd7fa5570780c5af2f"
+
+[[copy]]
+from = "framework/documents/presets/report.toml"
+to = "framework3/documents/presets/report.toml"
+blob = "a03a231947a27bc85ac61fefbe74cd9ab839e60e"
+
+[[copy]]
+from = "framework/documents/presets/summary.toml"
+to = "framework3/documents/presets/summary.toml"
+blob = "71b719b9f5e0456105a7cb3931491c3ab5334e3c"
+
+[[copy]]
+from = "framework/documents/project.py"
+to = "framework3/documents/project.py"
+blob = "f28e15d69b2b4ddcdec595b7ece0ae1e173ac975"
+
+[[copy]]
+from = "framework/documents/prose.py"
+to = "framework3/documents/prose.py"
+blob = "1b4e11867eff61858b70ca9cc08d25bc0ee9f319"
+
+[[copy]]
+from = "framework/documents/sections/baseline.toml"
+to = "framework3/documents/sections/baseline.toml"
+blob = "43559ccf396ae0e7adfea2cc00c9a150a17e22f9"
+
+[[copy]]
+from = "framework/documents/sections/best-by-value.toml"
+to = "framework3/documents/sections/best-by-value.toml"
+blob = "bfc556364d38223f3f454cf87dbe09773258a494"
+
+[[copy]]
+from = "framework/documents/sections/category-accuracy.toml"
+to = "framework3/documents/sections/category-accuracy.toml"
+blob = "a7f3a501641ba311f80d2f7515a8d88ba3fbb1fa"
+
+[[copy]]
+from = "framework/documents/sections/category-compatibility.toml"
+to = "framework3/documents/sections/category-compatibility.toml"
+blob = "45825e3a4f03f5564ebaf26d718c10a7355665fe"
+
+[[copy]]
+from = "framework/documents/sections/category-defects.toml"
+to = "framework3/documents/sections/category-defects.toml"
+blob = "45ed28a82b90c1c38d786bfe6019a14f31e72c61"
+
+[[copy]]
+from = "framework/documents/sections/category-integrity.toml"
+to = "framework3/documents/sections/category-integrity.toml"
+blob = "7be1538ca3a48bc00c4446e50a4a7a87580f955d"
+
+[[copy]]
+from = "framework/documents/sections/category-normalisation.toml"
+to = "framework3/documents/sections/category-normalisation.toml"
+blob = "a297e0a7c98e5ab1f08975880fa094087a14bf1b"
+
+[[copy]]
+from = "framework/documents/sections/category-quality.toml"
+to = "framework3/documents/sections/category-quality.toml"
+blob = "a67f3c9e137f9d08782af64c8bf9d6497cf0a2cc"
+
+[[copy]]
+from = "framework/documents/sections/category-similarity.toml"
+to = "framework3/documents/sections/category-similarity.toml"
+blob = "0d8b7e33f2ac261cc8b60cf0c184646f3bc4e663"
+
+[[copy]]
+from = "framework/documents/sections/category-trend.toml"
+to = "framework3/documents/sections/category-trend.toml"
+blob = "4c186b37706ce57cceb1da5b75cc2e005da1b747"
+
+[[copy]]
+from = "framework/documents/sections/head-to-head.toml"
+to = "framework3/documents/sections/head-to-head.toml"
+blob = "87f553bfe5f7b0beda6c8a8975b48fe00a4ca97f"
+
+[[copy]]
+from = "framework/documents/sections/marginals.toml"
+to = "framework3/documents/sections/marginals.toml"
+blob = "34eb2c48f32b40502f5709e3e125ec4d49323fad"
+
+[[copy]]
+from = "framework/documents/sections/method.toml"
+to = "framework3/documents/sections/method.toml"
+blob = "5b3b4599b0de5d98d88efda6cb94fda8aee04f90"
+
+[[copy]]
+from = "framework/documents/sections/metric-detail.toml"
+to = "framework3/documents/sections/metric-detail.toml"
+blob = "9689aeae0a4d15bd22ba7117a2440a1ef45757bc"
+
+[[copy]]
+from = "framework/documents/sections/overview.toml"
+to = "framework3/documents/sections/overview.toml"
+blob = "aca530aabec7ad802627a21b9daa146af2fdb46f"
+
+[[copy]]
+from = "framework/documents/sections/pages.toml"
+to = "framework3/documents/sections/pages.toml"
+blob = "db04b91211dc9d90d3e9c8c112c5399bc0e5daf1"
+
+[[copy]]
+from = "framework/documents/sections/report-compare.toml"
+to = "framework3/documents/sections/report-compare.toml"
+blob = "51aa6732d88ef762376638f5f53118b1640072ee"
+
+[[copy]]
+from = "framework/documents/sections/report-method.toml"
+to = "framework3/documents/sections/report-method.toml"
+blob = "788e0cee134032c7baab159744fb28f14ea6bff5"
+
+[[copy]]
+from = "framework/documents/sections/report-overview.toml"
+to = "framework3/documents/sections/report-overview.toml"
+blob = "1866ef00cb2ebdce44868da5101ebe6e39bb4105"
+
+[[copy]]
+from = "framework/documents/sections/report-pages.toml"
+to = "framework3/documents/sections/report-pages.toml"
+blob = "2b190a929fe0063397a7f8a4d7d315a4bb8d6502"
+
+[[copy]]
+from = "framework/documents/sections/report-tools.toml"
+to = "framework3/documents/sections/report-tools.toml"
+blob = "069f942a16c96cf8314c952efdf8eb253cf522b5"
+
+[[copy]]
+from = "framework/documents/sections/strata.toml"
+to = "framework3/documents/sections/strata.toml"
+blob = "0b5a91ed19ad30f13b02a7895713c63adc9d7d4e"
+
+[[copy]]
+from = "framework/documents/sections/tradeoffs.toml"
+to = "framework3/documents/sections/tradeoffs.toml"
+blob = "b6417547e295679a43d698491c38eb4fc6650327"
+
+[[copy]]
+from = "framework/documents/templates/best-by-value/ask.j2"
+to = "framework3/documents/templates/best-by-value/ask.j2"
+blob = "25842539ff73c6332fc5a4349c5ffb053ea496a0"
+
+[[copy]]
+from = "framework/documents/templates/marginals/ask.j2"
+to = "framework3/documents/templates/marginals/ask.j2"
+blob = "908e2584156a5836559c1b568be2349b9a633000"
+
+[[copy]]
+from = "framework/documents/templates/marginals/finding.j2"
+to = "framework3/documents/templates/marginals/finding.j2"
+blob = "b5026cfabec2e2166e04c68ef9b5be0629f95bdc"
+
+[[copy]]
+from = "framework/documents/templates/marginals/reading.j2"
+to = "framework3/documents/templates/marginals/reading.j2"
+blob = "4d9388f3ae9dd6b4dc8d846b4284a80675067851"
+
+[[copy]]
+from = "framework/documents/templates/method/ask.j2"
+to = "framework3/documents/templates/method/ask.j2"
+blob = "4f117e5674a3fe34a3f5056cede23bf266563227"
+
+[[copy]]
+from = "framework/documents/templates/overview/ask.j2"
+to = "framework3/documents/templates/overview/ask.j2"
+blob = "2a43cc07f860aa21bdc0c1e90db0a094847f803d"
+
+[[copy]]
+from = "framework/documents/templates/overview/finding.j2"
+to = "framework3/documents/templates/overview/finding.j2"
+blob = "80982e27c7d50e2489dc0d6ce66709f957d4b029"
+
+[[copy]]
+from = "framework/documents/templates/overview/reading.j2"
+to = "framework3/documents/templates/overview/reading.j2"
+blob = "dd63ec999d31f0c8adb0261988f319e3ec70cb3d"
+
+[[copy]]
+from = "framework/documents/templates/pages/ask.j2"
+to = "framework3/documents/templates/pages/ask.j2"
+blob = "4ea954194af28bda364b95790d005c7df8683233"
+
+[[copy]]
+from = "framework/documents/templates/strata/ask.j2"
+to = "framework3/documents/templates/strata/ask.j2"
+blob = "8b544dd8aa1b462d033fe406389e0002c954cffa"
+
+[[copy]]
+from = "framework/documents/templates/strata/finding.j2"
+to = "framework3/documents/templates/strata/finding.j2"
+blob = "01d94e2891d11ba27a7612372aea4004dd8e0cdb"
+
+[[copy]]
+from = "framework/documents/templates/tradeoffs/ask.j2"
+to = "framework3/documents/templates/tradeoffs/ask.j2"
+blob = "f4aae1b97e0d8dade5a28912a89ea76987937937"
+
+[[copy]]
+from = "framework/documents/terms.toml"
+to = "framework3/documents/terms.toml"
+blob = "d809ebd9c7e5419c2198541ed139d92dca1828c4"
+
+[[copy]]
+from = "framework/documents/tex.py"
+to = "framework3/documents/tex.py"
+blob = "e26f1ab8bba616e9586c594b0b0fd0da2204b787"
+
+[[copy]]
+from = "framework/documents/typeset.py"
+to = "framework3/documents/typeset.py"
+blob = "a3a7419259c3e752258b95bef986872671f1cb40"
+
+[[copy]]
+from = "framework/documents/web/heimdall.js"
+to = "framework3/documents/web/heimdall.js"
+blob = "6f9b24b10cde0c7340485a8cc8d6c769424c8945"
+
+[[copy]]
+from = "framework/documents/web/shell.html.j2"
+to = "framework3/documents/web/shell.html.j2"
+blob = "7c91abff229214fe7477459c6d04884393f9abe1"
+
+[[copy]]
+from = "framework/documents/web/style.css.j2"
+to = "framework3/documents/web/style.css.j2"
+blob = "080609c995815175794ca00340275d28d1edc5a0"
+
+[[copy]]
+from = "framework/stats/__init__.py"
+to = "framework3/stats/__init__.py"
+blob = "dec7ae18a01b41dd68f4a92a8c907144563e7998"
+
+[[copy]]
+from = "framework/stats/aggregate.py"
+to = "framework3/stats/aggregate.py"
+blob = "d560d035ef9dfe400fe6ba790766d638e9e77535"
+
+[[copy]]
+from = "framework/stats/analyses/__init__.py"
+to = "framework3/stats/analyses/__init__.py"
+blob = "80dfc6f76d03a02387c632b814cd36e7def7aaa3"
+
+[[copy]]
+from = "framework/stats/analyses/baseline.py"
+to = "framework3/stats/analyses/baseline.py"
+blob = "cc703231dc4333c393fac4dfd00ba0373d1df248"
+
+[[copy]]
+from = "framework/stats/analyses/best_by_value.py"
+to = "framework3/stats/analyses/best_by_value.py"
+blob = "db6b3970fa717a4a8d52f960b6553fee7cbca2d3"
+
+[[copy]]
+from = "framework/stats/analyses/categories.py"
+to = "framework3/stats/analyses/categories.py"
+blob = "8aab1942ef5311dafe054f4735f388e60b557c8a"
+
+[[copy]]
+from = "framework/stats/analyses/common.py"
+to = "framework3/stats/analyses/common.py"
+blob = "40a6c92eb8d621acced01155d5d1e75f3adea3a1"
+
+[[copy]]
+from = "framework/stats/analyses/correlations.py"
+to = "framework3/stats/analyses/correlations.py"
+blob = "47ff3f9fb4858f588b8a58b2863d8846b4562520"
+
+[[copy]]
+from = "framework/stats/analyses/duets.py"
+to = "framework3/stats/analyses/duets.py"
+blob = "6f0e5abc072bfbe9251afc3e13c5b62489bde145"
+
+[[copy]]
+from = "framework/stats/analyses/ensemble.py"
+to = "framework3/stats/analyses/ensemble.py"
+blob = "7c6b6e0e960ee1773aac206bf83903b9957024e8"
+
+[[copy]]
+from = "framework/stats/analyses/head_to_head.py"
+to = "framework3/stats/analyses/head_to_head.py"
+blob = "fcc0c35a44e16824f76fe042899b23aa4f1c3e8d"
+
+[[copy]]
+from = "framework/stats/analyses/marginals.py"
+to = "framework3/stats/analyses/marginals.py"
+blob = "5b04b00f031dc0df324ed32310dc95424160052f"
+
+[[copy]]
+from = "framework/stats/analyses/observables.py"
+to = "framework3/stats/analyses/observables.py"
+blob = "d19aff33d1e291713d227482400f9b21019ce259"
+
+[[copy]]
+from = "framework/stats/analyses/pareto.py"
+to = "framework3/stats/analyses/pareto.py"
+blob = "a41998fbb8a0029b696ed14010f89f9febae0137"
+
+[[copy]]
+from = "framework/stats/analyses/profiles.py"
+to = "framework3/stats/analyses/profiles.py"
+blob = "303c5a08a350290ef6e4bfbe4d985719a1d39f86"
+
+[[copy]]
+from = "framework/stats/analyses/rankstats.py"
+to = "framework3/stats/analyses/rankstats.py"
+blob = "631cff48addd66af0501d66f5091277c485a0ee2"
+
+[[copy]]
+from = "framework/stats/analyses/robustness.py"
+to = "framework3/stats/analyses/robustness.py"
+blob = "7c697aadc9fd54cf6e3c027b02bf2545aff0fa75"
+
+[[copy]]
+from = "framework/stats/analyses/sensitivity.py"
+to = "framework3/stats/analyses/sensitivity.py"
+blob = "fba116e834a97c5633268dff33215b191134e0ff"
+
+[[copy]]
+from = "framework/stats/analyses/slices.py"
+to = "framework3/stats/analyses/slices.py"
+blob = "08f3ca368b6a5d7e67b418b9e7890e535cd6f41b"
+
+[[copy]]
+from = "framework/stats/analyses/values_tables.py"
+to = "framework3/stats/analyses/values_tables.py"
+blob = "49d0c13526cab069ef928e96d197a003aaf8d53c"
+
+[[copy]]
+from = "framework/stats/bins.py"
+to = "framework3/stats/bins.py"
+blob = "6bb8e2b061e66f938ef28576297e918161735032"
+
+[[copy]]
+from = "framework/stats/chain.py"
+to = "framework3/stats/chain.py"
+blob = "a53ea97ba3cb5a73f87619bd4b3f75b01d6583e3"
+
+[[copy]]
+from = "framework/stats/cube.py"
+to = "framework3/stats/cube.py"
+blob = "227e48cd8d7c2e56e497fd5e6363936fe5fdf03c"
+
+[[copy]]
+from = "framework/stats/explorer.py"
+to = "framework3/stats/explorer.py"
+blob = "b24d082006118d4e31acb6adf151011905f45ae7"
+
+[[copy]]
+from = "framework/stats/folders.py"
+to = "framework3/stats/folders.py"
+blob = "f78800a32a3ab5e530fb1bcd7656d5efe49d2e4d"
+
+[[copy]]
+from = "framework/stats/lens.py"
+to = "framework3/stats/lens.py"
+blob = "8a4597987a5b036100dd1e60b6b12771b99c6827"
+
+[[copy]]
+from = "framework/stats/means.py"
+to = "framework3/stats/means.py"
+blob = "a668b89fe349919ecbdc799ead52631cbb4e27e3"
+
+[[copy]]
+from = "framework/stats/merge.py"
+to = "framework3/stats/merge.py"
+blob = "fc02d828732aac591cd80ec99f82ad9c2db54cdf"
+
+[[copy]]
+from = "framework/stats/method.py"
+to = "framework3/stats/method.py"
+blob = "11b9fceab8cc3c915c7698c3d948f7299ed8136d"
+
+[[copy]]
+from = "framework/stats/metrics.py"
+to = "framework3/stats/metrics.py"
+blob = "8f4918a3effab0cd685f97a723e5565ebc4ca441"
+
+[[copy]]
+from = "framework/stats/metrics_shape.py"
+to = "framework3/stats/metrics_shape.py"
+blob = "416b6aabdbe7de3cdb1d72396b0a256565e0e864"
+
+[[copy]]
+from = "framework/stats/order.py"
+to = "framework3/stats/order.py"
+blob = "74398ea56d81c97acad3c92d53fe91cc4c6afcd0"
+
+[[copy]]
+from = "framework/stats/presets.py"
+to = "framework3/stats/presets.py"
+blob = "549bba1bf4c71bba81025a5cef9f536f192941cb"
+
+[[copy]]
+from = "framework/stats/ranking.py"
+to = "framework3/stats/ranking.py"
+blob = "24ef1761a4af94244c1c00bfb03ce754e5066da9"
+
+[[copy]]
+from = "framework/stats/reference.py"
+to = "framework3/stats/reference.py"
+blob = "89f8c390efe03f8af52031a12c12fc74c43b666a"
+
+[[copy]]
+from = "framework/stats/run_table.py"
+to = "framework3/stats/run_table.py"
+blob = "128ba0d5babe957095f84e0633caec341237cb54"
+
+[[copy]]
+from = "framework/stats/settings.py"
+to = "framework3/stats/settings.py"
+blob = "ef9686963238ce5f79ca846de054290e68821957"
+
+[[copy]]
+from = "framework/stats/spec.py"
+to = "framework3/stats/spec.py"
+blob = "820f93ed9bfaa279ed9b743cc5c88b71246b91aa"
+
+[[copy]]
+from = "framework/stats/style.toml"
+to = "framework3/stats/style.toml"
+blob = "a12945ca49c9a842bbfecac512d88d8522b43071"
+
+[[copy]]
+from = "framework/stats/table.py"
+to = "framework3/stats/table.py"
+blob = "bb8d9d369eefc583d527209b2652c433cd305b8e"
+
+[[copy]]
+from = "framework/stats/views.py"
+to = "framework3/stats/views.py"
+blob = "47a4510d5fa9368464b266f85fcacc01210078e4"
+
+[[copy]]
+from = "framework/runner/request.py"
+to = "framework3/core/tools/request.py"
+blob = "c89ac99db58253c4ea0b893725c017186f226e68"
+
+[[copy]]
+from = "tests/runner/test_colormaps.py"
+to = "tests3/core/primitives/test_colormaps.py"
+blob = "88834ca6e0769cbcb1298340fb94e7886e4c2d98"
+
+[[copy]]
+from = "tests/runner/test_fileio.py"
+to = "tests3/core/primitives/test_fileio.py"
+blob = "d34b857ee847ca07833c608fc29f03d3d641f423"
+
+[[copy]]
+from = "tests/runner/test_formats.py"
+to = "tests3/core/primitives/test_formats.py"
+blob = "d7938d58c2b8af381d94ff1bcba1d273aab6c53a"
+
+[[copy]]
+from = "tests/runner/test_image.py"
+to = "tests3/core/primitives/test_image.py"
+blob = "a1256a38cdd009306d6636867fe36aa60d0f69f6"
+
+[[copy]]
+from = "tests/runner/test_palettes.py"
+to = "tests3/core/primitives/test_palettes.py"
+blob = "d67232f3f0259107d5f42238870bd49b6c82dcbd"
+
+[[copy]]
+from = "tests/runner/test_paths.py"
+to = "tests3/core/primitives/test_paths.py"
+blob = "6d2df1276118b664e0ecbbf00281abdb998bc834"
+
+[[copy]]
+from = "tests/runner/test_values.py"
+to = "tests3/core/primitives/test_values.py"
+blob = "7eca621b6577682cb3869d7b9c2286b09b3a4513"
+
+[[copy]]
+from = "tests/runner/test_config.py"
+to = "tests3/core/errand/test_config.py"
+blob = "3667ae4e848987c621972b68579247f54cecc6e7"
+
+[[copy]]
+from = "tests/runner/test_derived_axes.py"
+to = "tests3/core/errand/test_derived_axes.py"
+blob = "71da80f3924de2afbe6bbb1acf48bf4f5cdd72e6"
+
+[[copy]]
+from = "tests/runner/test_quantity_labels.py"
+to = "tests3/core/errand/test_quantity_labels.py"
+blob = "e19f54a75c22817a3969f0b91d00a97887dfe3ab"
+
+[[copy]]
+from = "tests/runner/test_schema_walk.py"
+to = "tests3/core/errand/test_schema_walk.py"
+blob = "9ff7bff4ac4d98288f5f1d1dd1928df315e8ee0a"
+
+[[copy]]
+from = "tests/runner/test_sweeps.py"
+to = "tests3/core/errand/test_sweeps.py"
+blob = "766933f0ee8e104bf4541fe5d011968d53c4c4d3"
+
+[[copy]]
+from = "tests/runner/test_cards.py"
+to = "tests3/core/tools/test_cards.py"
+blob = "ff43a948016558e4003f4994a537f76bf7044a0d"
+
+[[copy]]
+from = "tests/runner/test_cards_tools.py"
+to = "tests3/core/tools/test_cards_tools.py"
+blob = "2820625484aba306c641285fdc5fd0d18cde5507"
+
+[[copy]]
+from = "tests/runner/test_identity_order.py"
+to = "tests3/core/tools/test_identity_order.py"
+blob = "ecedeb06ea08d8c976a726ccdf97f013f8621478"
+
+[[copy]]
+from = "tests/runner/test_identity_prepared.py"
+to = "tests3/core/tools/test_identity_prepared.py"
+blob = "7c7ee05811d64b092ecbd78e3b52dbb3ef210e3e"
+
+[[copy]]
+from = "tests/runner/test_library.py"
+to = "tests3/core/tools/test_library.py"
+blob = "3cba157c424a7b9aebc74a826af9f68606f57a51"
+
+[[copy]]
+from = "tests/runner/test_library_key.py"
+to = "tests3/core/tools/test_library_key.py"
+blob = "b98e8d90f3228df69376a8334a3b853e8c2ff52a"
+
+[[copy]]
+from = "tests/runner/test_seeds.py"
+to = "tests3/core/tools/test_seeds.py"
+blob = "885380e2bee231117cd8882a85fc95bb97816124"
+
+[[copy]]
+from = "tests/runner/test_serials.py"
+to = "tests3/core/tools/test_serials.py"
+blob = "9e2650443651856aaea063c5590ef18e91f68c42"
+
+[[copy]]
+from = "tests/runner/test_snapshot.py"
+to = "tests3/core/tools/test_snapshot.py"
+blob = "7e90eaf8008a35c2e6e4289af0c4c728f180ce40"
+
+[[copy]]
+from = "tests/runner/test_tool_packages.py"
+to = "tests3/core/tools/test_tool_packages.py"
+blob = "39a29a7273bb12122a7d34ec3d6c123632285760"
+
+[[copy]]
+from = "tests/runner/test_tool_path.py"
+to = "tests3/core/tools/test_tool_path.py"
+blob = "7ee5291fe0663efe4fcebf79463244f820262fc5"
+
+[[copy]]
+from = "tests/runner/test_identity_golden.py"
+to = "tests3/golden/test_identity_golden.py"
+blob = "0e52fffd7bea50cbc6654a37e6f7df2d38310a64"

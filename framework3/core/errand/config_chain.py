@@ -382,9 +382,16 @@ def _literal(text: str):
         return text
 
 
+def file_sets(sets) -> list[str]:
+    """The `-D` keys of `[file]`: they decide what is imported, so they are set before the imports are read."""
+    return [item for item in sets if item.partition("=")[0].strip().split(".")[0] == "file"]
+
+
 def apply_sets(raw: dict, sets: list[str]) -> None:
     """`-D cfgs.pdf.threads=4`, `-D errand.events=100`, `-D cfgs.pdf.vary=[]`: override one value (dotted keys,
-    the file's own names), before the file is read."""
+    the file's own names). `[file]`'s keys are set in the file as written (`file_sets`), every other key in the
+    errand with its imports merged (I-280): -D comes last, over everything a file gives, and a key of an imported
+    table changes that key alone. Each table on a key's path is copied, never changed in place."""
     for item in sets:
         key, sep, value = item.partition("=")
         if not sep or not key:
@@ -392,7 +399,9 @@ def apply_sets(raw: dict, sets: list[str]) -> None:
         parts = key.strip().split(".")
         table = raw
         for part in parts[:-1]:
-            table = table.setdefault(part, {})
-            if not isinstance(table, dict):
+            inner = table.get(part, {})
+            if not isinstance(inner, dict):
                 raise HeimdallError(f"-D {key}: '{part}' is not a table")
+            table[part] = dict(inner)                  # a copy: an imported file's tables are never written
+            table = table[part]
         table[parts[-1]] = _literal(value.strip())

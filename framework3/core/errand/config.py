@@ -26,7 +26,7 @@ from .config_model import (
     COMBINE_MODES, SERIAL, _read_quantity, check_mark, shard_sizes, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
-    apply_sets, check_selectors, scoped)
+    apply_sets, check_selectors, file_sets, scoped)
 from .config_imports import (
     _clash, _folder_list, _form, _imported_files, _loaded, _own_folders, _own_of, _toml, _with_imports, _with_own,
     presets_of, with_vars)
@@ -112,9 +112,12 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
             given = _loaded(text, path)
         except tomllib.TOMLDecodeError as error:
             raise HeimdallError(f"not valid TOML: {error}", where=str(path)) from None
-    apply_sets(given, list(sets))                 # -D in the file's own names: errand.events, cfgs.pdf.vary
+    apply_sets(given, file_sets(sets))            # -D of [file]: what is imported
     writers: dict = {}                            # each key path → the file (or -D) that wrote it: a refusal names it
     raw, included, imported = _with_imports(_form(given, path), path, writers)
+    raw = dict(raw)
+    apply_sets(raw, [s for s in sets if s not in file_sets(sets)])   # the rest last, over the imports (I-280)
+    _form(raw, path)
     for each in sets:
         writers[tuple(each.split("=", 1)[0].strip().split("."))] = f"the command line (-D {each})"
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
@@ -145,8 +148,10 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
     -D applied as load applies it. {} when it has none."""
     path = config_file(name)
     given = _toml(path)
-    apply_sets(given, list(sets))
+    apply_sets(given, file_sets(sets))
     raw, _, _ = _with_imports(_form(given, path), path)
+    raw = dict(raw)
+    apply_sets(raw, [s for s in sets if s not in file_sets(sets)])
     table = raw.get("heimdall", {})
     if not isinstance(table, dict):
         raise HeimdallError("[heimdall] is a table: a command's option = its value", where=f"{path}: [heimdall]",

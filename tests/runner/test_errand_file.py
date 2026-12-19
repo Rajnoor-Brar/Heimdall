@@ -302,6 +302,27 @@ def test_a_refusal_of_an_imported_key_names_the_file_that_wrote_it(scratch, impo
     assert "mine.toml" not in str(caught.value.where)
 
 
+def test_a_d_key_in_an_imported_configuration_changes_that_key_alone(scratch, importing):
+    """I-280: -D comes last, over everything a file gives (doc:errand-file), an imported table's key included. It was
+    applied before the imports, so `-D cfgs.pdf.events` made a table of `events` alone that shadowed the imported one."""
+    mine, _ = importing
+    plain = config.load(written(scratch, mine, "mine.toml")).pick("pdf")
+    errand = config.load(written(scratch, mine, "mine.toml"), sets=["cfgs.pdf.events=7"])
+    assert errand.pick("pdf").events == 7
+    assert errand.pick("pdf").vary == plain.vary and plain.vary
+    assert errand.pick("pdf").description == plain.description
+
+
+def test_a_d_key_of_file_still_decides_the_imports(scratch, importing):
+    """[file]'s keys decide what is imported, so -D sets them before the imports are read."""
+    mine, common = importing
+    other = scratch / "other.toml"
+    other.write_text(common.read_text(encoding="utf-8").replace('points = "pdf"', 'points = "pdf"\nevents = 3'),
+                     encoding="utf-8")
+    errand = config.load(written(scratch, mine, "mine.toml"), sets=[f'file.import=["{other}"]'])
+    assert errand.pick("pdf").events == 3
+
+
 def test_a_refusal_of_a_d_key_names_the_command_line(scratch):
     with pytest.raises(HeimdallError, match="unknown key 'tag'") as caught:
         config.load(written(scratch, V3), sets=["errand.tag=x"])

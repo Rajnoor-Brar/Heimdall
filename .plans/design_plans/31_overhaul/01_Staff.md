@@ -31,7 +31,7 @@ Every staff id is a number padded to a width fixed for the whole attempt, so ids
 `heimdall run <A>/<E> <configuration> [--with slurm]`, on the machine where it is typed:
 
 1. **Configure** (unchanged in meaning from today's `configure.configure`): load, check, expand, plan every point, identities, seeds, card checks. Any refusal ends here, nothing written.
-2. **Write the Run's inputs**: `configs/` (02 § configs), staged in `configs.new/` and renamed in.
+2. **Write the Run's inputs**, after the live check (step 4's three signs): `configs/` (02 § configs), staged in `configs.new/` and renamed in. Step 4 checks again, against what this check saw, so a launch begun between the two refuses too.
 3. **Make the task graph** (02 § work.db): one task a unit (an unsharded point, a shard, a merge, a pre/post/stats/plot/report stage task), its dependencies, its spec. A point whose `.complete` holds its identity is not enqueued (today's skip, read the same way).
 4. **Write `work.db`** to `live/work.db.new`, then rename it in. If a `work.db` exists from an earlier launch, the new tasks are *added* to it (its history kept) inside one transaction. The old launch must have ended, which the initiator checks three ways (R1): no `live/endpoint`, or a `live/overseer.state` older than `lost_after` by the initiator's own observation of its `seq` (it waits `lost_after` once when the file is there); Slurm lists no job named `heimdall-<run uuid8>` (`squeue --name`, on a Slurm site); and `live/overseer.lock` is free (`flock`, which holds on the same host). Any one failing refuses: `a launch of this Run is still live: heimdall runs -s <AER>`.
 5. **Begin the attempt**: `logs/<attempt>/`, a line `{"kind": "begin", …}` in `logs/attempts.jsonl` (02 § attempts.jsonl).
@@ -140,7 +140,7 @@ Every reply is idempotent on `(task, fence)`: a request repeated (a reconnect re
 | A task fails every try (poison) | `tries` reached | Error `task.failed` final | the point `failed`, its dependants `failed` (cause `upstream`), the rest go on |
 | The initiator is interrupted | nothing written past a rename | the attempt line absent or no `submitted` line | nothing to recover: the next run starts clean |
 | `sbatch` fails | its exit | Failure `slurm.submit` with its stderr | the initiator: launch not submitted; the overseer: retry 3 times (1, 4, 16 min) then a Failure of that size |
-| The overseer's own `work.db` copy is corrupt | `PRAGMA quick_check` at start | Failure `workdb.corrupt` | start from the published copy; if that too: `heimdall runs --rebuild <AER>` rebuilds from the plan and `.complete` |
+| The overseer's own `work.db` copy is corrupt | `PRAGMA quick_check` at start | Failure `overseer.workdb_corrupt` (03's catalogue; `workdb.corrupt` kept as its alias) | start from the published copy; if that too: `heimdall runs --rebuild <AER>` rebuilds from the plan and `.complete` |
 | Clock skew between hosts | never compared | — | leases use the overseer's clock alone; durations are monotonic deltas |
 
 Retries live in one layer: the overseer's `tries`, for the task's own failures, and its `requeues`, for the staff's. A foreman or worker never retries a task of its own accord; ZeroMQ's reconnects resend nothing that changes state twice (requests are idempotent by fence).

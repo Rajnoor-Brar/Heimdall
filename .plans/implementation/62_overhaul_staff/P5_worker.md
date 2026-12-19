@@ -83,5 +83,6 @@ G14 a, under Q2 a.
 - **Seam:** a real worker process.
 - **Blocked by:** P5b.
 - **Log:**
+  - 2026-12-19, 4c0d3218: `costs.WORKER` measured (process 66.4 MB peak at its commit, inline 12.4 MB added; two runs each, within 0.2 MB) with how; `test_worker_cost.py` holds a fresh measure within ×2, the inline worker's products equal today's, no matplotlib, yoda, pyarrow or textual after import or task. The staff's helpers shared in `tests3/fake_foreman.py` (no conftest: a subprocess keeps its roots) and `tests3/staff.py`. Phase end: `$T3 tests3` 738 passed; lint-imports 3 kept; old-tree diff empty.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat 8ad17371 -- framework tests recipes` empty.

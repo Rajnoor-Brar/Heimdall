@@ -1,6 +1,6 @@
 # Design 32: threads per tool, declared by the tool's folder
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's spec of 2026-12-20 (below). **Status: written 2026-12-20; its gate (T1–T4) open.** Nothing is built.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's spec of 2026-12-20 (below). **Status: written 2026-12-20; shelved the same day by the developer, its gate (T1–T4) unanswered.** Nothing is built. Taken up again only on the developer's word.
 
 ## The spec (the developer's words, 2026-12-20)
 
@@ -87,3 +87,4 @@ A "yes" accepts each (a).
 ## Progress
 
 - 2026-12-20: written from the developer's spec; T1–T4 open.
+- 2026-12-20: shelved by the developer.

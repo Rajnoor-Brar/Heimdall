@@ -74,7 +74,7 @@ def test_several_runs_of_this_baseline_take_the_newest_and_none_takes_a_new_numb
     _ran(first)
     record, results = first.every[0].folders.record, first.every[0].folders.results
     shutil.copytree(record, record.with_name("03_pdf"))                     # a copy: the same baseline, newer
-    baseline = record.with_name("03_pdf") / "config" / "baseline.toml"
+    baseline = record.with_name("03_pdf") / "configs" / "baseline.toml"
     os.utime(baseline, (baseline.stat().st_atime, baseline.stat().st_mtime + 10))
     assert _planned(path, "pdf").configuration.serial == 3
     other = _planned(path, "pdf", sets=["errand.events=20"])                 # no Run has this baseline

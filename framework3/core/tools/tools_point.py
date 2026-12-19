@@ -155,8 +155,8 @@ class RunFolders:
         return self.cache
 
     @property
-    def config(self) -> Path:          # the run's snapshot: its errand file, imports and cards (V158)
-        return self.record / "config"
+    def config(self) -> Path:          # the Run's inputs, configs/ (02 § The tree): its errand file, imports and cards
+        return self.record / "configs"  # (V158's snapshot), and each point's given; written by the initiator only
 
     @property
     def manifest(self) -> Path:
@@ -205,7 +205,7 @@ DRY = ".dry"
 def dry_run(record: Path) -> bool:
     """A Run folder a dry run made and nothing real has used since: its mark, and no config/, points/, run.jsonl or
     submission or launch in it."""
-    return ((record / DRY).is_file() and not (record / "config").exists() and not (record / "points").exists()
+    return ((record / DRY).is_file() and not (record / "configs").exists() and not (record / "points").exists()
             and not (record / "run.jsonl").exists() and not any(record.glob("cluster/*/jobs.toml"))
             and not any(record.glob("launches/*/launch.json")))
 

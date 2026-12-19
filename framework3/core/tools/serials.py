@@ -414,7 +414,7 @@ def seen(names) -> str:
 
 def held(folder: Path) -> list[str]:
     """The points a Run's config/ records (its stages left out)."""
-    return sorted(_recorded(folder / "config")[1])
+    return sorted(_recorded(folder / "configs")[1])
 
 
 def _new_number(taken: list[int], mode: str) -> int:

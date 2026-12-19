@@ -323,17 +323,17 @@ def record_of(name: str, need_snapshot: bool = True) -> Path | None:
         candidate = records_root() / name
     if candidate is None or not (candidate.is_dir() or (results_root() / candidate.relative_to(records_root())).is_dir()):
         return None
-    if need_snapshot and not (candidate / "config" / SNAPSHOT).is_file():
+    if need_snapshot and not (candidate / "configs" / SNAPSHOT).is_file():
         rel = candidate.relative_to(records_root())
         raise HeimdallError(f"the record {rel} has no snapshot: it ran before Runs kept the errand file they ran with",
-                       where=str(candidate / "config"),
+                       where=str(candidate / "configs"),
                        hint="run its errand file again: the Run it makes keeps one")
     return candidate
 
 
 def read_snapshot(record: Path) -> dict:
-    data = tomllib.loads((record / "config" / SNAPSHOT).read_text(encoding="utf-8"))
+    data = tomllib.loads((record / "configs" / SNAPSHOT).read_text(encoding="utf-8"))
     snap = data.get("snapshot", {})
     if not snap.get("config") or not snap.get("configuration"):
-        raise HeimdallError("a snapshot names its config and configuration", where=str(record / "config" / SNAPSHOT))
+        raise HeimdallError("a snapshot names its config and configuration", where=str(record / "configs" / SNAPSHOT))
     return snap

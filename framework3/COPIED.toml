@@ -237,6 +237,7 @@ blob = "76c8ab58b7b8e46ddf0989caf442309c172ef268"
 from = "framework/runner/serials.py"
 to = "framework3/core/tools/serials.py"
 blob = "648a7cba9dd42a97758d866146f98566dda13a5a"
+edited = true
 
 [[copy]]
 from = "framework/runner/record.py"
@@ -248,6 +249,7 @@ edited = true
 from = "framework/runner/record_snapshot.py"
 to = "framework3/core/tools/record_snapshot.py"
 blob = "d9981d75ede3b6ca4f0d8d6a41a411bdb4385f49"
+edited = true
 
 [[copy]]
 from = "framework/runner/results.py"
@@ -898,6 +900,7 @@ blob = "885380e2bee231117cd8882a85fc95bb97816124"
 from = "tests/runner/test_serials.py"
 to = "tests3/core/tools/test_serials.py"
 blob = "9e2650443651856aaea063c5590ef18e91f68c42"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_snapshot.py"

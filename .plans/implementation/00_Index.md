@@ -65,8 +65,8 @@ Every round of designs 19, 20, 22, 23, 25–28, the concurrency audit's round 45
 
 | Round | Design 07's steps | Ends at | Ask-first inside | Status |
 |---|---|---|---|---|
-| [61 the ground](61_overhaul_ground/00_Plan.md) | P0–P4, P11, re-cut: worktree, venv3, skeleton, golden planning modules copied, the task graph, `work.db`, the initiator's steps 1–6, logstreams, `recipes/` | both old suites and `tests3` green | RQ1 (the venv's download, about 70 MB) | written, gate open (RQ1–RQ7, L1–L9) |
-| 62 the staff, direct | P5 (worker), P6 (overseer, foreman, states, asks, the Demo end to end), P8 (progress, ETA); the initiator's steps 7–8; `heimdall stage` | ⏸ M1: a real direct study on a copy of a work dir | RQ6 | not written |
+| [61 the ground](61_overhaul_ground/00_Plan.md) | P0–P4, P11, re-cut: worktree, venv3, skeleton, golden planning modules copied, the task graph, `work.db`, the initiator's steps 1–6, logstreams, `recipes/` | both old suites and `tests3` green | RQ1 (the venv's download, about 70 MB), answered (a) | written, gate answered 2026-12-19; runs on order once round 59's review is done |
+| 62 the staff, direct | P5 (worker), P6 (overseer, foreman, states, asks, the Demo end to end), P8 (progress, ETA); the initiator's steps 7–8; `heimdall stage` | ⏸ M1: a real direct study on a copy of a work dir | RQ6, answered (a): the developer's named work dir, a Pythia errand | not written |
 | 63 Slurm and the app | P7a–c (submission, keys, loss), P9 (watcher, app) | ⏸ M2: you use the app on a live run | RQ7 | not written |
 | 64 the cluster and the switch | P7d (drills), P10 (readers, the rest moved, the switch) | both suites green on the new tree | L1 (rt2yd), L2 (`runner.results`), L3 (partition, nodes, jobs) | not written |
 | 65 migration and merge | P12 (rewrite script, live docs, G25's plan), the base install, P13 | the merge | L4–L9 (the base, your work dirs, the merge and push, the image, crystallising, clean-up) | not written |

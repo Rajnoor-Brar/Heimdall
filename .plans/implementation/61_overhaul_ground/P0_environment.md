@@ -7,11 +7,12 @@ The worktree, the packages, the new tree's empty skeleton, and the map of what i
 - **Acceptance:**
   - `~/Github/Heimdall-3` is a worktree on a new branch `overhaul`, made from `main`'s `HEAD` (`git worktree add ../Heimdall-3 -b overhaul main`). The main checkout's uncommitted files are not carried.
   - `source gjallarhorn.sh` in it sets `$HEIMDALL` to it (`gjallarhorn.sh:23`) and loads Himinbjorg's base and stack. It holds no `stack/` and no `env/venv/`.
+  - No other pytest session runs on the machine (`pgrep -af pytest` is empty; RQ3: round 59's review ends first). If one is running, no suite starts until it ends.
   - The old fast suite passes there. Its count goes into Progress as the baseline, with P0a's commit (the branch's first, which is `main`'s head).
 - **Check:** `git -C ~/Github/Heimdall worktree list`; then, in the worktree, `source gjallarhorn.sh && echo $HEIMDALL && pgrep -af pytest; $LIGHT python -m pytest -q -m 'not slow'`.
 - **Files:** none.
 - **Seam:** the old suite.
-- **Blocked by:** RQ1 answered (the round starts there).
+- **Blocked by:** none (the gate is answered); round 59's review done (RQ3).
 - **Log:**
 
 ### P0b · The overhaul's venv (S)

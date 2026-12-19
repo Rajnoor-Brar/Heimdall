@@ -2,7 +2,7 @@
 
 Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19 (both gates "all as recommended"; "Write implementation plan"). This round builds what every later round stands on, beside today's code and touching none of it but `recipes/`. It builds: the worktree, its Python packages, the new tree's skeleton, the golden planning modules copied into their new places, the task graph, `work.db` and the initiator's first six steps, and the logstreams. Then `recipes/` is reorganised. No process of the new staff runs yet: that is round 62.
 
-**Status: written 2026-12-19; its gate (RQ1–RQ7, L1–L9) open. Nothing built.** It runs on the developer's order, after the gate.
+**Status: gate answered 2026-12-19 (§ The answers). Nothing built.** It runs on the developer's order, once round 59's review is done.
 
 The phase files hold each step: [P0 environment](P0_environment.md), [P1 primitives](P1_primitives.md), [P2 errand, tools, graph](P2_errand_tools.md), [P3 work.db and the initiator](P3_workdb.md), [P4 logstreams](P4_logstreams.md), [P11 recipes](P11_recipes.md). Steps keep design 07's ids where they are the same step. A step re-cut here has a new id, and this round's files hold it, not 07.
 
@@ -10,13 +10,13 @@ The phase files hold each step: [P0 environment](P0_environment.md), [P1 primiti
 
 **Binding, from design 31:** D1–D6 (every G and Q as recommended), and the invariants. No identity or seed changes. Nothing is rebuilt. No work dir is written. Nothing is pushed. `tests/reference/` stays untouched. The machine goes light, and runs at most 5k events.
 
-**RQ1 · The overhaul's Python packages, until the merge (open).** The new code needs msgspec, pyzmq, apsw, fastavro, zstandard, uvloop and pyarrow. Its tests also need import-linter, pytest-asyncio, hypothesis and pytest-textual-snapshot.
+**RQ1 · The overhaul's Python packages, until the merge (answered: a).** The new code needs msgspec, pyzmq, apsw, fastavro, zstandard, uvloop and pyarrow. Its tests also need import-linter, pytest-asyncio, hypothesis and pytest-textual-snapshot.
 - **(a) Recommended:** a venv of their own, `~/Himinbjorg/venv3`, made on the base's Python with `--system-site-packages`, as `env/devtools.sh` makes the dev tools' venv (`recipes/devtools.txt:1-2`). It installs wheels from PyPI (pypi.org, files.pythonhosted.org). That is about 70 MB in all, of which pyarrow's wheel is about 40 MB. Each wheel's exact size is read from PyPI's JSON before any is fetched, and the step stops if the sum passes 150 MB. The live base (`~/Himinbjorg/base/`, read by every checkout) is not touched until round 65. There, at the merge, the packages go into `recipes/settings.toml` after design 07's dry solve proves they move nothing. So no checkout but the worktree sees a change for the whole build.
 - **(b)** The design's milestone M0 now: a dry solve, then install into the live base, then commit the list on `main`.
 
 A "yes" accepts (a). The steps below are written for (a). Under (b), P0b is replaced by design 07's P0b, M0 and P0c.
 
-**Every other question of rounds 61–65 that can be asked now (open, asked 2026-12-19).** A "yes" accepts each (a). Each is settled here, so no round asks it again at its pickup. A question that only a later round's findings can word comes back at that round, with its evidence.
+**Every other question of rounds 61–65 that can be asked now (asked and answered 2026-12-19, § The answers).** A "yes" accepted each (a). Each is settled here, so no round asks it again at its pickup. A question that only a later round's findings can word comes back at that round, with its evidence.
 
 *How the rounds run:*
 - **RQ2 · Order.** The index's rounds 14–20 (the wrap-up's, never written) come before 61 by number. The developer's rule is the index's order, with the wrap-up's rounds "not interleaved with others without the developer's word". Many of their issues are in runner code the overhaul rewrites.
@@ -75,10 +75,24 @@ A "yes" accepts (a). The steps below are written for (a). Under (b), P0b is repl
   - (a) After the merge and both machines' installs: the worktree is removed (`git worktree remove`), `~/Himinbjorg/venv3` and `forge/scratch/v3/` are deleted, and the branch `overhaul` is deleted here and on `origin`.
   - (b) All kept until you say.
 
-**Assumptions** (correct any):
+**Assumptions** (stand, 2026-12-19):
 - A10. Your `~/.bashrc` block names `framework/bin/bifrost`, `gjallarhorn.sh` and `launch.sh` (`~/.bashrc:129-132`), and all three keep their paths, so no `bifrost --shell install` is needed at the switch.
 - A11. PyPI's pyzmq wheel carries CURVE. If P0b's probe says otherwise, round 63 brings it back with the probe's output.
 - A12. `hpc` gets Heimdall by pulling `origin`, as it did at `b5d8c250` (Notes, round 46).
+
+### The answers (2026-12-19)
+
+The developer: round 59's review is running and will be done before round 61 starts; M1 on a work dir and configurations they named; the rest as recommended.
+
+- **RQ1, RQ2, RQ4, RQ5, RQ7, L1, L2, L4–L9: (a).**
+- **RQ3: (a).** Round 59's review runs in another session and ends before this round starts. P0a's first act is `pgrep -af pytest`. If a pytest session is still running, no suite of this round starts until it ends.
+- **RQ6: (a).**
+  - The work dir is a real study's work dir, named by the developer and kept in their memory, not here (the invariants: never name a real study).
+  - The configuration is one of its Pythia errands (chain `[["pythia", "rivet"], "yd2rt"]`), any of them on the developer's word. Round 62 picks the one with the fewest points.
+  - Its configurations ask 10k events and more, and `heimdall run` has no events flag. So the copy's errand is edited to 5k events at most. This edits the copy only, and the old and new code are compared on the same copy.
+  - Both runs go with the `HEIMDALL_*` roots in scratch, as `tests/conftest.py` sets them, so neither the registry nor any live file is written. The library is inside the work dir (`results/<A>/library/`), so the copy has its own.
+- **L3: (a),** on the partition the developer's `[slurm]` already names (no other was named).
+- **A10–A12 stand.**
 
 ## Found while planning
 
@@ -145,7 +159,7 @@ Read from the code on 2026-12-19, at `81e38ae0`. Each changes something the desi
 
 | | Decision | Why |
 |---|---|---|
-| RD1 | The packages in `~/Himinbjorg/venv3` until round 65 (RQ1 a, pending) | the live base stays untouched for the whole build; the merge installs it once, proven |
+| RD1 | The packages in `~/Himinbjorg/venv3` until round 65 (RQ1 a) | the live base stays untouched for the whole build; the merge installs it once, proven |
 | RD2 | Modules copied, each in `COPIED.toml` with its source blob, checked by a test | the old suite stays green; no fix from `main` is lost (F2) |
 | RD3 | The ranks corrected by today's imports (F1); the graph in `core/tools` (F3) | the modules move unchanged, held by golden, as G1 a asks |
 | RD4 | `tests3/` roots in `forge/scratch/v3/`, the same shape as `tests/conftest.py` makes in `forge/scratch/` | tests write only scratch, and the two suites never share a folder |
@@ -163,6 +177,7 @@ Read from the code on 2026-12-19, at `81e38ae0`. Each changes something the desi
 
 - 2026-12-19: written; RQ1 open.
 - 2026-12-19: every question of rounds 61–65 that can be asked now added to the gate (RQ2–RQ7, L1–L9), on the developer's word ("question that can be asked now, ask them").
+- 2026-12-19: gate answered (§ The answers): every question (a); RQ3 noted, as round 59's review is running; RQ6's work dir and configurations named by the developer. Runs on the developer's order once round 59's review is done.
 
 ## The ledger
 

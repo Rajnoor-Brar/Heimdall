@@ -15,6 +15,7 @@ The defect: `workdb.transition`'s `blocked → ready` counts every need not `don
 - **Seam:** the database.
 - **Blocked by:** Q4.
 - **Log:**
+  - 2026-12-19, 47970391: `workdb.quorum_count` (shards done, plus shards with no task row, complete before their launch); a merge's `blocked → ready` asks it to reach the quorum and every need but its own point's shards done. The review's probe a test (fails on 8ad17371), a running spare holds nothing back, the hypothesis machine readies a merge only at its quorum. Design 02's invariant line and edge list corrected as Q4 a says. `$T3 tests3/core/execution` green.
 
 ### P0b · The live check before any write (S)
 
@@ -29,6 +30,7 @@ The defect: `initiate` writes the Run's `configs/` at step 2 (`initiator.py:71`)
 - **Seam:** a real launch on the fixture work.
 - **Blocked by:** P0a.
 - **Log:**
+  - 2026-12-19, 668a5763: `check_live` runs after configure, before `configs/` is written, and returns what it saw (`Seen`: an endpoint, the state's seq); `write_workdb` checks again against it. The review's probe a test (fails on 8ad17371); a launch begun between the two checks refuses. Design 01's step 2 says it follows the check. `$T3 tests3/core/execution/test_initiator.py` green.
 
 ### P0c · The overseer's cpus, a key (S)
 
@@ -44,5 +46,6 @@ The defect: `initiate` reads `[slurm.overseer] cpus` with a default of 1 written
 - **Seam:** the graph.
 - **Blocked by:** P0b.
 - **Log:**
+  - 2026-12-19, ada3e243: `[slurm_overseer] cpus` (int ≥ 1, default 2) in run.toml, mounted at `[tree.slurm] overseer`; `initiator.overseer_cpus`; the place rule exactly `cores ≤ cpus − 1`. `added_keys.toml` and `test_added_keys` (the copy's run.toml less the added keys is today's; run.schema.json is `schema.json_schema()`, regenerated: it was stale in two `draw` descriptions). Phase end: `$T3 tests3` 715 passed; lint-imports 3 kept; old-tree diff empty.
 
 **Phase end:** `$T3 tests3` whole; `lint-imports`; `git diff --stat 8ad17371 -- framework tests recipes` empty.

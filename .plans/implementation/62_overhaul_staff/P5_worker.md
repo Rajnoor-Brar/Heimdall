@@ -25,6 +25,7 @@ Design 01 § The worker, 02 § TaskSpec and Outcome, 03 § Capture. Under Q1 a t
 - **Seam:** real child processes.
 - **Blocked by:** P0c.
 - **Log:**
+  - 2026-12-19, d0638619: `core/execution/supervisor.py` (`Group`, `Tool`, `Ended`, `sweep`, `become_subreaper`, `oom_kills`) and `core/primitives/pidfd.py`: the base's Python 3.12 has no `os.pidfd_open` (F6 wrong; Notes). 11 tests with real scripts, the OOM one under `systemd-run --user --scope -p MemoryMax=160M -p MemorySwapMax=0 -p OOMPolicy=continue`.
 
 ### P5d · The point folder, one (S)
 
@@ -40,6 +41,7 @@ G14 a, under Q2 a.
 - **Seam:** the plan golden.
 - **Blocked by:** P5a, Q2.
 - **Log:**
+  - 2026-12-19, 06105fb8: `RunFolders.logs` gone; `point_dirs` gives `points/<p>`. `summary.mapped` maps the one argv move in test_plans and test_graph; identities, seeds and parts compared unmapped, equal. `test_point_folder.py`. COPIED's `edited`/`split` keys. Golden and tools: 167 passed.
 
 ### P5b · The worker (M)
 
@@ -68,6 +70,7 @@ G14 a, under Q2 a.
 - **Seam:** a real worker process, real sockets, a fixture point run for real.
 - **Blocked by:** P5d, Q1, Q3.
 - **Log:**
+  - 2026-12-19, 3ebce67d (the Run's `configs/` read where the initiator writes it) and 1709ef42 (the worker). `worker.py`, `point.py` (today's execute and execute_prelim split at the commit, `split = true`), `wire.py`, `core/cli/stage.py` and `__main__.py`, `core/tools/quorum.py` copied, `schemas/defaults/runs.toml` started; capture keeps today's provenance record. `$T3 tests3/core/execution/test_worker.py`: 6 passed (the process test 37 s, today's run included); `tests3/test_copies.py tests3/core/logging tests3/core/execution` 175 passed; lint-imports 3 kept; old-tree diff empty. Decisions off the plan: Notes N1-N9.
 
 ### P5c · What a worker costs (S)
 

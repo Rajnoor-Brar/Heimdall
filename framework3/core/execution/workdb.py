@@ -28,12 +28,16 @@ PRAGMAS = ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "busy_ti
 #: A task holds a worker's lease in these states (02's CHECKs on `holder` and `lease_until`).
 HELD = frozenset({"leased", "running", "committing", "suspect"})
 #: The causes of a try ended by the task itself (its `tries`), and by the staff (its `requeues`); `busy` is neither.
-OWN = frozenset({"failed", "stalled", "timeout", "count", "missing", "card", "changed", "oom", "upstream", "prelim"})
+OWN = frozenset({"failed", "stalled", "timeout", "count", "missing", "card", "changed", "oom", "upstream", "prelim",
+                 "plan"})
 STAFF = frozenset({"worker", "requeued", "lost"})
 BUSY = "busy"
 #: A new launch takes a task back from any state no worker holds (02: `cancelled → ready`, the next launch; a task
 #: whose point must run again, `done` too).
 LAUNCH = "launch"
+#: Recovery's (02): a task done whose point has no `.complete` runs again; one whose `.complete` holds its identity is
+#: done; a held task its foreman re-announced is kept.
+UNMARKED, FOUND, KEPT = "unmarked", "found", "kept"
 
 
 class Stale(Exception):
@@ -234,6 +238,14 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
             sets.update(state="cancelled", holder=None, lease_until=None)
         elif (frm, to) == ("cancelled", "ready"):
             sets.update(state="ready")
+        elif frm in ("blocked", "ready") and to == "failed" and cause == "upstream":
+            sets.update(state="failed", not_before=None)
+        elif (frm, to) == ("suspect", "running") and cause == KEPT:
+            sets.update(state="running")
+        elif (frm, to) == ("done", "ready") and cause == UNMARKED:
+            sets.update(state="ready", fence=row["fence"] + 1)
+        elif to == "done" and cause == FOUND and frm != "done":
+            sets.update(state="done", holder=None, lease_until=None, not_before=None)
         else:
             refuse()
         columns = ", ".join(f"{k} = ?" for k in sets)
@@ -305,3 +317,11 @@ def publish(conn: apsw.Connection, live: Path) -> float | None:
 
 
 _PUBLISHERS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def renew(conn: apsw.Connection, task: int, fence: int, until: int) -> bool:
+    """A held task's lease renewed to `until` (a beat listing it, 01 § Leases); False when its fence is not the live
+    one or no one holds it."""
+    conn.execute("UPDATE tasks SET lease_until = ? WHERE task = ? AND fence = ? AND state IN "
+                 "('leased','running','committing')", (until, task, fence))
+    return conn.changes() > 0

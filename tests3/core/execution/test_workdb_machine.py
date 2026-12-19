@@ -23,7 +23,8 @@ from core.execution import workdb
 from core.primitives.errors import HeimdallError
 
 STATES = ("blocked", "ready", "leased", "running", "committing", "done", "failed", "spared", "cancelled", "suspect")
-CAUSES = (None, "busy", "failed", "stalled", "oom", "worker", "requeued", "lost", "launch")
+CAUSES = (None, "busy", "failed", "stalled", "oom", "worker", "requeued", "lost", "launch", "upstream", "unmarked", "found",
+          "kept")
 #: name, stage, point, shard, needs
 GRAPH = [("p1/shards/s1", "points", "p1", "s1", []), ("p1/shards/s2", "points", "p1", "s2", []),
          ("p1/shards/s3", "points", "p1", "s3", []), ("p1/merge", "combine", "p1", None, [1, 2, 3]),

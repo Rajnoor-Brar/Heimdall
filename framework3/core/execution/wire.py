@@ -76,6 +76,13 @@ class Bye(Message):
     reason: str
 
 
+class Requeue(Message):
+    """A foreman's word that a task's try ended by the staff (its worker died: cause `worker`), costing no try (R4)."""
+    task: str
+    fence: int
+    cause: str = "worker"
+
+
 # ── down: replies ──────────────────────────────────────────────────────────────────────────────────────────
 
 class Welcome(Message):
@@ -157,8 +164,8 @@ class WorkerBeat(Message):
     tools: list[ToolBeat] = []
 
 
-Body = (Hello | Want | Started | Busy | Commit | Committed | Failed | Cancelled | Bye | Welcome | Assign | NoWork | Ack
-        | CommitOk | CommitDenied | Cancel | Drain | Pause | Resume | Quit | WorkerBeat)
+Body = (Hello | Want | Started | Busy | Commit | Committed | Failed | Cancelled | Bye | Requeue | Welcome | Assign
+        | NoWork | Ack | CommitOk | CommitDenied | Cancel | Drain | Pause | Resume | Quit | WorkerBeat)
 
 UNASKED = (Cancel, Drain, Pause, Resume, Quit)
 
@@ -169,6 +176,7 @@ class Envelope(msgspec.Struct, frozen=True, kw_only=True):
     seq: int
     sent_ms: int
     body: Body
+    to: str = ""                                    # a reply's or a down message's addressee: a foreman routes by it
     format: int = FORMAT
 
 
@@ -182,9 +190,9 @@ class Sender:
     def __init__(self, run: str, sender: str):
         self.run, self.sender, self._seq = run, sender, itertools.count(1)
 
-    def wrap(self, body: Message) -> bytes:
+    def wrap(self, body: Message, to: str = "") -> bytes:
         return _encoder.encode(Envelope(run=self.run, sender=self.sender, seq=next(self._seq),
-                                        sent_ms=int(time.time() * 1000), body=body))
+                                        sent_ms=int(time.time() * 1000), body=body, to=to))
 
 
 def decode(data: bytes) -> Envelope:

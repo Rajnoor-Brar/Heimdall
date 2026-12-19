@@ -1,7 +1,12 @@
 # [runs]' defaults (design 31 · 01, 04; round 62, A14): read under machine.toml's own [runs]. Each key is a key here
-# with its default, never a constant in code. Round 62 P5b starts it with what a worker reads; P6a adds the rest.
+# with its default, never a constant in code. Round 62 P5b starts it with what a worker reads; P6a the overseer's.
 
 [runs]
 kill_grace = 10.0      # s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3)
 beat_min   = 0.5       # s: no beat sooner than this after the last, but a lifecycle change's (04, G22)
 beat_max   = 5.0       # s: a beat at least this often, the liveness signal (04, G22)
+order         = "finish_points"   # which ready task is handed out next: finish_points | longest_first | file (G19)
+lease         = 120.0   # s: a task's lease, renewed by any beat naming it; past it the task is suspect (01 § Leases)
+publish_every = 10.0    # s: live/work.db published this often when it changed, and at the end (02, R2)
+busy_wait     = 60.0    # s: a task whose library entry another Run holds waits this long before it is handed out (R5)
+lost_after    = 60.0    # s: a foreman or worker unheard this long is lost (04, G22)

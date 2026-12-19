@@ -115,3 +115,20 @@ def test_a_spec_round_trips_through_msgpack(work_built):
         assert decode_spec(encode(task.spec)) == task.spec
     with pytest.raises(msgspec.ValidationError):
         decode_spec(encode({"kind": "chain"}))
+
+
+def test_the_overseers_cpus_default_is_run_tomls():
+    from core.execution import initiator
+    assert initiator.overseer_cpus({}) == 2
+    assert initiator.overseer_cpus({"overseer": {"cpus": 6}}) == 6
+
+
+def test_a_one_core_post_is_placed_by_the_overseers_cpus(work_built):
+    """f00 has cpus − 1 slots (round 61's review, R3): at cpus = 1 every run-level task goes to a stage foreman."""
+    entry = next(k for k in CONFIGURATIONS if PLANS[k]["post"] is not None)
+    _, one = _graph(entry, overseer_cpus=1)
+    _, four = _graph(entry, overseer_cpus=4)
+    assert one.by_name()["post"].cores == 1
+    assert one.by_name()["post"].place == "stage"
+    assert {t.place for t in one.tasks if t.point is None} == {"stage"}
+    assert four.by_name()["post"].place == "overseer"

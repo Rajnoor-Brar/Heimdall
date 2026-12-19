@@ -2043,6 +2043,18 @@ notes = """\
   on a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every \
   one: `heimdall utils build`'s `make -j` unless `-j` is given"""
 
+# ── [slurm.overseer]: the overseer's own job (design 31 01, round 62 P0c) ─────────────────────
+
+[slurm_overseer.cpus]
+type    = "int"
+min     = 1
+default = 2
+doc     = "CPUs of the overseer's job; it hosts f00 with cpus - 1 slots"
+notes = """\
+  the overseer's own Slurm job asks this many CPUs; one is the overseer's, and its foreman `f00` runs a \
+  run-level task (`pre`, `post`, a stage) on the rest when the task's cores are at most `cpus - 1`. A task \
+  that needs more, or every one at `cpus = 1`, runs on a stage foreman of its own"""
+
 # ── the tree: where each table of a file is, and what checks it ──────────────────────────────────
 # [tree.<file>]: a table's dotted path in that file → { table = <schema table> } (checked by it: an unknown key,
 # a type, a bound), or { tree = <tree> } (that tree's tables mounted here, its "" at this path), or
@@ -2111,6 +2123,7 @@ notes = """\
 "finish"       = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "build"        = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "sync_job"     = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
+"overseer"     = { table = "slurm_overseer" }
 
 [tree.report]
 ""             = { table = "report" }

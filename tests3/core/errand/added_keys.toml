@@ -1,0 +1,11 @@
+# The keys the overhaul adds to run.toml, one [[added]] a key (round 62 P0c): its dotted path in run.toml (a schema
+# table's key, or a tree's entry) and the step that added it. tests3/core/errand/test_added_keys.py takes each away
+# from the copy's run.toml and finds today's, so a key added without its line here fails.
+
+[[added]]
+path = "slurm_overseer.cpus"
+step = "P0c"
+
+[[added]]
+path = "tree.slurm.overseer"
+step = "P0c"

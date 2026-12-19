@@ -83,7 +83,8 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
           max_tries: int = 1, max_requeues: int = 5) -> Graph:
     """The graph of `planned` (core.tools.planning.Planned) for `stages` (the request's). `aer`: the Run's
     `<A>/<E>/<R>`, for an internal task's argv. `overseer_cpus`: `[slurm.overseer] cpus` on a Slurm launch, None on a
-    direct one (every run-level task in f00's slots)."""
+    direct one (every run-level task in f00's slots). On Slurm a run-level task is placed on the overseer when its
+    cores are at most `cpus − 1`, f00's slots, else on a stage foreman."""
     done = done or (lambda plan: False)
     limits = dict(max_tries=max_tries, max_requeues=max_requeues)
     tasks: list[Task] = []
@@ -92,7 +93,7 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
 
     def run_level(stage: str, plan=None) -> None:
         cores = tools_point.cores(plan) if plan is not None else 1
-        fits = overseer_cpus is None or cores <= max(overseer_cpus - 1, 1)
+        fits = overseer_cpus is None or cores <= overseer_cpus - 1      # f00 has cpus − 1 slots
         if stage in INTERNAL:
             spec = TaskSpec(kind="internal", name=stage, stage=stage, cores=cores,
                             argv=["heimdall", "stage", stage, aer])

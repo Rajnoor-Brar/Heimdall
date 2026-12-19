@@ -27,6 +27,7 @@ from typing import Callable
 
 import msgspec
 
+from core.errand import schema
 from core.execution import workdb
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError
@@ -74,7 +75,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     hook("configs")
     # 3. the task graph
     rerun = request.rerun or False
-    overseer = int((slurm or {}).get("overseer", {}).get("cpus", 1)) if slurm is not None else None
+    overseer = overseer_cpus(slurm) if slurm is not None else None
     built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
                            overseer_cpus=overseer)
     hook("graph")
@@ -220,6 +221,12 @@ def _seq(path: Path) -> int | None:
         return msgspec.msgpack.decode(path.read_bytes()).get("seq")
     except (OSError, msgspec.DecodeError, AttributeError):
         return None
+
+
+def overseer_cpus(slurm: dict) -> int:
+    """`[slurm.overseer] cpus` of the merged `[slurm]`, its default run.toml's (`slurm_overseer.cpus`)."""
+    given = (slurm.get("overseer") or {}).get("cpus")
+    return int(given if given is not None else schema.default("slurm_overseer", "cpus"))
 
 
 def id_widths(slurm: dict | None, cores: list[int], *, usable: int) -> dict[str, int]:

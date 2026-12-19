@@ -10,3 +10,5 @@ lease         = 120.0   # s: a task's lease, renewed by any beat naming it; past
 publish_every = 10.0    # s: live/work.db published this often when it changed, and at the end (02, R2)
 busy_wait     = 60.0    # s: a task whose library entry another Run holds waits this long before it is handed out (R5)
 lost_after    = 60.0    # s: a foreman or worker unheard this long is lost (04, G22)
+rate_alpha       = 0.1  # the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max}
+rate_min_samples = 3    # below this many samples, no rate is shown (04 § Rate)

@@ -63,7 +63,7 @@ One asyncio process. It:
 - **Spawns workers**: `slots` workers, each given its foreman's `ipc://` path and its id. `slots` = the cores ÷ the smallest task's cores among those it may run, capped by `[slurm] slots` when set. By `[runs] workers` (Q4): `"process"` (default) starts each as a process by `forkserver`; `"inline"` runs each as a coroutine of the foreman, over `inproc://` sockets, the way the overseer hosts `f00`. The `Worker` class is the same either way; an inline worker's tools are still subprocesses.
 - **Brokers**: a worker's `Want` becomes an overseer `Want(cores_free)`; the reply's `Assign` is forwarded to *that* worker (ROUTER addressing). It never queues tasks of its own beyond the one in hand (no prefetch: tasks last minutes, a round trip lasts milliseconds).
 - **Aggregates**: folds its workers' beats into its job state (02 § `.state`), beats the overseer every `beat_max` and on any lifecycle change (rate-limited by `beat_min`), writes `live/foremen/f<NN>.state` every `state_every`.
-- **Walltime**: on `USR2` (or `SLURM_JOB_END_TIME − now < [slurm] stop_before`): `Want` no more, let running tasks end if their own ETA fits the time left, else `Cancel` them (cause `requeued`, not a failure); then `Bye` and exit 0.
+- **Walltime**: on `USR1` (today's `--signal=B:USR1@<stop_before>`; or `SLURM_JOB_END_TIME − now < [slurm] stop_before`): `Want` no more, let running tasks end if their own ETA fits the time left, else `Cancel` them (cause `requeued`, not a failure); then `Bye` and exit 0.
 - **Loses the overseer** (no reply for `lost_after`): keeps running tasks, holds their outcomes, re-reads `live/endpoint` each `beat_max`; on a new endpoint, re-`Hello`. After `orphan_after` with none: cancel, log a Failure (`foreman.orphaned`), exit 3.
 
 ## The worker
@@ -115,7 +115,7 @@ Every reply is idempotent on `(task, fence)`: a request repeated (a reconnect re
 ## Leases and fences
 
 - **Fence**: an integer a task, incremented at each lease. Only a message whose fence equals the task's current fence changes it.
-- **Lease**: `lease_until = overseer's now + [runs] lease` (120 s), renewed by any beat listing the task. Expired: the task is `suspect`, not yet free.
+- **Lease**: `lease_until = overseer's now + [runs] lease` (120 s), renewed by any beat listing the task. Expired: the task is `suspect`, not yet free. A message with the live fence from a suspect task's holder is proof the holder lives: the task is running again.
 - **Reassignment of a suspect task** needs proof its holder is gone: Slurm says the foreman's job has ended (`sacct`, at most once a minute a job), or the overseer's own in-process foreman is the holder, or the foreman says `Hello` without it. Only then `fence += 1` and the task is `ready`. A job Slurm reports running but unheard past `lost_after` is `scancel`led first, and its tasks wait for the cancel's confirmation. So no two live holders ever exist; the fence only covers a message delayed past all that.
 - **Commit, two steps**: `Commit(fence)` → the overseer checks fence and state (`running`), sets `committing`, replies `CommitOk`; the worker writes `.complete` last; `Committed` → `done`. A holder lost while `committing`: the overseer reads the point's `.complete` (it is on the shared filesystem): holding this task's identity → `done`; absent → `ready` with `fence += 1`.
 - The durable truth of done is `.complete`; `work.db` is the view that schedules. Each can be rebuilt from the other plus the plan.

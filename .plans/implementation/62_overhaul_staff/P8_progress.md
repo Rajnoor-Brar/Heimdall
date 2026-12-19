@@ -23,6 +23,7 @@ Design 04, whole. Pure functions over the staff's own numbers, each returning it
 - **Seam:** the functions; planning for the refusals.
 - **Blocked by:** P6a.
 - **Log:**
+  - 2026-12-19, fdf20a05: `core/logging/progress.py`, the three weight tables in run.toml at `[errand]` and `[cfgs.*]` (six `added_keys` lines), `config.py` reading and refusing them, `graph.py` taking the spec's weights from them; run.schema.json regenerated. `$T3 tests3/core/logging/test_progress.py tests3/core/errand tests3/core/tools/test_graph.py`: 340 passed; `tests3/golden tests3/core/tools tests3/core/execution/test_initiator.py` 184 passed; lint-imports 3 kept. Off the plan: Note N14.
 
 ### P8b · Rate and ETA (S)
 

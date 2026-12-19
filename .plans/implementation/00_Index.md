@@ -61,13 +61,13 @@ Every round of designs 19, 20, 22, 23, 25–28, the concurrency audit's round 45
 
 ## Design 31's rounds (the overhaul)
 
-[Design 31](../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19, is built in five rounds on the branch `overhaul` in the worktree `~/Github/Heimdall-3`, one at a time, each reviewed by another session before the next. Each round after 61 is written at its pickup from [07](../design_plans/31_overhaul/07_Phases.md), re-verified against the code then, its questions asked before it runs. The questions already known are listed with round 61's gate (L1–L6).
+[Design 31](../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19, is built in five rounds on the branch `overhaul` in the worktree `~/Github/Heimdall-3`, one at a time, each reviewed by another session before the next. Each round after 61 is written at its pickup from [07](../design_plans/31_overhaul/07_Phases.md), re-verified against the code then. Every question that could be asked in advance is in round 61's gate (RQ1–RQ7, L1–L9); a later round asks only what its own findings raise.
 
 | Round | Design 07's steps | Ends at | Ask-first inside | Status |
 |---|---|---|---|---|
-| [61 the ground](61_overhaul_ground/00_Plan.md) | P0–P4, P11, re-cut: worktree, venv3, skeleton, golden planning modules copied, the task graph, `work.db`, the initiator's steps 1–6, logstreams, `recipes/` | both old suites and `tests3` green | RQ1 (the venv's download, about 70 MB) | written, RQ1 open |
-| 62 the staff, direct | P5 (worker), P6 (overseer, foreman, states, asks, the Demo end to end), P8 (progress, ETA); the initiator's steps 7–8; `heimdall stage` | ⏸ M1: you run a real direct study on a copy of a work dir | none known | not written |
-| 63 Slurm and the app | P7a–c (submission, keys, loss), P9 (watcher, app) | ⏸ M2: you use the app on a live run | none known | not written |
+| [61 the ground](61_overhaul_ground/00_Plan.md) | P0–P4, P11, re-cut: worktree, venv3, skeleton, golden planning modules copied, the task graph, `work.db`, the initiator's steps 1–6, logstreams, `recipes/` | both old suites and `tests3` green | RQ1 (the venv's download, about 70 MB) | written, gate open (RQ1–RQ7, L1–L9) |
+| 62 the staff, direct | P5 (worker), P6 (overseer, foreman, states, asks, the Demo end to end), P8 (progress, ETA); the initiator's steps 7–8; `heimdall stage` | ⏸ M1: a real direct study on a copy of a work dir | RQ6 | not written |
+| 63 Slurm and the app | P7a–c (submission, keys, loss), P9 (watcher, app) | ⏸ M2: you use the app on a live run | RQ7 | not written |
 | 64 the cluster and the switch | P7d (drills), P10 (readers, the rest moved, the switch) | both suites green on the new tree | L1 (rt2yd), L2 (`runner.results`), L3 (partition, nodes, jobs) | not written |
-| 65 migration and merge | P12 (rewrite script, live docs, G25's plan), the base install, P13 | the merge | L4 (the base), L5 (your work dirs), L6 (the merge) | not written |
+| 65 migration and merge | P12 (rewrite script, live docs, G25's plan), the base install, P13 | the merge | L4–L9 (the base, your work dirs, the merge and push, the image, crystallising, clean-up) | not written |
 

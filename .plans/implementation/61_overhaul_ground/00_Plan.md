@@ -2,7 +2,7 @@
 
 Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19 (both gates "all as recommended"; "Write implementation plan"). This round builds what every later round stands on, beside today's code and touching none of it but `recipes/`. It builds: the worktree, its Python packages, the new tree's skeleton, the golden planning modules copied into their new places, the task graph, `work.db` and the initiator's first six steps, and the logstreams. Then `recipes/` is reorganised. No process of the new staff runs yet: that is round 62.
 
-**Status: written 2026-12-19; its one gate question (RQ1) open. Nothing built.** It runs on the developer's order, after RQ1.
+**Status: written 2026-12-19; its gate (RQ1–RQ7, L1–L9) open. Nothing built.** It runs on the developer's order, after the gate.
 
 The phase files hold each step: [P0 environment](P0_environment.md), [P1 primitives](P1_primitives.md), [P2 errand, tools, graph](P2_errand_tools.md), [P3 work.db and the initiator](P3_workdb.md), [P4 logstreams](P4_logstreams.md), [P11 recipes](P11_recipes.md). Steps keep design 07's ids where they are the same step. A step re-cut here has a new id, and this round's files hold it, not 07.
 
@@ -16,17 +16,69 @@ The phase files hold each step: [P0 environment](P0_environment.md), [P1 primiti
 
 A "yes" accepts (a). The steps below are written for (a). Under (b), P0b is replaced by design 07's P0b, M0 and P0c.
 
-**Questions of later rounds.** You can answer these now, or at their round's pickup. None blocks this round.
-- **L1 (round 64) · rt2yd's identity.** Every point whose chain holds rt2yd hashes rt2yd's program: its path and its sha256 (`tools_argv.py:31-35`). That program is `{heimdall}/framework/bin/rt2yd` (`framework/tools/rt2yd/tool.toml:6`), a script that imports `runner.errors` and `runner.formats`. When `runner/` goes at the switch, editing those two import lines changes the script's hash, and every such point reruns.
-  - (a) Recommended: the script stays byte for byte. A two-module `framework/runner/` (`errors.py`, `formats.py`, each re-exporting the new module) stays for it.
-  - (b) Those points rerun once, on your word.
-- **L2 (round 64) · `from runner import results`.** The base's `heimdall.pth` puts `framework/` on every Python's path (`recipes/pth.py:9`), so your own scripts can import the results API this way.
-  - (a) Recommended if L1 is (a): the kept `runner/` also re-exports `results`, so no script of yours needs rewriting.
+**Every other question of rounds 61–65 that can be asked now (open, asked 2026-12-19).** A "yes" accepts each (a). Each is settled here, so no round asks it again at its pickup. A question that only a later round's findings can word comes back at that round, with its evidence.
+
+*How the rounds run:*
+- **RQ2 · Order.** The index's rounds 14–20 (the wrap-up's, never written) come before 61 by number. The developer's rule is the index's order, with the wrap-up's rounds "not interleaved with others without the developer's word". Many of their issues are in runner code the overhaul rewrites.
+  - (a) The overhaul goes first. At round 65's close every open issue is re-triaged against the new tree: one the overhaul made moot closes, the rest are re-cut for the new code.
+  - (b) Rounds 14–20 first.
+- **RQ3 · Round 59, built and waiting for its review.** Its review runs both suites (about 75 min), and only one pytest session runs at a time.
+  - (a) Its review first (a session you start), then round 61.
+  - (b) Round 61 first, 59's review after.
+- **RQ4 · Autonomy.**
+  - (a) Rounds 61–65 run with implementation autonomy. A choice the plan did not foresee is made alone, taking the bolder of the options the plan's own rules allow, and recorded in the round's notes. Each round still stops at its end, at M1 and M2, and before every ask-first item not settled here.
+  - (b) Each such choice is brought to you.
+- **RQ5 · Reviews.**
+  - (a) Each round is reviewed by a fresh session, which you start, before the next round starts. The review's proven defects are the next round's first step.
+  - (b) One review at M1, one at M2, one at the end.
+
+*Round 62:*
+- **RQ6 · M1, a real direct study.**
+  - (a) The round copies a work dir you name into `~/Himinbjorg/forge/scratch/v3/m1/`, reading the original and never writing it. It runs one of that copy's configurations at 5k events at most, with the old code and with the new, and compares identities, products and verdicts. Then you run what you like on the copy. Name the work dir and the configuration in your answer.
+  - (b) You do M1 alone, and the round stops for it.
+
+*Round 63:*
+- **RQ7 · M2.**
+  - (a) It stays a stop: you use the app on a live run before round 64 starts.
+  - (b) The snapshot tests stand for it, and round 64 starts at once.
+
+*Round 64:*
+- **L1 · rt2yd's identity.** Every point whose chain holds rt2yd hashes rt2yd's program, its path and its sha256 (`tools_argv.py:31-35`). That program is `{heimdall}/framework/bin/rt2yd` (`framework/tools/rt2yd/tool.toml:6`), a script that imports `runner.errors` and `runner.formats`. When `runner/` goes at the switch, editing those two lines changes the hash, and every such point reruns.
+  - (a) The script stays byte for byte. A two-module `framework/runner/` stays for it: `errors.py` and `formats.py`, each re-exporting its new module.
+  - (b) Those points rerun once.
+- **L2 · `from runner import results`.** The base's `heimdall.pth` puts `framework/` on every Python's path (`recipes/pth.py:9`), so your own scripts can import the results API this way.
+  - (a) The kept `runner/` (L1 a) also re-exports `results`, so no script of yours needs rewriting.
   - (b) It is refused, naming the new import, as design 30 refused the old names.
-- **L3 (round 64) · The cluster drills (design 07, P7d).** Which partition and how many nodes, and your word to submit jobs on your allocation.
-- **L4 (round 65) · The base.** Design 07's dry solve, the download it names, and the install into the live base with a backup.
-- **L5 (round 65) · Running the rewrite script on your work dirs.** Your order, after its dry run on a copy.
-- **L6 (round 65) · Merging `overhaul` into `main`.**
+- **L3 · The cluster drills** (design 07 P7d: SIGSTOP and kill a foreman, kill the overseer, two final shards at once, a second overseer held by Slurm).
+  - (a) `overhaul` is pushed to `origin` as a branch (`main` untouched there), so `hpc` pulls it as it pulls `main`. `venv3` is made on `hpc` the same way, the same ~70 MB from PyPI. The drills use the partition your Slurm runs already use, on two nodes, about ten jobs of at most 8 cores and 30 minutes each. Name the partition in your answer if it is not the one your `[slurm]` names.
+  - (b) You carry the branch to `hpc` yourself, and run the drills from the round's script.
+
+*Round 65:*
+- **L4 · The base, on each machine.**
+  - (a) Design 07's dry solve on this PC. If the lock only gains packages, no app's hash moves and the download is at most 400 MB: back up `base/pixi.toml` and `pixi.lock`, install, and commit the list to `main`. Otherwise stop with the diff. `hpc`'s base is installed the same way, under the same conditions, by the session that pulls the merge there.
+  - (b) Stop with the diff on each machine first.
+- **L5 · Old Runs in your work dirs.**
+  - (a) The rewrite script runs dry on a copy of each work dir in this PC's registry, then for real on each original, each backed up first, refusing one with a live run. On `hpc` the same, at its pull.
+  - (b) You run the script yourself.
+- **L6 · The merge.**
+  - (a) Once round 65's review is clean and both suites pass at the merge commit: merge `overhaul` into `main`, tag the merge's first parent `heimdall-2-final`, and push `main` and the tag.
+  - (b) Merge and tag, but no push.
+- **L7 · The image on `param`** (its Heimdall runs inside the container, Slurm's commands relayed: V583).
+  - (a) A venv like `venv3`, on `param`'s filesystem over the image's own Python, put on the image's path at run time. The image is not rebuilt, so its apps and its points' identities stay as they are.
+  - (b) The image is rebuilt with the packages at the next stack rebuild, and `param` waits.
+
+  Round 65 checks at its pickup how the image finds Heimdall's code. If it holds a copy of its own, this comes back.
+- **L8 · Crystallising.**
+  - (a) After the merge, the overhaul's live docs are crystallised into the stable pages (the developer's order is needed for that, docs/rules/work.md, so it is asked here).
+  - (b) Later.
+- **L9 · Clean-up.**
+  - (a) After the merge and both machines' installs: the worktree is removed (`git worktree remove`), `~/Himinbjorg/venv3` and `forge/scratch/v3/` are deleted, and the branch `overhaul` is deleted here and on `origin`.
+  - (b) All kept until you say.
+
+**Assumptions** (correct any):
+- A10. Your `~/.bashrc` block names `framework/bin/bifrost`, `gjallarhorn.sh` and `launch.sh` (`~/.bashrc:129-132`), and all three keep their paths, so no `bifrost --shell install` is needed at the switch.
+- A11. PyPI's pyzmq wheel carries CURVE. If P0b's probe says otherwise, round 63 brings it back with the probe's output.
+- A12. `hpc` gets Heimdall by pulling `origin`, as it did at `b5d8c250` (Notes, round 46).
 
 ## Found while planning
 
@@ -110,6 +162,7 @@ Read from the code on 2026-12-19, at `81e38ae0`. Each changes something the desi
 ## Progress
 
 - 2026-12-19: written; RQ1 open.
+- 2026-12-19: every question of rounds 61–65 that can be asked now added to the gate (RQ2–RQ7, L1–L9), on the developer's word ("question that can be asked now, ask them").
 
 ## The ledger
 

@@ -1,4 +1,5 @@
-"""`python -m core.cli <command> …` (A13: env/heimdall3 runs it until round 63's CLI). Round 62: `run` (P6e), `staff` (P6e), `stage` (P5b)."""
+"""`python -m core.cli <command> …` (A13: env/heimdall3 runs it). Round 62: `run` (P6e), `staff` (P6e), `stage` (P5b);
+round 63: `runs` (P9c, P9d), and no command at all opens the app on its Runs tab (06)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,10 @@ from core.primitives.errors import HeimdallError
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    commands = {"run": "core.cli.run", "staff": "core.cli.staff", "stage": "core.cli.stage"}
+    commands = {"run": "core.cli.run", "runs": "core.cli.runs", "staff": "core.cli.staff", "stage": "core.cli.stage"}
+    if not argv and sys.stdin.isatty() and sys.stdout.isatty():
+        from core.ui.app import open_app
+        return open_app("runs")
     if not argv or argv[0] not in commands:
         print(f"usage: heimdall3 {{{','.join(commands)}}} …", file=sys.stderr)
         return 2

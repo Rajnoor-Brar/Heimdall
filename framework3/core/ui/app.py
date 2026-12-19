@@ -42,7 +42,12 @@ class HeimdallApp(App):
         self.theme = "rajnoor-light"
         self.first = tab
         self.watch_view = WatchView(record, refresh=refresh, lost_after=lost_after, live=live)
-        self.extra = list(views or [])                 # the other tabs (P9c), each a widget with an id view-<tab>
+        if views is None:                              # the other tabs (P9c), each a widget with an id view-<tab>
+            from core.ui.screens.command import CommandView
+            from core.ui.screens.run import RunView
+            from core.ui.screens.runs import RunsView
+            views = [RunsView(live=live), RunView(), CommandView()]
+        self.extra = list(views)
 
     def compose(self) -> ComposeResult:
         with ContentSwitcher(id="page-switcher", initial=f"view-{self.first}"):
@@ -83,3 +88,11 @@ class HeimdallApp(App):
 
     def action_toggle_theme(self) -> None:
         self.theme = "rajnoor-dark" if self.theme == "rajnoor-light" else "rajnoor-light"
+
+
+def open_app(tab: str = "runs", record: Path | None = None) -> int:
+    """The app on `tab` (Runs, or Watch for `record`), until it is left; 0."""
+    from core.execution import settings
+    runs = settings.runs()
+    HeimdallApp(tab=tab, record=record, lost_after=float(runs["lost_after"])).run()
+    return 0

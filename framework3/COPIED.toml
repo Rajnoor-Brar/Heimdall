@@ -969,3 +969,10 @@ to = "framework3/core/execution/slurm.py"
 blob = "f4ab71f34512424c0522393f139f82815cb03d02"
 split = true
 edited = true
+
+[[copy]]
+from = "framework/runner/session_plan.py"
+to = "framework3/core/ui/printers/plan.py"
+blob = "7fc9ba784007edcee2b99484bcd1e4323b9b0d75"
+split = true
+edited = true

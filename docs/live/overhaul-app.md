@@ -26,5 +26,12 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
   The foreman, worker and point tables are Line-API views (`core.ui.widgets.line_table`): they draw only the rows in view and redraw only the rows that changed.
 - Keys: `m` shows each number's method, and `l` folds the log. `s`, `p`, `r` and `k` write a stop, pause, resume or kill ask into `live/asks/`, as the CLI does. `c` asks to cancel the selected worker's task. `d`, `q` or Ctrl-C leaves the app, and the Run is unchanged. The app opens no socket.
 - Its snapshots are compared by `tests3/core/ui/snap.py`, our own helper (V624).
+- What opens what:
+  - `env/heimdall3` with no argument, on a terminal, opens the app on its Runs tab.
+  - `env/heimdall3 runs` lists the Runs, and `runs <AER>` prints one Run's state once. An AER may be given as a unique tail of it.
+  - `runs -w [AER]` opens Watch on that Run, or on the newest live one. With `--plain`, or when stdout is not a terminal, it prints plain lines through Rich instead: each change, and the Run's line once a minute. `run … --wait` prints the same lines.
+  - `run …` on a terminal, without `--wait` or `--detach`, opens Watch on its Run.
+- The Runs tab lists what `core.watcher.runs` finds. Until the registry (round 65), that is each registered work dir's `records/**/logs/attempts.jsonl` (`workdirs.toml`, read only), plus this work dir's and `$HEIMDALL_RECORDS`. The Run tab composes a `heimdall run … --detach` and launches it. The command tab runs a command of the new tree.
+- `run … --plan` prints the plan and launches nothing, through `core.ui.printers.plan` (today's `print_plan`, copied). It speaks of `[local] workers` and says how many and why. The plot line waits for round 64's plot stage.
 
 **Stable pages need:** at the merge, a page for the app and the watcher.

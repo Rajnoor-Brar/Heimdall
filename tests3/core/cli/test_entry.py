@@ -1,5 +1,5 @@
 """`heimdall run` (round 62 P6e; design 31 · 01 § The initiator, A13): steps 1–8 from the entry, the overseer a real
-process with `f00` in it. A launch of the fixture work with `--wait` follows the overseer's state to `done`, exits 0,
+process with `f00` in it. A launch of the fixture work with `--wait` prints its plain lines (round 63 P9c) to `done`, exits 0,
 and leaves `live/` with `work.db` alone, the overseer gone and no rundir."""
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ def test_a_launch_with_wait_runs_the_fixture_work_to_done(capsys):
     said = capsys.readouterr()
     assert code == 0, said.out + said.err
     lines = said.out.splitlines()
-    assert "attempt 1 launched" in lines[0] and lines[-1].endswith("attempt 1 ended done")
-    states = [line for line in lines if line.startswith("  running ·") or line.startswith("  ended ·")]
-    assert states and "events-weighted" in states[-1] and "ETA" in states[-1]
+    assert "attempt 1 launched" in lines[0]
+    assert " · attempt 1 · done · points " in lines[-1] and "ETA" in lines[-1]      # runs -w --plain's (P9c)
+    assert any(": phase running" in line for line in lines)
     record = next(p for p in (paths.records_root()).rglob("live") if (p / "work.db").is_file()).parent
     assert sorted(p.name for p in (record / "live").iterdir()) == ["work.db"]
     conn = workdb.read_only(record / "live" / "work.db")

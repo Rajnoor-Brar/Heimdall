@@ -10,7 +10,7 @@ Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../..
 
 Slurm, the watcher and the app are round 63's.
 
-**Status: written 2026-12-19; its gate (Q1–Q4) open. Nothing built.** It runs on the developer's order, after the gate.
+**Status: written 2026-12-19; its gate answered 2026-12-19 (every question (a), A13–A15 stand). Nothing built.** It runs on the developer's order.
 
 The phase files hold each step: [P0 the review's defects](P0_review.md), [P5 the worker](P5_worker.md), [P6 the overseer and foreman](P6_staff.md), [P8 progress and ETA](P8_progress.md), [PM1 the milestone](PM1_milestone.md). Steps keep 07's ids where they are 07's step. A step re-cut here has a new id, and this round's files hold it, not 07.
 
@@ -18,7 +18,7 @@ The phase files hold each step: [P0 the review's defects](P0_review.md), [P5 the
 
 **Binding, from round 61's gate** (answered 2026-12-19; its § The answers): rounds 61–65 run with implementation autonomy (RQ4 a), and each round is reviewed by a fresh session before the next (RQ5 a). M1 runs on a copy of the work dir the developer named, one of its Pythia errands (RQ6 a). From design 31: D1–D7 and the invariants. No identity or seed changes. Nothing is rebuilt. No work dir is written but the scratch copy. Nothing is pushed. `tests/reference/` stays untouched. The machine goes light, and runs at most 5k events.
 
-**Open (asked 2026-12-19).** A "yes" accepts each (a).
+**Answered 2026-12-19: "Yes"**, so each (a) below, and the assumptions A13–A15 stand.
 
 - **Q1 · How a worker runs its task.** Design 02 says everything a worker needs is in the `TaskSpec`. But today's point code works on a whole `PointPlan`: `execute_prelim.prepare` writes cards from it, `_settle` reads its steps' interfaces, `provenance()` reads the errand and configuration (`execute.py:521-598`). Rebuilding those from the spec alone would rewrite the code that makes products, and it would have no golden.
   - (a) **Recommended.** The worker plans its task's point as today's Slurm worker plans from its Run's snapshot (`cli.py:56-79`: `HEIMDALL_CONFIGS` at the snapshot, `into` the Run). It plans from the Run's `configs/` (R3: never the work dir's), once per worker life, cached by `configs_sha256`, and finds the unit by name. It refuses unless the unit's identity equals the spec's (cause `changed`, as today). Then it runs today's point code, copied into `core/execution/` and split at the commit, with round 61's capture in place of `status.Reader` and P5a's supervisor in place of `run_group`'s loop. The spec still carries what the staff and the watcher read: argv (shown), counts, weights, stall and timeout. Products equal `main`'s by construction, and P5b proves it.
@@ -97,10 +97,10 @@ As round 61's:
 
 | | Decision | Why |
 |---|---|---|
-| RD1 | The worker plans its unit from the Run's `configs/` and runs today's point code, split at the commit (Q1 a, pending) | products equal `main`'s by construction; no ungolden rewrite of prepare, settle, provenance |
-| RD2 | The point folder moves now, with `test_plans` mapping the one move (Q2 a, pending) | the new staff writes Runs; a second layout change later would rewrite them twice |
-| RD3 | `pack` is the one internal stage until round 64 (Q3 a, pending) | stats, plot and report read today's records until their readers move |
-| RD4 | P0's three fixes (Q4 a, pending) | the review's proven defects are the next round's first step (RQ5 a) |
+| RD1 | The worker plans its unit from the Run's `configs/` and runs today's point code, split at the commit (Q1 a) | products equal `main`'s by construction; no ungolden rewrite of prepare, settle, provenance |
+| RD2 | The point folder moves now, with `test_plans` mapping the one move (Q2 a) | the new staff writes Runs; a second layout change later would rewrite them twice |
+| RD3 | `pack` is the one internal stage until round 64 (Q3 a) | stats, plot and report read today's records until their readers move |
+| RD4 | P0's three fixes (Q4 a) | the review's proven defects are the next round's first step (RQ5 a) |
 | RD5 | `inproc://` for `f00` and inline workers, `ipc://` in `<rundir>` for process workers, `tcp://` only from round 63 | 01 § The wire; direct runs never open a TCP port |
 | RD6 | `order.py` writes `finish_points` (F2) | G19 a; no such code exists |
 | RD7 | Retired `[runs]` keys are ignored with a Notice (A14) | both trees read one machine.toml until round 65 |
@@ -118,6 +118,7 @@ As round 61's:
 ## Progress
 
 - 2026-12-19: written, after round 61's review; Q1–Q4 open.
+- 2026-12-19: gate answered, every question (a); A13–A15 stand. Runs on the developer's order.
 
 ## The ledger
 

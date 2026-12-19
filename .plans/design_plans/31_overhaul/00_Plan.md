@@ -179,3 +179,4 @@ Always: golden identities before any planning code is trusted; one writer per fi
 - 2026-12-19: first gate answered (D1–D4); the second review (R1–R15) written into 01–07; the second gate open. Nothing is built.
 - 2026-12-19: second gate answered (D6); approved; round 61 written (D7), its RQ1 open.
 - 2026-12-19: round 61 built, reviewed and closed ([Notes](../../Notes.md)); its three defects (I-275–I-277) are in design 31 too: 01's step 2 and 02's merge invariant are corrected by round 62's P0. Round 62 written, its gate (Q1–Q4) open.
+- 2026-12-19: round 62's gate answered, every question (a); it runs on the developer's order.

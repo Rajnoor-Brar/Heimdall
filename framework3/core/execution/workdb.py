@@ -2,7 +2,8 @@
 
 Opened by the initiator (to create or extend) and by the overseer (its working copy) only, through APSW, which
 bundles its own SQLite. `transition` is the only code that writes `tasks.state`: 02's state machine, held by a
-property test (tests3/core/execution/test_workdb_machine.py). `publish` copies the working copy to `live/work.db`
+property test (tests3/core/execution/test_workdb_machine.py). A merge is ready at its point's quorum, every other task
+when each of its needs is done. `publish` copies the working copy to `live/work.db`
 whole (02 § Publishing, R2); a reader opens that with `immutable=1` (`read_only`).
 """
 
@@ -191,10 +192,17 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
             sets.update(state="blocked", holder=None, lease_until=None, not_before=None, tries=0, requeues=0,
                         fence=row["fence"] + (1 if frm != "blocked" else 0))
         elif (frm, to) == ("blocked", "ready"):
+            merge = row["stage"] == "combine" and row["point"] is not None
             waiting = conn.execute("""SELECT count(*) FROM deps JOIN tasks t ON t.task = deps.needs
-                                      WHERE deps.task = ? AND t.state != 'done'""", (task,)).fetchone()[0]
+                                      WHERE deps.task = ? AND t.state != 'done'
+                                        AND NOT (? AND t.stage = 'points' AND t.point IS ?)""",
+                                   (task, merge, row["point"])).fetchone()[0]
             if waiting:
                 refuse(f"{waiting} of its needs not done")
+            if merge:
+                done, quorum = quorum_count(conn, row["point"])
+                if done < quorum:
+                    refuse(f"its point's quorum not reached: {done} of {quorum} shards done")
             sets.update(state="ready")
         elif (frm, to) == ("ready", "leased"):
             if holder is None or lease_until is None:
@@ -235,6 +243,17 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
                               WHERE tasks.point = points.point AND stage = 'points' AND state = 'done')
                             WHERE point = ?""", (row["point"],))
         return sets["state"]
+
+
+def quorum_count(conn: apsw.Connection, point: str) -> tuple[int, int]:
+    """A point's shards done and its quorum. Done counts `shards_done` and the shards that never had a task (complete
+    before their launch, so the graph skipped them): a merge is ready at its point's quorum, not at its last shard
+    (02 § Invariants, round 61's review R1)."""
+    quorum, shards, done, rows = conn.execute(
+        """SELECT quorum, shards, shards_done,
+                  (SELECT count(*) FROM tasks WHERE tasks.point = points.point AND stage = 'points')
+           FROM points WHERE point = ?""", (point,)).fetchone()
+    return done + max(shards - rows, 0), quorum
 
 
 def _requeued(row: dict) -> dict:

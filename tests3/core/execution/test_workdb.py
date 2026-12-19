@@ -139,3 +139,70 @@ def test_a_fence_not_live_changes_nothing(scratch):
     with pytest.raises(workdb.Stale):
         workdb.transition(conn, 1, "running", 0)
     assert conn.execute("SELECT state, fence FROM tasks").fetchone() == ("leased", 1)
+
+
+def _sharded(conn, *, shards: int, quorum: int) -> int:
+    """A point of `shards` shard tasks and its merge (needing them all), as the graph writes them; the merge's number."""
+    workdb.add_launch(conn, scheduler="direct", argv=[], intensity=2, packaging="normal", began=1)
+    with workdb.transaction(conn):
+        conn.execute("INSERT INTO points(point, identity, events, quorum, shards, state, launch) "
+                     "VALUES ('p1', 'x', 10, ?, ?, 'open', 1)", (quorum, shards))
+        for n in range(1, shards + 1):
+            _insert(conn, "tasks", {**GOOD["tasks"], "task": n, "name": f"p1/shards/s{n}", "shard": f"s{n}"})
+        merge = shards + 1
+        _insert(conn, "tasks", {**GOOD["tasks"], "task": merge, "name": "p1/merge", "stage": "combine",
+                                "state": "blocked"})
+        for n in range(1, shards + 1):
+            conn.execute("INSERT INTO deps(task, needs) VALUES (?, ?)", (merge, n))
+    return merge
+
+
+def _done(conn, task: int) -> None:
+    for to in ("leased", "running", "committing", "done"):
+        fence = conn.execute("SELECT fence FROM tasks WHERE task = ?", (task,)).fetchone()[0]
+        workdb.transition(conn, task, to, fence, holder="w_00_001", lease_until=10)
+
+
+def test_a_merge_is_ready_at_its_points_quorum(scratch):
+    """Round 61's review, R1: three shards, quorum two, two done and one spared; the merge is ready."""
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    merge = _sharded(conn, shards=3, quorum=2)
+    _done(conn, 1)
+    with pytest.raises(HeimdallError, match="quorum"):
+        workdb.transition(conn, merge, "ready", 0)
+    _done(conn, 2)
+    workdb.transition(conn, 3, "spared", 0)
+    assert workdb.transition(conn, merge, "ready", 0) == "ready"
+
+
+def test_a_running_spare_does_not_hold_the_merge_back(scratch):
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    merge = _sharded(conn, shards=3, quorum=2)
+    _done(conn, 1)
+    _done(conn, 2)
+    workdb.transition(conn, 3, "leased", 0, holder="w_00_002", lease_until=10)
+    workdb.transition(conn, 3, "running", 1)
+    assert workdb.transition(conn, merge, "ready", 0) == "ready"
+
+
+def test_shards_complete_before_the_launch_count_toward_the_quorum(scratch):
+    """A shard complete before the launch has no task (the graph skips it): it counts as done."""
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    merge = _sharded(conn, shards=2, quorum=2)
+    conn.execute("UPDATE points SET shards = 3, quorum = 3")          # a third shard, complete, never enqueued
+    _done(conn, 1)
+    with pytest.raises(HeimdallError, match="quorum"):
+        workdb.transition(conn, merge, "ready", 0)
+    _done(conn, 2)
+    assert workdb.transition(conn, merge, "ready", 0) == "ready"
+
+
+def test_any_other_task_waits_for_every_need(scratch):
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    _sharded(conn, shards=2, quorum=1)
+    _insert(conn, "tasks", {**GOOD["tasks"], "task": 9, "name": "post", "stage": "post", "point": None,
+                            "state": "blocked"})
+    conn.execute("INSERT INTO deps(task, needs) VALUES (9, 1), (9, 2)")
+    _done(conn, 1)
+    with pytest.raises(HeimdallError, match="1 of its needs not done"):
+        workdb.transition(conn, 9, "ready", 0)

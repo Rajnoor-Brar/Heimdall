@@ -6,6 +6,7 @@ a small graph (a point of three shards and its merge, a plain point, post) and e
 - `points.shards_done` equals the point's points-stage tasks in `done`;
 - `tries` moves only on the task's own failures, `requeues` only on the staff's; `busy` moves neither;
 - `not_before` is set only on `ready`;
+- a merge is readied only at its point's quorum, every other task only with every need done;
 - a refused edge or a stale fence changes nothing.
 """
 
@@ -74,6 +75,9 @@ class Machine(RuleBasedStateMachine):
         if cause == "launch":
             assert now["tries"] == now["requeues"] == 0
             return
+        if GRAPH[task - 1][1] == "combine" and (was["state"], reached) == ("blocked", "ready"):
+            done, quorum = workdb.quorum_count(self.conn, GRAPH[task - 1][2])
+            assert done >= quorum, "a merge readied below its point's quorum"
         if cause == "busy":
             assert (now["tries"], now["requeues"]) == (was["tries"], was["requeues"])
         if now["tries"] != was["tries"]:

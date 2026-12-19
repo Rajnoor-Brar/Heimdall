@@ -48,4 +48,5 @@ def differing(ours: dict, theirs: dict) -> list[str]:
 
 
 def products(results: Path) -> dict[str, Path]:
-    return {p.name: p for p in results.rglob("*") if p.suffix in (".yoda", ".root") and p.is_file()}
+    """Every `.yoda` and `.root` under `results`, by its path there: every library entry's has the same name."""
+    return {str(p.relative_to(results)): p for p in results.rglob("*") if p.suffix in (".yoda", ".root") and p.is_file()}

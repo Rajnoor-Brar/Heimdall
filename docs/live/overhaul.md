@@ -27,6 +27,6 @@ affects: runner, verify
 - `python -m core.cli stage pack <AER> --attempt N --point P` packs a point's logs; `stats`, `plot` and `report` are refused until round 64. `[runs]`' defaults are in `framework3/schemas/defaults/runs.toml` (`kill_grace`, `beat_min`, `beat_max`, `order`, `lease`, `publish_every`, `busy_wait`, `lost_after`, `rate_alpha`, `rate_min_samples`, `workers`, `respawn`, `orphan_after`, `state_every`).
 - `pytest-textual-snapshot` is not yet pinned: its release pins pytest below 9, under the base's 9.1.
 
-**Decisions:** V623–V662, in [overhaul-decisions](overhaul-decisions.md).
+**Decisions:** V623–V663, in [overhaul-decisions](overhaul-decisions.md).
 
 **Stable pages need:** nothing until the merge; then `verify` names `tests3` and the runner's page is rewritten for `framework3/`.

@@ -22,7 +22,7 @@ from core.primitives import paths
 from core.primitives.spec import TaskSpec
 from core.tools import record
 from helpers import trees  # noqa: F401  (a fixture)
-from fake_foreman import Foreman, inline, kinds, launch, spec_of
+from fake_foreman import FAST, Foreman, inline, kinds, launch, spec_of
 from staff import differing, products, provenance_of, read_root, read_yoda, today, worker_process  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("trees", "work_built")
@@ -141,3 +141,27 @@ def test_a_cancel_mid_compute_kills_the_tools(scratch):
     heard = inline(scratch, run, wire.Assign(task="sleeper", fence=1, spec=spec), until=cancel)
     assert kinds(heard) == ["Want", "Started", "Cancelled", "Want", "Bye"]
     assert not Path(f"/proc/{int(pidfile.read_text())}").exists()
+
+
+def test_a_worker_whose_foreman_is_gone_quits_without_waiting(scratch):
+    """Its foreman's process dead (an overseer hosting `f00` killed with it): the worker's `Want` is never answered,
+    yet it quits within a beat or two and says no `Bye` (a send with no peer would wait for ever)."""
+    import subprocess
+    gone = subprocess.Popen(["true"])
+    gone.wait()                                            # a pid that no longer runs
+
+    async def go():
+        foreman = Foreman(scratch, "00000000-0000-4000-8000-0000000000b2")
+        worker = workermod.Worker("w_01_001", desk=foreman.desk_at, beats=foreman.beats_at, run="00000000-0000-4000-8000-0000000000b2",
+                                  record=scratch, context=foreman.context, settings=FAST, foreman_pid=gone.pid)
+        try:
+            code = await asyncio.wait_for(worker.serve(), timeout=10)
+            heard = []
+            while await foreman.desk.poll(0):
+                heard.append(wire.decode((await foreman.desk.recv_multipart())[1]).body)
+            return code, heard, worker.orphaned
+        finally:
+            foreman.close()
+
+    code, heard, orphaned = asyncio.run(go())
+    assert code == 0 and orphaned and kinds(heard) == ["Want"]

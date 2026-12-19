@@ -102,6 +102,11 @@ args = ["other"]
 
 # ── Warning ───────────────────────────────────────────────────────────────────────────────────────────
 
+[codes."worker.orphaned"]
+crit = 2
+text = "{worker}'s foreman (pid {pid}) is gone: it quits"
+args = ["worker", "pid"]
+
 [codes."ask.refused"]
 crit = 2
 text = "the ask {file} refused: {why}"

@@ -154,6 +154,7 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
                 workdb.set_meta(conn, run=run_id, aer=aer, created=fileio.iso(), format="1",
                                 heimdall=record.git_state(heimdall_root()).get("revision", ""))
             conn.execute("UPDATE launches SET ended = ?, verdict = 'lost' WHERE ended IS NULL", (began,))
+            release(conn, began)
             attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
                                         packaging=packaging, began=began)
             workdb.set_meta(conn, id_widths=widths, stage_weights=weights or {})   # the run's progress (04)
@@ -167,6 +168,21 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
     finally:
         new.unlink(missing_ok=True)
     return Run(aer, live.parent, run_id, attempt, numbers)
+
+
+def release(conn, now: int) -> list[str]:
+    """What the last launch's workers held, back in the queue: no launch is live (checked twice), so no holder of it
+    may yet commit. Each goes back as a staff requeue (cause `lost`, no try) with its open try ended; Recovery then
+    finds done each whose unit holds its identity (a commit whose `.complete` was written, its `done` never
+    published). Their names."""
+    names = []
+    for task, name, fence in conn.execute("SELECT task, name, fence FROM tasks WHERE state IN "
+                                          "('leased','running','committing','suspect')").fetchall():
+        conn.execute("""UPDATE tries SET ended = ?, verdict = 'requeued', cause = 'lost'
+                        WHERE task = ? AND fence = ? AND ended IS NULL""", (now, task, fence))
+        workdb.transition(conn, task, "ready", fence, cause="lost")
+        names.append(name)
+    return names
 
 
 @dataclass(frozen=True)

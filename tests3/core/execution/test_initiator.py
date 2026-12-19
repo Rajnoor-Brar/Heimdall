@@ -255,3 +255,19 @@ def test_a_launch_whose_overseer_dies_before_its_endpoint_is_closed_lost_by_the_
                                                                   ("begin", 2)]
     assert (lines[2]["verdict"], lines[2]["by"]) == ("lost", "initiator")
     assert _db(second).execute("SELECT launch, verdict FROM launches").fetchall() == [(1, "lost"), (2, None)]
+
+
+def test_a_new_launch_releases_what_the_last_ones_workers_held(work_built, no_squeue):
+    first = _launch()
+    conn = workdb.open_db(first.record / "live" / "work.db")
+    task, fence = conn.execute("SELECT task, fence FROM tasks WHERE state = 'ready' ORDER BY task").fetchone()
+    workdb.transition(conn, task, "leased", fence, holder="w_00_01", lease_until=10**15, now=1)
+    conn.execute("INSERT INTO tries(task, fence, launch, holder, host, began) VALUES (?, ?, 1, 'w_00_01', 'h', 1)",
+                 (task, fence + 1))
+    workdb.transition(conn, task, "running", fence + 1)
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.close()
+    second = _launch()
+    db = _db(second)
+    assert db.execute("SELECT holder FROM tasks WHERE task = ?", (task,)).fetchone() == (None,)
+    assert db.execute("SELECT verdict, cause FROM tries WHERE task = ?", (task,)).fetchall() == [("requeued", "lost")]

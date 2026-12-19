@@ -104,10 +104,10 @@ class Slot:
 
 
 def _worker_process(who: str, desk: str, beats: str, run: str, record: str, cores: int, level: int, packaging: str,
-                    settings: dict, part: int) -> None:
-    """A process worker's body, started by `forkserver`."""
+                    settings: dict, part: int, foreman_pid: int) -> None:
+    """A process worker's body, started by `forkserver`; it quits when its foreman's process is gone."""
     worker = Worker(who, desk=desk, beats=beats, run=run, record=Path(record), cores=cores, level=level,
-                    packaging=packaging, settings=settings, part=part)
+                    packaging=packaging, settings=settings, part=part, foreman_pid=foreman_pid)
     raise SystemExit(asyncio.run(worker.serve()))
 
 
@@ -277,7 +277,8 @@ class Foreman:
         else:
             from core.execution.overseer import rundir
             folder = Path(self.rundir) if self.rundir else rundir(self.run)
-            self.desk_at, self.beats_at = f"ipc://{folder}/{self.who}.desk", f"ipc://{folder}/{self.who}.beats"
+            base = f"ipc://{folder}/{self.who}.{self.attempt}"           # an attempt's own: never a leftover's
+            self.desk_at, self.beats_at = f"{base}.desk", f"{base}.beats"
         self.desk = wire.socket(self.context, zmq.ROUTER)
         self.desk.bind(self.desk_at)
         self._desk_now = zmq.Socket.shadow(self.desk.underlying)
@@ -285,19 +286,22 @@ class Foreman:
         self.beats.bind(self.beats_at)
 
     def _close(self) -> None:
-        for slot in self.slots:
-            if self.kind == "process" and slot.process is not None:
-                with _quiet():
-                    asyncio.get_event_loop().remove_reader(slot.process.sentinel)
-                slot.process.join(timeout=float(self.settings["kill_grace"]))
-                if slot.process.is_alive():
-                    slot.process.kill()
-                    slot.process.join()
+        """Its last state and its `Bye` first, so the overseer's end need not wait on a process's exit; then its
+        worker processes reaped, all within one `kill_grace`, the rest killed."""
         if self.state_file is not None:
             with _quiet():
                 self.state_file.write(self.snapshot(ended=True))
         with _quiet():
             self._send_up(wire.Bye(reason="orphaned" if self.code == ORPHANED else "ended"))
+        deadline = time.monotonic() + float(self.settings["kill_grace"])
+        for slot in self.slots:
+            if self.kind == "process" and slot.process is not None:
+                with _quiet():
+                    asyncio.get_event_loop().remove_reader(slot.process.sentinel)
+                slot.process.join(timeout=max(deadline - time.monotonic(), 0))
+                if slot.process.is_alive():
+                    slot.process.kill()
+                    slot.process.join()
         for sock in (self.desk, self.beats, self.up, self.up_beats):
             sock.close()
         if self.log is not None:
@@ -310,6 +314,7 @@ class Foreman:
         args = (slot.who, self.desk_at, self.beats_at, self.run, str(self.record), cores, self.level,
                 self.packaging, dict(self.settings), slot.part)
         if self.kind == "process":
+            args += (os.getpid(),)
             process = multiprocessing.get_context("forkserver").Process(target=_worker_process, args=args,
                                                                         name=slot.who)
             process.start()

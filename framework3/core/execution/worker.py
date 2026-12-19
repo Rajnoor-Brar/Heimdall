@@ -108,7 +108,7 @@ class Worker:
 
     def __init__(self, who: str, *, desk: str, beats: str, run: str, record: Path, context=None,
                  settings: dict | None = None, level: int = 2, packaging: str = "normal", cores: int = 1,
-                 part: int = 1):
+                 part: int = 1, foreman_pid: int | None = None):
         self.who, self.desk_at, self.beats_at, self.run, self.record = who, desk, beats, run, Path(record)
         self.settings = {**runs_defaults(), **(settings or {})}
         self.level, self.packaging, self.cores, self.part = level, packaging, cores, part
@@ -120,6 +120,8 @@ class Worker:
         self._replies: asyncio.Queue = asyncio.Queue()
         self._beat_at = 0.0
         self._log: Stream | None = None
+        self.foreman_pid = foreman_pid                 # a process worker's foreman: gone, the worker quits
+        self.orphaned = False
 
     # ── the loop ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -140,15 +142,16 @@ class Worker:
                     continue
                 if isinstance(reply, wire.Assign):
                     await self.run_task(reply)
-            await self._send(wire.Bye(reason="quit" if self.quit else "drained"))
+            if not self.orphaned:                      # no one is left to hear it (a send would wait for ever)
+                await self._send(wire.Bye(reason="quit" if self.quit else "drained"))
             return 0
         finally:
             reader.cancel()
             beater.cancel()
             if self._log is not None:
                 self._log.close()
-            self.desk.close()
-            self.beats.close()
+            self.desk.close(linger=0 if self.orphaned else None)
+            self.beats.close(linger=0 if self.orphaned else None)
 
     async def _idle(self, seconds: float) -> None:
         """Waits out a `NoWork`, ended early by a `Drain` or `Quit`."""
@@ -187,7 +190,9 @@ class Worker:
         await self.desk.send(self.sender.wrap(body))
 
     async def request(self, body: wire.Message):
-        """A request and its reply (one at a time: a worker has one task)."""
+        """A request and its reply (one at a time: a worker has one task); None once orphaned."""
+        if self.orphaned:
+            return None
         await self._send(body)
         return await self._replies.get()
 
@@ -219,6 +224,20 @@ class Worker:
         while True:
             await asyncio.sleep(float(self.settings["beat_max"]))
             self.beat()
+            if self.foreman_pid is not None and not self.quit and not _alive(self.foreman_pid):
+                self._orphaned()
+
+    def _orphaned(self) -> None:
+        """Its foreman is dead (an overseer hosting `f00` killed with it): no one can take its outcome, and a later
+        launch's foreman binds its endpoints, so it quits, its tool stopped, as on `Quit`."""
+        self.stream(self.running.attempt if self.running else 1).log(
+            2, "worker.orphaned", worker=self.who, pid=self.foreman_pid)
+        self.quit = self.orphaned = True
+        self._replies.put_nowait(None)                 # a request waiting has its answer: none will come
+        if self.running is not None:
+            self.running.cancelled = "foreman gone"
+            if self.running.current is not None:
+                self.running.current.cancel("foreman gone")
 
     def _phase(self, phase: str) -> None:
         self.running.phase = phase
@@ -247,8 +266,12 @@ class Worker:
         return self._log
 
     def point_logs(self, held: Running) -> Path:
-        """`logs/<attempt>/points/<p>/[<shard>/]`: a task's tools' files."""
+        """`logs/<attempt>/points/<p>/[<shard>/]`: a task's tools' files; an internal stage's in
+        `logs/<attempt>/stages/<stage>/[<p>/]`, outside the points' folders a `pack` packs."""
         spec = held.spec
+        if spec.kind == "internal":
+            folder = self.logs(held.attempt) / "stages" / spec.stage
+            return folder / spec.point if spec.point else folder
         folder = self.logs(held.attempt) / "points" / (spec.point or spec.stage)
         return folder / spec.shard if spec.shard else folder
 
@@ -386,8 +409,10 @@ class Worker:
         self._phase("commit")
         reply = await self.request(wire.Commit(task=held.task, fence=held.fence,
                                                outcome=self._outcome(held, "done", results)))
-        if isinstance(reply, wire.CommitDenied):           # 5. nothing more is written
-            self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence, why=reply.why)
+        if not isinstance(reply, wire.CommitOk):           # 5. nothing more is written (denied, or orphaned)
+            if isinstance(reply, wire.CommitDenied):
+                self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence,
+                                              why=reply.why)
             return None
         await asyncio.to_thread(pointmod.commit, plan, planned.errand)
         self.stream(held.attempt).log(0, "task.done", task=held.task, fence=held.fence,
@@ -438,8 +463,10 @@ class Worker:
         self._phase("commit")
         reply = await self.request(wire.Commit(task=held.task, fence=held.fence,
                                                outcome=self._outcome(held, "done", results)))
-        if isinstance(reply, wire.CommitDenied):
-            self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence, why=reply.why)
+        if not isinstance(reply, wire.CommitOk):
+            if isinstance(reply, wire.CommitDenied):
+                self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence,
+                                              why=reply.why)
             return None
         return wire.Committed(task=held.task, fence=held.fence)
 
@@ -494,3 +521,13 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True

@@ -126,10 +126,13 @@ def work_built() -> Path:
     return WORK / "build"
 
 
-def pytest_collection_modifyitems(items):
+def pytest_collection_modifyitems(config, items):
+    """A slow test runs only when a `-m` names it (`-m slow`), alone (invariants); with the scratch work built."""
     for item in items:
         if item.get_closest_marker("slow"):
             item.fixturenames.insert(0, "work_built")
+            if not config.option.markexpr:
+                item.add_marker(pytest.mark.skip(reason="slow: run with -m slow, alone"))
 
 
 @pytest.fixture(autouse=True)

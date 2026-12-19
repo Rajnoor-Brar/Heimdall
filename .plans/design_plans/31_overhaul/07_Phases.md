@@ -1,6 +1,6 @@
 # 31 · 07 · Phases
 
-**Rounds.** The steps below are built in five rounds, 61–65 ([the index](../../implementation/00_Index.md#design-31s-rounds-the-overhaul)). Round 61 re-cut P0–P4 and P11 from the code: a venv in place of M0, copies in place of `git mv`, P1c folded into P2, the graph in `core/tools`. For those steps [its files](../../implementation/61_overhaul_ground/00_Plan.md) hold, not this page. The later rounds are cut from this page at their pickup, re-verified then.
+**Rounds.** The steps below are built in five rounds, 61–65 ([the index](../../implementation/00_Index.md#design-31s-rounds-the-overhaul)). Round 61 re-cut P0–P4 and P11 from the code: a venv in place of M0, copies in place of `git mv`, P1c folded into P2, the graph in `core/tools`. For those steps its files hold, not this page: in git at round 61's close commit's parent ([Notes](../../Notes.md)), and what was built in `docs/live/overhaul.md` on `overhaul`. The later rounds are cut from this page at their pickup, re-verified then.
 
 The build order in the worktree (G18 a), cut into steps of size S or M (R11). Each step has what makes it done (three bullets at most), its named check, the files it touches, and what it waits on. The steps whose blockers are all done are the frontier; only those may run side by side. Rounds are cut from these at stage 3, one or more steps a round. ⏸ marks a milestone where the work stops for the developer.
 

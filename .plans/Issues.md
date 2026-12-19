@@ -23,6 +23,7 @@ Built 2026-11-07 and never read by the developer. Yours: read one real Run's `st
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
 Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). Since round 13 the fast suite from the root holds it (I-164's answer), and it has not failed since: round 13 (P5.3) ran it 5 times in its file and 5 times with `tests/runner`, then the root suite twice, and its review once more, all passing. It failed again on 2026-12-02, in the whole suite at rounds 27–35's ends and at `7edb13d`, and once alone in its file: `assert drawn() == never`, differing hashes for the same page documents, so a page document's bytes vary between two drawings of the same Runs. **Done when:** the two dicts are diffed and the cause fixed.
 Round 49 saw it fail in the whole fast suite at `6392aef` and pass in its file (two page documents' hashes differ: `plain/em_10_unmarked/d01-x01-y01.toml`, `by_mark/ep/d01-x01-y01.toml`); it passed in the suites at `1c884bdf` and `1c866840`.
+Round 61 saw it fail in the fast suite on `main` at `4107eb93`, then pass in the two later fast runs on `overhaul`, with no change to what it tests.
 
 ### I-154 An errand's Run row counts its vetoed points · P3 · open
 **Cause:** `rankcmd.runs_of` (`runner/rankcmd.py`, its `good` list) takes every point with a finite loss, vetoed or not, for the Run's loss and its best. **A user sees:** with `gates = true` only, `rank` over an errand's Runs can name a vetoed point a Run's "best" and average vetoed losses in, while the leaderboard calls it vetoed. **Urgency:** low: gates on and an errand-level `rank`. **Size:** quick fix and one decision: the best is the rank-1 point, the loss over passing points, the vetoed counted beside. **Done when:** a vetoed point is never a Run's best.
@@ -269,6 +270,41 @@ Design 29's P3 fog: `launch_view.frame`'s layout was drawn from a hand-written l
 - `test_slurm_workers`' six-shards test assumes one of two workers started together meets a shard the other holds; under the fast suite's load one may find every shard complete first (it passes alone, 4 of 4; round 60 step 12).
 - `test_live`'s `runs --again id:9abc` meets a registry entry another session left with the same id tail (round 60 step 5).
 Each should make its own state rather than assume the machine's. Check: each run 10 times under `stress`-like load, and with a stale registry entry of the same tail.
+
+### I-270 `framework/schema/run.schema.json` is stale on `main` · P2 · open
+Regenerating it from its source gives other bytes than the committed file, stale since `92783284` (round 61 P2a found it: the old code and the new tree's copy regenerate the same bytes, both unlike the file). `tests/test_docs.py:153` and `tests/test_errand_file.py:357` fail for it on `main`. **Done when:** regenerated on `main`, both tests green, then merged into `overhaul`.
+
+### I-271 Four generated docs are stale on `main` · P2 · open
+`heimdall utils build --framework docs` would rewrite `docs/reference/settings/errand.md`, `settings/plot.md`, `commands.md` and `MAP.md` (`runner.docs.stale()`, round 61 P11). `tests/runner/test_docs.py::test_the_generated_pages_are_current` fails for it in the fast suite. **Done when:** regenerated on `main`, the test green, merged into `overhaul`.
+
+### I-272 26 packages say `changed` on this PC · P2 · decision
+`python recipes/build_stack.py --list` on `main` says `changed` for 26 of 56 packages, `python` and `lhapdf` among them. Their stamps are from October, and today's recipes digest otherwise. A `stack build` would rebuild them (the review recomputed every digest on `main` and on `overhaul`: equal, so not the overhaul's doing). **Yours:** rebuild them, or re-stamp those whose change is known not to touch the build. Ask first (the invariants). **Done when:** `--list` says `built` for each, or each is a decision.
+
+### I-273 13 slow tests fail on `main` · P2 · open
+Failing at `4107eb93` and at `overhaul`'s `8ad17371` alike (round 61's end). Ten call commands renamed since: `test_detached_runs.py` (7), `test_gates_parallel.py::test_heimdall_watch_follows_a_run_over_its_socket_and_nothing_runtime_is_on_disk`, `test_generators_p4.py::test_a_point_is_reproduced_from_its_provenance` and `test_module_settings.py::test_the_settings_are_described` (`heimdall watch` is `heimdall runs -w [JOB]` now, and so on for `stop`, `setup`, `reproduce`, `explain`). Three apart:
+- `test_cluster_emulated.py::test_a_point_run_as_a_job_equals_the_same_point_run_here`;
+- `test_gates_combine.py::test_a_set_draws_one_shard_as_its_own_curve` (a set's `by_pdf` entry, as the fast suite's plot-stage failures);
+- `test_report_draw.py::test_a_folder_never_drawn_is_drawn_for_its_report` (an `IndexError`).
+
+**Done when:** the ten use today's commands, the three are each fixed or an issue, and the slow suite is green on `main`.
+
+### I-274 Round 61's postponed items, for rounds 63 and 64 · P2 · open
+Homed in design 31's later rounds, which are written at their pickup from 07; listed here so none is lost:
+- round 64: the plot checks before planning (`session_plan.py:45, 84-86`), which the new run command makes before the graph;
+- round 64: the palettes test that draws through `plot`;
+- round 63: `pytest-textual-snapshot` (its release pins pytest below 9);
+- round 63: the sweeps test that calls `print_plan`.
+
+Round 62 takes the initiator's steps 7–8, `heimdall stage pack` and `parallelism = "auto"` (its 00_Plan F7). **Done when:** each is in its round's ledger.
+
+### I-275 A merge is never ready below its shards · P1 · open
+Round 61's review: `workdb.transition`'s `blocked → ready` asks every need `done` (`workdb.py:193-197`, on `overhaul`). A merge needs every shard (`graph.py:121`), and a spared shard is never `done`. So a point whose quorum is below its shards never merges. A probe (3 shards, quorum 2, two done, one spared) got `no transition blocked → ready (1 of its needs not done)`. Design 02 holds both rules. **Done when:** round 62's P0a.
+
+### I-276 A launch refused as live has already rewritten `configs/` · P1 · open
+Round 61's review: `initiate` writes `configs/` at step 2 (`initiator.py:71`) and checks for a live launch only in step 4 (`initiator.py:132`), as design 01 orders them. So a refused relaunch swaps a running launch's inputs, which must stay immutable (R3). **Done when:** round 62's P0b.
+
+### I-277 `[slurm.overseer] cpus` is a constant 1, and a task is placed on an overseer with no slot · P2 · open
+Round 61's review: `initiator.py:75` defaults it to 1 in code, where designs 01 and 04 say 2 (a key, by the developer's rule). `graph.py:95` places a run-level task on the overseer when `cores <= max(cpus − 1, 1)`, so at `cpus = 1` a one-core task goes to an overseer whose `f00` has no slot. **Done when:** round 62's P0c.
 
 ## Packages
 

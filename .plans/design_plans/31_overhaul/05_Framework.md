@@ -2,7 +2,7 @@
 
 The developer's proposed folders, kept, with the additions this design needs (marked +), the import ranks that keep them apart, and where each of today's 109 `runner/` modules and the other folders go. **New** = written fresh to this plan; **moved** = carried with its tests, adapted to its new imports, its behaviour held by those tests (G1 a); **golden** = moved and held byte-for-byte against `main` (identities, seeds, cards). Until the switch (round 64) "moved" means *copied*: the old file stays for the old suite, and `framework3/COPIED.toml` records each copy's source (round 61, F2).
 
-**Corrected at round 61's planning (2026-12-19).** The first ranks put `identity`, `serials`, `record`, `record_snapshot` and `results` at rank 0. Each imports errand or tools code, and tools imports errand, not the other way. The table and the map below are corrected by today's imports. The evidence is in [round 61's 00_Plan § Found](../../implementation/61_overhaul_ground/00_Plan.md#found-while-planning), F1, F3 and F9.
+**Corrected at round 61's planning (2026-12-19).** The first ranks put `identity`, `serials`, `record`, `record_snapshot` and `results` at rank 0. Each imports errand or tools code, and tools imports errand, not the other way. The table and the map below are corrected by today's imports. The evidence is in round 61's 00_Plan § Found, F1, F3 and F9, in git at round 61's close commit's parent ([Notes](../../Notes.md)).
 
 ## The tree
 

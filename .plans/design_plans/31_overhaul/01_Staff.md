@@ -140,7 +140,7 @@ Every reply is idempotent on `(task, fence)`: a request repeated (a reconnect re
 | A task fails every try (poison) | `tries` reached | Error `task.failed` final | the point `failed`, its dependants `failed` (cause `upstream`), the rest go on |
 | The initiator is interrupted | nothing written past a rename | the attempt line absent or no `submitted` line | nothing to recover: the next run starts clean |
 | `sbatch` fails | its exit | Failure `slurm.submit` with its stderr | the initiator: launch not submitted; the overseer: retry 3 times (1, 4, 16 min) then a Failure of that size |
-| The overseer's own `work.db` copy is corrupt | `PRAGMA quick_check` at start | Failure `workdb.corrupt` | start from the published copy; if that too: `heimdall runs --rebuild <AER>` rebuilds from the plan and `.complete` |
+| The overseer's own `work.db` copy is corrupt | `PRAGMA quick_check` at start | Failure `overseer.workdb_corrupt` (03's catalogue; `workdb.corrupt` kept as its alias) | start from the published copy; if that too: `heimdall runs --rebuild <AER>` rebuilds from the plan and `.complete` |
 | Clock skew between hosts | never compared | — | leases use the overseer's clock alone; durations are monotonic deltas |
 
 Retries live in one layer: the overseer's `tries`, for the task's own failures, and its `requeues`, for the staff's. A foreman or worker never retries a task of its own accord; ZeroMQ's reconnects resend nothing that changes state twice (requests are idempotent by fence).

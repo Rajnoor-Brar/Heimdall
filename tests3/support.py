@@ -1,0 +1,142 @@
+"""Helpers the integration tests share: run `heimdall` in the scratch work, with its outputs under a scratch folder.
+
+The work dir is forge/scratch/work, the fixture's synced copy (HEIMDALL_WORK, set by conftest.py and inherited
+here): configs resolve under its configs/, module programs and plugins are in its build/ (`work_built`).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]                  # Heimdall
+HEIMDALL = REPO / "framework" / "bin" / "heimdall"
+WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
+BUILD = WORK / "build"
+
+
+def python_env() -> str | None:
+    """How this Himinbjorg's Python environment is loaded: "base" (the conda base, `<machine>/base/activate.sh`), or
+    None when it is not made yet."""
+    machine = Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser()
+    return "base" if (machine / "base" / "activate.sh").is_file() else None
+
+
+def needs_env():
+    """A test that loads the stack's environment in a shell: skipped where there is none to load."""
+    import pytest
+    return pytest.mark.skipif(python_env() is None, reason="no Python environment in Himinbjorg: build the stack")
+
+
+def beside(folder: Path) -> Path:
+    """The fixture's cards (configs/Demo/'s files that are no TOML) copied into `folder`, so an errand file written
+    there finds them (a bare name is beside the file naming it)."""
+    import shutil
+    from core.primitives.paths import configs_root
+    for card in (configs_root() / "Demo").iterdir():
+        if card.is_file() and card.suffix != ".toml" and not (folder / card.name).exists():
+            shutil.copy(card, folder / card.name)
+    return folder
+
+
+def apps() -> Path:
+    """Heimdall's compiled apps, for the loaded stack (`heimdall utils build --framework`)."""
+    from core.primitives.paths import apps_dir
+    return apps_dir()
+
+
+def env(where: Path) -> dict:
+    """The environment of a run whose records/, cache/ and results/ are under `where`."""
+    return dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_CACHE=str(where / "cache"),
+                HEIMDALL_RESULTS=str(where / "results"))
+
+
+def heimdall(where: Path, *args: str, command: str = "run", plain: bool = True, timeout: float = 1800,
+        wait: bool = True):
+    """`heimdall <command> ARGS [--plain]` with outputs under `where`: the finished process, or (wait=False) the
+    running one, its output merged into stdout."""
+    argv = [str(HEIMDALL), command, *map(str, args), *(["--plain"] if plain else [])]
+    if not wait:
+        return subprocess.Popen(argv, cwd=WORK, env=env(where), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8")
+    return subprocess.run(argv, cwd=WORK, env=env(where), capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=timeout)
+
+
+def heimdall_ok(where: Path, *args: str, timeout: float = 1800) -> str:
+    """`heimdall run ARGS --plain`, which must succeed; its stdout."""
+    done = heimdall(where, *args, timeout=timeout)
+    assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
+    return done.stdout
+
+
+def folder(config: str, configuration: str | None = None, where: Path | None = None) -> Path:
+    """<project>/<run name>/<NN_label> of a configuration, as the runner names it (tools_point.run_dir, V45):
+    tests never spell the layout out. A v3 configuration without a serial is numbered by the runner
+    (V131): its newest folder under `where`'s records/ or results/, else 01, its first."""
+    from core.errand import config as configmod
+    from core.tools import tools_point
+    errand = configmod.load(config)
+    c = errand.pick(configuration)
+    if c.serial_auto:
+        taken = set()
+        for root in ((where / "records", where / "results") if where is not None else ()):
+            parent = root / errand.assignment / (c.run_folder or errand.name)
+            taken |= {int(p.name.split("_", 1)[0]) for p in (parent.iterdir() if parent.is_dir() else ())
+                      if p.name.split("_", 1)[0].isdigit() and p.name.split("_", 1)[-1] == c.folder}
+        c.serial = max(taken, default=1)
+    return tools_point.run_dir(errand, c)
+
+
+def records(where: Path) -> Path:
+    """`where`'s records/: a configuration's points.json, cluster submissions, journal and folders (V157)."""
+    return where / "records"
+
+
+def point_records(where: Path, run_folder: Path, point: str) -> Path:
+    """A point's provenance, identity and .complete: records/<run>/points/<point> (V157)."""
+    return where / "records" / run_folder / "points" / point
+
+
+def point_logs(where: Path, run_folder: Path, point: str) -> Path:
+    """A point's working folder: its cards and configs, a failed tool's <tag>.log (all of them with --logs),
+    its working files while it runs or with --keep work: records/<run>/logs/<point> (V157)."""
+    return where / "records" / run_folder / "logs" / point
+
+
+def point_results(where: Path, run_folder: Path, point: str) -> Path:
+    """A point's products: results/<run>/points/<point> (V157)."""
+    return where / "results" / run_folder / "points" / point
+
+
+def pages(where: Path, run_folder: Path, set_name: str = "totality") -> Path:
+    """A configuration's page documents, a set's (V164): .cache/<P>/plots/<name>/<NN_cfg>/<set>."""
+    return where / "cache" / run_folder.parts[0] / "plots" / Path(*run_folder.parts[1:]) / set_name
+
+
+def v3(text: str) -> str:
+    """A test's errand text written in the model's keys (event_count, [errand.cfgs.<n>], baseconfig, …) as the errand
+    file that reads to it (helpers.as_file): only that form is read."""
+    import sys
+    import tomllib
+    if str(REPO / "tests" / "runner") not in sys.path:
+        sys.path.insert(0, str(REPO / "tests" / "runner"))
+    from helpers import file_text
+    return file_text(tomllib.loads(text))
+
+
+def shipped_release(name: str) -> str:
+    """The release a shipped recipe builds by default (recipes/packages/<name>.toml): a test names no version."""
+    import tomllib
+    data = tomllib.loads((REPO / "recipes" / "packages" / f"{name}.toml").read_text(encoding="utf-8"))
+    return str(data.get("release", data.get("default")))
+
+
+def account(run: Path) -> list[dict]:
+    """A Run's latest run's account: its latest launch's jobs' events.jsonl, in the order they began (design 29)."""
+    import json
+    from runner import launch
+    found = launch.accounts(run)
+    return [json.loads(line) for file in (launch.events_of(found[-1]) if found else [])
+            for line in file.read_text(encoding="utf-8").splitlines()]

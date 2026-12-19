@@ -1,0 +1,16 @@
+---
+id: live-overhaul
+summary: Heimdall 3 is built beside today's code on the branch overhaul: its venv, its tree framework3/, its tests tests3/
+affects: runner, verify
+---
+
+# The overhaul, while it is built
+
+**Now holds:**
+- Design 31 is built on the branch `overhaul`, in the worktree `~/Github/Heimdall-3`. Today's `framework/` and `tests/` run there as on `main`, untouched until the switch.
+- The new packages live in a venv of their own, `<Himinbjorg>/venv3`, on the base's Python and seeing the base's packages. `env/overhaul.sh --sizes` resolves `recipes/overhaul.txt` and prints each wheel's size from PyPI without fetching; `env/overhaul.sh` makes the venv; `venv3/bin/python env/overhaul_probe.py` checks the five facts the design leans on (CURVE, SQLite ≥ 3.45, fastavro's zstandard levels, zstd Parquet, uvloop). The base and its lock are not touched until the merge.
+- `pytest-textual-snapshot` is not yet pinned: its release pins pytest below 9, under the base's 9.1.
+
+**Decisions:** none yet.
+
+**Stable pages need:** nothing until the merge; then `verify` names `tests3` and the runner's page is rewritten for `framework3/`.

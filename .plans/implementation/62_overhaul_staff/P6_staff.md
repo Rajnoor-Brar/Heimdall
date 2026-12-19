@@ -26,6 +26,7 @@ Design 01 (the overseer, the foreman, the wire, leases and fences, failure modes
 - **Seam:** `inproc://` sockets and a real `work.db`.
 - **Blocked by:** P5b.
 - **Log:**
+  - 2026-12-19, 89ec1482: `overseer.py`, `order.py`, `quorum.py` (new), `workdb.py` (Recovery's and the end's edges, `renew`), `wire.py` (`Requeue`, `Envelope.to`), `runs.toml` (order, lease, publish_every, busy_wait, lost_after). `$T3 tests3/core/execution/test_overseer.py tests3/core/execution/test_order.py`: 17 passed; `tests3/core/execution tests3/core/logging tests3/test_copies.py` 197 passed; lint-imports 3 kept; old-tree diff empty. Decisions off the plan: Notes N10-N13.
 
 ### P6b · The foreman and the wire (M)
 

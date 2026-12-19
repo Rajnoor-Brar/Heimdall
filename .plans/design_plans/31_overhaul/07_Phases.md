@@ -1,5 +1,7 @@
 # 31 · 07 · Phases
 
+**Rounds.** The steps below are built in five rounds, 61–65 ([the index](../../implementation/00_Index.md#design-31s-rounds-the-overhaul)). Round 61 re-cut P0–P4 and P11 from the code: a venv in place of M0, copies in place of `git mv`, P1c folded into P2, the graph in `core/tools`. For those steps [its files](../../implementation/61_overhaul_ground/00_Plan.md) hold, not this page. The later rounds are cut from this page at their pickup, re-verified then.
+
 The build order in the worktree (G18 a), cut into steps of size S or M (R11). Each step has what makes it done (three bullets at most), its named check, the files it touches, and what it waits on. The steps whose blockers are all done are the frontier; only those may run side by side. Rounds are cut from these at stage 3, one or more steps a round. ⏸ marks a milestone where the work stops for the developer.
 
 **Every check** runs in the worktree, with the stack loaded (`source gjallarhorn.sh`), from the repo's root, under `taskset -c 0-5 nice -n 10`, once `pgrep -af pytest` is empty, one pytest at a time, with 5k events at most. Written below as `pytest -q <path>` for `taskset -c 0-5 nice -n 10 python -m pytest -q <path>`. The new tree's tests live in `tests3/` until P10e. The old fast suite (`-m "not slow"`, about 22 min) stays green at every step until P10e.
@@ -14,7 +16,7 @@ The build order in the worktree (G18 a), cut into steps of size S or M (R11). Ea
 - Files: none (git).
 
 **P0b · A dry solve of the new base** · S · Blocked by: P0a
-- Done when: the base's `pixi.toml` and `pixi.lock` are copied to `forge/scratch/base-solve/`, 05's packages added there and solved; the lock's diff is written to `diff.txt`; `build_stack --plan` read against the scratch lock says no package changed.
+- Done when: the base's `pixi.toml` and `pixi.lock` are copied to `forge/scratch/base-solve/`, 05's packages added there and solved; the lock's diff is written to `diff.txt`; `build_stack.py --list` read against the scratch lock says no package changed (it has no `--plan`). Built in round 65, at the merge, if round 61's RQ1 is (a).
 - Ask first: solving fetches conda-forge's repodata, a download, named with its size before it runs.
 - If any package already in the base moves (version or build), stop and bring the diff. `pyarrow` is the likeliest cause: it links `zstd`, `lz4-c`, `openssl` and `libcurl`, which ROOT links too (`recipes/base.toml`). Then Q5 comes back with `polars` (it has its own Parquet writer and links none of them) as the way out.
 - Check: `forge/scratch/base-solve/diff.txt`, shown to the developer: additions only.

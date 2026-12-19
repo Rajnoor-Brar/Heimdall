@@ -1,6 +1,6 @@
 # Design 31: the overhaul (Heimdall 3)
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's request of 2026-12-19 (the execution staff, records, logstreams, the watcher and the Textual app, the framework's new tree), with `.plans/research/` as its reading. **Status: written 2026-12-19; first gate answered 2026-12-19 (every G as recommended, with three amendments: worker ids, log packaging, a Python question); reviewed again the same day; second gate open (below). Nothing is built.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's request of 2026-12-19 (the execution staff, records, logstreams, the watcher and the Textual app, the framework's new tree), with `.plans/research/` as its reading. **Status: approved 2026-12-19.** Both gates were answered "all as recommended": the first with three amendments (worker ids, log packaging, a Python question), the second (Q1–Q7) whole, followed by "Write implementation plan". Built in rounds 61–65 ([the index](../../implementation/00_Index.md#design-31s-rounds-the-overhaul)); round 61's planning corrected 05 and 07 from the code. Nothing is built.
 
 The design is split by subject. Each file is a spec an implementation round can be cut from:
 
@@ -113,6 +113,8 @@ Every decision, at once, each with a recommendation. Answer by number; "as recom
 - **D2 (2026-12-19, the developer)** Staff ids are numbered and zero-padded to their attempt's limits: worker ids `w_<fid>_<wid>`. Spelled out in [01 § Names](01_Staff.md#names); the open details are Q7 of the second gate.
 - **D3 (2026-12-19, the developer)** A log packaging setting with three levels, THROUGHPUT, NORMAL and ARCHIVE. Specified in [03 § Packaging](03_Logstreams.md#packaging); its open details are Q5.
 - **D4 (2026-12-19)** The developer asked whether Python could move up without rebuilding compiled tools. Answered in § Python below: not by a plain bump. Their choice is Q1.
+- **D6 (2026-12-19, the developer)** The second gate, all as recommended: Python stays 3.12 (Q1); per-try log files carry their fence (Q2); a run-level task runs in the overseer's slots or a stage foreman (Q3); `[runs] workers` = process or inline (Q4); packaging as 03 has it, with `pyarrow` (Q5); staff requeues cost no try, at most 5 (Q6); worker ids `w_03_017` (Q7).
+- **D7 (2026-12-19, round 61's planning)** The ranks and the module map follow today's imports (05, corrected); modules are copied, not moved, until the switch; the packages live in a venv until the merge, if round 61's RQ1 is answered (a).
 - **D5 (2026-12-19, the review)** Corrections that follow from the evidence, with no preference to ask. Each is in its file and listed in § The second review: one overseer a Run is guarded by Slurm and the published state, not by `flock` alone (R1); `work.db` is published by `VACUUM INTO` and a rename, not by the backup API (R2); a worker reads the Run's `configs/`, never the work dir's (R3); a requeue caused by the staff costs the task no try (R4); a library entry held by another Run is a wait, not a failure (R5); run-level Python stages run as subprocesses (R6); the watcher measures staleness on its own clock (R7); the live base changes only after a dry solve and on your word (R14); an internal task commits without a `.complete` (R15).
 
 ## Python (D4)
@@ -175,3 +177,4 @@ Always: golden identities before any planning code is trusted; one writer per fi
 
 - 2026-12-19: design written, first gate open.
 - 2026-12-19: first gate answered (D1–D4); the second review (R1–R15) written into 01–07; the second gate open. Nothing is built.
+- 2026-12-19: second gate answered (D6); approved; round 61 written (D7), its RQ1 open.

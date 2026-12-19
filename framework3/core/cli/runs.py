@@ -3,16 +3,23 @@
     runs                      the Runs found (A17's scan), plain
     runs <AER>                that Run's state once, plain
     runs -w [AER]             the app on Watch (that Run, or the newest live one); with --plain, or when stdout is
-                              no terminal, its plain lines until it ends"""
+                              no terminal, its plain lines until it ends
+    runs -s|-p|-r <AER>       stop, pause, resume: an ask in live/asks/ (02 § Asks), applied within state_every
+    runs -c <task> <AER>      cancel a running task
+    runs --jobs N <AER>       at most N foreman jobs from now (Slurm)
+    runs -ss <AER>, -s --force  kill: the ask, and `scancel` of every job the published work.db's staff names, so a
+                              dead overseer cannot block a kill"""
 
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 
 from rich.console import Console
 
-from core.execution import settings
+from core.execution import asks, settings, workdb
+from core.primitives.errors import HeimdallError
 from core.ui.printers import plain
 from core.watcher import runs as found
 
@@ -22,13 +29,82 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("aer", nargs="?", help="a Run: its AER (records/<assignment>/<errand>/<…>), or a unique tail")
     out.add_argument("-w", "--watch", action="store_true", help="watch it: the app, or plain lines with --plain")
     out.add_argument("--plain", action="store_true", help="plain lines, never the app")
+    out.add_argument("-s", "--stop", action="count", default=0, help="stop; twice: kill")
+    out.add_argument("--force", action="store_true", help="with -s: kill")
+    out.add_argument("-p", "--pause", action="store_true", help="pause: no task starts until resume")
+    out.add_argument("-r", "--resume", action="store_true", help="resume")
+    out.add_argument("-c", "--cancel", metavar="TASK", help="cancel a running task")
+    out.add_argument("--jobs", type=int, metavar="N", help="at most N foreman jobs from now (Slurm; 0: no limit)")
     return out
+
+
+def asked(given) -> tuple[str, dict] | None:
+    """The ask the flags name, or None; more than one is refused."""
+    chosen = [(verb, args) for verb, args, on in (
+        ("kill", {}, given.stop >= 2 or (given.stop and given.force)), ("stop", {}, given.stop == 1 and not given.force),
+        ("pause", {}, given.pause), ("resume", {}, given.resume),
+        ("cancel", {"task": given.cancel}, given.cancel is not None),
+        ("foremen", {"jobs": given.jobs}, given.jobs is not None)) if on]
+    if len(chosen) > 1:
+        raise HeimdallError("one ask at a time: " + ", ".join(v for v, _ in chosen), where="heimdall runs")
+    return chosen[0] if chosen else None
+
+
+def jobs_of(record) -> list[str]:
+    """Every Slurm job the published `live/work.db`'s `staff` names, its overseer's too (02 § Asks)."""
+    from core.watcher import find
+    jobs = []
+    last = find.last_attempt(record)
+    for line in find.attempts(record):                 # the overseer's job: its submitted line
+        if line.get("kind") == "submitted" and line.get("attempt") == last and (line.get("overseer") or {}).get("job"):
+            jobs.append(str(line["overseer"]["job"]))
+    path = record / "live" / "work.db"
+    if path.is_file():
+        conn = workdb.read_only(path)
+        try:
+            jobs += [str(j).split("+")[0] for (j,) in conn.execute(
+                "SELECT job FROM staff WHERE job IS NOT NULL AND state IN ('submitted','up','draining')")]
+        finally:
+            conn.close()
+    return list(dict.fromkeys(jobs))
+
+
+def scancel(jobs: list[str]) -> list[str]:
+    """`scancel` of each job; what it said when it failed."""
+    said = []
+    for job in jobs:
+        try:
+            done = subprocess.run(["scancel", job], capture_output=True, text=True, encoding="utf-8", timeout=60,
+                                  stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            said.append(f"scancel {job}: {error}")
+            continue
+        if done.returncode != 0:
+            said.append(f"scancel {job}: {(done.stderr or done.stdout).strip()[-200:]}")
+    return said
 
 
 def main(argv: list[str]) -> int:
     given = parser().parse_args(argv)
     console = Console(highlight=False, soft_wrap=True)
     lost_after = float(settings.runs()["lost_after"])
+    ask = asked(given)
+    if ask is not None:
+        if not given.aer:
+            raise HeimdallError(f"heimdall runs: {ask[0]} needs the Run's AER", where="heimdall runs")
+        entry = found.resolve(given.aer)
+        verb, args = ask
+        path = asks.write(entry.record, verb, args)
+        console.print(f"{entry.aer}: asked {verb}" + (f" {args}" if args else "") + f" ({path.name})", markup=False)
+        if verb == "kill":
+            jobs = jobs_of(entry.record)
+            failed = scancel(jobs)
+            if jobs:
+                console.print(f"{entry.aer}: scancel {' '.join(jobs)}", markup=False)
+            for line in failed:
+                console.print(line, markup=False)
+            return 1 if failed else 0
+        return 0
     if given.watch:
         entry = found.resolve(given.aer)
         if given.plain or not sys.stdout.isatty():

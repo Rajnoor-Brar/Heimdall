@@ -33,5 +33,6 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
   - `run …` on a terminal, without `--wait` or `--detach`, opens Watch on its Run.
 - The Runs tab lists what `core.watcher.runs` finds. Until the registry (round 65), that is each registered work dir's `records/**/logs/attempts.jsonl` (`workdirs.toml`, read only), plus this work dir's and `$HEIMDALL_RECORDS`. The Run tab composes a `heimdall run … --detach` and launches it. The command tab runs a command of the new tree.
 - `run … --plan` prints the plan and launches nothing, through `core.ui.printers.plan` (today's `print_plan`, copied). It speaks of `[local] workers` and says how many and why. The plot line waits for round 64's plot stage.
+- `runs -s|-p|-r <AER>` writes a stop, pause or resume ask into `live/asks/` through `core.execution.asks`, and the overseer applies it within `state_every`. `runs -c <task> <AER>` cancels a running task, and `--jobs N` caps the foreman jobs. Only one ask is taken at a time. `-ss`, or `-s --force`, is `kill`: it writes the ask and also `scancel`s the overseer's job (from its `submitted` line) and every job the published `work.db`'s `staff` names as still up, so a dead overseer cannot block a kill.
 
 **Stable pages need:** at the merge, a page for the app and the watcher.

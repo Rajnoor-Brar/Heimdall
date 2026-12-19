@@ -125,7 +125,7 @@ def staff_gone(record: Path) -> None:
 def test_the_demo_runs_direct_to_todays_products(config, key, events, scratch, tmp_path_factory):
     done = heimdall3("run", config, key, "--wait", events=events)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    assert done.stdout.rstrip().endswith("ended done")
+    assert " · done · " in done.stdout.rstrip().splitlines()[-1]          # the plain lines' (round 63 P9c)
     today = today_of(config, key, events, tmp_path_factory)
     record = the_record(scratch, config)
     staff_gone(record)

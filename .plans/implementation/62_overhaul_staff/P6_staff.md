@@ -101,5 +101,6 @@ Design 01 (the overseer, the foreman, the wire, leases and fences, failure modes
 - **Seam:** the whole staff, real tools, the fixture work.
 - **Blocked by:** P6e, P8b.
 - **Log:**
+  - 2026-12-19, ac42d79f: `tests3/integration/test_direct_demo.py` (new, slow), `tests3/conftest.py` (a slow test needs `-m`); fixes it found: `initiator.release` (a new launch frees the last one's holds), `worker.py` (an internal stage's logs under `stages/`; a process worker quits when its foreman is gone; only `CommitOk` commits), `foreman.py` (Bye before reaping; ipc names per attempt), `logs.toml` (`worker.orphaned`). `$T3 -m slow tests3/integration/test_direct_demo.py`: 4 passed in 261 s, nothing left running; seed_sweep is cut to its first PDF at 2,000 events a point (the developer: tests short, 5k–10k events at most). Phase end: tests3 838 passed, 4 skipped (the slow ones) in 217 s; lint-imports 3 kept; the old tree unchanged. Off the plan: Notes N26–N32.
 
 **Phase end:** `$T3 tests3` whole (with `-m slow` once, alone); `lint-imports`; `git diff --stat 8ad17371 -- framework tests recipes` empty.

@@ -119,7 +119,7 @@ As round 61's:
 
 - 2026-12-19: written, after round 61's review; Q1–Q4 open.
 - 2026-12-19: gate answered, every question (a); A13–A15 stand. Runs on the developer's order.
-- 2026-12-19: implementing. P0a–P0c done (phase end: tests3 715 passed), P5a, P5d, P5b, P5c done (phase end: tests3 738 passed), P6a, P8a, P8b done (phase end: tests3 791 passed), P6b, P6c done (tests3 832 passed), P6e done. Next P6d.
+- 2026-12-19: implementing. P0a–P0c done (phase end: tests3 715 passed), P5a, P5d, P5b, P5c done (phase end: tests3 738 passed), P6a, P8a, P8b done (phase end: tests3 791 passed), P6b, P6c done (tests3 832 passed), P6e, P6d done (phase end: tests3 838 passed, slow 4 passed). Next the round's end.
 
 ## The ledger
 

@@ -10,9 +10,11 @@ import json
 
 from core.execution import initiator
 from core.execution.worker import runs_defaults
+from core.primitives.errors import HeimdallError
 from core.tools.request import RunRequest
 
 STAGES = "pre,points,combine,post"
+LATER = ("stats", "plot", "report")                # round 64's (Q3 a)
 
 
 def main(argv: list[str]) -> int:
@@ -29,6 +31,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
     parser.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
     given = parser.parse_args(argv)
+    later = [s for s in given.stages.split(",") if s.strip() in LATER]
+    if later:
+        raise HeimdallError(f"heimdall run --stages {given.stages}: {', '.join(later)} move into the new tree in "
+                            "round 64", hint="run them with today's heimdall")
     runs = json.loads(given.runs)
     request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.sets),
                          points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait,

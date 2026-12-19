@@ -43,3 +43,8 @@ def test_a_launch_with_wait_runs_the_fixture_work_to_done(capsys):
         os.kill(pid, 0)
     base = os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("TMPDIR") or "/tmp"
     assert not (Path(base) / f"heimdall-{run}").exists()                 # its rundir gone with it
+
+
+def test_run_refuses_the_stages_of_round_64(capsys):
+    assert main(["run", "Demo/jets", "single", "--stages", "points,plot"]) == 1
+    assert "plot move into the new tree in round 64" in capsys.readouterr().err

@@ -9,7 +9,7 @@ import argparse
 import json
 
 from core.execution import initiator
-from core.execution.worker import runs_defaults
+from core.execution import settings
 from core.primitives.errors import HeimdallError
 from core.tools.request import RunRequest
 
@@ -36,14 +36,15 @@ def main(argv: list[str]) -> int:
         raise HeimdallError(f"heimdall run --stages {given.stages}: {', '.join(later)} move into the new tree in "
                             "round 64", hint="run them with today's heimdall")
     runs = json.loads(given.runs)
+    merged = settings.runs(runs)                     # refuses an unknown key before anything is written
     request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.sets),
                          points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait,
                          argv=tuple(argv))
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
                               packaging=given.packaging,
-                              lost_after=float({**runs_defaults(), **runs}["lost_after"]))
+                              lost_after=float(merged["lost_after"]))
     process = initiator.start(made, runs=runs, workers=given.workers)
     verdict = initiator.follow(made, process, wait=given.wait)
     if given.wait:
-        process.wait(float({**runs_defaults(), **runs}["lost_after"]) + 60)       # its staff gone before we are
+        process.wait(float(merged["lost_after"]) + 60)       # its staff gone before we are
     return 0 if verdict in (None, "done") else 1

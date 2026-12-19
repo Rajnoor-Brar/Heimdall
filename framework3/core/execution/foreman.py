@@ -34,7 +34,8 @@ import zmq
 import zmq.asyncio
 
 from core.execution import measures, wire
-from core.execution.worker import Worker, runs_defaults
+from core.execution import settings as runs_settings
+from core.execution.worker import Worker
 from core.logging import state as statemod
 from core.logging.rate import Bema, summed
 from core.logging.stream import Stream
@@ -141,7 +142,7 @@ class Foreman:
         self.record = Path(record)
         self.who, self.job = who, job
         self.cores = cores or len(os.sched_getaffinity(0))
-        self.settings = {**runs_defaults(), **(settings or {})}
+        self.settings = {**runs_settings.runs(), **(settings or {})}
         self.kind = workers or self.settings["workers"]
         if self.kind not in ("process", "inline"):
             raise HeimdallError(f"[runs] workers = {self.kind!r}: one of \"process\", \"inline\"")

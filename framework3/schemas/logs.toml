@@ -90,6 +90,11 @@ crit = 1
 text = "ask {verb} capped at {cap}: this attempt's ids hold no more"
 args = ["verb", "cap"]
 
+[codes."settings.retired"]
+crit = 1
+text = "{key} in {where} is today's and means nothing to the new staff: it is ignored"
+args = ["key", "where"]
+
 [codes."ask.applied"]
 crit = 1
 text = "the ask {verb} applied: {result}"

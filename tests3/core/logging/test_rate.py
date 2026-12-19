@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from core.logging.rate import Bema, Eta, Rate, duration, run_eta, summed, task_eta
-from core.execution.worker import runs_defaults
+from core.execution.settings import defaults as runs_defaults
 
 ALPHA, BEAT = 0.1, 2.0
 

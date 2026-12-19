@@ -30,7 +30,6 @@ import socket
 import sys
 import threading
 import time
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +37,7 @@ import zmq
 import zmq.asyncio
 
 from core.execution import point as pointmod
+from core.execution import settings as runs_settings
 from core.execution import supervisor, wire
 from core.logging.capture import Capture
 from core.logging.stream import Stream, tool_file
@@ -47,13 +47,7 @@ from core.primitives.spec import Outcome, TaskSpec, ToolOutcome
 from core.tools import planning, record_snapshot
 from core.tools.request import RunRequest
 
-RUNS_DEFAULTS = Path(__file__).resolve().parents[2] / "schemas" / "defaults" / "runs.toml"
 FRAMEWORK3 = Path(__file__).resolve().parents[2]
-
-
-def runs_defaults() -> dict:
-    """`[runs]`'s defaults (A14): `schemas/defaults/runs.toml`."""
-    return tomllib.loads(RUNS_DEFAULTS.read_text(encoding="utf-8"))["runs"]
 
 
 # ── planning the Run from its configs/ (Q1 a) ──────────────────────────────────────────────────────────────
@@ -110,7 +104,7 @@ class Worker:
                  settings: dict | None = None, level: int = 2, packaging: str = "normal", cores: int = 1,
                  part: int = 1, foreman_pid: int | None = None):
         self.who, self.desk_at, self.beats_at, self.run, self.record = who, desk, beats, run, Path(record)
-        self.settings = {**runs_defaults(), **(settings or {})}
+        self.settings = {**runs_settings.runs(), **(settings or {})}
         self.level, self.packaging, self.cores, self.part = level, packaging, cores, part
         self.context = context or zmq.asyncio.Context.instance()
         self.sender = wire.Sender(run, who)

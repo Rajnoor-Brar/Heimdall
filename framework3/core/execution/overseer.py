@@ -39,7 +39,7 @@ import zmq
 import zmq.asyncio
 
 from core.execution import asks, measures, order, quorum, wire, workdb
-from core.execution.worker import runs_defaults
+from core.execution import settings as runs_settings
 from core.logging import state as statemod
 from core.logging.progress import Fraction, Unit, point_progress, run_progress, stage_fraction
 from core.logging.rate import Bema, run_eta, summed, task_eta
@@ -89,7 +89,7 @@ class Overseer:
         self.record, self.attempt = Path(record), attempt
         self.desk_at, self.beats_at = desk, beats
         self.context = context or zmq.asyncio.Context.instance()
-        self.settings = {**runs_defaults(), **(settings or {})}
+        self.settings = {**runs_settings.runs(), **(settings or {})}
         self.workdir, self.level, self.packaging = workdir, level, packaging
         self.complete = complete or self._complete
         self.now = clock                               # epoch ms: the overseer's clock (a test's own)
@@ -142,6 +142,8 @@ class Overseer:
                                     metadata={"run": self.run, "attempt": self.attempt, "host": socket.gethostname(),
                                               "pid": os.getpid(), "seq": self.seq}), self.alerts, self.now)
         self.began_ms = self.now()
+        for key in runs_settings.retired():            # today's [runs] keys, which mean nothing here (A14)
+            self.log.log(1, "settings.retired", key=f"[runs] {key}", where=str(runs_settings.paths.machine_file()))
         self.state_file = statemod.StateFile(live / STATE)
         check = self.conn.execute("PRAGMA quick_check").fetchone()[0]
         if check != "ok":

@@ -12,6 +12,7 @@ import shutil
 import signal
 from pathlib import Path
 
+from core.execution import settings as runs_settings
 from core.execution import workdb
 from core.execution.foreman import Foreman
 from core.execution.overseer import Overseer, rundir
@@ -98,6 +99,7 @@ def main(argv: list[str]) -> int:
     given = parser.parse_args(argv)
     record = _record(given.aer)
     settings = json.loads(given.runs)
+    runs_settings.runs(settings)                     # an unknown or mistyped key refused here
     if given.kind == "overseer":
         if given.attempt is None:
             raise HeimdallError("heimdall staff overseer: name the attempt (--attempt N)")

@@ -87,6 +87,7 @@ Design 01 (the overseer, the foreman, the wire, leases and fences, failure modes
 - **Seam:** real processes from the entry.
 - **Blocked by:** P6c.
 - **Log:**
+  - 2026-12-19, e296a0b8 + df2176e2: `core/cli/run.py`, `core/cli/staff.py`, `env/heimdall3` (new); `initiator.py` (`start`, `follow`, `close_lost`, lost launches in `work.db`), `overseer.py` (inproc beside ipc for f00), `foreman.py` (an idle foreman offers itself whole), `__main__.py`. `$T3 tests3/core/execution/test_initiator.py tests3/core/cli/test_entry.py`: passed (the fixture work to `done` with `--wait` in 14 s; a launch dead before its endpoint closed `lost`; round 64's stages refused); `tests3/core/execution tests3/core/cli tests3/core/logging` + isolation and copies 269 passed; lint-imports 3 kept. Off the plan: Notes N23-N25; I2 closed; I4 opened.
 
 ### P6d · The Demo, direct, end to end (M)
 

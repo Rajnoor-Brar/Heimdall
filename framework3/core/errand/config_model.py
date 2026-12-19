@@ -318,6 +318,9 @@ class Configuration:
     mark: str = ""                                      # its folder's mark when a run gives none and it has none (V223)
     prefix: list = field(default_factory=lambda: ["serial"])   # the appendixes (doc:errand-file): names whose tags name
     suffix: list = field(default_factory=list)                 # its Run folder, <prefix>_<folder>_<suffix> (tools_point.name_of)
+    stage_weights: dict = field(default_factory=dict)   # [errand.stage_weights] over 04's defaults: the run's progress
+    task_weights: dict = field(default_factory=dict)    # [errand.task_weights]: prep, compute, wrap
+    chain_weights: dict = field(default_factory=dict)   # [errand.chain_weights]: a tool's tag → its group's weight
     appendix_tags: dict = field(default_factory=dict)          # each appended quantity's tag, and events' count
     appendix_notes: list = field(default_factory=list)         # what reading them says at --plan
 

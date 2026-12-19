@@ -303,6 +303,36 @@ notes = """\
   and merge the first 20 complete, so a slow or stuck seed holds nothing. The shards must be of one size. Which \
   were merged is recorded in merge.json; the dropped ones are chosen by run time, so compare once with `spares = 0`"""
 
+[errand.stage_weights]
+type    = "table"
+default = { pre = 0.05, points = 0.85, combine = 0.03, post = 0.03, stats = 0.02, plot = 0.02, report = 0.0, pack = 0.0, sync = 0.0 }
+inherit = true
+doc     = "each stage's share of a run's progress: { points = 0.85, … }, over the defaults; a stage not run is left out and the rest renormalise"
+notes = """\
+  how much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post \
+  .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration \
+  does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity"""
+
+[errand.task_weights]
+type    = "table"
+default = { prep = 0.05, compute = 0.90, wrap = 0.05 }
+inherit = true
+doc     = "a task's progress through its phases: { prep, compute, wrap }, over the defaults .05, .90, .05"
+notes = """\
+  a task's progress is `prep` (half of it while preparing), then `compute` times its tools' fraction, then `wrap`, \
+  then done (design 31 · 04). Weights are ≥ 0 with a positive sum, and are taken as shares of it. Never part of an \
+  identity"""
+
+[errand.chain_weights]
+type    = "table"
+default = {}
+inherit = true
+doc     = "each group of a chain's share of its compute progress: { tag = weight }, a group's weight its first tool's; else 1, and 0 for a flash_fast tool"
+notes = """\
+  a group of tools running at once (joined by FIFOs) counts by its first listed tool's weight here; a tool not \
+  named weighs 1, or 0 when its folder says `flash_fast` (design 31 · 04). All 0: the groups count equally. \
+  Weights are ≥ 0. Never part of an identity"""
+
 [errand.before]
 type    = "list"
 inherit = true
@@ -481,6 +511,21 @@ doc   = "a plain split: the point run as this many shards of events ÷ shards ea
 type  = "int"
 min   = 1
 doc   = "a plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended"
+
+[cfg.stage_weights]
+type       = "table"
+default_ok = true
+doc        = "as [errand].stage_weights, for this configuration, key by key over the defaults"
+
+[cfg.task_weights]
+type       = "table"
+default_ok = true
+doc        = "as [errand].task_weights, for this configuration, key by key over the defaults"
+
+[cfg.chain_weights]
+type       = "table"
+default_ok = true
+doc        = "as [errand].chain_weights, for this configuration"
 
 [cfg.spares]
 type  = "int"

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from core.primitives import paths
-from core.primitives.spec import Prepare, Step, TaskSpec
+from core.primitives.spec import Prepare, Step, TaskSpec, Weights
 from . import tools_point
 
 #: The stages in order (today's stages.STAGES) and those a task runs as `heimdall stage` (02's CHECK on `kind`).
@@ -86,6 +86,7 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
     direct one (every run-level task in f00's slots). On Slurm a run-level task is placed on the overseer when its
     cores are at most `cpus − 1`, f00's slots, else on a stage foreman."""
     done = done or (lambda plan: False)
+    conf = planned.configuration
     limits = dict(max_tries=max_tries, max_requeues=max_requeues)
     tasks: list[Task] = []
     rows: list[PointRow] = []
@@ -98,7 +99,7 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
             spec = TaskSpec(kind="internal", name=stage, stage=stage, cores=cores,
                             argv=["heimdall", "stage", stage, aer])
         else:
-            spec = _chain_spec(plan, stage, stage, None, None)
+            spec = _chain_spec(plan, stage, stage, None, None, conf)
         task = Task(stage, stage, "internal" if stage in INTERNAL else "chain", "overseer" if fits else "stage", None,
                     None, cores, plan.events if plan is not None else 0, _cost(plan, cores), 0, spec=spec,
                     needs=list(before), **limits)
@@ -115,12 +116,12 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
             if id(plan) not in chosen or plan.absent or done(plan):
                 continue
             if not plan.shards:
-                level.append(_point_task(plan, "points", plan.point.name, None, before, limits))
+                level.append(_point_task(plan, "points", plan.point.name, None, before, limits, conf=conf))
                 continue
             shards = [_point_task(s, "points", f"{plan.point.name}/shards/{_tag(s)}", _tag(s), before, limits,
-                                  point=plan.point.name) for s in plan.shards if not done(s)]
+                                  point=plan.point.name, conf=conf) for s in plan.shards if not done(s)]
             merge = _point_task(plan, "combine", f"{plan.point.name}/merge", None, [s.name for s in shards], limits,
-                                priority=MERGE_PRIORITY)
+                                priority=MERGE_PRIORITY, conf=conf)
             if not shards:                         # the quorum complete: the merge alone, ready at once
                 merge.needs = list(before)
             level += [*shards, merge]
@@ -151,12 +152,12 @@ def _cost(plan, cores: int) -> float:
 
 
 def _point_task(plan, stage: str, name: str, shard, needs, limits, *, point: str | None = None,
-                priority: int = 0) -> Task:
+                priority: int = 0, conf) -> Task:
     cores = tools_point.cores(plan)
     point = point or plan.point.name
     events = 0 if stage == "combine" else plan.events
     return Task(name, stage, "chain", "foremen", point, shard, cores, events, _cost(plan if events else None, cores),
-                priority, spec=_chain_spec(plan, stage, name, point, shard), needs=list(needs), **limits)
+                priority, spec=_chain_spec(plan, stage, name, point, shard, conf), needs=list(needs), **limits)
 
 
 def _relative(path: Path | None, root: Path) -> str:
@@ -165,8 +166,9 @@ def _relative(path: Path | None, root: Path) -> str:
     return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
 
 
-def _chain_spec(plan, stage: str, name: str, point, shard) -> TaskSpec:
-    """A chain task's spec: every group of `plan` as it runs, with its prelim, prepare steps and expected counts."""
+def _chain_spec(plan, stage: str, name: str, point, shard, conf) -> TaskSpec:
+    """A chain task's spec: every group of `plan` as it runs, with its prelim, prepare steps and expected counts, and
+    its progress weights from `conf`'s `[errand.task_weights]` and `[errand.chain_weights]` (design 31 · 04)."""
     chain = [[_step(s) for s in group] for group in plan.groups]
     steps = [s for group in plan.groups for s in group]
     return TaskSpec(
@@ -177,11 +179,26 @@ def _chain_spec(plan, stage: str, name: str, point, shard) -> TaskSpec:
         prepare=[Prepare(tag=s.tag, dir=str(s.prepare_dir), argv=list(s.prepare_argv),
                          card=str(s.prepare_card) if s.prepare_card else None)
                  for s in plan.rendered.values() if s.prepare_needed and s.prepare_dir is not None],
-        group_weights=[0.0 if all(c.flash_fast for c in group) else 1.0 for group in chain],
+        weights=task_weights(conf.task_weights),
+        group_weights=[group_weight(group[0], conf.chain_weights) for group in chain],
         counts={s.tag: plan.events for s in steps if s.count_check is not None},
         stall_after=max((s.stall_after for s in steps), default=300.0),
         timeout=max((s.timeout for s in steps), default=0.0),
         identity=plan.identity)
+
+
+def task_weights(weights: dict) -> Weights:
+    """`[errand.task_weights]` as shares of their sum (04: prep, compute, wrap summing to 1)."""
+    if not weights:
+        return Weights()
+    total = sum(weights.values())
+    return Weights(**{k: v / total for k, v in weights.items()})
+
+
+def group_weight(first: Step, chain_weights: dict) -> float:
+    """A group's weight (04): its first listed tool's in `[errand.chain_weights]`; else 0 for a `flash_fast` tool, 1
+    for any other."""
+    return float(chain_weights.get(first.tag, 0.0 if first.flash_fast else 1.0))
 
 
 def _step(step) -> Step:

@@ -132,3 +132,19 @@ def test_a_one_core_post_is_placed_by_the_overseers_cpus(work_built):
     assert one.by_name()["post"].place == "stage"
     assert {t.place for t in one.tasks if t.point is None} == {"stage"}
     assert four.by_name()["post"].place == "overseer"
+
+
+def test_a_specs_progress_weights_are_the_configurations(work_built):
+    """P8a: a chain spec's task weights are `[errand.task_weights]` as shares, its group weights each group's first
+    tool's in `[errand.chain_weights]`, else 0 for a flash_fast tool and 1 for another (04)."""
+    planned, built = _graph(CONFIGURATIONS[0])
+    conf = planned.configuration
+    assert conf.task_weights == {"prep": 0.05, "compute": 0.90, "wrap": 0.05} and conf.chain_weights == {}
+    for task in built.tasks:
+        if task.kind == "chain":
+            assert task.spec.weights == graph.task_weights(conf.task_weights)
+            assert task.spec.group_weights == [0.0 if g[0].flash_fast else 1.0 for g in task.spec.chain]
+    first = msgspec.structs.replace(built.tasks[0].spec.chain[0][0], tag="pythia", flash_fast=False)
+    assert graph.group_weight(first, {"pythia": 3}) == 3.0
+    assert graph.group_weight(msgspec.structs.replace(first, flash_fast=True), {}) == 0.0
+    assert graph.task_weights({"prep": 1, "compute": 2, "wrap": 1}) == graph.Weights(prep=0.25, compute=0.5, wrap=0.25)

@@ -9,3 +9,27 @@ step = "P0c"
 [[added]]
 path = "tree.slurm.overseer"
 step = "P0c"
+
+[[added]]
+path = "errand.stage_weights"
+step = "P8a"
+
+[[added]]
+path = "errand.task_weights"
+step = "P8a"
+
+[[added]]
+path = "errand.chain_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.stage_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.task_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.chain_weights"
+step = "P8a"

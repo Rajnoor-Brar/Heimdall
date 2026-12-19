@@ -550,9 +550,37 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         origins=origins, cluster=layered.merged("slurm", shared.cluster), stages=frozenset(inherited("stages")),
         draw=inherited("draw"), plot_from=list(inherited("plot_from", [])), library=inherited("library", False),
         inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
-        prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes)
+        prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes,
+        stage_weights=_weights("stage_weights", inherited("stage_weights"), STAGE_WEIGHTS,
+                               f"{where}: {origins['stage_weights']}"),
+        task_weights=_weights("task_weights", inherited("task_weights"), TASK_WEIGHTS,
+                              f"{where}: {origins['task_weights']}"),
+        chain_weights=_weights("chain_weights", inherited("chain_weights"), tuple(tools),
+                               f"{where}: {origins['chain_weights']}"))
     check_selectors(configuration, shared.quantities, tools, f"{at}.chain")
     return configuration
+
+
+#: The keys of [errand.stage_weights] and [errand.task_weights] (design 31 · 04): a stage, a task's phase.
+STAGE_WEIGHTS = ("pre", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
+TASK_WEIGHTS = ("prep", "compute", "wrap")
+
+
+def _weights(name: str, value, known: tuple[str, ...], where: str) -> dict[str, float]:
+    """A weight table (design 31 · 04) over its defaults, key by key: each weight a number ≥ 0, a key not in `known`
+    refused naming the nearest. A stage's and a task's weights sum above 0; a chain's all 0 count equally."""
+    if not isinstance(value, dict):
+        raise HeimdallError(f"{name} is a table of weights, not {value!r}", where=f"{where}.{name}")
+    for key, weight in value.items():
+        if key not in known:
+            raise HeimdallError(f"unknown key '{key}' in {name}", where=f"{where}.{name}",
+                                hint=did_you_mean(key, known) or f"one of {', '.join(known)}")
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
+            raise HeimdallError(f"{name}.{key} = {weight!r}: a weight is a number ≥ 0", where=f"{where}.{name}")
+    weights = {k: float(v) for k, v in {**(schema.default("errand", name) or {}), **value}.items()}
+    if name != "chain_weights" and not sum(weights.values()) > 0:
+        raise HeimdallError(f"{name}: its weights sum to 0", where=f"{where}.{name}", hint="give one a weight above 0")
+    return weights
 
 
 def _axes(inherited, at: str, quantities: dict, compound: dict, fixed: dict) -> tuple[list, dict, list, list]:

@@ -140,13 +140,13 @@ blob = "77152660dec8cfc6218b91cdcc85c5ea5a679c95"
 [[copy]]
 from = "framework/runner/config.py"
 to = "framework3/core/errand/config.py"
-blob = "e9de6abb7298778f03f376d80f00588ba7d20271"
+blob = "a037ee2aa137c75e3a72cd33753492bef6278a6e"
 edited = true
 
 [[copy]]
 from = "framework/runner/config_chain.py"
 to = "framework3/core/errand/config_chain.py"
-blob = "563e589c8b34231b13365de445960e3765127200"
+blob = "23a5626ec426887b72d524670851bd84901154a9"
 
 [[copy]]
 from = "framework/runner/config_check.py"

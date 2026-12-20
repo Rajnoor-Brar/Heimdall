@@ -104,7 +104,7 @@ def test_a_point_is_reproduced_from_its_provenance(scratch):
     heimdall_run(scratch, "Demo/jets", "single", "-D", "errand.events=400", "-D", "errand.threads=2")
     provenance = support.point_records(scratch, folder("Demo/jets", "single"), "point") / "provenance.json"
     assert json.loads(provenance.read_text(encoding="utf-8"))["sets"] == ["errand.events=400", "errand.threads=2"]
-    done = support.heimdall(scratch, provenance, command="reproduce")
+    done = support.heimdall(scratch, "reproduce", provenance, command="u-rec")
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     assert "jets.yoda: the same values" in done.stdout or "jets.yoda: identical" in done.stdout
     assert (scratch / "cache" / "Demo" / "reproduce").is_dir()                 # beside it, in .cache/ (V157)

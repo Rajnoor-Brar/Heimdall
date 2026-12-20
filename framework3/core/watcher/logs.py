@@ -45,3 +45,14 @@ def task_logs(record: Path, attempt: int, point: str, *, min_crit: int = 0) -> t
     """A task's tools' logs: its point's (or its stage's, for a run-level task) in the attempt."""
     found, said = read.merge(read.point_logs(attempt_folder(record, attempt), point), min_crit=min_crit)
     return lines(found), said
+
+
+def point_of(task: str) -> str:
+    """The folder of a task's logs in `logs/<attempt>/points/`: its point's (`p0001/s01` → `p0001`), or a run-level
+    task's own (`stats`)."""
+    return task.split("/", 1)[0]
+
+
+def render(line: Line) -> str:
+    """A task log's line, as the app's log screen and `runs -l` print it: its criticality, then its words."""
+    return f"{catalogue.CRITICALITY[line.crit]:<8} {line.text}"

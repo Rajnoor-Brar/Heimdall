@@ -148,3 +148,17 @@ def copy(case: str, into: Path) -> Path:
     target = into / case
     shutil.copytree(FIXTURES / case, target)
     return target
+
+
+def plant_task_logs(record: Path, point: str = "pa", attempt: int = 1) -> None:
+    """A task's tools' logs in `logs/<attempt>/points/<point>/`, as a worker leaves them (round 64 P0c): a capture's
+    `.avro` (two tool lines and a warning) and a tool's plain `.log`. Written by a test into its copy, never kept."""
+    from core.logging.stream import Stream
+    folder = Path(record) / "logs" / f"{attempt:03d}" / "points" / point
+    folder.mkdir(parents=True, exist_ok=True)
+    stream = Stream(folder / "pythia.1.avro", staff="w_00_001", level=5)
+    stream.log(0, "tool.line", task=point, fence=1, tool="pythia", line=" PYTHIA Process Initialization")
+    stream.log(0, "tool.line", task=point, fence=1, tool="pythia", line=" Event 1000 of 2000")
+    stream.log(2, "tool.warning", task=point, fence=1, tool="pythia", count=3, line="PDF out of range")
+    stream.close()
+    (folder / "rivet.1.log").write_text("Rivet.AnalysisHandler: Using analysis ZEUS_2010_I875006\n", encoding="utf-8")

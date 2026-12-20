@@ -28,16 +28,18 @@ class WorkerTable(LineTable):
                           Column("", self.BAR), Column("count", 15, True), Column("rate", 12, True),
                           Column("eta", 8, True), Column("rss", 8, True)], id="worker-table")
         self.step = 0
+        self.owners: list[WorkerView] = []             # each row's worker (a worker has a row a tool)
 
     def show(self, workers: list[WorkerView]) -> int:
         self.step += 1
-        rows, muted = [], []
+        rows, muted, self.owners = [], [], []
         for w in workers:
             tools = w.tools or ()
             if not tools:
                 rows.append((w.worker, w.state, w.task or "", "", "", "", fmt.rate(w.rate), fmt.eta(w.eta),
                              _mb(w.rss_mb)))
                 muted.append(bool(w.unheard))
+                self.owners.append(w)
             for n, t in enumerate(tools):
                 drawn = (f"{fmt.spinner(self.step, t.state)} {t.state}" if t.spinner
                          else fmt.bar(w.progress if len(tools) == 1 else None, self.BAR))
@@ -46,6 +48,7 @@ class WorkerTable(LineTable):
                              t.tag, drawn, counted, fmt.rate(t.rate), fmt.duration(t.eta_s),
                              _mb(w.rss_mb) if n == 0 else ""))
                 muted.append(bool(w.unheard))
+                self.owners.append(w)
         return self.set_rows(rows, muted)
 
 

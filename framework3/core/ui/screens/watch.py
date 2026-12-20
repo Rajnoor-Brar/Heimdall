@@ -2,6 +2,7 @@
 `core.watcher`, every `[ui] refresh`. Its header and stage strip, its foremen, the selected foreman's workers, its
 points, the staff's log.
 
+`l` on a worker or point row opens that task's logs (`screens.logs`, round 64 P0c); elsewhere it folds the staff's.
 Asks are files: `s` stop, `p` pause, `r` resume, `k` kill, `c` cancel the selected worker's task, each written to
 `live/asks/` by `core.execution.asks` as the CLI writes it. The app never opens a staff socket."""
 
@@ -85,6 +86,16 @@ class WatchView(Vertical):
             task = table.rows[index][2]
             if task:
                 return task
+        return None
+
+    def selected_logs(self) -> str | None:
+        """The task whose logs `l` opens: the focused worker row's (its task), or the focused point row's (its point);
+        None when neither table has the focus or its row has no task."""
+        workers, points = self.query_one(WorkerTable), self.query_one(PointTable)
+        if workers.has_focus and workers.cursor < len(workers.owners):
+            return workers.owners[workers.cursor].task or None
+        if points.has_focus and self.run is not None and points.cursor < len(self.run.points):
+            return self.run.points[points.cursor].point
         return None
 
     def ask(self, verb: str) -> str:

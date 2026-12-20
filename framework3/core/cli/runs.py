@@ -6,6 +6,7 @@
                               no terminal, its plain lines until it ends
     runs -s|-p|-r <AER>       stop, pause, resume: an ask in live/asks/ (02 § Asks), applied within state_every
     runs -c <task> <AER>      cancel a running task
+    runs -l <AER> <task>      a task's tools' logs, plain (`--crit`: that criticality and above; all by default)
     runs --jobs N <AER>       at most N foreman jobs from now (Slurm)
     runs -ss <AER>, -s --force  kill: the ask, and `scancel` of every job the published work.db's staff names, so a
                               dead overseer cannot block a kill"""
@@ -19,6 +20,7 @@ import sys
 from rich.console import Console
 
 from core.execution import asks, settings, workdb
+from core.logging import catalogue
 from core.primitives.errors import HeimdallError
 from core.ui.printers import plain
 from core.watcher import runs as found
@@ -35,6 +37,10 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("-r", "--resume", action="store_true", help="resume")
     out.add_argument("-c", "--cancel", metavar="TASK", help="cancel a running task")
     out.add_argument("--jobs", type=int, metavar="N", help="at most N foreman jobs from now (Slurm; 0: no limit)")
+    out.add_argument("task", nargs="?", help="with -l: the task (its point, or a run-level stage)")
+    out.add_argument("-l", "--logs", action="store_true", help="the task's tools' logs, plain")
+    out.add_argument("--crit", default="info", choices=catalogue.CRITICALITY,
+                     help="with -l: that criticality and above (default: all)")
     return out
 
 
@@ -84,6 +90,20 @@ def scancel(jobs: list[str]) -> list[str]:
     return said
 
 
+def print_logs(entry, task: str, min_crit: int, console: Console) -> int:
+    """A task's tools' logs in the Run's last attempt, as the app's log screen shows them; 1 when it has none."""
+    from core.watcher import logs
+    found_lines, said = logs.task_logs(entry.record, entry.attempt, logs.point_of(task), min_crit=min_crit)
+    for line in found_lines:
+        console.print(logs.render(line), markup=False)
+    for line in said:
+        console.print(line, markup=False)
+    if not found_lines and not said:
+        console.print(f"no logs of {task} in attempt {entry.attempt} of {entry.aer}", markup=False)
+        return 1
+    return 0
+
+
 def main(argv: list[str]) -> int:
     given = parser().parse_args(argv)
     console = Console(highlight=False, soft_wrap=True)
@@ -105,6 +125,10 @@ def main(argv: list[str]) -> int:
                 console.print(line, markup=False)
             return 1 if failed else 0
         return 0
+    if given.logs:
+        if not (given.aer and given.task):
+            raise HeimdallError("heimdall runs -l needs the Run's AER and a task", where="heimdall runs")
+        return print_logs(found.resolve(given.aer), given.task, catalogue.CRITICALITY.index(given.crit), console)
     if given.watch:
         entry = found.resolve(given.aer)
         if given.plain or not sys.stdout.isatty():

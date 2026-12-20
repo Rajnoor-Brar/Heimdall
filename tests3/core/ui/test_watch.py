@@ -123,3 +123,51 @@ def test_methods_show_and_detach_changes_nothing(scratch):
         return app.return_code
     asyncio.run(go())
     assert _tree(record) == before
+
+
+def test_l_on_a_worker_row_opens_its_tasks_logs_and_escape_goes_back(scratch):
+    """Round 64 P0c (I-285): `l` on a focused worker (or point) row opens the log screen of that row's task: each tool's
+    records at the chosen criticality and above, and its `.log`; `escape` goes back to Watch."""
+    from recorded import plant_task_logs
+    from core.ui.screens.logs import TaskLogScreen
+    from core.ui.widgets.tables import WorkerTable
+    record = copy("direct", scratch)
+    plant_task_logs(record)
+
+    async def go():
+        app = app_on(record)
+        async with app.run_test(size=(120, 40)) as pilot:
+            app.set_focus(app.query_one(WorkerTable))
+            await pilot.press("l")
+            await pilot.pause()
+            assert isinstance(app.screen, TaskLogScreen)
+            svg = app.export_screenshot(title=app.TITLE)
+            text = app.screen.text()
+            await pilot.press("+")
+            await pilot.pause()
+            warned = app.screen.text()
+            await pilot.press("escape")
+            await pilot.pause()
+            assert not isinstance(app.screen, TaskLogScreen)
+            return svg, text, warned
+    svg, text, warned = asyncio.run(go())
+    assert "pythia: PYTHIA Process Initialization" not in text            # a tool line is its own line, unprefixed
+    assert " PYTHIA Process Initialization" in text and "Event 1000 of 2000" in text
+    assert "pythia warned (3x): PDF out of range" in text
+    assert "Rivet.AnalysisHandler: Using analysis ZEUS_2010_I875006" in text
+    assert "Event 1000" not in warned and "PDF out of range" in warned
+    compare("watch-task-logs-120x40", svg.replace(str(scratch), "<SCRATCH>"))
+
+
+def test_l_with_no_row_focused_folds_the_staff_log(scratch):
+    from core.ui.widgets.log_panel import LogPanel
+    record = copy("direct", scratch)
+
+    async def go():
+        app = app_on(record)
+        async with app.run_test(size=(120, 40)) as pilot:
+            app.set_focus(None)
+            await pilot.press("l")
+            await pilot.pause()
+            return app.query_one(LogPanel).collapsed
+    assert asyncio.run(go())

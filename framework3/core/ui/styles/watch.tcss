@@ -708,3 +708,16 @@ Screen.-density-full StageRow .stage-bar {
 #log-panel.-collapsed {
     height: 1;
 }
+
+/* ── A task's logs (round 64 P0c) ──────────────────────────────────────── */
+
+#task-logs-title {
+    height: 1;
+    padding: 0 1;
+    background: $panel;
+}
+
+#task-logs-scroll {
+    height: 1fr;
+    padding: 0 1;
+}

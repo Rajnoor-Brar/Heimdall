@@ -47,3 +47,21 @@ def test_a_watch_whose_stdout_is_no_terminal_is_plain(records):
     done = heimdall(records, "-w", "default")
     assert done.returncode == 0, done.stderr
     assert " · done · " in done.stdout
+
+
+def test_runs_l_prints_a_tasks_logs(records):
+    """Round 64 P0c: `runs -l <AER> <task>` prints the task's tools' logs, plain, as the app's log screen shows them."""
+    from recorded import plant_task_logs
+    plant_task_logs(records / "Demo" / "seed_sweep" / "default")
+    done = heimdall(records, "-l", "default", "pa")
+    assert done.returncode == 0, done.stderr
+    assert " Event 1000 of 2000" in done.stdout and "pythia warned (3x): PDF out of range" in done.stdout
+    assert "Rivet.AnalysisHandler: Using analysis ZEUS_2010_I875006" in done.stdout
+    done = heimdall(records, "-l", "default", "pa", "--crit", "warning")
+    assert "Event 1000" not in done.stdout and "PDF out of range" in done.stdout
+
+
+def test_runs_l_of_a_task_with_no_logs_says_so(records):
+    done = heimdall(records, "-l", "default", "pq")
+    assert done.returncode == 1
+    assert "no logs of pq" in done.stdout

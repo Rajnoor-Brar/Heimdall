@@ -83,8 +83,15 @@ class HeimdallApp(App):
             self.watch_view.toggle_methods()
 
     def action_toggle_log(self) -> None:
-        if self._on_watch():
-            self.watch_view.toggle_log()
+        """`l`: a focused worker or point row's task logs (round 64 P0c), else the staff log folded."""
+        if not self._on_watch():
+            return
+        task = self.watch_view.selected_logs()
+        if task is not None and self.watch_view.run is not None:
+            from core.ui.screens.logs import TaskLogScreen
+            self.push_screen(TaskLogScreen(self.watch_view.record, self.watch_view.run.attempt, task))
+            return
+        self.watch_view.toggle_log()
 
     def action_toggle_theme(self) -> None:
         self.theme = "rajnoor-dark" if self.theme == "rajnoor-light" else "rajnoor-light"

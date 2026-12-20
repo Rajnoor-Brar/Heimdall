@@ -52,7 +52,7 @@ Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How 
 - **Files:** `framework3/standard/`, `framework3/make/`, `framework3/bin/` (or the switch's), `COPIED.toml`.
 - **Seam:** the golden; a work dir's build.
 - **Blocked by:** P10d3.
-- **Log:**
+- **Log:** 2026-12-21 done, `2ec6ed40` (and `689b51ad`, a test's race). `framework/tools/` → `standard/tools/` (34 files), `rules.mk`, `work.mk` → `make/`, `bin/rt2yd` byte for byte, 37 COPIED entries, five `edited`; `bin/heimdall`, `run`, `bifrost` written on venv3; the tool search and the markers on `paths.tree()` (V702). F3 held: the identity golden and the plan recorder green, and rt2yd's converter digest pinned by a new test, since the golden has no rt2yd point. The C++ case is `tests3/make/test_work_build.py`: a scratch work dir builds through `make/work.mk` directly and through a one-line wrapper. Its first draft linked every library (no `// requires:`) and failed on Delphes' and siscone's `local_ranlux_state`; it now uses `// requires: none`. `$T3 tests3/golden tests3/core tests3/utilities tests3/make tests3/test_copies.py` gave 1 failed, 1310 passed, 1 skipped. The failure was `test_foreman`'s overseer signalled mid-publish (I-298); it passed 5 times alone, the race is fixed, and the file then gave 6 passed. `lint-imports` 3 kept; ruff clean on the step's files; `test_docs` 768.
 
 ### P10d5 · The old tests' ledger (M)
 

@@ -390,7 +390,7 @@ def file_sets(sets) -> list[str]:
 def apply_sets(raw: dict, sets: list[str]) -> None:
     """`-D cfgs.pdf.threads=4`, `-D errand.events=100`, `-D cfgs.pdf.vary=[]`: override one value (dotted keys,
     the file's own names). `[file]`'s keys are set in the file as written (`file_sets`), every other key in the
-    errand with its imports merged (I-280): -D comes last, over everything a file gives, and a key of an imported
+    errand with its imports merged: -D comes last, over everything a file gives, and a key of an imported
     table changes that key alone. Each table on a key's path is copied, never changed in place."""
     for item in sets:
         key, sep, value = item.partition("=")

@@ -116,7 +116,7 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
     writers: dict = {}                            # each key path → the file (or -D) that wrote it: a refusal names it
     raw, included, imported = _with_imports(_form(given, path), path, writers)
     raw = dict(raw)
-    apply_sets(raw, [s for s in sets if s not in file_sets(sets)])   # the rest last, over the imports (I-280)
+    apply_sets(raw, [s for s in sets if s not in file_sets(sets)])   # the rest last, over the imports
     _form(raw, path)
     for each in sets:
         writers[tuple(each.split("=", 1)[0].strip().split("."))] = f"the command line (-D {each})"

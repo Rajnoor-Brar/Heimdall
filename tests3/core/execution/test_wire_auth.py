@@ -8,12 +8,14 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
 import zmq
 import zmq.asyncio
 
 from core.cli.staff import binds
 from core.execution import initiator, keys, wire
 from core.execution.overseer import Overseer
+from core.primitives.errors import HeimdallError
 from graphs import RUN, made, point, task
 
 
@@ -37,13 +39,21 @@ def dealer(ov: Overseer, who: str, *, setup) -> zmq.asyncio.Socket:
 
 
 async def turns_until(ov: Overseer, done, seconds: float = 10.0):
+    """Turns until `done()` (awaited when it is a coroutine function), within `seconds`: every pass yields to the loop,
+    so the Gate's ZAP task runs."""
     loop = asyncio.get_running_loop()
     end = loop.time() + seconds
-    while not done():
+    while True:
+        found = done()
+        if asyncio.iscoroutine(found):
+            found = await found
+        if found:
+            return
+        assert loop.time() < end, "nothing came"
         await ov.desk.poll(50)
         ov.turn()
         ov.flush()
-        assert loop.time() < end, "nothing came"
+        await asyncio.sleep(0)
 
 
 def key_texts(record: Path) -> list[bytes]:
@@ -51,17 +61,19 @@ def key_texts(record: Path) -> list[bytes]:
 
 
 def test_the_runs_client_is_welcomed_and_another_key_is_refused_by_its_address(scratch):
-    ov = secured(scratch)
     refused: list[dict] = []
-    logged = ov.log.log
-
-    def log(crit, code, **args):
-        if code == "wire.refused":
-            refused.append(args)
-        return logged(crit, code, **args)
-    ov.log.log = log
+    started: list[Overseer] = []
 
     async def go():
+        ov = secured(scratch)                          # on the running loop, as staff starts it: the Gate's ZAP runs there
+        started.append(ov)
+        logged = ov.log.log
+
+        def log(crit, code, **args):
+            if code == "wire.refused":
+                refused.append(args)
+            return logged(crit, code, **args)
+        ov.log.log = log
         assert ov.desk_at.startswith("tcp://127.0.0.1:") and not ov.desk_at.endswith(":*")
         endpoint = (scratch / "live" / "endpoint").read_text(encoding="utf-8")
         assert f'desk     = "{ov.desk_at}"' in endpoint
@@ -72,9 +84,8 @@ def test_the_runs_client_is_welcomed_and_another_key_is_refused_by_its_address(s
         async def heard():
             if await ours.poll(0):
                 got.append(wire.decode(await ours.recv()).body)
-        while not got:
-            await turns_until(ov, lambda: True)
-            await heard()
+            return bool(got)
+        await turns_until(ov, heard)
         assert isinstance(got[0], wire.Welcome)
 
         public, secret = zmq.curve_keypair()                         # a peer that knows the server, not the client key
@@ -93,8 +104,9 @@ def test_the_runs_client_is_welcomed_and_another_key_is_refused_by_its_address(s
     try:
         asyncio.run(go())
     finally:
-        ov.close()
-        ov.context.term()
+        for ov in started:
+            ov.close()
+            ov.context.term()
     texts = key_texts(scratch)
     for path in scratch.rglob("*"):
         if path.is_file() and (path.suffix in (".avro", ".state", ".std") or path.name == "endpoint"):
@@ -113,3 +125,14 @@ def test_advertise_takes_an_address_or_an_interface():
     assert keys.advertise("10.1.2.3") == "10.1.2.3"
     assert keys.advertise("lo") == "127.0.0.1"
     assert keys.advertise("")                                          # this host's name, resolved
+
+
+def test_the_gate_refuses_to_start_outside_a_running_loop(scratch):
+    made(scratch, [task("pa")], [point("pa")]).close()
+    initiator.write_keys(scratch / "run" / "keys")
+    context = zmq.asyncio.Context()
+    try:
+        with pytest.raises(HeimdallError, match="running event loop"):
+            keys.gate(context, scratch, lambda address: None)
+    finally:
+        context.term()

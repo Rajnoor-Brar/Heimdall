@@ -7,6 +7,7 @@ written to `live/endpoint`: the endpoint names the address alone."""
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import json
 import socket
@@ -18,6 +19,8 @@ import zmq
 import zmq.asyncio
 import zmq.auth.asyncio
 from zmq.utils import z85
+
+from core.primitives.errors import HeimdallError
 
 KEYS = Path("run") / "keys"
 
@@ -63,7 +66,13 @@ class Gate(zmq.auth.asyncio.AsyncioAuthenticator):
 
 
 def gate(context, record: Path, refused: Callable[[str], None]) -> Gate:
-    """The overseer's ZAP handler, started on its context."""
+    """The overseer's ZAP handler, started on its context and on the running loop: its task answers every handshake,
+    so outside a loop none would ever finish."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        raise HeimdallError("the ZAP gate needs a running event loop", where="keys.gate",
+                            hint="start the overseer inside the coroutine that serves it") from None
     found = Gate(context, record, refused)
     found.start()
     return found

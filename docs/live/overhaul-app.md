@@ -13,7 +13,7 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
 - `core.watcher.view` turns those files into `RunView`, `ForemanView`, `WorkerView`, `PointView` and `ToolView`.
   - Every number is the one the staff wrote, with its `method`. The watcher sums, averages and estimates nothing, and a test checks its source for arithmetic on a state field.
   - Its one measurement is how long ago it saw each file's `seq` move, by its own monotonic clock. It never compares a file's `written_ms` with its own clock.
-  - A file unmoved past `lost_after` makes its rows `unheard <age>`. This is shown beside the overseer's own `health` for a foreman.
+  - A file unmoved past `lost_after` makes its rows `unheard <age>`. This is shown beside the overseer's own `health` for a foreman: `ok`, `slow`, `unheard` or `lost`, and none for a foreman `gone` (it said `Bye`).
   - A number the staff leaves at 0 because nothing measured it (a worker's RSS) is not shown.
   - A tool with no total is a spinner.
   - A point with no task in this launch (left out by `--points`) is shown as `not in this launch`. The overseer marks it with `PointRow.in_launch = false` and leaves it out of every total.

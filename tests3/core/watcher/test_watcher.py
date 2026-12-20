@@ -83,6 +83,7 @@ def test_a_finished_run_is_read_from_its_attempts_state(scratch):
     run = view.watch(record, find.Reader(Clock()))
     assert run.ended and run.end["verdict"] == "done" and run.unheard == ""
     assert [f.foreman for f in run.foremen] == ["f00"]
+    assert (run.foremen[0].state, run.foremen[0].health) == ("gone", "")          # it left: the overseer judges it not
 
 
 def test_a_file_is_reread_only_when_its_stat_changes_and_aged_by_the_watchers_clock(scratch):

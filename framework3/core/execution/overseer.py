@@ -859,7 +859,7 @@ class Overseer:
                 (self.attempt,)).fetchall():
             beat, at = self.heard.get(who, (None, None))
             age = None if at is None else round(time.monotonic() - at, 1)
-            health = ("lost" if state in ("lost", "gone") else "unheard" if age is None or age > float(
+            health = ("" if state == "gone" else "lost" if state == "lost" else "unheard" if age is None or age > float(
                 self.settings["lost_after"]) else "slow" if age > 2 * float(self.settings["beat_max"]) else "ok")
             foremen.append(statemod.ForemanRow(foreman=who, job=job, host=host, slots=slots or 0,
                                                busy=beat.busy if beat else 0, state=state, heard_age_s=age,

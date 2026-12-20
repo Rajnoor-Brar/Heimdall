@@ -49,7 +49,7 @@ def folder(scratch):
                      "curves": {"min_entries": 10}, "axes": {"range_pad": 1},
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
-                     "sets": [BY_PDF]})
+                     "sets": [BY_PDF], "draw": ["totality", "by_pdf"]})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)

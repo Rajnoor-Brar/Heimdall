@@ -303,7 +303,7 @@ def test_a_refusal_of_an_imported_key_names_the_file_that_wrote_it(scratch, impo
 
 
 def test_a_d_key_in_an_imported_configuration_changes_that_key_alone(scratch, importing):
-    """I-280: -D comes last, over everything a file gives (doc:errand-file), an imported table's key included. It was
+    """-D comes last, over everything a file gives (doc:errand-file), an imported table's key included. It was
     applied before the imports, so `-D cfgs.pdf.events` made a table of `events` alone that shadowed the imported one."""
     mine, _ = importing
     plain = config.load(written(scratch, mine, "mine.toml")).pick("pdf")

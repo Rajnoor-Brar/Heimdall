@@ -28,7 +28,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/cli/stage.py`, `core/tools/graph.py`, `core/tools/planning.py`, `core/cli/run.py`, the tests.
 - **Seam:** planning (golden); the Demo end to end.
 - **Blocked by:** P10c.
-- **Log:**
+- **Log:** 2026-12-20 done, `773c11c7`. `tests3/core/cli/test_stage.py test_entry.py test_plan.py tests3/core/tools tests3/golden test_copies test_isolation` 184 passed (the launch test's Run ran `stats` and `plot` tasks to `done`); `-m slow tests3/integration/test_direct_demo.py` 4 passed, the Demo's pages and statistics equal to `main`'s. `lint-imports` 3 kept. Off the plan: the checks handed in as `checks`, `late.py` copied, the lock's holder by pid and Run, `sync` refused until round 66, `--plan`'s plot line, the reports modules moved now (a rank above plots), and a finding: a stats stamp hashes the code's text (Implementation_Notes).
 
 ### P10a · Reading a Run, part 1 (M)
 

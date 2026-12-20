@@ -2,7 +2,7 @@
 
 Design 07 P7d; L3 a (round 61's gate, answered 2026-12-19): `overhaul` pushed to `origin` as a branch, `main` untouched there; `venv3` made on `hpc` from the same lock (about 70 MB from PyPI); the partition the developer's `[slurm]` names, two nodes, about ten jobs of at most 8 cores and 30 minutes each. Names (`T3` …) are [00_Plan § How a step is done](00_Plan.md#how-a-step-is-done)'s.
 
-Read 2026-12-20 17:00: `ssh hpc` and `ssh hpc-2` both time out from this PC (`connect to host … port 22: Connection timed out`). Q6 decides what the round does then.
+Read 2026-12-20 17:00: `ssh hpc` and `ssh hpc-2` both time out from this PC (`connect to host … port 22: Connection timed out`). Q6's answer: the drills on `hpc` are the whole port's last phase (round 66).
 
 ### P7d1 · The drills' script (S)
 
@@ -16,14 +16,5 @@ Read 2026-12-20 17:00: `ssh hpc` and `ssh hpc-2` both time out from this PC (`co
 - **Blocked by:** P0a, P0b.
 - **Log:**
 
-### P7d2 · On `hpc` (S) ⏸ if `hpc` is not reachable
-
-- **Acceptance:**
-  - `ssh hpc true` answers; else the step is `blocked` and the round stops here (Q6 a).
-  - `git push origin overhaul` (L3 a; `main` is not pushed). On `hpc`: the branch fetched into a worktree of its own (`~/Github/Heimdall-3`, as here), `venv3` made by `env/overhaul.sh` from `recipes/config/overhaul.txt`, as round 61 made it here, `zmq.has("curve")` true, `core/offices/probe.py` run (sbatch `--test-only`, node-to-node TCP on the advertised address). `hpc`'s `~/Github/Heimdall` and its live files are not touched.
-  - `forge/drills/run.sh hpc`: each drill passes, its report line in 00's Progress and in the design's Progress.
-- **Check:** `forge/drills/report.md` all pass.
-- **Files:** `forge/drills/report.md`.
-- **Seam:** a real Slurm.
-- **Blocked by:** P7d1, Q6.
-- **Log:**
+### P7d2 · On `hpc`: moved
+To round 66's last phase, on the developer's word (2026-12-20, Q6): the real cluster tests run once, on the finished tree, before the merge. Its steps as written then: `ssh hpc` answers; `overhaul` pushed as a branch (L3 a); `venv3` made there by `env/overhaul.sh`; `forge/drills/run.sh hpc`, each drill passing.

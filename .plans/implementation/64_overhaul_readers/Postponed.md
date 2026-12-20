@@ -9,3 +9,4 @@ Each item read and not built here, and why.
 - **A tool's lines nearer the view** (round 63's developer's note, I-288): an idea, weighed on the drills' and M2's evidence before any build.
 - **`Outcome.peak_rss_mb`** (I-281): not homed; the watcher shows nothing unfilled.
 - **Threads per tool** (design 32, I-282): shelved by the developer.
+- **P7d2, the drills on `hpc`** → round 66's last phase, the whole port's (Q6, the developer's word, 2026-12-20).

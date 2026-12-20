@@ -27,7 +27,7 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
   - A suspect task held by a Slurm foreman goes back to `ready` only when `sacct` says that foreman's job has ended. `sacct` is asked at most once a minute per job.
   - A job Slurm says is running but that has been unheard past `lost_after` is `scancel`led first.
   - The foreman's row becomes `lost` with Slurm's state, in an Error `foreman.lost`.
-  - A foreman lost while work remains is replaced, at most `[slurm] replace` (3) times per size. After that it is a Failure `slurm.replace`.
+  - A foreman lost while work remains is replaced, at most `[slurm] replace` (3) times per size. After that it is a Failure `slurm.replace`. Once every size is given up (lost past `replace`, or past its `sbatch` retries) and no foreman is left, the foremen's work still waiting fails, cause `slurm`, at no try, with a Failure `slurm.no_foremen`: the run ends `failed`, and a relaunch takes that work again.
   - A task requeued more than `[runs] requeues` (5) times fails with cause `requeues`.
 - **Walltime:** a foreman acts on `SIGUSR1`, or when `SLURM_JOB_END_TIME` minus now is below `stop_before`. A running task whose estimated time fits what is left runs on. Any other running task is cancelled and requeued, which costs no try. The workers then drain, and the foreman ends 0, logging `foreman.walltime`.
 - `core.offices.probe` (today's `cluster_probe.py`, copied) adds three rows: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.

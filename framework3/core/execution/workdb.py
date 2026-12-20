@@ -38,6 +38,8 @@ LAUNCH = "launch"
 #: Recovery's (02): a task done whose point has no `.complete` runs again; one whose `.complete` holds its identity is
 #: done; a held task its foreman re-announced is kept.
 UNMARKED, FOUND, KEPT = "unmarked", "found", "kept"
+#: A Slurm run whose every foreman size is given up fails the foremen's work still waiting, at no try (round 64 P0b).
+SLURM = "slurm"
 
 
 class Stale(Exception):
@@ -238,7 +240,7 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
             sets.update(state="cancelled", holder=None, lease_until=None)
         elif (frm, to) == ("cancelled", "ready"):
             sets.update(state="ready")
-        elif frm in ("blocked", "ready") and to == "failed" and cause == "upstream":
+        elif frm in ("blocked", "ready") and to == "failed" and cause in ("upstream", SLURM):
             sets.update(state="failed", not_before=None)
         elif (frm, to) == ("suspect", "running") and cause == KEPT:
             sets.update(state="running")

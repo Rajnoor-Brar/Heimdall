@@ -8,6 +8,8 @@ answering what `<scratch>/sacct.state` holds. The walltime test runs a real fore
 - a job Slurm says runs but unheard past `lost_after` is `scancel`led;
 - `sacct` asked at most once a minute a job;
 - past `[slurm] replace` losses of a size: a Failure `slurm.replace`, no replacement;
+- every size given up and no foreman left: the foremen's tasks fail (cause `slurm`), a Failure `slurm.no_foremen`, and
+  the run is finished (round 64 P0b, I-284);
 - a task requeued past `[runs] requeues` fails, cause `requeues`;
 - walltime: a running task whose ETA is unknown is cancelled and requeued at no try; the foreman ends 0."""
 
@@ -146,6 +148,30 @@ def test_past_replace_losses_of_a_size_is_a_failure_and_no_replacement(scratch, 
         s.ov.tend()
         assert not any("--who f02" in line for line in logged(scratch, "sbatch"))
         peers.close()
+    ran(go, staff)
+
+
+def test_every_size_given_up_with_work_left_fails_that_work_and_the_run_ends(scratch, monkeypatch):
+    """Round 63's review's probe (I-284): once the only size is given up, nothing more is submitted, f00 takes no
+    foreman's task, and the run once waited for ever. Now its work fails, cause `slurm`, and the run is finished."""
+    staff = plant(scratch, monkeypatch, [task("pa"), task("pb")], merged={"replace": 0}, lost_after=1.0)
+    peers = Peers(staff)
+
+    async def go(s):
+        try:
+            await held(s, peers)
+            sacct_says(scratch, "NODE_FAIL|0:0|None")
+            s.clock.t += 5_000
+            await s.until(lambda: any(c == "slurm.no_foremen" for c, _ in s.logs))
+            said = dict(s.logs)["slurm.no_foremen"]
+            assert said["sizes"] == "4" and said["tasks"] == 2, said
+            states = dict(s.ov.conn.execute("SELECT name, state FROM tasks").fetchall())
+            assert states == {"pa": "failed", "pb": "failed"}, states
+            tries = dict(s.ov.conn.execute("SELECT name, tries FROM tasks").fetchall())
+            assert tries == {"pa": 0, "pb": 0}, tries
+            assert s.ov.finished()
+        finally:
+            peers.close()                              # an open socket holds the context's term
     ran(go, staff)
 
 

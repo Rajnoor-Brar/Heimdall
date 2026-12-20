@@ -354,7 +354,10 @@ class Submitter:
     workers⌉)` by the mix; a stage foreman a stage whose run-level task does not fit `f00`; nothing once no work for
     foremen remains. A failed `sbatch` is tried again at 1, 4 and 16 minutes (`RETRIES`), then a Failure
     `slurm.submit` of that size. A lost foreman is replaced at most `[slurm] replace` times a size, then a Failure
-    `slurm.replace`. Slurm's commands run in a thread; `tend` reads their answers, in the overseer's turn."""
+    `slurm.replace`. Once every size is given up and no foreman is alive or submitted, the foremen's work still
+    waiting fails (cause `slurm`, at no try) with a Failure `slurm.no_foremen`, so the run ends `failed`; a relaunch
+    takes it again (round 64 P0b). Slurm's commands run in a thread; `tend` reads their answers, in the overseer's
+    turn."""
 
     def __init__(self, record: Path, merged: dict, workers: dict[int, int], *, clock=time.monotonic):
         self.record, self.merged = Path(record), merged
@@ -437,6 +440,9 @@ class Submitter:
             "SELECT staff, size FROM staff WHERE launch = ? AND kind = 'foreman' AND staff != 'f00' AND state IN "
             "('submitted','up','draining')", (ov.attempt,)).fetchall()
         alive = [r[1] for r in alive_rows]
+        if not alive and not held and self.workers and set(self.workers) <= self.given_up:
+            self._no_foremen(ov)
+            return
         if self.spread:
             if self.placed is None:
                 if not self.placing:
@@ -453,6 +459,23 @@ class Submitter:
         for size in dict.fromkeys(wanted):
             for _ in range(wanted.count(size) - alive.count(size)):
                 self._new(ov, "foreman", size)
+
+    def _no_foremen(self, ov) -> None:
+        """Every size given up, no foreman left: the foremen's work waiting fails, at no try, and what needs it."""
+        names = [r[0] for r in ov.conn.execute("SELECT name FROM tasks WHERE place = 'foremen' AND state IN "
+                                               "('ready','blocked') ORDER BY task").fetchall()]
+        failed = 0
+        for name in names:
+            row = ov._task(name)
+            if row["state"] not in ("ready", "blocked"):
+                continue                               # failed already, as a dependant of one before it
+            workdb.transition(ov.conn, row["task"], "failed", row["fence"], cause=workdb.SLURM)
+            ov.log.log(3, "task.failed", task=name, fence=row["fence"], tool=None, cause=workdb.SLURM, exit=None)
+            ov._failed(row, workdb.SLURM)
+            failed += 1
+        sizes = ",".join(str(s) for s in sorted(self.given_up))
+        if failed:
+            ov.log.log(4, "slurm.no_foremen", sizes=sizes, tasks=failed)
 
     def _stages(self, ov) -> None:
         for (stage,) in ov.conn.execute("SELECT DISTINCT stage FROM tasks WHERE place = 'stage' AND state IN "

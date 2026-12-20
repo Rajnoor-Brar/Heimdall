@@ -231,6 +231,11 @@ crit = 4
 text = "foremen of {size} CPUs lost {lost} times, past [slurm] replace = {replace}: none of that size is submitted again"
 args = ["size", "lost", "replace"]
 
+[codes."slurm.no_foremen"]
+crit = 4
+text = "every foreman size given up ({sizes} CPUs) and none left: {tasks} tasks of the foremen fail; a relaunch takes them again"
+args = ["sizes", "tasks"]
+
 [codes."slurm.submit"]
 crit = 4
 text = "sbatch of {job} failed: {stderr}"

@@ -1,0 +1,33 @@
+# Round 65 · P10e · The switch
+
+Design 07 P10e. After it, `heimdall` on this checkout's branch is the new tree; `main` is unchanged until round 66's merge.
+
+### P10e1 · The move (M)
+
+- **Acceptance:**
+  - `main` merged in first; `test_copies` green (nothing left to port).
+  - In one commit, by `git mv`: `framework/runner/` deleted but `__init__.py`, `errors.py`, `formats.py` and `results.py`, each re-exporting its new module (L1 a, L2 a, A27); the rest of `framework/` replaced by `framework3/`'s tree (`core/`, `painter/`, `plots/`, `stats/`, `documents/`, `reports/`, `schemas/`, `standard/`, `make/`, `utilities/`), `framework3/` gone; `bin/rt2yd` byte for byte (`git diff` empty for it); `framework/work.mk` one line (A29); `heimdallkit.py` in place.
+  - `tests3/` moved into `tests/` along the tree (`tests/core/<package>/`, `tests/painter/` …); the old test files the ledger calls `ported` or `carried` or `retired` removed from their old places; `tests/integration/`, `tests/cxx/`, `tests/fixtures/`, `tests/reference/`, `tests/golden/` kept; `tests/conftest.py` the union of both roots' fixtures.
+  - `COPIED.toml` and `test_copies` read `main`'s blobs (A26).
+  - Paths outside `framework/` (F5): `Makefile` (`schema`, `colormaps`, `docs` targets on the new modules, `check` on `tests/test_isolation.py`), `launch.sh` (`core/offices/shell.py`), `pyproject.toml` (import-linter's roots, pytest's paths), `env/heimdall3` removed (`heimdall` is the new tree), `bin/heimdall` on `venv3` (Q2 a).
+  - `parallelism` refused (round 63's L2 a): an errand or `-D` naming it is an error naming `[local] workers` and `[slurm]`'s sizes.
+  - The stable pages' `code:` lists rewritten to the new paths by a script kept in `forge/rewrites/code_lists.py` (Q3 a), the prose untouched; `test_the_rank_table_is_the_runners` retired in the ledger for `lint-imports`' contracts (F4).
+  - Generated docs regenerated (`make docs`, `make schema`): `docs/MAP.md`, `docs/reference/`, `run.schema.json`.
+- **Check:** `PYTHONPATH=framework ~/Himinbjorg/venv3/bin/lint-imports`; `$T3 tests/golden tests/test_ledger.py tests/test_copies.py`; `heimdall help` lists the inventory's commands.
+- **Files:** the whole tree.
+- **Seam:** golden; the ledger.
+- **Blocked by:** P10d5, Q1–Q4.
+- **Log:**
+
+### P10e2 · The suites green (M)
+
+- **Acceptance:**
+  - `$T3 -m "not slow"` passes, alone; then `$T3 -m slow`, alone; `pgrep -af forge/scratch` empty after each.
+  - The Demo end to end through `heimdall run` (not `env/heimdall3`): `done`, its pages equal to `main`'s (round 64's P10s check).
+  - `heimdall docs --drift > forge/scratch/drift-65.txt` and its list copied into round 66's plan (P12b's input).
+  - `main`'s failing tests are not carried here: `main` is green since round 64's P0d, or each failure is named.
+- **Check:** the two suites; the drift list.
+- **Files:** fixes only, each its own commit.
+- **Seam:** the suites.
+- **Blocked by:** P10e1.
+- **Log:**

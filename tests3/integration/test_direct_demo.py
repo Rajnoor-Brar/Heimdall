@@ -34,7 +34,7 @@ RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1
 #: arguments that keep it short: seed_sweep's first PDF alone, five shards and their merge.
 DEMOS = [("Demo/seed_sweep", "default", ("-D", "cfgs.default.events=2000", "--points", "MSTW08lo")),
          ("Demo/jets", "single", ("-D", "errand.events=2000"))]
-_today: dict[tuple[str, str], Path] = {}
+_today: dict[tuple, Path] = {}
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +60,7 @@ def heimdall3(*args: str, events: tuple[str, ...], wait: bool = True, timeout: f
 
 def today_of(config: str, key: str, events: tuple[str, ...], tmp_path_factory) -> Path:
     """Today's `heimdall run` of the same, once a session, into its own scratch."""
-    if (config, key) not in _today:
+    if (config, key, events) not in _today:                     # the same errand with other -D keys is another run
         where = tmp_path_factory.mktemp("today")
         env = dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_CACHE=str(where / "cache"),
                    HEIMDALL_RESULTS=str(where / "results"))
@@ -68,8 +68,8 @@ def today_of(config: str, key: str, events: tuple[str, ...], tmp_path_factory) -
                                "--plain"], cwd=WORK, env=env, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=900)
         assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-        _today[(config, key)] = where
-    return _today[(config, key)]
+        _today[(config, key, events)] = where
+    return _today[(config, key, events)]
 
 
 def the_record(root: Path, config: str) -> Path:

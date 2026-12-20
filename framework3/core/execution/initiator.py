@@ -454,7 +454,7 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
     seq = None
     while True:
         verdict = _ended(made)
-        if verdict is None and _gone(process):
+        if verdict is None and overseer_gone(process):
             verdict = _ended(made) or "lost"
         path = live / "overseer.state" if verdict is None else (
             made.record / LOGS / f"{made.attempt:03d}" / "state" / "overseer.state")
@@ -471,7 +471,7 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
         sleep(every)
 
 
-def _gone(process: "subprocess.Popen | str") -> bool:
+def overseer_gone(process: "subprocess.Popen | str") -> bool:
     """Whether the overseer is gone: its process exited, or Slurm says its job ended."""
     if isinstance(process, str):
         from core.execution import slurm as slurmmod

@@ -49,13 +49,25 @@ def changes(before: view.RunView | None, now: view.RunView) -> list[str]:
 
 def follow(record: Path, *, console: Console | None = None, every: float = 1.0, minute: float = 60.0,
            lost_after: float = 60.0, clock: Callable[[], float] = time.monotonic,
-           sleep: Callable[[float], None] = time.sleep, once: bool = False) -> str | None:
-    """The Run's lines until it ends (or once, with `once`): its verdict, or None."""
+           sleep: Callable[[float], None] = time.sleep, once: bool = False,
+           gone: Callable[[], bool] | None = None, gone_every: float = 10.0) -> str | None:
+    """The Run's lines until it ends (or once, with `once`): its verdict, or None. `gone`: whether the launch's
+    overseer is gone (its process, or its Slurm job), asked at most every `gone_every` seconds; gone with no end
+    written, the launch was lost (`lost`)."""
     console = console or Console(highlight=False, soft_wrap=True)
     reader = find.Reader(clock)
     before: view.RunView | None = None
-    said_at = None
+    said_at = asked_at = None
     while True:
+        if gone is not None and (asked_at is None or clock() - asked_at >= gone_every):
+            asked_at = clock()
+            if gone():
+                run = view.watch(record, reader, lost_after=lost_after)    # its end may have come just before
+                if run is not None and run.ended:
+                    console.print(run_line(run), markup=False)
+                    return (run.end or {}).get("verdict") or run.verdict
+                console.print(f"{record}: its overseer is gone with no end written: lost", markup=False)
+                return "lost"
         run = view.watch(record, reader, lost_after=lost_after)
         if run is not None:
             for line in changes(before, run):

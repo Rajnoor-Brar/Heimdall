@@ -67,3 +67,24 @@ def test_follow_ends_with_the_verdict_of_a_finished_run(scratch):
     verdict = plain.follow(record, console=Console(file=out, width=200), sleep=lambda s: None)
     assert verdict == "done"
     assert " · done · " in out.getvalue().splitlines()[-1]
+
+
+def test_follow_says_lost_when_the_overseer_is_gone_with_no_end(scratch):
+    record = shutil.copytree(FIXTURES / "direct", scratch / "r")            # live: no end written
+    out = io.StringIO()
+    asked = []
+
+    def gone():
+        asked.append(1)
+        return len(asked) > 1                                               # alive at the first ask, gone at the next
+    verdict = plain.follow(record, console=Console(file=out, width=200), sleep=lambda s: None, gone=gone,
+                           gone_every=0.0)
+    assert verdict == "lost" and len(asked) == 2
+    assert out.getvalue().splitlines()[-1].endswith("its overseer is gone with no end written: lost")
+
+
+def test_follow_takes_an_end_written_just_before_the_overseer_went(scratch):
+    record = shutil.copytree(FIXTURES / "finished", scratch / "r")
+    verdict = plain.follow(record, console=Console(file=io.StringIO(), width=200), sleep=lambda s: None,
+                           gone=lambda: True)
+    assert verdict == "done"

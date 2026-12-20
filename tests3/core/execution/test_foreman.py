@@ -245,7 +245,9 @@ def test_an_overseer_killed_and_started_again_keeps_the_running_task_and_takes_i
         asyncio.run(go())
     finally:
         for process in processes:
-            if process.poll() is None:
+            try:                                           # the successor ends on its own once the Run is done: a
+                process.wait(60)                           # signal while it publishes work.db leaves its .tmp (loaded)
+            except subprocess.TimeoutExpired:
                 process.send_signal(signal.SIGTERM)
                 process.wait(30)
     conn = workdb.read_only(scratch / "live" / "work.db")

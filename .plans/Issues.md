@@ -271,29 +271,8 @@ Design 29's P3 fog: `launch_view.frame`'s layout was drawn from a hand-written l
 - `test_live`'s `runs --again id:9abc` meets a registry entry another session left with the same id tail (round 60 step 5).
 Each should make its own state rather than assume the machine's. Check: each run 10 times under `stress`-like load, and with a stale registry entry of the same tail.
 
-### I-270 `framework/schema/run.schema.json` is stale on `main` · P2 · open
-Regenerating it from its source gives other bytes than the committed file, stale since `92783284` (round 61 P2a found it: the old code and the new tree's copy regenerate the same bytes, both unlike the file). `tests/test_docs.py:153` and `tests/test_errand_file.py:357` fail for it on `main`. **Done when:** regenerated on `main`, both tests green, then merged into `overhaul` (round 64's P0d).
-
-### I-271 Four generated docs are stale on `main` · P2 · open
-`heimdall utils build --framework docs` would rewrite `docs/reference/settings/errand.md`, `settings/plot.md`, `commands.md` and `MAP.md` (`runner.docs.stale()`, round 61 P11). `tests/runner/test_docs.py::test_the_generated_pages_are_current` fails for it in the fast suite. **Done when:** regenerated on `main`, the test green, merged into `overhaul` (round 64's P0d).
-
 ### I-272 26 packages say `changed` on this PC · P2 · decision
 `python recipes/build_stack.py --list` on `main` says `changed` for 26 of 56 packages, `python` and `lhapdf` among them. Their stamps are from October, and today's recipes digest otherwise. A `stack build` would rebuild them (the review recomputed every digest on `main` and on `overhaul`: equal, so not the overhaul's doing). **Yours:** rebuild them, or re-stamp those whose change is known not to touch the build. Ask first (the invariants). **Done when:** `--list` says `built` for each, or each is a decision.
-
-### I-273 13 slow tests fail on `main` · P2 · open
-Failing at `4107eb93` and at `overhaul`'s `8ad17371` alike (round 61's end). Ten call commands renamed since: `test_detached_runs.py` (7), `test_gates_parallel.py::test_heimdall_watch_follows_a_run_over_its_socket_and_nothing_runtime_is_on_disk`, `test_generators_p4.py::test_a_point_is_reproduced_from_its_provenance` and `test_module_settings.py::test_the_settings_are_described` (`heimdall watch` is `heimdall runs -w [JOB]` now, and so on for `stop`, `setup`, `reproduce`, `explain`). Three apart:
-- `test_cluster_emulated.py::test_a_point_run_as_a_job_equals_the_same_point_run_here`;
-- `test_gates_combine.py::test_a_set_draws_one_shard_as_its_own_curve` (a set's `by_pdf` entry, as the fast suite's plot-stage failures);
-- `test_report_draw.py::test_a_folder_never_drawn_is_drawn_for_its_report` (an `IndexError`).
-
-Still 13 at round 63's review (`overhaul` `b40c0201`). **Done when:** the ten use today's commands, the three are each fixed or an issue, and the slow suite is green on `main` (round 64's P0d; `test_gates_combine` is I-286's).
-
-### I-274 Round 61's postponed items, for round 64 · P2 · open
-Homed in design 31's later rounds; listed here so none is lost:
-- round 64 P10s: the plot checks before planning (`session_plan.py:45, 84-86`), which the new run command makes before the graph;
-- round 64 P10c: the palettes test that draws through `plot`.
-
-Round 63 built the rest (closed 2026-12-20): `pytest-textual-snapshot` not used (its release pins pytest below 9; a helper of our own, V624), and `--plan`'s copy in P9c with the sweeps test. **Done when:** round 64 closes with these built.
 
 ### I-281 `Outcome.peak_rss_mb` is never filled · P3 · open
 Round 62's I3: the field (`core/primitives/spec.py:94`, on `overhaul`) stays 0; round 62's P5c measured a worker's cost into `costs.py` but filled no outcome. Round 63's watcher shows nothing unfilled. **Done when:** filled from each tool's own peak, or the field removed.
@@ -303,26 +282,41 @@ Sherpa and Herwig have `produces_events = true` and no `threads` mapping (only `
 
 ## From round 63 (closed 2026-12-20)
 
-### I-283 A tool outlives its killed worker · P1 · open
-Round 63's review: 50 `rivet` processes (about 93 MB each, 4.6 GB) were left from `tests3/integration/test_slurm_emulated.py::test_a_foreman_job_killed_mid_run_is_replaced_and_the_run_ends_done` (their environment's `PYTEST_CURRENT_TEST`), each its own process group under `systemd --user`, blocked opening its FIFO; the review's own run of `tests3 -m slow` left 10 more from the same test. A tool is started with `process_group=0` (`core/execution/supervisor.py:215`) under a subreaper (`:44`), and nothing sets `PR_SET_PDEATHSIG`, so a worker killed whole leaves its tools; on a real node Slurm's cgroup ends them, on a direct run nothing does. **Done when:** round 64's P0a.
-
-### I-284 A Slurm run whose foremen are all given up never ends · P1 · open
-Round 63's review, proven by a probe on `overhaul` `b40c0201` (from `test_slurm_faults`' fixtures): with `lost_after` short, a `NODE_FAIL` for the one foreman size (4) makes the Submitter give it up (`given_up == {4}`, Failure `slurm.replace`); then, through 50 turns of the overseer's clock (50 minutes), both foreman tasks stay `ready`, no foreman is alive, no `sbatch` follows, and `Overseer.finished()` stays False: the run neither ends nor says it waits. On Slurm the overseer takes only `overseer` tasks (`places=("overseer",)`), so nothing else takes them. **Done when:** round 64's P0b.
-
-### I-285 The app shows no task's logs · P2 · open
-Round 63's issue: a worker's row names its task, but neither the app nor `runs` opens that task's tool logs or stream. **Done when:** round 64's P0c (`l` on a row, `runs -l`).
-
-### I-286 `main`'s plot tests expect every set drawn · P2 · open
-Checkpoint `92783284` draws `totality` alone when `draw` is unset (`docs/live/draw-default-totality.md`); 15 `test_plot_stage` tests, one `test_plot_numbers` test and the slow `test_gates_combine.py::test_a_set_draws_one_shard_as_its_own_curve` still expect every set drawn. **Done when:** round 64's P0d (Q4).
-
-### I-287 Three stable pages name renamed commands · P2 · open
-`docs/stable/internals/runs-listing.md`, `docs/stable/design/decisions/watching.md` and `docs/stable/start/everyday.md` name `heimdall watch`, `stop` and `stats`, failing `test_groups` and `test_docs` in both suites. Stable pages change on the developer's order. **Done when:** round 64's P0d (Q5).
-
 ### I-288 A tool's lines nearer the view · P3 · idea
 The developer's note in round 63: a log line per worker row, or a tool's lines bubbled to the staff's log, if useful. **Done when:** weighed once the drills show a failure whose cause the staff log did not show.
 
 ### I-289 A name clash says which names, not why · P2 · open
 The developer's report, 2026-12-20: two values of a swept quantity with the same tag stop the plan with `these points would share a directory: <every clashing name>` (C11, `core/errand/sweep.py:111-114`, today's `runner/sweep.py` the same), a long list that says only that equal names are equal. A point's name joins each varied, not silent quantity's tag (`sweep.points`); a tag is the quantity's `tags[i]`, else its value cleaned to `[A-Za-z0-9.+-]` (`values.tag_of`), so two values clash when their `tags` repeat or when their cleaned values are equal (`"a b"` and `"a-b"`); nothing checks a quantity's tags are distinct (`config_check`). Read from the code, not run. **Wanted:** the error names the cause: each quantity whose chosen values share a tag, the values and the tag (`ss: values 2 (1.0) and 3 (1) both tag as "1"`), and how many points share how many names, with one example; the hint says to give that quantity distinct `tags`. When no single quantity repeats (tags of two quantities joining alike), the first three names and "… and N more". A message only: no identity, seed or name changes. **Done when:** round 66 builds it, on the new tree (the old tree is retired at the merge).
+
+## From round 64 (closed 2026-12-21)
+
+### I-290 A sharded point's attempts are its shards' and merge's tries · P2 · open
+Round 64's review, a probe on `overhaul` `c2e2dc63`: `Demo/jets single` at `-D cfgs.single.shards=2`, run by each tree. `env/heimdall3 show AER` says `point complete 3 attempt(s)` where `main`'s says `1 attempt(s)`; `show AER/point` lists attempts 1 to 3 where `main` lists 1; `log AER/point` says `point: 3 attempt(s) recorded`. `core/watcher/record.py:27-39` takes every try of the point's `points` and `combine` tasks, so a clean sharded point reads as one tried three times, against round 64's A24 (today's lines first). The shards' tries belong in the line after today's (`tries (requeues)`). **Done when:** a sharded point's attempts are counted as `main` counts them, a `test_readers_a` case on a sharded Run (round 65's P0).
+
+### I-291 `u-rec clean --yes` refuses a `.partial` in a point's folder · P2 · open
+Round 64's review, a probe: a `left.partial` file in `records/<A>/<E>/<R>/points/point/` of a done Run; `env/heimdall3 u-rec clean Demo/jets --yes` (no `--records`) said `1 record folders to remove: not deleted` and removed nothing. Round 64 moved the `.partial` scan from `logs/` to `points/` (`core/offices/clean.py`), as a point's `{out}` is now its record folder, but `core/cli/rec.py:172` (today's `cli_house.py:205`) still counts any target under `points/` as a precious record folder, a file included, asked for on a terminal only. **Done when:** a `.partial` leftover goes with `--yes`, a record folder is still asked for, a test each (round 65's P0).
+
+### I-292 The Demo's reproduction verdict varies, on `main` too · P3 · open
+Round 64's P10b: `u-rec reproduce` of `Demo/jets single`'s point said `jets.root: differs`, `jets.yoda: differs` once and `the same values` on another Run of the same setup, on `main` and on the new tree alike. Likely the point dealing its events to ten Rivets (`copies = 10`): which Rivet gets which event is a race. `test_readers_b` compares which products are compared, not the verdicts. It questions V77's promise for a dealt point. **Done when:** the cause is named (a probe with `copies = 1`), and V77 says what it promises a dealt point.
+
+### I-293 Three tests that time out or race under a whole suite's load · P3 · open
+Round 64's runs, each passing alone and in the review's suites (`c2e2dc63`):
+- `tests3/core/execution/test_foreman.py::test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try` (`waited 30.0 s for the requeued task committed by the respawned worker`);
+- `tests/runner/test_launch.py::test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches` (three runs in one second; the newest folder's account held no point `c`);
+- `tests/integration/test_plot_stage.py::test_the_runs_together_by_their_marks` (three page TOMLs' sha256 differ).
+The old two retire with today's tree at round 65's switch, or are ported by its ledger. **Done when:** the `tests3` one waits on the event, not a fixed 30 s, and each passes 10 times under load.
+
+### I-294 The overseer plans the Run again inside its turn, for `points.json` · P3 · open
+Round 64's V688: `Overseer.write_manifest` (`core/execution/overseer.py`) calls `worker.planned_run` synchronously, in the overseer's turn, once the points are through and at the end; a worker runs the same call in a thread (`worker.py:351`). On the Demo it is short; on a study of hundreds of points the overseer hears no beat while it plans. Read from the code, not measured on a large study. **Done when:** timed on a copy of a large study's Run (round 66's M-runs), and moved to a thread if it is more than a beat.
+
+### I-295 Two drills pass without the event they are named for · P3 · open
+Round 64's review, from the slow suite's drill reports: `shards` passes whether the two shards overlapped or not (they did, this time: `w_02_01`, `w_01_01`); `stop_cont` stops a foreman for 10 s, within `lost_after`, so its task is never handed elsewhere and no fenced commit is tried (`its tries not done: 0`), as design 01's suspect rule says. **Done when:** `shards` fails unless the shards overlapped, and a drill stops a foreman past `lost_after` and sees its late commit denied, before round 66's `hpc` phase.
+
+### I-296 Round 64's postponed items · P2 · open
+Homed in rounds 65 and 66, listed so none is lost:
+- round 65: the 44 plot tests that drive today's CLI (`cli_plot`, `cli`, `stages`, `report`'s CLI, `house_*`, `rankcmd`, `runs_recorder`), from `main`'s `tests/` (`test_plot_stage.py`, `test_plot.py`, `test_plot_inputs.py`, `test_shards_views.py`, `test_draw_stamps.py`, `test_look.py`, `test_plot_logs.py`, `test_stat_sets.py`, `test_statstable.py`, `stats/test_chain.py`), with P0d's marks fix; `retrieve` and `site init|send|do` with the offices; `runs --clean`'s part of `house_clean`; `parallelism` refused;
+- round 66: the registry and local queue's plan (G25); `heimdall stage sync`; the drills on `hpc` (P7d2), the whole port's last phase.
+**Done when:** each built in its round.
 
 ## Packages
 

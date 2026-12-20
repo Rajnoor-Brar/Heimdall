@@ -14,7 +14,7 @@ Read 2026-12-20 17:00: `ssh hpc` and `ssh hpc-2` both time out from this PC (`co
 - **Files:** `forge/drills/run.sh`, `forge/drills/drills.py`, `tests3/integration/test_drills_emulated.py`.
 - **Seam:** the emulated Slurm, real staff.
 - **Blocked by:** P0a, P0b.
-- **Log:**
+- **Log:** 2026-12-20 done, `28201c54`. `-m slow tests3/integration/test_drills_emulated.py`: 3 passed, 3 failed first (the `shards` drill's own ambiguous SQL; the requeued overseer and the second overseer job ran without `PY3`, an emulation gap: a job now keeps its submission environment); then the three 3 passed. `tests3/drills/run.sh emulated watcher` exit 0, its line in `forge/drills/report.md`; no process left. Off the plan: the script lives in `tests3/drills/` (`forge/` is ignored), sizes `[6]` (Implementation_Notes).
 
 ### P7d2 · On `hpc`: moved
 To round 66's last phase, on the developer's word (2026-12-20, Q6): the real cluster tests run once, on the finished tree, before the merge. Its steps as written then: `ssh hpc` answers; `overhaul` pushed as a branch (L3 a); `venv3` made there by `env/overhaul.sh`; `forge/drills/run.sh hpc`, each drill passing.

@@ -119,6 +119,13 @@ As round 63's:
 - 2026-12-20: started on the developer's order; `main` merged into `overhaul` (`333a8e78`, plan files only; `test_copies` 4 passed).
 - P0a done `133957c5`: supervisor 12 passed, emulated Slurm 3 passed, no process left.
 - P0b done `be1c22ce`: the probe a test, 149 passed.
+- P0c done `9d075ba0`: 41 passed, a new snapshot read.
+- P0d done on `main`: fast 5215 passed + 1 fixed (`6e67f699`: P0d's own `draw` carried into an across document), slow 173 passed.
+- P10c done `7b5ebed7`: 1341 + 140 passed, lint 3 kept.
+- P10s done `773c11c7`: 184 passed; the slow Demo 4 passed, its pages and statistics equal to `main`'s.
+- P10a done `9bb655e7`: 7 + 972 passed (1 fixed), two findings fixed on the way.
+- P10b done `90afe9bf`: 8 + 36 passed; whole `tests3` 2369 passed, 2 failed (a reproduction's verdicts vary on `main` too: test fixed, 53 passed; a respawn wait under load: 6 passed alone); `tests3 -m slow` 114 passed (with P7d1's drills).
+- P7d1 done `28201c54`: the six drills pass on the emulated Slurm (3 fixed: the drill's SQL, the emulation's lost environment).
 
 ## The ledger
 

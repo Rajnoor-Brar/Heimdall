@@ -42,7 +42,7 @@ Round 63's Implementation_Issues (I-285): `core.watcher.logs.task_logs` reads a 
 - **Files:** `framework3/core/ui/screens/logs.py`, `screens/watch.py`, `framework3/core/cli/runs.py`, the tests and snapshot.
 - **Seam:** the app under `run_test()`.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-20 done, `9d075ba0`. `tests3/core/ui tests3/core/cli/test_runs_watch.py tests3/core/watcher` 41 passed; the snapshot `watch-task-logs-120x40.svg` read (title, four lines: two tool lines, the warning, the `.log` line). Off the plan: `l` keeps its fold elsewhere, the screen starts at every criticality, the CLI tests sit beside the fixture (Implementation_Notes).
 
 ### P0d · `main`'s own failing tests (M, on `main`)
 
@@ -58,4 +58,4 @@ I-270, I-271, I-273 (round 61's), and round 63's Implementation_Issues (I-286, I
 - **Files:** the named tests, `framework/schema/run.schema.json` and the four pages (generated), the three stable pages; on `overhaul`, the merge.
 - **Seam:** the old suites.
 - **Blocked by:** Q4, Q5.
-- **Log:**
+- **Log:** 2026-12-20 done on `main`: `ea2eac0d` (schema and pages regenerated), `2bfcd785` (the checkpoint's plot tests name their sets), `192fda5d` (three stable pages, Q5), `77eda99a` and `9b6789a5` (the slow tests call today's commands), `6e67f699` (the marks test's across document). `main`'s fast suite 5215 passed and 1 failed, that one fixed (`6e67f699`) and rerun: 1 passed; the slow suite 173 passed. Both green: P10's baseline.

@@ -14,7 +14,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/painter/`, `framework3/plots/`, `COPIED.toml`, the tests.
 - **Seam:** today's plot tests, copied.
 - **Blocked by:** P0d (a green baseline for the plot tests on `main`).
-- **Log:**
+- **Log:** 2026-12-20 done, `7b5ebed7`. `tests3/painter tests3/plots tests3/stats test_palettes test_copies` 1341 passed, then the 34 that failed fixed and rerun: 140 passed (`test_views`, `test_plot_inputs`, `test_plot_stage`); 101 skipped are the slow-marked, run at the End. `lint-imports` 3 kept. Each figure is compared as the copied tests compare it, no tolerance touched. Off the plan: 05's placement bent to the ranks, `look_of(layout_of=)`, `cli_plot` and the 44 tests that drive today's CLI to round 65, a drawing's logs keep `logs/plot/`, a string `Call("runner.measure_job")` the rewrite missed, which left every set unmeasured until fixed (Implementation_Notes, Postponed).
 
 ### P10s · `stats`, `plot`, `report` and `sync` as internal stages; the plot checks (M)
 
@@ -28,7 +28,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/cli/stage.py`, `core/tools/graph.py`, `core/tools/planning.py`, `core/cli/run.py`, the tests.
 - **Seam:** planning (golden); the Demo end to end.
 - **Blocked by:** P10c.
-- **Log:**
+- **Log:** 2026-12-20 done, `773c11c7`. `tests3/core/cli/test_stage.py test_entry.py test_plan.py tests3/core/tools tests3/golden test_copies test_isolation` 184 passed (the launch test's Run ran `stats` and `plot` tasks to `done`); `-m slow tests3/integration/test_direct_demo.py` 4 passed, the Demo's pages and statistics equal to `main`'s. `lint-imports` 3 kept. Off the plan: the checks handed in as `checks`, `late.py` copied, the lock's holder by pid and Run, `sync` refused until round 66, `--plan`'s plot line, the reports modules moved now (a rank above plots), and a finding: a stats stamp hashes the code's text (Implementation_Notes).
 
 ### P10a · Reading a Run, part 1 (M)
 
@@ -40,7 +40,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/cli/`, `framework3/core/ui/printers/`, `COPIED.toml`, the tests.
 - **Seam:** the commands as subprocesses on a recorded Run (a fixture written by the staff in a test, then kept).
 - **Blocked by:** P10s.
-- **Log:**
+- **Log:** 2026-12-20 done, `442f1257` (the overseer writes points.json), `a704412b` (σ in the outcome), `9bb655e7` (the readers). `tests3/core/cli/test_readers_a.py` 7 passed: `show` (Run, point), `status`, `log` (point, Run), `run --why` and `runs --5/--week`, each against `main`'s on the same study; `tests3/core tests3/golden test_copies test_isolation` 972 passed and 1 failed (the watcher's no-arithmetic rule on a name, `ended`), fixed and rerun: 1 passed. `lint-imports` 3 kept. Off the plan: two findings fixed (points.json never written, σ never carried), the readers' shape (Implementation_Notes).
 
 ### P10b · Reading a Run, part 2 (M)
 
@@ -51,6 +51,6 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/primitives/results.py`, `framework3/utilities/`, `framework3/core/cli/`, `COPIED.toml`, the tests.
 - **Seam:** as P10a's.
 - **Blocked by:** P10a.
-- **Log:**
+- **Log:** 2026-12-20 done, `90afe9bf`. `tests3/core/cli/test_readers_b.py` 8 passed: `u-rec mark`, `diff`, `clean --plan`, `u-lib list` and `verify` say `main`'s lines on `main`'s Runs; `results` (`from runner import results`) reads as `main`'s; `reproduce` compares the products `main` compares; a fetched Run is shown in place and unified; an archive reinstated in another work dir is shown and listed as before. `tests3/utilities` 36 passed (today's `test_diff`, `test_archive` and `test_house`'s clean, results and reproduce cases, over the new records). Whole `tests3`: 2369 passed, 2 failed: `reproduce` (its verdicts vary, on `main` too: the test compares what is stable, then 53 passed) and `test_foreman`'s respawn (a 30 s wait under load; 6 passed alone): Implementation_Issues. `lint-imports` 3 kept. Off the plan: `results` stays in `core/tools`; four rules the new records change; `retrieve` and `site` wait for the offices (Implementation_Notes).
 
 **Phase end:** `$T3 tests3` whole (with `-m slow` once, alone); `lint-imports`; the old tree untouched but by merges.

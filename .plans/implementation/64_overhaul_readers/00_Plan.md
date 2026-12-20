@@ -119,6 +119,9 @@ As round 63's:
 - 2026-12-20: started on the developer's order; `main` merged into `overhaul` (`333a8e78`, plan files only; `test_copies` 4 passed).
 - P0a done `133957c5`: supervisor 12 passed, emulated Slurm 3 passed, no process left.
 - P0b done `be1c22ce`: the probe a test, 149 passed.
+- P0c done `9d075ba0`: 41 passed, a new snapshot read.
+- P0d: main's fast suite 5215 passed, 1 failed (`test_the_runs_together_by_their_marks`: P0d's own `draw` carried into an across document), fixed in `6e67f699`, 1 passed; the slow suite still to run.
+- P10c done `7b5ebed7`: 1341 + 140 passed, lint 3 kept.
 
 ## The ledger
 

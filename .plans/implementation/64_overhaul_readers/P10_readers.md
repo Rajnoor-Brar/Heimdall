@@ -14,7 +14,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/painter/`, `framework3/plots/`, `COPIED.toml`, the tests.
 - **Seam:** today's plot tests, copied.
 - **Blocked by:** P0d (a green baseline for the plot tests on `main`).
-- **Log:**
+- **Log:** 2026-12-20 done, `7b5ebed7`. `tests3/painter tests3/plots tests3/stats test_palettes test_copies` 1341 passed, then the 34 that failed fixed and rerun: 140 passed (`test_views`, `test_plot_inputs`, `test_plot_stage`); 101 skipped are the slow-marked, run at the End. `lint-imports` 3 kept. Each figure is compared as the copied tests compare it, no tolerance touched. Off the plan: 05's placement bent to the ranks, `look_of(layout_of=)`, `cli_plot` and the 44 tests that drive today's CLI to round 65, a drawing's logs keep `logs/plot/`, a string `Call("runner.measure_job")` the rewrite missed, which left every set unmeasured until fixed (Implementation_Notes, Postponed).
 
 ### P10s · `stats`, `plot`, `report` and `sync` as internal stages; the plot checks (M)
 

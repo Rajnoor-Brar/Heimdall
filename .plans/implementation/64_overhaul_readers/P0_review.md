@@ -42,7 +42,7 @@ Round 63's Implementation_Issues (I-285): `core.watcher.logs.task_logs` reads a 
 - **Files:** `framework3/core/ui/screens/logs.py`, `screens/watch.py`, `framework3/core/cli/runs.py`, the tests and snapshot.
 - **Seam:** the app under `run_test()`.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-20 done, `9d075ba0`. `tests3/core/ui tests3/core/cli/test_runs_watch.py tests3/core/watcher` 41 passed; the snapshot `watch-task-logs-120x40.svg` read (title, four lines: two tool lines, the warning, the `.log` line). Off the plan: `l` keeps its fold elsewhere, the screen starts at every criticality, the CLI tests sit beside the fixture (Implementation_Notes).
 
 ### P0d · `main`'s own failing tests (M, on `main`)
 

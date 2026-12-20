@@ -13,7 +13,9 @@ before they are committed; every other run reads them."""
 from __future__ import annotations
 
 import json
+import os
 import shutil
+from unittest import mock
 from pathlib import Path
 
 import zmq.asyncio
@@ -36,12 +38,18 @@ def _overseer_state(record: Path, plant) -> None:
     plant(conn)
     conn.close()
     ctx = zmq.asyncio.Context()
+    with mock.patch("socket.gethostname", return_value="login1"), \
+            mock.patch.dict(os.environ, {"SLURM_JOB_ID": "5000"}):           # no machine's name in a fixture
+        _write_overseer(record, ctx)
+    ctx.term()
+
+
+def _write_overseer(record: Path, ctx) -> None:
     ov = Overseer(record, 1, desk="inproc://desk", beats="inproc://beats", context=ctx, settings={},
                   workdir=record / "work", complete=lambda spec: None, clock=lambda: T0 + 90_000)
     ov.start()
     ov.write_state()
     ov.close()
-    ctx.term()
 
 
 def _foreman_state(record: Path, who: str, *, workers: list[statemod.WorkerRow], folder: str = "live") -> None:
@@ -78,8 +86,8 @@ def _attempts(record: Path, *, end: str | None = None, scheduler: str = "direct"
 def direct(record: Path) -> None:
     def plant(conn):
         conn.execute("DELETE FROM tasks WHERE name = 'pc'")            # pz and pc: no task in this launch
-        conn.execute("UPDATE tasks SET state = 'running', holder = 'w_00_001' WHERE name = 'pa'")
-        conn.execute("UPDATE tasks SET state = 'running', holder = 'w_00_002' WHERE name = 'pb'")
+        conn.execute(f"UPDATE tasks SET state = 'running', holder = 'w_00_001', fence = 1, lease_until = {T0 + 120_000} WHERE name = 'pa'")
+        conn.execute(f"UPDATE tasks SET state = 'running', holder = 'w_00_002', fence = 1, lease_until = {T0 + 120_000} WHERE name = 'pb'")
         conn.execute("INSERT INTO staff(staff, launch, kind, slots, state, host) VALUES ('f00', 1, 'foreman', 2, 'up', "
                      "'pc7')")
     _overseer_state(record, plant)
@@ -91,12 +99,15 @@ def direct(record: Path) -> None:
 def slurm_lost(record: Path) -> None:
     def plant(conn):
         conn.execute("UPDATE launches SET scheduler = 'slurm'")
-        conn.execute("UPDATE tasks SET state = 'running', holder = 'w_01_001' WHERE name = 'pa'")
+        workdb.set_meta(conn, workers=json.dumps({"4": 2}))           # what the Submitter reads; it is never tended
+        conn.execute(f"UPDATE tasks SET state = 'running', holder = 'w_01_001', fence = 1, lease_until = {T0 + 120_000} WHERE name = 'pa'")
         conn.execute("UPDATE tasks SET state = 'ready', fence = 2 WHERE name = 'pb'")
         conn.execute("INSERT INTO staff(staff, launch, kind, size, slots, state, host, job) VALUES "
                      "('f01', 1, 'foreman', 4, 2, 'up', 'node7', '5001'), "
                      "('f02', 1, 'foreman', 4, 2, 'lost', 'node9', '5002')")
         conn.execute("UPDATE staff SET slurm = 'NODE_FAIL' WHERE staff = 'f02'")
+    (record / "run").mkdir(parents=True, exist_ok=True)
+    (record / "run" / "slurm.json").write_text("{}", encoding="utf-8")
     _overseer_state(record, plant)
     _foreman_state(record, "f01", workers=_workers()[:1])
     _foreman_state(record, "f02", workers=[])
@@ -120,15 +131,15 @@ def finished(record: Path) -> None:
 
 
 def write(folder: Path) -> None:
-    """Each case's record tree into `folder/<case>/`, but its `work.db` (the watcher reads no database)."""
+    """Each case's record tree into `folder/<case>/`, but its `work.db`, logs and lock (the watcher reads none)."""
     for case in CASES:
         target = folder / case
         shutil.rmtree(target, ignore_errors=True)
         globals()[case](target)
         for db in target.rglob("work.db*"):
             db.unlink()
-        for avro in target.rglob("*.avro"):
-            avro.unlink()
+        for left in [*target.rglob("*.avro"), *target.rglob("*.lock")]:      # the writing overseer's, never read
+            left.unlink()
         shutil.rmtree(target / "work", ignore_errors=True)
 
 

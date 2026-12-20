@@ -867,6 +867,7 @@ class Overseer:
         tasks = _count([r[4] for r in rows])
         return statemod.OverseerState(
             run=self.run, aer=meta.get("aer", ""), attempt=self.attempt, host=socket.gethostname(), pid=os.getpid(),
+            scheduler=self.scheduler, job=os.environ.get("SLURM_JOB_ID") if self.scheduler == "slurm" else None,
             phase=self.phase, verdict=self.verdict, began_ms=self.began_ms,
             elapsed_s=round((self.now() - self.began_ms) / 1000, 1), publish_ms=self.publish_ms,
             id_widths=json.loads(meta.get("id_widths", "{}")), stages=stages,

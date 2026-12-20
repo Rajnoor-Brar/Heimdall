@@ -70,6 +70,7 @@ def test_a_point_left_out_of_the_launch_is_not_pending_and_in_no_total(scratch):
 def test_a_slurm_run_with_a_lost_foreman(scratch):
     record = copy("slurm_lost", scratch)
     run = view.watch(record, find.Reader(Clock()))
+    assert (run.scheduler, run.job, run.host) == ("slurm", "5000", "login1")    # the overseer's own word on its launch
     by = {f.foreman: f for f in run.foremen}
     assert set(by) == {"f01", "f02"}
     assert by["f02"].state == "lost" and by["f02"].health == "lost" and by["f02"].job == "5002"
@@ -105,12 +106,14 @@ def test_a_file_unmoved_past_lost_after_is_unheard(scratch):
     record = copy("direct", scratch)
     clock = Clock()
     reader = find.Reader(clock)
-    view.watch(record, reader, lost_after=60)
+    first = view.watch(record, reader, lost_after=60)
     clock.t += 74
     run = view.watch(record, reader, lost_after=60)
     assert run.unheard == "unheard 74 s"
     assert run.foremen[0].unheard == "unheard 74 s" and run.foremen[0].workers[0].unheard == "unheard 74 s"
-    assert run.foremen[0].health == ""                                   # the overseer's word, separate (none here)
+    assert first.foremen[0].unheard == ""
+    # health is the overseer's word, read from its file (it heard no beat from f00), never the watcher's clock
+    assert run.foremen[0].health == first.foremen[0].health == "unheard"
 
 
 def test_the_staffs_logs_at_warning_and_above_worded_by_the_catalogue(scratch):

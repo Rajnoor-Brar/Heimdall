@@ -200,5 +200,6 @@ def test_walltime_requeues_a_task_that_may_not_fit_at_no_try_and_the_foreman_end
 
     assert asyncio.run(go()) == 0
     conn = workdb.read_only(scratch / "live" / "work.db")
-    assert conn.execute("SELECT state, tries, requeues, fence FROM tasks").fetchone() == ("ready", 0, 1, 2)
+    # its live holder requeued it: the fence moves at the next lease, not here (only a suspect's does, 01 § Leases)
+    assert conn.execute("SELECT state, tries, requeues, fence FROM tasks").fetchone() == ("ready", 0, 1, 1)
     assert conn.execute("SELECT verdict, cause FROM tries WHERE fence = 1").fetchone() == ("requeued", "requeued")

@@ -740,7 +740,7 @@ class Overseer:
 
     def slurm_said(self, job, state: str, reason: str) -> None:
         """Slurm's answer about `job` (a `slurm.Job`), in the overseer's turn. Ended: the foreman is `lost` (an Error
-        `foreman.lost`), each task it held goes back to `ready` (fence + 1, cause `lost`, no try), and a replacement
+        `foreman.lost`), each task it held goes back to `ready` (cause `lost`, no try; a suspect one with fence + 1), and a replacement
         is counted. Running but unheard past `lost_after`: `scancel`led first; its tasks wait for Slurm's word that it
         ended."""
         from core.execution import slurm

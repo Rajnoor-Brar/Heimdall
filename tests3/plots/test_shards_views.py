@@ -152,3 +152,52 @@ def test_shard_curve_checked_at_plan_time_against_the_configurations_shards(work
     assert tools.sharded(conf)
 
 
+def test_merged_the_document_keeps_each_shard_and_reads_it_back(work):
+    from core.cli.late import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, ["A", "B"], ["A", "A/shards/s1", "A/shards/s2", "B"])
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    written = plotdoc.load(target)
+    _, _, members = written
+    assert [m.point.name for m in members] == ["A", "B"] and members[1].shards[0].recorded is None
+    (one, two) = members[0].shards
+    assert (one.point.name, one.point.choice, one.recorded) == ("A/shards/s1", {"pdf": 0, "replica": 0}, "id-A/shards/s1")
+    assert two.values["replica"] == 1 and two.yoda.name == "jets.yoda"
+    assert "[members.A.shards" not in target.read_text(encoding="utf-8")       # inline, in its member's table
+
+
+
+def test_merged_events_said_per_component_under_stack_across_runs(work):
+    """`@events` across Runs: a stacking Run's count is each component's (design 22: stack gives each its own)."""
+    from core.cli.late import write_documents
+    path = work / "configs" / "Demo" / "seeds.toml"
+    for serial, combine, events in ((1, '{ replica = "stack" }', 1000), (2, '["replica"]', 2000)):
+        path.write_text(ERRAND.format(combine=combine).replace("serial  = 1", f"serial  = {serial}")
+                        .replace("events = 1000", f"events = {events}"), encoding="utf-8")
+        errand = config.load(str(path))
+        conf = errand.pick(None)
+        recorded_run(errand, conf, ["A", "B"], ["A", "B"])
+        for name in ("A", "B"):                                      # as the runner records a merged point's
+            (run_folders(errand, conf).points / name / "provenance.json").write_text(
+                json.dumps({"format": 3, "events": events}), encoding="utf-8")
+        write_documents(errand, conf, plot_data.recorded(errand, conf))
+    across = run_folders(errand, conf).results.parent / plotdoc.FILE
+    doc, _, _ = plotdoc.load_across(across, {"from": {"runs": ["*"]}})
+    assert doc.quantities["@events"].labels == ["1k events per component", "2k events"]
+
+
+
+def test_status_counts_shards_within_points(work):
+    from core.ui.printers import house as house_status
+    from core.tools import planning as session_plan
+    from core.tools.request import RunRequest
+    errand, conf = loaded(work)
+    plans = session_plan.build_plans(RunRequest(config=str(work / "configs" / "Demo" / "seeds.toml")), None).plans
+    assert house_status.shards_said(plans) == "; 2 points (4 shards): 0 shards done"
+    shard = plans[0].shards[0]
+    from core.tools.record import complete_marker
+    complete_marker(shard).parent.mkdir(parents=True, exist_ok=True)
+    complete_marker(shard).write_text(shard.identity + "\n", encoding="utf-8")
+    assert house_status.shards_said(plans) == "; 2 points (4 shards): 1 shards done"
+
+

@@ -128,7 +128,7 @@ def build_script(argv: list[str], keys: dict, python: str, log: Path) -> str:
              *(f"#SBATCH {line}" for line in keys.get("sbatch", [])), "", "set -eu"]
     lines += list(keys.get("setup", []))
     lines += [f"export {MACHINE_VAR}={q(str(himinbjorg()))}", f"cd {q(str(heimdall_root()))}",
-              f"export HEIMDALL_INSTALL_SH=1",
+              "export HEIMDALL_INSTALL_SH=1",
               f"exec {q(python)} recipes/engine/install.py --yes {' '.join(q(a) for a in argv)}".rstrip()]
     return "\n".join(lines) + "\n"
 

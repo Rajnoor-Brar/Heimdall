@@ -14,6 +14,7 @@ from plots import plot_checks
 from plots import plot_figures
 from plots import plot_pages
 from plots import plot_style
+from core.cli import late as stages
 from core.tools.record import FORMAT
 from core.primitives.errors import HeimdallError
 
@@ -1239,3 +1240,131 @@ def test_a_label_block_cites_only_its_fields_and_not_the_legends_corner(scratch)
     with pytest.raises(HeimdallError, match="where the legend is"):
         validated(scratch, label={"show": True, "place": "top-right"}, legend={"position": "top-right"})
     validated(scratch, label={"show": False, "place": "top-right"}, legend={"position": "top-right"})
+
+
+def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder_leaves_no_lock(scratch, monkeypatch):
+    import json
+    run = scratch / "results" / "A" / "E" / "01_r"
+    child = held_by_another_process(run)
+    try:
+        with pytest.raises(HeimdallError) as refused:
+            with stages.drawing(run / "plot.toml"):
+                pass
+        assert f"is being drawn by pid {child.pid}" in refused.value.message
+        assert refused.value.hint == "heimdall runs lists the live Runs"
+    finally:
+        child.kill()
+        child.wait()
+    with stages.drawing(run / "plot.toml"):                                       # the kernel let it go with its process
+        held = json.loads((run / ".drawing.lock").read_text(encoding="utf-8"))
+        import os
+        assert held["pid"] == os.getpid() and "since" in held
+        with stages.drawing(run / "plot.toml"):                                   # within one drawing: the same one
+            pass
+
+
+def test_every_drawing_site_of_the_cli_takes_the_lock():
+    """Each `plot.draw`, `measure.measure` and `_drawn` (their one pass, round 41 P4.2) call of cli.py and stages.py is
+    inside `drawing(...)` (the lines before it, in its function)."""
+    import inspect
+    import re
+    from core.cli import commands as cli
+    from core.cli import late as stages
+    found = 0
+    for module in (cli, stages):
+        lines = inspect.getsource(module).splitlines()
+        sites = [i for i, line in enumerate(lines) if re.search(r"\b(plot\.draw|measure\.measure|_drawn)\(", line)
+                 and not line.startswith("def ")]
+        found += len(sites)
+        for i in sites:
+            start = max(j for j in range(i + 1) if lines[j].startswith("def "))
+            assert any("with drawing(" in line for line in lines[start:i]), lines[i]
+    assert found >= 1                          # stages.on_document's one pass
+
+
+
+@pytest.fixture
+def reports(monkeypatch, tmp_path):
+    """report_plan.planned and report.build stubbed with their real signatures: what was asked, and a plan of the real type."""
+    from reports import report
+    from reports import report_plan
+    asked = []
+
+    def planned(first, rest, out=None):
+        asked.append(("planned", first, rest))
+        return report_plan.Plan(name=first, title="", subtitle="", sources=[], sections=[],
+                           out=tmp_path / "reports" / "A" / "E" / "01_r")
+
+    def build(plan, say=print, should_stop=None):
+        asked.append(("build",))
+        return []
+    monkeypatch.setattr(report_plan, "planned", planned)
+    monkeypatch.setattr(report, "build", build)
+    return asked
+
+
+
+def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_narrowed(tmp_path, reports, monkeypatch):
+    from core.cli import drawing as cli_plot
+    target = tmp_path / "results" / "A" / "E" / "01_r" / "plot.toml"
+    said = []
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 0
+    assert reports == [("planned", str(target.parent), []), ("build",)]
+    assert said[-1] == f"report: 01_r → {tmp_path / 'reports' / 'A' / 'E' / '01_r' / 'report.pdf'}"
+    reports.clear()
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=2) == 0
+    assert said[-1] == "report: skipped, a page failed" and reports == []
+    assert stages.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
+    assert said[-1] == "report: skipped, the drawing was narrowed (--sets)" and reports == []
+    import argparse
+    assert cli_plot.narrowed_by(argparse.Namespace(draw_sets="a", points=None)) == "--sets"
+    assert cli_plot.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2")) == "--points"
+    assert cli_plot.narrowed_by(argparse.Namespace()) is None
+
+
+
+def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):
+    from core.cli import commands as cli
+    from reports import report
+
+    def build(plan, say=print, should_stop=None):
+        raise cli.HeimdallError("pdflatex is not there")
+    monkeypatch.setattr(report, "build", build)
+    target = tmp_path / "plot.toml"
+    said = []
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 1
+    assert said == ["report: failed: pdflatex is not there"]
+
+
+
+def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path, monkeypatch):
+    """A sweep of three configurations, each naming one compare figure: stages.draw_compares draws it once, from the
+    last document, whatever order the documents come in."""
+    from dataclasses import replace
+    from core.cli import late as stages
+    keys = ("one", "two", "three")
+    errand = parse(raw(plot={"output": {"dpi": 100}}), tmp_path)     # the real types: a fake once hid a TypeError
+    figure = plot_figures.Figure(key="cmp", kind="compare", type="", name="cmp", objects=("d01-*",), labels=(),
+                                 table={}, where="[plot.figures.cmp]", configurations=keys)
+    configuration = errand.pick(None)
+    monkeypatch.setattr(plot_figures, "figures", lambda e: [figure])
+    monkeypatch.setattr(plot, "compared", lambda e, f: [plot_checks.Compared(k, errand, None, members=["m"]) for k in keys])
+    monkeypatch.setattr(plot, "drawable", lambda members: (list(members), []))
+    monkeypatch.setattr(plot, "compare_pages", lambda e, f, sets: ["page"])
+    monkeypatch.setattr(plot, "logs_of", lambda plans: None)
+    drawn = []
+    from painter.draw.graph import Pass                                        # round 41: every figure listed, one pass
+    monkeypatch.setattr(plot, "_listed", lambda e, made, title, say, group: drawn.append(title) or Pass([], lambda o: 0))
+    found = []
+    for key in keys:
+        target = tmp_path / key / "plot.toml"
+        target.parent.mkdir()
+        found.append((errand, target, replace(configuration, key=key), ["m"]))
+    assert stages.draw_compares(found, lambda line: None) == 0
+    assert len(drawn) == 1
+    drawn.clear()                                                     # a queued sweep: each member its own job
+    after = []
+    for one in found:
+        assert stages.draw_compares([one], lambda line: None, sweep=keys) == 0
+        after.append(len(drawn))
+    assert after == [0, 0, 1]                                         # drawn once, by the sweep's last member naming it

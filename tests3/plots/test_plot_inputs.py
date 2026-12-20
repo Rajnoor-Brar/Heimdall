@@ -238,3 +238,75 @@ def test_a_table_member_is_read_as_yoda(scratch):
     made = plot_data.assembled("A", [path], scratch / "pages")
     assert made == scratch / "pages" / "inputs" / "A.yoda"
     assert hepfiles.objects(made) == ["/ANA/d01"]
+
+
+def test_the_document_says_yodas_for_several_and_yoda_for_one(work):
+    from core.cli.late import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    text = target.read_text(encoding="utf-8")
+    assert 'yodas = ["points/A/jets.yoda", "points/A/dis.yoda"]' in text and "yoda =" not in text
+    _, _, members = plotdoc.load(target)
+    assert [y.name for y in members[0].yodas] == ["jets.yoda", "dis.yoda"]
+    assert hepfiles.objects(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    errand, conf = loaded(work, 'plot_from = ["jets.yoda"]')
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    text = target.read_text(encoding="utf-8")
+    assert 'yoda = "points/A/jets.yoda"' in text and "yodas" not in text
+
+
+
+def test_a_member_missing_one_product_is_not_complete(work):
+    from core.cli.late import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, {"jets.yoda": JETS, "dis.yoda": DIS})
+    (run_folders(errand, conf).products / "B" / "dis.yoda").unlink()
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    _, _, members = plotdoc.load(target)
+    assert plot_data.drawable(members)[0] == [members[0]]
+
+
+
+def documented(work, files=None):
+    from core.cli.late import write_documents
+    errand, conf = loaded(work)
+    recorded_run(errand, conf, files or {"jets.yoda": JETS, "dis.yoda": DIS})
+    target, _ = write_documents(errand, conf, plot_data.recorded(errand, conf))
+    return errand, conf, target
+
+
+
+def test_export_writes_the_document_into_dir_with_absolute_products(work, scratch):
+    from core.cli import drawing as cli_plot
+    _, _, target = documented(work)
+    before = sorted(p.name for p in target.parent.iterdir())
+    out = cli_plot.exported([str(target.parent)], scratch / "one-off")
+    assert sorted(p.name for p in target.parent.iterdir()) == before            # nothing beside the document
+    text = (out / "plot.toml").read_text(encoding="utf-8")
+    assert f'"{target.parent}/points/A/jets.yoda"' in text and (out / cli_plot.EXPORTED).is_file()
+    _, _, members = plotdoc.load(out / "plot.toml")
+    assert plot_data.drawable(members)[0] == members                             # complete as its record says
+    assert hepfiles.objects(members[0].yoda) == ["/JETS/d01-x01-y01", "/DIS/d01-x01-y01"]
+    assert cli_plot.exported([str(target.parent)], out) == out                  # again: the same folder
+
+
+
+def test_export_refuses_a_folder_it_did_not_write_and_several_documents(work, scratch, monkeypatch):
+    from core.cli import drawing as cli_plot
+    _, _, target = documented(work)
+    taken = scratch / "taken"
+    taken.mkdir()
+    (taken / "notes.txt").write_text("mine", encoding="utf-8")
+    with pytest.raises(HeimdallError, match="is not empty, and no earlier `plot -o` wrote it"):
+        cli_plot.exported([str(target.parent)], taken)
+    monkeypatch.setattr(cli_plot, "plot_documents", lambda targets: [target, target.parent.parent / "plot.toml"])
+    with pytest.raises(HeimdallError, match="-o draws one document"):
+        cli_plot.exported(["Demo/two"], scratch / "x")
+
+
+
+def test_plot_takes_o(work):
+    from core.cli import parse as cli_parse
+    args = cli_parse.parser().parse_args(["plot", "./a", "-o", "out"])
+    assert args.out == "out"

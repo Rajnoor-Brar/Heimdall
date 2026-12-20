@@ -11,7 +11,6 @@ import math
 import os
 import shutil
 import subprocess
-import sys
 import time
 import tomllib
 from dataclasses import replace
@@ -34,6 +33,8 @@ from core.tools import record
 from plots import statstable
 from core.errand import sweep
 from core.tools import tools
+from core.cli import drawing as cli_plot
+from core.cli import parse as cli_parse
 
 from support import BUILD, apps  # noqa: E402
 
@@ -1103,7 +1104,6 @@ def test_data_map_rivet_draws_rivets_reference_data(stage, scratch, monkeypatch)
     """Round 29 P5c.2 (item 3): a [plot.data].map value "rivet:<Analysis>" is that analysis's /REF object in Rivet's
     reference file, found as Rivet finds it (RIVET_DATA_PATH first), with no [plot.data].file; the page document
     records the file, the analysis and Rivet's version. An analysis Rivet has no data for is said."""
-    import os
     from plots import plot_checks
     import yoda
     ref = yoda.read(str(LEGACY / "ydmrg" / "photo_eic_data.yoda"))["/REF/photo_eic/d01-x01-y01"]
@@ -1263,3 +1263,515 @@ def test_a_scan_figures_x_title_is_its_quantitys_label(scratch):
     plans = completed(errand, configuration)
     page, = [p for p in plot_pages.pages(errand, configuration, plans) if p.rel.endswith("/xs")][:1]
     assert page.document["page"]["x_label"] == "lepton ID"
+
+
+def staged(errand, configuration, members, say, names=("plot", "stats"), narrowed=None) -> int:
+    """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
+    measures), as a run's plot and stats stages do."""
+    from core.cli import late as stages
+    found = stages.run_document(errand, configuration, members, say)
+    return stages.on_document(*found, say, set(names), narrowed=narrowed) if found else 0
+
+
+
+@pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex tiles a sheet's PDF")
+
+def test_a_heat_map_in_a_configs_own_colour_map_keeps_it_in_its_document(stage, scratch):
+    """Design plan 21: [plot.colormaps] names a map that [plot.heat] map takes; the page document's style holds the map,
+    so a folder copied away draws it the same; a name no layer defines is refused by the config's style."""
+    from plots import plot_style
+    from plots import plotdoc
+    yoda = pytest.importorskip("yoda")
+    errand, configuration, plans = stage
+    h = yoda.Histo2D(4, 0, 4, 3, 0, 3, "/photo_eic/d90-x01-y01")
+    for i in range(60):
+        h.fill(i % 4 + 0.5, i % 3 + 0.5, 1.0 + i % 5)
+    extra = plans[0].folders.record / "h2.yoda"
+    yoda.write([h], str(extra))
+    for plan in plans:
+        product = plot_data.yoda_of(plan)
+        product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
+    ember = ["#ffffff", {"0.3": "#fdd49e"}, "#7f0000"]
+    errand.plot["colormaps"], errand.plot["heat"] = {"ember": ember}, {"map": "ember_r"}
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
+    (name,) = [n for n in by if "/d90-x01-y01/" in n][:1]
+    assert by[name].document["style"]["colormaps"] == {"ember": ember} and by[name].document["style"]["heat"]["map"] == "ember_r"
+    away = scratch / "away" / "01"
+    shutil.copytree(plans[0].folders.results, away)
+    shutil.rmtree(away / "plots")
+    doc, kept, members = plotdoc.load(away / "plot.toml")
+    assert painted(doc, kept, members, lambda line: None) == 0
+    assert (away / "plots" / "totality" / name).with_suffix(".png").is_file()
+    errand.plot["heat"] = {"map": "nope"}                     # the config's own check, as a new run's
+    with pytest.raises(plot.HeimdallError, match="is not a colour map"):
+        plot_style.errand_style(errand)
+
+
+
+def test_a_run_draws_from_its_plot_document(stage):
+    """The plot stage writes results/<run>/plot.toml, what the run knows and its [plot], and draws from it alone:
+    the same pages as from the plans; and report.toml beside it, the default report for its sets (V209)."""
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    said = []
+    assert staged(errand, configuration, plans, said.append) == 0, said
+    target = plans[0].folders.results / "plot.toml"
+    data = tomllib.loads(target.read_text(encoding="utf-8"))
+    assert set(data) == {"source", "axes", "quantities", "members", "plot"}
+    assert sorted(data["members"]) == sorted(p.point.name for p in plans) and all(m["complete"] for m in data["members"].values())
+    assert data["members"]["em_MSTW08lo"]["yoda"].startswith("points/em_MSTW08lo/")
+    assert data["axes"]["plot_points"] == ["lepton"] and data["quantities"]["pdf"]["points"] == [   # V172: as a run TOML's
+        {"tag": "MSTW08lo", "value": "LHAPDF6:MSTW2008lo68cl", "label": "MSTW 2008 LO"},
+        {"tag": "NNPDF23lo", "value": "LHAPDF6:NNPDF23_lo_as_0130_qed", "label": "NNPDF 2.3 LO"}]
+    assert data["plot"]["data"]["file"] == errand.plot["data"]["file"] and data["source"]["configuration"] == configuration.key
+    assert len(list((plans[0].folders.plots / "totality").rglob("*.png"))) == 34
+    doc, kept, members = plotdoc.load(target)
+    assert [m.point.name for m in members] == [p.point.name for p in plans] and kept.plot_points == ["lepton"]
+    assert [p.document for p in plot_pages.pages(doc, kept, members)] == [p.document for p in plot_pages.pages(errand, configuration, plans)]
+    text = target.with_name("report.toml").read_text(encoding="utf-8")
+    assert "section" not in tomllib.loads(text).get("report", {})          # round 57: the report preset's sections (V600)
+    assert "names no sections: framework/documents/presets/report.toml's" in text
+
+
+
+def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
+    """What the user chose is written once and kept: a hand edit is drawn, and a run with another [plot] says so."""
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    staged(errand, configuration, plans, lambda line: None)
+    target = plans[0].folders.results / "plot.toml"
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
+    said = []
+    assert staged(errand, configuration, plans, said.append) == 0
+    assert any("differs from" in line and "--keep style" in line for line in said), said
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
+    assert page["page"]["titles"]["top_center"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["titles"] == {"top_center": "mine"}
+
+
+
+def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
+    """<run>/ alone redraws: its plot.toml and points/, no records/ beside it (complete as the document says)."""
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    staged(errand, configuration, plans, lambda line: None)
+    away = scratch / "away" / "01"
+    shutil.copytree(plans[0].folders.results, away)
+    shutil.rmtree(away / "plots")
+    doc, kept, members = plotdoc.load(away / "plot.toml")
+    assert plot_data.drawable(members)[0] == members and not members[0].folders.record.exists()
+    assert painted(doc, kept, members, lambda line: None) == 0
+    assert (away / "plots" / "totality" / "em" / "d01-x01-y01.png").is_file()
+    assert (away / "statistics" / "numbers" / "statistics.csv").is_file()
+
+
+
+def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
+    """V167: a run's document holds the totality set (here plot_points' pages, the pdf curves) before the config's
+    sets; [plot].draw (from [errand].draw) or --sets picks which are drawn."""
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    shown = replace(errand, plot={**errand.plot, "sets": [BY_PDF]})
+    assert staged(shown, replace(configuration, draw=["by_pdf"]), plans, lambda line: None) == 0
+    target = plans[0].folders.results / "plot.toml"
+    data = tomllib.loads(target.read_text(encoding="utf-8"))
+    assert list(data["plot"]["sets"]) == ["totality", "by_pdf"] and data["plot"]["draw"] == ["by_pdf"]
+    assert data["plot"]["sets"]["totality"] == {"pages": {"lepton": "all"}, "curves": {"pdf": "all"}}
+    plots = plans[0].folders.plots
+    assert (plots / "by_pdf").is_dir() and not (plots / "totality").exists()
+    doc, kept, members = plotdoc.load(target)
+    doc.plot = {**doc.plot, "draw": ["totality"]}
+    assert painted(doc, kept, members, lambda line: None) == 0
+    assert len(list((plots / "totality").rglob("*.png"))) == 34 and (plots / "by_pdf").is_dir()   # left as it was
+    doc.plot = {**doc.plot, "draw": ["nope"]}
+    with pytest.raises(plot.HeimdallError, match="names 'nope', which is no set"):
+        plot_checks.check_figures(doc, kept)
+
+
+
+@pytest.mark.report
+def test_statistics_alone_draw_no_page(stage):
+    """The stats stage alone: the store measured, `all` into statistics/all/; no page drawn, no page document
+    written (round 42 P3.3: the stats stage reads no page)."""
+    import csv
+    errand, configuration, plans = stage
+    said = []
+    assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
+    numbers = plans[0].folders.statistics / "numbers"
+    rows = list(csv.DictReader(open(numbers / "statistics.csv", encoding="utf-8")))
+    assert len(rows) == 4 and any(line.startswith("stats: statistics of 4 row(s)") for line in said)
+    assert not plans[0].folders.plots.exists()
+    assert not (plans[0].folders.pages / "stats" / "totality").exists() and not (plans[0].folders.pages / "totality").exists()
+    assert (plans[0].folders.cache / "measures" / "stamps.json").is_file()
+
+
+
+def test_the_stats_stage_measures_with_the_engine(stage):
+    """Round 23 P2.5, round 42 P3.3: each row is the store's entry, and the entry is the engine's measure of the point's
+    curve against its data through the lens (plot.engine.measure)."""
+    from painter.engine import load
+    from painter.engine.measure import measure as measured_by
+    from plots import measures
+    from stats.lens import Lens
+    errand, configuration, plans = stage
+    said = []
+    assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
+    rows = statstable.read(plans[0].folders.statistics / "numbers" / "statistics.csv")
+    lens = Lens.of(errand.stats, errand.plot)
+    run = measures.Run({}, plans[0].folders.cache)
+    reader = load.Reader()
+    data = load.series(reader, LEGACY / "ydmrg" / "photo_eic_data.yoda", "/REF/photo_eic/d01-x01-y01", data=True)
+    for row in rows:
+        entry = measures.read(run, lens, row["point"])["photo_eic/d01-x01-y01"]
+        assert (row["chi2"], row["area"], row["bins"]) == (entry["chi2"], entry["area"], entry["bins"])
+        yoda = next(p for p in plans if p.point.name == row["point"])
+        curve = load.series(reader, plot_data.yoda_of(yoda), "/photo_eic/d01-x01-y01", raw="/RAW/photo_eic/d01-x01-y01")
+        assert measured_by(curve, data, lens).chi2 == entry["chi2"]
+
+
+
+def test_a_stats_table_measures_otherwise_than_the_pages_draw(stage):
+    """[stats] normalise = "area" and reference = "curves": the drawn pages as [plot] says; the numbers of shapes,
+    each observable against the set's first point (a page's first curve before, V168), from the store."""
+    import csv
+    errand, configuration, plans = stage
+    shown = replace(errand, stats={"normalise": "area", "reference": "curves", "objects": ["d01-*", "d02-*"]})
+    said = []
+    assert staged(shown, configuration, plans, said.append) == 0, said
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert page["page"]["normalise"] is False and "data" in page                 # the drawn page: [plot]'s
+    rows = list(csv.DictReader(open(plans[0].folders.statistics / "numbers" / "statistics.csv", encoding="utf-8")))
+    assert {r["page"].rsplit("/", 1)[-1] for r in rows} == {"d01-x01-y01", "d02-x01-y01"}
+    first = rows[0]["reference"]
+    assert first not in ("", "ensemble") and all(r["reference"] == first for r in rows)   # one point, each observable
+    assert all(abs(float(r["area"]) - 1) < 1e-6 for r in rows if r["area"])
+    assert rows and all(r["yield_sign"] in ("", "nan") for r in rows)          # normalised: a yield is not a cross-section
+    assert len(list((plans[0].folders.plots / "totality").rglob("*.png"))) == 34
+
+
+
+def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(stage):
+    """The plot stage draws and writes no statistics/; the stats stage then measures and leaves every page as drawn."""
+    import hashlib
+    errand, configuration, plans = stage
+    assert staged(errand, configuration, plans, lambda line: None, names=("plot",)) == 0
+    assert not plans[0].folders.statistics.exists()
+    plots = plans[0].folders.plots
+
+    def sums():
+        return {str(f.relative_to(plots)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(plots.rglob("*"))
+                if f.is_file()}
+    before = sums()
+    assert staged(errand, configuration, plans, lambda line: None, names=("stats",)) == 0
+    assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and sums() == before
+
+
+
+def test_heimdall_stats_measures_a_runs_document(stage, capsys):
+    """`heimdall u-res stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
+    errand, configuration, plans = stage
+    staged(errand, configuration, plans, lambda line: None, names=())
+    assert not plans[0].folders.statistics.exists()
+    folder = str(plans[0].folders.results)
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
+    assert "set all: 4 point(s), lens drawn (0 of 4 point(s) measured): measured (never measured)" in capsys.readouterr().out
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert "stats: statistics of 4 row(s), 1 set(s)" in capsys.readouterr().out    # 4 points × d01, the one with data (K6)
+    assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
+    assert "set all: 4 point(s), lens drawn (4 of 4 point(s) measured): kept (measured " in capsys.readouterr().out
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan", "--redraw"])) == 0
+    assert ": drawn again (--redraw)" in capsys.readouterr().out                            # round 41 P5.3
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert "unchanged since" in capsys.readouterr().out
+
+
+
+@pytest.mark.report
+def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, capsys):
+    """A drawing again after a title alone changed: Paint's numbers are the same, so the set's statistics/ is kept
+    byte for byte, and one line says since when; a member's YODA changed measures it again, and so does --restat
+    (with the stats stage alone too), whatever its stamp says."""
+    import hashlib
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    numbers, target = plans[0].folders.statistics, plans[0].folders.results / "plot.toml"
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+
+    def heimdall_plot(**flags) -> str:
+        capsys.readouterr()
+        given = {"stages": "plot,stats", "restat": False, **flags}
+        args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", given["stages"],
+                          *(["--restat"] if given["restat"] else [])])
+        assert cli_plot.cmd_plot(args) == 0
+        return capsys.readouterr().out
+
+    before = sums()
+    assert {"numbers/statistics.csv", f"numbers/{statstable.STAMP}", "summary.html"} <= set(before)
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "a title alone"}}, {})
+    out = heimdall_plot()
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "numbers" / statstable.STAMP).stat().st_mtime))
+    assert f"stats: all: unchanged since {when}: kept" in out and "stats: statistics of" not in out
+    assert sums() == before                                                   # kept byte for byte
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert page["page"]["titles"]["top_center"] == "a title alone"                            # the pages drawn as asked
+    for forced in ({"restat": True}, {"stages": "stats", "restat": True}):
+        out = heimdall_plot(**forced)
+        assert "stats: statistics of" in out and "unchanged since" not in out, forced
+    other = "mini_27x920_ep_NNLO.yoda" if "MSTW" in plans[0].point.name else "mini_27x920_ep_MSTW.yoda"
+    shutil.copy(LEGACY / other, plot_data.yoda_of(plans[0]))                      # a member's numbers changed
+    stamp = (numbers / "numbers" / statstable.STAMP).read_text(encoding="utf-8")
+    out = heimdall_plot()
+    assert "stats: statistics of" in out and "unchanged since" not in out
+    assert (numbers / "numbers" / statstable.STAMP).read_text(encoding="utf-8") != stamp
+
+
+
+@pytest.mark.report
+def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
+    """Round 50 P2.1: the per-page bar graphs are gone; a set's bars/ of before is removed by its next measuring,
+    said once, its numbers kept (the strata view draws a set's spread over its strata)."""
+    errand, configuration, plans = stage
+    staged(errand, configuration, plans, lambda line: None, names=())
+    folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "numbers"
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert not (numbers / "bars").exists()
+    (numbers / "bars").mkdir()
+    (numbers / "bars" / "old.png").write_bytes(b"old")
+    table = (numbers / "statistics.csv").stat().st_mtime_ns
+    capsys.readouterr()
+    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    out = capsys.readouterr().out
+    assert "stats: all: bars/ removed: a set's spread over its strata is the strata view" in out
+    assert not (numbers / "bars").exists() and (numbers / "statistics.csv").stat().st_mtime_ns == table
+
+
+
+@pytest.mark.report
+def test_a_torn_statistics_pair_is_measured_again(stage, capsys, monkeypatch, scratch):
+    """V444: a measuring stopped between a set's files (here its csv's writer raises once the sidecar is written)
+    leaves no stamp, so the next drawing measures the set again, never "unchanged: kept" over a torn pair. The set's
+    folder is a link, which plot._clear leaves in place (V164: it removes only a real folder under results/), so the
+    stamp is taken out by measure itself, not by the clearing."""
+    from stats import table
+    errand, configuration, plans = stage
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    numbers = plans[0].folders.statistics
+    elsewhere = scratch / "linked-totality"
+    shutil.move(numbers / "numbers", elsewhere)                       # round 53: all's numbers/ the linked folder
+    (numbers / "numbers").symlink_to(elsewhere)
+    real = table.write_statistics
+
+    def torn(todo, target, *args, **kwargs):
+        real(todo, target, *args, **kwargs)
+        raise OSError(28, "No space left on device", str(target))      # a kill between the pair's files
+
+    monkeypatch.setattr(statstable, "write_statistics", torn)
+    args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats", "--restat"])
+    with pytest.raises(OSError):
+        cli_plot.cmd_plot(args)
+    assert not (elsewhere / statstable.STAMP).exists()                  # out before the set's files were written
+    monkeypatch.setattr(statstable, "write_statistics", real)
+    capsys.readouterr()
+    assert cli_plot.cmd_plot(cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats"])) == 0
+    out = capsys.readouterr().out
+    assert "stats: statistics of" in out and "unchanged since" not in out
+    assert (elsewhere / statstable.STAMP).is_file()                     # in last
+
+
+
+def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
+    """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
+    legend.metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
+    import hashlib
+    from core.cli import commands as cli
+    errand, configuration, plans = stage
+    shown = replace(errand, plot={**errand.plot, "legend": {"metric": "chi2_ndf"}})
+    assert staged(shown, configuration, plans, lambda line: None) == 0
+    numbers = plans[0].folders.statistics
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+    before = sums()
+    assert any(k.endswith("statistics.csv") for k in before)
+    pages = sorted((plans[0].folders.plots / "totality").rglob("*.png"))
+    for png in pages:
+        png.unlink()
+    capsys.readouterr()
+    args = cli_parse.parse(["plot", str(plans[0].folders.results)])
+    assert cli_plot.cmd_plot(args) == 0
+    out = capsys.readouterr().out
+    assert sums() == before                                                   # nothing measured, nothing cleared
+    assert sorted((plans[0].folders.plots / "totality").rglob("*.png")) == pages   # every page drawn
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "numbers" / "statistics.csv").stat().st_mtime))
+    assert f"stats: kept as measured {when} (heimdall u-res stats measures again)" in out and "stats: statistics of" not in out
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])        # the legend's number, as before
+    args.restat = True
+    with pytest.raises(cli.HeimdallError, match="this job's stages have no stats"):
+        cli_plot.cmd_plot(args)
+
+
+
+def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_for_byte(stage):
+    """`presets = false` and no [stats]: the pages drawn, nothing measured, no statistics/ written, and one a drawing
+    made before left as it was. With the default preset its [stats] is the preset's, not the config's own: the
+    numbers come from the drawing, in no pass of their own."""
+    import hashlib
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    bare = replace(errand, presets=[])
+    said = []
+    assert staged(bare, configuration, plans, said.append) == 0, said
+    assert measure.NOTHING_MEASURED in said and not plans[0].folders.statistics.exists()
+    assert len(list((plans[0].folders.plots / "totality").rglob("*.png"))) == 34
+    doc = plotdoc.load(plans[0].folders.results / plotdoc.FILE)[0]
+    assert doc.source["presets"] is False and doc.stats == {}
+
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    doc = plotdoc.load(plans[0].folders.results / plotdoc.FILE)[0]
+    assert doc.stats["metrics"] and set(doc.stats) <= plot._preset_given(doc, "stats")     # all a preset's
+    numbers = plans[0].folders.statistics
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+    before = sums()
+    assert any(k.endswith("statistics.csv") for k in before)
+    said = []
+    assert staged(bare, configuration, plans, said.append) == 0, said
+    assert measure.NOTHING_MEASURED in said and sums() == before
+
+
+
+def test_the_runs_of_a_run_toml_draw_together(stage):
+    """[plot.across]: results/<P>/<name>/plot.toml, the runs' members together with @events, @run and
+    @configuration; a set by event count draws each run's points on one page, and the stat set `all` measures them."""
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    two = replace(configuration, key="two", folder="Second", events=20)
+    errand.configurations["two"] = two
+    others = completed(errand, two)
+    plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)
+    across = {"by_events": {"pages": {"lepton": "all"}, "curves": {"@events": "all", "pdf": "NNPDF23lo"}}}
+    shown = replace(errand, plot={**errand.plot, "across": across})
+    for conf, members in ((configuration, plans), (two, others)):
+        assert staged(shown, conf, members, lambda line: None) == 0
+    assert "across" not in tomllib.loads((plans[0].folders.results / "plot.toml").read_text(encoding="utf-8"))["plot"]
+    target, written = plotdoc.write_across(shown)
+    assert written and target == plans[0].folders.results.parent / "plot.toml"
+    doc, kept, members = plotdoc.load(target)
+    assert doc.quantities["@events"].tags == ["10", "20"] and doc.quantities["@run"].tags == ["Second", "one"]
+    assert {m.point.name for m in members} == {f"{f}__{p.point.name}" for f, ps in (("one", plans), ("Second", others)) for p in ps}
+    assert painted(doc, kept, members, lambda line: None) == 0
+    page = tomllib.loads((members[0].folders.pages / "by_events" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert [c["label"] for c in page["curve"]] == ["10 events", "20 events"]
+    assert (plans[0].folders.results.parent / "plots" / "by_events" / "em" / "d01-x01-y01.png").is_file()
+    statistics = plans[0].folders.results.parent / "statistics"            # a stat set is measured, not a plot set (V549)
+    assert (statistics / "numbers" / "statistics.csv").is_file() and not (statistics / "by_events").exists()
+
+
+
+def test_the_runs_together_by_their_marks(stage):
+    """V224: a run marked, @mark pages a set that does not name it and labels the curves of one that does; the mark
+    cleared, the page documents are byte for byte those of the runs never marked."""
+    import hashlib
+    from plots import plotdoc
+    errand, configuration, plans = stage
+    two = replace(configuration, key="two", folder="Second", events=20)
+    errand.configurations["two"] = two
+    others = completed(errand, two)
+    plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)
+    shown = replace(errand, plot={**errand.plot, "across": {"plain": {"curves": {"pdf": "all"}}}})
+    for conf, members in ((configuration, plans), (two, others)):
+        assert staged(shown, conf, members, lambda line: None) == 0
+    target, _ = plotdoc.write_across(shown)
+    second = others[0].folders.results / plotdoc.FILE
+
+    def drawn() -> dict[str, str]:
+        doc, kept, members = plotdoc.load(target)
+        assert plot.draw(doc, kept, members, lambda line: None) == 0          # the drawing's documents: no stats stage
+        pages = members[0].folders.pages
+        return {str(p.relative_to(pages)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(pages.rglob("*.toml"))}
+
+    never = drawn()
+    assert "plain/em_10/d01-x01-y01.toml" in never
+    plotdoc.write_mark(second, "nlo")
+    marked = drawn()
+    assert "plain/em_10_unmarked/d01-x01-y01.toml" in marked and "plain/em_20_nlo/d01-x01-y01.toml" in marked
+    by_mark = {"by_mark": {"pages": {"lepton": "all"}, "curves": {"@mark": "all", "@events": "all", "pdf": "NNPDF23lo"}}}
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "sets": by_mark, "draw": ["by_mark"]}, {})
+    doc, kept, members = plotdoc.load(target)
+    assert painted(doc, kept, members, lambda line: None) == 0
+    page = tomllib.loads((members[0].folders.pages / "by_mark" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert [c["label"] for c in page["curve"]] == ["nlo, 20 events", "unmarked, 10 events"]      # in folder order
+    plotdoc.write_mark(second, None)
+    unmarked = {k: v for k, v in doc.plot.items() if k != "draw"}    # an across document draws every set again
+    plotdoc.write_chosen(target, {**unmarked, "sets": shown.plot["across"]}, {})
+    assert drawn() == never                                  # nothing left of the marked pages either
+
+
+
+def test_a_merged_curve_is_plots_and_no_row_of_a_stat_set(stage):
+    """Round 42 (V549): a merged curve is a plot set's drawing; a stat set is points, so `all` holds the Run's own points
+    and no merged one, and the plot set has no statistics of its own."""
+    from plots import statstable
+    errand, configuration, plans = stage
+    errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "tag": "pdfs"}}}, "draw": ["both"]}
+    said: list[str] = []
+    assert staged(errand, configuration, plans, said.append) == 0, said
+    rows = statstable.read(plans[0].folders.statistics / "numbers" / "statistics.csv")
+    assert {r["point"] for r in rows} == {p.point.name for p in plans}
+    assert (plans[0].folders.plots / "both").is_dir()
+
+
+
+def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scratch):
+    """pages = { beam_e = "all" }, curves = { beam_p = "all" } against one explicit set a beam_e value, its curves the
+    energies with it: the same page documents once the set's folder is out of their paths, and the same PNGs' pixels."""
+    import hashlib
+    from PIL import Image
+    from plots import plotdoc
+    derived = {"beam_p": {"from": "energies", "part": 0, "label": "$E_p$ = {} GeV"},
+               "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
+    sets = {"by_e": {"pages": {"beam_e": "all"}, "curves": {"beam_p": "all"}},
+            "e18": {"curves": {"energies": ["18x275", "18x100"]}}, "e5": {"curves": {"energies": ["5x275", "5x100"]}}}
+    data = raw(errand__name="plotstage_derived", errand__cfgs__one__sweeps=["energies"], errand__cfgs__one__plot_points=[],
+               quantities__energies={"values": [b["value"] for b in BEAMS], "tags": [b["tag"] for b in BEAMS],
+                                     "labels": [b["label"] for b in BEAMS]},
+               plot={"output": {"formats": ["png"], "dpi": 60}, "objects": ["/photo_eic/d0[12]-*"],
+                     "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
+    errand = parse(data, scratch)
+    configuration = errand.pick(None)
+    plans = completed(errand, configuration)
+    assert staged(errand, configuration, plans, lambda line: None, names=("plot",)) == 0
+    pages, plots = plans[0].folders.pages, plans[0].folders.plots
+
+    def document(path, folders: tuple) -> str:
+        """The page document, its set's folders out of each path and name: a batch's page is <set>/<batch>/, a
+        cell-less set's <set>/."""
+        import re
+        text = path.read_text(encoding="utf-8")
+        for folder in folders:
+            text = re.sub(rf"(?<![\w.]){re.escape(folder)}(?=/)", "SET", text)
+        return text
+
+    for beam in ("e18", "e5"):
+        derived_pages = sorted((pages / "by_e" / beam).rglob("*.toml"))
+        explicit = sorted((pages / beam).rglob("*.toml"))
+        assert [p.relative_to(pages / "by_e" / beam) for p in derived_pages] == [p.relative_to(pages / beam) for p in explicit]
+        assert len(derived_pages) == 2
+        for d, e in zip(derived_pages, explicit):
+            assert document(d, (f"by_e/{beam}",)) == document(e, (beam,)), d
+            page = tomllib.loads(d.read_text(encoding="utf-8"))
+            assert [c["label"] for c in page["curve"]] == ["$E_p$ = 275 GeV", "$E_p$ = 100 GeV"]   # as written
+        sums = [[hashlib.sha256(Image.open(p).convert("RGBA").tobytes()).hexdigest() for p in sorted(root.rglob("*.png"))]
+                for root in (plots / "by_e" / beam, plots / beam)]       # the pixels: each file names its own page (C9)
+        assert sums[0] == sums[1] and len(sums[0]) == 2
+    doc, _, _ = plotdoc.load(plans[0].folders.results / "plot.toml")
+    assert doc.quantities["beam_e"].tags == ["e18", "e5"]

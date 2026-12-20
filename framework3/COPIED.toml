@@ -1884,3 +1884,73 @@ from = "framework/runner/cli_house.py"
 to = "framework3/core/cli/commands.py"
 blob = "3f835e83121ce07811d8cc8cf4d6938652d11d65"
 split = true
+
+[[copy]]
+from = "tests/runner/test_cli_errors.py"
+to = "tests3/core/cli/test_cli_errors.py"
+blob = "3a3acb843f286a96a422e57f4373c31230270865"
+
+[[copy]]
+from = "tests/runner/test_groups.py"
+to = "tests3/core/cli/test_groups.py"
+blob = "be486f29fc17f7f844ee0e079935a3ab464f1b4c"
+
+[[copy]]
+from = "tests/runner/test_complete.py"
+to = "tests3/core/cli/test_complete.py"
+blob = "618169ce4c6d78c9bfef4010a5f044a06beec644"
+
+[[copy]]
+from = "tests/runner/test_flags.py"
+to = "tests3/core/cli/test_flags.py"
+blob = "c46db12aa062e0cf5b35beaf236ba56254831029"
+
+[[copy]]
+from = "tests/runner/test_bifrost.py"
+to = "tests3/core/cli/test_bifrost.py"
+blob = "6e3c46e45600822d544e54c9756e81d0b0b9fef2"
+
+[[copy]]
+from = "tests/runner/test_one_cli.py"
+to = "tests3/core/cli/test_one_cli.py"
+blob = "ed3f2f2752dcc98402ce4a249ba244e4a9451819"
+
+[[copy]]
+from = "tests/runner/test_why.py"
+to = "tests3/core/cli/test_why.py"
+blob = "94f328f21b7f59fb0a8ddd3b83dbe5bb8c004f14"
+
+[[copy]]
+from = "tests/runner/test_site.py"
+to = "tests3/core/offices/test_site.py"
+blob = "7feab42be85430e699ee31cc62028c0f3e637acc"
+
+[[copy]]
+from = "tests/runner/test_workdirs.py"
+to = "tests3/core/offices/test_workdirs.py"
+blob = "8ae1a589f1157c45d4ce4035c1fade43cf228ae3"
+
+[[copy]]
+from = "tests/runner/test_setup.py"
+to = "tests3/core/offices/test_setup.py"
+blob = "1e9f1c8f4c886e15efb5872804e9fe0d499da4ac"
+
+[[copy]]
+from = "tests/runner/test_doctor.py"
+to = "tests3/core/offices/test_doctor.py"
+blob = "120c7213a52a44907c70bcbf852ab680d4e3d869"
+
+[[copy]]
+from = "tests/runner/test_report.py"
+to = "tests3/reports/test_report.py"
+blob = "11157de1babcb814ada76e2ee18560322e91b681"
+
+[[copy]]
+from = "tests/runner/test_rank_cli.py"
+to = "tests3/utilities/test_rank_cli.py"
+blob = "404211a0ddd90864c123ac144ed41e555195654b"
+
+[[copy]]
+from = "tests/runner/test_context.py"
+to = "tests3/utilities/test_context.py"
+blob = "07e70dc12e10b2cf95f6f0ceb609ec0526d16e35"

@@ -22,7 +22,7 @@ from plots import plot_figures
 from plots import plotdoc
 from plots import progress
 from core.tools import record_snapshot
-from core.ui.printers import plan as session_plan
+from core.tools import planning
 from plots import statstable
 from core.tools import tools_packages
 from core.tools import tools_point
@@ -282,16 +282,16 @@ def document_stages(args) -> frozenset[str]:
     """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
     stage a plot document has not, or --restat or --redraw with no stats among them, is refused."""
     given = args.stages
-    names = session_plan.stage_list(given) if given is not None else frozenset([args.command])
+    names = planning.stage_list(given) if given is not None else frozenset([args.command])
     for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
         raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plot, stats and report are",
                             hint=f"heimdall run <A>/<E> --stages {stage} runs it")
     if getattr(args, "restat", False) and "stats" not in names:     # plot's and stats' --restat; report has none
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
-                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
+                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in planning.STAGES if s in names | {'stats'})} --restat")
     if getattr(args, "redraw", False) and "stats" not in names:
         raise HeimdallError("--redraw draws stats' drawings again, and this job's stages have no stats",
-                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --redraw")
+                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in planning.STAGES if s in names | {'stats'})} --redraw")
     return names
 
 
@@ -481,7 +481,7 @@ def cmd_check(args) -> int:
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
             for key in errand.configurations:
-                planned = session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+                planned = planning.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
             for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand), *tex_notes(errand)]:   # said, never failed

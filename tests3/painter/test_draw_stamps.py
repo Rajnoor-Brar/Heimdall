@@ -416,3 +416,20 @@ def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
         wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["page", "summary", "view"])
     assert not wrong, wrong
     assert tables_of(folder) == before
+
+
+@pytest.mark.parametrize("command", [["plot", "A/E/R1"], ["stats", "A/E/R1"]])      # run's: V697
+def test_redraw_is_a_flag_of_each_command_that_measures_and_a_mode(command):
+    from core.cli import parse as cli_parse
+    assert cli_parse.parser().parse_args([*command, "--redraw"]).redraw is True
+    assert cli_parse.parser().parse_args(command).redraw is False
+    assert cli_parse.NOT_PREFERENCES["redraw"][0].startswith("a mode")
+
+
+
+def test_redraw_with_no_stats_stage_is_refused():
+    from core.cli import parse as cli_parse
+    from core.cli import drawing as cli_plot
+    from core.primitives.errors import HeimdallError
+    with pytest.raises(HeimdallError, match="--redraw draws stats' drawings again, and this job's stages have no stats"):
+        cli_plot.document_stages(cli_parse.parser().parse_args(["plot", "A/E/R1", "--redraw"]))

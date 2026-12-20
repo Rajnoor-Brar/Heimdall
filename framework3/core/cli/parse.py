@@ -55,7 +55,7 @@ def adopt(commands: argparse._SubParsersAction, name: str, built: argparse.Argum
     """A new-tree command's own parser (`built`, or its sub-command `name` when it has them) as the tree's `name`: its
     actions shared, so the listing, `help`, completion and the inventory read one tree; its module parses its argv."""
     own = next((a.choices[name] for a in built._actions if isinstance(a, argparse._SubParsersAction)), built)
-    sub = commands.add_parser(name, help=about, description=own.description, add_help=True)
+    sub = commands.add_parser(name, help=about, add_help=True)            # described by `about`, as today's (grouped)
     for action in own._actions:
         if not isinstance(action, argparse._HelpAction):
             sub._add_action(action)
@@ -431,7 +431,9 @@ UNFLAGGED = {"overrides", "worker", "configured", "as_configured", "serial_seen"
 
 
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
-PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "queued_to", "priority")
+#: Round 65 (V697): `intensity` and `packaging`, how a Run logs, take the place of today's `journal` and `logs`;
+#: `queued_to` and `priority` are G25's (INVENTORY.toml).
+PREFERENCES = ("rerun", "wait", "detach", "plain", "keep", "intensity", "packaging")
 
 
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
@@ -447,6 +449,7 @@ NOT_PREFERENCES = {
     "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<stratum>/<object>\" or \"all\""),
     "via": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
+    "scheduler": ("this machine's or work dir's setting: where a run's points run", "[run] with = \"slurm\" in heimdall.toml or machine.toml"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),
     "profile": ("a connection: how this one command reaches the site", "type --via with --on; via's old meaning is [run] with = \"slurm\""),
@@ -519,6 +522,16 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
             what, hint = NOT_PREFERENCES.get(dest, ("not a preference", "type it on the command line"))
             raise HeimdallError(f"{at} {key}: {what}, which a file does not set", where=where,
                            hint=f"{hint}; [heimdall] takes {', '.join(PREFERENCES)}")
+    def inventoried(key: str, commands: tuple[str, ...], at: str) -> None:
+        """A key whose option the new tree renamed or refused (INVENTORY.toml): refused with its line (V697)."""
+        flag = "--" + key.replace("_", "-")
+        for command in commands:
+            said = inventory().get(command, {}).get("flags", {}).get(flag, "carried")
+            if said.startswith(("renamed: ", "refused: ")) and key.replace("-", "_") not in options.get(command, {}):
+                what = said.removeprefix("refused: ") if said.startswith("refused: ") \
+                    else f"it is {said.removeprefix('renamed: ')} now"
+                raise HeimdallError(f"{at} {key}: heimdall {command} {flag}: {what}", where=where,
+                                    hint=f"[heimdall] takes {', '.join(PREFERENCES)}")
     every = {d for o in options.values() for d in o}
     mine: dict[str, tuple] = {}
     for key, value in table.items():
@@ -528,7 +541,8 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
                                hint=did_you_mean(key, FLAGGED) or f"the commands: {', '.join(FLAGGED)}")
             continue
         dest = dest_of(key, every, "[heimdall]")
-        if dest not in every:
+        if dest not in every:                                   # taken by whichever command has it, else said why not
+            inventoried(key, FLAGGED, "[heimdall]")
             raise HeimdallError(f"[heimdall] {key}: no command that reads a config has that option", where=where,
                            hint=did_you_mean(dest, sorted(every)) or "a command's options: heimdall help <command>")
         refused(key, next(o[dest].dest for o in options.values() if dest in o), "[heimdall]")
@@ -540,6 +554,7 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
     for name, sub in ((k, v) for k, v in table.items() if isinstance(v, dict)):
         for key, value in sub.items():
             dest = dest_of(key, options[name], f"[heimdall.{name}]")
+            inventoried(key, (name,), f"[heimdall.{name}]")
             if dest not in options[name]:
                 raise HeimdallError(f"[heimdall.{name}] {key}: heimdall {name} has no such option", where=where,
                                hint=did_you_mean(dest, list(options[name])) or f"heimdall help {name}")

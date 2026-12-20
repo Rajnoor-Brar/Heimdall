@@ -81,8 +81,9 @@ class Given:
 def _point_tools(folder: Path) -> dict[str, dict] | None:
     """A point's tools as its record has them: context.toml's [tools.<tag>], each its card (cards/, or a
     module's config/: by name, wherever the record now is) and its options; a record without one, cards/<tag>.*
-    (its .point. and .json files left out). None: no record of the point."""
-    if not folder.is_dir():
+    (its .point. and .json files left out). None: no record of the point: no context.toml, cards/ or config/ in its
+    folder, which the new records always have, holding its .complete (round 65 P10d3)."""
+    if not any((folder / name).exists() for name in ("context.toml", "cards", "config")):
         return None
     context = folder / "context.toml"
     if context.is_file():

@@ -326,3 +326,21 @@ def test_strata_ranked_apart_are_not_followed():
         row["stratum"] = row["point"].split("_")[0]
     data = explorer.data_of(chain.rank(rows, ranking.settings_of({}), None, values))
     assert data["why"] == ["its strata are ranked apart, a leaderboard each"]
+
+
+def test_coverage_any_ranks_a_point_over_what_it_has_and_marks_it():
+    """A8, E3: a point missing an observable is ranked over the others, n of N in the leaderboard, named in the record."""
+    from utilities.rank import rank as rankcmd
+    rows, values = cube_rows(missing=0.0)
+    rows = [r for r in rows if not (r["point"] == "py8_a_t1" and r["page"] == "ana/d03-x01-y01")]
+    out = chain.rank(rows, ranking.settings_of({}), None, values)
+    [p] = [p for p in out.points if p.point == "py8_a_t1"]
+    assert p.rank is not None and (p.n_pages, p.of_pages) == (4, 5) and "ana/d03-x01-y01" not in p.pages
+    assert all((q.n_pages, q.of_pages) == (5, 5) for q in out.points if q is not p)
+    [said] = [c for c in out.method.as_dict()["order"] if c["name"] == "short of observables"]
+    assert said["value"] == ["py8_a_t1 (4 of 5)"]
+    board = rankcmd.leaderboard_of(out)
+    assert rankcmd.observables(board[0]["pages"], board[0]["of_pages"]) in ("5 of 5", "4 of 5 *")
+    assert rankcmd.observables(4, 5) == "4 of 5 *" and rankcmd.observables(5, 5) == "5 of 5"
+    full = chain.rank(cube_rows(missing=0.0)[0], ranking.settings_of({}), None, values)
+    assert not [c for c in full.method.as_dict()["order"] if c["name"] == "short of observables"]

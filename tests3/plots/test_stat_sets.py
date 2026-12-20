@@ -87,7 +87,7 @@ def test_each_refusal_names_its_key(scratch, table, words, where):
     errand, points = errand_of(scratch, {"sets": {"bad": table}})
     with pytest.raises(HeimdallError, match=words) as caught:
         measures.stat_sets(errand, points, OBSERVABLES)
-    assert f"[stats.sets.bad]" in str(caught.value.where) and where in str(caught.value.where)
+    assert "[stats.sets.bad]" in str(caught.value.where) and where in str(caught.value.where)
 
 
 def test_a_name_neither_stat_set_nor_plot_set_is_refused(scratch):
@@ -133,3 +133,9 @@ def test_a_compound_quantitys_later_field_is_no_quantity_of_a_stat_set(scratch):
     assert all(set(t) == {"generator", "pdf"} for t in tags.values())
     labels = statstable.point_labels(errand, {n: {**t, "generator_processtype": t["generator"]} for n, t in tags.items()})
     assert all(label.count("Pythia") + label.count("Sherpa") <= 1 for label in labels.values())
+
+
+def test_rank_shows_a_point_by_its_label():
+    from utilities.rank import rank as rankcmd
+    rows = [{"point": "p1", "curve": "Pythia"}, {"point": "p2", "curve": "p2"}]
+    assert rankcmd.labels_of(rows) == {"p1": "Pythia"}

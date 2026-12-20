@@ -171,3 +171,17 @@ def test_no_stats_drawing_reads_the_palettes_or_report():
     assert reading == REPORT_READERS
 
 
+def test_a_look_paints_the_models_roles_and_the_report_keeps_its_own():
+    from documents import model as dm
+    from reports import report
+    from plots import statstable
+    drawer = statstable.summary()
+    stats = look.resolve("stats", {"colours": {"ink": "#123456"}, "summary": {"map": ["#000000", "#ffffff"]}})
+    scale = drawer.scale.Scale(stats)
+    assert scale.paint(dm.INK) == "#123456" and scale.paint("white") == "white"
+    assert scale.paint(dm.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
+    assert scale.colour_of(1.0, 2.0, 100.0, dm.SERIES, None) == stats["colours"]["series"]
+    assert scale.colour_of(-1e9, 2.0, 100.0) == stats["colours"]["bar_wild"][1]
+    from core.primitives.palettes import load
+    own = drawer.scale.Scale(report.report_look("#2a78d6"))
+    assert own.ACCENT == "#2a78d6" and own.INK == load().report["ink"] and own.maps["map"] == load().report["scale"]

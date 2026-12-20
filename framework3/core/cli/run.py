@@ -65,8 +65,9 @@ def parser() -> argparse.ArgumentParser:
                      help="answers the question a Run with other points asks: a new serial, that Run untouched")
     out.add_argument("--mark", metavar="NAME", help="mark the Run (over the one it has and its configuration's mark): a "
                                                    "letter or digit, then letters, digits, . _ + -, at most 40")
-    out.add_argument("--with", dest="scheduler", choices=("direct", "slurm"), default="direct",
-                     help="direct: on this machine (default); slurm: an overseer job and foreman jobs")
+    out.add_argument("--with", dest="scheduler", choices=("direct", "slurm"),
+                     help="direct: on this machine; slurm: an overseer job and foreman jobs; default [run] with in "
+                          "heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct")
     out.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
     out.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
     return out
@@ -98,6 +99,7 @@ def main(argv: list[str]) -> int:
         print_why(planned.errand, planned.configuration, planned.plans, post_plan=planned.post, pre_plan=planned.pre,
                   combined=planned.combined)
         return 0
+    given.scheduler = scheduler_of(given.scheduler)
     if given.plan:
         return plan(request, given.configuration, given.scheduler)
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
@@ -146,6 +148,24 @@ def plan(request, key: str | None, scheduler: str) -> int:
                mark=run_mark(request, planned.errand, planned.configuration,
                              tools_point.run_folders(planned.errand, planned.configuration).record))
     return 0
+
+
+def scheduler_of(typed: str | None) -> str:
+    """How the points run (design 19 D10, today's `cli._via`): `--with`; else `[run] with` (heimdall.toml over
+    machine.toml); else slurm on a Slurm login node, said; else direct. Inside a Slurm job the role is compute: direct."""
+    from core.offices import site
+    from core.primitives import paths
+    if typed:
+        return typed
+    if setting := paths.run_with():
+        print(f"[run] with is {setting}" + ("; --with direct runs it on this machine" if setting == "slurm" else ""),
+              file=sys.stderr)
+        return setting
+    if site.role() == "login":
+        print("this is a Slurm login node ([slurm] in machine.toml): the points go to Slurm (heimdall run --with slurm); "
+              "--with direct runs them on this node", file=sys.stderr)
+        return "slurm"
+    return "direct"
 
 
 def run_mark(request, errand, configuration, record) -> tuple[str | None, str]:

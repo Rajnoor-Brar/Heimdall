@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from core.cli.__main__ import main
-from core.execution import workdb
 from core.logging import state as statemod
 from core.primitives import paths
 from graphs import made, point, task

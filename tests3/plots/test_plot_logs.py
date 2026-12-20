@@ -9,7 +9,8 @@ import pytest
 
 
 from plots import plot_data
-from core.ui.printers import plan as session_plan
+from core.tools import planning as session_plan
+from core.offices import clean as house_clean
 from core.tools.request import RunRequest
 
 
@@ -33,3 +34,9 @@ def test_a_failure_log_is_cleaned_and_digested_in_the_drawings_folder(logs):
     assert text.startswith("# tag t · exit 1 · ") and "\x1b" not in text and "Error in <x>: bad" in text
 
 
+def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypatch):
+    for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
+        monkeypatch.setenv(var, str(scratch / name))
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
+    assert plot_data.logs_of(p.every) == p.every[0].folders.drawing_logs and plot_data.logs_of([]) is None
+    assert "plot" in house_clean.KEEP_NAMES

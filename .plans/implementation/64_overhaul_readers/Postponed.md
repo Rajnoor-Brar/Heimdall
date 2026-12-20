@@ -1,0 +1,11 @@
+# Round 64 · Postponed
+
+Each item read and not built here, and why.
+
+- **Documents, reports, offices, schemas, standard and `make` moved** (07 P10d) and **the switch** (P10e): round 65 (Q1 a).
+- **Migration and merge** (07 P12, P13; L4–L9): round 66 (Q1 a).
+- **`parallelism` refused** (round 63's L2 a): at the switch, round 65.
+- **The registry and local queue's plan** (G25, 07 P12c): round 66, with P12.
+- **A tool's lines nearer the view** (round 63's developer's note, I-288): an idea, weighed on the drills' and M2's evidence before any build.
+- **`Outcome.peak_rss_mb`** (I-281): not homed; the watcher shows nothing unfilled.
+- **Threads per tool** (design 32, I-282): shelved by the developer.

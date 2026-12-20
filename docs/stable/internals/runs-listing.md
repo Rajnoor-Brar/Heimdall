@@ -16,7 +16,7 @@ One token names a run, read by its form before anything live is read (`session_j
 
 Every option that takes a run takes every form (`JOB` in help, the argparse type `cli_parse.job_ref`): `heimdall run --queued-to`, and `heimdall runs` with each action a flag on a JOB: `-w/--watch [JOB]` (none: the latest live job), `-s/--stop [JOB]` (none: your only running job in this work dir; `--hold`, `--no-wait`), `--cancel`, `--forget`, `--dispatch`, `--prioritise`, `--resume`, `--again`, `--resume-queue`, `-i`, and `--jobs JOB M`.
 
-`heimdall watch` and `heimdall stop` are gone, refused naming `runs -w [JOB]` and `runs -s [JOB]` (`groups.GONE`); the flags call `cli_runs.watch_named` and `stop_named`. Watching or stopping a JOB asks the watch sockets once (`cli_runs.job_at`).
+The `watch` and `stop` commands are gone, refused naming `runs -w [JOB]` and `runs -s [JOB]` (`groups.GONE`); the flags call `cli_runs.watch_named` and `stop_named`. Watching or stopping a JOB asks the watch sockets once (`cli_runs.job_at`).
 
 What cannot be reached is refused by one function, `session_jobs.refuse_unreachable`: a cluster submission, a newer Heimdall's entry (when the job is changed), a worker of another PID namespace (when it is signalled). TAB offers the live numbers, `id:` and `pid:`, then what is behind them.
 

@@ -1,12 +1,11 @@
 """A run's points planned (rank 3, round 61): what `heimdall run --plan` plans, for the task graph and the initiator.
 
 Today's `session_plan.build_plans`, `post.plan_pre`, `post.plan` and their `_plan_stage`, written here because the new
-tree has no rank-5 planner to import them from (design 31 · 05: they are read for their rules, never imported). Two
-parts of `build_plans` are not here, both on purpose:
+tree has no rank-5 planner to import them from (design 31 · 05: they are read for their rules, never imported).
+The plot checks (`plot_checks.validate`, `check_texts`, `check_plot_from`, `check_figures`) are `plots/`', a rank above:
+the caller hands them in as `checks` (`run` does, round 64 P10s), called where today's calls them. One part of
+`build_plans` is not here, on purpose:
 
-* the plot checks made before planning (`plot_checks.validate`, `check_texts`, `check_plot_from`, `check_figures`):
-  until `plots/` moves into the new tree (round 64), a `[plot]` typo is refused only by the old path; they join the
-  run command then, called before this (round 61 F3, Postponed);
 * `parallelism = "auto"` (`execute.auto_parallelism`) and a Slurm worker's allocation: how many points run at once is
   the staff's to decide (rounds 62-63), and it is in no identity.
 
@@ -46,10 +45,13 @@ class Planned:
     written: bool = False
 
 
-def build_plans(request, key: str | None, ask: bool = False) -> Planned:
-    """A configuration's points, planned and identified, as today's `session_plan.build_plans` (but the plot checks
-    and the automatic parallelism: the module's docstring)."""
+def build_plans(request, key: str | None, ask: bool = False, checks=None) -> Planned:
+    """A configuration's points, planned and identified, as today's `session_plan.build_plans` (but the automatic
+    parallelism: the module's docstring). `checks`: the plot checks, `before(errand)` ahead of any planning (V54) and
+    `after(errand, configuration, plans)` once the points are planned (V66, V69, round 49); left out, none."""
     errand, configuration = configmod.for_configuration(configmod.load(request.config, sets=request.overrides), key)
+    if checks is not None:
+        checks.before(errand)                      # a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
     merged = tools.units(errand, configuration, points) if tools.sharded(configuration) else None
@@ -85,6 +87,8 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
             tools_check.check_cards(plan)
         else:
             plan.card_checked = False
+    if checks is not None:
+        checks.after(errand, configuration, plans)   # a placeholder, plot_from or band typo costs no point run
     present = _present(request, errand, configuration, plans)
     return Planned(errand, configuration, plans, [p for p in present if p.point.index in chosen],
                    plan_post(errand, configuration, master, present), pre_plan, [])

@@ -2,7 +2,8 @@
 against today's `heimdall run` of the same.
 
 - `Demo/seed_sweep default` (a point of five shards a PDF) and `Demo/jets single` end `done`: every point's identity
-  and seed are today's, and its products equal today's (P5b's comparison);
+  and seed are today's, its products equal today's (P5b's comparison), and so do its pages and statistics (round 64
+  P10s: the stats and plot stages run by default, as today's);
 - the overseer `kill -9`ed mid-run, then the same `run` again: nothing complete runs twice, every point ends complete;
 - under `--packaging archive` each point's logs are one Parquet, no `.avro` is left, and they read back;
 - each launch's staff are gone at its end (its session holds no process), and no rundir is left."""
@@ -24,7 +25,7 @@ from conftest import REPO, WORK
 from core.execution import initiator, workdb
 from core.logging import read as logread
 from helpers import trees  # noqa: F401  (a fixture)
-from staff import differing, products, read_root, read_yoda
+from staff import differing, page_differs, pages, products, read_root, read_yoda
 
 pytestmark = [pytest.mark.slow, pytest.mark.usefixtures("trees")]
 
@@ -135,6 +136,10 @@ def test_the_demo_runs_direct_to_todays_products(config, key, events, scratch, t
     for product in ours:
         read = read_yoda if product.endswith(".yoda") else read_root
         assert not differing(read(ours[product]), read(theirs[product])), product
+    ours, theirs = pages(scratch / "results"), pages(today / "results")            # round 64 P10s: what it drew
+    assert ours.keys() == theirs.keys() and any(p.endswith(".png") or p.endswith(".pdf") for p in ours)
+    differ = [p for p in ours if page_differs(ours[p], theirs[p], (scratch, today))]
+    assert not differ, differ
 
 
 def test_an_overseer_killed_mid_run_and_the_run_again_reruns_nothing_complete(scratch):

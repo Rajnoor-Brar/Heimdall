@@ -1,6 +1,8 @@
 """`heimdall stage <stage> <AER> --attempt N --fence F` (rank 9, round 62 P5b; design 31 · 01 § The worker, 3): an
 internal task's one subprocess, its progress said through the status pipe (`HEIMDALL_STATUS_FD`) as a standard tool
-says it. Until round 64 it runs `pack` alone (Q3 a): stats, plot and report still read today's records."""
+says it. `pack` packs a point's logs; `stats`, `plot` and `report` (round 64 P10s) run today's stages over the Run planned
+again from its configs/ (`worker.planned_run`), through `late.py`: the Run's plot document written, then its sets
+measured, its pages and compare figures drawn, or its report built. `sync` is the Slurm site's, and waits for round 66."""
 
 from __future__ import annotations
 
@@ -13,8 +15,8 @@ from core.logging import pack
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root
 
-STAGES = ("pack",)
-LATER = ("stats", "plot", "report")
+STAGES = ("pack", "stats", "plot", "report")
+LATER = ("sync",)
 
 
 def status(**message) -> None:
@@ -39,10 +41,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--packaging", default="archive")
     given = parser.parse_args(argv)
     if given.stage in LATER:
-        raise HeimdallError(f"heimdall stage {given.stage}: the {given.stage} stage moves into the new tree in round 64",
-                            hint="run it with today's heimdall")
+        raise HeimdallError(f"heimdall stage {given.stage}: the {given.stage} stage is a Slurm site's, and moves into the "
+                            "new tree in round 66", hint="run it with today's heimdall")
     if given.stage not in STAGES:
         raise HeimdallError(f"heimdall stage: no stage {given.stage!r}", hint=f"one of {', '.join(STAGES)}")
+    if given.stage != "pack":
+        return late_stage(given.stage, given.aer)
     if not given.point:
         raise HeimdallError("heimdall stage pack: name the point (--point P)")
     attempt = records_root() / given.aer / "logs" / f"{given.attempt:03d}"
@@ -52,3 +56,31 @@ def main(argv: list[str]) -> int:
     print(f"{given.point}: {done.rows} rows from {done.sources} file(s)"
           + (f", {len(done.mismatched)} mismatched: the .avro kept" if done.mismatched else ""))
     return 1 if done.mismatched else 0
+
+
+def late_stage(stage: str, aer: str) -> int:
+    """`stats`, `plot` or `report` over the Run at `aer` (today's `stages.run_stats`, `run_plot`, `run_report`): 1 when
+    a set, a page or the report failed. Every point is drawn: a launch's `--points` narrows what runs, not what its
+    Run draws, as a run's points from earlier launches are its too."""
+    from core.cli import late
+    from core.execution.worker import planned_run
+    from plots import progress
+    os.environ[late.RUN_VAR] = aer
+    planned = planned_run(records_root() / aer)
+    say = progress.Reporter(lambda text: print(text, flush=True), of=aer)
+    status(k="progress", done=0, total=1)
+    found = late.run_document(planned.errand, planned.configuration, planned.combined or planned.every, say)
+    if found is None:
+        print(f"{stage}: the Run has no [plot]: nothing to do")
+        status(k="progress", done=1, total=1)
+        return 0
+    bad = late.on_document(*found, say, {stage})
+    if stage == "plot":
+        bad += late.draw_compares([found], say)
+        across, written = late.plotdoc.write_across(planned.errand) if planned.errand.name is not None else (None, False)
+        if across is not None:
+            print(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
+                  f"{late.config_name(planned.errand)}/across draws this Run with the others of {across.parent.name}")
+    status(k="progress", done=1, total=1)
+    print(f"{stage}: {bad} failed" if bad else f"{stage} done")
+    return 1 if bad else 0

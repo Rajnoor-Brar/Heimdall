@@ -2,9 +2,8 @@
 `runner/session_plan.print_plan` and the helpers it prints with, copied (`COPIED.toml`), over the new tree's modules.
 
 Changed from today's: the cores lines speak of `[local] workers` (P0d, V663: `core.execution.sizing`), not of
-`parallelism`, and the workers line says how many and why (`initiator.workers_of`). The plot line and the plot checks
-before planning are round 64's, with the plot stage: `totality_pages` is kept for it, and `print_plan` prints no plot
-line until then."""
+`parallelism`, and the workers line says how many and why (`initiator.workers_of`). The plot line is today's (round 64
+P10s, with the plot stage)."""
 
 from __future__ import annotations
 
@@ -190,7 +189,11 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
                      f"{', '.join(configuration.combine)})", group, errand)
     if post_plan is not None:
         _print_stage("post (after every point)", post_plan, errand)
-    # the plot line: round 64's, with the plot stage (plot_figures.formats_of)
+    if errand.plot and plans:
+        from plots import plot_figures
+        count, more = totality_pages(errand, configuration, [p.point for p in plans])
+        print(f"plot: {count} page(s) per object in totality{more}, "
+              f"{', '.join(plot_figures.formats_of(errand.plot))} → {plans[0].folders.plots}")
 
 
 def notes_of(plans) -> list[str]:

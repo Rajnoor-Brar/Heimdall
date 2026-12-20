@@ -14,7 +14,7 @@ What each round's implementer decided off its plan, numbered as the decisions ar
   - `stats/` and `documents/` are copied whole already, since the errand's checks import them.
   - The copy moves `stats.run_table`'s code digest, so each Run table is written once again after the switch.
 - V626 · `framework3/runner/` is a shim. Each name it keeps is its new module (`sys.modules` aliased): the tool plugins' imports, rt2yd's two, and `from runner import results`. Any other name is refused, and the tree never imports it.
-- V627 · `core.tools.planning.build_plans` is today's planning without the plot checks (round 64) and without `parallelism = "auto"`. In its place, the staff's slots decide how many points run at once.
+- V627 · `core.tools.planning.build_plans` is today's planning without `parallelism = "auto"`. The plot checks are a rank above it: its caller hands them in as `checks` (`run`'s `PlotChecks`, round 64), called where today's are. In its place, the staff's slots decide how many points run at once.
 - V628 · The graph:
   - a merged point's merge is its own task `<point>/merge`, stage `combine`, priority 1;
   - a task's cost is max(events, 1) × cores;

@@ -2,8 +2,8 @@
 plans and writes the launch (`core.execution.initiator.initiate`), starts its overseer detached, prints what it
 launched, and with `--wait` prints the Run's plain lines until the end (`core.ui.printers.plain`, P9c), exiting 0
 only on `done`. On a terminal, without `--wait` or `--detach`, it opens the app on Watch for its Run (06, A16).
-`--plan` prints the plan (`core.ui.printers.plan`) and launches nothing. Until round
-64 the default stages are `pre,points,combine,post` (Q3): stats, plot and report still run with today's heimdall."""
+`--plan` prints the plan (`core.ui.printers.plan`) and launches nothing. The default stages are today's, all but
+`report` (round 64 P10s); the plot checks (`PlotChecks`) run before anything is planned or launched."""
 
 from __future__ import annotations
 
@@ -13,11 +13,25 @@ import sys
 
 from core.execution import initiator
 from core.execution import settings
-from core.primitives.errors import HeimdallError
 from core.tools.request import RunRequest
 
-STAGES = "pre,points,combine,post"
-LATER = ("stats", "plot", "report")                # round 64's (Q3 a)
+STAGES = "pre,points,combine,post,stats,plot"     # today's stages.DEFAULT
+
+
+class PlotChecks:
+    """`plots.plot_checks` for `planning.build_plans` (its `checks`), as today's `session_plan` calls them."""
+
+    @staticmethod
+    def before(errand) -> None:
+        from plots import plot_checks
+        plot_checks.validate(errand)
+
+    @staticmethod
+    def after(errand, configuration, plans: list) -> None:
+        from plots import plot_checks
+        plot_checks.check_texts(errand, plans)
+        plot_checks.check_plot_from(errand, configuration, plans)
+        plot_checks.check_figures(errand, configuration)
 
 
 def main(argv: list[str]) -> int:
@@ -38,10 +52,6 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
     parser.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
     given = parser.parse_args(argv)
-    later = [s for s in given.stages.split(",") if s.strip() in LATER]
-    if later:
-        raise HeimdallError(f"heimdall run --stages {given.stages}: {', '.join(later)} move into the new tree in "
-                            "round 64", hint="run them with today's heimdall")
     runs = json.loads(given.runs)
     merged = settings.runs(runs)                     # refuses an unknown key before anything is written
     request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.sets),
@@ -51,7 +61,7 @@ def main(argv: list[str]) -> int:
         return plan(request, given.configuration, given.scheduler)
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
                               packaging=given.packaging, scheduler=given.scheduler,
-                              lost_after=float(merged["lost_after"]))
+                              lost_after=float(merged["lost_after"]), checks=PlotChecks)
     process = initiator.start(made, runs=runs, workers=given.workers)
     initiator.follow(made, process, wait=False)
     if given.wait:
@@ -72,7 +82,7 @@ def plan(request, key: str | None, scheduler: str) -> int:
     from core.execution.initiator import workers_of
     from core.tools import planning
     from core.ui.printers.plan import print_plan
-    planned = planning.build_plans(request, key)
+    planned = planning.build_plans(request, key, checks=PlotChecks)
     slurm = None
     if scheduler == "slurm":
         from core.execution import slurm as slurmmod

@@ -68,13 +68,15 @@ class Run:
 
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
              packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
-             hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep) -> Run:
-    """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `slurm`: the merged
+             hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
+             checks=None) -> Run:
+    """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `checks`: the plot checks
+    (`planning.build_plans`'), handed in by `run`. `slurm`: the merged
     `[slurm]` settings on a Slurm launch (None: direct). `lost_after`: how long the initiator watches a last overseer's
     state for a sign of life. `hook(step)`: called after each step (a test stops the launch there)."""
     hook = hook or (lambda step: None)
     # 1. configure
-    planned = planning.build_plans(request, key)
+    planned = planning.build_plans(request, key, checks=checks)
     if not planned.every:
         raise HeimdallError(f"{request.config} {key}: no point to run")
     stages = planning.stages_of(request, planned.configuration)

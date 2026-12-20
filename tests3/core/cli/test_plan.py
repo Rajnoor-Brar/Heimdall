@@ -29,4 +29,5 @@ def test_plan_prints_the_workers_and_launches_nothing(capsys):
     assert main(["run", "Demo/jets", "single", "--plan"]) == 0
     text = capsys.readouterr().out
     assert text.startswith("run ") and ("workers: " in text or "cores: " in text)
+    assert "\nplot: " in text and "page(s) per object in totality" in text      # today's plot line (round 64)
     assert not any(paths.records_root().rglob("work.db"))

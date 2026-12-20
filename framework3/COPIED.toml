@@ -1527,3 +1527,31 @@ edited = true
 from = "tests/runner/test_palettes.py"
 to = "tests3/core/primitives/test_palettes.py"
 blob = "d67232f3f0259107d5f42238870bd49b6c82dcbd"
+
+[[copy]]
+from = "framework/runner/report.py"
+to = "framework3/reports/report.py"
+blob = "1bac3df9d440bfdba51f93c695f240f42422ab60"
+edited = true
+
+[[copy]]
+from = "framework/runner/report_fill.py"
+to = "framework3/reports/report_fill.py"
+blob = "d357a75040fff3afd6017ecbb4e7a22915f735ba"
+
+[[copy]]
+from = "framework/runner/report_plan.py"
+to = "framework3/reports/report_plan.py"
+blob = "291e0248e78f817715c47e3b39287cd6a4e0e8dd"
+edited = true
+
+[[copy]]
+from = "framework/runner/report_sources.py"
+to = "framework3/reports/report_sources.py"
+blob = "95b7711f9901de54f6a32079c12e61e99695f8ad"
+
+[[copy]]
+from = "framework/runner/stages.py"
+to = "framework3/core/cli/late.py"
+blob = "d1818c41a78082de5dbd1bfc3ed2a18648cb0a51"
+split = true

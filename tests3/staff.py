@@ -14,7 +14,7 @@ import pytest
 from conftest import REPO, WORK
 from core.execution import initiator
 from fake_foreman import CONFIG, KEY, SETS, Foreman
-from products import NEAR, differing, products, read_root, read_yoda  # noqa: F401
+from products import NEAR, differing, page_differs, pages, products, read_root, read_yoda  # noqa: F401
 
 @pytest.fixture(scope="session")
 def today(tmp_path_factory, work_built) -> Path:

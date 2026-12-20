@@ -45,6 +45,41 @@ def test_a_launch_with_wait_runs_the_fixture_work_to_done(capsys):
     assert not (Path(base) / f"heimdall-{run}").exists()                 # its rundir gone with it
 
 
-def test_run_refuses_the_stages_of_round_64(capsys):
-    assert main(["run", "Demo/jets", "single", "--stages", "points,plot"]) == 1
-    assert "plot move into the new tree in round 64" in capsys.readouterr().err
+def test_stage_refuses_sync_until_round_66(capsys):
+    assert main(["stage", "sync", "A/E/R", "--attempt", "1"]) == 1
+    assert "sync stage is a Slurm site's, and moves into the new tree in round 66" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("trees")
+def test_run_makes_the_plot_checks_before_planning(monkeypatch, capsys):
+    from core.primitives.errors import HeimdallError
+    from core.tools import planning
+    from plots import plot_checks
+    planned = []
+
+    def refused(errand):
+        raise HeimdallError("[plot] figurez: no such key")
+
+    monkeypatch.setattr(plot_checks, "validate", refused)
+    monkeypatch.setattr(planning, "load_master", lambda *a: planned.append(a))
+    paths.forget_work()
+    assert main(["run", "Demo/jets", "single", "--plan"]) == 1
+    assert "[plot] figurez: no such key" in capsys.readouterr().err
+    assert planned == []                                   # refused before a point was planned (V54)
+
+
+@pytest.mark.usefixtures("trees")
+def test_run_makes_the_checks_on_the_planned_points(monkeypatch, capsys):
+    from core.primitives.errors import HeimdallError
+    from plots import plot_checks
+    seen = []
+
+    def texts(errand, plans):
+        seen.append(len(plans))
+        raise HeimdallError("{pdff}: no such placeholder")
+
+    monkeypatch.setattr(plot_checks, "check_texts", texts)
+    paths.forget_work()
+    assert main(["run", "Demo/jets", "single", "--plan"]) == 1
+    assert "{pdff}: no such placeholder" in capsys.readouterr().err
+    assert seen and seen[0] > 0

@@ -113,7 +113,7 @@ blob = "40773f42459dad6ad6a15e164fbf1abcce32b392"
 [[copy]]
 from = "framework/schema/run.schema.json"
 to = "framework3/schemas/run.schema.json"
-blob = "7d1328d906eae80fc70e733d3dfddf699a7dd7d8"
+blob = "b691323574b6239c0ce8d3e43410a90a432cdeb2"
 edited = true
 
 [[copy]]

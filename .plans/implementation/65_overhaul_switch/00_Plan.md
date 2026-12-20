@@ -6,7 +6,7 @@ Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../..
 - every old test file accounted for: ported, carried or retired;
 - the switch: `framework3/` becomes `framework/`, `tests3/` goes into `tests/`, `runner/` is deleted but L1's two modules and L2's `results`; `parallelism` refused.
 
-**Status: written 2026-12-20, beside round 64 and before it is built (the developer's word); its gate (Q1–Q4) open. Nothing built.** At its pickup it is re-verified against round 64's end (§ The pickup), then runs on the developer's order.
+**Status: written 2026-12-20 beside round 64; its gate answered 2026-12-21 (Q1–Q4 (a)); picked up and started on the developer's order the same day, after round 64's close.** Re-verified at the pickup (§ Found at the pickup).
 
 Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_rest.md), [P10e the switch](P10e_switch.md), [the round's end](PM_end.md).
 
@@ -14,7 +14,7 @@ Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_r
 
 **Binding:** round 61's gate (RQ4 a autonomy for the overhaul's rounds, RQ5 a a fresh review before the next round; L1 a rt2yd byte for byte with a two-module `runner/`; L2 a `from runner import results` kept); round 63's L2 a (`parallelism` read with a Notice until the switch, then refused); round 64's gate (Q1 a: this round is P10d–e; Q6: the `hpc` drills are round 66's last phase). From design 31: D1–D7 and the invariants. No identity or seed changes, nothing rebuilt, no work dir written, nothing pushed, `tests/reference/` and `tests/golden/` untouched, light and memory-capped, at most 5k events.
 
-**Open (asked 2026-12-20).** A "yes" accepts each (a).
+**Answered 2026-12-21:** Q1 (a), Q2 (a), Q3 (a), Q4 (a), each the recommendation. The questions as asked:
 
 - **Q1 · The old tests whose subject is replaced.** Of `tests/`' 207 test files, 24 are copied already; about 37 test today's execution (`session*`, `launch*`, `jobqueue`, `watch*`, `events`, `stages` …) and most of the 24 integration files drive `heimdall run` end to end, which the new staff replace.
   - (a) **Recommended.** A ledger, `tests3/LEDGER.toml` (P10d5; `tests/` after the switch): each old file **ported** (copied, imports rewritten, passing on the new tree), **carried** (named `tests3` cases test the same behaviour), or **retired** (its subject gone, naming the design decision that removed it). A test fails on any old file the ledger misses. The retired files and the behaviours they held are listed in the round's report for your reading.
@@ -45,6 +45,16 @@ Read 2026-12-20 at `overhaul` `99083143`.
 - **F4 · `test_docs`' checks bound to the old tree:** `test_the_rank_table_is_the_runners` (the `runner` page's table against `runner`'s ranks) and `test_the_code_a_page_names_exists` (Q3).
 - **F5 · Paths outside `framework/`:** `Makefile` (`runner.schema`, `runner.colormaps`, `runner.docs`, `tests/runner/test_imports.py`), `launch.sh:44` (`framework/runner/shellrc.py`), `env/heimdall3`, `pyproject.toml`'s import-linter root packages; your `~/.bashrc` block names `framework/bin/bifrost`, `gjallarhorn.sh` and `launch.sh`, which keep their paths (round 61's A10).
 
+## Found at the pickup
+
+Read 2026-12-21 at `overhaul` `efc49c70` (round 64's close), against F1–F5.
+- **F1 corrected.** Round 64 moved more than F1 says: `report*` into `reports/`, `statstable`, `measure`, `measures`, `measure_job`, `stats_pages`, `progress`, `look`, `plot_checks` into `plots/` (V682), `diffcmd`, `archive` into `utilities/`, and seven sources as splits whose rest is still in `runner/`: `cli_house` and `house` (`core/cli/rec.py`, `lib.py`, `utilities/reproduce`), `site` (`utilities/fetched`; `init|send|do` and `retrieve` left), `house_clean` (`core/offices/clean.py`; `runs --clean` left), `house_status` (`core/ui/printers/house.py`, `core/tools/targets.py`), `status` (`core/primitives/textlog.py`), `cluster` (`core/execution/sizing.py`, `slurm.py`). `COPIED.toml` holds 305 sources. Left uncopied of `framework/`: 39 files of `runner/` (the CLI: `cli`, `cli_parse`, `cli_plot`, `cli_runs`, `groups`, `complete`, `bifrost`; today's execution: `configure`, `events`, `job_state`, `jobqueue`, `launch`, `launch_read`, `launch_view`, `point_live`, `post`, `run_phases`, `runs`, `runs_recorder`, `session`, `session_jobs`, `session_queue`, `session_signals`, `stopping`, `watch`, `watch_reducer`, `cluster_watch`; the machine's: `setup`, `shellrc`, `workdirs`, `doctor`; `house_explain`, `house_render`, `docs`, `knowledge` and its page, `overlay`, `rankcmd`, `__init__`), `tools/` (34), `templates/` (8), `bin/` (4), `heimdallkit.py`, `rules.mk`, `work.mk`.
+- **F2 corrected.** `tests3/stats/` holds `test_chain.py` alone; `tests3/documents/` none.
+- **P10d1 re-cut by F1:** its `statstable`, `measure*` and `report*` moves are done (round 64, V682, V683); it keeps the stats' and documents' tests, `rankcmd` (into `stats/` if its imports allow, else `utilities/rank/`), the report tests, and round 64's 44 postponed plot tests that drive today's CLI (I-296) once P10d3's CLI is in.
+- **The splits' rests.** At P10e1 each split source's rest is moved or its behaviour named retired in the ledger; P10d3's inventory lists the commands they carry.
+- **F3 holds** (`core/tools/tools_argv.py:33-35`: a portable exe path and its sha256, never a tool folder). **F4, F5 hold** (`launch.sh:44`, `Makefile:71,78,80,82`).
+- **Round 64's review defects:** I-290, I-291, P0 (done before this section was written: P0a, P0b's commits came first, a slip of order with no effect on the plan).
+
 ## The pickup
 
 Before P0, the implementing session reads round 64's close (Notes, Issues) and its review's defects, writes them into [P0](P0_review.md), and re-checks F1–F5 against `overhaul`'s head: a module round 64 moved or left differently is moved in this plan's lists, in one commit before any code, with a Progress line. A finding that changes a gate answer comes back to the developer as a question, before building.
@@ -53,7 +63,7 @@ Before P0, the implementing session reads round 64's close (Notes, Issues) and i
 
 | Phase | Steps | Verified when | Blocked by | Size |
 |---|---|---|---|---|
-| P0 round 64's defects | filled at the pickup | each defect's probe a test, failing first | round 64's close | ? |
+| P0 round 64's defects | P0a a sharded point's attempts (I-290) · P0b `clean --yes` and a `.partial` (I-291) | each defect's probe a test, failing first | round 64's close | XS, XS |
 | P10d the rest moved | P10d1 stats' and documents' tests, `reports/` · P10d2 `core/offices/` · P10d3 the CLI as one tree, `utilities/` · P10d4 `standard/`, `make/`, `bin/` · P10d5 the old tests' ledger | each moved part's tests green on the new tree; golden green | P0 | M, M, M, M, M |
 | P10e the switch | P10e1 the move · P10e2 the suites green | the old fast and slow suites green, alone, on the new tree; `docs --drift`'s list written | P10d, Q1–Q4 | M, M |
 | End | main merged; the suites | the suite, fast then slow, each alone; no test's process left | all | S |
@@ -83,10 +93,10 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 | | Decision | Why |
 |---|---|---|
 | RD6 | Written beside round 64, re-verified at its pickup | the developer's word, 2026-12-20; the moves are known now |
-| RD7 | Old tests by a ledger: ported, carried or retired (Q1 a, pending) | the old execution's tests have no subject left |
-| RD8 | `venv3` is the switched tree's Python until round 66 (Q2 a, pending) | the base install is round 66's |
-| RD9 | The stable pages' `code:` lists rewritten at the switch, prose later (Q3 a, pending) | the suite stays green; the prose is P12b's |
-| RD10 | What has no ground until G25 is refused, naming it (Q4 a, pending) | G25 is built after the merge |
+| RD7 | Old tests by a ledger: ported, carried or retired (Q1 a) | the old execution's tests have no subject left |
+| RD8 | `venv3` is the switched tree's Python until round 66 (Q2 a) | the base install is round 66's |
+| RD9 | The stable pages' `code:` lists rewritten at the switch, prose later (Q3 a) | the suite stays green; the prose is P12b's |
+| RD10 | What has no ground until G25 is refused, naming it (Q4 a) | G25 is built after the merge |
 
 ## Not yet specified
 
@@ -102,6 +112,9 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 ## Progress
 
 - 2026-12-20: written beside round 64, before it is built; Q1–Q4 open.
+- 2026-12-21: gate answered, Q1–Q4 (a); round 64 closed (`main` `9943b1c3`); picked up on the developer's order; F1, F2 corrected, P10d1 re-cut (§ Found at the pickup).
+- P0a done `f1ffff21`: a sharded point's attempts are its merge's (I-290); `test_readers_a` and `tests3/core/watcher` 23 passed.
+- P0b done `b7bba001`: `clean --yes` takes a `.partial` in a point's folder (I-291); `tests3/utilities`, `test_readers_b` 45 passed.
 
 ## The ledger
 

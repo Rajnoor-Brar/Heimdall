@@ -106,6 +106,7 @@ class Overseer:
         self.paused = False
         self.ended = False
         self.packs_added = False
+        self.manifest_written = False          # points.json, once the points are through (this launch)
         self.heard: dict[str, tuple[wire.ForemanBeat, float]] = {}     # a foreman's last beat, at our monotonic
         self.rates: dict[str, Bema] = {}                                # a running task's rate
         self.alerts: deque = deque(maxlen=ALERTS)
@@ -611,6 +612,27 @@ class Overseer:
                      elapsed_s=round((self.now() - began[0]) / 1000, 1) if began else None)
         self._ready_all()
 
+    def write_manifest(self) -> None:
+        """The Run's points.json (today's `stages.write_manifest`, round 64 P10a): every point's values, products and
+        state and the Run's constants, of the Run planned again from its configs/, for post tools and the readers.
+        Written once the points are through and again at the end; a failure is said, never the run's."""
+        from core.execution.worker import planned_run
+        from core.primitives import paths
+        from core.tools import record, record_snapshot
+        if not (self.record / "configs").is_dir():         # a Run with no inputs (a test's bare graph): no points
+            return
+        try:
+            planned = planned_run(self.record)
+            if not planned.every:
+                return
+            data = record.points_manifest(planned.every, planned.errand, planned.configuration)
+            given = paths.configs_root() / f"{record_snapshot.read_snapshot(self.record)['config']}.toml"
+            if given.is_file():                         # the work dir's errand file, as today's names it, not configs/'s copy
+                data["config_file"] = paths.portable(given)
+            fileio.write_atomic(record.manifest_file(planned.every), json.dumps(data, indent=1, default=str) + "\n")
+        except (HeimdallError, OSError, KeyError, ValueError) as error:
+            self.log.log(3, "run.manifest_unwritten", why=str(getattr(error, "message", None) or error))
+
     def _quorum(self, point: str) -> None:
         at = quorum.reached(self.conn, point)
         if at is None:
@@ -624,7 +646,13 @@ class Overseer:
             self.send(holder, wire.Cancel(task=name, fence=fence, why="its point's quorum is met"))
 
     def _ready_all(self) -> None:
-        """Every blocked task whose needs are done (a merge: at its quorum) made ready."""
+        """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through,
+        the manifest written first, as a post tool reads it."""
+        if not self.manifest_written and not self.conn.execute(
+                "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
+                "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]:
+            self.manifest_written = True
+            self.write_manifest()
         for task, fence in self.conn.execute("SELECT task, fence FROM tasks WHERE state = 'blocked' ORDER BY task"
                                              ).fetchall():
             with contextlib.suppress(HeimdallError):
@@ -949,6 +977,7 @@ class Overseer:
             self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = 'overseer'",
                               (now, self.attempt))
         self.phase = "ended"
+        self.write_manifest()
         self.write_state()
         self.publish(force=True)
         points = dict(self.conn.execute("SELECT state, count(*) FROM points GROUP BY state").fetchall())

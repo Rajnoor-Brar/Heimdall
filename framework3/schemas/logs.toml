@@ -263,6 +263,11 @@ crit = 5
 text = "the overseer died ({how}), seen by {observed_by}"
 args = ["how"]
 
+[codes."run.manifest_unwritten"]
+crit = 3
+text = "the Run's points.json was not written: {why}"
+args = ["why"]
+
 [codes."staff.unhandled"]
 crit = 5
 text = "{staff} stopped on an unhandled {error}"

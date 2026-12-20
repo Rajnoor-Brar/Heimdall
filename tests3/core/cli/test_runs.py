@@ -49,7 +49,8 @@ def test_pause_resume_and_stop_take_effect(capsys):
     paths.forget_work()
     assert main(["run", "Demo/jets", "single", "-D", "errand.events=5000", "--detach",
                  "--runs", json.dumps(FAST)]) == 0
-    record = next(p for p in paths.records_root().rglob("live") if (p / "endpoint").exists()).parent
+    record = until(lambda: next((p for p in paths.records_root().rglob("live") if (p / "endpoint").exists()), None),
+                   "the detached run's endpoint").parent                  # --detach returns before its overseer is up
     aer = record.relative_to(paths.records_root()).as_posix()
     assert main(["runs", "-p", aer]) == 0
     assert until(lambda: ask_result(record, "pause"), "the pause applied").startswith("paused")

@@ -28,6 +28,8 @@ REPO = Path(__file__).resolve().parents[1]                  # the worktree
 sys.path[:] = [p for p in sys.path if not p.rstrip("/").endswith("/framework")]
 sys.path.insert(0, str(REPO / "framework3"))
 sys.path.insert(1, str(REPO / "tests3"))
+for _helpers in ("painter", "plots", "stats", "core/errand"):  # today's plot tests import each other's helpers by name (P10c)
+    sys.path.append(str(REPO / "tests3" / _helpers))
 
 from conftest_roots import ROOT_VARS, set_roots  # noqa: E402,F401  (ROOT_VARS: test_isolation)
 

@@ -159,6 +159,10 @@ class RunFolders:
         return self.record / "configs"  # (V158's snapshot), and each point's given; written by the initiator only
 
     @property
+    def drawing_logs(self) -> Path:    # a drawing's failure logs (V204), today's logs/plot/, beside the attempts' logs/<NNN>/
+        return self.record / "logs" / "plot"
+
+    @property
     def manifest(self) -> Path:
         return self.record / "points.json"
 

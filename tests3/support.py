@@ -118,11 +118,8 @@ def pages(where: Path, run_folder: Path, set_name: str = "totality") -> Path:
 def v3(text: str) -> str:
     """A test's errand text written in the model's keys (event_count, [errand.cfgs.<n>], baseconfig, …) as the errand
     file that reads to it (helpers.as_file): only that form is read."""
-    import sys
     import tomllib
-    if str(REPO / "tests" / "runner") not in sys.path:
-        sys.path.insert(0, str(REPO / "tests" / "runner"))
-    from helpers import file_text
+    from helpers import file_text                    # tests3's own (round 64 P10c), never tests/runner's: it imports runner
     return file_text(tomllib.loads(text))
 
 

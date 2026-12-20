@@ -1,0 +1,14 @@
+# framework/plot/style/markers.toml — the marker names `data.marker` takes, each as matplotlib draws it (its
+# marker, and `filled = false` for an open one). The runner and the mpl backend read this file; a name not here
+# is refused.
+
+circle           = { mpl = "o" }
+square           = { mpl = "s" }
+triangle-up      = { mpl = "^" }
+triangle-down    = { mpl = "v" }
+diamond          = { mpl = "D" }
+cross            = { mpl = "P" }
+star             = { mpl = "*" }
+open-circle      = { mpl = "o", filled = false }
+open-square      = { mpl = "s", filled = false }
+open-triangle-up = { mpl = "^", filled = false }

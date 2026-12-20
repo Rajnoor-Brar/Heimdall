@@ -12,6 +12,8 @@ import math
 
 import pytest
 
+from plots import plot_figures
+from plots import plot_style
 from core.primitives.errors import HeimdallError
 
 #: sRGB (linear) to XYZ, and D65's white.
@@ -48,6 +50,50 @@ def least_delta(colours: list[str], seen=lambda rgb: rgb) -> float:
     return min(math.dist(lab(seen(linear(a))), lab(seen(linear(b)))) for a, b in itertools.combinations(colours, 2))
 
 
+@pytest.mark.parametrize("name, count, least_contrast, delta, delta_deuteranope", [
+    ("distinct", 12, 1.29, 22.3, 7.8),             # the developer's colours: floors at what they measure
+    ("distinct", 8, None, 22.3, 7.8),              # its first eight
+    ("rainbow", 12, 1.47, 13.7, 5.4),
+    ("similar", 7, 1.42, 10.4, None),
+])
+def test_a_palettes_colours_keep_their_scores(name, count, least_contrast, delta, delta_deuteranope):
+    colours = plot_style.palettes()[name][:count]
+    assert len(colours) == count and len({c.lower() for c in colours}) == count
+    if least_contrast is not None:
+        assert min(map(contrast, colours)) >= least_contrast
+    assert least_delta(colours) >= delta
+    if delta_deuteranope is not None:
+        assert least_delta(colours, deuteranope) >= delta_deuteranope
+
+
+def test_similar_darkens_in_order():
+    lightness = [lab(linear(c))[0] for c in plot_style.palettes()["similar"]]
+    assert lightness == sorted(lightness, reverse=True)
+
+
+def test_every_palette_is_colours_and_distinct_is_the_default():
+    for name, colours in plot_style.palettes().items():
+        assert colours and all(plot_style.is_colour(c) for c in colours), name
+    assert plot_style.base_style()["curves"]["palette"] == "distinct"
+    palettes = plot_style.palettes()
+    assert palettes["paint"] == palettes["mkhtml"][:5] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+
+
+def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl():
+    mpl = plot_figures.mpl()
+    for value in ("rainbow", ["#123456", "#abcdef"]):
+        plot_style.check_style({"curves": {"palette": value}}, "here")
+        assert plot_style.palette_of(value) == mpl._palette(value)
+    assert plot_style.palette_of("similar") == plot_style.palettes()["similar"]
+    with pytest.raises(HeimdallError, match="'pastel' is not a palette") as caught:
+        plot_style.check_style({"curves": {"palette": "pastel"}}, "here")
+    assert "distinct" in caught.value.hint
+    with pytest.raises(HeimdallError, match="is not a colour"):
+        plot_style.check_style({"curves": {"palette": ["red"]}}, "here")
+    with pytest.raises(HeimdallError, match="is not a palette"):
+        plot_style.palette_of("pastel")
+
+
 # ── the report's and the terminal's colours: palettes.toml's [report], [terminal], [grid] (round 08 P4.3) ──────────
 
 def test_the_shipped_file_loads_with_every_report_key():
@@ -82,6 +128,15 @@ def test_a_report_colour_that_is_not_rrggbb_is_refused_naming_its_key(scratch, m
         palettes.load.cache_clear()
 
 
+def test_a_working_files_colours_are_palettes_toml_s():
+    """Round 35: [working]'s shade, span and box, the box translucent; working.py draws with them."""
+    from painter.mpl import working
+    from core.primitives import palettes
+    shown = palettes.load().working
+    assert sorted(shown) == ["box", "shade", "span"] and len(shown["box"]) == 9
+    assert (working.SHADE, working.SPAN, working.BOX) == (shown["shade"], shown["span"], shown["box"])
+
+
 def test_no_colour_is_written_in_the_runner_or_the_plotting_code():
     """Every colour drawn is palettes.toml's: no string that is a colour, and no (r, g, b) of floats, in
     framework/runner/ or framework/plot/. A colour inside a hint or a template's text is an example, not drawn."""
@@ -89,7 +144,7 @@ def test_no_colour_is_written_in_the_runner_or_the_plotting_code():
     import re
     from pathlib import Path
     colour = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
-    framework = Path(__file__).resolve().parents[3] / "framework"
+    framework = Path(__file__).resolve().parents[2] / "framework"
     found = []
     for path in sorted([*framework.glob("runner/*.py"), *framework.glob("plot/**/*.py")]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -101,3 +156,11 @@ def test_no_colour_is_written_in_the_runner_or_the_plotting_code():
     assert not found, "colours written in the code:\n  " + "\n  ".join(found)
 
 
+def test_petroffs_palettes_are_matplotlibs_colours_and_distinct_stays_the_default():
+    """Round 32 C8: petroff10 and petroff8, as matplotlib 3.10's styles hold them (copied, so they do not move with it);
+    the default palette is still distinct."""
+    import matplotlib.style
+    for name in ("petroff10", "petroff8"):
+        shipped = [c.lower() for c in matplotlib.style.library[name]["axes.prop_cycle"].by_key()["color"]]
+        assert [c.lower() for c in plot_style.palettes()[name]] == shipped
+    assert plot_style.base_style()["curves"]["palette"] == "distinct"

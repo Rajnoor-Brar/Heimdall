@@ -84,6 +84,7 @@ blob = "55c8922903477c33134cd61cfe1dc2164b24a7e6"
 from = "tests/support.py"
 to = "tests3/support.py"
 blob = "8077abb8538712d0d144d61746b1861c3793d613"
+edited = true
 
 [[copy]]
 from = "framework/schema/documents.toml"
@@ -826,11 +827,6 @@ to = "tests3/core/primitives/test_image.py"
 blob = "fb38e45f2cf39ac9822c704aed39c62e39243a01"
 
 [[copy]]
-from = "tests/runner/test_palettes.py"
-to = "tests3/core/primitives/test_palettes.py"
-blob = "d67232f3f0259107d5f42238870bd49b6c82dcbd"
-
-[[copy]]
 from = "tests/runner/test_paths.py"
 to = "tests3/core/primitives/test_paths.py"
 blob = "6d2df1276118b664e0ecbbf00281abdb998bc834"
@@ -976,3 +972,558 @@ to = "framework3/core/ui/printers/plan.py"
 blob = "7fc9ba784007edcee2b99484bcd1e4323b9b0d75"
 split = true
 edited = true
+
+[[copy]]
+from = "framework/plot/engine/__init__.py"
+to = "framework3/painter/engine/__init__.py"
+blob = "e63289cbd041522bf41a9b82c2c2a9cd0ea5ef85"
+
+[[copy]]
+from = "framework/plot/engine/cmath.py"
+to = "framework3/painter/engine/cmath.py"
+blob = "79ff2712501d13fa6e8798538aa4f94e547e1fac"
+
+[[copy]]
+from = "framework/plot/engine/fit.py"
+to = "framework3/painter/engine/fit.py"
+blob = "fcdb2bdb1f5ab395141ab18d64c641d5cbf46b7c"
+
+[[copy]]
+from = "framework/plot/engine/heat.py"
+to = "framework3/painter/engine/heat.py"
+blob = "ae4c54ac60596e352d80c90e1fd12710f42b73dd"
+
+[[copy]]
+from = "framework/plot/engine/legend.py"
+to = "framework3/painter/engine/legend.py"
+blob = "113595c3078cb49c22d6e60f006ce2c619393faa"
+
+[[copy]]
+from = "framework/plot/engine/load.py"
+to = "framework3/painter/engine/load.py"
+blob = "1fc07125ae97e014ffbae11b79cf2f515842ed26"
+
+[[copy]]
+from = "framework/plot/engine/measure.py"
+to = "framework3/painter/engine/measure.py"
+blob = "f69eec877e12fd60fe659a08e0d7ca62600e3c29"
+
+[[copy]]
+from = "framework/plot/engine/page.py"
+to = "framework3/painter/engine/page.py"
+blob = "c58859e9bd0d1664161408ddbc0e7dd8b694be32"
+
+[[copy]]
+from = "framework/plot/engine/ranges.py"
+to = "framework3/painter/engine/ranges.py"
+blob = "ef96acc7dd64f2c6f4cdad08f961b4889f1748da"
+
+[[copy]]
+from = "framework/plot/engine/ratio.py"
+to = "framework3/painter/engine/ratio.py"
+blob = "3b4f7407b9b33129dac237d7f19c01d75b57289e"
+
+[[copy]]
+from = "framework/plot/engine/scales.py"
+to = "framework3/painter/engine/scales.py"
+blob = "59596b778971bad6c9a8dbbaac30804cef5fb7a5"
+
+[[copy]]
+from = "framework/plot/engine/series.py"
+to = "framework3/painter/engine/series.py"
+blob = "30337d02c3dfb61e332372d29259dc9b45c248db"
+
+[[copy]]
+from = "framework/plot/engine/stats.py"
+to = "framework3/painter/engine/stats.py"
+blob = "71efbf3eaf482169b13d5b3cd0ac6e5d67f5253c"
+
+[[copy]]
+from = "framework/plot/engine/transform.py"
+to = "framework3/painter/engine/transform.py"
+blob = "a4ebab36c2d1c990c6ff1997f8ce571a780f02e4"
+
+[[copy]]
+from = "framework/plot/figures/curves.py"
+to = "framework3/painter/figures/curves.py"
+blob = "7c395969297fdeccc05037517b7f80b97360a0fe"
+
+[[copy]]
+from = "framework/plot/figures/derive.py"
+to = "framework3/painter/figures/derive.py"
+blob = "27940115b39065f2f3d0ca09f04505f8f1fb4e11"
+
+[[copy]]
+from = "framework/plot/figures/forms/__init__.py"
+to = "framework3/painter/figures/forms/__init__.py"
+blob = "a428a86120ce584ea69cd96b0ff06ee488952916"
+
+[[copy]]
+from = "framework/plot/figures/forms/axes.py"
+to = "framework3/painter/figures/forms/axes.py"
+blob = "508e4cf72fb4250bb57f5f5a0969b3c9fba3a0cc"
+
+[[copy]]
+from = "framework/plot/figures/forms/bars.py"
+to = "framework3/painter/figures/forms/bars.py"
+blob = "cf9271e986f9e48c30035f88974d45fba8bce736"
+
+[[copy]]
+from = "framework/plot/figures/forms/compose.py"
+to = "framework3/painter/figures/forms/compose.py"
+blob = "9da54d8e4b714bb182beb01a9d5f4d2069001588"
+
+[[copy]]
+from = "framework/plot/figures/forms/contour.py"
+to = "framework3/painter/figures/forms/contour.py"
+blob = "2bd4145bc8782909381a9820a197153069b40f60"
+
+[[copy]]
+from = "framework/plot/figures/forms/dots.py"
+to = "framework3/painter/figures/forms/dots.py"
+blob = "c90ff41620ebfb6ca5f4ca49aea35b97ed0dedb6"
+
+[[copy]]
+from = "framework/plot/figures/forms/fit.py"
+to = "framework3/painter/figures/forms/fit.py"
+blob = "aebb8b46ad78c28f8ee0eb75c1cccbe21a162380"
+
+[[copy]]
+from = "framework/plot/figures/forms/grid.py"
+to = "framework3/painter/figures/forms/grid.py"
+blob = "8f667270cd2afb5c066b9b85b4aff59a85b5d1a5"
+
+[[copy]]
+from = "framework/plot/figures/forms/intervals.py"
+to = "framework3/painter/figures/forms/intervals.py"
+blob = "f3d2faeeed3cf962fc644c2e843225b2e6b09d0e"
+
+[[copy]]
+from = "framework/plot/figures/forms/lines.py"
+to = "framework3/painter/figures/forms/lines.py"
+blob = "b71e84001a1eb56b8bc23fd3b4ebe36d80a65991"
+
+[[copy]]
+from = "framework/plot/figures/forms/marks.py"
+to = "framework3/painter/figures/forms/marks.py"
+blob = "315159d2135ec323023e9b298ef44d204aad75ae"
+
+[[copy]]
+from = "framework/plot/figures/forms/scatter.py"
+to = "framework3/painter/figures/forms/scatter.py"
+blob = "8fc3402d2604377f59930eb7959e29130f30384b"
+
+[[copy]]
+from = "framework/plot/figures/forms/steps.py"
+to = "framework3/painter/figures/forms/steps.py"
+blob = "5167ed5586ed7d1087041e5c481c13901e1c91d3"
+
+[[copy]]
+from = "framework/plot/figures/forms/table.py"
+to = "framework3/painter/figures/forms/table.py"
+blob = "581767c718a7bc76f1d451d5f1ee69380baffa7e"
+
+[[copy]]
+from = "framework/plot/figures/forms/tiles.py"
+to = "framework3/painter/figures/forms/tiles.py"
+blob = "5c9ea79a30061647a15543d402a9d088041faa93"
+
+[[copy]]
+from = "framework/plot/figures/forms/tree.py"
+to = "framework3/painter/figures/forms/tree.py"
+blob = "99ef4289175eccc733aa67a6507b7c9baffc2b52"
+
+[[copy]]
+from = "framework/plot/figures/layout.py"
+to = "framework3/painter/figures/layout.py"
+blob = "63d33f7115c834d30f14599d70ae919e6fd7b8be"
+
+[[copy]]
+from = "framework/plot/figures/scale.py"
+to = "framework3/painter/figures/scale.py"
+blob = "0ef8a332ba98c796dcc6c9f7d11bece7714be07b"
+
+[[copy]]
+from = "framework/plot/figures/summary.py"
+to = "framework3/plots/summary/summary.py"
+blob = "83ac071e62db5651d44732f28eab520201990e89"
+
+[[copy]]
+from = "framework/plot/figures/summary_engine.py"
+to = "framework3/plots/summary/summary_engine.py"
+blob = "9b003976a980073713a2fd476e165e0de2ba5035"
+edited = true
+
+[[copy]]
+from = "framework/plot/figures/summary_model.py"
+to = "framework3/plots/summary/summary_model.py"
+blob = "31a2c599b9969977825b17dd3c56a6b180417534"
+
+[[copy]]
+from = "framework/plot/figures/summary_tables.py"
+to = "framework3/plots/summary/summary_tables.py"
+blob = "ffee05b006fc1cb6b4b5494b860c2a013a6694db"
+edited = true
+
+[[copy]]
+from = "framework/plot/figures/views.py"
+to = "framework3/painter/figures/views.py"
+blob = "0534bf25d7cedff6d47443a8600cc7da31cca769"
+edited = true
+
+[[copy]]
+from = "framework/plot/mpl/backend.py"
+to = "framework3/painter/mpl/backend.py"
+blob = "6197a57f118a427faa251d19cc2b9722c7aba4be"
+
+[[copy]]
+from = "framework/plot/mpl/meta.py"
+to = "framework3/painter/mpl/meta.py"
+blob = "75ccd315c808b3d7504a3585dfbcde87c7af9649"
+
+[[copy]]
+from = "framework/plot/mpl/working.py"
+to = "framework3/painter/mpl/working.py"
+blob = "6ef92d25d1cca5f40dd87601d3dd936824cb4151"
+
+[[copy]]
+from = "framework/plot/scale.py"
+to = "framework3/painter/scale.py"
+blob = "b8233f73411e97b9a5960448b115f16880cca9ff"
+
+[[copy]]
+from = "framework/plot/style/base.toml"
+to = "framework3/schemas/style/base.toml"
+blob = "f37cfddd31839e44ead845cedd0a7e211a32e5e3"
+
+[[copy]]
+from = "framework/plot/style/markers.toml"
+to = "framework3/schemas/style/markers.toml"
+blob = "9ef8e0968e2084e294c505773d87acdc8cb67840"
+
+[[copy]]
+from = "framework/draw/__init__.py"
+to = "framework3/painter/draw/__init__.py"
+blob = "2e3c6df197a0948ef9c212469e46d7e498adf2f9"
+
+[[copy]]
+from = "framework/draw/graph.py"
+to = "framework3/painter/draw/graph.py"
+blob = "6db662e1edfafab88a9aca2cbbe656f06518518a"
+
+[[copy]]
+from = "framework/draw/pool.py"
+to = "framework3/painter/draw/pool.py"
+blob = "fc5ce408c5cf9e62df50e078623a23ee0ac39c1c"
+edited = true
+
+[[copy]]
+from = "framework/draw/stamps.py"
+to = "framework3/painter/draw/stamps.py"
+blob = "ee4cc8f9154e6316b198e084c05d04c7f441d149"
+
+[[copy]]
+from = "framework/runner/plot.py"
+to = "framework3/plots/plot.py"
+blob = "368d739fe7efb0bde22b0c1bbaa506e4964abd5d"
+
+[[copy]]
+from = "framework/runner/plot_checks.py"
+to = "framework3/plots/plot_checks.py"
+blob = "201557d710c23cc9b682dec86038c9ec095240a6"
+
+[[copy]]
+from = "framework/runner/plot_data.py"
+to = "framework3/plots/plot_data.py"
+blob = "4ea90c4473463c71851ed521755518398285af4c"
+edited = true
+
+[[copy]]
+from = "framework/runner/plot_figures.py"
+to = "framework3/plots/plot_figures.py"
+blob = "e2d8adccbfa14736d185d9549d644bbeddce3a6d"
+
+[[copy]]
+from = "framework/runner/plot_pages.py"
+to = "framework3/plots/plot_pages.py"
+blob = "e938a9f99d40a421427dfd7e5b50530f818dbc33"
+
+[[copy]]
+from = "framework/runner/plot_style.py"
+to = "framework3/plots/plot_style.py"
+blob = "98ad66954b1a2c5e063cbf589763216cd3027100"
+
+[[copy]]
+from = "framework/runner/plotdoc.py"
+to = "framework3/plots/plotdoc.py"
+blob = "e053687a4ab72ea93a5972eb18289b58c459b71c"
+
+[[copy]]
+from = "framework/runner/look.py"
+to = "framework3/plots/look.py"
+blob = "d3b2af72dd3a3bb837de539cd4e8494853701e07"
+
+[[copy]]
+from = "framework/runner/stats_pages.py"
+to = "framework3/plots/stats_pages.py"
+blob = "b4bbc227e5dd270f09e621cc24a8fd02148782ef"
+
+[[copy]]
+from = "framework/runner/statstable.py"
+to = "framework3/plots/statstable.py"
+blob = "839b4ecc37f94c985654099a5d47f7657c6b4935"
+edited = true
+
+[[copy]]
+from = "framework/runner/progress.py"
+to = "framework3/plots/progress.py"
+blob = "448f6f1e53ef890ea85b57f471433821c7b90086"
+
+[[copy]]
+from = "framework/runner/measure.py"
+to = "framework3/plots/measure.py"
+blob = "5339eb1f9288c5fe814eee0cf3e8692cb0f1fa90"
+
+[[copy]]
+from = "framework/runner/measures.py"
+to = "framework3/plots/measures.py"
+blob = "45c15c492bc291c77154c60b65e0e36022d0f3c2"
+edited = true
+
+[[copy]]
+from = "framework/runner/measure_job.py"
+to = "framework3/plots/measure_job.py"
+blob = "fd716aff09206b905fbbfa69607f59e95936ffdb"
+
+[[copy]]
+from = "framework/runner/status.py"
+to = "framework3/core/primitives/textlog.py"
+blob = "274a82b77c43488bde4634bc9d5262a6aadacf84"
+split = true
+
+[[copy]]
+from = "tests/runner/test_engine_legend.py"
+to = "tests3/painter/test_engine_legend.py"
+blob = "2cd59af7b490ad3c249a703c9b4616c94c61d224"
+
+[[copy]]
+from = "tests/runner/test_engine_scales.py"
+to = "tests3/painter/test_engine_scales.py"
+blob = "1dbcce01ed3626620ab12c176d553e3031ee6f70"
+
+[[copy]]
+from = "tests/runner/test_engine_ranges.py"
+to = "tests3/painter/test_engine_ranges.py"
+blob = "ce5d57df229e06df325432fd4d99c6323097c00d"
+
+[[copy]]
+from = "tests/runner/test_engine_stats.py"
+to = "tests3/painter/test_engine_stats.py"
+blob = "aa9e17e5adeb5d7415d06a9ae6b40b3c34221f87"
+
+[[copy]]
+from = "tests/runner/test_engine_fit.py"
+to = "tests3/painter/test_engine_fit.py"
+blob = "bca5a5e0b2fa2eecddb1037ba409055cb2a8712b"
+
+[[copy]]
+from = "tests/runner/test_engine_transform.py"
+to = "tests3/painter/test_engine_transform.py"
+blob = "7ab417a7860509a859bb5ba39cbb84babdf5c63e"
+
+[[copy]]
+from = "tests/runner/test_engine_load.py"
+to = "tests3/painter/test_engine_load.py"
+blob = "b7ad7183343d096674ac125f47a349d10ba1cadc"
+
+[[copy]]
+from = "tests/runner/test_engine_page.py"
+to = "tests3/painter/test_engine_page.py"
+blob = "1483b530459483d797284bc3cfa9e05eef8d9f85"
+
+[[copy]]
+from = "tests/runner/test_fit.py"
+to = "tests3/painter/test_fit.py"
+blob = "2d7c985ba31076b3cbc3ec04c4581af787ece3b1"
+
+[[copy]]
+from = "tests/runner/test_draw_graph.py"
+to = "tests3/painter/test_draw_graph.py"
+blob = "1093f5da60e535aa7e38bb154ca2e1cd7f2bf15d"
+
+[[copy]]
+from = "tests/runner/test_draw_pool.py"
+to = "tests3/painter/test_draw_pool.py"
+blob = "774626543b63a42ef1622cc5573a9c229b674378"
+
+[[copy]]
+from = "tests/runner/test_draw_stamps.py"
+to = "tests3/painter/test_draw_stamps.py"
+blob = "e35d77adca5a88fa1768942777111eddf65c55e8"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_draw_progress.py"
+to = "tests3/painter/test_draw_progress.py"
+blob = "9b5d3afc2861ca8757f662c77901f0cf90f9399e"
+
+[[copy]]
+from = "tests/runner/test_mpl_drawing.py"
+to = "tests3/painter/test_mpl_drawing.py"
+blob = "aad3f8dc23a724174077518f6d56350fcfc1ed17"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_forms.py"
+to = "tests3/painter/test_forms.py"
+blob = "0da890e4726fbeaf542afd7dc4eedc1607f15db2"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_views.py"
+to = "tests3/painter/test_views.py"
+blob = "3c04a0b138ec2c2e3fdbbe6a17e016598b9f620e"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_layout.py"
+to = "tests3/painter/test_layout.py"
+blob = "92644ac45373e82e106ebcaa6ce7c59c396abe22"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_scale.py"
+to = "tests3/painter/test_scale.py"
+blob = "3426b1ead28ea473b7d72f101485b3b754f63b86"
+
+[[copy]]
+from = "tests/runner/test_fill_hatch.py"
+to = "tests3/painter/test_fill_hatch.py"
+blob = "77b3d1dd5d9839d2055e323bc8af91cc1858efae"
+
+[[copy]]
+from = "tests/runner/test_summary_layout.py"
+to = "tests3/painter/test_summary_layout.py"
+blob = "6f239abf541d2dbb700071d2b6a055ac4a46a86e"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_plot.py"
+to = "tests3/plots/test_plot.py"
+blob = "a84a2631fc7c9c58f76dd3937047ffc0bb34a5ce"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_plot_numbers.py"
+to = "tests3/plots/test_plot_numbers.py"
+blob = "0e1b46b9a0bff1df1ce5034ae48f2c7d5181346b"
+
+[[copy]]
+from = "tests/runner/test_plot_logs.py"
+to = "tests3/plots/test_plot_logs.py"
+blob = "b564d806d6ef21e4759a0a5c2cee2bc547c11ea3"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_plot_inputs.py"
+to = "tests3/plots/test_plot_inputs.py"
+blob = "b10763033aa96c20aafc7e1a87bfc326fd5fcae1"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_look.py"
+to = "tests3/plots/test_look.py"
+blob = "fce2084f3cd10ced4e85fabf6d2605c499e5c223"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_style_bounds.py"
+to = "tests3/plots/test_style_bounds.py"
+blob = "49d06c48c591418d655d34028ada29ebb7d1ce23"
+
+[[copy]]
+from = "tests/runner/test_style_read.py"
+to = "tests3/plots/test_style_read.py"
+blob = "7fabb6831b13d4d38e0770587d6366b5baeec8ad"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_legend_names.py"
+to = "tests3/plots/test_legend_names.py"
+blob = "85bc11fffdd22077ee138eab6d543ff3ad2b4151"
+
+[[copy]]
+from = "tests/runner/test_set_merge.py"
+to = "tests3/plots/test_set_merge.py"
+blob = "97e1e6cad8a995c0e9e4f002185c6f8f2a2a590f"
+
+[[copy]]
+from = "tests/runner/test_figure_classes.py"
+to = "tests3/plots/test_figure_classes.py"
+blob = "6057821d27f14d16acf7ba87ca0e5d7ce558d019"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_trimmed_document.py"
+to = "tests3/plots/test_trimmed_document.py"
+blob = "ff591d504b6b3ee5339494ecf579c8d7cc0111db"
+
+[[copy]]
+from = "tests/runner/test_statstable.py"
+to = "tests3/plots/test_statstable.py"
+blob = "277f75e8c4319af5106db673b57fc9366a43cf4d"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_stat_sets.py"
+to = "tests3/plots/test_stat_sets.py"
+blob = "a06ba7971c1ed1c4a791324413b3044787ab1614"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_shards_views.py"
+to = "tests3/plots/test_shards_views.py"
+blob = "8121e83e54a1d6bc2cc9f40cedfee274a56705fa"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_views_stage.py"
+to = "tests3/plots/test_views_stage.py"
+blob = "b94df8e4953d1f241d86620335e8125115d494f8"
+
+[[copy]]
+from = "tests/runner/test_documents_summary.py"
+to = "tests3/plots/test_documents_summary.py"
+blob = "753acaee7186fa80730cc47dc1def66be23458c3"
+
+[[copy]]
+from = "tests/runner/paint_goldens.py"
+to = "tests3/painter/paint_goldens.py"
+blob = "657ebb4a8e15e6654ea5f3c758241473aca8ac63"
+
+[[copy]]
+from = "tests/runner/draw_jobs.py"
+to = "tests3/painter/draw_jobs.py"
+blob = "5929abeb0533e2156a7a423e85e79a48640f0b76"
+
+[[copy]]
+from = "tests/runner/test_stats_graph.py"
+to = "tests3/plots/test_stats_graph.py"
+blob = "d1bd6c849440b974763549ad6b5b883a7fc9c54f"
+
+[[copy]]
+from = "tests/runner/test_chain.py"
+to = "tests3/stats/test_chain.py"
+blob = "e8abcf323b67d9bb44ab5f66c348637322c8694f"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_plot_stage.py"
+to = "tests3/plots/test_plot_stage.py"
+blob = "2aa16bb59a1d9fa3cf82a4ca6a66a97fb957ca92"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_palettes.py"
+to = "tests3/core/primitives/test_palettes.py"
+blob = "d67232f3f0259107d5f42238870bd49b6c82dcbd"

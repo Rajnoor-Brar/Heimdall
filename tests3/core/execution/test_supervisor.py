@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import time
 from pathlib import Path
 
 import pytest
@@ -172,3 +173,40 @@ def test_the_oom_killer_gives_cause_oom(scratch):
     ended = _harness(hog, scratch, prefix)
     assert (ended["ok"], ended["cause"], ended["oom"]) == (False, "oom", True), ended
     assert ended["exit"] == -signal.SIGKILL
+
+
+def _left(pid: int) -> bool:
+    """Alive and not a zombie waiting to be reaped."""
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return state != "Z"
+
+
+def test_a_tool_dies_with_its_worker(scratch):
+    """The worker (here the harness, its subreaper) killed by SIGKILL mid-group: the kernel kills its tool
+    (`PR_SET_PDEATHSIG`, round 64 P0a), which once lived on, reparented, for ever (I-283)."""
+    env = {**os.environ, "PYTHONPATH": str(REPO / "framework3")}
+    worker = subprocess.Popen([PY, "-c", HARNESS, "echo $$ > tool; exec sleep 600", str(scratch)], env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    pidfile = scratch / "tool"
+    try:
+        end = time.monotonic() + 30
+        while not (pidfile.exists() and pidfile.read_text().strip()):
+            assert time.monotonic() < end, "the tool never started (no pid file in 30 s)"
+            time.sleep(0.02)
+        tool = int(pidfile.read_text())
+        worker.kill()
+        worker.wait(timeout=10)
+        end = time.monotonic() + 5
+        while _left(tool) and time.monotonic() < end:
+            time.sleep(0.02)
+        assert not _left(tool), Path(f"/proc/{tool}/status").read_text()
+    finally:
+        worker.kill()
+        if pidfile.exists() and pidfile.read_text().strip():
+            try:
+                os.kill(int(pidfile.read_text()), signal.SIGKILL)
+            except ProcessLookupError:
+                pass

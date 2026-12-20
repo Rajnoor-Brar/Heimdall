@@ -9,10 +9,11 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
 - `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`).
 - `sacct -n -P [-X] -j ID -o State,ExitCode,Reason`: a job's state; a job whose group is gone without its record
   is `NODE_FAIL` (a `kill -9` of the group).
-- `scancel ID`: SIGTERM to the job's group, then SIGKILL after 5 s; `CANCELLED`.
+- `scancel ID`: SIGTERM to the job's group, then SIGKILL after 5 s to every process of the job's session, its tools'
+  own groups included, as a cgroup's end would (round 64 P0a); `CANCELLED`.
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
 
-Every job's group is ended by `stop_all()` (a test's teardown)."""
+Every job's session is ended by `stop_all()` (a test's teardown), and `kill_group()` ends a job's whole session."""
 
 from __future__ import annotations
 
@@ -76,6 +77,30 @@ def _alive(pid: int) -> bool:
         return Path(f"/proc/{pid}/stat").read_text().split(")")[-1].split()[0] != "Z"
     except OSError:
         return False
+
+
+def _session(sid: int) -> list[int]:
+    """Every process whose session is `sid` (a job's: its leader started it with `start_new_session`)."""
+    found = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+        if int(fields[3]) == sid:
+            found.append(int(entry.name))
+    return found
+
+
+def end_session(sid: int) -> None:
+    """SIGKILL to every process of a job's session, as a cgroup's end would."""
+    for pid in _session(sid):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
 
 def state_of(job: str) -> tuple[str, str]:
@@ -248,11 +273,8 @@ def scancel(argv: list[str]) -> int:
             end = time.time() + 5
             while time.time() < end and _alive(pid):
                 time.sleep(0.1)
-            if _alive(pid):
-                try:
-                    os.killpg(pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+        if pid:
+            end_session(pid)
         data = _read(job)
         data.update(ended="CANCELLED", exit="0:15")
         _write(job, data)
@@ -266,20 +288,34 @@ def jobs(state: Path) -> list[dict]:
 
 
 def stop_all(state: Path) -> None:
-    """Every job's group killed (a test's teardown)."""
+    """Every job's session killed (a test's teardown)."""
     for data in jobs(state):
         pid = int(data.get("pid") or 0)
         if pid:
-            try:
-                os.killpg(pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
+            end_session(pid)
+
+
+def held_in(folder: Path) -> list[str]:
+    """Every live process (not a zombie) whose working directory is in `folder`, but this one: what a run left."""
+    folder, found = folder.resolve(), []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit() or int(entry.name) == os.getpid():
+            continue
+        try:
+            if (entry / "stat").read_text().rsplit(")", 1)[1].split()[0] == "Z":
+                continue
+            cwd = Path(os.readlink(entry / "cwd"))
+            if cwd == folder or folder in cwd.parents:
+                found.append(f"{entry.name} {(entry / 'cmdline').read_bytes().replace(b'\0', b' ').decode()[:200]}")
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+    return found
 
 
 def kill_group(state: Path, job: str) -> None:
-    """`kill -9` of a job's group: what a node's death looks like (P7e)."""
+    """`kill -9` of a job's whole session: what a node's death looks like (P7e)."""
     data = json.loads((state / "jobs" / f"{job}.json").read_text(encoding="utf-8"))
-    os.killpg(int(data["pid"]), signal.SIGKILL)
+    end_session(int(data["pid"]))
 
 
 if __name__ == "__main__":

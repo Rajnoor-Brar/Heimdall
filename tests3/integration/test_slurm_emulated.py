@@ -7,7 +7,7 @@ each job a detached process group on this PC, `singleton` honoured.
 - a foreman job killed (`kill -9` of its group) mid-run: its tasks requeued at no try, a replacement submitted, the
   run `done`;
 - a second overseer job of the Run waits (`singleton`) until the first has ended, then finds nothing to do;
-- every emulated job is gone at the end, and no rundir is left."""
+- every emulated job is gone at the end, no process is left in the test's scratch (I-283), and no rundir is left."""
 
 from __future__ import annotations
 
@@ -45,7 +45,11 @@ def slurm(scratch, monkeypatch):
     state = Path(env["FAKE_SLURM"])
     monkeypatch.setenv("FAKE_SLURM", env["FAKE_SLURM"])            # this process's reads of the jobs' states
     yield env, state
+    end = time.monotonic() + 10
+    while (left := fake_slurm.held_in(scratch)) and time.monotonic() < end:
+        time.sleep(0.2)
     fake_slurm.stop_all(state)
+    assert not left, f"processes left in the test's scratch after it ended (I-283): {left}"
 
 
 def heimdall3(env: dict, *args: str, wait: bool = True, timeout: float = 900):

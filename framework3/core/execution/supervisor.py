@@ -6,7 +6,9 @@ to its `core.logging.capture.Capture`, and, for a `standard` tool, the status pi
 `HEIMDALL_STATUS_FD`, as today's `execute.run_group` does. Its threads are pinned in its environment (`THREADS` set to
 the task's cores, unless its own env sets one). Every tool carries a token in its environment, so what it leaves
 behind, a grandchild that left its group included, is found and killed with the task (`sweep`); the worker is a
-subreaper (`become_subreaper`, from its start), so such a grandchild comes back to it and is reaped.
+subreaper (`become_subreaper`, from its start), so such a grandchild comes back to it and is reaped. Each tool is
+started with `PR_SET_PDEATHSIG = SIGKILL` (`die_with_parent`, round 64 P0a): the kernel kills it when the thread that
+started it, the worker's loop thread, ends, so a worker killed by SIGKILL (an OOM kill, a `kill -9`) leaves no tool.
 
 A group ends as today's loop ends it: the first real failure blamed (a SIGPIPE death is a consequence, never the
 cause, unless nothing else failed), a tool silent past its `stall_after` or running past its `timeout` failed with
@@ -36,6 +38,7 @@ TOKEN = "HEIMDALL_TASK_TOKEN"
 STATUS_FD = "HEIMDALL_STATUS_FD"
 GRACE = 2.0                       # after the first failure, before the rest of the group is asked to stop (today's)
 DRAIN = 0.5                       # after a tool's exit, how long its pipes may still give its last lines
+PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
 READ = 1 << 16
 
@@ -45,6 +48,20 @@ def become_subreaper() -> None:
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), "prctl(PR_SET_CHILD_SUBREAPER)")
+
+
+def die_with_parent():
+    """A `preexec_fn`: `prctl(PR_SET_PDEATHSIG, SIGKILL)` in the child before its `exec`, then, if its parent died
+    between the fork and the `prctl` (it was reparented already), SIGKILL to itself. `prctl` is resolved here, in the
+    parent, so the child only calls it."""
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    parent = os.getpid()
+
+    def preexec() -> None:
+        prctl(PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0)
+        if os.getppid() != parent:
+            os.kill(os.getpid(), signal.SIGKILL)
+    return preexec
 
 
 @dataclass
@@ -212,7 +229,7 @@ class Group:
             env[STATUS_FD] = str(status_write)
         try:
             process = subprocess.Popen(tool.argv, cwd=tool.cwd, env=env, stdin=subprocess.DEVNULL, stdout=out_write,
-                                       stderr=out_write, process_group=0,
+                                       stderr=out_write, process_group=0, preexec_fn=die_with_parent(),
                                        pass_fds=(status_write,) if status_write is not None else ())
         except OSError:
             os.close(out_read)

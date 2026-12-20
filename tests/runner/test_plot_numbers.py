@@ -79,7 +79,7 @@ def test_stats_names_the_set_read_and_an_unknown_one_is_refused(scratch):
 
 def test_a_set_tables_stats_key_is_checked_at_plan_time(scratch):
     from runner import plot_checks
-    plot = {"sets": {"py8": {"where": {"generator": "py8"}, "curves": {"pdf": "all"}, "stats": "nope"}}}
+    plot = {"sets": {"py8": {"where": {"generator": "py8"}, "curves": {"pdf": "all"}, "stats": "nope"}}, "draw": ["py8"]}
     errand, points = errand_of(scratch, {}, plot)
     with pytest.raises(HeimdallError, match="'nope', which is not declared"):
         plot_checks.check_figures(errand, errand.pick(None))

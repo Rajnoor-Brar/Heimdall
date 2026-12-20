@@ -595,7 +595,8 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
     globs, all); its curves are labelled by what differs on it."""
     errand, configuration, plans = stage
     sets = [[3, 1], "MSTW08lo", "all", {"name": "lo", "points": ["pdf=MSTW08lo"]}, "ep_*"]
-    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": sets}), configuration, plans)
+    drawn = ["set1", "MSTW08lo", "all", "lo", "ep_"]                      # draw names them: totality alone otherwise
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": sets, "draw": drawn}), configuration, plans)
     assert {p.set for p in made} == {"set1", "MSTW08lo", "all", "lo", "ep_"} and {p.batch for p in made} == {""}
     first = next(p for p in made if p.name == "set1/d01-x01-y01")
     assert [c["point"] for c in first.document["curve"]] == ["ep_MSTW08lo", "em_MSTW08lo"]
@@ -610,7 +611,7 @@ def test_split_cuts_each_cell_into_pages(stage):
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 1}), configuration, plans)
     assert {p.batch for p in made} == {"em-1", "em-2", "ep-1", "ep-2"}
     assert all(len(p.document["curve"]) == 1 for p in made if p.object.endswith("d01-x01-y01"))
-    whole = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 3, "sets": ["all"]}), configuration, plans)
+    whole = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 3, "sets": ["all"], "draw": ["all"]}), configuration, plans)
     assert {(p.set, p.batch) for p in whole} == {("all", "part1"), ("all", "part2")}
 
 
@@ -618,9 +619,9 @@ def test_a_set_that_names_no_point_is_refused_at_plan_time(stage):
     from runner.errors import HeimdallError
     errand, configuration, _ = stage
     with pytest.raises(HeimdallError, match="a set names 'NNPDF40', which matches no point"):
-        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [[1, "NNPDF40"]]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [[1, "NNPDF40"]], "draw": ["set1"]}), configuration)
     with pytest.raises(HeimdallError, match="two sets share the folder"):
-        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": ["all", "all"]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": ["all", "all"], "draw": ["all"]}), configuration)
 
 
 def test_a_merged_figure_is_refused_naming_the_set_that_does_it(scratch):
@@ -642,7 +643,8 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
     """A set table's pages are <set>/<batch>/<object>, a batch per value of its page axes, its curves in the
     order written; its objects alone, its page keys over [plot]'s, a figure's over the set's; its look."""
     errand, configuration, plans = stage
-    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF]}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF], "draw": ["by_pdf"]}), configuration,
+                            plans)
     assert {(p.set, p.batch) for p in made} == {("by_pdf", "MSTW08lo"), ("by_pdf", "NNPDF23lo")}
     assert all(p.object.rsplit("/", 1)[-1].startswith(("d01-", "d04-")) for p in made)
     d01 = next(p for p in made if p.name == "by_pdf/NNPDF23lo/d01-x01-y01")
@@ -662,7 +664,7 @@ def test_a_set_table_is_drawn_and_planned(stage, capsys):
     errand, configuration, plans = stage
     sets = [BY_PDF, {"name": "em_only", "curves": {"lepton": "em", "pdf": "all"}, "objects": ["d01-*"]},
             {"name": "unnamed", "curves": {"lepton": "em"}, "objects": ["d01-*"]}]
-    shown = replace(errand, plot={**errand.plot, "sets": sets})
+    shown = replace(errand, plot={**errand.plot, "sets": sets, "draw": ["by_pdf", "em_only", "unnamed"]})
     lines = plot.plan_lines(shown, configuration, plans)
     assert lines[0].endswith("4 of 4 point(s) complete")
     assert "set by_pdf ([plot]): 2 batch(es), 4 curve(s), objects d01-*, d04-*; line by lepton" in lines
@@ -689,9 +691,9 @@ def test_a_set_table_naming_what_no_point_has_is_refused_at_plan_time(stage):
     from runner.errors import HeimdallError
     errand, configuration, _ = stage
     with pytest.raises(HeimdallError, match="lepton = 'mu', which is no value of it"):
-        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"curves": {"lepton": "mu"}}]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"curves": {"lepton": "mu"}}], "draw": ["set1"]}), configuration)
     with pytest.raises(HeimdallError, match="'pfd', which is not a quantity"):
-        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"pages": {"pfd": "all"}}]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"pages": {"pfd": "all"}}], "draw": ["set1"]}), configuration)
 
 # ── V160: page statistics ─────────────────────────────────────────────────────────────────────
 
@@ -1165,7 +1167,7 @@ def test_the_runs_together_by_their_marks(stage):
     marked = drawn()
     assert "plain/em_10_unmarked/d01-x01-y01.toml" in marked and "plain/em_20_nlo/d01-x01-y01.toml" in marked
     by_mark = {"by_mark": {"pages": {"lepton": "all"}, "curves": {"@mark": "all", "@events": "all", "pdf": "NNPDF23lo"}}}
-    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "sets": by_mark}, {})
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "sets": by_mark, "draw": ["by_mark"]}, {})
     doc, kept, members = plotdoc.load(target)
     assert painted(doc, kept, members, lambda line: None) == 0
     page = tomllib.loads((members[0].folders.pages / "by_mark" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
@@ -1185,7 +1187,7 @@ def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):
     page = next(p for p in made if p.rel == "em/d02-x01-y01")
     assert [c["style"] for c in page.document["curve"]] == [{"colour": "#111111"}, {"colour": "#222222", "line": "dashed"}]
     two = {"name": "both", "curves": {"lepton": "all", "pdf": "all"}}
-    made = plot_pages.pages(replace(errand, plot={**errand.plot, "looks": looks, "sets": [two]}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "looks": looks, "sets": [two], "draw": ["both"]}), configuration, plans)
     page = next(p for p in made if p.rel == "d02-x01-y01")
     assert {c["style"]["colour"] for c in page.document["curve"]} == {"#111111", "#222222"}       # no automatic colour
     with pytest.raises(HeimdallError, match="style line = 'wavy' is not one"):
@@ -1404,7 +1406,8 @@ def test_curves_between_shades_between_two_curves_in_both_pads(stage):
 def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "label": "Both PDFs",
-                                                                                          "tag": "pdfs", "band": "minmax"}}}}
+                                                                                          "tag": "pdfs", "band": "minmax"}}},
+                   "draw": ["both"]}
     pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
     assert len(pages) == 2 * 17 and {p.batch for p in pages} == {"em", "ep"}
     document = tomllib.loads(next(p for p in pages if p.rel == "em/d02-x01-y01").config.read_text(encoding="utf-8"))
@@ -1417,7 +1420,8 @@ def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
 
 def test_a_merged_curve_is_the_linear_mean_of_its_members_and_rebuilt_only_when_they_change(stage):
     errand, configuration, plans = stage
-    errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "tag": "pdfs"}}}}
+    errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "tag": "pdfs"}}},
+                   "draw": ["both"]}
     plot_pages.pages(errand, configuration, plans)
     target = plans[0].folders.pages / "sets" / "em_pdfs.yoda"
     first = target.stat().st_mtime_ns
@@ -1445,7 +1449,8 @@ def test_how_combine_pools_the_members_statistics_once(stage):
     """A set's merge with how = "combine": the pdf points merged by rivet-merge -e into one curve a lepton page (the
     retired merged figure's merge); a second drawing merges nothing again."""
     errand, configuration, plans = stage
-    errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "how": "combine", "tag": "pooled"}}}}
+    errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "how": "combine", "tag": "pooled"}}},
+                   "draw": ["both"]}
     pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
     assert len(pages) == 2 * 17
     merged = plans[0].folders.pages / "sets" / "em_pooled.yoda"
@@ -1634,7 +1639,7 @@ def _entries(errand, configuration, plans, **legend) -> list[tuple]:
     """The d01 page of a set paging nothing over lepton × pdf (the automatic look: lepton the line, pdf the colour):
     each curve's (label, style); `legend` the set's own legend keys."""
     spec = {**FOUR_CURVES, **({"legend": legend} if legend else {})}
-    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec], "draw": ["four"]}), configuration, plans)
     page, = [p for p in made if p.object.endswith("d01-x01-y01")]
     return [(c["label"], c.get("style")) for c in page.document["curve"]]
 
@@ -1661,7 +1666,8 @@ def test_legend_names_layer_a_sets_own_over_plots(stage):
     """[plot.legend] names for every set; a set's own over it; on plot_points' pages too (the totality)."""
     errand, configuration, plans = stage
     plot_wide = replace(errand, plot={**errand.plot, "legend": {"names": ["lepton"]},
-                                      "sets": [FOUR_CURVES, {**FOUR_CURVES, "name": "own", "legend": {"names": ["pdf"]}}]})
+                                      "sets": [FOUR_CURVES, {**FOUR_CURVES, "name": "own", "legend": {"names": ["pdf"]}}],
+                                      "draw": ["four", "own"]})
     made = plot_pages.pages(plot_wide, configuration, plans)
     labels = {p.set: [c["label"] for c in p.document["curve"]] for p in made if p.object.endswith("d01-x01-y01")}
     assert labels == {"four": ["em", "em", "ep", "ep"], "own": ["MSTW 2008 LO", "NNPDF 2.3 LO"] * 2}
@@ -1678,7 +1684,8 @@ def test_a_hidden_quantity_with_a_look_gets_a_key(stage, monkeypatch):
 
     def d01(**legend):
         spec = {**FOUR_CURVES, "legend": legend}
-        made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans)
+        made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec], "draw": ["four"]}), configuration,
+                                plans)
         return next(p for p in made if p.object.endswith("d01-x01-y01"))
     page = d01(names=["pdf"])
     lines = [c["style"]["line"] for c in page.document["curve"]]          # the looks are the set's: em solid, ep dashed
@@ -1701,13 +1708,14 @@ def test_entries_that_read_alike_are_said(stage):
     errand, configuration, plans = stage
     said = []
     spec = {**FOUR_CURVES, "look": "palette", "legend": {"names": ["pdf"]}}
-    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans, notes=said)
+    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec], "draw": ["four"]}), configuration, plans,
+                     notes=said)
     alike = [n for n in said if "read alike" in n]
     assert alike == ["set four: on four, em_MSTW08lo and ep_MSTW08lo read alike in the legend (legend.names hides lepton, "
                      "which has no look): give lepton a look, or name it"]
     said.clear()
-    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [{**spec, "look": {"line": "lepton"}}]}), configuration,
-                     plans, notes=said)
+    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [{**spec, "look": {"line": "lepton"}}],
+                                              "draw": ["four"]}), configuration, plans, notes=said)
     assert not [n for n in said if "read alike" in n]
 
 

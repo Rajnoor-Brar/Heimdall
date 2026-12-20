@@ -82,8 +82,9 @@ def test_each_pdf_is_its_seeds_merged_and_drawn_as_one_curve(scratch):
 def test_a_set_draws_one_shard_as_its_own_curve(scratch):
     """design 22 P5: `<point>/<shard>` in a set draws that shard's YODA, a seed's scatter beside its merged point."""
     config = support.beside(scratch) / "seeds.toml"
-    config.write_text(v3(RUN.replace('[plot.output]', '[[plot.sets]]\nname   = "seeds"\n'
-                                     'points = ["MSTW08lo", "MSTW08lo/s1", "MSTW08lo/s2"]\n\n[plot.output]')), encoding="utf-8")
+    drawn = RUN.replace('objects = ["*d01-x01-y01"]\n', 'objects = ["*d01-x01-y01"]\ndraw    = ["seeds"]\n')  # totality alone else
+    config.write_text(v3(drawn.replace('[plot.output]', '[[plot.sets]]\nname   = "seeds"\n'
+                                       'points = ["MSTW08lo", "MSTW08lo/s1", "MSTW08lo/s2"]\n\n[plot.output]')), encoding="utf-8")
     done = heimdall(scratch, config)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     found = sorted(support.pages(scratch, Path("Demo") / "seeds" / "01_one", "seeds").rglob("*d01*.toml"))

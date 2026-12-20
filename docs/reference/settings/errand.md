@@ -157,7 +157,7 @@ The stages `heimdall run` walks, always in this order: `pre` (the prelim tools),
 |---|---|---|
 | list of strings | — | — |
 
-The sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` narrows one drawing. A configuration inherits it from `[errand]`.
+The sets the plot stage draws, written as the Run's document's `[plot].draw` (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; `heimdall plot --sets` narrows one drawing. A configuration inherits it from `[errand]`.
 
 ## `plot_from`
 

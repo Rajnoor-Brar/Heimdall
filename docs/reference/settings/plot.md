@@ -75,7 +75,7 @@ At each write of a Run's `plot.toml`: `[plot.looks.<q>]` keeps the tags its poin
 |---|---|---|
 | list of strings | — | — |
 
-The names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused.
+The names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default (logged when other sets exist; for `[plot.across]`, every set); a job writes `[errand].draw` here. A name no set has is refused.
 
 ## `split`
 

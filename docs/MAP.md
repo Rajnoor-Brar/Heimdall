@@ -57,7 +57,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame (6 KB)
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, ratio pads, and the files plot reads: YODA, tables, HEPData, ROOT (6 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot] (6 KB)
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (11 KB)
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (11 KB) ⟵ live: live-draw-default-totality
 - [plots-statistics](stable/guide/plots-statistics.md): a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics (12 KB)
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style (12 KB)
 - [plots-summary](stable/guide/plots-summary.md): a set's summary, summary.html and .pdf, a documents preset: its parts, its recipe in [stats.summary], typesetting by latexmk, without TeX; the explorer beside it (9 KB)
@@ -99,14 +99,14 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB)
 - [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB)
-- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB)
+- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB) ⟵ live: live-recipes-layout
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)
-- [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB)
-- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB)
+- [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB) ⟵ live: live-recipes-layout
+- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipes-layout
 - [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB)
 - [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)
-- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB)
+- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-overhaul-app, live-overhaul-decisions, live-overhaul-slurm, live-overhaul, live-recipes-layout
 
 ## stable/internals
 
@@ -131,7 +131,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB)
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB)
 - [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB)
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB)
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-decisions, live-overhaul-slurm, live-overhaul
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB)
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB)
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
@@ -165,6 +165,15 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
+
+## live
+
+- [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
+- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (5 KB)
+- [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)
+- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (4 KB)
+- [live-overhaul](live/overhaul.md): Heimdall 3 is built beside today's code on the branch overhaul: its venv, its tree framework3/, its tests tests3/ (11 KB)
+- [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)
 
 ## stable/examples
 

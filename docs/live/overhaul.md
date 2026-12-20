@@ -31,6 +31,6 @@ affects: runner, verify
 - A Slurm launch of the new staff (round 63 P7): [overhaul-slurm](overhaul-slurm.md).
 - The watcher and the app (round 63 P9): [overhaul-app](overhaul-app.md).
 
-**Decisions:** V623–V663, in [overhaul-decisions](overhaul-decisions.md); round 63's V664–V680, in [overhaul-decisions-63](overhaul-decisions-63.md).
+**Decisions:** V623–V663 [here](overhaul-decisions.md), V664–V680 [round 63's](overhaul-decisions-63.md), V681–V695 [round 64's](overhaul-decisions-64.md).
 
 **Stable pages need:** nothing until the merge; then `verify` names `tests3` and the runner's page is rewritten for `framework3/`.

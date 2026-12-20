@@ -126,6 +126,7 @@ As round 63's:
 - P10a done `9bb655e7`: 7 + 972 passed (1 fixed), two findings fixed on the way.
 - P10b done `90afe9bf`: 8 + 36 passed; whole `tests3` 2369 passed, 2 failed (a reproduction's verdicts vary on `main` too: test fixed, 53 passed; a respawn wait under load: 6 passed alone); `tests3 -m slow` 114 passed (with P7d1's drills).
 - P7d1 done `28201c54`: the six drills pass on the emulated Slurm (3 fixed: the drill's SQL, the emulation's lost environment).
+- End done `c2e2dc63`: `main` merged (`6e139fb9`), its P0d blob ported; old fast 5236 passed, 4 failed (2 docs checks of this round's own lines fixed, 760 passed; 2 pass alone: Implementation_Issues); old slow 173 passed; `tests3` 2369 passed, 2 failed (see P10b); `tests3 -m slow` 114 passed; nothing left running. Stopped for review: Implementation_Notes § State for the next session.
 
 ## The ledger
 

@@ -22,3 +22,26 @@ Each decision made off the plan: its date, its step, why, and where it lives now
 - **2026-12-20 · P10b · `<site>:A/E/R`** is read in place by the readers alone (`status`, `show`, `log`, `u-rec`, `u-lib`), not by `run`, `staff` or `stage`: a staff process imports nothing it does not need.
 - **2026-12-20 · P7d1 · the drills live in `tests3/drills/`, not `forge/drills/`.** `forge/` is git-ignored in the worktree, so a script there would never be committed; the report still goes to `forge/drills/report.md`. Each drill runs at `[slurm] sizes = [6]` with `errand.threads = 1`, not the plan's `[4]`: the Demo's point asks 6 cores (as round 63's emulated test found). The lease is 4 s and `lost_after` 60 s, so a stopped foreman is past its lease and not yet lost.
 - **2026-12-20 · P7d1 · the emulated Slurm gains `scancel --signal` and `scontrol requeue`,** and a job keeps the environment it was submitted with, as Slurm keeps it for a requeue (without it, the requeued overseer found no `PY3` and exited 127: an emulation's gap, not the staff's).
+
+## State for the next session (the review, then round 65) · 2026-12-20
+
+**Where things are.** Worktree `~/Github/Heimdall-3`, branch `overhaul`, nothing pushed. Round 64's code commits on `overhaul`, in order: P0a `133957c5`, P0b `be1c22ce`, P0c `9d075ba0`, P10c `7b5ebed7`, P10s `773c11c7`, P10a `442f1257` `a704412b` `9bb655e7`, P10b `90afe9bf`, P7d1 `28201c54`; the End: `main` merged `6e139fb9`, the P0d port `bf0c4ea1` (a blob alone: the marks test is among round 65's postponed), the docs split `c2e2dc63` (the readers' lines into `docs/live/overhaul-readers.md`, `overhaul.md` back under its cap, MAP regenerated). On `main`: P0d's `6e67f699` and the plan files. `framework3/` and `tests3/` are the same at `28201c54` and at the last commit (the merge and the End's commits touch `framework3/COPIED.toml`, `tests/` and `docs/` only).
+
+**The suites, each run alone, with the stack loaded** (`source gjallarhorn.sh`; `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 taskset -c 0-5 nice -n 10`):
+- `tests3` (venv3's Python), at `90afe9bf` + P7d1's files: 2369 passed, 2 failed, 108 skipped, 26 min. The 2 failures: `test_readers_b`'s reproduce test, which compared the verdicts, now compares what is stable (then `test_readers_b`, `tests3/utilities`, `test_copies`, `test_isolation`: 53 passed); and `test_foreman.py::test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try`, which waits 30 s under load and passed alone (6 passed). Not rerun whole after the reproduce test's fix.
+- `tests3 -m slow`, at `28201c54`: 114 passed, 10.8 min (the drills' 6 among them).
+- `tests3/test_copies.py` after the merge and the port: 4 passed.
+- The old fast suite (`python -m pytest -q -m "not slow"`, the base's Python), at `bf0c4ea1`: 5236 passed, 4 failed, 6 skipped, 28 min. Fixed: `test_docs.py::test_a_page_keeps_to_its_cap[live/overhaul.md]` and `test_the_generated_pages_are_current` (round 64's own doc lines; `c2e2dc63`; `tests/runner/test_docs.py` 760 passed). Not round 64's, both passing when rerun alone: `tests/runner/test_launch.py::test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches` (its last launch's `events.jsonl` held no point `c`; passed twice alone on `overhaul` and twice on `main`) and `tests/integration/test_plot_stage.py::test_the_runs_together_by_their_marks` (page TOMLs' hashes differ in the whole suite; passed alone). Both in Implementation_Issues.
+- The old slow suite (`python -m pytest -q -m slow`), at `c2e2dc63`: 173 passed, 18 min.
+- `lint-imports`: 3 kept, 0 broken.
+- Left after the suites: `pgrep -af "forge/scratch"` found nothing, after the old slow suite (the last run).
+
+**What the reviewer should probe first** (what a test cannot show, or shows only by a fake):
+- `u-rec clean` on a real Run: `logs/` never removed, a stray `points/<p>/` only with `--records` (`core/offices/clean.py`). Today's clean removed unused working folders under `logs/<p>/` without asking; the new rule asks for each.
+- `u-lib archive` then `reinstate` keeps `logs/attempts.jsonl` but not the logstreams: `runs` lists the reinstated Run, `log AER/POINT` has no tool lines (tested: `show` and `runs` only).
+- `unify` renames `meta.aer` in the copy's `work.db`; nothing reads `meta.aer` yet, so it is tested by reading it back alone.
+- The drills run on `tests3/fake_slurm.py`: `scancel --signal` and `scontrol requeue` are the emulation's, written this round. Real Slurm's `scancel --signal=STOP --full` reaches the batch shell and its steps; whether the overseer's requeue keeps its environment there (it does in Slurm) is round 66's `hpc` phase.
+- `stop_cont` passes whether the stopped foreman's task was handed elsewhere or waited: the drill says which only as a count of that foreman's tries not done.
+- `reproduce`'s verdict on the Demo varies on `main` too (Implementation_Issues): V77's promise for a point that deals events to its Rivets is open.
+
+**Round 65 starts from:** Postponed.md (the 44 plot tests from `main`'s `tests/`, with P0d's marks fix); `retrieve` and `site init|send|do` move with the offices; `runs --clean`'s part of `house_clean` with the registry; 07 P10d and P10e.

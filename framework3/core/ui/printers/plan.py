@@ -196,6 +196,24 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
               f"{', '.join(plot_figures.formats_of(errand.plot))} → {plans[0].folders.plots}")
 
 
+def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combined=()) -> None:
+    """--why (V57): each point and stage that would run, and what changed since it last completed (today's, round 64
+    P10a)."""
+    from core.tools import serials
+    stages = [*([pre_plan] if pre_plan else []), *tools.units_of(plans), *combined, *([post_plan] if post_plan else [])]
+    todo = [p for p in stages if not record.is_complete(p)]
+    print(f"run {config_imports.run_name(errand, configuration)} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
+    if line := serials.nearest(errand, configuration):              # no Run of its baseline: the nearest, and why
+        print(line)
+    for plan in stages:
+        if plan.library and record.is_complete(plan):
+            print(f"{plan.point.name}   from the library (first by {library.first(plan) or '?'})")
+    for plan in todo:
+        print(f"{plan.point.name}   identity {plan.identity[:12]}")
+        for line in record.why(plan):
+            print(f"  {line}")
+
+
 def notes_of(plans) -> list[str]:
     """What the plans say once (V59): a base card's line the runner overrides, …; each note once."""
     return list(dict.fromkeys(note for plan in plans for note in plan.notes))

@@ -1555,3 +1555,9 @@ from = "framework/runner/stages.py"
 to = "framework3/core/cli/late.py"
 blob = "d1818c41a78082de5dbd1bfc3ed2a18648cb0a51"
 split = true
+
+[[copy]]
+from = "framework/runner/house_status.py"
+to = "framework3/core/ui/printers/house.py"
+blob = "4ab68f41152d6566d12cb0162741d4e37ec4baf7"
+split = true

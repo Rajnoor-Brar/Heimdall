@@ -2,7 +2,7 @@
 plans and writes the launch (`core.execution.initiator.initiate`), starts its overseer detached, prints what it
 launched, and with `--wait` prints the Run's plain lines until the end (`core.ui.printers.plain`, P9c), exiting 0
 only on `done`. On a terminal, without `--wait` or `--detach`, it opens the app on Watch for its Run (06, A16).
-`--plan` prints the plan (`core.ui.printers.plan`) and launches nothing. The default stages are today's, all but
+`--plan` prints the plan (`core.ui.printers.plan`) and launches nothing, and `--why` what would run and why (P10a). The default stages are today's, all but
 `report` (round 64 P10s); the plot checks (`PlotChecks`) run before anything is planned or launched."""
 
 from __future__ import annotations
@@ -47,6 +47,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--wait", action="store_true", help="print the run's plain lines until its end")
     parser.add_argument("--detach", action="store_true", help="launch and return, opening nothing")
     parser.add_argument("--plan", action="store_true", help="print the plan and launch nothing")
+    parser.add_argument("--why", action="store_true",
+                        help="for each point that would run, what changed since it last completed; run nothing")
     parser.add_argument("--with", dest="scheduler", choices=("direct", "slurm"), default="direct",
                         help="direct: on this machine (default); slurm: an overseer job and foreman jobs")
     parser.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
@@ -57,6 +59,13 @@ def main(argv: list[str]) -> int:
     request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.sets),
                          points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait,
                          argv=tuple(argv))
+    if given.why:
+        from core.tools import planning
+        from core.ui.printers.plan import print_why
+        planned = planning.build_plans(request, given.configuration, checks=PlotChecks)
+        print_why(planned.errand, planned.configuration, planned.plans, post_plan=planned.post, pre_plan=planned.pre,
+                  combined=planned.combined)
+        return 0
     if given.plan:
         return plan(request, given.configuration, given.scheduler)
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,

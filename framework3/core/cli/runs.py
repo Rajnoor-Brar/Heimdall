@@ -7,6 +7,7 @@
     runs -s|-p|-r <AER>       stop, pause, resume: an ask in live/asks/ (02 § Asks), applied within state_every
     runs -c <task> <AER>      cancel a running task
     runs -l <AER> <task>      a task's tools' logs, plain (`--crit`: that criticality and above; all by default)
+    runs --5|--10|--20|--50   the latest N Runs; --week, --month: every Run of the last 7 or 28 days (today's)
     runs --jobs N <AER>       at most N foreman jobs from now (Slurm)
     runs -ss <AER>, -s --force  kill: the ask, and `scancel` of every job the published work.db's staff names, so a
                               dead overseer cannot block a kill"""
@@ -27,7 +28,8 @@ from core.watcher import runs as found
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall runs", description="the Runs, and one Run's state")
+    out = argparse.ArgumentParser(prog="heimdall runs", description="the Runs, and one Run's state",
+                                  allow_abbrev=False)           # --1 is no --10
     out.add_argument("aer", nargs="?", help="a Run: its AER (records/<assignment>/<errand>/<…>), or a unique tail")
     out.add_argument("-w", "--watch", action="store_true", help="watch it: the app, or plain lines with --plain")
     out.add_argument("--plain", action="store_true", help="plain lines, never the app")
@@ -39,6 +41,12 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--jobs", type=int, metavar="N", help="at most N foreman jobs from now (Slurm; 0: no limit)")
     out.add_argument("task", nargs="?", help="with -l: the task (its point, or a run-level stage)")
     out.add_argument("-l", "--logs", action="store_true", help="the task's tools' logs, plain")
+    limits = out.add_mutually_exclusive_group()
+    for limit in (5, 10, 20, 50):                    # today's (round 64 P10a)
+        limits.add_argument(f"--{limit}", dest="limit", action="store_const", const=limit,
+                            help=f"the latest {limit} Runs, ended ones too")
+    limits.add_argument("--week", dest="days", action="store_const", const=7, help="every Run of the last 7 days")
+    limits.add_argument("--month", dest="days", action="store_const", const=28, help="every Run of the last 28 days")
     out.add_argument("--crit", default="info", choices=catalogue.CRITICALITY,
                      help="with -l: that criticality and above (default: all)")
     return out
@@ -140,10 +148,30 @@ def main(argv: list[str]) -> int:
         entry = found.resolve(given.aer)
         plain.follow(entry.record, console=console, lost_after=lost_after, once=True)
         return 0
-    entries = found.scan()
+    entries = listed(found.scan(), given.limit, given.days)
     if not entries:
         console.print("no Run found in the registered work dirs", markup=False)
     width = max((len(e.aer) for e in entries), default=3)
     for e in entries:
         console.print(f"{e.aer:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}", markup=False)
     return 0
+
+
+def listed(entries: list, limit: int | None, days: int | None, now: float | None = None) -> list:
+    """The Runs `runs` lists, the newest first: `limit`, the latest N; `days`, those whose last line is that young;
+    else every one found (the current list of today's, its queued and held Runs, waits for the registry: round 65)."""
+    import time
+    from core.primitives import fileio
+    if limit is not None:
+        return entries[:limit]
+    if days is not None:
+        since = (now if now is not None else time.time()) - days * 86400
+        return [e for e in entries if _when(e.at, fileio) >= since]
+    return entries
+
+
+def _when(stamp: str, fileio) -> float:
+    try:
+        return fileio.epoch(stamp)
+    except (TypeError, ValueError):
+        return 0.0

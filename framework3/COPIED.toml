@@ -1615,3 +1615,108 @@ from = "framework/runner/house_status.py"
 to = "framework3/core/tools/targets.py"
 blob = "4ab68f41152d6566d12cb0162741d4e37ec4baf7"
 split = true
+
+[[copy]]
+from = "tests/runner/test_analyses_new.py"
+to = "tests3/stats/test_analyses_new.py"
+blob = "2726c5a79962a75885d2613481cf806cdc630e08"
+
+[[copy]]
+from = "tests/runner/test_analyses.py"
+to = "tests3/stats/test_analyses.py"
+blob = "b730198310ec3e7bc80a3457651c510319aede03"
+
+[[copy]]
+from = "tests/runner/test_cube.py"
+to = "tests3/stats/test_cube.py"
+blob = "647c070a79cd5e7b4c6dae7713b38c391b662883"
+
+[[copy]]
+from = "tests/runner/test_lens.py"
+to = "tests3/stats/test_lens.py"
+blob = "0fc4a0633183a2aa4e80c3a620c72c8c39036cac"
+
+[[copy]]
+from = "tests/runner/test_measures_store.py"
+to = "tests3/stats/test_measures_store.py"
+blob = "a5356c6cdc7d111bbd8a7b8cfce0c99f91ae2184"
+
+[[copy]]
+from = "tests/runner/test_rankstats.py"
+to = "tests3/stats/test_rankstats.py"
+blob = "babf043aa05f387e0c143bcfedd791986bc93d56"
+
+[[copy]]
+from = "tests/runner/test_run_table.py"
+to = "tests3/stats/test_run_table.py"
+blob = "cbf6eb3727d3636c9642bd8281746478c0bc413e"
+
+[[copy]]
+from = "tests/runner/test_stat_folders.py"
+to = "tests3/stats/test_stat_folders.py"
+blob = "cf2b653e03d7751339abb6ab6fe5a79e6dd03722"
+
+[[copy]]
+from = "tests/runner/test_stats_means.py"
+to = "tests3/stats/test_stats_means.py"
+blob = "06b7756d4faee2da182466107c377bc930f433f8"
+
+[[copy]]
+from = "tests/runner/test_stats_metrics.py"
+to = "tests3/stats/test_stats_metrics.py"
+blob = "ca71be965e69ef0b5108abee53744e39353f9202"
+
+[[copy]]
+from = "tests/runner/test_stats_ranking.py"
+to = "tests3/stats/test_stats_ranking.py"
+blob = "b16461bef5ce0d2d2b5aeb9e5fc3138c4cf35351"
+
+[[copy]]
+from = "tests/runner/test_stats_registry.py"
+to = "tests3/stats/test_stats_registry.py"
+blob = "16f083c5e17b13f26c94f7666c4eafcdec09b27e"
+
+[[copy]]
+from = "tests/runner/test_documents_blocks.py"
+to = "tests3/documents/test_documents_blocks.py"
+blob = "c60a9e12b59ab089880ef7f879c25e0db8a4c795"
+
+[[copy]]
+from = "tests/runner/test_documents_build.py"
+to = "tests3/documents/test_documents_build.py"
+blob = "277c1408a6e00af9f8e861b4e4bf51f92b2152cb"
+
+[[copy]]
+from = "tests/runner/test_documents_html.py"
+to = "tests3/documents/test_documents_html.py"
+blob = "14af0a4ab9bd56a0d3cd00f787bb13cddecf9749"
+
+[[copy]]
+from = "tests/runner/test_documents_model.py"
+to = "tests3/documents/test_documents_model.py"
+blob = "aaa37a293bf3c5e8c2fed79c434839e7c8543b0b"
+
+[[copy]]
+from = "tests/runner/test_documents_prose.py"
+to = "tests3/documents/test_documents_prose.py"
+blob = "e1176754ada409b82183b5cfe1f42267c53850a4"
+
+[[copy]]
+from = "tests/runner/test_documents_tex.py"
+to = "tests3/documents/test_documents_tex.py"
+blob = "afd57ebbf4f9d7d4e75add4ac419f1f7e0242aa7"
+
+[[copy]]
+from = "tests/runner/test_report_build.py"
+to = "tests3/reports/test_report_build.py"
+blob = "7364bad6715b58d7df22a6c8f1292e71b23bdea8"
+
+[[copy]]
+from = "tests/runner/test_measure.py"
+to = "tests3/painter/test_measure.py"
+blob = "b583f34c5d90f443cc0b593999c261dd609d6059"
+
+[[copy]]
+from = "tests/runner/documents_fixture.py"
+to = "tests3/documents/documents_fixture.py"
+blob = "a22963b423f10ac6073111efeee283888e0f81a1"

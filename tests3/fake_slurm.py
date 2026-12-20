@@ -11,6 +11,10 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
   is `NODE_FAIL` (a `kill -9` of the group).
 - `scancel ID`: SIGTERM to the job's group, then SIGKILL after 5 s to every process of the job's session, its tools'
   own groups included, as a cgroup's end would (round 64 P0a); `CANCELLED`.
+- `scancel --signal=SIG [--full] ID` (round 64 P7d1): SIG to every process of the job's session, the job not ended
+  (`STOP`, then `CONT`: a node that froze and came back).
+- `scontrol requeue ID` (round 64 P7d1): the job's session killed, then the same job started again from its script, in
+  the environment it was submitted with (kept in its record, as Slurm keeps it), as Slurm requeues a `--requeue` job.
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
 
 Every job's session is ended by `stop_all()` (a test's teardown), and `kill_group()` ends a job's whole session."""
@@ -28,7 +32,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
-COMMANDS = ("sbatch", "squeue", "sacct", "scancel")
+COMMANDS = ("sbatch", "squeue", "sacct", "scancel", "scontrol")
 
 
 def install(folder: Path, python: str = sys.executable) -> dict:
@@ -159,16 +163,22 @@ def sbatch(argv: list[str]) -> int:
     counter.write_text(str(int(job) + 1))
     found = _directives(script)
     _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
-                 "directives": found, "submitted": time.time()})
-    out = found.get("output", f"slurm-{job}.out").replace("%j", job)
+                 "directives": found, "submitted": time.time(), "env": dict(os.environ)})
+    _start(job)
+    print(job if parsable else f"Submitted batch job {job}")
+    return 0
+
+
+def _start(job: str) -> None:
+    """The job's own process started, detached, its output appended to the job's `--output`."""
+    data = _read(job)
+    out = data["directives"].get("output", f"slurm-{job}.out").replace("%j", job)
     with open(os.devnull, "rb") as nothing, open(out, "ab") as log:
         child = subprocess.Popen([sys.executable, str(HERE), "job", job], stdin=nothing, stdout=log,
-                                 stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ))
+                                 stderr=subprocess.STDOUT, start_new_session=True, env=data.get("env") or dict(os.environ))
     data = _read(job)
     data["pid"] = child.pid
     _write(job, data)
-    print(job if parsable else f"Submitted batch job {job}")
-    return 0
 
 
 def run_job(job: str) -> int:
@@ -257,8 +267,30 @@ def sacct(argv: list[str]) -> int:
     return 0
 
 
+def _signal_of(argv: list[str]) -> str | None:
+    """`--signal=SIG`, `--signal SIG` or `-s SIG`: the signal's name, without its SIG."""
+    for i, a in enumerate(argv):
+        if a.startswith("--signal="):
+            return a.split("=", 1)[1].removeprefix("SIG")
+        if a in ("--signal", "-s") and i + 1 < len(argv):
+            return argv[i + 1].removeprefix("SIG")
+    return None
+
+
 def scancel(argv: list[str]) -> int:
-    for job in [a for a in argv if not a.startswith("-")]:
+    sent = _signal_of(argv)
+    taken = {i + 1 for i, a in enumerate(argv) if a in ("--signal", "-s")}
+    jobs_ = [a for i, a in enumerate(argv) if not a.startswith("-") and i not in taken]
+    if sent is not None:                               # a signal: the job goes on
+        for job in jobs_:
+            pid = int(_read(job).get("pid") or 0)
+            for each in _session(pid) if pid else ():
+                try:
+                    os.kill(each, getattr(signal, f"SIG{sent}"))
+                except (ProcessLookupError, PermissionError):
+                    pass
+        return 0
+    for job in jobs_:
         data = _read(job)
         if not data or data.get("ended"):
             continue
@@ -278,6 +310,26 @@ def scancel(argv: list[str]) -> int:
         data = _read(job)
         data.update(ended="CANCELLED", exit="0:15")
         _write(job, data)
+    return 0
+
+
+def scontrol(argv: list[str]) -> int:
+    """`scontrol requeue ID`: the job's session killed and the job started again, its id kept."""
+    if argv[:1] != ["requeue"] or len(argv) < 2:
+        print("scontrol: this emulation knows requeue alone", file=sys.stderr)
+        return 1
+    for job in argv[1:]:
+        data = _read(job)
+        if not data or data.get("ended"):
+            print(f"scontrol: error: Job {job} is not requeueable", file=sys.stderr)
+            return 1
+        if data.get("pid"):
+            end_session(int(data["pid"]))
+        for key in ("pid", "started", "cancelled"):
+            data.pop(key, None)
+        data.update(requeued=data.get("requeued", 0) + 1, reason="BeginTime")
+        _write(job, data)
+        _start(job)
     return 0
 
 
@@ -322,4 +374,5 @@ if __name__ == "__main__":
     command, rest = sys.argv[1], sys.argv[2:]
     if command == "job":
         raise SystemExit(run_job(rest[0]))
-    raise SystemExit({"sbatch": sbatch, "squeue": squeue, "sacct": sacct, "scancel": scancel}[command](rest))
+    raise SystemExit({"sbatch": sbatch, "squeue": squeue, "sacct": sacct, "scancel": scancel,
+                     "scontrol": scontrol}[command](rest))

@@ -6,7 +6,7 @@ affects: runner, verify
 
 # The overhaul on Slurm, while it is built
 
-What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what holds for the new tree as a whole. Nothing here has run on a cluster yet: Slurm's commands are emulated on one PC (`tests3/fake_slurm.py`), and the cluster's drills are round 64's.
+What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what holds for the new tree as a whole. Nothing here has run on a cluster yet: Slurm's commands are emulated on one PC (`tests3/fake_slurm.py`: `sbatch`, `squeue`, `sacct`, `scancel` with `--signal`, `scontrol requeue`). The drills (round 64 P7d1) are `tests3/drills/run.sh <site>|emulated [drill …]`: stop and continue a foreman past its lease, `scancel` one, requeue the overseer's job, a point's two shards at once, a watcher killed and started again, a second overseer job held by `singleton`. Each is a Run of `Demo/jets single` of its own serial, and adds a line to `forge/drills/report.md`. Each passes on the emulated Slurm (`tests3/integration/test_drills_emulated.py`, slow). They run on `hpc` in round 66's last phase.
 
 **Now holds:**
 - `env/heimdall3 run <config> [configuration] --with slurm` makes a Slurm launch. The merged `[slurm]` is checked as today's is, and `time` is required. `[slurm] image` is refused: the new staff run natively until round 64. A task needing more cores than every `[slurm] sizes` entry is refused at planning, naming the task, its cores and the sizes.

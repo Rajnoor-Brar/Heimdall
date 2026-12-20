@@ -123,6 +123,7 @@ As round 63's:
 - P0d done on `main`: fast 5215 passed + 1 fixed (`6e67f699`: P0d's own `draw` carried into an across document), slow 173 passed.
 - P10c done `7b5ebed7`: 1341 + 140 passed, lint 3 kept.
 - P10s done `773c11c7`: 184 passed; the slow Demo 4 passed, its pages and statistics equal to `main`'s.
+- P10a done `9bb655e7`: 7 + 972 passed (1 fixed), two findings fixed on the way.
 
 ## The ledger
 

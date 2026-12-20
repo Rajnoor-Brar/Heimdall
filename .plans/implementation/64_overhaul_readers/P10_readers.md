@@ -40,7 +40,7 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/cli/`, `framework3/core/ui/printers/`, `COPIED.toml`, the tests.
 - **Seam:** the commands as subprocesses on a recorded Run (a fixture written by the staff in a test, then kept).
 - **Blocked by:** P10s.
-- **Log:**
+- **Log:** 2026-12-20 done, `442f1257` (the overseer writes points.json), `a704412b` (σ in the outcome), `9bb655e7` (the readers). `tests3/core/cli/test_readers_a.py` 7 passed: `show` (Run, point), `status`, `log` (point, Run), `run --why` and `runs --5/--week`, each against `main`'s on the same study; `tests3/core tests3/golden test_copies test_isolation` 972 passed and 1 failed (the watcher's no-arithmetic rule on a name, `ended`), fixed and rerun: 1 passed. `lint-imports` 3 kept. Off the plan: two findings fixed (points.json never written, σ never carried), the readers' shape (Implementation_Notes).
 
 ### P10b · Reading a Run, part 2 (M)
 

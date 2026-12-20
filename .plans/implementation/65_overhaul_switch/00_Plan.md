@@ -115,6 +115,7 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 - 2026-12-21: gate answered, Q1–Q4 (a); round 64 closed (`main` `9943b1c3`); picked up on the developer's order; F1, F2 corrected, P10d1 re-cut (§ Found at the pickup).
 - P0a done `f1ffff21`: a sharded point's attempts are its merge's (I-290); `test_readers_a` and `tests3/core/watcher` 23 passed.
 - P0b done `b7bba001`: `clean --yes` takes a `.partial` in a point's folder (I-291); `tests3/utilities`, `test_readers_b` 45 passed.
+- P10d1 done `90da8d27`: 20 old tests of stats, documents, the report's build and the engine's measure copied; 647 passed, lint 3 kept; `test_report`, `test_rank_cli` and `rankcmd` to P10d3.
 
 ## The ledger
 

@@ -13,7 +13,7 @@ Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How 
 - **Files:** `framework3/stats/`, `framework3/reports/`, `COPIED.toml`, the tests.
 - **Seam:** the old tests, copied.
 - **Blocked by:** P0.
-- **Log:**
+- **Log:** 2026-12-21 done, `90da8d27`. Re-cut at the pickup (00 § Found at the pickup): `statstable`, `measure*` and `report*` were moved by round 64. 20 old test files copied by `copy65.py` (round 64's copier made general: a split source's names go to the copy that defines each, `import runner.x` and `"runner.x"` strings mapped): 12 into `tests3/stats/`, 6 and `documents_fixture.py` into `tests3/documents/`, `test_report_build` into `tests3/reports/`, `test_measure` into `tests3/painter/` (it tests the engine's measure, beside `paint_goldens`). Three tests named today's paths and were moved to the new tree's (`framework3/plots`, `painter/draw`, `schemas`; a point's cards in `points/<p>/`, G14 a). `$T3 tests3/stats tests3/documents tests3/reports tests3/painter/test_measure.py tests3/test_copies.py` 647 passed, 4 skipped; `lint-imports` 3 kept. `test_report` and `test_rank_cli` drive today's CLI (`cli_parse`, `cli_plot`, `rankcmd`): P10d3, with `rankcmd` and round 64's 44 (I-296).
 
 ### P10d2 · `core/offices/` (M)
 

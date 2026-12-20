@@ -24,6 +24,8 @@ affects: runner, verify
   | `run --logs` | `--intensity verbose` |
   | `runs --no-wait` | `--stop` |
 - **`run` carries** `--show-config`, `--card` (with `--plan`), `--overwrite`, `--new-serial` and `--mark`, and gives a Run its configuration's `mark`. A record named for its config is read as its snapshot (V158), and the errand file's `[heimdall]` flags are added (V188).
+- **Where `run`'s points run** (`run.scheduler_of`): `--with`, else `[run] with` in `heimdall.toml` or `machine.toml`, else Slurm on a Slurm login node (`[slurm]` in `machine.toml`; one line says so, and `--with direct` keeps them on the node), else this process.
+- **Preferences.** A `[heimdall]` or `[heimdall.<command>]` key in `heimdall.toml` is a flag's default. `intensity` and `packaging` are preferences; a key whose flag the inventory renames or refuses is refused, naming the new spelling or the reason.
 - **Where the rest went:**
   - `core/cli/`: `docs.py` and `completion.py` (they read the tree), `bifrost.py`.
   - `utilities/knowledge/`: `knowledge` with its page, and `house_explain` as `explain.py`.

@@ -16,7 +16,7 @@ Design 06, whole; 07 P9a–c; 02 § `.state`, § Asks. The prototype in `~/Sandb
 - **Files:** `framework3/core/watcher/` (`find.py`, `view.py`, `logs.py`), the fixtures (`tests3/core/watcher/fixtures/*.state`, written by the staff in a test, then kept), the tests.
 - **Seam:** files on disk; no process.
 - **Blocked by:** P0.
-- **Log:** 2026-12-20 · `ad8b34e1` · built, unchecked; the `.state` fixtures are written by the staff at the test phase (`tests3/core/watcher/recorded.py`). Off the plan: `PointRow.in_launch`, set by the overseer.
+- **Log:** 2026-12-20 · `ad8b34e1` · checked 2026-12-20: 15 passed; fixtures written and read (`3fc76e9f`: `overseer.state` now names its scheduler and job; no machine's name in a fixture). Off the plan: `PointRow.in_launch`, set by the overseer.
 
 ### P9b · The Watch tab (M)
 
@@ -31,7 +31,7 @@ Design 06, whole; 07 P9a–c; 02 § `.state`, § Asks. The prototype in `~/Sandb
 - **Files:** `framework3/core/ui/app.py`, `screens/watch.py`, `widgets/`, `styles/`, `tests3/core/ui/snap.py` (Q1 a), the tests and snapshots.
 - **Seam:** Textual's `App.run_test()` and its pilot, over P9a's fixtures.
 - **Blocked by:** P9a.
-- **Log:** 2026-12-20 · `23ffa4c0` · built, unchecked; snapshots written at the test phase (`HEIMDALL_WRITE_SNAPSHOTS=1`).
+- **Log:** 2026-12-20 · `23ffa4c0` · checked 2026-12-20: 13 passed; snapshots written and read (`a8f49896`: the header's styles applied, so the tab fits its screen; `bf23a40c`: a gone foreman has no health).
 
 ### P9c · The other tabs, the plain watch, the entry (M)
 
@@ -45,7 +45,7 @@ Design 06, whole; 07 P9a–c; 02 § `.state`, § Asks. The prototype in `~/Sandb
 - **Files:** `framework3/core/ui/screens/`, `framework3/core/ui/printers/plan.py`, `framework3/core/cli/runs.py`, `__main__.py`, `run.py`, `COPIED.toml`, the tests.
 - **Seam:** the app under `run_test()`; the entry as a subprocess for the plain lines.
 - **Blocked by:** P9b.
-- **Log:** 2026-12-20 · `efe0ae3d` · built, unchecked. `test_entry.py` and `test_direct_demo.py` read `--wait`'s new plain lines.
+- **Log:** 2026-12-20 · `efe0ae3d` · checked 2026-12-20: `tests3/core/ui` and `cli` 29 passed, tab snapshots read (`d275534a`); `--wait` says lost again when the overseer is gone (`0222e10d`). `test_entry.py` and `test_direct_demo.py` read `--wait`'s new plain lines.
 
 ### P9d · `runs`' asks (S)
 
@@ -57,6 +57,6 @@ Design 06, whole; 07 P9a–c; 02 § `.state`, § Asks. The prototype in `~/Sandb
 - **Files:** `framework3/core/cli/runs.py`, the test.
 - **Seam:** real launches; Slurm's command faked.
 - **Blocked by:** P9c, P7a.
-- **Log:** 2026-12-20 · `59f8b725` · built, unchecked.
+- **Log:** 2026-12-20 · `59f8b725` · checked 2026-12-20: 3 passed (`40d2a2d8`: the test waits for the detached run's endpoint).
 
 **Phase end:** `$T3 tests3` whole (with `-m slow` once, alone); `lint-imports`; the old tree untouched but by merges.

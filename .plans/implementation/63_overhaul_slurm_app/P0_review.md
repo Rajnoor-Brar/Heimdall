@@ -42,7 +42,7 @@ Round 62's I5, I-280, under Q4 a. `config_chain.apply_sets` (`framework/runner/c
 - **Files:** `framework/runner/config_chain.py` and `tests/runner/test_config.py` (on `main`); `framework3/core/errand/config_chain.py` (the port).
 - **Seam:** planning.
 - **Blocked by:** Q4.
-- **Log:** 2026-12-20 · `d4f3bcae` (main), merged into overhaul `f0253201`, live doc `0a630abc` · built, unchecked: its two tests in `tests/runner/test_errand_file.py` not yet run.
+- **Log:** 2026-12-20 · `d4f3bcae` (main), merged into overhaul `f0253201`, live doc `0a630abc` · checked 2026-12-20: `test_errand_file.py`, `test_config.py`, `test_groups.py` 119 passed, but `test_groups`' stable-page names (Issues); its issue number left the code (`24094287` overhaul, `e3020420` main), the copies ported (`22a50756`).
 
 ### P0d · A foreman's workers, and `[local]` (M)
 
@@ -65,4 +65,4 @@ The developer's word of 2026-12-20: V663 (in `docs/live/overhaul-decisions.md` o
 - **Files:** `framework3/core/execution/sizing.py`, `foreman.py`, `overseer.py`, `order.py`, `wire.py`, `initiator.py`, `framework3/core/errand/config.py` (the alias), `framework3/schemas/run.toml`, `run.schema.json`, `logs.toml` (`settings.renamed`), `added_keys.toml`, `COPIED.toml`, `docs/live/overhaul.md`, the tests.
 - **Seam:** the overseer with fake clients (`test_overseer.py`), a real `f00` for the affinity and nice cases.
 - **Blocked by:** P0b (the settings module).
-- **Log:** 2026-12-20 · `b3432c2d` (overhaul) · built, unchecked. Off the plan: `--slots`, not `--workers`; the `--plan` line in P9c; Notices through `meta.notices` (Implementation_Notes).
+- **Log:** 2026-12-20 · `b3432c2d` (overhaul) · checked 2026-12-20: 36 passed; then workers sized by the shards (`a9c74b15`), `work_meta`'s `[local]` in its test (`22a50756`). Off the plan: `--slots`, not `--workers`; the `--plan` line in P9c; Notices through `meta.notices` (Implementation_Notes).

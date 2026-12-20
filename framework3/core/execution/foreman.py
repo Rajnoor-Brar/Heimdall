@@ -528,7 +528,7 @@ class Foreman:
             self._down(slot, wire.Cancel(task=name, fence=fence, why="walltime"))
             requeued += 1
         if self.log is not None:
-            self.log.log(2, "foreman.walltime", observed_by=self.who, left_s=round(left, 1), requeued=requeued)
+            self.log.log(2, "foreman.walltime", observed_by=self.who, requeued=requeued, left_s=round(left, 1))
         for slot in self.slots:
             if not slot.ended:
                 self._down(slot, wire.Drain(why="walltime"))

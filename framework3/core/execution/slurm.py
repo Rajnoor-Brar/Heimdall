@@ -479,20 +479,21 @@ class Submitter:
             job = self.jobs.get(who)
             if job is None:
                 continue
+            label = _label(job)
             if kind == "submitted":
                 job.busy, job.job = False, value
                 ov.conn.execute("UPDATE staff SET job = ? WHERE launch = ? AND staff = ?", (value, ov.attempt, who))
-                ov.log.log(1, "slurm.submitted", observed_by=who, job=value, what=_label(job))
+                ov.log.log(1, "slurm.submitted", observed_by=who, job=value, what=label)
             elif kind == "refused":
                 job.busy = False
                 if job.tries > len(RETRIES):
                     self.given_up.add(job.size)
                     ov.conn.execute("UPDATE staff SET state = 'failed', reason = ? WHERE launch = ? AND staff = ?",
                                     (said[-200:], ov.attempt, who))
-                    ov.log.log(4, "slurm.submit", observed_by=who, job=_label(job), stderr=said[-300:], tries=job.tries)
+                    ov.log.log(4, "slurm.submit", observed_by=who, job=label, stderr=said[-300:], tries=job.tries)
                 else:
                     job.next_at = self.clock() + RETRIES[job.tries - 1]
-                    ov.log.log(2, "slurm.retry", observed_by=who, job=_label(job), tries=job.tries,
+                    ov.log.log(2, "slurm.retry", observed_by=who, job=label, tries=job.tries,
                                after_s=RETRIES[job.tries - 1], stderr=said[-300:])
             elif kind == "slurm":
                 job.asking = False

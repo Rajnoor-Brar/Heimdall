@@ -756,8 +756,8 @@ class Overseer:
             requeued = self._requeue_lost(job.who)
             self.conn.execute("UPDATE staff SET state = 'lost', ended = ? WHERE launch = ? AND staff = ?",
                               (self.now(), self.attempt, job.who))
-            self.log.log(3, "foreman.lost", observed_by=job.who, host=row[1] or "?", slurm=f"{state} {reason}".strip(),
-                         tasks=requeued, last_line="")
+            self.log.log(3, "foreman.lost", observed_by=job.who, host=row[1] or "?", tasks=requeued, last_line="",
+                         slurm=f"{state} {reason}".strip())
             self.parked = [p for p in self.parked if _foreman_of(p.sender) != job.who]
             if self._pending():
                 self.submitter.lost_one(self, job.size)

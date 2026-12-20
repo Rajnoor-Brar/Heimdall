@@ -21,7 +21,8 @@ From round 61's gate (2026-12-19), each (a), and since:
 
 | Step | What | From |
 |---|---|---|
-| P0 | round 65's review defects | the pickup |
+| P0a | round 65's review defects | the pickup |
+| P0b | a name clash names its cause: the quantity, its values and their shared tag, then a count and one example ([I-289](../../Issues.md), the developer's word, 2026-12-20); a message only, the golden unmoved | I-289 |
 | P12a | `forge/rewrites/records_v3.py`: every old Run of a copied work dir mapped, every moved `identity.json` equal to a replan's; `--dry-run --verify all` | 07 P12a |
 | P12b | the live docs: every page `docs --drift` lists (round 65's P10e2 list) rewritten or removed; `docs/MAP.md` regenerated; `--drift` empty | 07 P12b |
 | P12c | G25's plan (the registry and the local queue) as its own design plan, not built | 07 P12c, round 65's Q4 |
@@ -41,3 +42,4 @@ From round 61's gate (2026-12-19), each (a), and since:
 ## Progress
 
 - 2026-12-20: outlined beside rounds 64 and 65.
+- 2026-12-20: I-289 added as P0b (the developer's word: "put it in agenda for 66").

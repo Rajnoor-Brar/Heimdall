@@ -321,6 +321,9 @@ Checkpoint `92783284` draws `totality` alone when `draw` is unset (`docs/live/dr
 ### I-288 A tool's lines nearer the view · P3 · idea
 The developer's note in round 63: a log line per worker row, or a tool's lines bubbled to the staff's log, if useful. **Done when:** weighed once the drills show a failure whose cause the staff log did not show.
 
+### I-289 A name clash says which names, not why · P2 · open
+The developer's report, 2026-12-20: two values of a swept quantity with the same tag stop the plan with `these points would share a directory: <every clashing name>` (C11, `core/errand/sweep.py:111-114`, today's `runner/sweep.py` the same), a long list that says only that equal names are equal. A point's name joins each varied, not silent quantity's tag (`sweep.points`); a tag is the quantity's `tags[i]`, else its value cleaned to `[A-Za-z0-9.+-]` (`values.tag_of`), so two values clash when their `tags` repeat or when their cleaned values are equal (`"a b"` and `"a-b"`); nothing checks a quantity's tags are distinct (`config_check`). Read from the code, not run. **Wanted:** the error names the cause: each quantity whose chosen values share a tag, the values and the tag (`ss: values 2 (1.0) and 3 (1) both tag as "1"`), and how many points share how many names, with one example; the hint says to give that quantity distinct `tags`. When no single quantity repeats (tags of two quantities joining alike), the first three names and "… and N more". A message only: no identity, seed or name changes. **Done when:** round 66 builds it, on the new tree (the old tree is retired at the merge).
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

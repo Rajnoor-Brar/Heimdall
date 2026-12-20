@@ -21,7 +21,7 @@ Today's `runner/cluster.py` keeps the rules a job is sized by: `settings` and `j
 - **Files:** `framework3/core/execution/slurm.py`, `initiator.py`, `overseer.py`, `framework3/core/offices/probe.py`, `COPIED.toml`, the tests and fixtures.
 - **Seam:** the scripts written; `sbatch` a fake on `PATH` that records its argv.
 - **Blocked by:** P0.
-- **Log:**
+- **Log:** 2026-12-20 · `cd4a7dae` (overhaul; P7a–c one commit) · built, unchecked; the script fixtures are written at the test phase (`HEIMDALL_WRITE_FIXTURES=1`). Off the plan: `[slurm] image` refused, `spread` sized to a `sizes` entry, `--who` as the script's argument.
 
 ### P7b · Keys, bind, advertise (S)
 
@@ -37,7 +37,7 @@ The keys exist since round 61 (`initiator.write_keys`, `run/keys/`, 0600). Nothi
 - **Files:** `framework3/core/execution/keys.py`, `wire.py`, `overseer.py`, `foreman.py`, `framework3/schemas/run.toml`, `run.schema.json`, `added_keys.toml`, the test.
 - **Seam:** real sockets on `tcp://127.0.0.1`.
 - **Blocked by:** P7a.
-- **Log:**
+- **Log:** 2026-12-20 · `cd4a7dae` · built, unchecked. `staff.binds` is a seam of the test.
 
 ### P7c · A lost foreman, its replacement, walltime (M)
 
@@ -51,7 +51,7 @@ The keys exist since round 61 (`initiator.write_keys`, `run/keys/`, 0600). Nothi
 - **Files:** `framework3/core/execution/overseer.py`, `foreman.py`, `slurm.py`, the test; fakes for `squeue`, `sacct` and `scancel` in `tests3/fake_slurm.py`.
 - **Seam:** the overseer with fake foremen on `inproc://`, as round 62's `test_overseer.py`; Slurm's commands faked on `PATH`.
 - **Blocked by:** P7a.
-- **Log:**
+- **Log:** 2026-12-20 · `cd4a7dae` · built, unchecked. Design 01's walltime signal corrected to USR1 (`d25786ed`, main).
 
 ### P7e · Slurm emulated, end to end (M)
 
@@ -66,6 +66,6 @@ Round 62's P6d, on an emulated Slurm: `sbatch` runs each script as a detached pr
 - **Files:** `tests3/integration/test_slurm_emulated.py`, `tests3/fake_slurm.py`.
 - **Seam:** the whole staff, real tools, the fixture work, Slurm's commands emulated.
 - **Blocked by:** P7b, P7c.
-- **Log:**
+- **Log:** 2026-12-20 · `bf1bd954` · built, unchecked (slow).
 
 **Phase end:** `$T3 tests3` whole (with `-m slow` once, alone); `lint-imports`; `git diff --stat d35d41a8 -- framework tests recipes` empty but for a merge from `main`.

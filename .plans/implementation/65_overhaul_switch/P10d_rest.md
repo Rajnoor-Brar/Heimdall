@@ -25,7 +25,7 @@ Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How 
 - **Files:** `framework3/core/offices/`, `COPIED.toml`, the tests (`test_site`, `test_sites`, `test_workdirs`, `test_workdir_repo`, `test_setup`, `test_doctor`, `test_shellrc`, `test_roots`, `test_shadow_root`, `test_why`, …).
 - **Seam:** the old tests, copied.
 - **Blocked by:** P10d1.
-- **Log:**
+- **Log:** 2026-12-21 done, `f3423ecd`. Into `core/offices/`: `site` (split: without `utilities/fetched`'s part and `run --on`'s registry entries), `workdirs`, `setup`, `doctor`, `shellrc` as `shell.py`, `house`'s config listing as `configs.py`; `house_render` as `core/primitives/render.py`; `framework/templates/` as `standard/templates/` (pulled from P10d4: `setup` reads it). Five old tests copied (`test_workdir_repo`, `test_shellrc`, `test_roots`, and the copier's two path fixes), `test_shell_stdlib.py` new (A28). `$T3 tests3/core/offices tests3/core/cli tests3/utilities tests3/test_copies.py tests3/test_isolation.py` 107 passed; `lint-imports` 3 kept. Off the plan: `house_explain` with `knowledge` in P10d3; the tool-search order (V125) is `core.tools`' already, tested there; six old tests wait for P10d3, two for the ledger; the rc block incident (Implementation_Notes, Implementation_Issues).
 
 ### P10d3 · The CLI as one tree; `utilities/` (M)
 

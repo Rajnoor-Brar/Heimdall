@@ -49,6 +49,10 @@ An entry leaves when the developer has read it: a decision accepted is already i
 - **Round 57's rewrite ran on work dir 1** (P8.3, your word): 215 files, backup `forge/backups/stats_forms/workdir-1-20261212-212540.tgz`.
 - **Yours to delete, when satisfied:** the checkout's `forge/scratch/round52/`, `round56/`, `round57/`, `round58/` and `~/Himinbjorg/forge/scratch/round49/`, `round51/` (the milestones' copies and drawings); on `hpc` the machine.toml backups `.bak-20261206*`, `.bak-20261207`; on `param` `~/bin/heimdall.bak-20261207`, `~/.bashrc.bak-20261207`.
 
+## Facts about the developer's files (2026-12-21)
+
+- **Your `~/.bashrc` and `~/.zshrc` Heimdall block was replaced by a test and restored.** At 00:58:44 a new round-65 test ran `core/offices/shell.py image …` with your own `HOME`; it put an image host's block (naming a scratch shim) in place of yours. On your yes, the block was restored as `bifrost --shell install` writes it from `~/Github/Heimdall` with `~/Himinbjorg`; nothing outside the block changed. The broken files are in `~/Himinbjorg/forge/backups/rc-2026-12-21-before-restore/`, yours to delete. A shell opened between 00:58 and the restore has the broken `gjallarhorn`: open a new one.
+
 ## Off-plan decisions awaiting your yes
 
 Each is what the code does now. The live docs that marked them "Off the plan" were merged into the stable pages at the crystallise of round 24 (`27565fd`, the live docs deleted in `9b5a5db`), where they read as plain fact; their old wording is in git at `9b5a5db^:docs/live/<file>`. A yes needs nothing; a no becomes an issue.

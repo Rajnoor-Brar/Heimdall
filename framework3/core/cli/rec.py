@@ -169,8 +169,9 @@ def cmd_clean(args) -> int:
     if args.plan:
         print(f"{len(targets)} to remove (--plan)")
         return 0
-    gone = [t for t in targets if t.is_relative_to(records_root()) and "points" in t.relative_to(records_root()).parts[3:4]]
-    if gone:                                  # records are precious: always asked for, by name
+    gone = [t for t in targets if (t.is_dir() or t.is_symlink()) and t.is_relative_to(records_root())
+            and "points" in t.relative_to(records_root()).parts[3:4]]
+    if gone:                                  # records are precious: always asked for, by name; a .partial is no record (I-291)
         if not sys.stdin.isatty():
             raise HeimdallError(f"{len(gone)} record folders to remove: not deleted", hint="run it on a terminal, which asks")
         if input(f"remove {len(gone)} record folders (their points' provenance and completion)? type 'records': ").strip() != "records":

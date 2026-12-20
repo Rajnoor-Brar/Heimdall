@@ -89,6 +89,27 @@ def test_clean_asks_unless_told_and_waits_for_a_run_going(trees, monkeypatch, ca
     assert rec.cmd_clean(args) == 0 and not leftover.exists()
 
 
+def test_clean_yes_takes_a_partial_in_a_points_folder_and_still_asks_for_a_record_folder(trees, monkeypatch):
+    """A `.partial` left in a point's folder (its {out}, its record since G14 a) is a leftover, gone with `--yes`; a
+    stray point folder is a record, asked for on a terminal even with `--yes` (I-291: the leftover was asked for as a
+    record folder, so `--yes` off a terminal removed nothing)."""
+    p = planned("Demo/jets", "single")
+    point = p.every[0]
+    point.out.mkdir(parents=True)
+    leftover = point.out / "jets.partial.hepmc"
+    leftover.write_text("x", encoding="utf-8")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setattr(rec, "going_here", lambda work=None: [])
+    args = rec.parser().parse_args(["clean", "Demo/jets", "--yes"])
+    assert rec.cmd_clean(args) == 0 and not leftover.exists()
+    stray = point.folders.points / "oldtag"
+    stray.mkdir(parents=True)
+    args = rec.parser().parse_args(["clean", "Demo/jets", "--yes", "--records"])
+    with pytest.raises(HeimdallError, match="1 record folders to remove: not deleted"):
+        rec.cmd_clean(args)
+    assert stray.is_dir()
+
+
 def test_results_load_reads_the_manifest_and_runner_results_is_it(trees):
     """V77: results reads points.json, plans nothing; `from runner import results` is the same module (L2 a)."""
     from core.tools import results

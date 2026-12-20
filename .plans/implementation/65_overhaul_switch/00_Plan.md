@@ -117,6 +117,7 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 - P0b done `b7bba001`: `clean --yes` takes a `.partial` in a point's folder (I-291); `tests3/utilities`, `test_readers_b` 45 passed.
 - P10d1 done `90da8d27`: 20 old tests of stats, documents, the report's build and the engine's measure copied; 647 passed, lint 3 kept; `test_report`, `test_rank_cli` and `rankcmd` to P10d3.
 - P10d2 done `f3423ecd`: the offices moved; 107 passed, lint 3 kept. A test of it ran once with the user's `HOME` and replaced their rc block; restored on their yes (Implementation_Notes, Notes).
+- P10d3 done `a4b6ce92`: the CLI one tree held to today's by its inventory; the old CLI tests and round 64's 41 plot cases on it; 2322 passed, lint 3 kept. V696–V701; two defects found (Implementation_Notes).
 
 ## The ledger
 

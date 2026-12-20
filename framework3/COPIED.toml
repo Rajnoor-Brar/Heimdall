@@ -1520,7 +1520,7 @@ edited = true
 [[copy]]
 from = "tests/integration/test_plot_stage.py"
 to = "tests3/plots/test_plot_stage.py"
-blob = "2aa16bb59a1d9fa3cf82a4ca6a66a97fb957ca92"
+blob = "bf544a9ca05f151d13bd98f7f31676250bdc7936"
 edited = true
 
 [[copy]]

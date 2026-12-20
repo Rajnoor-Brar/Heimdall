@@ -272,10 +272,10 @@ Design 29's P3 fog: `launch_view.frame`'s layout was drawn from a hand-written l
 Each should make its own state rather than assume the machine's. Check: each run 10 times under `stress`-like load, and with a stale registry entry of the same tail.
 
 ### I-270 `framework/schema/run.schema.json` is stale on `main` · P2 · open
-Regenerating it from its source gives other bytes than the committed file, stale since `92783284` (round 61 P2a found it: the old code and the new tree's copy regenerate the same bytes, both unlike the file). `tests/test_docs.py:153` and `tests/test_errand_file.py:357` fail for it on `main`. **Done when:** regenerated on `main`, both tests green, then merged into `overhaul`.
+Regenerating it from its source gives other bytes than the committed file, stale since `92783284` (round 61 P2a found it: the old code and the new tree's copy regenerate the same bytes, both unlike the file). `tests/test_docs.py:153` and `tests/test_errand_file.py:357` fail for it on `main`. **Done when:** regenerated on `main`, both tests green, then merged into `overhaul` (round 64's P0d).
 
 ### I-271 Four generated docs are stale on `main` · P2 · open
-`heimdall utils build --framework docs` would rewrite `docs/reference/settings/errand.md`, `settings/plot.md`, `commands.md` and `MAP.md` (`runner.docs.stale()`, round 61 P11). `tests/runner/test_docs.py::test_the_generated_pages_are_current` fails for it in the fast suite. **Done when:** regenerated on `main`, the test green, merged into `overhaul`.
+`heimdall utils build --framework docs` would rewrite `docs/reference/settings/errand.md`, `settings/plot.md`, `commands.md` and `MAP.md` (`runner.docs.stale()`, round 61 P11). `tests/runner/test_docs.py::test_the_generated_pages_are_current` fails for it in the fast suite. **Done when:** regenerated on `main`, the test green, merged into `overhaul` (round 64's P0d).
 
 ### I-272 26 packages say `changed` on this PC · P2 · decision
 `python recipes/build_stack.py --list` on `main` says `changed` for 26 of 56 packages, `python` and `lhapdf` among them. Their stamps are from October, and today's recipes digest otherwise. A `stack build` would rebuild them (the review recomputed every digest on `main` and on `overhaul`: equal, so not the overhaul's doing). **Yours:** rebuild them, or re-stamp those whose change is known not to touch the build. Ask first (the invariants). **Done when:** `--list` says `built` for each, or each is a decision.
@@ -286,31 +286,40 @@ Failing at `4107eb93` and at `overhaul`'s `8ad17371` alike (round 61's end). Ten
 - `test_gates_combine.py::test_a_set_draws_one_shard_as_its_own_curve` (a set's `by_pdf` entry, as the fast suite's plot-stage failures);
 - `test_report_draw.py::test_a_folder_never_drawn_is_drawn_for_its_report` (an `IndexError`).
 
-**Done when:** the ten use today's commands, the three are each fixed or an issue, and the slow suite is green on `main`.
+Still 13 at round 63's review (`overhaul` `b40c0201`). **Done when:** the ten use today's commands, the three are each fixed or an issue, and the slow suite is green on `main` (round 64's P0d; `test_gates_combine` is I-286's).
 
-### I-274 Round 61's postponed items, for rounds 63 and 64 · P2 · open
-Homed in design 31's later rounds, which are written at their pickup from 07; listed here so none is lost:
-- round 64: the plot checks before planning (`session_plan.py:45, 84-86`), which the new run command makes before the graph;
-- round 64: the palettes test that draws through `plot`;
-- round 63: `pytest-textual-snapshot` (its release pins pytest below 9), in round 63's Q1;
-- round 63: the sweeps test that calls `print_plan`, in round 63's P9c.
+### I-274 Round 61's postponed items, for round 64 · P2 · open
+Homed in design 31's later rounds; listed here so none is lost:
+- round 64 P10s: the plot checks before planning (`session_plan.py:45, 84-86`), which the new run command makes before the graph;
+- round 64 P10c: the palettes test that draws through `plot`.
 
-Round 62 built the initiator's steps 7–8, `heimdall stage pack` and the foreman's slots in place of `parallelism = "auto"` (closed 2026-12-19). **Done when:** rounds 63 and 64 close with these built.
-
-### I-278 A suspect task's live holder is denied its commit, and the run never ends · P1 · open
-Round 62's review, proven by a probe on `overhaul` `11be8398`: a lease expired (`suspect`), then the holder's `Commit` with the live fence, before any beat, got `CommitDenied` ("fence 1 is not the live one (1, suspect)"); the task stayed `suspect` and the run pending. `_on_Commit` takes only `leased`, `running`, `committing`, `done` (`overseer.py:408-412`); `Failed`, `Cancelled` and `Requeue` likewise. A direct run has nothing else to move it (no `sacct`; `f00` re-says `Hello` only to a new overseer). Design 01 calls a suspect task "not yet free". **Done when:** round 63's P0a.
-
-### I-279 The new staff never read machine.toml's `[runs]` · P2 · open
-Round 62's I4: A14 is unbuilt. `worker.runs_defaults()` reads `schemas/defaults/runs.toml` alone, and today's retired keys' Notice `settings.retired` is never written. This PC's machine.toml has no `[runs]`, so nothing differs here yet. **Done when:** round 63's P0b.
-
-### I-280 A `-D` into an imported table replaces that table, silently · P1 · open
-Round 62's I5, on both trees: `config_chain.apply_sets` (`framework/runner/config_chain.py:385`) writes `-D` into the errand file before its imports are merged. A `-D cfgs.<key>.events=N` whose table lives in an imported file makes a new table holding `events` alone: a real study's two-point configuration planned as one point named `point`, with no word. `docs/stable/guide/errand-file.md:81-83` says `-D` comes last, over everything a file gives. **Done when:** round 63's P0c (fixed on `main`, ported to the copy), or as its Q4 decides.
+Round 63 built the rest (closed 2026-12-20): `pytest-textual-snapshot` not used (its release pins pytest below 9; a helper of our own, V624), and `--plan`'s copy in P9c with the sweeps test. **Done when:** round 64 closes with these built.
 
 ### I-281 `Outcome.peak_rss_mb` is never filled · P3 · open
 Round 62's I3: the field (`core/primitives/spec.py:94`, on `overhaul`) stays 0; round 62's P5c measured a worker's cost into `costs.py` but filled no outcome. Round 63's watcher shows nothing unfilled. **Done when:** filled from each tool's own peak, or the field removed.
 
 ### I-282 A generator that takes no threads still counts them · P2 · shelved
 Sherpa and Herwig have `produces_events = true` and no `threads` mapping (only `framework/tools/pythia/quantities.toml:14` has one). At `threads = 4` such a point's identity and seed range move and it counts 4 cores (`tools_point.cores_parts`, `:283`), while the generator runs one thread on one seed, with no word. Read from the code, not run. Plan: [design 32](design_plans/32_threads/00_Plan.md), shelved 2026-12-20. **Done when:** a tool without `[threads]` ignores `threads` and counts one core.
+
+## From round 63 (closed 2026-12-20)
+
+### I-283 A tool outlives its killed worker · P1 · open
+Round 63's review: 50 `rivet` processes (about 93 MB each, 4.6 GB) were left from `tests3/integration/test_slurm_emulated.py::test_a_foreman_job_killed_mid_run_is_replaced_and_the_run_ends_done` (their environment's `PYTEST_CURRENT_TEST`), each its own process group under `systemd --user`, blocked opening its FIFO; the review's own run of `tests3 -m slow` left 10 more from the same test. A tool is started with `process_group=0` (`core/execution/supervisor.py:215`) under a subreaper (`:44`), and nothing sets `PR_SET_PDEATHSIG`, so a worker killed whole leaves its tools; on a real node Slurm's cgroup ends them, on a direct run nothing does. **Done when:** round 64's P0a.
+
+### I-284 A Slurm run whose foremen are all given up never ends · P1 · open
+Round 63's review, proven by a probe on `overhaul` `b40c0201` (from `test_slurm_faults`' fixtures): with `lost_after` short, a `NODE_FAIL` for the one foreman size (4) makes the Submitter give it up (`given_up == {4}`, Failure `slurm.replace`); then, through 50 turns of the overseer's clock (50 minutes), both foreman tasks stay `ready`, no foreman is alive, no `sbatch` follows, and `Overseer.finished()` stays False: the run neither ends nor says it waits. On Slurm the overseer takes only `overseer` tasks (`places=("overseer",)`), so nothing else takes them. **Done when:** round 64's P0b.
+
+### I-285 The app shows no task's logs · P2 · open
+Round 63's issue: a worker's row names its task, but neither the app nor `runs` opens that task's tool logs or stream. **Done when:** round 64's P0c (`l` on a row, `runs -l`).
+
+### I-286 `main`'s plot tests expect every set drawn · P2 · open
+Checkpoint `92783284` draws `totality` alone when `draw` is unset (`docs/live/draw-default-totality.md`); 15 `test_plot_stage` tests, one `test_plot_numbers` test and the slow `test_gates_combine.py::test_a_set_draws_one_shard_as_its_own_curve` still expect every set drawn. **Done when:** round 64's P0d (Q4).
+
+### I-287 Three stable pages name renamed commands · P2 · open
+`docs/stable/internals/runs-listing.md`, `docs/stable/design/decisions/watching.md` and `docs/stable/start/everyday.md` name `heimdall watch`, `stop` and `stats`, failing `test_groups` and `test_docs` in both suites. Stable pages change on the developer's order. **Done when:** round 64's P0d (Q5).
+
+### I-288 A tool's lines nearer the view · P3 · idea
+The developer's note in round 63: a log line per worker row, or a tool's lines bubbled to the staff's log, if useful. **Done when:** weighed once the drills show a failure whose cause the staff log did not show.
 
 ## Packages
 

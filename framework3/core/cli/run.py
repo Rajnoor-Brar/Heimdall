@@ -104,7 +104,8 @@ def main(argv: list[str]) -> int:
         return plan(request, given.configuration, given.scheduler)
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
                               packaging=given.packaging, scheduler=given.scheduler,
-                              lost_after=float(merged["lost_after"]), checks=PlotChecks)
+                              lost_after=float(merged["lost_after"]), checks=PlotChecks,
+                              notices=beside_live() if given.scheduler == "direct" else None)
     give_mark(request, made.record)
     process = initiator.start(made, runs=runs, workers=given.workers)
     initiator.follow(made, process, wait=False)
@@ -166,6 +167,23 @@ def scheduler_of(typed: str | None) -> str:
               "--with direct runs them on this node", file=sys.stderr)
         return "slurm"
     return "direct"
+
+
+def beside_live() -> list[dict]:
+    """A direct launch's Warning for each other direct Run live on this machine (Q4 a): until G25's local queue (round
+    66) nothing waits for another, so the two share the cores. Found as `runs` finds them; one line each on stderr."""
+    import socket
+    from core.watcher import find, runs as found
+    out = []
+    for entry in found.scan():
+        if not entry.live:
+            continue
+        begun = [line for line in find.attempts(entry.record) if line.get("kind") == "begin"
+                 and line.get("attempt") == entry.attempt]
+        if begun and begun[-1].get("host") == socket.gethostname() and begun[-1].get("scheduler") == "direct":
+            print(f"{entry.aer} runs on this machine too: its points and these share its cores", file=sys.stderr)
+            out.append({"code": "run.beside_live", "crit": 3, "args": {"aer": entry.aer}})
+    return out
 
 
 def run_mark(request, errand, configuration, record) -> tuple[str | None, str]:

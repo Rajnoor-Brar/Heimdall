@@ -151,7 +151,7 @@ class Overseer:
         for key in runs_settings.retired():            # today's [runs] keys, which mean nothing here (A14)
             self.log.log(1, "settings.retired", key=f"[runs] {key}", where=str(runs_settings.paths.machine_file()))
         for notice in json.loads(workdb.meta(self.conn).get("notices", "[]")):   # the initiator's (P0d)
-            self.log.log(1, notice["code"], **notice["args"])
+            self.log.log(notice.get("crit", 1), notice["code"], **notice["args"])
         self.state_file = statemod.StateFile(live / STATE)
         check = self.conn.execute("PRAGMA quick_check").fetchone()[0]
         if check != "ok":

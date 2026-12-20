@@ -69,9 +69,10 @@ class Run:
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
              packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
              hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
-             checks=None) -> Run:
+             checks=None, notices: list[dict] | None = None) -> Run:
     """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `checks`: the plot checks
-    (`planning.build_plans`'), handed in by `run`. `slurm`: the merged
+    (`planning.build_plans`'), handed in by `run`. `notices`: the launch's own, which the overseer logs at its start
+    (`{code, args, crit}`; `run`'s `run.beside_live`). `slurm`: the merged
     `[slurm]` settings on a Slurm launch (None: direct). `lost_after`: how long the initiator watches a last overseer's
     state for a sign of life. `hook(step)`: called after each step (a test stops the launch there)."""
     hook = hook or (lambda step: None)
@@ -97,6 +98,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
                            overseer_cpus=overseer, max_requeues=int(runs_settings.runs()["requeues"]))
     staffing = workers_of(planned, slurm)
+    staffing["notices"] = [*staffing["notices"], *(notices or [])]
     if slurm is not None:                              # Q2 a: a task no foreman job can hold, refused before writing
         from core.execution import slurm as slurmmod
         slurmmod.refuse_too_large(built.tasks, [int(s) for s in staffing["workers"]])

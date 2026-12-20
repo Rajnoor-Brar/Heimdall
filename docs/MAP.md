@@ -170,7 +170,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
 - [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (5 KB)
-- [live-overhaul-cli](live/overhaul-cli.md): the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory (3 KB)
+- [live-overhaul-cli](live/overhaul-cli.md): the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory (4 KB)
 - [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), awaiting the developer's yes (4 KB)
 - [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)
 - [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)

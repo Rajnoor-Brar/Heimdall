@@ -268,6 +268,11 @@ crit = 3
 text = "the Run's points.json was not written: {why}"
 args = ["why"]
 
+[codes."run.beside_live"]
+crit = 3
+text = "{aer} runs on this machine too: its points and these share its cores"
+args = ["aer"]
+
 [codes."staff.unhandled"]
 crit = 5
 text = "{staff} stopped on an unhandled {error}"

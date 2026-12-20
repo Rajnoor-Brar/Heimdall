@@ -8,10 +8,10 @@ import argparse
 import json
 import math
 import sys
-import tomllib
 
+from core.offices.configs import config_names
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import configs_root, records_root
+from core.primitives.paths import records_root
 
 
 def parser() -> argparse.ArgumentParser:
@@ -24,21 +24,6 @@ def parser() -> argparse.ArgumentParser:
                      help="a key set, as run takes it")
     out.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
     return out
-
-
-def config_names() -> list[str]:
-    """Every configs/<folder>/<E>.toml that has an [errand] (today's house.config_names)."""
-    root = configs_root()
-    names = []
-    for path in sorted(root.glob("*/*.toml")):
-        try:
-            data = tomllib.loads(path.read_text(encoding="utf-8"))
-            has_run = "errand" in data or "run" in data
-        except (OSError, tomllib.TOMLDecodeError):
-            has_run = True                                   # a broken file is listed, and says so
-        if has_run:
-            names.append(str(path.relative_to(root).with_suffix("")))
-    return names
 
 
 def planned_all(names: list[str], configuration: str | None, sets) -> tuple[list, list[str]]:

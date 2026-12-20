@@ -1720,3 +1720,96 @@ blob = "b583f34c5d90f443cc0b593999c261dd609d6059"
 from = "tests/runner/documents_fixture.py"
 to = "tests3/documents/documents_fixture.py"
 blob = "a22963b423f10ac6073111efeee283888e0f81a1"
+
+[[copy]]
+from = "framework/runner/site.py"
+to = "framework3/core/offices/site.py"
+blob = "047ace4aef6a505818f460586126e65321a5bad7"
+split = true
+
+[[copy]]
+from = "framework/runner/workdirs.py"
+to = "framework3/core/offices/workdirs.py"
+blob = "a61418f28ee4e5ae164694982a3913ed09e459b3"
+
+[[copy]]
+from = "framework/runner/setup.py"
+to = "framework3/core/offices/setup.py"
+blob = "6afedfc6444b2b9abf6d676d8ca140045c774fed"
+edited = true
+
+[[copy]]
+from = "framework/runner/doctor.py"
+to = "framework3/core/offices/doctor.py"
+blob = "a169791a1485223f8ffbf229e40b717bd6ba0782"
+
+[[copy]]
+from = "framework/runner/shellrc.py"
+to = "framework3/core/offices/shell.py"
+blob = "a709ee78e9deca1e0c107602a0b13bdc30060896"
+
+[[copy]]
+from = "framework/runner/house_render.py"
+to = "framework3/core/primitives/render.py"
+blob = "17e03aef6e118f7e45ac6ba8da3e9f3b3993010a"
+
+[[copy]]
+from = "framework/runner/house.py"
+to = "framework3/core/offices/configs.py"
+blob = "5bbf7621c0354f00bbb3663f7b2679d013068704"
+split = true
+
+[[copy]]
+from = "tests/runner/test_workdir_repo.py"
+to = "tests3/core/offices/test_workdir_repo.py"
+blob = "f1f601f2d498e8bc518273aa369bd98fe5c7d00e"
+
+[[copy]]
+from = "tests/runner/test_shellrc.py"
+to = "tests3/core/offices/test_shellrc.py"
+blob = "3b70bd863a547ce3670ff4031b6f92bb5f477e29"
+
+[[copy]]
+from = "tests/runner/test_roots.py"
+to = "tests3/core/offices/test_roots.py"
+blob = "dac3aa39a10fd9013985f7a39bfb965fc3d392c6"
+
+[[copy]]
+from = "framework/templates/work/.gitignore"
+to = "framework3/standard/templates/work/.gitignore"
+blob = "4ea6c5cc97dc2710bce56e5248e3421ea8cdd205"
+
+[[copy]]
+from = "framework/templates/work/.vscode/settings.json"
+to = "framework3/standard/templates/work/.vscode/settings.json"
+blob = "28e16971bd81682a63903fcd2d2a48bf377d67df"
+
+[[copy]]
+from = "framework/templates/work/CLAUDE.md"
+to = "framework3/standard/templates/work/CLAUDE.md"
+blob = "f661ddf64917ea250692122fe3f0aa121ac3fa8d"
+
+[[copy]]
+from = "framework/templates/work/Makefile"
+to = "framework3/standard/templates/work/Makefile"
+blob = "435fb31b637e31bd41e171b27e812247a2a13272"
+
+[[copy]]
+from = "framework/templates/work/README.md"
+to = "framework3/standard/templates/work/README.md"
+blob = "468af36cb9e07fec5b097d5d555d9d6c7e721c48"
+
+[[copy]]
+from = "framework/templates/work/heimdall.toml"
+to = "framework3/standard/templates/work/heimdall.toml"
+blob = "8ee8a38182c5fa101e406227b706b19492e87df1"
+
+[[copy]]
+from = "framework/templates/work/starter/run.cmnd"
+to = "framework3/standard/templates/work/starter/run.cmnd"
+blob = "b26ecb51607a611ec190746174b72d7994d46acf"
+
+[[copy]]
+from = "framework/templates/work/starter/run.toml"
+to = "framework3/standard/templates/work/starter/run.toml"
+blob = "316ad85ffe1e14ce355dfc6e23f1c44a677b21f0"

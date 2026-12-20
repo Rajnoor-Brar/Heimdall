@@ -110,6 +110,7 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
                 await foreman
             boss.close()
             if boss.ended:                               # the working copy and the sockets' folder go with the run
+                boss.keep_states()                       # a last write of f00's after the overseer's end
                 shutil.rmtree(folder, ignore_errors=True)
         return 0 if boss.verdict == "done" else 1
 

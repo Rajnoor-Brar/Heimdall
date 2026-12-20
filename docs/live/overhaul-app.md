@@ -9,7 +9,7 @@ affects: runner, verify
 What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul](overhaul.md) says what holds for the new tree as a whole.
 
 **Now holds:**
-- `core.watcher.find` finds a Run's staff by listing `live/`: `overseer.state` and `foremen/*.state`. The number of foremen and workers is whatever it finds. When a launch has ended (no `live/endpoint` and no live `.state`), it reads the last view in `logs/<attempt>/state/` and the `end` line in `attempts.jsonl`. A file is read again only when its `stat` changes.
+- `core.watcher.find` finds a Run's staff by listing `live/`: `overseer.state` and `foremen/*.state`. The number of foremen and workers is whatever it finds. When a launch has ended (no `live/endpoint` and no live `.state`), it reads the last view in `logs/<attempt>/state/` (laid out as `live/` was: `overseer.state`, `foremen/`). A foreman writes its `.state` only while `live/endpoint` exists, so nothing reaches `live/` after the end and the `end` line in `attempts.jsonl`. A file is read again only when its `stat` changes.
 - `core.watcher.view` turns those files into `RunView`, `ForemanView`, `WorkerView`, `PointView` and `ToolView`.
   - Every number is the one the staff wrote, with its `method`. The watcher sums, averages and estimates nothing, and a test checks its source for arithmetic on a state field.
   - Its one measurement is how long ago it saw each file's `seq` move, by its own monotonic clock. It never compares a file's `written_ms` with its own clock.

@@ -34,8 +34,8 @@ pytestmark = [pytest.mark.slow, pytest.mark.usefixtures("trees")]
 RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lost_after": 5.0,
         "kill_grace": 2.0}
 CONFIG, KEY = "Demo/jets", "single"
-EVENTS = ("-D", "errand.events=2000")
-SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[2]", "-D", "slurm.max_jobs=2",
+EVENTS = ("-D", "errand.events=2000", "-D", "errand.threads=1")    # one thread: a point needs 6 cores, sizes = [6]; today's the same
+SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.max_jobs=2",
          "-D", 'slurm.advertise="127.0.0.1"')
 
 

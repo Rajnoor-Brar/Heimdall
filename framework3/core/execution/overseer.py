@@ -959,15 +959,22 @@ class Overseer:
             "elapsed_s": round((now - self.began_ms) / 1000, 1), "by": "overseer"}, lock=True)
         live, kept = self.record / LIVE, logs / f"{self.attempt:03d}"
         (live / ENDPOINT).unlink(missing_ok=True)
-        (kept / "state").mkdir(parents=True, exist_ok=True)
-        for state in [live / STATE, *sorted((live / FOREMEN).glob("*.state"))]:
-            if state.exists():
-                os.replace(state, kept / "state" / state.name)
-        shutil.rmtree(live / FOREMEN, ignore_errors=True)
+        self.keep_states()
         if (live / asks.FOLDER).is_dir():
             shutil.move(str(live / asks.FOLDER), str(kept / f"asks.{self.seq}"))
         self.ended = True
         self.stopped = True
+
+    def keep_states(self) -> None:
+        """`live/`'s `.state` files into `logs/<attempt>/state/`, laid out as in `live/` (the overseer's, `foremen/`):
+        the Run's last view (06 § The end). At the end, and again by `staff` once f00 has ended."""
+        live, kept = self.record / LIVE, self.record / LOGS / f"{self.attempt:03d}" / "state"
+        (kept / FOREMEN).mkdir(parents=True, exist_ok=True)
+        if (live / STATE).exists():
+            os.replace(live / STATE, kept / STATE)
+        for state in sorted((live / FOREMEN).glob("*.state")):
+            os.replace(state, kept / FOREMEN / state.name)
+        shutil.rmtree(live / FOREMEN, ignore_errors=True)
 
 
 class _Alerting:

@@ -254,8 +254,9 @@ def test_an_overseer_killed_and_started_again_keeps_the_running_task_and_takes_i
     assert conn.execute("SELECT seq FROM staff WHERE kind = 'overseer'").fetchall() == [(2,)]
     assert conn.execute("SELECT ended IS NOT NULL, verdict FROM launches").fetchall() == [(1, "done")]
     assert sorted(p.name for p in (scratch / "live").iterdir()) == ["work.db"]       # the end: work.db alone (P6c)
-    assert sorted(p.name for p in (scratch / "logs" / "001" / "state").iterdir()) == ["f01.state",
-                                                                                      "overseer.state"]
+    kept = scratch / "logs" / "001" / "state"                                       # laid out as in live/ (06)
+    assert sorted(p.name for p in kept.iterdir()) == ["foremen", "overseer.state"]
+    assert [p.name for p in (kept / "foremen").iterdir()] == ["f01.state"]
     ends = [json.loads(line) for line in (scratch / "logs" / "attempts.jsonl").read_text().splitlines()]
     assert [(e["kind"], e["verdict"], e["by"]) for e in ends] == [("end", "done", "overseer")]
 

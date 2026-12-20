@@ -305,7 +305,7 @@ class Foreman:
         worker processes reaped, all within one `kill_grace`, the rest killed."""
         if self.state_file is not None:
             with _quiet():
-                self.state_file.write(self.snapshot(ended=True))
+                self._write_state(self.snapshot(ended=True))
         with _quiet():
             self._send_up(wire.Bye(reason="orphaned" if self.code == ORPHANED else "ended"))
         deadline = time.monotonic() + float(self.settings["kill_grace"])
@@ -562,8 +562,14 @@ class Foreman:
 
     async def _states(self) -> None:
         while True:
-            self.state_file.write(self.snapshot())
+            self._write_state(self.snapshot())
             await asyncio.sleep(float(self.settings["state_every"]))
+
+    def _write_state(self, state: statemod.ForemanState) -> None:
+        """Its `.state`, while the Run has an endpoint: once its overseer has kept `live/`'s files, a late write would
+        make the watcher take an ended Run for a live one."""
+        if (self.record / "live" / "endpoint").exists():
+            self.state_file.write(state)
 
     def snapshot(self, *, ended: bool = False) -> statemod.ForemanState:
         """02's `ForemanState`: its slots and each worker's beat, progress and rate."""

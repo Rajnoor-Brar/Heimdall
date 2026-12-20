@@ -1173,7 +1173,8 @@ def test_the_runs_together_by_their_marks(stage):
     page = tomllib.loads((members[0].folders.pages / "by_mark" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert [c["label"] for c in page["curve"]] == ["nlo, 20 events", "unmarked, 10 events"]      # in folder order
     plotdoc.write_mark(second, None)
-    plotdoc.write_chosen(target, {**doc.plot, "sets": shown.plot["across"]}, {})
+    unmarked = {k: v for k, v in doc.plot.items() if k != "draw"}    # an across document draws every set again
+    plotdoc.write_chosen(target, {**unmarked, "sets": shown.plot["across"]}, {})
     assert drawn() == never                                  # nothing left of the marked pages either
 
 

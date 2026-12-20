@@ -113,3 +113,31 @@ def test_runs_lists_the_latest_and_the_weeks(runs):
     for flag in ("--5", "--week"):
         lines = said(ours(mine, "runs", flag), mine)
         assert any(line.startswith("<AER>") and " done " in line for line in lines), lines
+
+
+SHARDED = (*EVENTS, "-D", "cfgs.single.shards=2")
+
+
+@pytest.fixture(scope="module")
+def sharded(tmp_path_factory):
+    """(our root, today's root): `single` as a point of two shards, run once by each (I-290)."""
+    mine, theirs = tmp_path_factory.mktemp("ours_sharded"), tmp_path_factory.mktemp("today_sharded")
+    done = ours(mine, "run", "Demo/jets", "single", *SHARDED, "--wait", "--runs", json.dumps(FAST))
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    done = today(theirs, "run", "Demo/jets", "single", *SHARDED, "--plain")
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    return mine, theirs
+
+
+def test_a_sharded_point_has_todays_attempts_its_shards_tries_after(sharded):
+    """A sharded point's attempts are its merge's, as today's; its shards' tries are what the new records hold more
+    (I-290: `show` said `3 attempt(s)` for a clean point of two shards)."""
+    mine, theirs = sharded
+    a, b = said(ours(mine, "show", aer(mine)), mine), said(today(theirs, "show", aer(theirs)), theirs)
+    assert a[:len(b)] == b and a[len(b):] == ["  tries (requeues): point 3 (0)"]
+    head = lambda lines: lines[:lines.index("")] if "" in lines else lines          # noqa: E731  (the log tails differ)
+    a = said(ours(mine, "show", f"{aer(mine)}/point"), mine)
+    b = said(today(theirs, "show", f"{aer(theirs)}/point"), theirs)
+    assert head(a) == head(b)
+    a, b = said(ours(mine, "log", f"{aer(mine)}/point"), mine), said(today(theirs, "log", f"{aer(theirs)}/point"), theirs)
+    assert a[:2] == b[:2] and a[0] == "point: 1 attempt(s) recorded"

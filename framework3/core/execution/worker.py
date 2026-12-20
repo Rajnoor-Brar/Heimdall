@@ -290,6 +290,7 @@ class Worker:
         tools = {tag: ToolOutcome(exit=r.exit if r.exit is None or r.exit >= 0 else None,
                                   signal=-r.exit if r.exit is not None and r.exit < 0 else None,
                                   seconds=round(r.seconds, 3), count=r.count,
+                                  sigma=(r.reported.get("xsec_pb") or [None])[0] if getattr(r, "reported", None) else None,
                                   warnings=[(text, v[0]) for text, v in r.warnings.items()],
                                   errors=[(text, v[0]) for text, v in r.errors.items()], oom=r.oom)
                  for tag, r in results.items()}

@@ -1,0 +1,27 @@
+# framework/tools/merge/tool.toml — rivet-merge, a merger (doc:tools-merge): Rivet's [shard] handler, a copied
+# rivet's merge and combine's in `post`. {shards} lists what it merges: the shards', copies' or points' YODA files.
+[tool]
+category   = "merger"
+executable = "rivet-merge"
+packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
+status     = "none"
+core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:scale)
+
+[card]
+style = "none"
+
+[command]
+argv = ["{exe}", "{equivalent}", "-o", "{partial:output}", "{shards}"]
+env  = { RIVET_ANALYSIS_PATH = "{work}/build/Rivet" }   # it re-runs the analyses' finalize()
+
+[options]
+# Seed replicas are statistically independent runs of one process (-e): their statistics add and the
+# cross section is averaged. false merges different processes into their sum.
+equivalent = { kind = "flag", flag = "-e", default = true, doc = "the inputs are replicas of one process (-e): averaged σ" }
+
+[outputs]
+products = ["yoda"]
+combines = ["yoda"]                  # combine (V35) merges the points' YODA products with this folder (V60)
+
+[identity]
+version = "stack:rivet"                # env/stack.toml's (V78)

@@ -916,6 +916,7 @@ blob = "fb9a46b8f98c67106031c69fdd9b50150a75bea7"
 from = "tests/runner/test_tool_path.py"
 to = "tests3/core/tools/test_tool_path.py"
 blob = "7ee5291fe0663efe4fcebf79463244f820262fc5"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_identity_golden.py"
@@ -1954,3 +1955,193 @@ blob = "404211a0ddd90864c123ac144ed41e555195654b"
 from = "tests/runner/test_context.py"
 to = "tests3/utilities/test_context.py"
 blob = "07e70dc12e10b2cf95f6f0ceb609ec0526d16e35"
+
+[[copy]]
+from = "framework/tools/delphes/filters.toml"
+to = "framework3/standard/tools/delphes/filters.toml"
+blob = "ed0d23f0ff492b9eec376898e95a8a3764ec77c5"
+
+[[copy]]
+from = "framework/tools/delphes/tool.toml"
+to = "framework3/standard/tools/delphes/tool.toml"
+blob = "b2df772f53b67ea9cdb33b5f0bb3c4148c06666a"
+
+[[copy]]
+from = "framework/tools/exec/tool.toml"
+to = "framework3/standard/tools/exec/tool.toml"
+blob = "d33454fe9ed142112777c042c753fe572039d671"
+
+[[copy]]
+from = "framework/tools/hadd/tool.toml"
+to = "framework3/standard/tools/hadd/tool.toml"
+blob = "18aac3a11b93d3044f18fd440ec2d0cd0eb2dbd0"
+
+[[copy]]
+from = "framework/tools/herwig/filters.toml"
+to = "framework3/standard/tools/herwig/filters.toml"
+blob = "817968d806b268667abe8373e36f74d8c3c041dd"
+
+[[copy]]
+from = "framework/tools/herwig/quantities.toml"
+to = "framework3/standard/tools/herwig/quantities.toml"
+blob = "36921a21abdbae4b1c024818afeffb8dc1e47cd1"
+
+[[copy]]
+from = "framework/tools/herwig/tool.toml"
+to = "framework3/standard/tools/herwig/tool.toml"
+blob = "b1763ac84e7598e76de0392a9d55bb3ebf640d52"
+
+[[copy]]
+from = "framework/tools/lhapdf/provider.py"
+to = "framework3/standard/tools/lhapdf/provider.py"
+blob = "bb539c3296c28feac3e3ea23b29b2905a0c9ee87"
+
+[[copy]]
+from = "framework/tools/madgraph/filters.toml"
+to = "framework3/standard/tools/madgraph/filters.toml"
+blob = "05964055b7d3e46226285e68fac81cedddb7cda1"
+
+[[copy]]
+from = "framework/tools/madgraph/quantities.toml"
+to = "framework3/standard/tools/madgraph/quantities.toml"
+blob = "c175a4578d0e54a42a9ea3ef43c58b27e3fd8aae"
+
+[[copy]]
+from = "framework/tools/madgraph/render.py"
+to = "framework3/standard/tools/madgraph/render.py"
+blob = "8d6a31a569e8a4d83a11d48694c5aa433920ad3c"
+
+[[copy]]
+from = "framework/tools/madgraph/tool.toml"
+to = "framework3/standard/tools/madgraph/tool.toml"
+blob = "4383d5a5268f5d581adfd007e7f4f3c64e192ef1"
+
+[[copy]]
+from = "framework/tools/merge/tool.toml"
+to = "framework3/standard/tools/merge/tool.toml"
+blob = "f70f2505f33f3bdf9f381893740b4a0f3632adc1"
+
+[[copy]]
+from = "framework/tools/module/tool.toml"
+to = "framework3/standard/tools/module/tool.toml"
+blob = "2748bf194e6805ddcdd37b3d70077e08650f8eb9"
+
+[[copy]]
+from = "framework/tools/plotmerge/tool.toml"
+to = "framework3/standard/tools/plotmerge/tool.toml"
+blob = "a4ed09fa73a71f65b3543ca9bb3ad17c0f68766e"
+
+[[copy]]
+from = "framework/tools/pythia/diagnose.py"
+to = "framework3/standard/tools/pythia/diagnose.py"
+blob = "3469874ada29f31943908258d79596cc6fce7262"
+
+[[copy]]
+from = "framework/tools/pythia/filters.toml"
+to = "framework3/standard/tools/pythia/filters.toml"
+blob = "e35baca2437f87f5162a8e6e8f3b162c05d40ff6"
+
+[[copy]]
+from = "framework/tools/pythia/quantities.toml"
+to = "framework3/standard/tools/pythia/quantities.toml"
+blob = "af753b8175851f4dad619bd9e6240b19d47ee854"
+
+[[copy]]
+from = "framework/tools/pythia/tool.toml"
+to = "framework3/standard/tools/pythia/tool.toml"
+blob = "8e0e670113bfd2099aadb3958dac10a8ba696255"
+edited = true
+
+[[copy]]
+from = "framework/tools/rivet/filters.toml"
+to = "framework3/standard/tools/rivet/filters.toml"
+blob = "46e1f6093c62026ab918550d68948aedc5351710"
+
+[[copy]]
+from = "framework/tools/rivet/render.py"
+to = "framework3/standard/tools/rivet/render.py"
+blob = "48a98b4ddaba1fc3a7457b62579cd68ffcb195ba"
+
+[[copy]]
+from = "framework/tools/rivet/tool.toml"
+to = "framework3/standard/tools/rivet/tool.toml"
+blob = "1712ecac424309d4875e246f7a1d90c30080eedb"
+
+[[copy]]
+from = "framework/tools/rt2yd/render.py"
+to = "framework3/standard/tools/rt2yd/render.py"
+blob = "74ac20ca43827052f2795a365594d35ce55ab56e"
+edited = true
+
+[[copy]]
+from = "framework/tools/rt2yd/tool.toml"
+to = "framework3/standard/tools/rt2yd/tool.toml"
+blob = "b00a5fa1676fb21d8e4d587db74d592b8bf976ac"
+
+[[copy]]
+from = "framework/tools/sherpa/filters.toml"
+to = "framework3/standard/tools/sherpa/filters.toml"
+blob = "57ef4fcb95c24dc9ddbd65365376bc761ac104bd"
+
+[[copy]]
+from = "framework/tools/sherpa/prepare.py"
+to = "framework3/standard/tools/sherpa/prepare.py"
+blob = "f7e2dcd86d8aefe7a7eaff1353f78338e12d15a7"
+
+[[copy]]
+from = "framework/tools/sherpa/quantities.toml"
+to = "framework3/standard/tools/sherpa/quantities.toml"
+blob = "e9e7a3d7b2ebb0b2782a63766dac96f4ef36bb2f"
+
+[[copy]]
+from = "framework/tools/sherpa/render.py"
+to = "framework3/standard/tools/sherpa/render.py"
+blob = "1eae9da128a251c70ea194ded4e42235b194225c"
+
+[[copy]]
+from = "framework/tools/sherpa/tool.toml"
+to = "framework3/standard/tools/sherpa/tool.toml"
+blob = "71f5377eb8670d395a04ea047145a0aed7691b90"
+edited = true
+
+[[copy]]
+from = "framework/tools/whizard/filters.toml"
+to = "framework3/standard/tools/whizard/filters.toml"
+blob = "3cca0e7f96cdb26319e21da742e400c60e0a1b6c"
+
+[[copy]]
+from = "framework/tools/whizard/quantities.toml"
+to = "framework3/standard/tools/whizard/quantities.toml"
+blob = "dfeb0692accab06b1b10c629ed8925bad888c699"
+
+[[copy]]
+from = "framework/tools/whizard/render.py"
+to = "framework3/standard/tools/whizard/render.py"
+blob = "fa7e784c08770a81b2319183ae58d03d3df6582e"
+
+[[copy]]
+from = "framework/tools/whizard/tool.toml"
+to = "framework3/standard/tools/whizard/tool.toml"
+blob = "f6c85631c6b9bd3d31b40e3ef506f0a3a44797a4"
+
+[[copy]]
+from = "framework/tools/yd2rt/tool.toml"
+to = "framework3/standard/tools/yd2rt/tool.toml"
+blob = "e0f2e1672bae6798c96c618f6c6d9ccf0c9d2e25"
+
+[[copy]]
+from = "framework/rules.mk"
+to = "framework3/make/rules.mk"
+blob = "2296d2cb03c8034c8bd7e95102e39a45eda5c246"
+edited = true
+
+[[copy]]
+from = "framework/work.mk"
+to = "framework3/make/work.mk"
+blob = "bb81ed989ac8adb71352ee0f2bcc64a78f08ca89"
+edited = true
+
+[[copy]]
+from = "framework/bin/rt2yd"
+to = "framework3/bin/rt2yd"
+blob = "075433be7bdd2a0def127edd34797f052e77faae"

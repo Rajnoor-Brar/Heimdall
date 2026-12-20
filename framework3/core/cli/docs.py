@@ -18,7 +18,7 @@ from core.primitives import colormaps
 from core.cli import groups
 from utilities.knowledge import knowledge
 from core.errand import schema
-from core.primitives.paths import heimdall_root
+from core.primitives.paths import heimdall_root, shipped_tools
 
 
 def _cell(text: str) -> str:
@@ -104,7 +104,7 @@ def _added(parent: Section, title: str) -> Section:
 
 def _tool_options() -> list[Section]:
     out = []
-    for path in sorted((heimdall_root() / "framework" / "tools").glob("*/tool.toml")):
+    for path in sorted(shipped_tools().glob("*/tool.toml")):
         options = tomllib.loads(path.read_text(encoding="utf-8")).get("options", {})
         if options:
             out.append(Section(f"`{path.parent.name}`", keys=[(k, _facts(

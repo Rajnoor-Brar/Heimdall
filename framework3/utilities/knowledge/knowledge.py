@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.errand import schema
-from core.primitives.paths import forge_dir, heimdall_root
+from core.primitives.paths import forge_dir, heimdall_root, shipped_tools
 
 READERS = ("driver", "mechanic", "dev", "client", "agent")
 #: Who a page is for follows from where it is, longest prefix first: a page needs no field saying so.
@@ -207,7 +207,7 @@ def _tables() -> list[tuple[str, dict[str, dict]]]:
 
 def _folders() -> list[tuple[str, dict]]:
     out = []
-    for path in sorted((heimdall_root() / "framework" / "tools").glob("*/tool.toml")):
+    for path in sorted(shipped_tools().glob("*/tool.toml")):
         if options := tomllib.loads(path.read_text(encoding="utf-8")).get("options", {}):
             out.append((path.parent.name, options))
     return out

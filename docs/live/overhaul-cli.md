@@ -1,6 +1,6 @@
 ---
 id: live-overhaul-cli
-summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory
+summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4)
 affects: runner, verify
 ---
 
@@ -31,3 +31,8 @@ affects: runner, verify
   - `utilities/knowledge/`: `knowledge` with its page, and `house_explain` as `explain.py`.
   - `utilities/overlay/`: `overlay`.
   - `utilities/rank/`: `rankcmd`.
+- **What ships beside the tree** (P10d4), ready for the switch:
+  - `bin/`: `heimdall` runs `bin/run` on `<Himinbjorg>/venv3`'s Python (or `$PY3`), and `run` calls `core.cli`; `bifrost` is `heimdall bifrost`; `rt2yd` is today's, byte for byte.
+  - `standard/tools/<tool>/`: today's tool folders, the shipped root of the tool search (`paths.shipped_tools()`, under `paths.tree()`, which is `framework3/` until the switch). Pythia's `diagnose` and Sherpa's `prepare` name `{heimdall}/framework/standard/tools/…`, their path after the switch; no identity holds it (F3).
+  - rt2yd's plugin hashes `core/primitives/formats.py`, today's `runner/formats.py` byte for byte, so no rt2yd identity moves; `tests3/core/tools/test_rt2yd_converter.py` pins the digest.
+  - `make/`: `work.mk` and `rules.mk`; `work.mk` includes `rules.mk` from beside itself, so a work dir's `include $(HEIMDALL)/framework/work.mk` keeps working through a one-line file (A29).

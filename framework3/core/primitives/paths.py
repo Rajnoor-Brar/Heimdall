@@ -34,8 +34,8 @@ from pathlib import Path
 
 from .errors import HeimdallError, did_you_mean
 
-#: A folder is Heimdall when it holds all of these.
-MARKERS = ("framework/runner", "framework/tools", "framework/schema/run.toml")
+#: A folder is Heimdall when its tree (`tree()`: framework3/ until the switch, framework/ after) holds all of these.
+MARKERS = ("runner", "standard/tools", "schemas/run.toml")
 #: A work dir's marker: a heimdall.toml with a [work] table.
 MARKER_FILE = "heimdall.toml"
 
@@ -65,7 +65,17 @@ def usable_cores() -> int:
 
 
 def is_heimdall(path: Path) -> bool:
-    return all((path / marker).exists() for marker in MARKERS)
+    return all((path / tree().name / marker).exists() for marker in MARKERS)
+
+
+def tree() -> Path:
+    """The tree this code is: framework3/ until the switch, framework/ after (core/primitives/paths.py, two up)."""
+    return Path(__file__).resolve().parents[2]
+
+
+def shipped_tools() -> Path:
+    """Heimdall's own tool folders, standard/tools/<name>/ (round 65 P10d4; today's framework/tools/)."""
+    return tree() / "standard" / "tools"
 
 
 @functools.cache
@@ -73,7 +83,7 @@ def heimdall_root() -> Path:
     """Heimdall: where this code is (framework3/core/primitives/paths.py, three levels up)."""
     root = Path(__file__).resolve().parents[3]
     if not is_heimdall(root):
-        raise HeimdallError(f"{root} is not a Heimdall", hint=f"it must contain {', '.join(MARKERS)}")
+        raise HeimdallError(f"{root} is not a Heimdall", hint=f"its {tree().name}/ must contain {', '.join(MARKERS)}")
     given = os.environ.get(HEIMDALL_VAR)
     if given and Path(given).expanduser().resolve() != root:
         raise HeimdallError(f"two Heimdalls: ${HEIMDALL_VAR} is {given}, this is {root}",
@@ -569,13 +579,13 @@ def forge_dir() -> Path:
 
 def tool_roots() -> list[tuple[str, Path]]:
     """Where tool folders are, nearest first: the work dir's tools/
-    ("work"), Himinbjorg's tools/ ("machine"), Heimdall's framework/tools/ ("shipped")."""
+    ("work"), Himinbjorg's tools/ ("machine"), Heimdall's standard/tools/ ("shipped")."""
     out = []
     work = find_work()
     if work is not None:
         out.append(("work", work / "tools"))
     out.append(("machine", himinbjorg() / "tools"))
-    out.append(("shipped", heimdall_root() / "framework" / "tools"))
+    out.append(("shipped", shipped_tools()))
     return out
 
 

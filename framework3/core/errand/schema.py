@@ -26,7 +26,7 @@ from typing import Any
 
 from core.primitives import colormaps
 from core.primitives.errors import HeimdallError, did_you_mean
-from core.primitives.paths import heimdall_root
+from core.primitives.paths import heimdall_root, shipped_tools
 
 DEFAULT = "default"
 NATIVE = "native"           # a page key's value: what the drawing tool does by itself
@@ -536,7 +536,7 @@ def _folder_options() -> dict[str, dict]:
     kinds = {"list": "array", "table": "object", "str": "string", "int": "integer", "float": "number",
              "bool": "boolean", "flag": "boolean"}
     out = {}
-    for spec_file in sorted((heimdall_root() / "framework" / "tools").glob("*/tool.toml")):
+    for spec_file in sorted(shipped_tools().glob("*/tool.toml")):
         options = tomllib.loads(spec_file.read_text(encoding="utf-8")).get("options", {})
         out[spec_file.parent.name] = {k: {"description": v.get("doc", ""), **({"type": kinds[v["kind"]]} if v.get("kind") in kinds else {})}
                                       for k, v in options.items()}

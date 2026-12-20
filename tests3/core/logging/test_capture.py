@@ -21,7 +21,7 @@ from core.logging.capture import Capture, Lines
 
 LOGS = REPO / "tests" / "fixtures" / "logs"
 SHERPA = sorted(LOGS.glob("sherpa_*.log"))
-RULES = tomllib.loads((REPO / "framework" / "tools" / "sherpa" / "filters.toml").read_text(encoding="utf-8"))["rule"]
+RULES = tomllib.loads((REPO / "framework3" / "standard" / "tools" / "sherpa" / "filters.toml").read_text(encoding="utf-8"))["rule"]
 
 
 def _all(chunks, final=True) -> list[tuple[str, bool]]:

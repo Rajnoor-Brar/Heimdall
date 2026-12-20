@@ -260,7 +260,7 @@ def parser() -> argparse.ArgumentParser:
 
     folders_ = commands.add_parser("tools", help="every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's",
                                    description="Each tool folder by name, nearest first: a work dir's tools/<name>/, the "
-                                               "Himinbjorg's tools/<name>/, Heimdall's framework/tools/<name>/. A nearer "
+                                               "Himinbjorg's tools/<name>/, Heimdall's standard/tools/<name>/. A nearer "
                                                "folder replaces a farther one, or, with extends = \"<name>\" in its "
                                                "tool.toml, is laid over it. `heimdall utils tools <name>`: one folder in full; "
                                                "`heimdall utils tools new <name> --from <tool>`: a folder in this work dir's tools/.")

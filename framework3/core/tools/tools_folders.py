@@ -1,5 +1,5 @@
 """Tool folders (rank 2), doc:tool-contract: the nearest <name>/ on the search path (a work dir's tools/, the machine
-root's tools/, Heimdall's framework/tools/; paths.tool_chains), laid over the one it extends (`folders`, `folder_of`), their
+root's tools/, Heimdall's standard/tools/; paths.tool_chains), laid over the one it extends (`folders`, `folder_of`), their
 listing (`folder_rows`) and `heimdall utils tools new` (`new_folder`). This module never names one."""
 
 from __future__ import annotations

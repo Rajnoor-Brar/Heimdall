@@ -1,5 +1,5 @@
 """The tool search path: a work dir's tools/, Himinbjorg's tools/,
-Heimdall's framework/tools/, nearest first; `extends` lays a folder over another; `heimdall utils tools` says which."""
+Heimdall's standard/tools/, nearest first; `extends` lays a folder over another; `heimdall utils tools` says which."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from core.tools import tools_folders
 from core.primitives.errors import HeimdallError
 from support import HEIMDALL, REPO
 
-SHIPPED = REPO / "framework" / "tools"
+SHIPPED = REPO / "framework3" / "standard" / "tools"
 SCRIPT = ('#!/usr/bin/env python3\nimport sys\nargs = [a for a in sys.argv[1:] if a]          # [config,] output\n'
           'open(args[-1], "w").write(open(args[0]).read() if len(args) > 1 else "x\\n")\n')
 

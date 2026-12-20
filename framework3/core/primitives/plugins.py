@@ -1,6 +1,6 @@
 """Loading a folder's Python by path (rank 0, V61): render.py, backend.py, provider.py.
 
-The plugins sit in framework/tools/<folder>/ beside their data, not in a package, so they are loaded by
+The plugins sit in standard/tools/<folder>/ beside their data, not in a package, so they are loaded by
 path, once per process; a plugin imports only runner.PLUGINS_MAY_IMPORT (test_imports.py).
 """
 
@@ -16,7 +16,7 @@ from .errors import HeimdallError
 
 @functools.cache
 def load(path: Path, kind: str):
-    """The module at `path` (framework/tools/<folder>/<kind>.py), loaded once."""
+    """The module at `path` (standard/tools/<folder>/<kind>.py), loaded once."""
     if not path.is_file():
         raise HeimdallError(f"no {kind} plugin", hint=f"expected {path}")
     spec = importlib.util.spec_from_file_location(f"heimdall_{kind}_{path.parent.name}", path)

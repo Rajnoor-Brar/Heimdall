@@ -3,11 +3,12 @@
 records. Changed from today's: a point's attempts are its tries in the Run's `work.db` (`core.watcher.record`), not
 an `attempts.jsonl`; a point's and a tool's log are its logstream's lines (`logs/<attempt>/points/<p>/`), not
 `logs/<point>/<tool>.log`; and where the new records hold more (a point's tries and requeues, which launch), it is
-said after today's lines."""
+said after today's lines. Round 65 P10d3: `wants_colour` too, the listings' (`heimdall utils tools`)."""
 
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -271,3 +272,8 @@ def _local(stamp: str) -> str:
     except (TypeError, ValueError):
         return str(stamp)
 
+
+def wants_colour(stream, plain: bool = False) -> bool:
+    """Colour for a listing: a terminal, not asked for plain, no NO_COLOR (set and not empty) and no dumb TERM."""
+    return bool(getattr(stream, "isatty", lambda: False)()) and not plain and not os.environ.get("NO_COLOR") \
+        and os.environ.get("TERM") != "dumb"

@@ -77,7 +77,7 @@ def test_cancel_and_jobs_write_their_asks(scratch, monkeypatch):
     texts = [p.read_text(encoding="utf-8") for p in written]
     assert any('verb = "cancel"' in t and 'task = "pa"' in t for t in texts)
     assert any('verb = "foremen"' in t and "jobs = 3" in t for t in texts)
-    assert main(["runs", "-p", "-r", "Demo/jets/single"]) == 1               # one ask at a time
+    assert main(["runs", "-p", "-r", "Demo/jets/single"]) == 2               # one ask at a time: refused before anything (V699)
 
 
 def test_kill_scancels_every_job_the_published_staff_names(scratch, monkeypatch, capsys):

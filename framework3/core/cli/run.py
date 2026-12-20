@@ -3,7 +3,9 @@ plans and writes the launch (`core.execution.initiator.initiate`), starts its ov
 launched, and with `--wait` prints the Run's plain lines until the end (`core.ui.printers.plain`, P9c), exiting 0
 only on `done`. On a terminal, without `--wait` or `--detach`, it opens the app on Watch for its Run (06, A16).
 `--plan` prints the plan (`core.ui.printers.plan`) and launches nothing, and `--why` what would run and why (P10a). The default stages are today's, all but
-`report` (round 64 P10s); the plot checks (`PlotChecks`) run before anything is planned or launched."""
+`report` (round 64 P10s); the plot checks (`PlotChecks`) run before anything is planned or launched. Round 65 P10d3
+carries today's `--show-config`, `--card`, `--overwrite`, `--new-serial` and `--mark` (with the configuration's `mark`
+key, which the launch had not given); what else today's took is refused by `core/cli/INVENTORY.toml`."""
 
 from __future__ import annotations
 
@@ -11,8 +13,10 @@ import argparse
 import json
 import sys
 
+from core.errand import config_imports, schema
 from core.execution import initiator
 from core.execution import settings
+from core.primitives.errors import HeimdallError
 from core.tools.request import RunRequest
 
 STAGES = "pre,points,combine,post,stats,plot"     # today's stages.DEFAULT
@@ -34,31 +38,59 @@ class PlotChecks:
         plot_checks.check_figures(errand, configuration)
 
 
+def parser() -> argparse.ArgumentParser:
+    out = argparse.ArgumentParser(prog="heimdall run", description="launch a Run on this machine")
+    out.add_argument("config", help="the errand, as today's heimdall names it")
+    out.add_argument("configuration", nargs="?", help="its configuration (the errand's default when left out)")
+    out.add_argument("-D", "--define", dest="overrides", action="append", default=[], metavar="KEY=VALUE",
+                     help="override one value for this command (repeatable), in the file's own names: -D errand.events=100")
+    out.add_argument("--points", help="the points to run")
+    out.add_argument("--stages", default=STAGES, help=f"the stages to run (default {STAGES})")
+    out.add_argument("--rerun", action="store_true", help="run again what is complete")
+    out.add_argument("--intensity", type=int, default=2, choices=range(6), help="the logs' level, 0–5")
+    out.add_argument("--packaging", default="normal", choices=("throughput", "normal", "archive"))
+    out.add_argument("--wait", action="store_true", help="print the run's plain lines until its end")
+    out.add_argument("--detach", action="store_true", help="launch and return, opening nothing")
+    out.add_argument("--plan", action="store_true", help="print the plan and launch nothing")
+    out.add_argument("--why", action="store_true",
+                     help="for each point that would run, what changed since it last completed; run nothing")
+    out.add_argument("--show-config", action="store_true",
+                     help="print each configuration's resolved values and where each came from; run nothing")
+    out.add_argument("--card", metavar="TOOL", help="with --plan: that tool's card for the first point, each line with "
+                                                   "where its value comes from")
+    out.add_argument("--overwrite", action="store_true",
+                     help="answers the question a Run with other points asks: overwrite it (its points the config has "
+                          "not removed, the config's new ones appended)")
+    out.add_argument("--new-serial", action="store_true",
+                     help="answers the question a Run with other points asks: a new serial, that Run untouched")
+    out.add_argument("--mark", metavar="NAME", help="mark the Run (over the one it has and its configuration's mark): a "
+                                                   "letter or digit, then letters, digits, . _ + -, at most 40")
+    out.add_argument("--with", dest="scheduler", choices=("direct", "slurm"), default="direct",
+                     help="direct: on this machine (default); slurm: an overseer job and foreman jobs")
+    out.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
+    out.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
+    return out
+
+
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="heimdall run", description="launch a Run on this machine")
-    parser.add_argument("config", help="the errand, as today's heimdall names it")
-    parser.add_argument("configuration", nargs="?", help="its configuration (the errand's default when left out)")
-    parser.add_argument("-D", dest="sets", action="append", default=[], metavar="KEY=VALUE", help="a key set")
-    parser.add_argument("--points", help="the points to run")
-    parser.add_argument("--stages", default=STAGES, help=f"the stages to run (default {STAGES})")
-    parser.add_argument("--rerun", action="store_true", help="run again what is complete")
-    parser.add_argument("--intensity", type=int, default=2, choices=range(6), help="the logs' level, 0–5")
-    parser.add_argument("--packaging", default="normal", choices=("throughput", "normal", "archive"))
-    parser.add_argument("--wait", action="store_true", help="print the run's plain lines until its end")
-    parser.add_argument("--detach", action="store_true", help="launch and return, opening nothing")
-    parser.add_argument("--plan", action="store_true", help="print the plan and launch nothing")
-    parser.add_argument("--why", action="store_true",
-                        help="for each point that would run, what changed since it last completed; run nothing")
-    parser.add_argument("--with", dest="scheduler", choices=("direct", "slurm"), default="direct",
-                        help="direct: on this machine (default); slurm: an overseer job and foreman jobs")
-    parser.add_argument("--workers", choices=("process", "inline"), help=argparse.SUPPRESS)
-    parser.add_argument("--runs", default="{}", help=argparse.SUPPRESS)      # [runs] over its defaults, as JSON
-    given = parser.parse_args(argv)
+    given = parser().parse_args(argv)
+    if given.mark is not None:                       # refused before anything is planned
+        from core.errand import config_model
+        config_model.check_mark(given.mark, "--mark")
+    if given.card and not given.plan:
+        raise HeimdallError("--card goes with --plan", hint="heimdall run CONFIG --plan --card TOOL")
     runs = json.loads(given.runs)
     merged = settings.runs(runs)                     # refuses an unknown key before anything is written
-    request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.sets),
-                         points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait,
-                         argv=tuple(argv))
+    request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.overrides),
+                         points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait, mark=given.mark,
+                         card=given.card, show_config=given.show_config, overwrite=given.overwrite,
+                         new_serial=given.new_serial, argv=tuple(argv))
+    if given.show_config:
+        from core.errand import config as configmod
+        errand = configmod.load(given.config, sets=list(given.overrides))
+        for line in show_config(errand, errand.runs(given.configuration)):
+            print(line)
+        return 0
     if given.why:
         from core.tools import planning
         from core.ui.printers.plan import print_why
@@ -71,6 +103,7 @@ def main(argv: list[str]) -> int:
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
                               packaging=given.packaging, scheduler=given.scheduler,
                               lost_after=float(merged["lost_after"]), checks=PlotChecks)
+    give_mark(request, made.record)
     process = initiator.start(made, runs=runs, workers=given.workers)
     initiator.follow(made, process, wait=False)
     if given.wait:
@@ -89,9 +122,16 @@ def main(argv: list[str]) -> int:
 def plan(request, key: str | None, scheduler: str) -> int:
     """`--plan`: the plan printed, with how many workers and why (P0d), and nothing written."""
     from core.execution.initiator import workers_of
-    from core.tools import planning
+    from core.tools import planning, tools_point
     from core.ui.printers.plan import print_plan
     planned = planning.build_plans(request, key, checks=PlotChecks)
+    if request.card:
+        from core.tools import tools_check
+        if not planned.plans:
+            raise HeimdallError("--card: no point to show", hint="--points picks one")
+        for line in tools_check.card_view(planned.plans[0], request.card):
+            print(line)
+        return 0
     slurm = None
     if scheduler == "slurm":
         from core.execution import slurm as slurmmod
@@ -102,5 +142,93 @@ def plan(request, key: str | None, scheduler: str) -> int:
         print(f"note: {catalogue.render({'code': notice['code'], 'args': notice.get('args', {})})}")
     at = staffing["workers"] if isinstance(staffing["workers"], int) else 1
     print_plan(planned.errand, planned.configuration, planned.plans, post_plan=planned.post, pre_plan=planned.pre,
-               combined=planned.combined, rerun=request.rerun, every=planned.every, workers=staffing["how"], at=at)
+               combined=planned.combined, rerun=request.rerun, every=planned.every, workers=staffing["how"], at=at,
+               mark=run_mark(request, planned.errand, planned.configuration,
+                             tools_point.run_folders(planned.errand, planned.configuration).record))
     return 0
+
+
+def run_mark(request, errand, configuration, record) -> tuple[str | None, str]:
+    """A Run's mark (V223) and where it comes from: --mark, else the one its record has (a folder run again keeps what
+    heimdall u-rec mark gave it), else its configuration's `mark` key; (None, "") for none. Today's `session_plan`'s."""
+    from core.errand import config_chain
+    from core.tools import record_snapshot
+    if request.mark:
+        return request.mark, "--mark"
+    if (kept := record_snapshot.run_mark(record)) is not None:
+        return kept or None, "its folder's"                    # "": cleared by heimdall u-rec mark, the key no more
+    if configuration.mark:
+        origin = configuration.origins.get("mark", "the configuration")
+        return configuration.mark, origin.replace(f"[errand.{config_chain.CFGS}.", "[cfgs.")
+    return None, ""
+
+
+def give_mark(request, record) -> str | None:
+    """The launched Run's mark written into its record (records/<A>/<E>/<R>/mark) and its plot document's [source].mark,
+    before its overseer starts; nothing for an unmarked Run. Today's `session_plan.give_mark`, which the new launch
+    lacked (round 65 P10d3: a configuration's `mark` key was never given)."""
+    from core.errand import config as configmod
+    from core.primitives.paths import records_root, results_root
+    from core.tools import record_snapshot
+    from plots import plotdoc
+    errand, configuration = configmod.for_configuration(configmod.load(request.config, sets=request.overrides),
+                                                        request.configuration)
+    mark, _ = run_mark(request, errand, configuration, record)
+    if mark and mark != record_snapshot.run_mark(record):
+        record_snapshot.write_run_mark(record, mark)
+        document = plotdoc.path_of(results_root() / record.relative_to(records_root()))
+        if document.is_file():
+            plotdoc.write_mark(document, mark, record_snapshot.run_labels(record))
+    return mark
+
+
+def show_config(errand, keys: list[str]) -> list[str]:
+    """--show-config (V56): every resolved value of each configuration with the layer it came from (its
+    own table, one it extends, [errand], the schema's default), each fixed quantity with where it was
+    fixed, the interfaces (inferred from the chain), then every quantity and tool table with the file it came from,
+    and each key of [stats], [ranking], [report] and [plot] a preset gave, in the file's own names."""
+    order = [k for k in schema.keys("cfg") if k not in ("extends", "fixed")] + ["interfaces"]
+    width = max(map(len, order)) + 2
+    lines = []
+    for key in keys:
+        configuration = errand.configurations[key]
+        lines.append(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
+        fields = {"serial": configuration.serial, "name": configuration.run_folder, "folder": configuration.folder,
+                  "title": configuration.title, "description": configuration.description, "mark": configuration.mark,
+                  "events": configuration.events, "threads": configuration.threads,
+                  "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
+                  "seed": configuration.seed,
+                  "vary": configuration.vary, "plot_points": configuration.plot_points,
+                  "combine": configuration.combine, "chain": configuration.chain, "pre": configuration.pre,
+                  "post": configuration.post, "generate_cards": configuration.generate_cards,
+                  "interfaces": configuration.prelim, "cluster": configuration.cluster}
+        own = errand.raw.get("cfgs", {}).get(key, {})
+        for name in order:
+            value = fields.get(name)
+            if value in (None, [], {}, "") and name not in configuration.origins:
+                continue
+            if name == "interfaces":
+                origin = "inferred from the chain"
+            else:
+                origin = configuration.origins.get(name, f"[cfgs.{key}]" if name in own else "default")
+            lines.append(f"  {name:{width}s} = {json.dumps(value, default=str):40s} {origin}")
+        mine = own.get("fixed", {}) if isinstance(own.get("fixed"), dict) else {}
+        for quantity, tag in configuration.fixed.items():
+            if quantity in mine:
+                origin = f"[cfgs.{key}].fixed"
+            elif f"quantities.{quantity}" in errand.included and "fixed" not in errand.raw.get("quantities", {}).get(quantity, {}):
+                origin = f"included from {errand.included[f'quantities.{quantity}']}"
+            else:
+                origin = f"[quantities.{quantity}].fixed"
+            label = f"fixed {quantity}"
+            lines.append(f"  {label:{width}s} = {json.dumps(tag, default=str):40s} {origin}")
+    for quantity, q in errand.quantities.items():
+        source = f"included from {errand.included[f'quantities.{quantity}']}" if f"quantities.{quantity}" in errand.included else "this file"
+        lines.append(f"  quantity {quantity}: {len(q.values)} point(s){' (a compound field)' if q.silent else ''}   {source}")
+    for tag, tool in errand.tools.items():
+        source = f"included from {errand.included[f'tools.{tag}']}" if f"tools.{tag}" in errand.included else "this file"
+        lines.append(f"  tool {tag} ({tool.uses})   {source}")
+    for key, preset in errand.included.items():                       # what a preset gave: [stats], [ranking], …
+        if key.split(".")[0] in config_imports.PRESET_TABLES:
+            lines.append(f"  {key}   from {preset}")
+    return lines

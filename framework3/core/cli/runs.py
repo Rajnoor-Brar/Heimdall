@@ -47,6 +47,7 @@ def parser() -> argparse.ArgumentParser:
                             help=f"the latest {limit} Runs, ended ones too")
     limits.add_argument("--week", dest="days", action="store_const", const=7, help="every Run of the last 7 days")
     limits.add_argument("--month", dest="days", action="store_const", const=28, help="every Run of the last 28 days")
+    out.add_argument("--json", action="store_true", help="the listed Runs as JSON: one object per Run, keyed by the columns")
     out.add_argument("--crit", default="info", choices=catalogue.CRITICALITY,
                      help="with -l: that criticality and above (default: all)")
     return out
@@ -149,6 +150,10 @@ def main(argv: list[str]) -> int:
         plain.follow(entry.record, console=console, lost_after=lost_after, once=True)
         return 0
     entries = listed(found.scan(), given.limit, given.days)
+    if given.json:
+        import json
+        print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at} for e in entries], indent=1))
+        return 0
     if not entries:
         console.print("no Run found in the registered work dirs", markup=False)
     width = max((len(e.aer) for e in entries), default=3)

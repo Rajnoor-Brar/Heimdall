@@ -1,0 +1,31 @@
+---
+id: live-overhaul-cli
+summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory
+affects: runner, verify
+---
+
+# The overhaul's command line, while it is built
+
+`env/heimdall3 <command> …` runs the new tree's command line, `framework3/core/cli/`. What holds now; [overhaul](overhaul.md) holds the rest, and round 65's decisions are V696–V699 (`.plans`).
+
+- **One tree.** `core/cli/parse.py` is today's `cli_parse`: every command, its groups (`utils`, `u-res`, `u-rec`, `u-lib`, `u-env`, `core/cli/groups.py`) and its flags. The commands rounds 62–64 wrote (`run`, `runs`, `status`, `show`, `log`, `u-rec`'s, `u-lib`'s, `unify`) keep their own parsers in their modules; `parse.adopt` puts each into the tree, so `help`, completion and the inventory read one tree, and each module still parses its own argv. `env/heimdall3 help` lists what `main`'s `heimdall help` lists; only `runs`' line differs.
+- **Handlers.** `core/cli/commands.py` holds today's `cli.py` and `cli_house`'s commands no reader took (`ls`, `explain`, `site`, `retrieve`, `sites`). `core/cli/drawing.py` holds today's `cli_plot`; `plot` and `stats` draw in the calling process. `staff` and `stage` are a launch's own commands and stand outside the tree. An error before anything runs exits 2, as today.
+- **The inventory.** `core/cli/INVENTORY.toml` lists today's 47 commands and 200 flags. Each is `carried`, `renamed` (refused, naming its new spelling) or `refused` (refused, naming its reason); the new tree's own flags are `new`. `parse.refuse_inventoried` reads it, and `tests3/core/cli/test_inventory.py` holds the tree to it.
+- **Refused until G25** (the run registry and the local queue, round 66's P12c): `run --queue|--queued-to|--priority|--on|--via|--overwrite-twin`; `runs`' list, queue and clean flags; `plot|stats --detach`.
+- **Refused for other reasons:**
+  - A Slurm site's (round 66): `run --force`, `runs --sync`.
+  - Until round 66 (I-297): `run --keep|--restat|--redraw`. After a run, `heimdall u-res stats --restat` and `heimdall plot --redraw` do it.
+  - Retired: `run --journal`, `runs --file`; the logstreams hold every event.
+- **Renamed:**
+
+  | Today's | Now |
+  |---|---|
+  | `run --here` | `--with direct` |
+  | `run --logs` | `--intensity verbose` |
+  | `runs --no-wait` | `--stop` |
+- **`run` carries** `--show-config`, `--card` (with `--plan`), `--overwrite`, `--new-serial` and `--mark`, and gives a Run its configuration's `mark`. A record named for its config is read as its snapshot (V158), and the errand file's `[heimdall]` flags are added (V188).
+- **Where the rest went:**
+  - `core/cli/`: `docs.py` and `completion.py` (they read the tree), `bifrost.py`.
+  - `utilities/knowledge/`: `knowledge` with its page, and `house_explain` as `explain.py`.
+  - `utilities/overlay/`: `overlay`.
+  - `utilities/rank/`: `rankcmd`.

@@ -1813,3 +1813,74 @@ blob = "b26ecb51607a611ec190746174b72d7994d46acf"
 from = "framework/templates/work/starter/run.toml"
 to = "framework3/standard/templates/work/starter/run.toml"
 blob = "316ad85ffe1e14ce355dfc6e23f1c44a677b21f0"
+
+[[copy]]
+from = "framework/runner/groups.py"
+to = "framework3/core/cli/groups.py"
+blob = "ebe78e20460928f6eff72c457356ea6b39d873fd"
+
+[[copy]]
+from = "framework/runner/cli_parse.py"
+to = "framework3/core/cli/parse.py"
+blob = "63fff535441b36b1c021c1351e1c63aa3cfbf800"
+edited = true
+
+[[copy]]
+from = "framework/runner/knowledge.py"
+to = "framework3/utilities/knowledge/knowledge.py"
+blob = "8100d784cf87ccc287916c21328b2800cc795949"
+
+[[copy]]
+from = "framework/runner/house_explain.py"
+to = "framework3/utilities/knowledge/explain.py"
+blob = "8401b256adf51d3234120d391b296e44f596df28"
+
+[[copy]]
+from = "framework/runner/overlay.py"
+to = "framework3/utilities/overlay/overlay.py"
+blob = "8c356c203ac5e5f35b94772c3047cea7cce8f3f4"
+
+[[copy]]
+from = "framework/runner/rankcmd.py"
+to = "framework3/utilities/rank/rank.py"
+blob = "2487f31eebff3b3f5e573e48b4c4a60138fca2cf"
+
+[[copy]]
+from = "framework/runner/docs.py"
+to = "framework3/core/cli/docs.py"
+blob = "0afd317636dbb1912f3f914c2df615d0002cedf4"
+edited = true
+
+[[copy]]
+from = "framework/runner/complete.py"
+to = "framework3/core/cli/completion.py"
+blob = "78a32bb455a836b8b4c49ef3d2c99616c2437dba"
+edited = true
+
+[[copy]]
+from = "framework/runner/bifrost.py"
+to = "framework3/core/cli/bifrost.py"
+blob = "10cdb2aec9d0f89ee8e1cbdc0b205a9e9cd44ebb"
+
+[[copy]]
+from = "framework/runner/cli_plot.py"
+to = "framework3/core/cli/drawing.py"
+blob = "9941600f1ee5fb5f03a26168cb547b1ed524bf99"
+split = true
+
+[[copy]]
+from = "framework/runner/cli.py"
+to = "framework3/core/cli/commands.py"
+blob = "1215bace1bf05f13406118395c67a2ab1f75213b"
+split = true
+
+[[copy]]
+from = "framework/runner/knowledge_site.html"
+to = "framework3/utilities/knowledge/knowledge_site.html"
+blob = "c2caee7b7979d69b3a2e438e0a52ebc00be8c19a"
+
+[[copy]]
+from = "framework/runner/cli_house.py"
+to = "framework3/core/cli/commands.py"
+blob = "3f835e83121ce07811d8cc8cf4d6938652d11d65"
+split = true

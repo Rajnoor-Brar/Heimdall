@@ -63,7 +63,7 @@ def test_run_makes_the_plot_checks_before_planning(monkeypatch, capsys):
     monkeypatch.setattr(plot_checks, "validate", refused)
     monkeypatch.setattr(planning, "load_master", lambda *a: planned.append(a))
     paths.forget_work()
-    assert main(["run", "Demo/jets", "single", "--plan"]) == 1
+    assert main(["run", "Demo/jets", "single", "--plan"]) == 2                  # a refusal before anything ran: today's code (V699)
     assert "[plot] figurez: no such key" in capsys.readouterr().err
     assert planned == []                                   # refused before a point was planned (V54)
 
@@ -80,6 +80,6 @@ def test_run_makes_the_checks_on_the_planned_points(monkeypatch, capsys):
 
     monkeypatch.setattr(plot_checks, "check_texts", texts)
     paths.forget_work()
-    assert main(["run", "Demo/jets", "single", "--plan"]) == 1
+    assert main(["run", "Demo/jets", "single", "--plan"]) == 2
     assert "{pdff}: no such placeholder" in capsys.readouterr().err
     assert seen and seen[0] > 0

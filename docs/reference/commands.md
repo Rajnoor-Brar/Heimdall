@@ -53,7 +53,7 @@ draw Runs' pages from their plot documents
 |---|---|
 | `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
 | `--with FILE` | this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…) |
-| `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set); points=SEL, last, is a set of those points, in SEL's order, in the folder points/ |
+| `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else totality (or every set for across)); points=SEL, last, is a set of those points, in SEL's order, in the folder points/ |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `-o, --out DIR` | draw the one target's document into DIR, not beside it (a one-off) |
 | `--plan` | say each set's batches and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |

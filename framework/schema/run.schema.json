@@ -148,7 +148,7 @@
      ]
     },
     "draw": {
-     "description": "the sets the plot stage draws (the document's [plot].draw); left out, every set\n\nthe sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` (`[\"totality\", \"pdf_by_generator\"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` narrows one drawing",
+     "description": "the sets the plot stage draws (the document's [plot].draw); left out, totality only\n\nthe sets the plot stage draws, written as the Run's document's `[plot].draw` (`[\"totality\", \"pdf_by_generator\"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; `heimdall plot --sets` narrows one drawing",
      "type": "array",
      "items": {
       "type": "string"
@@ -2442,7 +2442,7 @@
      "default": true
     },
     "draw": {
-     "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
+     "description": "the sets a drawing draws (default: totality): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default (logged when other sets exist; for `[plot.across]`, every set); a job writes `[errand].draw` here. A name no set has is refused",
      "type": "array",
      "items": {
       "type": "string"
@@ -5290,7 +5290,7 @@
           "default": true
          },
          "draw": {
-          "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
+          "description": "the sets a drawing draws (default: totality): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default (logged when other sets exist; for `[plot.across]`, every set); a job writes `[errand].draw` here. A name no set has is refused",
           "type": "array",
           "items": {
            "type": "string"

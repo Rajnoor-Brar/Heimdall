@@ -51,6 +51,6 @@ What the new tree holds already (read 2026-12-20 at `overhaul` `b40c0201`): `fra
 - **Files:** `framework3/core/primitives/results.py`, `framework3/utilities/`, `framework3/core/cli/`, `COPIED.toml`, the tests.
 - **Seam:** as P10a's.
 - **Blocked by:** P10a.
-- **Log:**
+- **Log:** 2026-12-20 done, `90afe9bf`. `tests3/core/cli/test_readers_b.py` 8 passed: `u-rec mark`, `diff`, `clean --plan`, `u-lib list` and `verify` say `main`'s lines on `main`'s Runs; `results` (`from runner import results`) reads as `main`'s; `reproduce` compares the products `main` compares; a fetched Run is shown in place and unified; an archive reinstated in another work dir is shown and listed as before. `tests3/utilities` 36 passed (today's `test_diff`, `test_archive` and `test_house`'s clean, results and reproduce cases, over the new records). Whole `tests3`: 2369 passed, 2 failed: `reproduce` (its verdicts vary, on `main` too: the test compares what is stable, then 53 passed) and `test_foreman`'s respawn (a 30 s wait under load; 6 passed alone): Implementation_Issues. `lint-imports` 3 kept. Off the plan: `results` stays in `core/tools`; four rules the new records change; `retrieve` and `site` wait for the offices (Implementation_Notes).
 
 **Phase end:** `$T3 tests3` whole (with `-m slow` once, alone); `lint-imports`; the old tree untouched but by merges.

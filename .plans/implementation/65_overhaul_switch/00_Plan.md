@@ -1,0 +1,117 @@
+# Round 65 · The rest moved, and the switch (design 31, round 5)
+
+Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../../design_plans/31_overhaul/07_Phases.md) P10d, P10e) and round 64's Q1 (a). It builds on `overhaul` at round 64's end, in the worktree `~/Github/Heimdall-3`:
+- round 64's review defects first (its P0, filled at the pickup);
+- what of `framework/` round 64 leaves: stats' and documents' tests, `reports/`, `core/offices/`, the whole CLI as one parser tree, `utilities/`, `standard/`, `make/`, `bin/`;
+- every old test file accounted for: ported, carried or retired;
+- the switch: `framework3/` becomes `framework/`, `tests3/` goes into `tests/`, `runner/` is deleted but L1's two modules and L2's `results`; `parallelism` refused.
+
+**Status: written 2026-12-20, beside round 64 and before it is built (the developer's word); its gate (Q1–Q4) open. Nothing built.** At its pickup it is re-verified against round 64's end (§ The pickup), then runs on the developer's order.
+
+Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_rest.md), [P10e the switch](P10e_switch.md), [the round's end](PM_end.md).
+
+## The gate
+
+**Binding:** round 61's gate (RQ4 a autonomy for the overhaul's rounds, RQ5 a a fresh review before the next round; L1 a rt2yd byte for byte with a two-module `runner/`; L2 a `from runner import results` kept); round 63's L2 a (`parallelism` read with a Notice until the switch, then refused); round 64's gate (Q1 a: this round is P10d–e; Q6: the `hpc` drills are round 66's last phase). From design 31: D1–D7 and the invariants. No identity or seed changes, nothing rebuilt, no work dir written, nothing pushed, `tests/reference/` and `tests/golden/` untouched, light and memory-capped, at most 5k events.
+
+**Open (asked 2026-12-20).** A "yes" accepts each (a).
+
+- **Q1 · The old tests whose subject is replaced.** Of `tests/`' 207 test files, 24 are copied already; about 37 test today's execution (`session*`, `launch*`, `jobqueue`, `watch*`, `events`, `stages` …) and most of the 24 integration files drive `heimdall run` end to end, which the new staff replace.
+  - (a) **Recommended.** A ledger, `tests3/LEDGER.toml` (P10d5; `tests/` after the switch): each old file **ported** (copied, imports rewritten, passing on the new tree), **carried** (named `tests3` cases test the same behaviour), or **retired** (its subject gone, naming the design decision that removed it). A test fails on any old file the ledger misses. The retired files and the behaviours they held are listed in the round's report for your reading.
+  - (b) Every old test ported to the new CLI and staff, retiring none.
+- **Q2 · The Python after the switch.** The new packages are in `venv3`, not your base; round 66 installs them into the base (L4).
+  - (a) **Recommended.** From the switch until round 66's base install, `framework/bin/heimdall` and `bin/run` start `<Himinbjorg>/venv3/bin/python` (it sees the base's packages) and, when it is missing, stop with a line naming `env/overhaul.sh`; the suites run on it. Round 66 removes those lines with the install. `main` is untouched.
+  - (b) The base install (L4 a: the dry solve, at most 400 MB) moves to this round, before the switch.
+- **Q3 · Stable pages that cite moved code.** 66 stable pages list `framework/runner/…` files in their `code:` front matter (72 files in all); `test_docs` fails on every one at the switch. Stable pages change only on your order.
+  - (a) **Recommended.** This is that order, for the `code:` lists alone: a script rewrites each path to its new place (by `COPIED.toml` and P10d's moves), the prose untouched. `docs --drift` then lists the pages whose prose is stale, for round 66's P12b and the crystallise (L8 a).
+  - (b) That test is skipped on `overhaul` until round 66, and the pages wait.
+- **Q4 · What today's CLI does that the new staff have no ground for yet.** The local queue (`run --queue`, the grand queue) and the machine's run registry are G25's, whose plan is round 66's P12c, built after the merge.
+  - (a) **Recommended.** Each such command or flag is refused with a line naming G25's plan; a direct launch while another overseer is live on this machine says so in a Warning (their workers share the cores). P10d3's inventory lists them all for your reading.
+  - (b) G25 is planned now and built in round 66 before the merge.
+
+**Assumptions** (correct any):
+- A26. After the switch, `test_copies` compares each copy's blob with `main`'s (`git rev-parse main:<from>`), so a change landing on `main` is still named for porting until the merge.
+- A27. The kept `runner/` holds `__init__.py`, `errors.py`, `formats.py` and `results.py`, each re-exporting its new module (L1 a, L2 a); the shim's other eight modules go, their importers rewritten.
+- A28. `launch.sh` calls the moved `core/offices/shell.py` for the image; that module stays standard library only (a test), since the image's Python has none of `venv3`'s packages. The image launch itself is round 66's (L7).
+- A29. Work dirs' Makefiles keep including `$(HEIMDALL)/framework/work.mk`: a one-line file that includes `make/work.mk`.
+- A30. Round 64's review findings, whatever they are, come first as this round's P0, filled at the pickup.
+
+## Found while planning
+
+Read 2026-12-20 at `overhaul` `99083143`.
+- **F1 · Left uncopied of `framework/`:** `runner/` 65 modules (26,166 lines), `plot/` 43, `draw/` 4, `tools/` 34 files, `templates/` 8, `bin/` 4, `rules.mk`, `work.mk`, `heimdallkit.py`. Round 64 takes `plot*`, `cli_plot`, `plotdoc`, `look`, `stats_pages`, `plot/`, `draw/` and the readers (`status`, `runs`, `diffcmd`, `archive`, `site`'s reading). `schemas/` (`schema/`, `presets/`) and `stats/`, `documents/` are copied already.
+- **F2 · Their tests are not:** `tests3/` has no `stats/` or `documents/` folder; 17 old test files test them (`test_stats_*`, `test_documents_*`, `test_rankstats`, `test_cube`, …).
+- **F3 · Identities.** A tool's identity holds its executable's portable path and sha256 (`tools_argv.py:33-35`), its base cards and table, not its folder's path; only rt2yd's executable is under `{heimdall}` (`framework/bin/rt2yd`, kept). Pythia's `diagnose` and Sherpa's `prepare` name `{heimdall}/framework/tools/…` in argv that no identity or prepare key holds (round 61 F9). So the tool folders' move to `standard/tools/` moves no identity; the golden tests prove it.
+- **F4 · `test_docs`' checks bound to the old tree:** `test_the_rank_table_is_the_runners` (the `runner` page's table against `runner`'s ranks) and `test_the_code_a_page_names_exists` (Q3).
+- **F5 · Paths outside `framework/`:** `Makefile` (`runner.schema`, `runner.colormaps`, `runner.docs`, `tests/runner/test_imports.py`), `launch.sh:44` (`framework/runner/shellrc.py`), `env/heimdall3`, `pyproject.toml`'s import-linter root packages; your `~/.bashrc` block names `framework/bin/bifrost`, `gjallarhorn.sh` and `launch.sh`, which keep their paths (round 61's A10).
+
+## The pickup
+
+Before P0, the implementing session reads round 64's close (Notes, Issues) and its review's defects, writes them into [P0](P0_review.md), and re-checks F1–F5 against `overhaul`'s head: a module round 64 moved or left differently is moved in this plan's lists, in one commit before any code, with a Progress line. A finding that changes a gate answer comes back to the developer as a question, before building.
+
+## The execution map
+
+| Phase | Steps | Verified when | Blocked by | Size |
+|---|---|---|---|---|
+| P0 round 64's defects | filled at the pickup | each defect's probe a test, failing first | round 64's close | ? |
+| P10d the rest moved | P10d1 stats' and documents' tests, `reports/` · P10d2 `core/offices/` · P10d3 the CLI as one tree, `utilities/` · P10d4 `standard/`, `make/`, `bin/` · P10d5 the old tests' ledger | each moved part's tests green on the new tree; golden green | P0 | M, M, M, M, M |
+| P10e the switch | P10e1 the move · P10e2 the suites green | the old fast and slow suites green, alone, on the new tree; `docs --drift`'s list written | P10d, Q1–Q4 | M, M |
+| End | main merged; the suites | the suite, fast then slow, each alone; no test's process left | all | S |
+
+**Order:** pickup → P0 → P10d1 → P10d2 → P10d3 → P10d4 → P10d5 → P10e1 → P10e2 → End.
+
+## How a step is done
+
+As round 64's (its 00 § How a step is done), held in full here:
+- **Where:** code in `~/Github/Heimdall-3` on `overhaul`, the stack loaded by its `gjallarhorn.sh`; this round's files in the main checkout's `.plans/`, committed there by path.
+- **Names:** `PY3=~/Himinbjorg/venv3/bin/python`; `CAP="systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0"`; `LIGHT="$CAP taskset -c 0-5 nice -n 10"`; `T3="$LIGHT $PY3 -m pytest -q"`. From the worktree's root, once `pgrep -af pytest` is empty. After the switch `tests3` is `tests`.
+- **A moved module:** `git mv` after the switch, `cp` before it; import lines rewritten, nothing else unless its place forces it; recorded in `COPIED.toml` in the same commit; its tests moved the same way.
+- **New code:** its test first, failing.
+- **Checks:** a step runs its own; a phase ends with the whole new suite, `lint-imports`, and the old tree untouched but by merges (until P10e1).
+- **After a slow test:** `pgrep -af "forge/scratch"` finds no test's process.
+- **Commits:** one concern each, by path, never `-a`/`-A`, starting `Round 65 <step>:`, ending with the attribution line. Nothing pushed.
+- **The live doc:** `docs/live/overhaul.md` and its pages, updated in the commit that changes what they say.
+- **After each step:** a line in its phase file's log and in Progress; a decision off the plan also in [Implementation_Notes](Implementation_Notes.md).
+- **Main merged in:** at the round's start if `main` moved, before P10e1, and at its end.
+
+## The stop rule
+
+As round 64's: a check failing outside the step's scope is an Implementation_Issues entry and the step `blocked`; a golden difference blocks the step and its dependants, the first differing key reported, never a golden file rewritten; anything needing the developer (a download, a write to the live base or a work dir, a rebuild, an identity change, a push) is `blocked`, never done; a failed or interrupted test run restores nothing.
+
+## Decision log
+
+| | Decision | Why |
+|---|---|---|
+| RD6 | Written beside round 64, re-verified at its pickup | the developer's word, 2026-12-20; the moves are known now |
+| RD7 | Old tests by a ledger: ported, carried or retired (Q1 a, pending) | the old execution's tests have no subject left |
+| RD8 | `venv3` is the switched tree's Python until round 66 (Q2 a, pending) | the base install is round 66's |
+| RD9 | The stable pages' `code:` lists rewritten at the switch, prose later (Q3 a, pending) | the suite stays green; the prose is P12b's |
+| RD10 | What has no ground until G25 is refused, naming it (Q4 a, pending) | G25 is built after the merge |
+
+## Not yet specified
+
+- P0: round 64's review defects (the pickup).
+- Which old CLI commands and flags are carried, renamed or refused: P10d3's inventory, from `cli_parse` at the pickup; anything not covered by Q4 comes back as a question.
+- Round 66: [its outline](../66_overhaul_merge/00_Plan.md).
+
+## Always / Never
+
+- **Always:** golden green after every step; a moved output equal to `main`'s; every old test file in the ledger; go light and memory-capped.
+- **Never:** an identity or seed changed; anything rebuilt; a live file or work dir written; anything pushed; `tests/reference/` or `tests/golden/` changed; a module of the new tree importing the kept `runner/`; `git clean -x`.
+
+## Progress
+
+- 2026-12-20: written beside round 64, before it is built; Q1–Q4 open.
+
+## The ledger
+
+| Source | Item | Home |
+|---|---|---|
+| 07 P10d | documents, reports, offices, schemas, standard, `make` | P10d1–P10d4 (`documents/`, `schemas/` copied; their tests P10d1) |
+| 07 P10e | the switch; `docs --drift` | P10e1, P10e2 |
+| Round 63's L2 a | `parallelism` refused | P10e1 |
+| Round 61's L1, L2 | rt2yd's two modules, `runner.results` | P10e1 (A27) |
+| 07 P10c | `tests3/stats` | P10d1 (F2) |
+| Round 64 | its review's defects | P0 |
+| 05 | `core.offices` placed by imports | P10d2 |
+| 05 | the probe's `sbatch --test-only` (G6) | done in round 63 (`core/offices/probe.py`) |

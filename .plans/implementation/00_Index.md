@@ -61,7 +61,7 @@ Every round of designs 19, 20, 22, 23, 25–28, the concurrency audit's round 45
 
 ## Design 31's rounds (the overhaul)
 
-[Design 31](../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19, is built in five rounds (six, if round 64's Q1 is (a)) on the branch `overhaul` in the worktree `~/Github/Heimdall-3`, one at a time, each reviewed by another session before the next. Each round after 61 is written at its pickup from [07](../design_plans/31_overhaul/07_Phases.md), re-verified against the code then. Every question that could be asked in advance is in round 61's gate (RQ1–RQ7, L1–L9); a later round asks only what its own findings raise.
+[Design 31](../design_plans/31_overhaul/00_Plan.md), approved 2026-12-19, is built in six rounds (round 64's Q1 a) on the branch `overhaul` in the worktree `~/Github/Heimdall-3`, one at a time, each reviewed by another session before the next. Each round after 61 is written at its pickup from (round 65 beside round 64 and round 66 outlined, on the developer's word of 2026-12-20, each re-verified at its pickup) [07](../design_plans/31_overhaul/07_Phases.md), re-verified against the code then. Every question that could be asked in advance is in round 61's gate (RQ1–RQ7, L1–L9); a later round asks only what its own findings raise.
 
 | Round | Design 07's steps | Ends at | Ask-first inside | Status |
 |---|---|---|---|---|
@@ -69,6 +69,6 @@ Every round of designs 19, 20, 22, 23, 25–28, the concurrency audit's round 45
 | 62 the staff, direct | P5 (worker), P6 (overseer, foreman, states, asks, the Demo end to end), P8 (progress, ETA); the initiator's steps 7–8; `heimdall stage` | ⏸ M1: a real direct study on a copy of a work dir | RQ6, answered (a): the developer's named work dir, a Pythia errand | closed 2026-12-19 ([Notes](../Notes.md)): `overhaul` `47970391`…`11be8398`, `d35d41a8`, not pushed; M1 every point equal; its defect I-278 and issues I-279, I-280 go to round 63's P0 |
 | 63 Slurm and the app | P7a–c (submission, keys, loss), P9 (watcher, app) | ⏸ M2: you use the app on a live run | RQ7 | closed 2026-12-20 ([Notes](../Notes.md)): `overhaul` `13d07318`…`b40c0201`, `99083143`, `main` `d4f3bcae`, `d25786ed`, not pushed; M2 on your word; its defects I-283, I-284 go to round 64's P0 |
 | [64 plots, stages, readers, drills](64_overhaul_readers/00_Plan.md) | P7d (drills), P10a–c (readers, painter and plots), the late stages; round 63's defects and `main`'s failing tests | both suites green; the drills on the emulated Slurm | L1–L2, answered (a) | written 2026-12-20; its gate answered (Q1–Q5 (a); Q6: the `hpc` drills to round 66's last phase); ready to build on order |
-| 65 the rest moved, the switch | P10d–e (documents, reports, offices, schemas, standard, `make`; the switch) | both suites green on the new tree | none | not written; a round of its own if round 64's Q1 is (a) |
-| 66 migration and merge | P12 (rewrite script, live docs, G25's plan), the base install, P13; last, the drills on `hpc` | the merge | L3–L9, answered (a) | not written |
+| [65 the rest moved, the switch](65_overhaul_switch/00_Plan.md) | P10d–e (documents, reports, offices, schemas, standard, `make`; the switch) | both suites green on the new tree | none | written 2026-12-20 beside round 64, re-verified at its pickup; its gate (Q1–Q4) open |
+| [66 migration and merge](66_overhaul_merge/00_Plan.md) | P12 (rewrite script, live docs, G25's plan), the base install, P13; last, the drills on `hpc` | the merge | L3–L9, answered (a) | outlined 2026-12-20; written in full after round 65's close |
 

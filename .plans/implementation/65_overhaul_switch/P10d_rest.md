@@ -1,0 +1,69 @@
+# Round 65 · P10d · The rest moved
+
+Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How a step is done's. Each step: today's module copied by design 05's table (§ Where today's modules go), recorded in `COPIED.toml`, its tests copied into `tests3/` along the tree, the old tree untouched.
+
+### P10d1 · Stats' and documents' tests; `reports/` (M)
+
+- **Acceptance:**
+  - The old tests of `stats/` and `documents/` (F2: `test_stats_*`, `test_stat_*`, `test_rankstats`, `test_cube`, `test_analyses*`, `test_chain`, `test_documents_*`, …) copied into `tests3/stats/` and `tests3/documents/`, green on the copies round 61 made.
+  - `statstable`, `rankcmd`, `measure`, `measure_job`, `measures` into `stats/`; `report`, `report_fill`, `report_plan`, `report_sources` into `reports/`, with their tests (`test_report*`, `test_rank_cli`, `test_ranking_settings`, `test_stats_stage` …). `measures` is not `core/execution/measures.py` (round 62's): the copy is renamed if they clash, recorded.
+  - A report and a stats table drawn by the copies equal `main`'s on the old tests' fixtures.
+  - `lint-imports`: `stats/` imports `core.primitives` only (05 § Import ranks); `reports/` nothing above rank 6.
+- **Check:** `$T3 tests3/stats tests3/documents tests3/reports tests3/test_copies.py`; `lint-imports`.
+- **Files:** `framework3/stats/`, `framework3/reports/`, `COPIED.toml`, the tests.
+- **Seam:** the old tests, copied.
+- **Blocked by:** P0.
+- **Log:**
+
+### P10d2 · `core/offices/` (M)
+
+- **Acceptance:**
+  - `site`, `workdirs`, `setup`, `house`, `house_clean`, `house_explain`, `house_render`, `house_status`, `doctor` into `core/offices/`, each placed by its imports (05: a module importing the runs listing, the cluster or plots goes to the rank its imports allow, recorded); `shellrc` to `core/offices/shell.py`, standard library only, held by a test that imports it in `python3 -I` with no path but its own (A28).
+  - Tool folders are found in the same order: work dir, Himinbjorg, Heimdall (V125); a test names a tool in each.
+  - Each command's output on its old tests' fixtures equals `main`'s.
+- **Check:** `$T3 tests3/core/offices tests3/test_copies.py`; `lint-imports`.
+- **Files:** `framework3/core/offices/`, `COPIED.toml`, the tests (`test_site`, `test_sites`, `test_workdirs`, `test_workdir_repo`, `test_setup`, `test_doctor`, `test_shellrc`, `test_roots`, `test_shadow_root`, `test_why`, …).
+- **Seam:** the old tests, copied.
+- **Blocked by:** P10d1.
+- **Log:**
+
+### P10d3 · The CLI as one tree; `utilities/` (M)
+
+- **Acceptance:**
+  - `cli`, `cli_parse`, `cli_runs`, `cli_house`, `groups` into `core/cli/` as one parser tree beside round 62–64's commands; `complete` into `core/ui/completion.py`; `bifrost` into `core/cli/bifrost.py`. `env/heimdall3 help` lists every command `main`'s `heimdall help` lists, or the inventory says why not.
+  - **The inventory** (`core/cli/INVENTORY.toml`, written first, from `cli_parse` at the pickup): every command and flag of today's CLI, each `carried`, `renamed` (its new spelling, refused with it as design 30 refused old names) or `refused` (its reason: G25's plan for the queue and the registry, Q4 a). A test fails on a command or flag the inventory misses. One not settled by Q4 comes back as a question before this step's code.
+  - `overlay`, `diffcmd` (if round 64 left it), `docs`, `knowledge` (with `knowledge_site.html`) into `utilities/<name>/`.
+  - A direct launch while another overseer is live on this machine writes a Warning naming it (Q4 a).
+  - The old CLI tests (`test_cli_errors`, `test_groups`, `test_complete`, `test_flags`, `test_bifrost`, `test_docs`' CLI parts, …) copied and green.
+- **Check:** `$T3 tests3/core/cli tests3/core/ui tests3/utilities tests3/test_copies.py`; `lint-imports`.
+- **Files:** `framework3/core/cli/`, `framework3/core/ui/completion.py`, `framework3/utilities/`, `COPIED.toml`, the tests.
+- **Seam:** the commands as subprocesses of `env/heimdall3`.
+- **Blocked by:** P10d2.
+- **Log:**
+
+### P10d4 · `standard/`, `make/`, `bin/` (M)
+
+- **Acceptance:**
+  - `framework/tools/<tool>/` into `standard/tools/`, `framework/templates/` into `standard/templates/`; Pythia's `diagnose` and Sherpa's `prepare` argv name their new paths (F3). The tool search's Heimdall root is `standard/tools/`.
+  - `rules.mk`, `work.mk` into `make/`; after the switch a one-line `framework/work.mk` includes `make/work.mk` (A29); a work dir from `standard/templates/work/` builds its C++ plugin with the copied rules (`tests/cxx`' case, on scratch).
+  - `bin/heimdall` and `bin/run` written for the new tree (`core.cli`), on `venv3` (Q2 a), ready for the switch; `bin/rt2yd` and `heimdallkit.py` untouched.
+  - The identity golden and the plan recorder green: no identity, seed or argv moves but the two `prepare`/`diagnose` paths (F3).
+- **Check:** `$T3 tests3/golden tests3/core/tools`; the C++ build case.
+- **Files:** `framework3/standard/`, `framework3/make/`, `framework3/bin/` (or the switch's), `COPIED.toml`.
+- **Seam:** the golden; a work dir's build.
+- **Blocked by:** P10d3.
+- **Log:**
+
+### P10d5 · The old tests' ledger (M)
+
+- **Acceptance:**
+  - `tests3/LEDGER.toml` (Q1 a): each of `tests/`' test files `ported` (its copy's path), `carried` (the `tests3` tests that hold its cases, by node id) or `retired` (the design decision that removed its subject: 01–06's section or a V number), with one line of what it held.
+  - A test fails on an old file not in the ledger, on a `ported` path or `carried` node id that does not exist.
+  - Every old file of today's execution (`test_run_phases`, `test_launch_*`, `test_slurm_*`, `test_progress`, `test_execute_prelim`, the 24 integration files …) read case by case: a case whose behaviour the new staff keep and no `tests3` test holds is written as a new `tests3` test here.
+- **Check:** `$T3 tests3/test_ledger.py`; then `$T3 tests3` whole and `-m slow` once.
+- **Files:** `tests3/LEDGER.toml`, `tests3/test_ledger.py`, new tests.
+- **Seam:** the ledger's test.
+- **Blocked by:** P10d4.
+- **Log:**
+
+**Phase end:** `$T3 tests3` whole, `-m slow` once, alone; `lint-imports`; the old tree untouched but by merges.

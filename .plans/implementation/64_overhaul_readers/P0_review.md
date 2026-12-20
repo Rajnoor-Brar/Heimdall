@@ -58,4 +58,4 @@ I-270, I-271, I-273 (round 61's), and round 63's Implementation_Issues (I-286, I
 - **Files:** the named tests, `framework/schema/run.schema.json` and the four pages (generated), the three stable pages; on `overhaul`, the merge.
 - **Seam:** the old suites.
 - **Blocked by:** Q4, Q5.
-- **Log:**
+- **Log:** 2026-12-20 done on `main`: `ea2eac0d` (schema and pages regenerated), `2bfcd785` (the checkpoint's plot tests name their sets), `192fda5d` (three stable pages, Q5), `77eda99a` and `9b6789a5` (the slow tests call today's commands), `6e67f699` (the marks test's across document). `main`'s fast suite 5215 passed and 1 failed, that one fixed (`6e67f699`) and rerun: 1 passed; the slow suite 173 passed. Both green: P10's baseline.

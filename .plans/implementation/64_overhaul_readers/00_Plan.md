@@ -120,7 +120,7 @@ As round 63's:
 - P0a done `133957c5`: supervisor 12 passed, emulated Slurm 3 passed, no process left.
 - P0b done `be1c22ce`: the probe a test, 149 passed.
 - P0c done `9d075ba0`: 41 passed, a new snapshot read.
-- P0d: main's fast suite 5215 passed, 1 failed (`test_the_runs_together_by_their_marks`: P0d's own `draw` carried into an across document), fixed in `6e67f699`, 1 passed; the slow suite still to run.
+- P0d done on `main`: fast 5215 passed + 1 fixed (`6e67f699`: P0d's own `draw` carried into an across document), slow 173 passed.
 - P10c done `7b5ebed7`: 1341 + 140 passed, lint 3 kept.
 - P10s done `773c11c7`: 184 passed; the slow Demo 4 passed, its pages and statistics equal to `main`'s.
 

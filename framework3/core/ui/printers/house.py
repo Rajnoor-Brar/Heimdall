@@ -18,34 +18,8 @@ from core.primitives.paths import disk_size, human_size, records_root, results_r
 from core.tools import tools_point
 from core.tools.record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from core.tools.record_snapshot import read_labels, run_mark
+from core.tools.targets import log_target  # noqa: F401  (show and log read it here)
 from core.watcher import record as recorded
-
-
-def log_target(target: str) -> tuple[Path, str | None, str | None]:
-    """`heimdall log`'s argument (V202): a record, `<A>/<E>/<R>`, then a point and a tool, as names
-    (`Demo/jets/01_pdf/MSTW08lo/pythia`) or as a path under records/ or results/ (a point's logs/<point>/<tag>.log
-    too). (the record's folder, the point or None, the tool or None)."""
-    path = Path(target).expanduser()
-    parts = None
-    if path.is_absolute() or target.startswith(("./", "../")) or path.exists():
-        resolved = path.resolve()
-        for root in (records_root().resolve(), results_root().resolve()):
-            if resolved.is_relative_to(root):
-                parts = list(resolved.relative_to(root).parts)
-                break
-    if parts is None:
-        parts = [part for part in target.split("/") if part]
-    if len(parts) < 3:
-        raise HeimdallError(f"'{target}' names no record", hint="a record is <A>/<E>/<R> (heimdall runs names them), then "
-                       "a point and a tool: heimdall log Demo/jets/01_pdf/MSTW08lo/pythia")
-    record = records_root() / Path(*parts[:3])
-    if not record.is_dir():
-        raise HeimdallError(f"no record {'/'.join(parts[:3])}", where=str(record))
-    rest = parts[3:]
-    if rest and rest[0] in ("logs", "points"):
-        rest = rest[1:]
-    tag = rest[1].removesuffix(".log").removesuffix(".full") if len(rest) > 1 else None
-    return record, (rest[0] if rest else None), tag
 
 
 def _json_of(path: Path) -> dict:

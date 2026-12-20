@@ -1561,3 +1561,57 @@ from = "framework/runner/house_status.py"
 to = "framework3/core/ui/printers/house.py"
 blob = "4ab68f41152d6566d12cb0162741d4e37ec4baf7"
 split = true
+
+[[copy]]
+from = "framework/runner/diffcmd.py"
+to = "framework3/utilities/diff/diff.py"
+blob = "e892450cb3b81715e4b1d8069917104ae61383f7"
+edited = true
+
+[[copy]]
+from = "framework/runner/archive.py"
+to = "framework3/utilities/archive/archive.py"
+blob = "b27368e0e3d102a15673e73b5de96e6698d7eec4"
+edited = true
+
+[[copy]]
+from = "framework/runner/cli_house.py"
+to = "framework3/core/cli/rec.py"
+blob = "3f835e83121ce07811d8cc8cf4d6938652d11d65"
+split = true
+
+[[copy]]
+from = "framework/runner/house.py"
+to = "framework3/core/cli/rec.py"
+blob = "5bbf7621c0354f00bbb3663f7b2679d013068704"
+split = true
+
+[[copy]]
+from = "framework/runner/cli_house.py"
+to = "framework3/core/cli/lib.py"
+blob = "3f835e83121ce07811d8cc8cf4d6938652d11d65"
+split = true
+
+[[copy]]
+from = "framework/runner/cli_house.py"
+to = "framework3/utilities/reproduce/reproduce.py"
+blob = "3f835e83121ce07811d8cc8cf4d6938652d11d65"
+split = true
+
+[[copy]]
+from = "framework/runner/house_clean.py"
+to = "framework3/core/offices/clean.py"
+blob = "dbd9a3c8d172d6e53ccc14cd139d25d84f83577d"
+split = true
+
+[[copy]]
+from = "framework/runner/site.py"
+to = "framework3/utilities/fetched/fetched.py"
+blob = "047ace4aef6a505818f460586126e65321a5bad7"
+split = true
+
+[[copy]]
+from = "framework/runner/house_status.py"
+to = "framework3/core/tools/targets.py"
+blob = "4ab68f41152d6566d12cb0162741d4e37ec4baf7"
+split = true

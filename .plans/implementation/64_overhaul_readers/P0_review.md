@@ -14,7 +14,7 @@ The defect (round 63's review, R1; I-283): each tool runs in its own process gro
 - **Files:** `framework3/core/execution/supervisor.py`, `tests3/fake_slurm.py`, the tests.
 - **Seam:** a real worker process and its tools.
 - **Blocked by:** Q2.
-- **Log:**
+- **Log:** 2026-12-20 done, `133957c5`. `test_a_tool_dies_with_its_worker` (the harness SIGKILLed mid-tool) failed on the old supervisor, passes; `test_supervisor.py` 12 passed; `-m slow test_slurm_emulated.py` 3 passed in 73 s, its teardown now asserting no process left in the test's scratch (`fake_slurm.held_in`); `pgrep -x rivet` none after. The emulated Slurm ends a job's session (`/proc/*/stat`'s sid), not only its group.
 
 ### P0b · A Slurm run whose foremen are all given up ends (S)
 
@@ -28,7 +28,7 @@ The defect (round 63's review, R2; I-284): once each size has been lost past `[s
 - **Files:** `framework3/core/execution/overseer.py`, `slurm.py`, `framework3/schemas/logs.toml`, the test; `01_Staff.md` (on `main`).
 - **Seam:** the overseer with fake foremen (`test_slurm_faults.py`).
 - **Blocked by:** Q3.
-- **Log:**
+- **Log:** 2026-12-20 done, `be1c22ce`. The probe `test_every_size_given_up_with_work_left_fails_that_work_and_the_run_ends` timed out ("the answer never came") on the old code, passes; slurm_faults, overseer, submitter, logging 149 passed. The task machine gains `blocked|ready → failed` cause `slurm` (`workdb.SLURM`); `Submitter._no_foremen` fails them and their dependants (`Overseer._failed`), each with a `task.failed`. Design 01 § Failure modes gained its row (on `main`).
 
 ### P0c · A task's logs in the app (S)
 

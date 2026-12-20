@@ -116,6 +116,9 @@ As round 63's:
 
 - 2026-12-20: written, after round 63's review; Q1–Q6 open.
 - 2026-12-20: gate answered: Q1–Q5 (a); Q6 your word, the `hpc` drills in round 66's last phase (P7d2 moved there).
+- 2026-12-20: started on the developer's order; `main` merged into `overhaul` (`333a8e78`, plan files only; `test_copies` 4 passed).
+- P0a done `133957c5`: supervisor 12 passed, emulated Slurm 3 passed, no process left.
+- P0b done `be1c22ce`: the probe a test, 149 passed.
 
 ## The ledger
 

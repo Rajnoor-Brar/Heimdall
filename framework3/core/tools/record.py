@@ -61,9 +61,10 @@ def _run_name(errand, configuration) -> str:
 FORMAT = 3
 
 #: What a point's records and digests cost on disk, by default (`--plan` states it): bytes and files, measured on a
-#: Pythia → Rivet point (records/…/points/<p>/, its share of points.json; held by a slow test).
-RECORD_BYTES = 40_000
-RECORD_FILES = 15
+#: Pythia → Rivet point (its one folder records/…/points/<p>/ (G14 a), its configs/<p>/, its tools' logs and its share
+#: of points.json; held by a slow test). Today's 40 kB in 15 files held each tool's digest in the point's folder.
+RECORD_BYTES = 15_000
+RECORD_FILES = 12
 #: A journal's `xsec` line, as App_Pythia sends one a chunk of 100 events a thread (measured: its mean).
 JOURNAL_LINE = 204
 

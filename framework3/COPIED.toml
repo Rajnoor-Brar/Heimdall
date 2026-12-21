@@ -2150,3 +2150,8 @@ from = "tests/integration/test_gates_seeds.py"
 to = "tests3/integration/test_gates_seeds.py"
 blob = "5d602f282d899d24520c1767cd0479dbfdba60f4"
 edited = true
+[[copy]]
+from = "tests/integration/test_record_volume.py"
+to = "tests3/integration/test_record_volume.py"
+blob = "858aeb96eca349925fb155d836aa477fb8df38db"
+edited = true

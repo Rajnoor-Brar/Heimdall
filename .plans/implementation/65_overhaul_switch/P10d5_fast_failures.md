@@ -52,4 +52,13 @@ FAILED tests3/integration/test_app_pythia.py::test_a_failed_init_is_asked_again_
 
 ## Resume
 
-P10d5 remains incomplete; P10e1 has not started. Before further implementation, the developer must answer the stop-rule question (resume diagnosis/fixes) and whether the named path-dependent exception applies regardless of suite. Preserve the existing uncommitted ports and fixes. Then diagnose the proven failures, run the full fast suite again, and run the full slow suite under the agreed gate before any switch.
+P10d5 remains incomplete; P10e1 has not started. The developer approved resuming diagnosis/fixes and applying the three named path-dependent exceptions regardless of suite. Preserve the existing uncommitted ports and fixes. Diagnose the proven failures, run the full fast suite again, and run the full slow suite under the agreed gate before any switch.
+
+### Diagnosis after the developer's answer
+
+- Completion: the pending parser removes numeric `choices` to accept intensity names, so the completion walker needs a kind for `run intensity`. The added regression checks `verbose`, `--intensity=traces`, and all six names and numbers.
+- UI: `LineTable.render_line` returns `Strip.blank(width)` below its rows, which creates a segment with `style=None`. Textual's monochrome filter reads `style.color` without a None guard. The added regression renders empty and populated tables with `NO_COLOR=1` and passes a blank line through the real filter.
+- RED check, alone under the round's limits: `pytest -q tests3/core/cli/test_complete.py::test_intensity_completes_names_and_numbers tests3/core/ui/test_line_table.py`: `3 failed in 1.40s`, each for its intended missing completion or missing style. This is the deliberate regression check authorised by the diagnosis/fix answer.
+- Completion GREEN: `tests3/core/cli/test_complete.py`: 25 passed in 10.29s, committed as `d8833ac3` on `overhaul` with the pending intensity parser and its live doc.
+- UI GREEN: blank-line regressions 2 passed. The saved snapshots then exposed inherited colour mode and generated namespace differences. The namespace regression first gave 1 failed, 3 passed; changes to actual colours, positions and visible text remain rejected. With fixed colour mode and namespace comparison, the complete `tests3/core/ui` directory gave 27 passed in 5.29s under an inherited `NO_COLOR=1`; saved snapshots were not regenerated.
+- The first full rerun then failed during collection: 9 import errors, because this session's added UI `conftest.py` shadowed the root `conftest` that several existing tests import. The colour fixture now lives in `snap.py`, imported by `test_tabs` and `test_watch`; the extra conftest is removed. Verification: 5814 tests collected in 1.25s; `tests3/core/ui tests3/test_copies.py tests3/test_isolation.py`: 36 passed in 5.20s. This correction is part of the authorised UI fix, not a change to production behaviour.

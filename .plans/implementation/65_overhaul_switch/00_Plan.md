@@ -29,7 +29,13 @@ Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_r
   - (a) **Recommended.** Each such command or flag is refused with a line naming G25's plan; a direct launch while another overseer is live on this machine says so in a Warning (their workers share the cores). P10d3's inventory lists them all for your reading.
   - (b) G25 is planned now and built in round 66 before the merge.
 
-**Execution gate added 2026-12-21, approved by the developer:** run the full pre-switch slow suite. P10e1 may proceed if its only failures are the three path-dependent cases named in Implementation_Notes (Pythia's diagnose and the two Sherpa cases); the switch creates their `framework/standard/tools/` paths. Run the full slow suite again after the switch. Any other failure remains subject to the existing stop rule.
+**Execution gate added 2026-12-21, approved by the developer:** run the full pre-switch fast and slow suites. P10e1 may proceed if their only failures are the three path-dependent cases named in Implementation_Notes (Pythia's diagnose and the two Sherpa cases), regardless of which suite runs them; the switch creates their `framework/standard/tools/` paths. The developer authorised diagnosis and fixes after the pickup's failed fast run. Run both full suites again after the switch, with all three named cases required to pass. Any other failure remains subject to the existing stop rule.
+
+**Bootstrap gate added 2026-12-21, approved by the developer:** main's recipes flattening removed `env/overhaul.sh`, `env/overhaul_probe.py` and the overhaul requirements file. Retain the two bootstrap scripts only on `overhaul` until round 66, move their requirements to `recipes/overhaul.txt`, and update their paths. Run no install. This preserves Q2's working setup hint while the switched tree still uses `venv3`.
+
+**Iteration gate added 2026-12-21, approved by the developer:** within P10d5, iterate on in-scope failures and rerun checks until its gate passes, preserving failed-run state. Pause for a new scope, identity, live-state or costly-action decision.
+
+**Completion direction added 2026-12-21:** the developer ordered this round carried to its implementation exit, with routine decisions made by the implementer. Priorities, in order: main's plan and approved gates; physics, identities, seeds, live state and protected data; required behaviour and meaningful coverage; small fixes at the cause; phase checks and the three post-switch cases passing; commits by concern with live docs and decisions recorded here. End at the separate-session review handoff, without pushing or merging `overhaul` into `main`. The invariants' protected actions remain outside this order.
 
 **Assumptions** (correct any):
 - A26. After the switch, `test_copies` compares each copy's blob with `main`'s (`git rev-parse main:<from>`), so a change landing on `main` is still named for porting until the merge.

@@ -33,3 +33,7 @@ Each decision made off the plan: its date, its step, why, and where it lives now
 
 - **2026-12-21 · P10d5 · preserved failed-run scratch.** Later pytest sessions use distinct basetemps below `forge/scratch/v3/pytest/`, so the failed whole run's files remain available. No earlier failed-run files are restored or swept manually. The pooled-shard timeout did not reproduce in ten traced repetitions; it remains an explicit review risk, without a speculative fix.
 
+
+- **2026-12-21 · P10d5 · Slurm reason truncation.** Full fast at `85689456` exposed that `Submitter._submit` queued `str(error)` and `_answers` kept only its last 200 characters: the rendered path and hint displaced Slurm's reason. `6e608495` queues `error.message` instead. Existing retry regression now uses a long record path (RED first); six submitter checks pass. `docs/live/overhaul-slurm.md` states the retained reason.
+
+- **2026-12-21 · P10d5 · explicit legacy comparisons.** `18a669fa` makes `support.HEIMDALL` the new CLI for copied subprocess checks. `LEGACY_HEIMDALL` is used only by the intended old/new product and reader comparisons. Overlay uses the launcher instead of an unqualified base Python. These changes exposed and fixed the moved probe dispatch; copied context assertions now use `points/`. Focus 103 passed/1 skipped, refusal/inventory 78 passed; staff-help regression failed before retargeting.

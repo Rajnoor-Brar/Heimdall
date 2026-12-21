@@ -29,6 +29,8 @@ Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_r
   - (a) **Recommended.** Each such command or flag is refused with a line naming G25's plan; a direct launch while another overseer is live on this machine says so in a Warning (their workers share the cores). P10d3's inventory lists them all for your reading.
   - (b) G25 is planned now and built in round 66 before the merge.
 
+**Execution gate added 2026-12-21, approved by the developer:** run the full pre-switch slow suite. P10e1 may proceed if its only failures are the three path-dependent cases named in Implementation_Notes (Pythia's diagnose and the two Sherpa cases); the switch creates their `framework/standard/tools/` paths. Run the full slow suite again after the switch. Any other failure remains subject to the existing stop rule.
+
 **Assumptions** (correct any):
 - A26. After the switch, `test_copies` compares each copy's blob with `main`'s (`git rev-parse main:<from>`), so a change landing on `main` is still named for porting until the merge.
 - A27. The kept `runner/` holds `__init__.py`, `errors.py`, `formats.py` and `results.py`, each re-exporting its new module (L1 a, L2 a); the shim's other eight modules go, their importers rewritten.
@@ -110,6 +112,8 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 - **Never:** an identity or seed changed; anything rebuilt; a live file or work dir written; anything pushed; `tests/reference/` or `tests/golden/` changed; a module of the new tree importing the kept `runner/`; `git clean -x`.
 
 ## Progress
+
+- 2026-12-21 pickup: plans only in main, code only in `~/Github/Heimdall-3` (`overhaul`, `884bf1d2`), per the developer. Focused ledger/copies/golden/ports: 559 passed. Full fast `tests3` interrupted after 19 failed, 2093 passed, 3 skipped, 161 deselected (20:40, exit 2); [failure report](P10d5_fast_failures.md). P10d5 remains incomplete; no code commits or switch. The named slow-suite gate above is approved; the unexpected fast failures and the unmarked Pythia case await the developer's answers.
 
 - 2026-12-20: written beside round 64, before it is built; Q1–Q4 open.
 - 2026-12-21: gate answered, Q1–Q4 (a); round 64 closed (`main` `9943b1c3`); picked up on the developer's order; F1, F2 corrected, P10d1 re-cut (§ Found at the pickup).

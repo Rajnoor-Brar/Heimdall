@@ -30,4 +30,4 @@ Design 07 P10e. After it, `heimdall` on this checkout's branch is the new tree; 
 - **Files:** fixes only, each its own commit.
 - **Seam:** the suites.
 - **Blocked by:** P10e1.
-- **Log:**
+- **Log:** In progress at `ea904006`; final merge `92a24976`, copies 4 passed. Early pf1 exposed two stale Bash expectations and was interrupted (3 failed including signal-induced entry failure, 201 passed, 85.98s, exit 130); completion/entry focus after the test-only fix 29 passed/36.58s. Complete pf2 now running alone, `/tmp/heimdall-round65-postfast2.log`, scratch pf2; slow and drift pending.

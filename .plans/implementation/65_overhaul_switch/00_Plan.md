@@ -119,6 +119,8 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 
 ## Progress
 
+- 2026-12-22 **P10e2 in progress** at `ea904006`, after final main merge `92a24976` and copies 4 passed. Two stale Bash assertions fixed (29 focused passed); early pf1 retained, its third failure signal-induced. Complete post-switch fast pf2 now running alone; complete slow and drift handoff pending. No post-switch exceptions.
+
 - 2026-12-22 **P10e1 done**, `1bdfed1b` after merge `70d9f624`. Canonical focus **1610 passed, 3 skipped in 28.44s**, import contracts 3 kept, production Ruff clean. Generated docs/schema current, inventory/help and protected bytes verified; stable prose unchanged. P10e2 starts with the last main merge and copies check, then complete fast followed by complete slow. All three path-dependent cases must pass; no post-switch exceptions.
 
 - 2026-12-21 **P10d5 done under the approved pre-switch gate.** Complete fast at `18a669fa`: 1 approved Pythia path failure, 4890 passed, 773 skipped, 161 deselected, 2952.98s. Its two subsequent cleanup/waiter fixes have the focused evidence below. Complete slow at `eddfba41`: **2 approved Sherpa path failures, 159 passed, 5667 deselected in 1339.47s (22:19)**; both tool logs name the absent canonical prepare path, all singleton checks pass. `/tmp/heimdall-round65-slow-s3.log`, scratch `s3`; host guard **0 pytest/scratch processes**. `lint-imports`: 3 kept, 0 broken. No protected data or old implementation changed. Proceed to P10e1; both complete post-switch suites must pass at the final code commit, including all three path cases.

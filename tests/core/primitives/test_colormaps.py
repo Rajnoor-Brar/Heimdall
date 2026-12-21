@@ -95,8 +95,9 @@ def test_no_colour_map_is_named_in_the_drawing_code():
     names = {n for source in colormaps.shipped().values() for n in source if len(n) > 3}
     names |= {f"{n}_r" for n in names}
     found = []
-    drawing = [FRAMEWORK / "runner" / f"{m}.py" for m in ("colormaps", "palettes", "plot_style", "plot_figures", "statstable", "measure")]
-    for path in sorted([*drawing, *FRAMEWORK.glob("plot/**/*.py")]):
+    drawing = [FRAMEWORK / name for name in ("core/primitives/colormaps.py", "core/primitives/palettes.py",
+               "plots/plot_style.py", "plots/plot_figures.py", "plots/statstable.py", "plots/measure.py")]
+    for path in sorted([*drawing, *FRAMEWORK.glob("painter/**/*.py")]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in names:
                 found.append(f"{path.relative_to(FRAMEWORK)}:{node.lineno}: {node.value}")

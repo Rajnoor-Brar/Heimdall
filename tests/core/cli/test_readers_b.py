@@ -87,12 +87,12 @@ def test_diff_of_two_runs_says_todays_lines(runs):
 def test_results_reads_a_run_as_today(runs):
     """`from runner import results` (L2 a) in our tree and in today's, on each side's Runs."""
     mine, theirs = runs
-    script = ("from runner import results\nfrom runner.paths import results_root\n"
-              "for p in results.load('Demo/jets', 'single'):\n"
-              "    print(p.name, p.complete, p.identity[:12], p.seed, p.yoda().relative_to(results_root()))\n")
     lines = []
-    for root, tree in ((mine, "framework"), (theirs, "framework")):
-        env = dict(_env(root), PYTHONPATH=str(REPO / tree))
+    for root, checkout, paths_module in ((mine, REPO, "core.primitives.paths"), (theirs, LEGACY_REPO, "runner.paths")):
+        script = (f"from runner import results\nfrom {paths_module} import results_root\n"
+                  "for p in results.load('Demo/jets', 'single'):\n"
+                  "    print(p.name, p.complete, p.identity[:12], p.seed, p.yoda().relative_to(results_root()))\n")
+        env = dict(_env(root), HEIMDALL=str(checkout), PYTHONPATH=str(checkout / "framework"))
         lines.append(_ok(subprocess.run([sys.executable, "-c", script], cwd=WORK, env=env, capture_output=True,
                                         text=True, encoding="utf-8")).stdout.splitlines())
     assert lines[0] == lines[1] and lines[0][0].startswith("point True ")

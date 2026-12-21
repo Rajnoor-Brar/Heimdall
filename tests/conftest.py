@@ -2,7 +2,7 @@
 
 * `framework/` is first on sys.path, and every entry ending in `/framework` is removed: the base's `heimdall.pth` puts
   the main checkout's `framework/` on every Python's path, so a new module importing `runner` would silently get
-  `main`'s (round 61 F5). `tests/test_isolation.py` proves `import runner` fails here.
+  `main`'s (round 61 F5). `tests/test_isolation.py` proves only the three external runner aliases remain.
 * Every root is under `<forge>/scratch/v3/`, never the old suite's `<forge>/scratch/`: the fixture work synced into
   `v3/work/`, the `HEIMDALL_*` roots, a shadow Himinbjorg `v3/machine/` (the real root's stack/, base/, apps/ and
   forge/downloads/ linked, its own settings), the basetemp `v3/pytest/` and hypothesis' database `v3/hypothesis/`.

@@ -14,7 +14,7 @@ from pathlib import Path
 import msgspec
 import pytest
 
-from conftest import WORK
+from conftest import REPO, WORK
 from core.execution import wire
 from core.execution import worker as workermod
 from core.logging.stream import Stream
@@ -62,6 +62,13 @@ def test_a_point_as_a_process_equals_todays_run(scratch, today):
     mine = provenance_of(record.provenance_file(plan).parent, [scratch / "records", scratch / "results"],
                        run.record / "configs")
     want = provenance_of(old, [today / "records", today / "results"], WORK / "configs")
+    # The implementations now run from different checkouts; their recorded source roots must say so.
+    from support import LEGACY_REPO
+    assert mine.pop("heimdall") == str(REPO)
+    assert want.pop("heimdall") == str(LEGACY_REPO)
+    for provenance in (mine, want):
+        source = provenance["git"].pop("heimdall")
+        assert len(source["revision"]) == 40 and isinstance(source["dirty"], bool)
     assert mine == want
     # its tools' logs, one file a try
     folder = run.record / "logs" / f"{run.attempt:03d}" / "points" / spec.point

@@ -152,7 +152,8 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
     for name, plan in [*((p.point.name, p) for p in plans), *stages]:
         folder = into / name
         was = old / name
-        if _given_identity(was) == plan.identity and was.resolve() != folder.resolve():
+        if _given_identity(was) == plan.identity and _given(was).get("seed") == plan.seed \
+                and was.resolve() != folder.resolve():          # a random seed drawn again is not in its identity
             shutil.rmtree(folder, ignore_errors=True)
             shutil.copytree(was, folder)
             continue
@@ -165,11 +166,25 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
                     write_atomic(folder / path.name, plan.writes[path])
 
 
-def _given_identity(folder: Path) -> str | None:
+def _given(folder: Path) -> dict:
     try:
-        return tomllib.loads((folder / POINT).read_text(encoding="utf-8")).get("identity")
+        return tomllib.loads((folder / POINT).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
-        return None
+        return {}
+
+
+def _given_identity(folder: Path) -> str | None:
+    return _given(folder).get("identity")
+
+
+def given_seeds(configs: Path) -> dict[str, int]:
+    """Each point's seed as its launch planned it: configs/<point>/point.toml's (a worker plans the Run again, and a
+    random seed drawn there would not be the launch's)."""
+    out = {}
+    for path in configs.glob(f"*/{POINT}"):
+        if seed := _given(path.parent).get("seed"):
+            out[path.parent.name] = int(seed)
+    return out
 
 
 def given_of(plan: PointPlan) -> dict:

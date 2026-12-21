@@ -162,16 +162,19 @@ def _diff(old, new, at: str) -> list[str]:
     return [f"{at}: {_short(old)} → {_short(new)}"]
 
 
-def assign_seeds(plans: list[PointPlan], rerun: frozenset[str] = frozenset()) -> None:
+def assign_seeds(plans: list[PointPlan], rerun: frozenset[str] = frozenset(), given: dict | None = None) -> None:
     """A seed block per point (V39): given ("manual"), kept from a complete point's provenance or
-    drawn ("random"; `rerun` names the points about to run again, which draw anew), else from the
-    generator's identity; the last two disjoint across the plan."""
+    drawn ("random"; `rerun` names the points about to run again, which draw anew; `given`, a point's seed as its
+    launch drew it, for a worker planning the Run again), else from the generator's identity; the last two disjoint
+    across the plan."""
+    given = given or {}
     taken: list[tuple[int, int]] = []
 
     def clear(base: int, threads: int) -> bool:
         return not any(base < end and start < base + threads for start, end in taken)
 
-    kept = {id(p) for p in plans if p.library and p.point.name not in rerun and _library_seed(p, taken)}
+    kept = {id(p) for p in plans if p.library and p.point.name not in rerun and p.point.name not in given
+            and _library_seed(p, taken)}
     plans = [p for p in plans if id(p) not in kept]          # a library hit keeps the seed it was made with
     by_setup: dict[str, list[PointPlan]] = {}
     for plan in [p for p in plans if p.seed_type == "manual"]:
@@ -184,7 +187,8 @@ def assign_seeds(plans: list[PointPlan], rerun: frozenset[str] = frozenset()) ->
                                hint=f"they would repeat some of each other's events: space the seeds by ≥ {plan.threads}")
         by_setup[seed_basis(plan, replica=False)].append(plan)
     for plan in [p for p in plans if p.seed_type == "random"]:
-        plan.seed, plan.seed_kept = (0 if plan.point.name in rerun else _recorded_seed(plan)), True
+        plan.seed, plan.seed_kept = (given.get(plan.point.name) or (0 if plan.point.name in rerun
+                                                                     else _recorded_seed(plan))), True
         if plan.seed:
             taken.append((plan.seed, plan.seed + plan.threads))
     for plan in [p for p in plans if p.seed_type == "random" and not p.seed]:

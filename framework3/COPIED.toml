@@ -2145,3 +2145,8 @@ edited = true
 from = "framework/bin/rt2yd"
 to = "framework3/bin/rt2yd"
 blob = "075433be7bdd2a0def127edd34797f052e77faae"
+[[copy]]
+from = "tests/integration/test_gates_seeds.py"
+to = "tests3/integration/test_gates_seeds.py"
+blob = "5d602f282d899d24520c1767cd0479dbfdba60f4"
+edited = true

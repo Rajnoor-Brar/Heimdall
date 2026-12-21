@@ -72,7 +72,8 @@ def build_plans(request, key: str | None, ask: bool = False, checks=None) -> Pla
     again = request.rerun and "points" in stages_of(request, configuration)
     seeded = tools.shards_of(plans)
     record.assign_seeds(seeded, frozenset(p.point.name for p in seeded if again and p.point.index in chosen
-                                          and record.stale(p, request.rerun)))
+                                          and record.stale(p, request.rerun)),
+                        given=record_snapshot.given_seeds(into / "configs") if into is not None else {})
     covering = {id(p) for p in tools_check.covering_points(seeded)} if plans and into is None else set()
     for plan in [*seeded, *(p for p in plans if p.shards)]:
         if plan.shards:

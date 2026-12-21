@@ -1,6 +1,6 @@
 # Round 65 · Implementation report
 
-**Status:** final slow-only assertion corrected and verified; repeating both complete gates at the final checkpoint. This is the stage 3 report; review belongs to a different session.
+**Status:** stopped at the developer’s request; P10e2 and stage 3 are incomplete. Code is committed at `63a9abc0`. Final whole fast passed (5670 passed, 6 skipped, 2109.32s); final whole slow was terminated before its summary (exit 143). Host guard confirmed zero pytest/scratch processes afterward. Scratch and logs are preserved. Review belongs to a different session.
 
 ## Built
 

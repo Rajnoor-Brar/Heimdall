@@ -132,6 +132,9 @@ class Overseer:
             self._lock_fd = None
             raise HeimdallError(f"another overseer holds {live / LOCK}", hint="heimdall runs -s <AER>") from None
         workdb.discard_unpublished(live)                # a killed predecessor may have left VACUUM files
+        for partial in live.glob(f"{STATE}.*.tmp"):
+            if partial.name[len(STATE) + 1:-4].isdigit():
+                partial.unlink(missing_ok=True)         # the lock excludes a predecessor still writing its snapshot
         published = workdb.read_only(live / "work.db")
         self.run = workdb.meta(published)["run"]
         published.close()

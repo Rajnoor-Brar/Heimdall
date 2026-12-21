@@ -405,12 +405,13 @@ def test_recovery_from_a_planted_state(scratch):
 def test_one_overseer_a_run(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")])
     try:
-        publishing = scratch / "live" / "work.db.123.tmp"
-        publishing.write_bytes(b"the active overseer's pending publish")
+        pending = [scratch / "live" / name for name in ("work.db.123.tmp", "overseer.state.123.tmp")]
+        for publishing in pending:
+            publishing.write_bytes(b"the active overseer's pending publish")
         second = Overseer(scratch, 1, desk="inproc://other", beats="inproc://other-beats", workdir=scratch / "w2")
         with pytest.raises(HeimdallError, match="another overseer holds"):
             second.start()
-        assert publishing.read_bytes() == b"the active overseer's pending publish"
+        assert all(p.read_bytes() == b"the active overseer's pending publish" for p in pending)
     finally:
         staff.close()
     assert json.loads(workdb.meta(workdb.read_only(scratch / "live" / "work.db"))["id_widths"]) == {
@@ -446,5 +447,21 @@ def test_a_successor_discards_only_interrupted_database_publishes(scratch):
         assert not [p.name for p in stale if p.exists()]
         assert all(p.read_bytes() == b"unpublished" for p in kept)
         assert workdb.meta(workdb.read_only(live / "work.db"))["run"] == RUN
+    finally:
+        staff.close()
+
+
+def test_a_successor_discards_only_interrupted_overseer_snapshots(scratch):
+    """A SIGKILL between snapshot fsync and rename leaves a PID temp for the lock-owning successor."""
+    made(scratch, [task("pa")], [point("pa")]).close()
+    live = scratch / "live"
+    stale = live / "overseer.state.123.tmp"
+    kept = [live / "overseer.state.notes.tmp", live / "overseer.state.123.tmp.saved"]
+    for path in [stale, *kept]:
+        path.write_bytes(b"unfinished snapshot")
+    staff = Staff(scratch)
+    try:
+        assert not stale.exists()
+        assert all(p.read_bytes() == b"unfinished snapshot" for p in kept)
     finally:
         staff.close()

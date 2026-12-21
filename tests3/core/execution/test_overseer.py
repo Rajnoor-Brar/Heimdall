@@ -405,9 +405,12 @@ def test_recovery_from_a_planted_state(scratch):
 def test_one_overseer_a_run(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")])
     try:
+        publishing = scratch / "live" / "work.db.123.tmp"
+        publishing.write_bytes(b"the active overseer's pending publish")
         second = Overseer(scratch, 1, desk="inproc://other", beats="inproc://other-beats", workdir=scratch / "w2")
         with pytest.raises(HeimdallError, match="another overseer holds"):
             second.start()
+        assert publishing.read_bytes() == b"the active overseer's pending publish"
     finally:
         staff.close()
     assert json.loads(workdb.meta(workdb.read_only(scratch / "live" / "work.db"))["id_widths"]) == {
@@ -428,3 +431,20 @@ def test_a_connection_that_never_said_hello_is_not_answered(scratch):
         assert (await s.say("f01", wire.Want())).task == "pa"
 
     ran(go, staff)
+
+
+def test_a_successor_discards_only_interrupted_database_publishes(scratch):
+    """A killed writer cannot clean its VACUUM's files; its successor owns them only after taking the lock."""
+    made(scratch, [task("pa")], [point("pa")]).close()
+    live = scratch / "live"
+    stale = [live / name for name in ("work.db.123.tmp", "work.db.123.tmp-journal", "work.db.456.tmp-journal")]
+    kept = [live / name for name in ("work.db.notes.tmp", "work.db.123.tmp.saved")]
+    for path in stale + kept:
+        path.write_bytes(b"unpublished")
+    staff = Staff(scratch)
+    try:
+        assert not [p.name for p in stale if p.exists()]
+        assert all(p.read_bytes() == b"unpublished" for p in kept)
+        assert workdb.meta(workdb.read_only(live / "work.db"))["run"] == RUN
+    finally:
+        staff.close()

@@ -119,6 +119,10 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 
 ## Progress
 
+- 2026-12-22 **Final slow-test correction verified**, `ef532d2a`, then copy metadata `71357135`. Complete ps1 at 35351975: 1 stale generator-summary assertion failed, 160 passed, 5676 deselected, 1567.97s (26:07); actual run was done. Real generator focus now **1 passed/79.59s**, retaining and strengthening the four-page/three-curve acceptance. Copies 4 passed/0.52s, guard zero. Whole fast and then slow will be rerun at the updated final checkpoint; the implementation is not yet complete.
+
+- 2026-12-22 **Post-switch fast green at `35351975`: 5670 passed, 6 skipped, 161 deselected, 24 warnings in 2167.00s (36:06)**. Complete root suite, alone, capped/light; /tmp/heimdall-round65-postfast3.log, scratch pf3. Host guard zero afterward; code worktree clean. Complete slow ps1 now running alone at the same commit, /tmp/heimdall-round65-postslow1.log. Implementation exit still awaits slow and final report.
+
 - 2026-12-22 **P10e2 fixes verified**, through `2a4450cb`: whole pf2 found ten cutover failures (5660 passed, 6 skipped, 35:20), all fixed in three concerns; exact affected focus 37 passed/2:21. Pythia’s named case passes. Production Ruff/protected bytes clean. Complete final fast followed by slow and drift recheck remain mandatory; no post-switch exceptions.
 
 - 2026-12-22 **P10e2 in progress** at `ea904006`, after final main merge `92a24976` and copies 4 passed. Two stale Bash assertions fixed (29 focused passed); early pf1 retained, its third failure signal-induced. Complete post-switch fast pf2 now running alone; complete slow and drift handoff pending. No post-switch exceptions.

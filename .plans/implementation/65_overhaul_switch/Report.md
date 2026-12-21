@@ -1,6 +1,6 @@
 # Round 65 · Implementation report
 
-**Status:** P10e1 committed; complete final suites and drift handoff pending. This is the stage 3 report; review belongs to a different session.
+**Status:** final slow-only assertion corrected and verified; repeating both complete gates at the final checkpoint. This is the stage 3 report; review belongs to a different session.
 
 ## Built
 
@@ -45,6 +45,9 @@ The canonical `framework/` and `tests/` now hold the overhaul; main's implementa
 | `8807d4c5` | Preserve supporting tests, use each actual checkout for comparisons and scan canonical drawing paths. |
 | `a68cc107` | Change only the launcher in nine Slurm snapshots, preserving full script comparison. |
 | `2a4450cb` | Retain diagnostic log origin and actual rerun exit metadata; Pythia diagnosis passes. |
+| `35351975` | Last main checkpoint merged before the final gates; no further product changes. |
+| `ef532d2a` | Check the generator launch’s canonical final summary, all four pages, their three curves and eight drawn files. |
+| `71357135` | Mark the root form checker’s new refusal as an edited copy for future source ports. |
 
 ## Retired old test files (Q1)
 
@@ -139,4 +142,8 @@ The unrestricted test lint has 35 inherited diagnostics, matched by code/message
 
 ## Final verification
 
-Pending P10e2 complete fast and slow, host cleanup checks and final counts at the last code commit. Drift at `ea904006`: **82 pages**, exact output copied into [round 66 P12b](../66_overhaul_merge/P12_migration.md#round-65-input-for-p12b), from ignored `forge/scratch/drift-65.txt`. Canonical P10e1 focus: 1610 passed, 3 skipped in 28.44s; 3 import contracts kept; production Ruff and protected-byte checks passed. Last main merge `92a24976`, copies 4 passed in 0.54s.
+At `35351975`, complete fast **5670 passed, 6 skipped, 161 deselected, 24 warnings in 2167.00s (36:06)**; host guard zero afterward and code tree clean. Complete slow at that commit: **1 failed, 160 passed, 5676 deselected, 23 warnings in 1567.97s (26:07)**. Its only failure was a retired stdout summary; `ef532d2a` fixes that assertion and strengthens real artifact checks (1 slow case passed in 79.59s). Both full gates remain pending at the final checkpoint. Drift rechecked at `35351975`: **82 pages**, exact output copied into [round 66 P12b](../66_overhaul_merge/P12_migration.md#round-65-input-for-p12b), from ignored `forge/scratch/drift-65.txt`. Canonical P10e1 focus: 1610 passed, 3 skipped in 28.44s; 3 import contracts kept; production Ruff and protected-byte checks passed. Last main merge `35351975`, copies 4 passed in 0.50s; import contracts 3 kept, 0 broken (284 files, 1194 dependencies).
+
+## Separate-session review handoff
+
+Review range: `efc49c70..35351975` on overhaul, from round 64's close through this round's final code state. Requirements: [00_Plan](00_Plan.md), its phase logs, [Implementation_Notes](Implementation_Notes.md) and [Implementation_Issues](Implementation_Issues.md), all in main’s checkout. Review the changed code and probes, with snapshot cleanup, attempt-bound waiting, the canonical switch and test coverage first. The review session reruns complete fast then slow alone, as docs/rules/work.md requires. No review verdict is claimed here.

@@ -30,4 +30,4 @@ Design 07 P10e. After it, `heimdall` on this checkout's branch is the new tree; 
 - **Files:** fixes only, each its own commit.
 - **Seam:** the suites.
 - **Blocked by:** P10e1.
-- **Log:** In progress after fixes `8807d4c5`, `a68cc107`, `2a4450cb`. Complete pf2 at ea904006: **10 failed, 5660 passed, 6 skipped, 161 deselected, 2120.84s**. All ten cutover findings fixed; exact affected focus **37 passed/141.78s**, production Ruff and protected bytes clean, failed state retained. Final main checkpoint merge/copies, whole fast then slow and final drift recheck pending. No post-switch exceptions.
+- **Log:** In progress through test fix `ef532d2a` and copy marker `71357135`. Full fast at 35351975 passed **5670/6 skipped, 2167.00s**; full slow at that commit found only one retired generator-summary assertion (**160 passed, 1 failed, 1567.97s**). The real named generator case now passes with stronger four-page/three-curve/PDF/PNG checks (**1 passed/79.59s**). Copies 4 passed/0.52s, Ruff clean, guard zero. Repeat complete fast then slow at the final checkpoint; no exceptions. Drift must be rechecked there; report remains pending.

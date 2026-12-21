@@ -119,6 +119,8 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 
 ## Progress
 
+- 2026-12-21 P10d5 pickup continued: completion `d8833ac3`, UI `c7399bce`/`46764b7a`; the next complete fast run gave 3 failed, 4877 passed, 773 skipped, 161 deselected in 39:49. Interrupted-publish cleanup `62909ea7` (regression RED, 28-check focus GREEN); shared harness `9e47b4cd`; launch seed reuse `933d89c9`; measured record estimates `bd464824`; library-mode boundaries `1d5edf50`; remaining ports and ledger `85689456`. Seven real seed/library/cost cases passed in 68.71s; ledger/copies/golden/affected ports/import guards/UI: 595 passed in 143.41s. Ruff clean for the staged ports on Python 3.12. Worktree clean; full fast gate now running at `85689456`, `/tmp/heimdall-round65-fast-gate.log`, basetemp `forge/scratch/v3/pytest/f2`. P10d5 remains in progress; full slow and switch pending. The pooled-shard timeout is still an intermittent finding (Implementation_Issues), not claimed fixed.
+
 - 2026-12-21 pickup: plans only in main, code only in `~/Github/Heimdall-3` (`overhaul`, `884bf1d2`), per the developer. Focused ledger/copies/golden/ports: 559 passed. Full fast `tests3` interrupted after 19 failed, 2093 passed, 3 skipped, 161 deselected (20:40, exit 2); [failure report](P10d5_fast_failures.md). P10d5 remains incomplete; no code commits or switch. The named slow-suite gate above is approved; the unexpected fast failures and the unmarked Pythia case await the developer's answers.
 
 - 2026-12-20: written beside round 64, before it is built; Q1–Q4 open.

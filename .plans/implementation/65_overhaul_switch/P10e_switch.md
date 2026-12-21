@@ -17,7 +17,7 @@ Design 07 P10e. After it, `heimdall` on this checkout's branch is the new tree; 
 - **Files:** the whole tree.
 - **Seam:** golden; the ledger.
 - **Blocked by:** P10d5, Q1–Q4.
-- **Log:**
+- **Log:** P10e1 starting 2026-12-21 after the approved P10d5 gate; main merge, transport and canonical checks pending.
 
 ### P10e2 · The suites green (M)
 

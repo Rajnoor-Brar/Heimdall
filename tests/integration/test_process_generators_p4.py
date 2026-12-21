@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,13 @@ def test_whizard_direct_photoproduction_runs(scratch):
                     not (apps() / "Herwig" / "HerwigDefaults.rpo").exists(), reason="gjallarhorn and heimdall utils build --framework")
 def test_three_generators_one_page_per_spectrum(scratch):
     out = heimdall_run(scratch, "Generators/generators", "-D", "errand.events=500")
-    assert re.search(r"3 done(?: \(\d with warnings\))?, 0 failed", out) and "plot (mpl): 4 of 4 page(s) drawn" in out   # V200
-    page = (support.pages(scratch, folder("Generators/generators", None, scratch)) / "nch.toml").read_text(encoding="utf-8", errors="replace")
-    assert page.count("[[curve]]") == 3
+    summary = out.rstrip().splitlines()[-1]
+    assert " · done · " in summary and "points 3/3 (0 failed)" in summary, out
+    run_folder = folder("Generators/generators", None, scratch)
+    pages = sorted(support.pages(scratch, run_folder).glob("*.toml"))
+    assert len(pages) == 4
+    for page in pages:
+        assert len(tomllib.loads(page.read_text(encoding="utf-8"))["curve"]) == 3, page
+        for fmt in ("pdf", "png"):
+            drawn = scratch / "results" / run_folder / "plots" / "totality" / f"{page.stem}.{fmt}"
+            assert drawn.is_file() and drawn.stat().st_size > 0, drawn

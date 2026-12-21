@@ -160,6 +160,7 @@ blob = "72956dffb6c1a775cfd7080ba171b691cc4c11b4"
 from = "framework/runner/config_imports.py"
 to = "framework/core/errand/config_imports.py"
 blob = "57a902847b174bc78907a4c457d67e616a25e2ac"
+edited = true
 
 [[copy]]
 from = "framework/runner/config_model.py"

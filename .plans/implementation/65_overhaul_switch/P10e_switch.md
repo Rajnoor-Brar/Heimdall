@@ -17,7 +17,7 @@ Design 07 P10e. After it, `heimdall` on this checkout's branch is the new tree; 
 - **Files:** the whole tree.
 - **Seam:** golden; the ledger.
 - **Blocked by:** P10d5, Q1–Q4.
-- **Log:** P10e1 starting 2026-12-21 after the approved P10d5 gate; main merge, transport and canonical checks pending.
+- **Log:** Done 2026-12-22, `1bdfed1b`, after main merge `70d9f624` and pre-move copies 4 passed. Transport by git mv; only runner errors/formats/results aliases remain. Docs/schema regenerated. Canonical focus (goldens, ledger, copies, isolation, docs, sizing/parallel/spares/layers, offices, inventory, catalogue and DDL): **1610 passed, 3 skipped, 28.44s** (`/tmp/heimdall-round65-switch-focus3.log`, scratch `e1g3`); import contracts 3 kept/0 broken; production Ruff and diff check clean. 197 protected fixture/reference/golden/C++ files, rt2yd, heimdallkit and original formats bytes unchanged; moved plans fixture identical. 85 stable code lists rewritten, prose byte-identical. Failed focus states `e1green` (15 failed/1429 passed) and `e1g2` (3 failed/1445 passed) retained; causes and decisions in Implementation_Notes. No live workload remains. Final complete suites pending P10e2.
 
 ### P10e2 · The suites green (M)
 

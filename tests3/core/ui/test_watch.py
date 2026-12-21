@@ -25,7 +25,7 @@ from core.watcher.view import point_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watcher"))
 from recorded import CASES, copy  # noqa: E402
-from snap import color_mode, compare, svg_of  # noqa: E402
+from snap import color_mode, compare, svg_of  # noqa: E402,F401  (pytest fixture)
 
 
 def app_on(record: Path) -> HeimdallApp:

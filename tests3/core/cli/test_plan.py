@@ -26,8 +26,9 @@ def test_plan_prints_the_workers_and_launches_nothing(capsys):
     from core.cli.__main__ import main
     from core.primitives import paths
     paths.forget_work()
+    before = set(paths.records_root().rglob("work.db"))          # other tests' Runs share the session's records
     assert main(["run", "Demo/jets", "single", "--plan"]) == 0
     text = capsys.readouterr().out
     assert text.startswith("run ") and ("workers: " in text or "cores: " in text)
     assert "\nplot: " in text and "page(s) per object in totality" in text      # today's plot line (round 64)
-    assert not any(paths.records_root().rglob("work.db"))
+    assert set(paths.records_root().rglob("work.db")) == before

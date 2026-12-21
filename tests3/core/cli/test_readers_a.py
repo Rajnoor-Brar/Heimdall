@@ -82,6 +82,20 @@ def test_show_a_point_says_todays_lines_up_to_its_logs(runs):
     assert head(a) == head(b) and any(line.startswith("  σ = ") for line in head(a))
 
 
+
+def test_show_a_tool_says_todays_lines_up_to_its_log(runs):
+    """Today's `test_show::test_show_a_tool_gives_its_provenance_and_the_end_of_its_log` (P10d5): a tool's
+    provenance as today's. Its argv runs in `points/<p>/` (G14 a), today's in `logs/<p>/`; a tool that succeeded keeps
+    no tail at the default intensity (design 31 · 03 § Capture: the tail on a failure, every line from verbose), where
+    today's kept a digest (V201)."""
+    mine, theirs = runs
+    a = said(ours(mine, "show", f"{aer(mine)}/point/pythia"), mine)
+    b = said(today(theirs, "show", f"{aer(theirs)}/point/pythia"), theirs)
+    provenance = lambda lines: lines[:next(i for i, line in enumerate(lines) if line.startswith("  argv: "))]  # noqa: E731
+    assert provenance(a) == provenance(b) and "  tool = pythia" in a, (a, b)
+    assert a[-1] == "  no log kept" and a[-2].startswith("  argv: {apps}/App_Pythia.exe <root>/records/<AER>/points/point/events.s1.hepmc+")
+
+
 def test_status_says_todays_lines(runs):
     mine, theirs = runs
     a, b = (said(ours(mine, "status", "Demo/jets", "single", *EVENTS), mine),

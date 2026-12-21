@@ -810,6 +810,7 @@ blob = "c89ac99db58253c4ea0b893725c017186f226e68"
 from = "tests/runner/test_colormaps.py"
 to = "tests3/core/primitives/test_colormaps.py"
 blob = "88834ca6e0769cbcb1298340fb94e7886e4c2d98"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_fileio.py"
@@ -820,46 +821,49 @@ blob = "d34b857ee847ca07833c608fc29f03d3d641f423"
 from = "tests/runner/test_formats.py"
 to = "tests3/core/primitives/test_formats.py"
 blob = "d7938d58c2b8af381d94ff1bcba1d273aab6c53a"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_image.py"
 to = "tests3/core/primitives/test_image.py"
 blob = "fb38e45f2cf39ac9822c704aed39c62e39243a01"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_paths.py"
 to = "tests3/core/primitives/test_paths.py"
 blob = "6d2df1276118b664e0ecbbf00281abdb998bc834"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_values.py"
 to = "tests3/core/primitives/test_values.py"
 blob = "7eca621b6577682cb3869d7b9c2286b09b3a4513"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_config.py"
 to = "tests3/core/errand/test_config.py"
 blob = "3667ae4e848987c621972b68579247f54cecc6e7"
-
-[[copy]]
-from = "tests/runner/test_derived_axes.py"
-to = "tests3/core/errand/test_derived_axes.py"
-blob = "71da80f3924de2afbe6bbb1acf48bf4f5cdd72e6"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_quantity_labels.py"
 to = "tests3/core/errand/test_quantity_labels.py"
 blob = "e19f54a75c22817a3969f0b91d00a97887dfe3ab"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_schema_walk.py"
 to = "tests3/core/errand/test_schema_walk.py"
 blob = "9ff7bff4ac4d98288f5f1d1dd1928df315e8ee0a"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_sweeps.py"
 to = "tests3/core/errand/test_sweeps.py"
 blob = "766933f0ee8e104bf4541fe5d011968d53c4c4d3"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_cards.py"
@@ -870,6 +874,7 @@ blob = "ff43a948016558e4003f4994a537f76bf7044a0d"
 from = "tests/runner/test_cards_tools.py"
 to = "tests3/core/tools/test_cards_tools.py"
 blob = "2820625484aba306c641285fdc5fd0d18cde5507"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_identity_order.py"
@@ -885,6 +890,7 @@ blob = "7c7ee05811d64b092ecbd78e3b52dbb3ef210e3e"
 from = "tests/runner/test_library.py"
 to = "tests3/core/tools/test_library.py"
 blob = "3cba157c424a7b9aebc74a826af9f68606f57a51"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_library_key.py"
@@ -895,6 +901,7 @@ blob = "b98e8d90f3228df69376a8334a3b853e8c2ff52a"
 from = "tests/runner/test_seeds.py"
 to = "tests3/core/tools/test_seeds.py"
 blob = "885380e2bee231117cd8882a85fc95bb97816124"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_serials.py"
@@ -906,11 +913,13 @@ edited = true
 from = "tests/runner/test_snapshot.py"
 to = "tests3/core/tools/test_snapshot.py"
 blob = "7e90eaf8008a35c2e6e4289af0c4c728f180ce40"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_tool_packages.py"
 to = "tests3/core/tools/test_tool_packages.py"
 blob = "fb9a46b8f98c67106031c69fdd9b50150a75bea7"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_tool_path.py"
@@ -922,6 +931,7 @@ edited = true
 from = "tests/runner/test_identity_golden.py"
 to = "tests3/golden/test_identity_golden.py"
 blob = "0e52fffd7bea50cbc6654a37e6f7df2d38310a64"
+edited = true
 
 [[copy]]
 from = "framework/runner/quorum.py"
@@ -1636,11 +1646,13 @@ blob = "647c070a79cd5e7b4c6dae7713b38c391b662883"
 from = "tests/runner/test_lens.py"
 to = "tests3/stats/test_lens.py"
 blob = "0fc4a0633183a2aa4e80c3a620c72c8c39036cac"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_measures_store.py"
 to = "tests3/stats/test_measures_store.py"
 blob = "a5356c6cdc7d111bbd8a7b8cfce0c99f91ae2184"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_rankstats.py"
@@ -1706,11 +1718,13 @@ blob = "e1176754ada409b82183b5cfe1f42267c53850a4"
 from = "tests/runner/test_documents_tex.py"
 to = "tests3/documents/test_documents_tex.py"
 blob = "afd57ebbf4f9d7d4e75add4ac419f1f7e0242aa7"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_report_build.py"
 to = "tests3/reports/test_report_build.py"
 blob = "7364bad6715b58d7df22a6c8f1292e71b23bdea8"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_measure.py"
@@ -1769,11 +1783,13 @@ blob = "f1f601f2d498e8bc518273aa369bd98fe5c7d00e"
 from = "tests/runner/test_shellrc.py"
 to = "tests3/core/offices/test_shellrc.py"
 blob = "3b70bd863a547ce3670ff4031b6f92bb5f477e29"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_roots.py"
 to = "tests3/core/offices/test_roots.py"
 blob = "dac3aa39a10fd9013985f7a39bfb965fc3d392c6"
+edited = true
 
 [[copy]]
 from = "framework/templates/work/.gitignore"
@@ -1895,26 +1911,31 @@ blob = "3a3acb843f286a96a422e57f4373c31230270865"
 from = "tests/runner/test_groups.py"
 to = "tests3/core/cli/test_groups.py"
 blob = "be486f29fc17f7f844ee0e079935a3ab464f1b4c"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_complete.py"
 to = "tests3/core/cli/test_complete.py"
 blob = "618169ce4c6d78c9bfef4010a5f044a06beec644"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_flags.py"
 to = "tests3/core/cli/test_flags.py"
 blob = "c46db12aa062e0cf5b35beaf236ba56254831029"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_bifrost.py"
 to = "tests3/core/cli/test_bifrost.py"
 blob = "6e3c46e45600822d544e54c9756e81d0b0b9fef2"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_one_cli.py"
 to = "tests3/core/cli/test_one_cli.py"
 blob = "ed3f2f2752dcc98402ce4a249ba244e4a9451819"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_why.py"
@@ -1925,6 +1946,7 @@ blob = "94f328f21b7f59fb0a8ddd3b83dbe5bb8c004f14"
 from = "tests/runner/test_site.py"
 to = "tests3/core/offices/test_site.py"
 blob = "7feab42be85430e699ee31cc62028c0f3e637acc"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_workdirs.py"
@@ -1940,11 +1962,13 @@ blob = "1e9f1c8f4c886e15efb5872804e9fe0d499da4ac"
 from = "tests/runner/test_doctor.py"
 to = "tests3/core/offices/test_doctor.py"
 blob = "120c7213a52a44907c70bcbf852ab680d4e3d869"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_report.py"
 to = "tests3/reports/test_report.py"
 blob = "11157de1babcb814ada76e2ee18560322e91b681"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_rank_cli.py"
@@ -2145,18 +2169,516 @@ edited = true
 from = "framework/bin/rt2yd"
 to = "framework3/bin/rt2yd"
 blob = "075433be7bdd2a0def127edd34797f052e77faae"
+
+[[copy]]
+from = "tests/runner/test_errand_file.py"
+to = "tests3/core/errand/test_errand_file.py"
+blob = "81b3cd5447df2765bb20e2860f316c2447fd80a9"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_layers.py"
+to = "tests3/core/errand/test_layers.py"
+blob = "90d03a246f7ac19ff02d751812ed33ea46890907"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_layers_of_a_study.py"
+to = "tests3/core/errand/test_layers_of_a_study.py"
+blob = "9f72f165d449c9b38dd1c9e7e628e0ceab174ba9"
+
+[[copy]]
+from = "tests/runner/test_appendixes.py"
+to = "tests3/core/errand/test_appendixes.py"
+blob = "e16f21dfedc439f42569def7d021b5cbcf154b4a"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_chain_scopes.py"
+to = "tests3/core/errand/test_chain_scopes.py"
+blob = "33c77035446281377b9d7fc1d5b9029221ca3982"
+
+[[copy]]
+from = "tests/runner/test_combine.py"
+to = "tests3/core/errand/test_combine.py"
+blob = "cfd1691b064d44540edb4ac06c9c786878bccddc"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_copies.py"
+to = "tests3/core/errand/test_table_copies.py"
+blob = "1d950289c97c2cb45dbb579c06b918a6f28790bb"
+
+[[copy]]
+from = "tests/runner/test_messages_v3.py"
+to = "tests3/core/errand/test_messages_v3.py"
+blob = "7c6e82e877732f10781b723237ab43a8dbb867ab"
+
+[[copy]]
+from = "tests/runner/test_key_spelling.py"
+to = "tests3/core/errand/test_key_spelling.py"
+blob = "737de5e68963fc88b7db62866a9bbdb73238ca6d"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_selectors.py"
+to = "tests3/core/errand/test_selectors.py"
+blob = "1309d7cc8a6ed768df162aca09029ee995d4a614"
+
+[[copy]]
+from = "tests/runner/test_ranking_settings.py"
+to = "tests3/core/errand/test_ranking_settings.py"
+blob = "2bf9228705d804b77d01633533a59dd973928862"
+
+[[copy]]
+from = "tests/runner/test_plot_tree.py"
+to = "tests3/core/errand/test_plot_tree.py"
+blob = "b7aa0dc8b2ac0c7ef6287d5a7f645c2010664e7c"
+
+[[copy]]
+from = "tests/runner/test_plot_off.py"
+to = "tests3/core/errand/test_plot_off.py"
+blob = "01034edec0d50163c96998878cfd89a7fb2b937f"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_run_marks.py"
+to = "tests3/core/errand/test_run_marks.py"
+blob = "b280a286b347e5b76c48dde13dd8be6b0e55835e"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_plan.py"
+to = "tests3/core/tools/test_point_plan.py"
+blob = "f0a016ca3a9ab2b08d393bbf1775329cba55424c"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_mergers.py"
+to = "tests3/core/tools/test_mergers.py"
+blob = "325ffc358aaff9c58ad944e592cbb15bd47b9005"
+
+[[copy]]
+from = "tests/runner/test_module.py"
+to = "tests3/core/tools/test_module.py"
+blob = "4623fb22b0cf677e629d4fdcd896d3167963c558"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_generators.py"
+to = "tests3/core/tools/test_generators.py"
+blob = "7ab1c233401115d9e80e2364e65f9ce8b19ec62b"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_process_generators.py"
+to = "tests3/core/tools/test_process_generators.py"
+blob = "4dd1306c4af1f83bf8a5f67ed5dc45e917f3420f"
+
+[[copy]]
+from = "tests/runner/test_shards_plan.py"
+to = "tests3/core/tools/test_shards_plan.py"
+blob = "c3ffb4eeb4039d1fe0cdfa9decba7f69f9d2fa1a"
+
+[[copy]]
+from = "tests/runner/test_spares.py"
+to = "tests3/core/tools/test_spares.py"
+blob = "639547da570eafbd1c7af276ea97ca90c341d365"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_provenance.py"
+to = "tests3/core/tools/test_provenance.py"
+blob = "ab9b8e7540736130f259df3de3ebaf73565705a6"
+
+[[copy]]
+from = "tests/runner/test_rt2yd.py"
+to = "tests3/standard/test_rt2yd.py"
+blob = "a5ef6be0113eccf798620513c7fc44d15c31132e"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_sherpa_prepare.py"
+to = "tests3/standard/test_sherpa_prepare.py"
+blob = "bad0ad7a1e8071df70410a2167b2a1e965ba8f65"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_heimdallkit.py"
+to = "tests3/standard/test_heimdallkit.py"
+blob = "bab146ab399872464539b960447aa149810a2a25"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_filter_kinds.py"
+to = "tests3/core/logging/test_filter_kinds.py"
+blob = "6c7715dc3a6d28f128649c76bb9827e9f5202486"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_derive.py"
+to = "tests3/painter/test_derive.py"
+blob = "4823bda1f1e43f169a658f73ab4a9f6e72bf9b4b"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_line_width.py"
+to = "tests3/painter/test_line_width.py"
+blob = "e58c9ac15a79884081dbf0e6cdcc699295a515c6"
+
+[[copy]]
+from = "tests/runner/test_merge_yoda.py"
+to = "tests3/stats/test_merge_yoda.py"
+blob = "931fc832c5d0722eb463574a46ba27d4ff7b205f"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_across.py"
+to = "tests3/plots/test_across.py"
+blob = "be2932eb4c2537662634db01c35287c7e341b873"
+
+[[copy]]
+from = "tests/runner/test_documents_js.py"
+to = "tests3/documents/test_documents_js.py"
+blob = "e9f4df7b28eed291fb06a8ade7935b94970c724a"
+
+[[copy]]
+from = "tests/runner/test_cluster_probe.py"
+to = "tests3/core/offices/test_cluster_probe.py"
+blob = "2d3c5fe00a060213145dfd301fef0f0ddedc6526"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_house.py"
+to = "tests3/core/cli/test_house.py"
+blob = "50a2cd34a88741b8f16d5e6def2401de2f26545c"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_plan_writes_nothing.py"
+to = "tests3/core/cli/test_plan_writes_nothing.py"
+blob = "aada5144dbfe9e4ded978cd1aa7d4ca86e391994"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_manifest_paths.py"
+to = "tests3/core/execution/test_manifest_paths.py"
+blob = "6f82d9efc89feb7997eebe3b4888b6eb7d32b603"
+
+[[copy]]
+from = "tests/runner/test_encoding.py"
+to = "tests3/test_encoding.py"
+blob = "a626c119462cca35416f22ee746603d712484a31"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_sizes.py"
+to = "tests3/test_sizes.py"
+blob = "3640637322e1bc15cc950d006055e22582594cd0"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_docs.py"
+to = "tests3/test_docs.py"
+blob = "73b3da570d306cedb9498ce642d3faabfabb1a46"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_shadow_root.py"
+to = "tests3/test_shadow_root.py"
+blob = "e6d3718b6a25a21dd75459614401004fcdb18fe9"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_recipes.py"
+to = "tests3/recipes/test_recipes.py"
+blob = "545223a91c9abf7e6944959140aefebc79e51ad0"
+
+[[copy]]
+from = "tests/runner/test_recipes_load.py"
+to = "tests3/recipes/test_recipes_load.py"
+blob = "0ff35ce83f690a7bf0c76312787b2d8481203577"
+
+[[copy]]
+from = "tests/runner/test_install.py"
+to = "tests3/recipes/test_install.py"
+blob = "68ad44a3015f76b03361d750af40fd96e74954c1"
+
+[[copy]]
+from = "tests/runner/test_progress.py"
+to = "tests3/recipes/test_build_progress.py"
+blob = "ff8eee4dd2dc466bf7395a274cca5042e8048020"
+
+[[copy]]
+from = "tests/runner/test_stack.py"
+to = "tests3/recipes/test_stack.py"
+blob = "4fcf8421e9fb6a4ba4db88013c2ac64759fa94cb"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_stack_build.py"
+to = "tests3/recipes/test_stack_build.py"
+blob = "5e4c0f36e14eafe49e91c196178d2deee6d62b15"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_derived_axes.py"
+to = "tests3/core/errand/test_derived_axes.py"
+blob = "71da80f3924de2afbe6bbb1acf48bf4f5cdd72e6"
+
+[[copy]]
+from = "tests/runner/test_colormaps.py"
+to = "tests3/core/primitives/test_colormaps_run.py"
+blob = "88834ca6e0769cbcb1298340fb94e7886e4c2d98"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_config.py"
+to = "tests3/core/errand/test_config_run.py"
+blob = "3667ae4e848987c621972b68579247f54cecc6e7"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_formats.py"
+to = "tests3/core/primitives/test_formats_run.py"
+blob = "d7938d58c2b8af381d94ff1bcba1d273aab6c53a"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_image.py"
+to = "tests3/core/primitives/test_image_run.py"
+blob = "fb38e45f2cf39ac9822c704aed39c62e39243a01"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_library.py"
+to = "tests3/core/tools/test_library_run.py"
+blob = "3cba157c424a7b9aebc74a826af9f68606f57a51"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_quantity_labels.py"
+to = "tests3/core/errand/test_quantity_labels_run.py"
+blob = "e19f54a75c22817a3969f0b91d00a97887dfe3ab"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_schema_walk.py"
+to = "tests3/core/errand/test_schema_walk_run.py"
+blob = "9ff7bff4ac4d98288f5f1d1dd1928df315e8ee0a"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_serials.py"
+to = "tests3/core/tools/test_serials_run.py"
+blob = "9e2650443651856aaea063c5590ef18e91f68c42"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_snapshot.py"
+to = "tests3/core/tools/test_snapshot_run.py"
+blob = "7e90eaf8008a35c2e6e4289af0c4c728f180ce40"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_sweeps.py"
+to = "tests3/core/errand/test_sweeps_run.py"
+blob = "766933f0ee8e104bf4541fe5d011968d53c4c4d3"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/runner/test_values.py"
+to = "tests3/core/primitives/test_values_run.py"
+blob = "7eca621b6577682cb3869d7b9c2286b09b3a4513"
+split = true
+edited = true
+
+[[copy]]
+from = "tests/integration/test_app_pythia.py"
+to = "tests3/integration/test_app_pythia.py"
+blob = "b0b3a70f305d69693fb599e0585924ab41fb38a5"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_failures.py"
+to = "tests3/integration/test_failures.py"
+blob = "135016ca1119ad3bb9652f9179230b815ce93abb"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_gates_combine.py"
+to = "tests3/integration/test_gates_combine.py"
+blob = "9922157f34d4fd5425ebcd360b100006e3e64971"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_gates_p1.py"
+to = "tests3/integration/test_gates_p1.py"
+blob = "63eb5e57b53b137bfb8a9fa916c095eee324deac"
+
+[[copy]]
+from = "tests/integration/test_gates_parallel.py"
+to = "tests3/integration/test_gates_parallel.py"
+blob = "fe2cd56a2eea783f96d6bd0839a3e6d0a001c7e0"
+edited = true
+
 [[copy]]
 from = "tests/integration/test_gates_seeds.py"
 to = "tests3/integration/test_gates_seeds.py"
 blob = "5d602f282d899d24520c1767cd0479dbfdba60f4"
 edited = true
+
+[[copy]]
+from = "tests/integration/test_gates_shards.py"
+to = "tests3/integration/test_gates_shards.py"
+blob = "8c225b1567bafc159ddacda9158cce7f1660eeeb"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_generators_p4.py"
+to = "tests3/integration/test_generators_p4.py"
+blob = "5cb8fb8a50ac16d1ec57db134c413cc2d4194eb1"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_heimdall_plot.py"
+to = "tests3/integration/test_heimdall_plot.py"
+blob = "c2dc2feef668d3ec42395eb191e55662d4f01c19"
+
+[[copy]]
+from = "tests/integration/test_library_share.py"
+to = "tests3/integration/test_library_share.py"
+blob = "3021aa386c6e934eb48501c9efdb1d2552797b44"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_listed_points.py"
+to = "tests3/integration/test_listed_points.py"
+blob = "84b4d8a1c8a069852d5573393a4aa3a936ee5034"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_module_settings.py"
+to = "tests3/integration/test_module_settings.py"
+blob = "52bd40c20a6897da2176d8738bcf2e86c3e77b05"
+
+[[copy]]
+from = "tests/integration/test_modules_p4.py"
+to = "tests3/integration/test_modules_p4.py"
+blob = "9df34033d8383bfe2020c51735a7faa07191fad2"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_post.py"
+to = "tests3/integration/test_post.py"
+blob = "9f6b1d178d6d06d304ab7fa23577f9b5536b20ba"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_process_generators_p4.py"
+to = "tests3/integration/test_process_generators_p4.py"
+blob = "bf73673e68669f04c325ca313faa3d283b608564"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_read_only_root.py"
+to = "tests3/integration/test_read_only_root.py"
+blob = "21a5ea3807e2bddd2e58746b2dd80d8171b34c7f"
+edited = true
+
 [[copy]]
 from = "tests/integration/test_record_volume.py"
 to = "tests3/integration/test_record_volume.py"
 blob = "858aeb96eca349925fb155d836aa477fb8df38db"
 edited = true
+
 [[copy]]
-from = "tests/integration/test_library_share.py"
-to = "tests3/integration/test_library_share.py"
-blob = "3021aa386c6e934eb48501c9efdb1d2552797b44"
+from = "tests/integration/test_report_draw.py"
+to = "tests3/integration/test_report_draw.py"
+blob = "430ee44db4a149bd5307f3918ab379040f82681b"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_sweep_points.py"
+to = "tests3/integration/test_sweep_points.py"
+blob = "16187400d01d85e67b994534e081263d71fbd56f"
+edited = true
+
+[[copy]]
+from = "tests/integration/test_yd2rt.py"
+to = "tests3/integration/test_yd2rt.py"
+blob = "1e8913b4e3483449ff3b9077b110196be4b42da3"
+
+[[copy]]
+from = "tests/runner/test_execute_prelim.py"
+to = "tests3/core/execution/test_execute_prelim.py"
+blob = "cdade582e85dcd7edf7298f6304f4924d9a890a2"
+
+[[copy]]
+from = "tests/runner/test_keep.py"
+to = "tests3/core/tools/test_keep.py"
+blob = "b13640c0edce3410d3ac80a650c48a1e80e71bbf"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_lifecycle.py"
+to = "tests3/core/tools/test_lifecycle.py"
+blob = "2f86ce271d94bf4ba44821dff60ce89fdd639275"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_logging.py"
+to = "tests3/core/logging/test_run_logging.py"
+blob = "a9f397288a53f32d62a27395d6645d4c38594071"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_parallel.py"
+to = "tests3/core/tools/test_parallel.py"
+blob = "3151b0108119b3ceec99f03a41df32a4cc0ca554"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_attempts.py"
+to = "tests3/core/tools/test_attempts.py"
+blob = "bac34f7555198e7125e8455afd494fe7f006d56d"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_stats_stage.py"
+to = "tests3/plots/test_stats_stage.py"
+blob = "33183568a9056dc5db2cb026abd0a875b21b51ac"
+
+[[copy]]
+from = "tests/runner/test_shards_run.py"
+to = "tests3/core/execution/test_shards_run.py"
+blob = "4f3b9c488f6b416f6131778c78565f48c89cda07"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_run_sweep.py"
+to = "tests3/core/cli/test_run_sweep.py"
+blob = "2b3740cfd01a4693f8e6642521d8c78b728d6dab"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_cluster.py"
+to = "tests3/core/execution/test_cluster.py"
+blob = "3ac680cba0720aa4f94b28ed6b1c6c511952c7b3"
+edited = true
+
+[[copy]]
+from = "tests/runner/test_imports.py"
+to = "tests3/test_imports.py"
+blob = "3cf28f76efdfd792d5b98557d8a4de546cc691fe"
 edited = true

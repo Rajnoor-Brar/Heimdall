@@ -128,7 +128,12 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     hook("keys")
     made.skipped = skipped
     made.scheduler, made.slurm = scheduler, slurm
+    made.notes.extend(planned.configuration.serial_lines)      # the Run its baseline chose (auto-serial), as today said
     made.notes.extend(pooled)
+    for line in (library.own_line(planned.every, planned.configuration),          # today's session said them once a run
+                 library.existing_line(planned.every, planned.configuration)):
+        if line:
+            made.notes.append(line)
     if "document" in made.tasks and planned.errand.plot:         # graph.build's `document`: nothing drawn
         made.notes.append(f"plot: not drawn (no plot stage): heimdall plot {aer} draws it")
     if slurm is not None:

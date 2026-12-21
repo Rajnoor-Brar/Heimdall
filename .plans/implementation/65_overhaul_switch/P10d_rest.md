@@ -75,3 +75,7 @@ Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How 
 - **Continuation:** full fast at `85689456`: 2 failed, 4888 passed, 773 skipped, 161 deselected, 34:06. Approved Pythia path failure and a proven long-path truncation of Slurm submission reasons; fixed `6e608495`, long-path regression RED then all six submitter cases GREEN. Legacy-launcher coverage regression RED; retargeting in progress.
 
 - **Complete fast continuation:** at `18a669fa`, 1 failed (approved Pythia diagnose path only), 4890 passed, 773 skipped, 161 deselected, 2952.98s. Post-exit host guard: 0 pytest/scratch processes. Complete slow started alone at the same commit, distinct basetemp `s1`; no cutover yet. The subprocess retargeting is committed, not pending.
+
+- **Slow continuation:** `s1` interrupted after its new snapshot-temp failure (1 failed, 5 passed, 377.21s). Fixed `8e8e4343`, deterministic regression RED then 20 overseer/snapshot checks GREEN; scratch retained, guard empty. Complete slow `s2` restarted alone at the fix commit.
+
+- **Complete slow `s2`:** 4 failed, 157 passed, 5665 deselected, 1409.76s: two approved Sherpa paths, two singleton cases sharing a false-lost waiter. Fixed `eddfba41`, regressions RED, watcher/CLI 264 passed; strengthened boundary RED then watcher 17 passed. Host guard empty; full slow `s3` restarted alone at the fix commit.

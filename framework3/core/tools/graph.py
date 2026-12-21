@@ -9,7 +9,9 @@ pre and post stages), `quorum` (a point with spares), `configure` and `request`.
   stage `combine`, priority 1 (so a point closes early: G19), needing every shard task. With spares the overseer
   readies the merge at its quorum (02 § Recovery 4) and spares the rest; the graph records the quorum on the point;
 - the run-level stages: `pre` and `post` (chain tasks of their tools), then `stats`, `plot` and `report`, internal
-  tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it.
+  tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it. A Run of points and post
+  with none of them (and not `library = "fill_only"`) has `document`, stage `plot`: its plot document written and how
+  to draw it said, nothing drawn (today's `stages.say_not_drawn`; docs/stable/guide/plots.md).
 
 Merges are enqueued when the points stage runs, as today's points stage runs them (units_of: shards, then the point).
 `pack` and `sync` are round 62's (they need a launch's packaging level).
@@ -92,15 +94,16 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
     rows: list[PointRow] = []
     before: list[str] = []                         # the tasks of the stages so far: what the next stage needs
 
-    def run_level(stage: str, plan=None) -> None:
+    def run_level(stage: str, plan=None, *, name: str | None = None, more: tuple = ()) -> None:
+        name = name or stage
         cores = tools_point.cores(plan) if plan is not None else 1
         fits = overseer_cpus is None or cores <= overseer_cpus - 1      # f00 has cpus − 1 slots
         if stage in INTERNAL:
-            spec = TaskSpec(kind="internal", name=stage, stage=stage, cores=cores,
-                            argv=["heimdall", "stage", stage, aer])
+            spec = TaskSpec(kind="internal", name=name, stage=stage, cores=cores,
+                            argv=["heimdall", "stage", stage, aer, *more])
         else:
             spec = _chain_spec(plan, stage, stage, None, None, conf)
-        task = Task(stage, stage, "internal" if stage in INTERNAL else "chain", "overseer" if fits else "stage", None,
+        task = Task(name, stage, "internal" if stage in INTERNAL else "chain", "overseer" if fits else "stage", None,
                     None, cores, plan.events if plan is not None else 0, _cost(plan, cores), 0, spec=spec,
                     needs=list(before), **limits)
         tasks.append(task)
@@ -132,6 +135,9 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
     for stage in ("stats", "plot", "report"):
         if stage in stages:
             run_level(stage)
+    if {"points", "post"} <= set(stages) and not set(stages) & {"stats", "plot", "report"} \
+            and getattr(conf, "library", False) != "fill_only":
+        run_level("plot", name="document", more=("--document",))
     return Graph(tasks, rows)
 
 

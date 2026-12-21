@@ -2,7 +2,8 @@
 internal task's one subprocess, its progress said through the status pipe (`HEIMDALL_STATUS_FD`) as a standard tool
 says it. `pack` packs a point's logs; `stats`, `plot` and `report` (round 64 P10s) run today's stages over the Run planned
 again from its configs/ (`worker.planned_run`), through `late.py`: the Run's plot document written, then its sets
-measured, its pages and compare figures drawn, or its report built. `sync` is the Slurm site's, and waits for round 66."""
+measured, its pages and compare figures drawn, or its report built; `plot --document` (a Run with none of them) writes
+the document alone and says how to draw it. `sync` is the Slurm site's, and waits for round 66."""
 
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--fence", type=int, default=0)
     parser.add_argument("--point", help="pack: the point whose logs are packed")
     parser.add_argument("--packaging", default="archive")
+    parser.add_argument("--document", action="store_true", help="plot: the Run's plot document alone, nothing drawn")
     given = parser.parse_args(argv)
     if given.stage in LATER:
         raise HeimdallError(f"heimdall stage {given.stage}: the {given.stage} stage is a Slurm site's, and moves into the "
@@ -46,7 +48,7 @@ def main(argv: list[str]) -> int:
     if given.stage not in STAGES:
         raise HeimdallError(f"heimdall stage: no stage {given.stage!r}", hint=f"one of {', '.join(STAGES)}")
     if given.stage != "pack":
-        return late_stage(given.stage, given.aer)
+        return late_stage(given.stage, given.aer, document=given.document)
     if not given.point:
         raise HeimdallError("heimdall stage pack: name the point (--point P)")
     attempt = records_root() / given.aer / "logs" / f"{given.attempt:03d}"
@@ -58,10 +60,11 @@ def main(argv: list[str]) -> int:
     return 1 if done.mismatched else 0
 
 
-def late_stage(stage: str, aer: str) -> int:
+def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
     """`stats`, `plot` or `report` over the Run at `aer` (today's `stages.run_stats`, `run_plot`, `run_report`): 1 when
     a set, a page or the report failed. Every point is drawn: a launch's `--points` narrows what runs, not what its
-    Run draws, as a run's points from earlier launches are its too."""
+    Run draws, as a run's points from earlier launches are its too. `document`: the plot document alone and the line
+    saying how to draw it (today's `stages.say_not_drawn`)."""
     from core.cli import late
     from core.execution.worker import planned_run
     from plots import progress
@@ -72,6 +75,12 @@ def late_stage(stage: str, aer: str) -> int:
     found = late.run_document(planned.errand, planned.configuration, planned.combined or planned.every, say)
     if found is None:
         print(f"{stage}: the Run has no [plot]: nothing to do")
+        status(k="progress", done=1, total=1)
+        return 0
+    if document:
+        from core.tools import tools_point
+        print(f"plot: not drawn (no plot stage): heimdall plot "
+              f"{tools_point.run_dir(planned.errand, planned.configuration)} draws it", flush=True)
         status(k="progress", done=1, total=1)
         return 0
     bad = late.on_document(*found, say, {stage})

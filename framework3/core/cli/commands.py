@@ -53,7 +53,7 @@ def _ask_keep(args) -> None:
 def opened(args, *, as_configured: bool = False) -> Path | None:
     """A record named where a config goes (V158): `heimdall run|plot|status <A>/<E>/<R>`, or a path into
     records/ or results/. Its snapshot is read: its config, its configuration, its -D overrides (yours after
-    them), with configs/ at records/<A>/<E>/<R>/config/ for the command, so its imports and cards are the ones it
+    them), with configs/ at records/<A>/<E>/<R>/configs/ for the command, so its imports and cards are the ones it
     ran with; `--as-configured` (a cluster job's) plans into that Run as a worker does (`args.into`, build_plans).
     Returns the record, or None for a config."""
     found = record_snapshot.record_of(args.config)
@@ -68,11 +68,11 @@ def opened(args, *, as_configured: bool = False) -> Path | None:
     if args.configuration and args.configuration != snap["configuration"]:
         raise HeimdallError(f"the record {rel} is configuration '{snap['configuration']}', not '{args.configuration}'",
                        hint=f"leave the configuration out: {groups.spelled(args.command)} {rel}")
-    os.environ[paths.CONFIGS_VAR] = str(found / "config")
+    os.environ[paths.CONFIGS_VAR] = str(found / "configs")
     args.config, args.configuration = snap["config"], snap["configuration"]
     args.overrides = [*snap.get("sets", []), *args.overrides]
     args.record = found
-    print(f"record {rel}: {snap['config']} · {snap['configuration']} as it ran ({found / 'config'})", file=sys.stderr)
+    print(f"record {rel}: {snap['config']} · {snap['configuration']} as it ran ({found / 'configs'})", file=sys.stderr)
     return found
 
 

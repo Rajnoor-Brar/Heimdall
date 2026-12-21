@@ -405,7 +405,7 @@ def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
 def _runs_of(ae: str) -> list[str]:
     """The Runs of an errand <A>/<E>: its folders with a plot document or a snapshot, in serial order."""
     return sorted({p.parent.name for p in (results_root() / ae).glob(f"*/{plotdoc.FILE}")}
-                  | {p.parent.parent.name for p in (records_root() / ae).glob(f"*/config/{record_snapshot.SNAPSHOT}")})
+                  | {p.parent.parent.name for p in (records_root() / ae).glob(f"*/configs/{record_snapshot.SNAPSHOT}")})
 
 
 def _run_of_document(given: str, folder: Path) -> str:
@@ -538,7 +538,7 @@ def _record_config(folder: Path):
     """A record's errand and configuration, from its snapshot (read as configs/ is); its serial the folder's own."""
     snap = record_snapshot.read_snapshot(folder)
     key = snap["configuration"]
-    with paths.configs_at(folder / "config"):                          # V179: read for its configuration
+    with paths.configs_at(folder / "configs"):                          # V179: read for its configuration
         errand = configmod.load(snap["config"], sets=list(snap.get("sets", [])), configuration=key)
     configuration = errand.pick(key)
     head = folder.name.split("_", 1)[0]

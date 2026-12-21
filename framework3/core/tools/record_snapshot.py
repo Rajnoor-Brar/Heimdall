@@ -20,7 +20,7 @@ from .tools_point import PointPlan
 
 # ── a run's snapshot (V158) ─────────────────────────────────────────────────────────────────────
 
-#: A record's snapshot: records/<A>/<E>/<R>/config/<A>/… (its files, as configs/ holds them) and this file.
+#: A record's snapshot: records/<A>/<E>/<R>/configs/<A>/… (its files, as configs/ holds them) and this file.
 SNAPSHOT = _SNAPSHOT
 
 
@@ -51,13 +51,13 @@ def snapshot_files(errand, plans: list) -> list[Path]:
 
 def write_snapshot(errand, configuration, plans: list, stages: list = (), *, target: Path | None = None,
                    old: Path | None = None) -> Path | None:
-    """records/<A>/<E>/<R>/config/ (V158): the files the run read from its configs, as configs/ holds them (an errand file
+    """records/<A>/<E>/<R>/configs/ (V158): the files the run read from its configs, as configs/ holds them (an errand file
     given by path goes in as <A>/<its name>, the files beside it beside it), and snapshot.toml: the config's name, the configuration,
     the -D overrides, each file's sha256, the files read from elsewhere (./… and absolute: datasets,
     modules, tool folders, read live), Heimdall's revision and when; and what the Run was given (`write_given`, with
     `stages`: (folder, plan) of its pre, post and combined stages). Written whole, then put in place; a run of its own
     snapshot writes only what it was given, in place (its config files and snapshot.toml are what it ran with). Returns
-    the folder, or None. `target`: where it goes instead of the Run's config/ (the initiator's `configs.new/`), and
+    the folder, or None. `target`: where it goes instead of the Run's configs/ (the initiator's `configs.new/`), and
     `old`: the given it keeps unchanged points from (the Run's `configs/`; default `target`)."""
     from core.primitives.paths import configs_root
     if not plans:
@@ -124,7 +124,7 @@ def _toml(data: dict) -> str:
 
 
 def write_given(errand, configuration, plans: list, into: Path, old: Path, stages: list = ()) -> None:
-    """What a Run was given, its own files in records/<A>/<E>/<R>/config/ (auto-serial), written before any point runs:
+    """What a Run was given, its own files in records/<A>/<E>/<R>/configs/ (auto-serial), written before any point runs:
     `baseline.toml` (`serials.baseline_parts` and its sha256), each tool's processed base card `<tag>.base.<ext>`
     (its base cards merged, before any point's values), and a folder a point by its name (`stages`: (folder, plan) of
     the pre, post and combined stages alike): `point.toml` (its values, identity, library key, seed, what its values

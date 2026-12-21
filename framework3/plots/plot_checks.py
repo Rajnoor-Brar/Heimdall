@@ -316,7 +316,7 @@ def compared(errand, figure: Figure) -> list[Compared]:
                 raise HeimdallError(f"a compare figure names '{ref}', which is no record", where=at,
                                hint="a record is <A>/<E>/<R>, a folder of records/ with a snapshot")
             snap = read_snapshot(found)
-            with configs_at(found / "config"):                             # V179: read for its configuration
+            with configs_at(found / "configs"):                             # V179: read for its configuration
                 owner = load(snap["config"], sets=list(snap.get("sets", [])), configuration=snap["configuration"])
             out.append(Compared(ref, owner, owner.configurations[snap["configuration"]], record=True))
             continue

@@ -48,6 +48,7 @@ KINDS = {
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "with_file"): "errand_file", ("runs", "file"): "file",
     ("runs", "aer"): "record",
+    ("run", "intensity"): "intensity",
 }
 
 #: Arguments of free text or of a number: nothing completes them.
@@ -408,7 +409,13 @@ def command_name(current: str, typed: list[str], names: list[str]) -> tuple[list
     return (_with(names, current), "plain") if not typed else ([], "plain")
 
 
+def log_intensity(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
+    """The catalogue's intensity names and their numeric spellings."""
+    from core.logging.catalogue import INTENSITY
+    return _with([*INTENSITY, *(str(i) for i in range(len(INTENSITY)))], current), "plain"
+
+
 KIND = {"errand": errand, "errand_file": errand_file, "drawing": drawing, "assignment": assignment, "record": record,
         "record_or_run": record_or_run, "deep": deep, "result": result, "scope": scope, "recipe": recipe,
         "configuration": configuration, "provenance": provenance, "data_file": data_file, "file": file, "dir": directory,
-        "schema_key": schema_key, "tool": tool}
+        "schema_key": schema_key, "tool": tool, "intensity": log_intensity}

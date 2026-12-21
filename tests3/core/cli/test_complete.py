@@ -301,3 +301,10 @@ def test_no_stat_bars_is_offered_to_no_command():
     """The per-page bar graphs are gone (round 50 P2.1), and their flag with them."""
     for command in ("plot", "stats", "report"):
         assert "--no-stat-bars" not in ask(command, "--no-")[0]
+
+
+def test_intensity_completes_names_and_numbers():
+    assert ask("run", "--intensity", "v") == (["verbose"], "plain")
+    assert ask("run", "--intensity=tr") == (["--intensity=traces"], "plain")
+    assert ask("run", "--intensity", "") == ([
+        "0", "1", "2", "3", "4", "5", "debug", "emergencies", "silence", "standard", "traces", "verbose"], "plain")

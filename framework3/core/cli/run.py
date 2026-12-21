@@ -19,6 +19,15 @@ from core.execution import settings
 from core.primitives.errors import HeimdallError
 from core.tools.request import RunRequest
 
+
+def _intensity(value: str) -> int:
+    """--intensity: a level by number or name (design 31 · 03; `--logs` is `--intensity verbose`)."""
+    from core.logging import catalogue
+    try:
+        return catalogue.intensity(value if not value.isdigit() else int(value))
+    except (HeimdallError, ValueError) as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
 STAGES = "pre,points,combine,post,stats,plot"     # today's stages.DEFAULT
 
 
@@ -47,7 +56,8 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--points", help="the points to run")
     out.add_argument("--stages", default=STAGES, help=f"the stages to run (default {STAGES})")
     out.add_argument("--rerun", action="store_true", help="run again what is complete")
-    out.add_argument("--intensity", type=int, default=2, choices=range(6), help="the logs' level, 0–5")
+    out.add_argument("--intensity", type=_intensity, default=2, metavar="0-5|NAME",
+                     help="the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces)")
     out.add_argument("--packaging", default="normal", choices=("throughput", "normal", "archive"))
     out.add_argument("--wait", action="store_true", help="print the run's plain lines until its end")
     out.add_argument("--detach", action="store_true", help="launch and return, opening nothing")

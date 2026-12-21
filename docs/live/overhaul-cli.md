@@ -1,12 +1,12 @@
 ---
 id: live-overhaul-cli
-summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4)
+summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4); what a launch and a Run's end do (P10d5)
 affects: runner, verify
 ---
 
 # The overhaul's command line, while it is built
 
-`env/heimdall3 <command> …` runs the new tree's command line, `framework3/core/cli/`. What holds now; [overhaul](overhaul.md) holds the rest, and round 65's decisions are V696–V699 (`.plans`).
+`env/heimdall3 <command> …` runs the new tree's command line, `framework3/core/cli/`. What holds now; [overhaul](overhaul.md) holds the rest, and round 65's decisions are V696–V705 (`.plans`).
 
 - **One tree.** `core/cli/parse.py` is today's `cli_parse`: every command, its groups (`utils`, `u-res`, `u-rec`, `u-lib`, `u-env`, `core/cli/groups.py`) and its flags. The commands rounds 62–64 wrote (`run`, `runs`, `status`, `show`, `log`, `u-rec`'s, `u-lib`'s, `unify`) keep their own parsers in their modules; `parse.adopt` puts each into the tree, so `help`, completion and the inventory read one tree, and each module still parses its own argv. `env/heimdall3 help` lists what `main`'s `heimdall help` lists; only `runs`' line differs.
 - **Handlers.** `core/cli/commands.py` holds today's `cli.py` and `cli_house`'s commands no reader took (`ls`, `explain`, `site`, `retrieve`, `sites`). `core/cli/drawing.py` holds today's `cli_plot`; `plot` and `stats` draw in the calling process. `staff` and `stage` are a launch's own commands and stand outside the tree. An error before anything runs exits 2, as today.
@@ -25,6 +25,13 @@ affects: runner, verify
   | `runs --no-wait` | `--stop` |
 - **`run` carries** `--show-config`, `--card` (with `--plan`), `--overwrite`, `--new-serial` and `--mark`, and gives a Run its configuration's `mark`. A record named for its config is read as its snapshot (V158), and the errand file's `[heimdall]` flags are added (V188).
 - **Where `run`'s points run** (`run.scheduler_of`): `--with`, else `[run] with` in `heimdall.toml` or `machine.toml`, else Slurm on a Slurm login node (`[slurm]` in `machine.toml`; one line says so, and `--with direct` keeps them on the node), else this process. A direct launch while another direct Run is live on this machine (found as `runs` finds Runs) names it on stderr and in a Warning `run.beside_live`: nothing waits for another until G25's local queue.
+- **A launch** (`core/execution/initiator.py`), before it writes anything: refused under `[disk] free_gb` (V443), and refused for a sweep of runs (`sweep_runs`, an event-count family), naming the configurations and G25 (V703): a Run is one configuration. Then an `o` (`--overwrite`) removes the points the config no longer has, the Run's pooled points are linked into the library and the launch says what the library gives and whom a `--rerun` replaces (`library.pool`, V704), and `configs/` is written.
+- **A Run without a drawing.** A launch with the `points` and `post` stages but no `stats`, `plot` or `report` stage has a `document` task: the plot document is written, nothing is drawn, and a line after the launch's says `heimdall plot <AER>` draws it (V705).
+- **A Run's end.** A shard whose point its spares completed fails nothing, so the verdict is `done` (V596). `[errand] notify = "desktop"` sends a notify-send at a direct Run's end, as today's run did (V76).
+- **A failure's words.** A failed tool's message carries the last reason its rules reported. A tool folder's `[diagnose]` runs the tool once more after an exit it names, and its quoted lines follow `; asked again: ` (V203).
+- **Heimdall's own processes.** The overseer, a worker's stage task, the app's commands and `reproduce` start Python with `-P`, so a work dir's file named like a standard module (`copy.py`) is never imported in its place.
+- **`runs`** lists each Run as `<AER> [<mark>]`; `--json` has `mark`.
+- **`run --with slurm`** refuses `[slurm] image` until round 66 (L7).
 - **Preferences.** A `[heimdall]` or `[heimdall.<command>]` key in `heimdall.toml` is a flag's default. `intensity` and `packaging` are preferences; a key whose flag the inventory renames or refuses is refused, naming the new spelling or the reason.
 - **Where the rest went:**
   - `core/cli/`: `docs.py` and `completion.py` (they read the tree), `bifrost.py`.

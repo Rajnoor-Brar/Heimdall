@@ -9,7 +9,15 @@ import os
 import re
 from pathlib import Path
 
+import pytest
+
 SNAPSHOTS = Path(__file__).parent / "snapshots"
+
+
+@pytest.fixture(autouse=True)
+def color_mode(monkeypatch):
+    """Saved snapshots have a fixed color mode; monochrome regressions opt in explicitly."""
+    monkeypatch.delenv("NO_COLOR", raising=False)
 
 
 async def svg_of(app, size: tuple[int, int], *, before=None) -> str:

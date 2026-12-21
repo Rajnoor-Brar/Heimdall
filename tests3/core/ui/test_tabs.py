@@ -18,7 +18,7 @@ from core.watcher import runs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watcher"))
 from recorded import FIXTURES  # noqa: E402
-from snap import compare, svg_of  # noqa: E402
+from snap import color_mode, compare, svg_of  # noqa: E402
 
 
 @pytest.fixture

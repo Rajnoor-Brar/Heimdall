@@ -39,9 +39,10 @@ from core.logging.progress import described
 from core.logging.rate import duration
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import heimdall_root, records_root
+from core.primitives import paths
+from core.primitives.paths import heimdall_root, records_root, results_root
 from core.primitives.spec import encode
-from core.tools import graph as graphmod, planning, record, record_snapshot, tools_point
+from core.tools import graph as graphmod, library, planning, record, record_snapshot, tools_point
 
 #: The steps, in order; `initiate`'s `hook` is called with each name once the step is done.
 STEPS = ("configure", "configs", "graph", "workdb", "attempt", "keys")
@@ -64,6 +65,7 @@ class Run:
     workers: dict = field(default_factory=dict)        # a Slurm launch's workers a size (P0d)
     stage_cpus: dict = field(default_factory=dict)     # a Slurm launch's stage foremen's CPUs a stage
     overseer_cpus: int = 0
+    notes: list = field(default_factory=list)          # lines `follow` says after the launch's own
 
 
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
@@ -80,6 +82,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     planned = planning.build_plans(request, key, checks=checks)
     if not planned.every:
         raise HeimdallError(f"{request.config} {key}: no point to run")
+    planning.refusals(request, planned)                # before anything is written (today's session_plan.refusals)
     stages = planning.stages_of(request, planned.configuration)
     if scheduler == "slurm" and slurm is None:
         from core.execution import slurm as slurmmod
@@ -90,7 +93,11 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     seen = check_live(run / LIVE, aer, _run_id(run / LIVE), lost_after=lost_after, sleep=sleep)
     hook("configure")
     # 2. the Run's inputs
+    paths.check_free([records_root(), results_root()], "a run")      # V443: before anything is written
+    if planned.configuration.serial_removal:           # an o: the points the config has not, out of its Run
+        remove_points(folders, planned.configuration.serial_removal)
     write_configs(planned, run)
+    pooled = library.pool(planned.every, planned.errand, request.rerun or False)   # the library's points linked
     hook("configs")
     # 3. the task graph
     rerun = request.rerun or False
@@ -121,6 +128,9 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     hook("keys")
     made.skipped = skipped
     made.scheduler, made.slurm = scheduler, slurm
+    made.notes.extend(pooled)
+    if "document" in made.tasks and planned.errand.plot:         # graph.build's `document`: nothing drawn
+        made.notes.append(f"plot: not drawn (no plot stage): heimdall plot {aer} draws it")
     if slurm is not None:
         made.workers = {int(k): int(v) for k, v in staffing["workers"].items()}
         made.overseer_cpus = overseer or 1
@@ -132,6 +142,18 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
 
 
 # ── 2. configs/ ───────────────────────────────────────────────────────────────────────────────────────────
+
+def remove_points(folders, names: list[str]) -> list[str]:
+    """An `o`'s removal (doc:errand-file; today's `configure.remove_points`), before the launch writes its configs/:
+    each point the config no longer has taken out of its Run. A pooled point: its links (`library.unlink`; the entry
+    stays); one of the Run's own: its one folder (G14 a) and its results. Its configs/ folder goes as configs/ is
+    written anew, its line in points.json when the overseer writes it. The names removed."""
+    for name in names:
+        if not library.unlink(folders, name):
+            for at in (folders.points / name, folders.results / "points" / name):
+                shutil.rmtree(at, ignore_errors=True)
+    return list(names)
+
 
 def write_configs(planned, run: Path) -> Path:
     """The Run's `configs/` (02 § The tree; today's `config/` snapshot): staged in `configs.new/`, then renamed in.
@@ -408,7 +430,7 @@ def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
         return submit(made, runs=runs)
     staff = made.record / LOGS / f"{made.attempt:03d}" / "staff"
     staff.mkdir(parents=True, exist_ok=True)
-    argv = command or [sys.executable, "-m", "core.cli", "staff", "overseer", made.aer, "--attempt", str(made.attempt),
+    argv = command or [sys.executable, "-P", "-m", "core.cli", "staff", "overseer", made.aer, "--attempt", str(made.attempt),
                        "--runs", json.dumps(runs or {})] + (["--workers", workers] if workers else [])
     tree = str(Path(__file__).resolve().parents[2])                 # framework3/
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [tree, os.environ.get("PYTHONPATH")]))}
@@ -453,6 +475,8 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
         + (f", {made.skipped} points complete before it" if made.skipped else "")
         + (f"; overseer job {process}" if isinstance(process, str) else f"; overseer pid {process.pid}"))
     say(f"  its state: {live / 'overseer.state'}; its log: {made.record / LOGS / f'{made.attempt:03d}' / 'staff'}")
+    for note in made.notes:
+        say(f"  {note}")
     if not wait:
         return None
     seq = None

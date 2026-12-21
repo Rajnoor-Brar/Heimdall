@@ -370,10 +370,12 @@ class Errand:
         wanted = name or self.configuration
         if wanted in self.families:
             raise HeimdallError(f"'{wanted}' is several configurations, one per event count: {', '.join(self.families[wanted])}",
-                           where=f"{self.path}", hint=f"heimdall run runs them in turn; name one, e.g. {self.families[wanted][0]}")
+                           where=f"{self.path}", hint=f"name one, e.g. {self.families[wanted][0]}: a Run is one configuration, and running "
+                                f"several in turn is round 66's queue (G25)")
         if wanted is None:
             raise HeimdallError("[errand] runs every configuration (sweep_runs) and names none", where=f"{self.path}: [errand]",
-                           hint=f"name one: configurations {', '.join(self.configurations)}")
+                           hint=f"name one: configurations {', '.join(self.configurations)}; a Run is one configuration, "
+                                f"and running several in turn is round 66's queue (G25)")
         if wanted not in self.configurations:
             raise HeimdallError(f"no configuration '{wanted}'", where=f"{self.path}: [errand]",
                            hint=did_you_mean(wanted, self.configurations)

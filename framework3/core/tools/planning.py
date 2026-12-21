@@ -204,3 +204,67 @@ def stage_list(given: str) -> frozenset[str]:
         raise HeimdallError("--stages names no stage", hint=", ".join(STAGES))
     return frozenset(named)
 
+
+
+# ── what refuses a launch before anything is written (today's session_plan.refusals, round 65 P10d5) ─────────
+
+def overwrites(planned: Planned, stages=None) -> list:
+    """What running would replace that was made from other inputs, under a serial the file sets (doc:errand-file):
+    the pre stage and the chosen points, as the stages run them."""
+    if planned.configuration.serial_auto:
+        return []
+    stages = STAGES if stages is None else stages
+    return record.overwritten([s for s in ([planned.pre] if "pre" in stages and planned.pre is not None else [])
+                               + (planned.plans if "points" in stages else [])])
+
+
+def refuse_overwrites(planned: Planned, request, stages=None) -> None:
+    """A set serial's promise: a changed configuration never overwrites what it made, unless --rerun says to."""
+    c = planned.configuration
+    changed = [] if request.rerun or (request.overwrite and not c.numbered) else overwrites(planned, stages)
+    if changed:
+        names = ", ".join(s.point.name if hasattr(s, "point") else "pre" for s in changed[:4]) + (", …" if len(changed) > 4 else "")
+        where = c.origins.get("serial", "[errand]")
+        raise HeimdallError(f"configuration '{c.key}': {len(changed)} of its points in {tools_point.run_dir(planned.errand, c)} were "
+                            f"made from other inputs ({names}); running would overwrite them",
+                            where=f"{planned.errand.path}: {where}",
+                            hint=f"{_fresh(c)}; --rerun replaces them; --why says what changed")
+
+
+def _fresh(configuration) -> str:
+    """What gives a configuration's changed points a folder of their own: another serial, or one in its name."""
+    if not configuration.numbered:
+        return 'prefix = ["serial"] numbers its folders, one for each baseline; --overwrite replaces the points'
+    return f"serial = {configuration.serial + 1} gives a fresh folder; or leave serial out and the runner numbers it"
+
+
+def refusals(request, planned: Planned) -> None:
+    """What refuses a launch of `planned` before anything is written: a sweep of runs (G25, round 66's queue); the one
+    stage --stages names (pre or post) when the configuration has not that stage, a pre stage its points need, a set
+    serial's promise (refuse_overwrites).
+    Today's `session_plan.refusals` but its --restat and --redraw (refused until round 66, I-297) and --here beside a
+    live submission (a Slurm site's, round 66)."""
+    errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
+    keys = errand.runs(request.configuration)
+    if len(keys) > 1:                                        # today's sweep of runs (V38): never one of them quietly
+        raise HeimdallError(f"[errand] runs {len(keys)} configurations in turn: {', '.join(keys)}",
+                            where=f"{errand.path}: [errand].sweep_runs",
+                            hint=f"name one, e.g. heimdall run {request.config} {keys[0]}: a Run is one configuration, "
+                                 "and running several in turn is round 66's queue (G25)")
+    stages = stages_of(request, configuration)
+    if configuration.library == "fill_only":
+        stages = stages & {"pre", "points"}
+    elif configuration.library == "existing_only":           # nothing generated: no pre stage
+        stages = stages - {"pre"}
+    if stages == {"post"} and post_plan is None:
+        raise HeimdallError(f"configuration '{configuration.key}' has no post tools",
+                            where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'chain')}",
+                            hint='the chain\'s last entry: { after = ["merge"] }')
+    if stages == {"pre"} and pre_plan is None:
+        raise HeimdallError(f"configuration '{configuration.key}' has no pre tools",
+                            where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'chain')}",
+                            hint='the chain\'s first entry: { before = ["fetch"] }')
+    if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
+        raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
+                            hint="run --stages pre first, or leave --stages out")
+    refuse_overwrites(planned, request, stages)

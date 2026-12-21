@@ -203,6 +203,40 @@ def note(plan: PointPlan, errand, kind: str) -> None:
         os.close(fd)                                   # the lock goes with the descriptor
 
 
+def pool(plans: list[PointPlan], errand, rerun: bool) -> list[str]:
+    """The library at a Run's launch (today's `session.pool_points`, points-library P4): each pooled point of the Run
+    linked into its entry (`link`), so a point the library holds complete is the Run's without running; a Run linking
+    an entry the index does not yet name for it noted `used`; and the notes on what the library gives and what
+    `--rerun` replaces (the other Runs a rerun entry serves, G8)."""
+    from .record import is_complete
+    pooled = [p for p in plans if p.library]
+    if not pooled:
+        return []
+    known_entries = entries(pooled[0].folders.assignment)
+    here = str(pooled[0].folders.record.relative_to(records_root()))
+    hits, replaced = [], []
+    for plan in pooled:
+        link(plan)
+        known = known_entries.get(plan.library)
+        complete = is_complete(plan)
+        if known and here not in known["runs"] and (complete or rerun):
+            note(plan, errand, "used")
+        if complete and not rerun:
+            hits.append(known)
+        others = [r for r in (known or {}).get("runs", []) if r != here]
+        if rerun and others:
+            replaced.append((plan.point.name, others))
+    said = []
+    if hits:
+        made = sorted({k["first_run"] for k in hits if k and k.get("first_run")})
+        said.append(f"note: {len(hits)} point(s) come from the library, not run again"
+                    + (f" (first made by {', '.join(made[:3])}{', …' if len(made) > 3 else ''})" if made else ""))
+    for name, others in replaced:
+        said.append(f"note: --rerun replaces the library point {name} for every Run that links it: "
+                    f"{', '.join(others[:4])}{', …' if len(others) > 4 else ''}")
+    return said
+
+
 def append(assignment: str, line: dict) -> None:
     """A line appended to an Assignment's library index as it is (`created` of an adopted point, `pruned`), under the flock."""
     path = index_file(assignment)

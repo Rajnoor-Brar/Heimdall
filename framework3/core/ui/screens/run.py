@@ -5,7 +5,6 @@ detached; then Watch opens on its Run. The AER picker lists the errands under th
 from __future__ import annotations
 
 import shlex
-from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical

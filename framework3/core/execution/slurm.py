@@ -60,7 +60,13 @@ def _deep(base: dict, over: dict) -> dict:
 
 def settings(configuration) -> dict:
     """[slurm] for this configuration: machine.toml's under the work dir's heimdall.toml, under the run
-    TOML's and the configuration's (merged by config.py), checked whole; `time` is required."""
+    TOML's and the configuration's (merged by config.py), checked whole; `time` is required. `threads = 0` is refused
+    (today's `cluster.identity_refusals`, D8): it is the planning machine's core count, a login node's, and in each
+    point's identity."""
+    if getattr(configuration, "threads_auto", False):
+        raise HeimdallError("threads = 0 means every core of the machine that plans; on a cluster that is the login "
+                            "node's count, not a job's, and threads is in each point's identity", where="threads",
+                            hint="set threads to a number, and [slurm] sizes to hold it")
     work = work_root()
     machine = machine_settings().get("slurm", {})
     check_cluster(machine, f"{machine_file()}: [slurm]")
@@ -72,8 +78,8 @@ def settings(configuration) -> dict:
                             hint='[slurm] time = "02:00:00" in the errand file (or the work dir\'s heimdall.toml): a '
                                  "site's default limit is a surprise TIMEOUT")
     if merged.get("image"):                            # a key this staff cannot honour yet: an error, never ignored
-        raise HeimdallError("[slurm] image: the new staff run natively until round 64", where="[slurm] image",
-                            hint="leave [slurm] image out, or run with today's heimdall")
+        raise HeimdallError("[slurm] image: the staff run natively until round 66 (L7)", where="[slurm] image",
+                            hint="leave [slurm] image out; a Run in an image comes with round 66")
     return merged
 
 

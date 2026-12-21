@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import config_name, results_root
+from core.primitives.paths import results_root
 from plots import plot, plot_data, plotdoc, progress
 
 #: The variable naming the Run that holds a drawing (today's runs.ID_VAR): `heimdall stage` sets it to the Run's AER.

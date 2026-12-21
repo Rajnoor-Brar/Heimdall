@@ -30,7 +30,7 @@ affects: runner, verify, scale, example-scale, tools-sherpa
 - **The plan's record estimate.** `--plan` uses the measured costs of the new point folder and its config snapshot; the constants live in `core/tools/record.py` (V707).
 - **A Run without a drawing.** A launch with the `points` and `post` stages but no `stats`, `plot` or `report` stage has a `document` task: the plot document is written, nothing is drawn, and a line after the launch's says `heimdall plot <AER>` draws it (V705).
 - **A Run's end.** A shard whose point its spares completed fails nothing, so the verdict is `done` (V596). `[errand] notify = "desktop"` sends a notify-send at a direct Run's end, as today's run did (V76).
-- **A failure's words.** A failed tool's message carries the last reason its rules reported. A tool folder's `[diagnose]` runs the tool once more after an exit it names, and its quoted lines follow `; asked again: ` (V203).
+- **A failure's words.** A failed tool's message carries the last reason its rules reported. A tool folder's `[diagnose]` runs the tool once more after an exit it names, and its quoted lines follow `; asked again: ` (V203). The plain `<tag>.diagnose.log` keeps the rerun’s tag, origin and actual exit code above its output.
 - **Heimdall's own processes.** The overseer, a worker's stage task, the app's commands and `reproduce` start Python with `-P`, so a work dir's file named like a standard module (`copy.py`) is never imported in its place.
 - **`runs`** lists each Run as `<AER> [<mark>]`; `--json` has `mark`.
 - **`run --with slurm`** refuses `[slurm] image` until round 66 (L7).

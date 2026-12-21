@@ -519,16 +519,17 @@ def diagnose(plan: PointPlan, step: Step, code: int | None, logs: Path) -> str:
             argv = [expand(str(a), context, f"{step.tag}: [diagnose].program") for a in spec["program"]] + argv[1:]
         done = subprocess.run(argv, cwd=step.cwd or plan.out, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                               timeout=float(spec.get("timeout", 300)))
-        text = (done.stdout + done.stderr).decode("utf-8", "replace")
+        text, code = (done.stdout + done.stderr).decode("utf-8", "replace"), done.returncode
     except subprocess.TimeoutExpired as late:
-        text = ((late.stdout or b"") + (late.stderr or b"")).decode("utf-8", "replace")
+        text, code = ((late.stdout or b"") + (late.stderr or b"")).decode("utf-8", "replace"), None
     except OSError as error:
-        text = f"could not run it again: {error}"
+        text, code = f"could not run it again: {error}", None
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     lines = clean(text).rstrip("\n").split("\n")
     logs.mkdir(parents=True, exist_ok=True)
-    (logs / f"{step.tag}.diagnose.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    header = f"# tag {step.tag} (asked again: [diagnose]) · exit {code}\n"
+    (logs / f"{step.tag}.diagnose.log").write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
     pattern = re.compile(spec.get("quote", r"\bError\b"))
     quoted = list(dict.fromkeys(line.strip() for line in lines if pattern.search(line)))
     return "; ".join(quoted[:3])

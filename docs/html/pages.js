@@ -12824,7 +12824,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "",
 "- [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)",
 "- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (6 KB)",
-"- [live-overhaul-cli](live/overhaul-cli.md): the switched command line, its carried and refused flags, external aliases, launch behaviour and tool paths (7 KB)",
+"- [live-overhaul-cli](live/overhaul-cli.md): the switched command line, its carried and refused flags, external aliases, launch behaviour and tool paths (8 KB)",
 "- [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), awaiting the developer's yes (4 KB)",
 "- [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)",
 "- [live-overhaul-decisions-65](live/overhaul-decisions-65.md): the command and cutover decisions made in round 65 (2 KB)",

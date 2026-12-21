@@ -31,7 +31,7 @@ Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step i
 <!-- round65-drift -->
 #### Round 65 input for P12b
 
-Captured at overhaul `ea904006` by `framework/bin/heimdall docs --drift`: **82 stable pages** without a live overlay. Exact output from `forge/scratch/drift-65.txt` follows; this is input only, with no round 66 implementation performed.
+Captured at overhaul `35351975` (rechecked after the final code fixes; output unchanged) by `framework/bin/heimdall docs --drift`: **82 stable pages** without a live overlay. Exact output from `forge/scratch/drift-65.txt` follows; this is input only, with no round 66 implementation performed.
 
 ```text
 everyday: framework/core/cli/commands.py, framework/core/cli/parse.py

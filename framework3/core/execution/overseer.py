@@ -1,4 +1,4 @@
-"""The overseer (rank 5, round 62 P6a; design 31 · 01 § The overseer, § Leases and fences; 02 § Recovery): one asyncio
+"""One job: the overseer (rank 5, round 62 P6a; design 31 · 01 § The overseer, § Leases and fences; 02 § Recovery): one asyncio
 process that owns a Run's `work.db` while a launch runs.
 
 - **Start**: `live/overseer.lock` taken (flock, non-blocking); `live/work.db` copied to a node-local working copy and
@@ -114,6 +114,7 @@ class Overseer:
         self.publish_ms: float | None = None
         self.state_at = 0.0
         self.scheduler = "direct"
+        self.errand = None                              # the Run's errand, as write_manifest planned it
         self.submitter = None                          # a Slurm launch's (P7a)
         self.kinds: dict[str, str] = {}               # a foreman's kind: 'foreman' or 'stage'
         self.secure, self.advertise = secure, advertise   # a Slurm launch's TCP binds, CURVE and ZAP (P7b)
@@ -249,9 +250,14 @@ class Overseer:
     def reconcile(self) -> None:
         """02's four steps, inside the caller's transaction."""
         rows = self.conn.execute("SELECT task, name, state, fence, spec FROM tasks ORDER BY task").fetchall()
+        argv = self.conn.execute("SELECT argv FROM launches WHERE launch = ?", (self.attempt,)).fetchone()
+        rerun = argv is not None and "--rerun" in json.loads(argv[0])
+        tried = {t for (t,) in self.conn.execute("SELECT DISTINCT task FROM tries WHERE launch = ?", (self.attempt,))}
         for task, name, state, fence, blob in rows:
             if state in ("spared", "cancelled") or (state == "failed"):
                 continue
+            if rerun and task not in tried and state != "done":
+                continue                       # --rerun enqueued it complete: its old .complete is not this launch's
             complete = self.complete(decode_spec(blob))
             if state == "done" and complete is False:                                    # 1.
                 workdb.transition(self.conn, task, "ready", fence, cause=workdb.UNMARKED)
@@ -625,6 +631,7 @@ class Overseer:
             planned = planned_run(self.record)
             if not planned.every:
                 return
+            self.errand = planned.errand
             data = record.points_manifest(planned.every, planned.errand, planned.configuration)
             given = paths.configs_root() / f"{record_snapshot.read_snapshot(self.record)['config']}.toml"
             if given.is_file():                         # the work dir's errand file, as today's names it, not configs/'s copy
@@ -856,12 +863,12 @@ class Overseer:
             stages.append(statemod.StageRow(stage=stage, weight=float(weights.get(stage, 0.0)),
                                             progress=fractions[stage], state=state, count=count))
         point_rows = []
-        for point, state, events, quorum, shards in self.conn.execute(
+        for point, state, events, needed, shards in self.conn.execute(
                 "SELECT point, state, events, quorum, shards FROM points ORDER BY point").fetchall():
             mine = [r for r in rows if r[2] == point and r[1] == "points"]
             merge = next((r for r in rows if r[2] == point and r[1] == "combine"), None)
             if merge is not None or len(mine) > 1 or any(r[3] for r in mine):
-                fraction = point_progress([progress[r[0]].value for r in mine if r[4] not in OUT], quorum,
+                fraction = point_progress([progress[r[0]].value for r in mine if r[4] not in OUT], needed,
                                           merged=merge is not None and merge[4] == "done")
             else:
                 fraction = progress[mine[0][0]] if mine else Fraction(value=1.0 if state == "complete" else 0.0,
@@ -871,7 +878,7 @@ class Overseer:
             point_rows.append(statemod.PointRow(
                 point=point, state=state, progress=fraction,
                 events=statemod.Events(done=int(events * fraction.value), total=events),
-                shards=statemod.Shards(done=sum(r[4] == "done" for r in mine), quorum=quorum, total=shards,
+                shards=statemod.Shards(done=sum(r[4] == "done" for r in mine), quorum=needed, total=shards,
                                        running=sum(r[4] in workdb.HELD for r in mine),
                                        spared=sum(r[4] == "spared" for r in mine)),
                 holder=holder, in_launch=not outside))
@@ -968,7 +975,9 @@ class Overseer:
             await poller.poll(timeout=100)
             self.turn()
             self.flush()
-        failed = self.conn.execute("SELECT count(*) FROM tasks WHERE state = 'failed'").fetchone()[0]
+        failed = self.conn.execute(                   # a shard its point's spares covered fails nothing (V596)
+            """SELECT count(*) FROM tasks WHERE state = 'failed' AND NOT (shard IS NOT NULL AND stage = 'points'
+               AND (SELECT state FROM points WHERE points.point = tasks.point) = 'complete')""").fetchone()[0]
         self.verdict = "stopped" if self.stopping else "failed" if failed else "done"
         now = self.now()
         with workdb.transaction(self.conn):
@@ -978,6 +987,8 @@ class Overseer:
                               (now, self.attempt))
         self.phase = "ended"
         self.write_manifest()
+        if self.scheduler == "direct" and self.errand is not None:
+            notify(self.errand, self.verdict)
         self.write_state()
         self.publish(force=True)
         points = dict(self.conn.execute("SELECT state, count(*) FROM points GROUP BY state").fetchall())
@@ -1050,6 +1061,23 @@ def _count(states: list[str], *, points: bool = False) -> statemod.Count:
 def _total(beat: wire.WorkerBeat) -> int | None:
     totals = [t.total for t in beat.tools if t.total]
     return min(totals) if totals else None
+
+
+def notify(errand, verdict: str) -> bool:
+    """[errand] notify = "desktop" (V76, today's `session_queue.notify`): a notify-send when a direct Run ends, for
+    runs of hours. Never fails the Run: no notify-send, or no desktop, and it says nothing."""
+    import subprocess
+    from core.errand import config_imports
+    if errand.raw.get("errand", {}).get("notify", "none") != "desktop" or not shutil.which("notify-send"):
+        return False
+    said = {"done": "done", "failed": "a point failed", "stopped": "stopped"}.get(verdict, verdict)
+    try:
+        subprocess.Popen(["notify-send", "--app-name=heimdall", f"heimdall run {config_imports.shown_name(errand)}",
+                          f"{errand.path.name}: {said}"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return False
+    return True
 
 
 def _stage_defaults() -> dict:

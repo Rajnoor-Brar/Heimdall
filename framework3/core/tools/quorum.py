@@ -4,22 +4,15 @@ no longer wanted (rank 3).
 A plain split with `spares = K` plans N + K shards and a quorum of N (tools.units, tools.plan_unit). The point merges once
 N are complete, the first N complete in shard order (`chosen`): its merges are rebuilt to read only theirs (`merged_for`),
 its identity the plan's (every shard, and K), so `stale` compares like with like. A shard still running once its point
-is merged is a spare: run_points stops it at once in its own process, and a worker in another (on Slurm) sees the point's
-marker (`unwanted`, read at most every SPARE_POLL seconds). A point without spares has a quorum of every shard, and each
-function here gives what it gave before."""
+is merged is a spare: the overseer cancels it (design 31 · 01). A point without spares has a quorum of every shard, and
+each function here gives what it gave before."""
 
 from __future__ import annotations
 
 import copy
-import time
 from dataclasses import replace
 
-from core.tools.record import complete_marker, is_complete, stale
-
-#: How often a running shard's worker reads whether its point was merged without it (another process merged it).
-SPARE_POLL = 30.0
-#: A spare's attempt: its message (its cause is "spare").
-SPARE = "a spare: its point merged without it"
+from core.tools.record import is_complete, stale
 
 
 def tag_of(shard) -> str:
@@ -106,22 +99,3 @@ def merged_for(point, used: list):
     return plan
 
 
-def unwanted(point, rerun: bool):
-    """For a shard of `point`, a question its point's stop asks while it runs: has the point been merged without it?
-    True once the point's marker is there (under --rerun, one written after this shard began), read at most every
-    SPARE_POLL seconds. None for a point without spares."""
-    if not point.quorum:
-        return None
-    began, last, said = time.time(), [0.0], [False]
-
-    def ask() -> bool:
-        if said[0]:
-            return True
-        clock = time.monotonic()
-        if clock - last[0] < SPARE_POLL:
-            return False
-        last[0] = clock
-        if is_complete(point):
-            said[0] = not rerun or complete_marker(point).stat().st_mtime >= began
-        return said[0]
-    return ask

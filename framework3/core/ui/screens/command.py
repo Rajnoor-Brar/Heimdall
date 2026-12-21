@@ -20,7 +20,7 @@ def argv_of(text: str) -> list[str]:
     words = shlex.split(text)
     if words and words[0] in ("heimdall", "heimdall3", "env/heimdall3"):
         words = words[1:]
-    return [sys.executable, "-m", "core.cli", *words]
+    return [sys.executable, "-P", "-m", "core.cli", *words]
 
 
 class CommandView(Vertical):

@@ -337,6 +337,13 @@ class Worker:
         finally:
             held.current = None
         failure = pointmod.ended(results, ended, captures)
+        step = next((s for s in group if s.tag == failure.blamed), None) if failure is not None else None
+        if failure is not None and failure.cause == "failed" and getattr(step, "folder", None) is not None:
+            said = await asyncio.to_thread(pointmod.diagnose, plan, step, ended.tools[step.tag].exit,
+                                           self.point_logs(held))
+            if said:                                   # a failed tool asked again (V203)
+                failure.message += f"; asked again: {said}"
+                results[step.tag].message = failure.message
         if failure is None:
             for capture in captures.values():
                 capture.end(failed=False)
@@ -444,7 +451,7 @@ class Worker:
         spec = held.spec
         argv = list(spec.argv)
         if argv and argv[0] == "heimdall":
-            argv = [sys.executable, "-m", "core.cli", *argv[1:]]
+            argv = [sys.executable, "-P", "-m", "core.cli", *argv[1:]]
         argv += ["--attempt", str(held.attempt), "--fence", str(held.fence)]
         env = {"PYTHONPATH": os.pathsep.join(filter(None, [str(FRAMEWORK3), os.environ.get("PYTHONPATH")]))}
         tool = supervisor.Tool(spec.stage, argv, self.record, env=env, status="standard",

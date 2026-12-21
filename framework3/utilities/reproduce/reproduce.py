@@ -52,7 +52,7 @@ def reproduce(provenance: str, anyway: bool = False, out=print) -> int:
     sets = []
     if planned.configuration.seed == "random":                      # in the file's own names
         sets = ["-D", f"cfgs.{key}.seed={record_['seed']}"]
-    argv = [sys.executable, "-m", "core.cli", "run", config_file, key, "--points", name, "--rerun", "--stages", STAGES,
+    argv = [sys.executable, "-P", "-m", "core.cli", "run", config_file, key, "--points", name, "--rerun", "--stages", STAGES,
             "--wait", *[x for item in given for x in ("-D", item)], *sets]
     tree = str(heimdall_root() / "framework3")
     env = dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_RESULTS=str(where / "results"),

@@ -27,7 +27,8 @@ def _verdict(verdict: str | None) -> str:
 def attempts(record: Path, point: str) -> list[dict]:
     """A point's tries as today's attempts, oldest first: its own task's, a sharded point's merge's (its shards' tries
     are not its attempts, as today's: `tries_of` counts them, I-290). Each as today's attempt line: `n`, `finished`
-    (ISO), `verdict` (ok, failed, stopped, …), `cause`, `blamed`, `tools` (each tool's exit and seconds); and what the
+    (ISO), `verdict` (ok, failed, stopped, …), `cause`, `blamed`, `tools` (each tool's exit and seconds), `message` when it
+    has one; and what the
     new records hold more: its `task`, `launch` and `fence`."""
     conn = db(record)
     if conn is None:
@@ -42,12 +43,15 @@ def attempts(record: Path, point: str) -> list[dict]:
         conn.close()
     out = []
     for n, (task, launch, fence, ended_ms, verdict, cause, blamed, outcome) in enumerate(rows, 1):
-        tools = {}
+        tools, message = {}, ""
         if outcome:
-            for tag, tool in decode_outcome(outcome).tools.items():
+            decoded = decode_outcome(outcome)
+            message = decoded.message
+            for tag, tool in decoded.tools.items():
                 tools[tag] = {"exit": tool.exit if tool.signal is None else -tool.signal, "seconds": tool.seconds}
         out.append({"n": n, "finished": fileio.iso(ended_ms / 1000) if ended_ms else "", "verdict": _verdict(verdict),
-                    "cause": cause or "", "blamed": blamed or "", "tools": tools, "task": task, "launch": launch,
+                    "cause": cause or "", "blamed": blamed or "", "tools": tools, **({"message": message} if message else {}),
+                    "task": task, "launch": launch,
                     "fence": fence})
     return out
 

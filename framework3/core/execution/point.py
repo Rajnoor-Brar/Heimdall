@@ -278,8 +278,13 @@ def ended(results: dict[str, ToolResult], done: supervisor.Ended, captures: dict
         return None
     if done.cause == "cancelled":
         return Failure("cancelled", message=done.message)
-    results[done.blamed].cause, results[done.blamed].message = done.cause, done.message
-    return Failure(done.cause, done.blamed, done.message)
+    message = done.message
+    reasons = captures[done.blamed].progress.reported.get("reason") if done.blamed in captures else None
+    if done.cause == "failed" and reasons:            # what its rules say it is down to (V203), after its exit
+        head = f"{done.blamed} exited with {supervisor.describe(done.tools[done.blamed].exit)}"
+        message = f"{head}: {reasons[-1]}{message[len(head):]}" if message.startswith(head) else message
+    results[done.blamed].cause, results[done.blamed].message = done.cause, message
+    return Failure(done.cause, done.blamed, message)
 
 
 def prepares(plan: PointPlan) -> list[tuple[Step, str, Path]]:

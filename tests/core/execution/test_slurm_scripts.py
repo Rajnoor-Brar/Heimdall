@@ -68,8 +68,9 @@ def test_each_script_equals_its_fixture(setting, scratch, monkeypatch):
                                             encoding="utf-8")
     assert sorted(p.name for p in folder.iterdir()) == [p.name for p in written]
     for path in written:
-        assert normalised(path.read_text(encoding="utf-8"), record, scratch) == \
-            (folder / path.name).read_text(encoding="utf-8"), path.name
+        actual = normalised(path.read_text(encoding="utf-8"), record, scratch)
+        assert "<HEIMDALL>/framework/bin/heimdall staff " in actual
+        assert actual == (folder / path.name).read_text(encoding="utf-8"), path.name
 
 
 def test_the_overseer_is_a_singleton_that_slurm_requeues(scratch):

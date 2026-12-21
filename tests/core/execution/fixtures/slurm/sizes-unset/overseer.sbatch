@@ -16,4 +16,4 @@ set -eo pipefail
 export HEIMDALL_WORK=<WORK>
 cd <WORK>
 echo "heimdall slurm: Demo/jets/single: overseer (job ${SLURM_JOB_ID:-?}, ${SLURM_CPUS_PER_TASK:-?} CPUs) on $(hostname)"
-exec <HEIMDALL>/env/heimdall3 staff overseer Demo/jets/single --attempt 1 --runs '{"lease": 60}'
+exec <HEIMDALL>/framework/bin/heimdall staff overseer Demo/jets/single --attempt 1 --runs '{"lease": 60}'

@@ -16,4 +16,4 @@ set -eo pipefail
 export HEIMDALL_WORK=<WORK>
 cd <WORK>
 echo "heimdall slurm: Demo/jets/single: stage pre (job ${SLURM_JOB_ID:-?}, ${SLURM_CPUS_PER_TASK:-?} CPUs) on $(hostname)"
-exec <HEIMDALL>/env/heimdall3 staff foreman Demo/jets/single --job "$SLURM_JOB_ID" --cores 4 --slots 1 --stage pre --runs '{"lease": 60}' "$@"
+exec <HEIMDALL>/framework/bin/heimdall staff foreman Demo/jets/single --job "$SLURM_JOB_ID" --cores 4 --slots 1 --stage pre --runs '{"lease": 60}' "$@"

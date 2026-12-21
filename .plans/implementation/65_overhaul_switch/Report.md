@@ -41,7 +41,6 @@ The canonical `framework/` and `tests/` now hold the overhaul; main's implementa
 | `70d9f624` | Round 65 P10e1: merge main before the switch |
 | `1bdfed1b` | Round 65 P10e1: switch the canonical framework and tests |
 | `92a24976` | Round 65 P10e2: merge main before the final suites |
-
 | `ea904006` | Align Bash completion assertions with supported and retired CLI flags; 29 focused checks passed. |
 
 ## Retired old test files (Q1)
@@ -137,4 +136,4 @@ The unrestricted test lint has 35 inherited diagnostics, matched by code/message
 
 ## Final verification
 
-Pending P10e2 complete fast and slow, host cleanup checks, drift list and final counts at the last code commit. Canonical P10e1 focus: 1610 passed, 3 skipped in 28.44s; 3 import contracts kept; production Ruff and protected-byte checks passed. Last main merge `92a24976`, copies 4 passed in 0.54s.
+Pending P10e2 complete fast and slow, host cleanup checks and final counts at the last code commit. Drift at `ea904006`: **82 pages**, exact output copied into [round 66 P12b](../66_overhaul_merge/P12_migration.md#round-65-input-for-p12b), from ignored `forge/scratch/drift-65.txt`. Canonical P10e1 focus: 1610 passed, 3 skipped in 28.44s; 3 import contracts kept; production Ruff and protected-byte checks passed. Last main merge `92a24976`, copies 4 passed in 0.54s.

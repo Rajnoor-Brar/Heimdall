@@ -209,7 +209,7 @@ def pool(plans: list[PointPlan], errand, rerun: bool) -> list[str]:
     an entry the index does not yet name for it noted `used`; and the notes on what the library gives and what
     `--rerun` replaces (the other Runs a rerun entry serves, G8)."""
     from .record import is_complete
-    pooled = [p for p in plans if p.library]
+    pooled = [p for p in plans if p.library and not getattr(p, "absent", "")]   # an existing_only point it lacks: no entry
     if not pooled:
         return []
     known_entries = entries(pooled[0].folders.assignment)

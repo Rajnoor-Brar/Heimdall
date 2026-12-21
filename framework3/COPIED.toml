@@ -2155,3 +2155,8 @@ from = "tests/integration/test_record_volume.py"
 to = "tests3/integration/test_record_volume.py"
 blob = "858aeb96eca349925fb155d836aa477fb8df38db"
 edited = true
+[[copy]]
+from = "tests/integration/test_library_share.py"
+to = "tests3/integration/test_library_share.py"
+blob = "3021aa386c6e934eb48501c9efdb1d2552797b44"
+edited = true

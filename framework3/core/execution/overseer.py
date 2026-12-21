@@ -619,10 +619,11 @@ class Overseer:
                      elapsed_s=round((self.now() - began[0]) / 1000, 1) if began else None)
         self._ready_all()
 
-    def write_manifest(self) -> None:
+    def write_manifest(self, final: bool = False) -> None:
         """The Run's points.json (today's `stages.write_manifest`, round 64 P10a): every point's values, products and
         state and the Run's constants, of the Run planned again from its configs/, for post tools and the readers.
-        Written once the points are through and again at the end; a failure is said, never the run's."""
+        Written once the points are through and again at the end (`final`); a failure is said, never the run's. A
+        `library = "fill_only"` Run keeps none: its points are the library's, and at its end its links go."""
         from core.execution.worker import planned_run
         from core.primitives import paths
         from core.tools import record, record_snapshot
@@ -633,6 +634,11 @@ class Overseer:
             if not planned.every:
                 return
             self.errand = planned.errand
+            if planned.configuration.library == "fill_only":
+                if final:
+                    from core.tools import library
+                    library.unlink_run(planned.plans)
+                return
             data = record.points_manifest(planned.every, planned.errand, planned.configuration)
             given = paths.configs_root() / f"{record_snapshot.read_snapshot(self.record)['config']}.toml"
             if given.is_file():                         # the work dir's errand file, as today's names it, not configs/'s copy
@@ -987,7 +993,7 @@ class Overseer:
             self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = 'overseer'",
                               (now, self.attempt))
         self.phase = "ended"
-        self.write_manifest()
+        self.write_manifest(final=True)
         if self.scheduler == "direct" and self.errand is not None:
             notify(self.errand, self.verdict)
         self.write_state()

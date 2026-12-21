@@ -122,7 +122,7 @@ output      = "config.txt"
 [quantities.window]
 points = [{{ tag = "low", value = [1.0, 2.0] }}, {{ tag = "high", value = [3.0, 4.0] }}]
 """, encoding="utf-8")
-    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--plain"], cwd=work, capture_output=True, text=True, timeout=300,
+    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--wait"], cwd=work, capture_output=True, text=True, timeout=300,
                           env={k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
     written = sorted(tomllib.loads(p.read_text(encoding="utf-8"))["cuts"]["window"] for p in (work / "results").rglob("config.txt"))

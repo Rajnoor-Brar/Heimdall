@@ -69,7 +69,7 @@ executable = "/bin/true"
 
 
 def test_every_tool_reads_the_context_file_which_the_point_keeps(work):
-    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--plain"], cwd=work, capture_output=True, text=True, timeout=300,
+    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--wait"], cwd=work, capture_output=True, text=True, timeout=300,
                           env={k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, encoding="utf-8")
     assert done.returncode == 0, done.stdout + done.stderr
     [copied] = (work / "results").rglob("context.txt")
@@ -77,7 +77,7 @@ def test_every_tool_reads_the_context_file_which_the_point_keeps(work):
     assert set(context) == {"copy", "spare"}                        # the chain's and generate_cards'
     assert tomllib.loads(Path(context["spare"]["config"]).read_text(encoding="utf-8")) == {"level": 2}
     assert tomllib.loads(Path(context["copy"]["config"]).read_text(encoding="utf-8")) == {"level": 1}
-    [kept] = (work / "records").rglob("logs/*/context.toml")       # V187: kept with the point's cards, its record
+    [kept] = (work / "records").rglob("points/*/context.toml")       # V187: kept with the point's cards, its record
     assert tomllib.loads(kept.read_text(encoding="utf-8"))["tools"].keys() == context.keys()
     commands = (kept.parent / "commands.sh").read_text(encoding="utf-8")
     assert f"export HEIMDALL_CONTEXT={kept}" in commands and "# group 1: copy" in commands

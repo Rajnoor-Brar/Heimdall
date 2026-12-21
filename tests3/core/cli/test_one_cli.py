@@ -17,8 +17,7 @@ from core.cli import drawing as cli_plot
 from core.cli import groups
 from core.primitives.errors import HeimdallError
 
-from tests3.conftest import REPO  # noqa: E402
-HEIMDALL = REPO / "framework" / "bin" / "heimdall"
+from support import HEIMDALL, REPO
 
 
 def run(*args, **env) -> subprocess.CompletedProcess:
@@ -79,7 +78,7 @@ def test_check_plans_what_the_set_run_would(capsys):
 
 def test_record_ids_in_messages_follow_their_explanation():
     """an error is read without the decision notes; an id, when there is one, comes last as "(see V93)"."""
-    roots = [REPO / "framework" / "runner", REPO / "framework" / "plot", REPO / "framework" / "tools"]
+    roots = [REPO / "framework3" / name for name in ("core", "painter", "plots", "standard", "stats", "documents", "reports", "utilities")]
     bad = []
     for path in sorted(p for root in roots for p in root.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

@@ -52,3 +52,11 @@ def test_the_ranks_hold():
     done = subprocess.run([str(lint), "--no-cache"], cwd=REPO, capture_output=True, text=True, encoding="utf-8",
                           env={**os.environ, "PYTHONPATH": str(REPO / "framework3")})
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+
+
+def test_subprocess_checks_use_the_new_staff_cli():
+    """A copied check's default launcher must exercise the new staff, not silently execute today's tree."""
+    from support import HEIMDALL
+    done = subprocess.run([str(HEIMDALL), "staff", "--help"], cwd=REPO, capture_output=True, text=True,
+                          encoding="utf-8", env={**os.environ, "PY3": sys.executable}, timeout=30)
+    assert done.returncode == 0 and "overseer" in done.stdout and "foreman" in done.stdout, done.stdout + done.stderr

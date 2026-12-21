@@ -78,7 +78,7 @@ def settings(configuration) -> dict:
                             hint='[slurm] time = "02:00:00" in the errand file (or the work dir\'s heimdall.toml): a '
                                  "site's default limit is a surprise TIMEOUT")
     if merged.get("image"):                            # a key this staff cannot honour yet: an error, never ignored
-        raise HeimdallError("[slurm] image: the staff run natively until round 66 (L7)", where="[slurm] image",
+        raise HeimdallError("[slurm] image: the staff run natively until round 66", where="[slurm] image",
                             hint="leave [slurm] image out; a Run in an image comes with round 66")
     return merged
 

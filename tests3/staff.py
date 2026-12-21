@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from conftest import REPO, WORK
+from support import LEGACY_HEIMDALL
 from core.execution import initiator
 from fake_foreman import CONFIG, KEY, SETS, Foreman
 from products import NEAR, differing, page_differs, pages, products, read_root, read_yoda  # noqa: F401
@@ -22,7 +23,7 @@ def today(tmp_path_factory, work_built) -> Path:
     where = tmp_path_factory.mktemp("today")
     env = dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_CACHE=str(where / "cache"),
                HEIMDALL_RESULTS=str(where / "results"))
-    argv = [str(REPO / "framework" / "bin" / "heimdall"), "run", CONFIG, KEY, *(a for s in SETS for a in ("-D", s)),
+    argv = [str(LEGACY_HEIMDALL), "run", CONFIG, KEY, *(a for s in SETS for a in ("-D", s)),
             "--plain"]
     done = subprocess.run(argv, cwd=WORK, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                           timeout=1800)

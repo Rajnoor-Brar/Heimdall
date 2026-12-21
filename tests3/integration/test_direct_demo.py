@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from conftest import REPO, WORK
+from support import LEGACY_HEIMDALL
 from core.execution import initiator, workdb
 from core.logging import read as logread
 from helpers import trees  # noqa: F401  (a fixture)
@@ -65,7 +66,7 @@ def today_of(config: str, key: str, events: tuple[str, ...], tmp_path_factory) -
         where = tmp_path_factory.mktemp("today")
         env = dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_CACHE=str(where / "cache"),
                    HEIMDALL_RESULTS=str(where / "results"))
-        done = subprocess.run([str(REPO / "framework" / "bin" / "heimdall"), "run", config, key, *events,
+        done = subprocess.run([str(LEGACY_HEIMDALL), "run", config, key, *events,
                                "--plain"], cwd=WORK, env=env, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=900)
         assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]

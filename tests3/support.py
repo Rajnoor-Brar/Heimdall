@@ -14,8 +14,9 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
-HEIMDALL = REPO / "framework" / "bin" / "heimdall"
-HEIMDALL3 = REPO / "framework3" / "bin" / "heimdall"          # the new tree's (round 65 P10d4), on $PY3 in tests
+LEGACY_HEIMDALL = REPO / "framework" / "bin" / "heimdall"  # intentional comparisons only
+HEIMDALL = REPO / "framework3" / "bin" / "heimdall"
+HEIMDALL3 = HEIMDALL          # the new tree's (round 65 P10d4), on $PY3 in tests
 WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
 BUILD = WORK / "build"
 

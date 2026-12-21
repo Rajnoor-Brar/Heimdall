@@ -1979,6 +1979,7 @@ blob = "404211a0ddd90864c123ac144ed41e555195654b"
 from = "tests/runner/test_context.py"
 to = "tests3/utilities/test_context.py"
 blob = "07e70dc12e10b2cf95f6f0ceb609ec0526d16e35"
+edited = true
 
 [[copy]]
 from = "framework/tools/delphes/filters.toml"
@@ -2186,6 +2187,7 @@ edited = true
 from = "tests/runner/test_layers_of_a_study.py"
 to = "tests3/core/errand/test_layers_of_a_study.py"
 blob = "9f72f165d449c9b38dd1c9e7e628e0ceab174ba9"
+edited = true
 
 [[copy]]
 from = "tests/runner/test_appendixes.py"
@@ -2554,6 +2556,7 @@ edited = true
 from = "tests/integration/test_heimdall_plot.py"
 to = "tests3/integration/test_heimdall_plot.py"
 blob = "c2dc2feef668d3ec42395eb191e55662d4f01c19"
+edited = true
 
 [[copy]]
 from = "tests/integration/test_library_share.py"

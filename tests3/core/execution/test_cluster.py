@@ -190,7 +190,7 @@ def test_an_image_is_refused_until_planning_runs_inside_it(work):
     sif.write_text("an image", encoding="utf-8")
     work.heimdall_toml(f'[work]\nname = "t"\n[slurm]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
-    assert done.returncode == 2 and "[slurm] image" in done.stderr and "round 66 (L7)" in done.stderr, done.stderr
+    assert done.returncode == 2 and "[slurm] image" in done.stderr and "round 66" in done.stderr, done.stderr
 
 
 def _threads(work, value: str, quantity: tuple = ()) -> None:

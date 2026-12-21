@@ -412,7 +412,7 @@ def cmd_sites(args) -> int:
         wait = ["--probe-wait", f"{args.probe_wait:g}"] if args.probe_wait is not None else []
         return site.twin_command(site.site(args.site), ["utils", "sites", "--probe", *wait], args.profile)
     if args.probe:
-        from core.execution import cluster_probe
+        from core.offices import probe as cluster_probe
         from core.primitives.paths import work_root
         return cluster_probe.probe(work_root(), wait=15 if args.probe_wait is None else args.probe_wait)
     names = [args.site] if args.site else list(site.sites_settings()[1])

@@ -149,7 +149,7 @@ output      = "x.txt"
 points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}]
 """, encoding="utf-8")
     before = sorted(p for p in SHIPPED.rglob("*") if "__pycache__" not in p.parts)
-    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--plain"], cwd=work, capture_output=True, text=True, encoding="utf-8",
+    done = subprocess.run([str(HEIMDALL), "run", "P/c", "--wait"], cwd=work, capture_output=True, text=True, encoding="utf-8",
                           timeout=300, env={k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"})
     assert done.returncode == 0, done.stdout + done.stderr
     assert len(list((work / "results").rglob("x.txt"))) == 2

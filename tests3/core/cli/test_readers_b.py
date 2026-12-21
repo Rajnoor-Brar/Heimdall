@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from conftest import REPO, WORK
+from support import LEGACY_HEIMDALL
 
 pytestmark = pytest.mark.usefixtures("work_built")
 
@@ -41,7 +42,7 @@ def ours(root: Path, *args: str, cwd: Path = WORK) -> subprocess.CompletedProces
 
 
 def today(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([str(REPO / "framework" / "bin" / "heimdall"), *args], cwd=WORK, env=_env(root),
+    return subprocess.run([str(LEGACY_HEIMDALL), *args], cwd=WORK, env=_env(root),
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
 
 

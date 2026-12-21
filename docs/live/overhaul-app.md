@@ -23,7 +23,7 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
   - the foremen, and the selected foreman's workers, each tool a bar, or a spinner when it has no total;
   - the points;
   - the staff's log.
-  The foreman, worker and point tables are Line-API views (`core.ui.widgets.line_table`): they draw only the rows in view and redraw only the rows that changed.
+  The foreman, worker and point tables are Line-API views (`core.ui.widgets.line_table`): they draw only the rows in view and redraw only the rows that changed. Blank lines carry an explicit style, so the same tables render with `NO_COLOR`.
 - Keys: `m` shows each number's method. `l` on a focused worker or point row opens that task's logs (`core.ui.screens.logs`): each tool's records, all at first, `+` and `-` raising or lowering the criticality shown, and its tools' `.log`; `escape` goes back. Elsewhere `l` folds the staff's log. `s`, `p`, `r` and `k` write a stop, pause, resume or kill ask into `live/asks/`, as the CLI does. `c` asks to cancel the selected worker's task. `d`, `q` or Ctrl-C leaves the app, and the Run is unchanged. The app opens no socket.
 - Its snapshots are compared by `tests3/core/ui/snap.py`, our own helper (V624).
 - What opens what:

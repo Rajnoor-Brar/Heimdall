@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import re
 from pathlib import Path
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
@@ -27,6 +28,9 @@ def compare(name: str, svg: str) -> None:
         path.write_text(svg, encoding="utf-8")
     assert path.is_file(), f"no snapshot {path.name}: HEIMDALL_WRITE_SNAPSHOTS=1 writes it"
     kept = path.read_text(encoding="utf-8")
+    # Rich hashes raw segments for this namespace, before callers mask scratch paths. It is not a visual.
+    namespace = r'(?<=[#".])terminal-\d+(?=-)'
+    svg, kept = (re.sub(namespace, "terminal", text) for text in (svg, kept))
     if svg != kept:
         diff = "\n".join(list(difflib.unified_diff(kept.splitlines(), svg.splitlines(), lineterm=""))[:40])
         raise AssertionError(f"{name} differs from its snapshot:\n{diff}")

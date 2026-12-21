@@ -75,7 +75,7 @@ class LineTable(ScrollView, can_focus=True):
             return Strip([Segment(header[:width].ljust(width), Style(bold=True))])
         index = y - 1 + self.scroll_offset.y
         if index >= len(self.rows):
-            return Strip.blank(width)
+            return Strip.blank(width, Style())
         text = self._line(self.rows[index])[self.scroll_offset.x:][:width].ljust(width)
         style = Style(reverse=True) if index == self.cursor and self.has_focus else \
             Style(dim=True) if self.muted[index] else Style()

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 from .settings import NULLS, P_FLOOR
 

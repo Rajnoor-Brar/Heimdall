@@ -1,7 +1,0 @@
-id    = "category-normalisation"
-title = "Normalisation"
-when  = "category_normalisation"
-
-[[block]]
-kind  = "table"
-table = "category-normalisation"

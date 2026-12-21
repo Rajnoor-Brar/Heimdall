@@ -1,7 +1,7 @@
 ---
 id: plots-sets
 summary: pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split
-code: framework/runner/sweep.py, framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/derived.py
+code: framework/core/errand/sweep.py, framework/plots/plot.py, framework/plots/plotdoc.py, framework/core/errand/derived.py
 ---
 
 # Sets: pages of chosen points

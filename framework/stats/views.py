@@ -13,7 +13,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from runner.errors import HeimdallError, did_you_mean
+from core.primitives.errors import HeimdallError, did_you_mean
 
 PLACES = ("S", "H", "R", "E", "P")                    # the summary, the web page alone, the report, the explorer, plot
 SPLITS = ("none", "pair", "quantity", "observable", "matrix", "metric")
@@ -37,7 +37,7 @@ class View:
 
 
 def _path() -> Path:
-    return Path(__file__).resolve().parents[1] / "schema" / "views.toml"
+    return Path(__file__).resolve().parents[1] / "schemas" / "views.toml"
 
 
 @functools.cache

@@ -1,13 +1,13 @@
 ---
 id: stats-views
 summary: every stats view: the question it answers, what it reads and draws, when and where it is drawn
-code: framework/schema/views.toml, framework/stats/views.py, framework/plot/figures/views.py
+code: framework/schemas/views.toml, framework/stats/views.py, framework/painter/figures/views.py
 generated: true
 ---
 
 # Stats' views
 
-Generated from `framework/schema/views.toml`; change it there. A stat set's `views = [...]` replaces the defaults (the views on by default), `["+id", "-id"]` edits them, and `"+metric:<metric>:<quantity>"` declares a `metric` view. A default that cannot run is left out with why. Where: S the summary, H the web page alone, R the report, E the explorer, P reachable from plot sets.
+Generated from `framework/schemas/views.toml`; change it there. A stat set's `views = [...]` replaces the defaults (the views on by default), `["+id", "-id"]` edits them, and `"+metric:<metric>:<quantity>"` declares a `metric` view. A default that cannot run is left out with why. Where: S the summary, H the web page alone, R the report, E the explorer, P reachable from plot sets.
 
 | View | Question | Reads | Drawn as | On | Where | A file a | What it shows |
 |---|---|---|---|---|---|---|---|

@@ -1,7 +1,7 @@
 ---
 id: chains
 summary: chains of tools: file chains, other generators, comparing generators and setups, stages made once
-code: framework/runner/tools.py, framework/runner/config.py
+code: framework/core/tools/tools.py, framework/core/errand/config.py
 ---
 
 # Generators and chains

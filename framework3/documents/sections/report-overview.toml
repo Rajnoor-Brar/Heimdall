@@ -1,9 +1,0 @@
-id    = "report-overview"
-title = "What was run"
-
-[[block]]
-kind = "tiles"
-
-[[block]]
-kind  = "table"
-table = "sources"

@@ -1,7 +1,7 @@
 ---
 id: documents
 summary: the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js
-code: framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/tex.py, framework/documents/project.py, framework/documents/typeset.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, recipes/texlive.py
+code: framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/tex.py, framework/documents/project.py, framework/documents/typeset.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schemas/documents.toml, recipes/texlive.py
 ---
 
 # The documents engine

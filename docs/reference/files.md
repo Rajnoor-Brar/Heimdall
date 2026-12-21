@@ -1,7 +1,7 @@
 ---
 id: files
 summary: every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins
-code: framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/config/machine.template.toml
+code: framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, recipes/config/machine.template.toml
 generated: true
 ---
 
@@ -104,10 +104,21 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `live_every` | seconds, above 0 | `5` | — | A running point's `live.json` rewritten this often. |
-| `heartbeat` | seconds, above 0 | `10` | — | A job's `state.json` rewritten this often when nothing else changed. |
-| `lost_after` | seconds, above 0 | `180` | — | A job silent this long is asked after (`kill -0`, `squeue`). |
-| `stalled_after` | whole number, 1 or more | `6` | — | Intervals a point's `live.json` may age while its job lives before it is called stalled. |
+| `kill_grace` | number | `10.0` | — | s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3) |
+| `beat_min` | number | `0.5` | — | s: no beat sooner than this after the last, but a lifecycle change's (04, G22) |
+| `beat_max` | number | `5.0` | — | s: a beat at least this often, the liveness signal (04, G22) |
+| `order` | string | `'finish_points'` | — | which ready task is handed out next: finish_points \| longest_first \| file (G19) |
+| `lease` | number | `120.0` | — | s: a task's lease, renewed by any beat naming it; past it the task is suspect (01 § Leases) |
+| `publish_every` | number | `10.0` | — | s: live/work.db published this often when it changed, and at the end (02, R2) |
+| `busy_wait` | number | `60.0` | — | s: a task whose library entry another Run holds waits this long before it is handed out (R5) |
+| `lost_after` | number | `60.0` | — | s: a foreman or worker unheard this long is lost (04, G22) |
+| `rate_alpha` | number | `0.1` | — | the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max} |
+| `rate_min_samples` | whole number | `3` | — | below this many samples, no rate is shown (04 § Rate) |
+| `workers` | string | `'process'` | — | a foreman's workers: "process" (by forkserver) or "inline" (coroutines of it) (01, Q4) |
+| `respawn` | whole number | `3` | — | a dead worker respawned in its slot at most this often, then the slot is closed (01) |
+| `orphan_after` | number | `1800.0` | — | s: a foreman unheard by any overseer this long quits its workers and exits 3 (01) |
+| `state_every` | number | `2.0` | — | s: .state files written this often when their seq moved (02, 04) |
+| `requeues` | whole number | `5` | — | a task requeued by the staff more often than this fails, cause requeues (R4, P7c) |
 
 ### `[clients.<client>]`
 

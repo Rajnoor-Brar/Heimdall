@@ -1,7 +1,7 @@
 ---
 id: caches
 summary: the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers
-code: framework/runner/tools.py, framework/runner/execute.py, framework/runner/tools_check.py
+code: framework/core/tools/tools.py, framework/core/execution/point.py, framework/core/execution/sizing.py, framework/core/tools/tools_check.py
 ---
 
 # The prepare cache

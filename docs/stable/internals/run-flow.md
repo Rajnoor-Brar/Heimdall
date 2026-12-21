@@ -1,7 +1,7 @@
 ---
 id: run-flow
 summary: a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives
-code: framework/runner/cli.py, framework/runner/configure.py, framework/runner/serials.py, framework/runner/execute.py, framework/runner/post.py, framework/runner/tools.py, framework/runner/cluster.py
+code: framework/core/cli/commands.py, framework/core/execution, framework/core/tools/planning.py, framework/core/tools/serials.py, framework/core/cli/stage.py, framework/core/tools/tools.py
 ---
 
 # A run, from command to pages

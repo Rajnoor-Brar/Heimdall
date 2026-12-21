@@ -1,7 +1,7 @@
 ---
 id: events
 summary: how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners
-code: framework/runner/status.py, framework/runner/events.py
+code: framework/core/primitives/textlog.py, framework/core/logging/stream.py, framework/core/logging/catalogue.py
 ---
 
 # Status, events and views

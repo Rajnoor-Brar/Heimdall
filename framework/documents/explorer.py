@@ -89,7 +89,7 @@ def embedded(data: dict) -> str:
 
 def write(folder: Path, data: dict, meta: dict) -> Path:
     """explorer.html and explorer.data.json in `folder` (statistics/<set>/), the page in the shell (html.explorer)."""
-    from runner import fileio
+    from core.primitives import fileio
 
     from . import html
     page = folder / PAGE

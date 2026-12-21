@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 DATA, POINT, ENSEMBLE, NONE = "data", "point", "ensemble", "none"
 

@@ -1,7 +1,7 @@
 ---
 id: engine
 summary: the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing
-code: framework/plot/engine/__init__.py, framework/plot/engine/page.py, framework/plot/engine/load.py, framework/plot/engine/transform.py, framework/plot/engine/ranges.py, framework/plot/engine/ratio.py, framework/plot/engine/stats.py, framework/plot/engine/legend.py, framework/plot/engine/heat.py, framework/plot/engine/cmath.py, framework/runner/plot.py
+code: framework/painter/engine/__init__.py, framework/painter/engine/page.py, framework/painter/engine/load.py, framework/painter/engine/transform.py, framework/painter/engine/ranges.py, framework/painter/engine/ratio.py, framework/painter/engine/stats.py, framework/painter/engine/legend.py, framework/painter/engine/heat.py, framework/painter/engine/cmath.py, framework/plots/plot.py
 ---
 
 # The plot engine

@@ -8,8 +8,8 @@ presets and walked by two renderers, TeX and HTML.
 * `html`, `tex`, `project`, `typeset`: the web page in the one shell; the TeX project, its manifest, latexmk.
 * `blocks`: each block kind's `fill`, from what its caller gives it.
 
-Of the same standing as `stats/`: it imports the standard library, `jinja2`, `numpy`, `stats` and `runner.errors` (and
-`runner.fileio`) only; never `plot` or the rest of `runner` (tests/runner/test_imports.py). What it draws with (a look's
+Of the same standing as `stats/`: it imports the standard library, `jinja2`, `numpy`, `stats` and `core.primitives.errors` (and
+`core.primitives.fileio`) only; never `plot` or the rest of `runner` (tests/runner/test_imports.py). What it draws with (a look's
 colours and text measures) its caller hands it.
 """
 

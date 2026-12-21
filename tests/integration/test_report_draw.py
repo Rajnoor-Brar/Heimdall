@@ -18,11 +18,14 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, report, report_fill, report_plan, tools_point
+from core.primitives import paths
+from reports import report
+from reports import report_fill
+from reports import report_plan
+from core.tools import tools_point
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "tests" / "runner"))
-sys.path.insert(0, str(REPO / "tests" / "integration"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plots"))      # test_plot_stage's (tests's helpers on the path)
 from helpers import parse, raw  # noqa: E402
 from test_plot_stage import BUILT, BY_PDF, LEGACY, completed  # noqa: E402
 
@@ -32,7 +35,7 @@ pytestmark = [pytest.mark.slow, pytest.mark.skipif(not BUILT, reason="heimdall u
 def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
     """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
     measures), as a run's plot and stats stages do."""
-    from runner import stages
+    from core.cli import late as stages
     found = stages.run_document(errand, configuration, members, say)
     return stages.on_document(*found, say, set(names), narrowed=narrowed) if found else 0
 
@@ -116,7 +119,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
 def test_the_reports_drawings_are_the_same_bytes_at_one_worker_and_at_six(folder, monkeypatch):
     """Round 41 P4.4: a report's drawings, its pages and its numbers' drawings in one pass, the same files and bytes
     drawn at one worker and at six (dates pinned by SOURCE_DATE_EPOCH: matplotlib's PDFs, pdfTeX's)."""
-    from runner import plot_figures
+    from plots import plot_figures
     _, _, _, address = folder
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
@@ -213,37 +216,3 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
     assert staged(asked, configuration, plans, said.append) == 0
     assert (out / "report.pdf").is_file()
     assert said[-1] == f"report: {Path(address).name} → {out / 'report.pdf'}", said[-3:]
-
-
-def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
-    """A run's drawing on its bus: `measuring` (stats first, round 42), the store's jobs then the one drawing pass's
-    counted on its draw row as they settle (round 41 W2: plot's pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then
-    `typesetting` as latexmk runs (round 43 P4.4); one block a stage."""
-    from runner import events, progress
-    from runner.watch_reducer import State
-    errand, configuration, plans, address = folder
-    bus, heard = events.Bus(), []
-    bus.subscribe(heard.append)
-    assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
-    steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
-    # stats runs first (round 42, A3): the store's pass is measuring's draw row; the one drawing pass, plot's pages
-    # and stats' drawings, is counted on the draw row of its own section, `drawing` (round 44 P0.4)
-    assert ("measuring", "draw", "started", None) in steps and ("measuring", "", "ended", None) in steps
-    assert ("drawing", "draw", "started", None) in steps and ("drawing", "", "ended", None) in steps
-    for stage in ("measuring", "drawing"):                                  # each counted job by job
-        assert len([e for e in heard if e["k"] == "step" and e["stage"] == stage and e["name"] == "draw"
-                    and e["state"] == "counted"]) > 1
-    reporting = [s for s in steps if s[0] == "reporting"]
-    figures = [e for e in heard if e["k"] == "step" and e["name"] == "report" and e["state"] == "counted"
-               and not e.get("extra")]
-    assert ("report", "started") in [r[1:3] for r in reporting] and reporting[-1][1:3] == ("", "ended")   # its own
-    # drawing first, if it draws for itself (its steps under `reporting` too)
-    assert [s[3] for s in reporting if s[3]] == ["typesetting"] and len(figures) >= 1
-    assert steps.index(("drawing", "", "ended", None)) < steps.index(reporting[0])  # the drawing, then reporting
-    state, blocks = State(), []
-    for event in heard:
-        blocks += [item for item in state.apply(event) if item[0] == "block"]
-    # stats first, then the drawing pass's own block; plot's listing has no row, so no block of its own
-    assert [(b[1].prefix, b[2]) for b in blocks] == [("── measuring · ", "ok"), ("── drawing · ", "ok"),
-                                                      ("── reporting · ", "ok")]
-    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[2][4])

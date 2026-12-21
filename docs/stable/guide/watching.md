@@ -1,7 +1,7 @@
 ---
 id: watching
 summary: looking before running, subsets, reruns, following a job, and a Run's record as a config
-code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/record.py
+code: framework/core/cli/commands.py, framework/core/ui/screens/watch.py, framework/core/watcher/view.py, framework/core/tools/record.py
 ---
 
 # Watching, subsets and reruns

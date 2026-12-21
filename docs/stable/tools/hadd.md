@@ -1,7 +1,7 @@
 ---
 id: tools-hadd
 summary: the hadd tool: ROOT's hadd, a merger; Delphes's shard handler and its copies' merge
-code: framework/tools/hadd/tool.toml, framework/tools/delphes/tool.toml
+code: framework/standard/tools/hadd/tool.toml, framework/standard/tools/delphes/tool.toml
 ---
 
 # `hadd`

@@ -1,7 +1,7 @@
 ---
 id: settings-tools
 summary: every key of a [tools.<name>] table, and each standard tool's own options
-code: framework/schema/run.toml, framework/tools
+code: framework/schemas/run.toml, framework/standard/tools
 generated: true
 ---
 

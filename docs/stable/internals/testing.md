@@ -1,7 +1,7 @@
 ---
 id: testing
 summary: the test suites, how they isolate themselves, the gates, and what holds the docs
-code: tests/conftest.py, tests/support.py, tests/runner/helpers.py, pytest.ini
+code: tests/conftest.py, tests/support.py, tests/helpers.py, pytest.ini
 ---
 
 # Testing

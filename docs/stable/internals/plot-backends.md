@@ -1,7 +1,7 @@
 ---
 id: plot-backends
 summary: how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures
-code: framework/plot/mpl/backend.py, framework/plot/mpl/working.py, framework/draw/pool.py, framework/runner/plot_figures.py, framework/runner/plot_style.py
+code: framework/painter/mpl/backend.py, framework/painter/mpl/working.py, framework/painter/draw/pool.py, framework/plots/plot_figures.py, framework/plots/plot_style.py
 ---
 
 # Drawing

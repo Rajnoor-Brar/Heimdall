@@ -1,7 +1,0 @@
-id    = "metric-detail"
-title = "Each metric in detail"
-when  = "detail"
-
-[[block]]
-kind  = "table"
-table = "detail"

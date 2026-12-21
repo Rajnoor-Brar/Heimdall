@@ -28,22 +28,22 @@ def heimdall_run(scratch: Path, *args: str) -> str:
 
 @pytest.mark.skipif(not shutil.which("mg5_aMC"), reason="gjallarhorn: mg5_aMC")
 def test_madgraph_to_pythia_to_rivet(scratch):
-    out = heimdall_run(scratch, "Demo/madgraph", "-D", "errand.events=300", "--logs")   # its log is read (V72)
+    heimdall_run(scratch, "Demo/madgraph", "-D", "errand.events=300", "--logs")   # its log is read (V72)
     assert "count ok: 300 events" in (support.point_records(scratch, folder("Demo/madgraph"), "point") / "provenance.json").read_text(encoding="utf-8", errors="replace")
-    log = (support.point_logs(scratch, folder("Demo/madgraph"), "point") / "madgraph.log").read_text(encoding="utf-8", errors="replace")
+    log = support.tool_log(scratch, folder("Demo/madgraph"), "point", "madgraph")
     stated = float(re.findall(r"Cross-section :\s+([\d.eE+-]+)", log)[-1])
     rivet = yoda.read(str(support.point_results(scratch, folder("Demo/madgraph"), "point") / "jets.yoda"))["/RAW/_XSEC"].val()
     assert rivet == pytest.approx(stated, rel=1e-3)
-    again = heimdall_run(scratch, "Demo/madgraph", "-D", "errand.events=300", "--rerun")
-    assert "madgraph:prepare: cached" in again and "madgraph:prepare" in out
+    heimdall_run(scratch, "Demo/madgraph", "-D", "errand.events=300", "--rerun")
+    assert support.prepared(scratch, folder("Demo/madgraph"), "point", "madgraph", 1)              # filled once
+    assert not support.prepared(scratch, folder("Demo/madgraph"), "point", "madgraph", 2)          # then cached
 
 
 @pytest.mark.skipif(not shutil.which("whizard"), reason="gjallarhorn: whizard")
 def test_whizard_direct_photoproduction_runs(scratch):
     heimdall_run(scratch, "Demo/whizard", "-D", "errand.events=500", "--logs")
-    point = support.point_logs(scratch, folder("Demo/whizard"), "point")
     assert "count ok: 500 events" in (support.point_records(scratch, folder("Demo/whizard"), "point") / "provenance.json").read_text(encoding="utf-8", errors="replace")
-    integration = (support.point_logs(scratch, folder("Demo/whizard"), "point") / "whizard.prepare.log").read_text(encoding="utf-8", errors="replace")
+    integration = support.tool_log(scratch, folder("Demo/whizard"), "point", "whizard:prepare")
     blocks = integration.split("Starting integration for process")[1:]
     summary = r"^\s+\d+\s+\d+\s+([\d.]+E[+-]\d+)\s+[\d.]+E[+-]\d+\s+[\d.]+\s+[\d.]+\s+[\d.]+\s+[\d.]+\s+\d+\s*$"
     totals = [re.findall(summary, block, re.M)[-1] for block in blocks]  # each process's final summary row

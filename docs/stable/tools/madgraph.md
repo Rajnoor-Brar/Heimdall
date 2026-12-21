@@ -1,7 +1,7 @@
 ---
 id: tools-madgraph
 summary: the madgraph tool: proc card, launch script, the cached process directory, showering its LHE
-code: framework/tools/madgraph/tool.toml, framework/tools/madgraph/render.py
+code: framework/standard/tools/madgraph/tool.toml, framework/standard/tools/madgraph/render.py
 ---
 
 # `madgraph`

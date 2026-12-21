@@ -1,7 +1,7 @@
 ---
 id: runner
 summary: the runner's modules and ranks, what each owns, what plugins may import
-code: framework/runner/__init__.py, framework/runner
+code: framework/runner/__init__.py, pyproject.toml, framework/core
 ---
 
 # The runner

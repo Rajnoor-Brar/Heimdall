@@ -1,7 +1,7 @@
 ---
 id: example-rank
 summary: which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round
-code: framework/stats/ranking.py, framework/runner/rankcmd.py, framework/runner/report.py
+code: framework/stats/ranking.py, framework/utilities/rank/rank.py, framework/reports/report.py
 ---
 
 # Which value fits best

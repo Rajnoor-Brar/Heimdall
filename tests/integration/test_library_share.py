@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from support import HEIMDALL, REPO, apps, env
+from support import HEIMDALL3 as HEIMDALL, REPO, apps, env
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
@@ -50,13 +50,17 @@ points = "pdf"
 
 
 def run(work: Path, scratch: Path, name: str, *extra: str):
-    return subprocess.run([str(HEIMDALL), "run", f"T/{name}", "--plain", *extra], cwd=work,
+    return subprocess.run([str(HEIMDALL), "run", f"T/{name}", "--wait", *extra], cwd=work,
                           env={**env(scratch), "HEIMDALL_WORK": str(work)}, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=1800)
 
 
 def attempts(path: Path) -> int:
-    return len(path.read_text(encoding="utf-8").splitlines())
+    """How often a library entry ran: its index's created and rerun lines (an entry keeps no attempts.jsonl; its tries
+    are its Runs' work.db's, G14 a). `path`: <library>/<entry>/attempts.jsonl, as today's tests named it."""
+    index = path.parent.parent / "points.jsonl"
+    lines = [json.loads(line) for line in index.read_text(encoding="utf-8").splitlines()] if index.is_file() else []
+    return sum(1 for line in lines if line["key"][:16] == path.parent.name and line["kind"] in ("created", "rerun"))
 
 
 def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
@@ -79,7 +83,7 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     assert (results / "first" / "01_one" / "points" / "mstw").resolve().parent == (results / "library").resolve()
     assert (results / "first" / "01_one" / "points" / "mstw" / "jets.yoda").is_file()          # through the link
     assert all(attempts(records / "library" / e / "attempts.jsonl") == 1 for e in entries)
-    given = records / "first" / "01_one" / "config" / "mstw"                # what the Run was given: its own folder
+    given = records / "first" / "01_one" / "configs" / "mstw"                # what the Run was given: its own folder
     assert given.is_dir() and not given.is_symlink() and (given / "pythia.cmnd").is_file()
     assert tomllib.loads((given / "point.toml").read_text(encoding="utf-8"))["library"] in entries
 
@@ -106,7 +110,8 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
 
     only = run(work, scratch, "third")                                     # "fill_only": the points are all in the library
     assert only.returncode == 0, only.stdout[-2000:] + only.stderr[-2000:]
-    assert not (records / "third" / "01_one" / "points").exists() and not (records / "third" / "01_one" / "points.json").exists()
+    assert not [p for p in (records / "third" / "01_one" / "points").rglob("*") if p.is_file() or p.is_symlink()]  # G14 a: made, empty
+    assert not (records / "third" / "01_one" / "points.json").exists()
     assert not (results / "third").exists() or not any((results / "third").rglob("points"))
     assert sorted(p.name for p in (records / "library").iterdir() if p.is_dir()) == entries
 
@@ -163,7 +168,7 @@ def test_a_swept_value_changed_inside_a_run_reruns_its_point_in_place_relinked_o
             assert os.readlink(point) != before and (point.parent / before).resolve().is_dir()   # relinked; the old entry kept
         else:
             assert (point / ".complete").read_text(encoding="utf-8") != before                   # overwritten
-        assert "NNPDF23_nlo" in (records / name / "01_one" / "config" / "mstw" / "pythia.cmnd").read_text(encoding="utf-8")
+        assert "NNPDF23_nlo" in (records / name / "01_one" / "configs" / "mstw" / "pythia.cmnd").read_text(encoding="utf-8")
 
 
 def test_existing_only_links_what_the_library_holds_and_runs_nothing(scratch):

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# framework/bin/heimdall — the `heimdall` command (doc:everyday): every command is the runner's
-# (framework/bin/run, framework/runner/cli.py); `heimdall help` lists them, `heimdall help <command>` says one.
+# framework/bin/heimdall — the `heimdall` command (doc:everyday): every command is the tree's, core.cli
+# (framework/bin/run); `heimdall help` lists them, `heimdall help <command>` says one.
 #
-# The machine's Python (the loaded one, else the base's), by path: `heimdall` works without the
-# environment loaded (cron, scripts, Slurm, env -i), where python3 may lack the runner's packages. ~ is
-# found without $HOME too. UTF-8 mode: text is read and written as UTF-8 whatever the locale (a node with
-# LANG=C; YODA 2.1's reader, which leaves its thread in the "C" locale after yoda.read).
+# Himinbjorg's venv3 Python, by path (round 65, Q2 a): `heimdall` works without the environment loaded (cron,
+# scripts, Slurm, env -i). $PY3 names another (a test's own). ~ is found without $HOME too. UTF-8 mode: text is read
+# and written as UTF-8 whatever the locale (a node with LANG=C; YODA 2.1's reader, which leaves its thread in the
+# "C" locale after yoda.read).
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
@@ -13,8 +13,9 @@ if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
     exit 2
 fi
 machine=${HIMINBJORG:-~/Himinbjorg}
-py=python3
-for env in ${HEIMDALL_VENV:+"$HEIMDALL_VENV"} "$machine/base/.pixi/envs/default"; do
-    [ -x "$env/bin/python" ] && { py=$env/bin/python; break; }
-done
+py=${PY3:-$machine/venv3/bin/python}
+if [ ! -x "$py" ]; then
+    echo "heimdall: no Python at $py: make Himinbjorg's venv3 with env/overhaul.sh (source gjallarhorn.sh first)" >&2
+    exit 2
+fi
 exec "$py" -X utf8 "$here/run" "$@"

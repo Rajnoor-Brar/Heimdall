@@ -1,7 +1,7 @@
 ---
 id: environment
 summary: gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable
-code: gjallarhorn.sh, launch.sh, env/heimdall_env.sh, framework/runner/bifrost.py, framework/runner/workdirs.py, framework/runner/shellrc.py
+code: gjallarhorn.sh, launch.sh, env/heimdall_env.sh, framework/core/cli/bifrost.py, framework/core/offices/workdirs.py, framework/core/offices/shell.py
 ---
 
 # The environment

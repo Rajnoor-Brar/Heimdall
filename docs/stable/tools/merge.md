@@ -1,7 +1,7 @@
 ---
 id: tools-merge
 summary: the merge tool: rivet-merge, a merger: in post, combine, Rivet's shards and copies, and a set's merge
-code: framework/tools/merge/tool.toml
+code: framework/standard/tools/merge/tool.toml
 ---
 
 # `merge`

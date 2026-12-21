@@ -1,7 +1,7 @@
 ---
 id: example-sweep
 summary: a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get
-code: framework/runner/config.py, framework/runner/plotdoc.py
+code: framework/core/errand/config.py, framework/plots/plotdoc.py
 ---
 
 # A parameter sweep against data

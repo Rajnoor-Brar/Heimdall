@@ -1,7 +1,7 @@
 ---
 id: plots-statistics
 summary: a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics
-code: framework/stats/, framework/runner/statstable.py, framework/runner/measure.py, framework/runner/measures.py, framework/presets/default.toml, framework/plot/engine/measure.py, framework/plot/figures/views.py, framework/schema/views.toml
+code: framework/stats/, framework/plots, framework/schemas/presets/default.toml, framework/painter/engine/measure.py, framework/painter/figures/views.py, framework/schemas/views.toml
 ---
 
 # Statistics

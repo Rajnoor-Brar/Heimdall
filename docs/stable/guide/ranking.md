@@ -1,7 +1,7 @@
 ---
 id: ranking
 summary: the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record
-code: framework/stats/ranking.py, framework/stats/chain.py, framework/stats/settings.py, framework/stats/aggregate.py, framework/stats/order.py, framework/stats/method.py, framework/stats/means.py, framework/stats/metrics.py, framework/stats/analyses/marginals.py, framework/runner/rankcmd.py, framework/presets/default.toml
+code: framework/stats/ranking.py, framework/stats/chain.py, framework/stats/settings.py, framework/stats/aggregate.py, framework/stats/order.py, framework/stats/method.py, framework/stats/means.py, framework/stats/metrics.py, framework/stats/analyses/marginals.py, framework/utilities/rank/rank.py, framework/schemas/presets/default.toml
 ---
 
 # Ranking the points

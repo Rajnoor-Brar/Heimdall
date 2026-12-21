@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import support
-from support import HEIMDALL, REPO, apps, env
+from support import HEIMDALL3 as HEIMDALL, REPO, apps, env
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
@@ -61,12 +61,12 @@ def test_listed_points_run_and_draw_a_page_per_pdf(scratch):
     (work / "heimdall.toml").write_text('[work]\nname = "Listed"\n', encoding="utf-8")
     (work / "configs" / "T" / "listed.toml").write_text(LISTED, encoding="utf-8")
     (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
-    done = subprocess.run([str(HEIMDALL), "run", "T/listed", "--plain"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
+    done = subprocess.run([str(HEIMDALL), "run", "T/listed", "--wait"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     records = scratch / "records" / "T" / "listed" / "01_listed"
     assert sorted(p.name for p in (records / "points").iterdir() if p.is_dir()) == ["MSTW08lo_p30", "MSTW08lo_p34", "NNPDF23lo"]
-    cards = records / "logs"
+    cards = records / "points"                                             # G14 a: a point's one folder
     mstw = (cards / "MSTW08lo_p34" / "cards" / "pythia.cmnd").read_text(encoding="utf-8").splitlines()
     overrides = (cards / "NNPDF23lo" / "cards" / "pythia.point.cmnd").read_text(encoding="utf-8")
     assert "PDF:pSet = LHAPDF6:MSTW2008lo68cl" in mstw and "MultipartonInteractions:pT0Ref = 3.4" in mstw

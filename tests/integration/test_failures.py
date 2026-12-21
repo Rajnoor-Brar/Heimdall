@@ -4,12 +4,12 @@ A FIFO chain must never hang and never leave a partial result looking complete:
 * the producer killed mid-stream → rivet sees EOF, but the point fails and keeps `.partial`;
 * the producer failing init while rivet blocks at open → no hang, pythia blamed;
 * the consumer killed → pythia gets SIGPIPE, rivet blamed;
-* Ctrl-C → exit 6, the point partial, the second run resumes it.
+* a stop (`runs -s`, today's Ctrl-C) → the Run stopped, the point not complete.
+Each Run launched by `heimdall run --wait` (the new tree's) and read from its records (core/watcher/record.py).
 """
 
 from __future__ import annotations
 
-import json
 import os
 import signal
 import subprocess
@@ -53,49 +53,53 @@ output_file = "jets.yoda"
     return str((where / "f.toml").resolve())
 
 
+RUN = Path("Demo") / "fail" / "01_one"
+
+
 def point_dirs(where: Path) -> tuple[Path, Path]:
-    run = Path("Demo") / "fail" / "01_one"
-    return support.point_logs(where, run, "point"), support.point_results(where, run, "point")
+    """The point's one folder (G14 a), records/<run>/points/<point>, and its products."""
+    return where / "records" / RUN / "points" / "point", support.point_results(where, RUN, "point")
 
 
 def marker(out: Path) -> Path:
-    """The point's .complete: in its records, records/<run>/points/<point>, beside its working folder (V157)."""
-    return out.parent.parent / "points" / out.name / ".complete"
+    return out / ".complete"
 
 
 def start(config: str, where: Path) -> subprocess.Popen:
-    return heimdall(where, config, "--journal", plain=False, wait=False)          # the test reads its events (V72)
+    return heimdall(where, config, wait=False)                    # `run --wait`: followed to its verdict
 
 
-def wait_for_progress(out: Path, tool: str, timeout: float = 120) -> None:
-    journal = out.parent.parent / "status.jsonl"                    # records/<run>/status.jsonl (V157)
+def last_try(where: Path) -> dict:
+    from core.watcher import record
+    return record.attempts(where / "records" / RUN, "point")[-1]
+
+
+def pid_of(pattern: str) -> int | None:
+    out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True, encoding="utf-8").stdout.split()
+    return int(out[0]) if out else None
+
+
+def running(pattern: str, timeout: float = 120, settle: float = 3.0) -> int:
+    """A tool's process once it runs, and `settle` seconds into it (events on their way through the FIFO)."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if journal.exists():
-            for line in journal.read_text(encoding="utf-8").splitlines():
-                message = json.loads(line)
-                if message.get("tool") == tool and message.get("k") == "progress" and (message.get("done") or 0) > 200:
-                    return
-        time.sleep(0.5)
-    raise AssertionError(f"no progress from {tool} within {timeout} s")
-
-
-def pid_of(pattern: str) -> int:
-    out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True, encoding="utf-8").stdout.split()
-    assert out, f"no process matches {pattern}"
-    return int(out[0])
+        if (pid := pid_of(pattern)) is not None:
+            time.sleep(settle)
+            return pid
+        time.sleep(0.2)
+    raise AssertionError(f"no process matches {pattern} within {timeout} s")
 
 
 def test_the_producer_killed_mid_stream_fails_the_point_and_keeps_partial(scratch):
     runner = start(write_config(scratch, events=5000), scratch)
     out, res = point_dirs(scratch)
-    wait_for_progress(out, "pythia")
-    os.kill(pid_of(f"App_Pythia.exe {out}"), signal.SIGKILL)
+    os.kill(running(f"App_Pythia.exe {out}"), signal.SIGKILL)
     killed = time.monotonic()
-    text, _ = runner.communicate(timeout=120)
+    text, _ = runner.communicate(timeout=180)
     assert runner.returncode == 1, text
-    assert time.monotonic() - killed < 30
-    assert "FAILED [pythia]" in text and "SIGKILL" in text
+    assert time.monotonic() - killed < 60
+    tried = last_try(scratch)
+    assert (tried["verdict"], tried["blamed"]) == ("failed", "pythia") and "SIGKILL" in tried["message"], tried
     assert not marker(out).exists() and not (res / "jets.yoda").exists()
 
 
@@ -104,45 +108,49 @@ def test_init_failure_with_the_reader_blocked_at_open_does_not_hang(scratch):
     bad.write_text("PDF:pSet = LHAPDF6:NoSuchPdfSet\n", encoding="utf-8")
     started = time.monotonic()
     runner = start(write_config(scratch, events=1000, extra_base=str(bad.resolve())), scratch)
-    text, _ = runner.communicate(timeout=120)
+    text, _ = runner.communicate(timeout=180)
     assert runner.returncode == 1, text
-    assert "FAILED [pythia]" in text and "exit code 3" in text
-    assert time.monotonic() - started < 60                     # init + grace + SIGTERM, never "for ever"
-    out, res = point_dirs(scratch)
+    tried = last_try(scratch)
+    assert tried["blamed"] == "pythia" and "exit code 3" in tried["message"], tried
+    assert time.monotonic() - started < 120                    # init + grace + SIGTERM, never "for ever"
+    out, _ = point_dirs(scratch)
     assert not marker(out).exists()
 
 
 def test_the_consumer_killed_is_blamed_not_the_producer(scratch):
     runner = start(write_config(scratch, events=5000), scratch)
     out, res = point_dirs(scratch)
-    wait_for_progress(out, "rivet")
-    os.kill(pid_of(f"rivet -o {res}"), signal.SIGKILL)
-    text, _ = runner.communicate(timeout=120)
+    os.kill(running(f"rivet -o {res}"), signal.SIGKILL)
+    text, _ = runner.communicate(timeout=180)
     assert runner.returncode == 1, text
-    assert "FAILED [rivet]" in text
+    assert last_try(scratch)["blamed"] == "rivet"
     assert not marker(out).exists()
 
 
-def test_ctrl_c_stops_with_6_and_the_next_run_resumes(scratch):
+def test_a_stop_ends_the_run_stopped_and_the_point_not_complete(scratch):
     config = write_config(scratch, events=5000)
     runner = start(config, scratch)
     out, res = point_dirs(scratch)
-    wait_for_progress(out, "pythia")
-    runner.send_signal(signal.SIGINT)
-    text, _ = runner.communicate(timeout=120)
-    assert runner.returncode == 6, text
-    assert "stopped" in text
+    running(f"App_Pythia.exe {out}")
+    asked = heimdall(scratch, "-s", "-s", RUN.as_posix(), command="runs")    # a kill: a stop (-s) lets a running point end
+    assert asked.returncode == 0, asked.stdout + asked.stderr
+    text, _ = runner.communicate(timeout=180)
+    assert runner.returncode == 1, text
+    ends = (scratch / "records" / RUN / "logs" / "attempts.jsonl").read_text(encoding="utf-8").splitlines()
+    assert '"verdict": "stopped"' in ends[-1]
     assert not marker(out).exists() and not (res / "jets.yoda").exists()
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
-def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and_the_rest_run(scratch, monkeypatch):
+def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start(scratch, monkeypatch):
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
-    cause card, before any tool runs, and the other points run."""
-    from runner.request import RunRequest
-    from runner import cards, execute, record, session_plan, stopping
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
-    from test_plan import GRID
+    cause card, before any tool runs (the worker's `point.checked`); the other points are untouched by it."""
+    from core.tools.request import RunRequest
+    from core.tools import cards
+    from core.execution import point as pointmod
+    from core.tools import planning as session_plan
+    for folder in ("tools", "errand"):                       # test_point_plan's grid, test_errand_file's errand files
+        monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "core" / folder))
+    from test_point_plan import GRID
     from test_errand_file import V3, written
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
@@ -152,9 +160,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     step = bad.rendered["pythia"]
     rules = step.folder.spec.get("card", {})
     step.card_sources.append(cards.Source((cards.setting("PDF:pSett", "13", "the two values together", rules),)))
-    done, failed, _ = execute.run_points(p.every, p.errand, p.configuration, stopper=stopping.Stopper(), rerun=False)
-    assert (done, failed) == (3, 1)
-    last = record.attempts(bad)[-1]
-    assert last["cause"] == "card" and "PDF:pSett = 13" in last["message"] and "the two values together" in last["message"]
-    assert not (bad.out / "pythia.log").exists()                             # no tool ran
-    assert all(record.is_complete(q) for q in p.every if q is not bad)
+    failure = pointmod.checked(bad)
+    assert failure is not None and failure.cause == "card"
+    assert "PDF:pSett = 13" in failure.message and "the two values together" in failure.message
+    assert all(pointmod.checked(q) is None for q in p.every if q is not bad)

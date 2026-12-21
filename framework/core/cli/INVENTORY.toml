@@ -1,0 +1,382 @@
+# Today's CLI, every command and flag (`framework/runner/cli_parse.parser()` at round 65's pickup, `main` 9943b1c3),
+# each carried, renamed (its new spelling; the old one refused, naming it) or refused (its reason).
+# A key `heimdall` is the top level. tests3/core/cli/test_inventory.py holds the new tree to it; the refusals read it.
+# Round 65 P10d3 (Q4 a); the decisions are V696 to V699 (.plans Implementation_Notes).
+
+[heimdall]
+command = "carried"
+flags."--plain" = "carried"
+
+[bifrost]
+command = "carried"
+flags."--python" = "carried"
+flags."--drop" = "carried"
+flags."--shell" = "carried"
+flags."--conda" = "carried"
+flags."--build" = "carried"
+flags."--toolkit" = "carried"
+flags."--yes" = "carried"
+flags."--here" = "carried"
+
+[cd]
+command = "carried"
+
+[docs]
+command = "carried"
+flags."--drift" = "carried"
+flags."--no-open" = "carried"
+
+[help]
+command = "carried"
+
+[log]
+command = "carried"
+flags."--run" = "carried"
+flags."--full" = "carried"
+flags."--attempt" = "carried"
+
+[plot]
+command = "carried"
+flags."--with" = "carried"
+flags."--sets" = "carried"
+flags."--points" = "carried"
+flags."--out" = "carried"
+flags."--plan" = "carried"
+flags."--stages" = "carried"
+flags."--restat" = "carried"
+flags."--redraw" = "carried"
+flags."--working" = "carried"
+flags."--head-to-head" = "carried"
+flags."--keep" = "carried"
+flags."--detach" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--worker" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+
+[quit]
+command = "carried"
+
+[refresh]
+command = "carried"
+
+[retrieve]
+command = "carried"
+flags."--via" = "carried"
+flags."--library" = "carried"
+flags."--logs" = "carried"
+flags."--plan" = "carried"
+flags."--yes" = "carried"
+
+[run]
+command = "carried"
+flags."--plan" = "carried"
+flags."--why" = "carried"
+flags."--show-config" = "carried"
+flags."--card" = "carried"
+flags."--points" = "carried"
+flags."--detach" = "carried"
+flags."--worker" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--queued-to" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--queue" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--priority" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--configured" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--overwrite" = "carried"
+flags."--new-serial" = "carried"
+flags."--serial-seen" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--as-configured" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--sweep-member" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--define" = "carried"
+flags."--with" = "carried"
+flags."--here" = "renamed: --with direct"
+flags."--force" = "refused: a Slurm site's, round 66"
+flags."--on" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--via" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--overwrite-twin" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--mark" = "carried"
+flags."--rerun" = "carried"
+flags."--rerun-since" = "refused: a worker's own, gone with today's jobs; the staff take its place (design 31 · 01)"
+flags."--stages" = "carried"
+flags."--restat" = "refused: until round 66: the late stages take no flags from a launch; heimdall u-res stats|plot take it"
+flags."--redraw" = "refused: until round 66: the late stages take no flags from a launch; heimdall u-res stats|plot take it"
+flags."--wait" = "carried"
+flags."--journal" = "refused: every event is in the Run's logstreams (design 31 · 03); heimdall log and runs -w read them"
+flags."--logs" = "renamed: --intensity verbose"
+flags."--keep" = "refused: until round 66: the late stages take no flags from a launch; heimdall u-res stats|plot take it"
+new."--intensity" = "the logs' intensity, 0-5 (design 31 · 03)"
+new."--packaging" = "how the logstreams are packed: throughput, normal or archive (design 31 · 03)"
+new."--runs" = "hidden: [runs] over its defaults for this launch, as JSON (the tests', round 62)"
+new."--workers" = "hidden: a foreman's workers, process or inline (the tests', round 62)"
+
+[runs]
+command = "carried"
+flags."--5" = "carried"
+flags."--10" = "carried"
+flags."--20" = "carried"
+flags."--50" = "carried"
+flags."--week" = "carried"
+flags."--month" = "carried"
+flags."--watch" = "carried"
+flags."--stop" = "carried"
+flags."--resume" = "carried"
+flags."--pause" = "carried"
+flags."--forget" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--cancel" = "carried: now a task of the Run (V696); a queued job's cancel is G25's"
+flags."--dispatch" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--prioritise" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--again" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--resume-queue" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--sync" = "refused: a Slurm site's, round 66"
+flags."--index" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--jobs" = "carried: now the Slurm foreman jobs' limit (V696); a direct Run's workers are its cores"
+flags."--clean" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--queue-slots" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--merge" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--queued-to" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--priority" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--force" = "carried"
+flags."--older" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--all" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--keep-logs" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--plan" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--yes" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--file" = "refused: every event is in the Run's logstreams (design 31 · 03); heimdall log and runs -w read them"
+flags."--hold" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--no-wait" = "renamed: --stop"
+flags."--state" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--plots" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--json" = "carried"
+new."--crit" = "with --logs: the least criticality shown (V681)"
+new."--logs" = "a task's tools' logs, plain (V681)"
+new."--plain" = "plain lines, never the app (round 63)"
+
+[show]
+command = "carried"
+flags."--parts" = "carried"
+flags."--json" = "carried"
+flags."--log" = "carried"
+flags."--full" = "carried"
+flags."--attempt" = "carried"
+
+[site]
+command = "carried"
+flags."--via" = "carried"
+flags."--overwrite" = "carried"
+
+[status]
+command = "carried"
+flags."--define" = "carried"
+flags."--json" = "carried"
+
+["u-env"]
+command = "carried"
+
+["u-lib"]
+command = "carried"
+
+["u-rec"]
+command = "carried"
+
+["u-res"]
+command = "carried"
+
+[unify]
+command = "carried"
+flags."--via" = "refused: unify reads the fetched copy in sites/<site>/ and reaches no site (round 64, V693)"
+flags."--as" = "carried"
+
+[utils]
+command = "carried"
+
+[image]
+group = "u-env"
+command = "carried"
+flags."--name" = "carried"
+flags."--dirty" = "carried"
+flags."--here" = "carried"
+
+[stack]
+group = "u-env"
+command = "carried"
+
+[where]
+group = "u-env"
+command = "carried"
+flags."--heimdall" = "carried"
+flags."--work" = "carried"
+
+[adopt]
+group = "u-lib"
+command = "carried"
+flags."--yes" = "carried"
+flags."--plan" = "carried"
+
+[archive]
+group = "u-lib"
+command = "carried"
+flags."--plan" = "carried"
+flags."--with-logs" = "carried"
+flags."--keep" = "carried"
+flags."--yes" = "carried"
+
+[list]
+group = "u-lib"
+command = "carried"
+flags."--json" = "carried"
+
+[prune]
+group = "u-lib"
+command = "carried"
+flags."--yes" = "carried"
+flags."--plan" = "carried"
+flags."--duplicates" = "carried"
+
+[reinstate]
+group = "u-lib"
+command = "carried"
+flags."--into" = "carried"
+flags."--plan" = "carried"
+flags."--yes" = "carried"
+
+[verify]
+group = "u-lib"
+command = "carried"
+
+[clean]
+group = "u-rec"
+command = "carried"
+flags."--plan" = "carried"
+flags."--define" = "carried"
+flags."--yes" = "carried"
+flags."--records" = "carried"
+
+[diff]
+group = "u-rec"
+command = "carried"
+flags."--points" = "carried"
+flags."--full" = "carried"
+flags."--json" = "carried"
+
+[mark]
+group = "u-rec"
+command = "carried"
+flags."--clear" = "carried"
+
+[reproduce]
+group = "u-rec"
+command = "carried"
+flags."--anyway" = "carried"
+
+[overlay]
+group = "u-res"
+command = "carried"
+flags."--output" = "carried"
+flags."--labels" = "carried"
+flags."--objects" = "carried"
+flags."--formats" = "carried"
+flags."--ratio" = "carried"
+flags."--style" = "carried"
+flags."--ref" = "carried"
+flags."--data" = "carried"
+
+[rank]
+group = "u-res"
+command = "carried"
+flags."--sets" = "carried"
+flags."--by" = "carried"
+flags."--baseline" = "carried"
+flags."--trim" = "carried"
+flags."--head-to-head" = "carried"
+flags."--detail" = "carried"
+flags."--method" = "carried"
+flags."--by-value" = "carried"
+flags."--by-observable" = "carried"
+flags."--within" = "carried"
+flags."--analysis" = "carried"
+flags."--json" = "carried"
+
+[report]
+group = "u-res"
+command = "carried"
+flags."--plan" = "carried"
+flags."--init" = "carried"
+flags."--stages" = "carried"
+flags."--output" = "carried"
+flags."--head-to-head" = "carried"
+
+[stats]
+group = "u-res"
+command = "carried"
+flags."--sets" = "carried"
+flags."--stages" = "carried"
+flags."--restat" = "carried"
+flags."--redraw" = "carried"
+flags."--plan" = "carried"
+flags."--head-to-head" = "carried"
+flags."--detach" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+flags."--keep" = "carried"
+flags."--worker" = "refused: G25's, the machine's run registry and local queue (round 66's P12c, built after the merge; Q4 a)"
+
+[build]
+group = "utils"
+command = "carried"
+flags."--framework" = "carried"
+flags."--tests" = "carried"
+flags."--clean" = "carried"
+flags."--configure" = "carried"
+flags."--jobs" = "carried"
+flags."--plan" = "carried"
+
+[check]
+group = "utils"
+command = "carried"
+flags."--define" = "carried"
+
+[context]
+group = "utils"
+command = "carried"
+
+[explain]
+group = "utils"
+command = "carried"
+
+[hepdata]
+group = "utils"
+command = "carried"
+flags."--list" = "carried"
+
+[ls]
+group = "utils"
+command = "carried"
+flags."--json" = "carried"
+
+[recognise]
+group = "utils"
+command = "carried"
+flags."--as" = "carried"
+flags."--list" = "carried"
+flags."--forget" = "carried"
+flags."--path" = "carried"
+
+[setup]
+group = "utils"
+command = "carried"
+flags."--assignment" = "carried"
+flags."--git" = "carried"
+flags."--adopt" = "carried"
+flags."--name" = "carried"
+flags."--example" = "carried"
+flags."--refresh" = "carried"
+flags."--yes" = "carried"
+
+[sites]
+group = "utils"
+command = "carried"
+flags."--via" = "carried"
+flags."--probe" = "carried"
+flags."--probe-wait" = "carried"
+
+[tools]
+group = "utils"
+command = "carried"
+flags."--json" = "carried"
+flags."--package" = "carried"
+flags."--runs" = "carried"
+flags."--from" = "carried"

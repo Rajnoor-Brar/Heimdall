@@ -236,7 +236,7 @@ def write(folder: Path, results: dict) -> None:
     import csv
     import io
     import shutil
-    from runner import fileio
+    from core.primitives import fileio
     folder = Path(folder)
     for id_ in REGISTRY:
         shutil.rmtree(folder / id_, ignore_errors=True)

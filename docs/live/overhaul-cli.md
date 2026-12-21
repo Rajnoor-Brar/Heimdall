@@ -1,16 +1,16 @@
 ---
 id: live-overhaul-cli
-summary: the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4); what a launch and a Run's end do (P10d5)
-affects: runner, verify
+summary: the switched command line, its carried and refused flags, external aliases, launch behaviour and tool paths
+affects: runner, verify, scale, example-scale, tools-sherpa
 ---
 
-# The overhaul's command line, while it is built
+# The switched command line
 
-`env/heimdall3 <command> …` runs the new tree's command line, `framework3/core/cli/`. What holds now; [overhaul](overhaul.md) holds the rest, and round 65's decisions are V696–V707 (`.plans`).
+`framework/bin/heimdall <command> …` runs the new tree's command line, `framework/core/cli/`. What holds now; [overhaul](overhaul.md) holds the rest, and round 65's decisions are [V696–V707](overhaul-decisions-65.md).
 
-- **One tree.** `core/cli/parse.py` is today's `cli_parse`: every command, its groups (`utils`, `u-res`, `u-rec`, `u-lib`, `u-env`, `core/cli/groups.py`) and its flags. The commands rounds 62–64 wrote (`run`, `runs`, `status`, `show`, `log`, `u-rec`'s, `u-lib`'s, `unify`) keep their own parsers in their modules; `parse.adopt` puts each into the tree, so `help`, completion and the inventory read one tree, and each module still parses its own argv. `env/heimdall3 help` lists what `main`'s `heimdall help` lists; only `runs`' line differs.
+- **One tree.** `core/cli/parse.py` is today's `cli_parse`: every command, its groups (`utils`, `u-res`, `u-rec`, `u-lib`, `u-env`, `core/cli/groups.py`) and its flags. The commands rounds 62–64 wrote (`run`, `runs`, `status`, `show`, `log`, `u-rec`'s, `u-lib`'s, `unify`) keep their own parsers in their modules; `parse.adopt` puts each into the tree, so `help`, completion and the inventory read one tree, and each module still parses its own argv. `framework/bin/heimdall help` lists what `main`'s `heimdall help` lists; only `runs`' line differs.
 - **Handlers.** `core/cli/commands.py` holds today's `cli.py` and `cli_house`'s commands no reader took (`ls`, `explain`, `site`, `retrieve`, `sites`). `core/cli/drawing.py` holds today's `cli_plot`; `plot` and `stats` draw in the calling process. `utils sites --probe` dispatches to `core.offices.probe`, including its pending-job refusal. `staff` and `stage` are a launch's own commands and stand outside the tree. An error before anything runs exits 2, as today.
-- **The inventory.** `core/cli/INVENTORY.toml` lists today's 47 commands and 200 flags. Each is `carried`, `renamed` (refused, naming its new spelling) or `refused` (refused, naming its reason); the new tree's own flags are `new`. `parse.refuse_inventoried` reads it, and `tests3/core/cli/test_inventory.py` holds the tree to it.
+- **The inventory.** `core/cli/INVENTORY.toml` lists today's 47 commands and 200 flags. Each is `carried`, `renamed` (refused, naming its new spelling) or `refused` (refused, naming its reason); the new tree's own flags are `new`. `parse.refuse_inventoried` reads it, and `tests/core/cli/test_inventory.py` holds the tree to it.
 - **Refused until G25** (the run registry and the local queue, round 66's P12c): `run --queue|--queued-to|--priority|--on|--via|--overwrite-twin`; `runs`' list, queue and clean flags; `plot|stats --detach`.
 - **Refused for other reasons:**
   - A Slurm site's (round 66): `run --force`, `runs --sync`.
@@ -40,8 +40,12 @@ affects: runner, verify
   - `utilities/knowledge/`: `knowledge` with its page, and `house_explain` as `explain.py`.
   - `utilities/overlay/`: `overlay`.
   - `utilities/rank/`: `rankcmd`.
-- **What ships beside the tree** (P10d4), ready for the switch:
+- **What ships beside the tree:**
   - `bin/`: `heimdall` runs `bin/run` on `<Himinbjorg>/venv3`'s Python (or `$PY3`), and `run` calls `core.cli`; `bifrost` is `heimdall bifrost`; `rt2yd` is today's, byte for byte.
-  - `standard/tools/<tool>/`: today's tool folders, the shipped root of the tool search (`paths.shipped_tools()`, under `paths.tree()`, which is `framework3/` until the switch). Pythia's `diagnose` and Sherpa's `prepare` name `{heimdall}/framework/standard/tools/…`, their path after the switch; no identity holds it (F3).
-  - rt2yd's plugin hashes `core/primitives/formats.py`, today's `runner/formats.py` byte for byte, so no rt2yd identity moves; `tests3/core/tools/test_rt2yd_converter.py` pins the digest.
+  - `standard/tools/<tool>/`: today's tool folders, the shipped root of the tool search (`paths.shipped_tools()`, under `paths.tree()`, which is `framework/`). Pythia's `diagnose` and Sherpa's `prepare` name `{heimdall}/framework/standard/tools/…`, their canonical path; no identity holds it (F3).
+  - rt2yd's plugin hashes `core/primitives/formats.py`, today's `runner/formats.py` byte for byte, so no rt2yd identity moves; `tests/core/tools/test_rt2yd_converter.py` pins the digest.
   - `make/`: `work.mk` and `rules.mk`; `work.mk` includes `rules.mk` from beside itself, so a work dir's `include $(HEIMDALL)/framework/work.mk` keeps working through a one-line file (A29).
+
+- **The switch.** `framework/` and `tests/` replace the parallel trees. The external `runner` shim keeps only `errors`, `formats` and `results`; tool plugins import the new API. `parallelism` is refused, naming `[local] workers` and `[slurm] sizes`. `venv3` and `env/overhaul.sh` remain until round 66, with requirements in `recipes/overhaul.txt`; no install is part of this switch.
+
+The scale guide, scale example and Sherpa page still show `parallelism` in their frozen prose. That form is refused; use `[local] workers` or `[slurm] sizes`. The scale example is therefore a migration example until its rewrite in the later documentation pass.

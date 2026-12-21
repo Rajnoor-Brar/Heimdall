@@ -1,7 +1,7 @@
 ---
 id: settings-errand
 summary: every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect
-code: framework/schema/run.toml
+code: framework/schemas/run.toml
 generated: true
 ---
 
@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`spares`](#spares) · [`before`](#before) · [`after`](#after) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`spares`](#spares) · [`stage_weights`](#stage_weights) · [`task_weights`](#task_weights) · [`chain_weights`](#chain_weights) · [`before`](#before) · [`after`](#after) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -126,14 +126,6 @@ Every configuration's event count, unless it gives its own. A configuration inhe
 | integer | `1` | at least 0 |
 
 Default for configurations. `0` means every core, **resolved to a number at plan time**. A configuration inherits it from `[errand]`.
-
-## `parallelism`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer or string | `1` | `"auto"`, at least 1 |
-
-Default for configurations: how many points run at once; `"auto"`: the largest number whose need, by the costliest point, fits the cores this process may use (`taskset` narrows them): Σ over its busiest group's tables of ⌈points × instances × cores × core_weight⌉. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing. A configuration inherits it from `[errand]`.
 
 ## `library`
 
@@ -255,6 +247,30 @@ A plain split: the point run as shards of this many events, ⌈events ÷ shard_e
 
 `events` stays what the merged point holds: `shard_events = 500_000` and `spares = 5` at 10M events run 25 shards and merge the first 20 complete, so a slow or stuck seed holds nothing. The shards must be of one size. Which were merged is recorded in merge.json; the dropped ones are chosen by run time, so compare once with `spares = 0` A configuration inherits it from `[errand]`.
 
+## `stage_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | `{'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}` | — |
+
+How much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity. A configuration inherits it from `[errand]`.
+
+## `task_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | `{'prep': 0.05, 'compute': 0.9, 'wrap': 0.05}` | — |
+
+A task's progress is `prep` (half of it while preparing), then `compute` times its tools' fraction, then `wrap`, then done (design 31 · 04). Weights are ≥ 0 with a positive sum, and are taken as shares of it. Never part of an identity. A configuration inherits it from `[errand]`.
+
+## `chain_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | `{}` | — |
+
+A group of tools running at once (joined by FIFOs) counts by its first listed tool's weight here; a tool not named weighs 1, or 0 when its folder says `flash_fast` (design 31 · 04). All 0: the groups count equally. Weights are ≥ 0. Never part of an identity. A configuration inherits it from `[errand]`.
+
 ## `before`
 
 | Type | Default | Acceptable |
@@ -297,7 +313,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`stage_weights`](#stage_weights-1) · [`task_weights`](#task_weights-1) · [`chain_weights`](#chain_weights-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1) · [`local`](#local)
 
 ## `extends`
 
@@ -397,16 +413,6 @@ Required here if `[errand]` has none. A list is one configuration per count, `<n
 
 `0` = every core.
 
-## `parallelism`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer or string | — | `"auto"`, at least 1 |
-
-- `"default"`: the layer below's value, as if left out
-
-Points at once (`"auto"`: the most whose weighted cores fit the usable cores); `--plan` and the job's title say about how many usable cores that is, each table's terms, and warn past them.
-
 ## `library`
 
 | Type | Default | Acceptable |
@@ -487,6 +493,36 @@ A plain split: the point run as this many shards of events ÷ shards each, appen
 
 A plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended.
 
+## `stage_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+As [errand].stage_weights, for this configuration, key by key over the defaults.
+
+## `task_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+As [errand].task_weights, for this configuration, key by key over the defaults.
+
+## `chain_weights`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+As [errand].chain_weights, for this configuration.
+
 ## `spares`
 
 | Type | Default | Acceptable |
@@ -566,6 +602,14 @@ Merged over the errand file's `[slurm]`, key by key, for this configuration's jo
 | string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"`, at least 1 |
 
 `"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point; `"manual"`: a quantity gives each point its own (a replica, `to = { "pythia/seed" = true }`)
+
+## `local`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+This configuration's [local] keys, over the errand file's (a direct run)
 
 # `[quantities.<q>]`
 

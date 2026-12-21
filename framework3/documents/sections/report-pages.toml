@@ -1,6 +1,0 @@
-id    = "report-pages"
-title = "Pages: {set}"
-
-[[block]]
-kind = "pages"
-set  = "*"

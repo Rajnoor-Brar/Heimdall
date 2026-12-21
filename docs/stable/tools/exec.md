@@ -1,7 +1,7 @@
 ---
 id: tools-exec
 summary: the exec tool: any executable; heimdallkit; turning a program into a tool folder of your own
-code: framework/tools/exec/tool.toml, framework/heimdallkit.py
+code: framework/standard/tools/exec/tool.toml, framework/heimdallkit.py
 ---
 
 # `exec`

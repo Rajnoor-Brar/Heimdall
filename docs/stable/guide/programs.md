@@ -1,7 +1,7 @@
 ---
 id: programs
 summary: your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own
-code: src/Module.hh, framework/tools/module/tool.toml, framework/tools/exec/tool.toml, framework/heimdallkit.py
+code: src/Module.hh, framework/standard/tools/module/tool.toml, framework/standard/tools/exec/tool.toml, framework/heimdallkit.py
 ---
 
 # Your own programs

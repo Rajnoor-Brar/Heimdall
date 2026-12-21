@@ -41,7 +41,7 @@ if [ "${1-}" = --install-shim ]; then
         { [ -z "$state" ] || [ "$state" = "${HIMINBJORG_IMAGE-}" ]; } && state=$HOME/Himinbjorg    # the host's root
         py=python3
         [ -x "${HIMINBJORG_IMAGE-}/base/.pixi/envs/default/bin/python" ] && py=$HIMINBJORG_IMAGE/base/.pixi/envs/default/bin/python
-        "$py" "$(dirname "${BASH_SOURCE[0]}")/framework/runner/shellrc.py" image "$state" "$dir/heimdall" || exit 1
+        "$py" "$(dirname "${BASH_SOURCE[0]}")/framework/core/offices/shell.py" image "$state" "$dir/heimdall" || exit 1
     fi
     exit 0
 fi

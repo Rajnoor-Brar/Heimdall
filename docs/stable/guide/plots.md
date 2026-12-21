@@ -1,7 +1,7 @@
 ---
 id: plots
 summary: how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere
-code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/plot_data.py, framework/runner/cli_plot.py
+code: framework/plots/plot.py, framework/plots/plotdoc.py, framework/plots/plot_data.py, framework/core/cli/drawing.py
 ---
 
 # Plots

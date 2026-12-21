@@ -1,7 +1,7 @@
 ---
 id: metrics
 summary: the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges
-code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/presets/default.toml
+code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/schemas/presets/default.toml
 ---
 
 # Metrics

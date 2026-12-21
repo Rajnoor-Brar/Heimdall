@@ -1,7 +1,7 @@
 ---
 id: cluster
 summary: Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven
-code: framework/runner/cluster.py, framework/runner/cluster_probe.py, framework/runner/site.py, framework/runner/image.py, install.sh
+code: framework/core/execution/sizing.py, framework/core/execution/slurm.py, framework/core/offices/probe.py, framework/utilities/fetched/fetched.py, framework/core/offices/site.py, framework/core/primitives/image.py, install.sh
 ---
 
 # On a cluster

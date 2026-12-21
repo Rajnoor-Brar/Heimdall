@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 from .marginals import marginals
 

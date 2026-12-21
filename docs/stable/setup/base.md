@@ -1,7 +1,7 @@
 ---
 id: base
 summary: the conda base: what it holds, what stays the OS's, updating it, and base=system
-code: recipes/config/base.toml, recipes/engine/build_stack.py, framework/runner/bifrost.py
+code: recipes/config/base.toml, recipes/engine/build_stack.py, framework/core/cli/bifrost.py
 ---
 
 # The base

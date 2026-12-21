@@ -1,7 +1,7 @@
 ---
 id: colormaps
 summary: every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source
-code: framework/plot/colormaps.toml, framework/plot/colormaps_matplotlib.toml, framework/runner/colormaps.py
+code: framework/schemas/style/colormaps.toml, framework/schemas/style/colormaps_matplotlib.toml, framework/core/primitives/colormaps.py
 generated: true
 ---
 

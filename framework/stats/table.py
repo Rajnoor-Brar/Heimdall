@@ -97,7 +97,7 @@ def _made(page) -> dict | None:
 
 def _add_metrics(rows: list[dict], made: dict, page, names: list[str]) -> None:
     """The extra metric columns of a page's rows, from its measured bins; NaN for a page without them."""
-    from runner.errors import HeimdallError
+    from core.primitives.errors import HeimdallError
     from . import bins, metrics
     try:
         settings = page.document.get("page", {})
@@ -184,7 +184,7 @@ def set_rows(entries, names=None, *, logx: bool = False, normalised: bool = Fals
     return rows
 
 def _whole(path: Path, text: str) -> None:
-    """Written whole, then renamed (as runner.fileio.write_atomic): a reader never sees half a table."""
+    """Written whole, then renamed (as core.primitives.fileio.write_atomic): a reader never sees half a table."""
     partial = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     with open(partial, "w", encoding="utf-8", newline="") as handle:
         handle.write(text)
@@ -201,7 +201,7 @@ def sidecar(path: Path) -> dict:
     side = _raw(path)
     found = int(side.get("format", 1)) if side else 1
     if found != FORMAT:
-        from runner.errors import HeimdallError
+        from core.primitives.errors import HeimdallError
         raise HeimdallError(f"statistics.json is format {found}; this Heimdall reads format {FORMAT}",
                             where=str(Path(path).with_name(SIDECAR)), hint="heimdall u-res stats <AER> --restat measures it again")
     return side

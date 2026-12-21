@@ -1,6 +1,6 @@
 # Makefile — Heimdall's own build: the framework's apps and the C++ tests (doc:build).
 # `heimdall build --framework` is `make all` here. A work dir's build is framework/work.mk; the rules
-# both share are framework/rules.mk.
+# both share are framework/make/rules.mk.
 #
 #   make                        every app, and Herwig's repository
 #   make src/<X>.exe            compile one source; the output lands where the convention says
@@ -38,12 +38,12 @@ PROGRAMS   := $(APP_SRCS) $(TEST_SRCS)
 RIVET_SRCS :=
 RIVET_OUT  := $(MK)/Rivet
 
-include framework/rules.mk
+include framework/make/rules.mk
 
 ALL   := $(foreach s,$(APP_SRCS),$(call out_of,$(s)))
 TESTS := $(foreach s,$(TEST_SRCS),$(call out_of,$(s)))
 
-# Herwig's repository (framework/tools/herwig): its own install made none, because its defaults need
+# Herwig's repository (framework/standard/tools/herwig): its own install made none, because its defaults need
 # the CT14lo/CT14nlo PDF sets (L15). Built here, never in the stack; a failure warns and leaves no file.
 HERWIG := $(shell command -v Herwig 2>/dev/null)
 ifneq ($(HERWIG),)
@@ -68,18 +68,18 @@ check:                          # the static checks and the fast suite, with the
 	@test -x "$(DEVTOOLS)/bin/ruff" || { echo "make the dev venv: env/devtools.sh"; exit 2; }
 	"$(DEVTOOLS)/bin/ruff" check framework
 	"$(DEVTOOLS)/bin/mypy"
-	"$(DEVTOOLS)/bin/python" -m pytest -q tests/runner/test_imports.py
-	"$(DEVTOOLS)/bin/python" -m pytest -q -m "not slow"
+	"$(HIMINBJORG)/venv3/bin/python" -m pytest -q tests/test_isolation.py
+	"$(HIMINBJORG)/venv3/bin/python" -m pytest -q -m "not slow"
 configure:
 	env/flags.sh $(FLAGS_MK)
 list:
 	@printf '%s\n' $(ALL) $(TESTS)
-schema:                         # framework/schema/run.schema.json from run.toml (V55)
-	cd framework && python3 -m runner.schema
-colormaps:                      # framework/plot/colormaps_matplotlib.toml, matplotlib's colour maps' names (design plan 21)
-	cd framework && python3 -m runner.colormaps
+schema:                         # framework/schemas/run.schema.json from run.toml (V55)
+	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.errand.schema
+colormaps:                      # framework/schemas/style/colormaps_matplotlib.toml, matplotlib's colour maps' names (design plan 21)
+	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.primitives.colormaps
 docs:                           # the generated pages (docs/reference, CONTEXT.md, MAP.md), from the schema, base.toml, settings.toml and the CLI (V91)
-	cd framework && python3 -m runner.docs
+	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.cli.docs
 registry:                       # env/packages.sh, the shell's install folders, from the recipes (V123)
 	python3 recipes/engine/build_stack.py --packages-sh > env/packages.sh
 clean:

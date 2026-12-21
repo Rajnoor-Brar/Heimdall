@@ -1,237 +1,261 @@
-"""The post stage (P3 S3 row 3, V15) on fake complete points: a custom post tool is handed
-points.json and the points' products, runs once, is skipped when nothing changed, and does not run
-over a subset.
-"""
+"""The pre and post stages (design 23 P2), ported onto the staff (round 65 P10d5): a post tool reads every point's
+products and points.json, once the points are complete, and is not run again for the same identity; a pre tool's
+product is an input every point may name, and a failing pre stops the Run. The planning cases read
+`planning.plan_post`/`plan_pre` directly."""
 
 from __future__ import annotations
 
-import io
 import json
-import shutil
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from runner import fileio, post, quantities, record, stopping, sweep, tools
-from runner import identity
-from runner.errors import HeimdallError
-from runner.events import Bus
-from runner.watch import PlainView
+from core.errand import config, quantities, sweep
+from core.primitives import errors, paths
+from core.primitives.errors import HeimdallError
+from core.tools import identity, planning, tools
+from support import HEIMDALL3 as HEIMDALL
 
-from support import apps  # noqa: E402
-
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "tests" / "runner"))
-from helpers import parse, raw  # noqa: E402
-
-SCRIPT = """
+HEAD = """#!/usr/bin/env python3
 import json, os, sys
-manifest, output, *inputs = sys.argv[1:]
+args = [a for a in sys.argv[1:] if a and not a.endswith(".toml")]      # exec hands a tool its config first
+"""
+
+MAKE = HEAD + """
+out = args[-1]
+if os.path.exists(os.path.join(os.environ["HEIMDALL_WORK"], "fail")):
+    sys.exit(3)
+extra = open(args[0]).read() if len(args) > 1 else ""
+open(out, "w").write("made\\n" + extra)
+"""
+
+SUMMARY = HEAD + """
+manifest, output, count, *inputs = args
+open(count, "a").write("ran\\n")
 data = json.load(open(manifest))
-results = data["roots"]["results"]                    # a product's path is relative to the results Run folder
 points = data["points"]
-json.dump({"inputs": inputs, "points": [{"name": p["name"], "pdf": p["values"]["pdf"]["tag"],
-                                           "products": {k: os.path.join(results, v) for k, v in p["products"].items()},
-                                           "complete": p["complete"]} for p in points]},
+json.dump({"inputs": inputs, "points": [p["name"] for p in points], "complete": [p["complete"] for p in points]},
           open(output, "w"))
 """
 
-
-def stage(scratch, name="poststage", **changes):
-    script = scratch / "summary.py"
-    script.write_text(SCRIPT, encoding="utf-8")
-    changes = {"errand__name": name, "errand__cfgs__one__sweeps": ["pdf"], "errand__cfgs__one__after": ["summary"],
-               "tools__summary": {"tool": "exec", "executable": sys.executable, "input": "jets.yoda",
-                                  "output_file": "summary.json",
-                                  "arguments": [str(script), "{points}", "{partial:output}", "{inputs}"]},
-               **changes}
-    data = raw(**{k: v for k, v in changes.items() if not k.startswith("tools__summary__")})
-    for key, value in changes.items():
-        if key.startswith("tools__summary__"):
-            data["tools"]["summary"][key.removeprefix("tools__summary__")] = value
-    errand = parse(data, scratch)
-    configuration = errand.pick(None)
-    master = quantities.load_master(errand.assignment, errand.master_toml)
-    plans = []
-    for point in sweep.points(errand, configuration):
-        plan = tools.plan_point(errand, configuration, point, master)
-        plan.identity = identity.identity(plan)
-        plans.append(plan)
-    shutil.rmtree(plans[0].folders.results, ignore_errors=True)
-    shutil.rmtree(plans[0].folders.record, ignore_errors=True)
-    return errand, configuration, master, plans
-
-
-def complete(plans, errand, configuration):
-    for plan in plans:
-        product = next(i.path for i in plan.interfaces.values() if i.kind == "product")
-        product.parent.mkdir(parents=True, exist_ok=True)
-        product.write_text(f"yoda of {plan.point.name}\n", encoding="utf-8")
-        record.complete_marker(plan).parent.mkdir(parents=True, exist_ok=True)
-        record.complete_marker(plan).write_text(plan.identity + "\n", encoding="utf-8")
-    fileio.write_atomic(record.manifest_file(plans), json.dumps(record.points_manifest(plans, errand, configuration), default=str))
-
-
-def run_post(post_plan, plans, errand, configuration, rerun=False):
-    out = io.StringIO()
-    view, bus = PlainView(stream=out), Bus()
-    bus.subscribe(view)
-    ok = post.run(post_plan, plans, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=rerun, say=bus.say)
-    view.flush()                                                       # the view writes on its own thread (V32)
-    return ok, out.getvalue()
-
-
-def test_a_post_tool_gets_every_point_and_its_products(scratch):
-    errand, configuration, master, plans = stage(scratch)
-    complete(plans, errand, configuration)
-    post_plan = post.plan(errand, configuration, master, plans)
-    ok, said = run_post(post_plan, plans, errand, configuration)
-    assert ok, said
-    got = json.loads((post_plan.res / "summary.json").read_text(encoding="utf-8"))
-    products = [str(next(i.path for i in p.interfaces.values() if i.kind == "product")) for p in plans]
-    assert got["inputs"] == products                                  # {inputs}: every point, in point order
-    assert [p["pdf"] for p in got["points"]] == ["MSTW08lo", "NNPDF23lo"]
-    assert [p["products"]["jets.yoda"] for p in got["points"]] == products
-    assert all(p["complete"] for p in got["points"])
-    assert post_plan.res == plans[0].folders.results / "post" and record.is_complete(post_plan)
-
-
-def test_the_post_stage_counts_its_tools_to_their_total(scratch):
-    errand, configuration, master, plans = stage(scratch)
-    complete(plans, errand, configuration)
-    post_plan = post.plan(errand, configuration, master, plans)
-    bus, events = Bus(), []
-    bus.subscribe(lambda event: events.append(event) if event.get("k") == "step" else None)
-    assert post.run(post_plan, plans, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=False, say=bus.say)
-    started = [e for e in events if e["name"] == "tools" and e["state"] == "started"]
-    counted = [e["done"] for e in events if e["name"] == "tools" and e["state"] == "counted"]
-    assert [(e["stage"], e["total"]) for e in started] == [("post", 1)] and counted == [1]
-    assert events[-1]["name"] == "" and events[-1]["state"] == "ended" and events[-1]["line"] == "ok"   # the stage's block
-
-
-def test_post_is_skipped_when_nothing_changed_and_reruns_when_a_point_did(scratch):
-    errand, configuration, master, plans = stage(scratch)
-    complete(plans, errand, configuration)
-    first = post.plan(errand, configuration, master, plans)
-    assert run_post(first, plans, errand, configuration)[0]
-    ok, said = run_post(post.plan(errand, configuration, master, plans), plans, errand, configuration)
-    assert ok and "skipped" in said
-    plans[0].identity = "changed"
-    assert post.plan(errand, configuration, master, plans).identity != first.identity
-
-
-def test_post_does_not_run_over_a_subset(scratch):
-    errand, configuration, master, plans = stage(scratch)
-    complete(plans, errand, configuration)
-    record.complete_marker(plans[1]).unlink()
-    post_plan = post.plan(errand, configuration, master, plans)
-    ok, said = run_post(post_plan, plans, errand, configuration)
-    assert ok and "1 point(s) incomplete" in said
-    assert not (post_plan.res / "summary.json").exists()
-
-
-def test_a_post_tool_may_not_overwrite_the_points_product(scratch):
-    errand, configuration, master, plans = stage(scratch, tools__summary__output_file="jets.yoda")
-    with pytest.raises(HeimdallError, match="points' product"):
-        post.plan(errand, configuration, master, plans)
-
-
-def test_no_post_tools_no_post_plan(scratch):
-    errand, configuration, master, plans = stage(scratch, errand__cfgs__one__after=[])
-    assert post.plan(errand, configuration, master, plans) is None
-
-
-# ── the pre stage ─────────────────────────────────────────────────────────────────────────────
-
-PRE_SCRIPT = """
-import sys
-open(sys.argv[1], "w").write("made before every point\\n")
+FETCH = HEAD + """
+if args[1] == "fail":
+    raise SystemExit(3)
+open(args[0], "w").write("made before every point\\n")
 """
 
+ERRAND = '''[errand]
+name = "stages"
+assignment = "Demo"
+configuration = "one"
+events = 10
+threads = 1
 
-def pre_stage(scratch, marker="first"):
-    script = scratch / "pre.py"
-    script.write_text(PRE_SCRIPT, encoding="utf-8")
-    data = raw(errand__name="prestage", errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__before=["fetch"],
-               errand__cfgs__one__tools=[["pythia", "rivet"], "use"],
-               tools__fetch={"tool": "exec", "executable": sys.executable, "output_file": "shared.txt",
-                             "arguments": [str(script), "{partial:output}", marker]},
-               tools__use={"tool": "exec", "executable": sys.executable, "input": "shared.txt",
-                           "arguments": ["-c", "pass", "{input}"]})
-    errand = parse(data, scratch)
+[cfgs.one]
+serial = 1
+points = "q"
+chain = {chain}
+
+[tools.make]
+uses       = "exec"
+executable = "{make}"
+arguments  = [{make_args}"{{partial:output}}"]
+consumes   = ["q"]
+output     = "x.txt"
+{make_input}
+
+[tools.summary]
+uses       = "exec"
+executable = "{summary}"
+input      = "x.txt"
+arguments  = ["{{points}}", "{{partial:output}}", "{count}", "{{inputs}}"]
+output     = "{post_output}"
+
+[tools.fetch]
+uses       = "exec"
+executable = "{fetch}"
+arguments  = ["{{partial:output}}", "{fetch_mode}"]
+output     = "shared.txt"
+
+[quantities.q]
+points = [{{ tag = "{first}", value = 1 }}, {{ tag = "b", value = 2 }}]
+'''
+
+
+@pytest.fixture
+def work(scratch, monkeypatch):
+    root = scratch / "w"
+    (root / "configs" / "Demo").mkdir(parents=True)
+    (root / "heimdall.toml").write_text('[work]\nname = "t"\n', encoding="utf-8")
+    for name, text in (("make", MAKE), ("summary", SUMMARY), ("fetch", FETCH)):
+        (root / f"{name}.py").write_text(text, encoding="utf-8")
+        (root / f"{name}.py").chmod(0o755)
+    for var, value in (("HEIMDALL_WORK", root), ("HEIMDALL_RECORDS", root / "records"), ("HEIMDALL_CACHE", root / "cache"),
+                       ("HEIMDALL_RESULTS", root / "results")):
+        monkeypatch.setenv(var, str(value))
+    monkeypatch.delenv("HEIMDALL_CONFIGS", raising=False)
+    monkeypatch.setattr(errors, "_SAID", set())
+    paths.reset()
+    yield root
+    paths.reset()
+
+
+def write(work: Path, chain: str = '["make", { after = ["summary"] }]', *, pre: bool = False, fetch_mode: str = "ok",
+          post_output: str = "summary.json", first: str = "a") -> Path:
+    path = work / "configs" / "Demo" / "stages.toml"
+    path.write_text(ERRAND.format(
+        chain=chain, make=work / "make.py", summary=work / "summary.py", fetch=work / "fetch.py",
+        count=work / "post.count", fetch_mode=fetch_mode, post_output=post_output, first=first,
+        make_args='"{input}", ' if pre else "", make_input='input      = "shared.txt"' if pre else ""), encoding="utf-8")
+    return path
+
+
+def run(work: Path, *more: str) -> subprocess.CompletedProcess:
+    return subprocess.run([str(HEIMDALL), "run", "Demo/stages", "--wait", *more], cwd=work, capture_output=True, text=True,
+                          encoding="utf-8", timeout=300,
+                          env={**{k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, "PY3": sys.executable})
+
+
+def found(work: Path, pattern: str) -> Path:
+    (hit,) = (work / "results").glob(f"Demo/stages/*/{pattern}")
+    return hit
+
+
+def planned(path: Path):
+    errand = config.load(str(path))
     configuration = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     points = sweep.points(errand, configuration)
-    pre = post.plan_pre(errand, configuration, master, points)
-    plans = [tools.plan_point(errand, configuration, point, master, pre=pre) for point in points]
+    plans = [tools.plan_point(errand, configuration, point, master) for point in points]
     for plan in plans:
         plan.identity = identity.identity(plan)
-    return errand, configuration, pre, plans
+    return errand, configuration, master, points, plans
 
 
-def test_a_pre_product_is_an_input_every_point_may_name(scratch):
-    errand, configuration, pre, plans = pre_stage(scratch)
-    shared = pre.interfaces["shared.txt"].path
-    assert shared == pre.res / "shared.txt" and pre.res.name == "pre" and pre.point.index == -1
-    for plan in plans:
-        assert plan.rendered["use"].argv[-1] == str(shared) and plan.upstream == [pre.identity]
-    other = pre_stage(scratch, marker="second")[3]
-    assert other[0].identity != plans[0].identity                     # a changed pre reruns the points
-    shutil.rmtree(pre.res, ignore_errors=True)
-    shutil.rmtree(pre.out, ignore_errors=True)
-    shutil.rmtree(record.record_dir(pre), ignore_errors=True)
-    ok = post.run_pre(pre, errand, configuration, stopper=stopping.Stopper(), rerun=False)
-    assert ok and shared.read_text(encoding="utf-8") == "made before every point\n" and record.is_complete(pre)
+def test_a_post_tool_gets_every_point_and_runs_once_for_its_identity(work):
+    write(work)
+    done = run(work)
+    assert done.returncode == 0, done.stdout + done.stderr
+    got = json.loads(found(work, "post/summary.json").read_text(encoding="utf-8"))
+    products = [str(found(work, f"points/{name}/x.txt")) for name in ("a", "b")]
+    assert got["inputs"] == products                                  # {inputs}: every point, in point order
+    assert got["points"] == ["a", "b"] and all(got["complete"])
+    assert run(work).returncode == 0                                  # nothing changed: post is not run again
+    assert (work / "post.count").read_text(encoding="utf-8").split() == ["ran"]
 
 
-def test_a_failing_pre_stops_the_run(scratch):
-    errand, configuration, pre, plans = pre_stage(scratch)
-    pre.rendered["fetch"].argv = [sys.executable, "-c", "raise SystemExit(3)"]
-    shutil.rmtree(pre.out, ignore_errors=True)
-    shutil.rmtree(record.record_dir(pre), ignore_errors=True)
-    out = io.StringIO()
-    view, bus = PlainView(stream=out), Bus()
-    bus.subscribe(view)
-    assert not post.run_pre(pre, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=True)
-    view.flush()
-    assert "── pre (before every point) ── FAILED [fetch]" in out.getvalue()
+def test_post_does_not_run_over_points_that_failed(work):
+    write(work)
+    (work / "fail").touch()
+    done = run(work)
+    assert done.returncode != 0 and "stage post failed" in done.stdout
+    assert not (work / "post.count").exists()
 
 
-def test_a_point_may_not_be_named_pre(scratch):
-    data = raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__before=["fetch"], quantities__pdf__tags=["pre", "x"],
-               tools__fetch={"tool": "exec", "executable": sys.executable, "arguments": ["-c", "pass"]})
-    errand = parse(data, scratch)
+def test_a_changed_point_changes_posts_identity(work):
+    errand, configuration, master, _, plans = planned(write(work))
+    first = planning.plan_post(errand, configuration, master, plans)
+    plans[0].identity = "changed"
+    assert planning.plan_post(errand, configuration, master, plans).identity != first.identity
+
+
+def test_a_post_tool_may_not_overwrite_the_points_product(work):
+    errand, configuration, master, _, plans = planned(write(work, post_output="x.txt"))
+    with pytest.raises(HeimdallError, match="points' product"):
+        planning.plan_post(errand, configuration, master, plans)
+
+
+def test_no_post_tools_no_post_plan(work):
+    errand, configuration, master, _, plans = planned(write(work, chain='["make"]'))
+    assert planning.plan_post(errand, configuration, master, plans) is None
+
+
+def test_a_pre_product_is_an_input_every_point_may_name(work):
+    write(work, chain='[{ before = ["fetch"] }, "make"]', pre=True)
+    done = run(work)
+    assert done.returncode == 0, done.stdout + done.stderr
+    shared = found(work, "pre/shared.txt")
+    assert shared.read_text(encoding="utf-8") == "made before every point\n"
+    assert found(work, "points/a/x.txt").read_text(encoding="utf-8") == "made\nmade before every point\n"
+    errand = config.load(str(write(work, chain='[{ before = ["fetch"] }, "make"]', pre=True)))
     configuration = errand.pick(None)
-    with pytest.raises(HeimdallError, match="named 'pre'"):
-        post.plan_pre(errand, configuration, quantities.load_master(errand.assignment, errand.master_toml),
-                      sweep.points(errand, configuration))
+    master = quantities.load_master(errand.assignment, errand.master_toml)
+    points = sweep.points(errand, configuration)
+    pre = planning.plan_pre(errand, configuration, master, points)
+    plans = [tools.plan_point(errand, configuration, point, master, pre=pre) for point in points]
+    assert pre.point.index == -1 and all(plan.upstream == [pre.identity] for plan in plans)
+
+
+def test_a_failing_pre_stops_the_run(work):
+    write(work, chain='[{ before = ["fetch"] }, "make"]', pre=True, fetch_mode="fail")
+    done = run(work)
+    assert done.returncode != 0
+    assert not list((work / "results").glob("Demo/stages/*/points/*/x.txt"))           # no point ran
+
+
+def test_a_point_may_not_be_named_pre(work):
+    with pytest.raises(HeimdallError, match="named 'pre'"):                # sweep.points refuses it before planning
+        planned(write(work, chain='[{ before = ["fetch"] }, "make"]', pre=True, first="pre"))
 
 
 # ── plotmerge: one file for a sweep ───────────────────────────────────────────────────────────
 
-LEGACY = REPO / "tests" / "reference" / "legacy_run"
+LEGACY = Path(__file__).resolve().parents[2] / "tests" / "reference" / "legacy_run"
+
+COPY = HEAD + """
+import shutil
+shutil.copy(args[0], args[-1])
+"""
+
+PLOTMERGE = '''[errand]
+name = "stages"
+assignment = "Demo"
+configuration = "one"
+events = 10
+threads = 1
+
+[cfgs.one]
+serial = 1
+points = "q"
+chain = ["make", {{ after = ["bundle"] }}]
+
+[tools.make]
+uses       = "exec"
+executable = "{copy}"
+arguments  = ["{source}", "{{partial:output}}"]
+consumes   = ["q"]
+output     = "jets.yoda"
+
+[tools.bundle]
+uses   = "plotmerge"
+input  = "jets.yoda"
+output = "{target}"
+
+[quantities.q]
+points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}]
+'''
 
 
-@pytest.mark.skipif(not (apps() / "App_yd2rt.exe").exists(), reason="heimdall utils build --framework")
 @pytest.mark.parametrize("target", ["sweep.root", "sweep.yoda"])
-def test_plotmerge_puts_every_point_in_one_file(scratch, target):
-    errand, configuration, master, plans = stage(scratch, name=f"plotmerge_{target.split('.')[1]}", errand__cfgs__one__after=["bundle"],
-                                                 tools__bundle={"tool": "plotmerge", "input": "jets.yoda", "output_file": target})
-    complete(plans, errand, configuration)
-    for plan, name in zip(plans, ("mini_27x920_ep_MSTW.yoda", "mini_27x920_ep_NNLO.yoda")):
-        shutil.copy(LEGACY / name, next(i.path for i in plan.interfaces.values() if i.kind == "product"))
-    post_plan = post.plan(errand, configuration, master, plans)
-    assert post_plan.rendered["bundle"].argv[3:5] == [f"{p.point.name}={next(i.path for i in p.interfaces.values() if i.kind == 'product')}"
-                                                     for p in plans]
-    ok, said = run_post(post_plan, plans, errand, configuration)
-    assert ok, said
-    merged = post_plan.res / target
+def test_plotmerge_puts_every_point_in_one_file(work, target):
+    from support import apps
+    if not (apps() / "App_yd2rt.exe").exists():
+        pytest.skip("heimdall utils build --framework")
+    (work / "copy.py").write_text(COPY, encoding="utf-8")         # named as the stdlib's: the staff runs with -P
+    (work / "copy.py").chmod(0o755)
+    (work / "configs" / "Demo" / "stages.toml").write_text(PLOTMERGE.format(
+        copy=work / "copy.py", source=LEGACY / "mini_27x920_ep_MSTW.yoda", target=target), encoding="utf-8")
+    done = run(work)
+    assert done.returncode == 0, done.stdout + done.stderr
+    merged = found(work, f"post/{target}")
     if target.endswith(".root"):
         uproot = pytest.importorskip("uproot")
         with uproot.open(merged) as f:
-            assert {k.split("/")[0] for k in f.keys() if "/" in k} == {"MSTW08lo", "NNPDF23lo"}
-            assert f["MSTW08lo/photo_eic/d01-x01-y01"].values().sum() > 0 and "points.json;1" in f.keys()
+            assert {k.split("/")[0] for k in f.keys() if "/" in k} == {"a", "b"}
+            assert f["a/photo_eic/d01-x01-y01"].values().sum() > 0 and "points.json;1" in f.keys()
     else:
         text = merged.read_text(encoding="utf-8")
-        assert "/MSTW08lo/photo_eic/d01-x01-y01" in text and "/NNPDF23lo/photo_eic/d01-x01-y01" in text
+        assert "/a/photo_eic/d01-x01-y01" in text and "/b/photo_eic/d01-x01-y01" in text

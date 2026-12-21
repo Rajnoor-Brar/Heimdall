@@ -965,7 +965,7 @@ def checker():
 def shellrc():
     """framework/runner/shellrc.py: the block of `gjallarhorn` and `bifrost` in the user's rc files."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("heimdall_shellrc", REPO / "framework" / "runner" / "shellrc.py")
+    spec = importlib.util.spec_from_file_location("heimdall_shellrc", REPO / "framework" / "core" / "offices" / "shell.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

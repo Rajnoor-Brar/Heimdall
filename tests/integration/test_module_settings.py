@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from support import HEIMDALL, WORK
+from support import HEIMDALL3 as HEIMDALL, WORK
 
 pytestmark = pytest.mark.slow
 

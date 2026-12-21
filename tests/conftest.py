@@ -1,31 +1,21 @@
-"""Test setup shared by every suite (doc:layout).
+"""Test setup for the overhaul's tree (round 61 P0c), the same shape as tests/conftest.py, in roots of its own.
 
-* The runner package is importable as `runner` (framework/ on sys.path), and tests/ is on sys.path for
-  `support` (the shared helpers).
-* The tests run in a work dir of their own: tests/fixtures/work/ (frozen) is synced into
-  forge/scratch/work/, which HEIMDALL_WORK names; HEIMDALL_RESULTS, HEIMDALL_RECORDS, HEIMDALL_CACHE and HEIMDALL_REPORTS point into
-  forge/scratch/, and HEIMDALL_WORKDIRS (the registry of work dirs) too. So a test reads and writes no real work dir, whatever the shell has set, and fails
-  only when the code changed. $HEIMDALL is this Heimdall; a shell's retired HEKIT_* are dropped (the
-  tests of their refusal set them).
-* The basetemp is forge/scratch/pytest, wherever pytest is started.
-* Under xdist (`-n`) each worker's roots are its own: forge/scratch/xdist-<worker id>/ holds its work, its shadow
-  Himinbjorg and every HEIMDALL_* root above, so no two tests in flight share a registry or a record. The work's build
-  is made once, by the controlling process, and copied into each worker's work. Its basetemp is xdist's,
-  forge/scratch/pytest/<worker id>. With no xdist every path is as above.
-* Himinbjorg is a shadow, forge/scratch/machine/ ($HIMINBJORG for the session): the real root's
-  stack/, base/, apps/ and forge/downloads/ linked, its own empty machine.toml, recipes.toml, runs/ and
-  workdirs.toml. So no live setting decides what a test keeps or sees. $HEIMDALL_APPS, _INSTALL and _FORGE
-  are pinned to the real root's before the switch, so the stack, the apps and the identities are as they were.
-* The session guard: tests/fixtures and tests/reference must come out byte for byte as they went in.
-* The scratch work's module programs and Rivet plugins are made once per session (framework/work.mk)
-  when the stack is loaded: planning reads a plugin's .info. `work_built` is that build, or a skip
-  without the stack; every `slow` test has it (they run real processes, through the work's plugins).
+* `framework/` is first on sys.path, and every entry ending in `/framework` is removed: the base's `heimdall.pth` puts
+  the main checkout's `framework/` on every Python's path, so a new module importing `runner` would silently get
+  `main`'s (round 61 F5). `tests/test_isolation.py` proves `import runner` fails here.
+* Every root is under `<forge>/scratch/v3/`, never the old suite's `<forge>/scratch/`: the fixture work synced into
+  `v3/work/`, the `HEIMDALL_*` roots, a shadow Himinbjorg `v3/machine/` (the real root's stack/, base/, apps/ and
+  forge/downloads/ linked, its own settings), the basetemp `v3/pytest/` and hypothesis' database `v3/hypothesis/`.
+  So the two suites never share a folder (round 61 RD4).
+* The session guards: tests/fixtures and tests/reference come out byte for byte as they went in, and the live
+  Himinbjorg's settings, stamps and apps are untouched.
+* The scratch work's module programs and Rivet plugins are made once per session (framework/work.mk), when the stack
+  is loaded: planning reads a plugin's .info. `work_built` is that build, or a skip without the stack.
 """
 
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import shutil
 import subprocess
@@ -34,86 +24,46 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[1]                  # Heimdall
+REPO = Path(__file__).resolve().parents[1]                  # the worktree
+sys.path[:] = [p for p in sys.path if not p.rstrip("/").endswith("/framework")]
 sys.path.insert(0, str(REPO / "framework"))
+sys.path.insert(1, str(REPO / "tests"))
+for _helpers in ("painter", "plots", "stats", "core/errand", "golden"):  # today's plot tests import each other's helpers by name (P10c)
+    sys.path.append(str(REPO / "tests" / _helpers))
 
-LIVE_VAR = "HEIMDALL_TESTS_LIVE_MACHINE"                    # the real root, for xdist's workers: they inherit the shadow
-REAL_MACHINE = Path(os.environ.get(LIVE_VAR) or os.environ.get("HIMINBJORG")
-                    or "~/Himinbjorg").expanduser()                 # live: read, never written
-os.environ[LIVE_VAR] = str(REAL_MACHINE)
-BASE = Path(os.environ.get("HEIMDALL_FORGE") or REAL_MACHINE / "forge") / "scratch"   # Himinbjorg's, never the checkout
-WORKER = os.environ.get("PYTEST_XDIST_WORKER")                # an xdist worker's id (gw0, …); None in a serial session
-SCRATCH = BASE / f"xdist-{WORKER}" if WORKER else BASE        # this process's own roots
+from conftest_roots import ROOT_VARS, set_roots  # noqa: E402,F401  (ROOT_VARS: test_isolation)
+
+REAL_MACHINE = Path(os.environ.get("HEIMDALL_TESTS_LIVE_MACHINE") or os.environ.get("HIMINBJORG")
+                    or "~/Himinbjorg").expanduser()          # live: read, never written
+FORGE = Path(os.environ.get("HEIMDALL_FORGE") or REAL_MACHINE / "forge")
+SCRATCH = FORGE / "scratch" / "v3"
 SHADOW = SCRATCH / "machine"
 FIXTURE = REPO / "tests" / "fixtures" / "work"
 WORK = SCRATCH / "work"
-MADE = BASE / "work-made.json"                               # the controller's `make all`, for its workers to read
 
 
-def _sync(src: Path, dst: Path) -> None:
-    """dst mirrors src file by file: only what differs is copied, and dst's build/ is left alone (so make
-    rebuilds only what changed)."""
-    want = {p.relative_to(src) for p in src.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
-    for rel in sorted(want):
-        a, b = src / rel, dst / rel
-        if not b.is_file() or b.read_bytes() != a.read_bytes():
-            b.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(a, b)
-    for path in sorted(dst.rglob("*"), reverse=True) if dst.is_dir() else ():
-        rel = path.relative_to(dst)
-        if rel.parts[0] == "build":
-            continue
-        if path.is_file() and rel not in want:
-            path.unlink()
-        elif path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
+set_roots(REPO, REAL_MACHINE, FORGE, SCRATCH)
+TEST_HOME = SCRATCH / "home"
+TEST_HOME.mkdir(parents=True, exist_ok=True)
+os.environ["HOME"] = str(TEST_HOME)
+#: bin/heimdall runs this session's Python, not a scratch machine's venv3 (which no scratch machine has).
+os.environ.setdefault("PY3", sys.executable)
 
+try:                                                    # hypothesis keeps its examples in scratch, not ./.hypothesis
+    from hypothesis import settings
+    from hypothesis.database import DirectoryBasedExampleDatabase
+    settings.register_profile("v3", database=DirectoryBasedExampleDatabase(str(SCRATCH / "hypothesis")))
+    settings.load_profile("v3")
+except ImportError:                                     # the base's Python, without venv3: no property tests to run
+    pass
 
-def _shadow_machine() -> None:
-    """Build SHADOW and make it Himinbjorg: the built parts linked, the settings its own."""
-    from runner import paths
-    pinned = {"HEIMDALL_APPS": paths.apps_dir(), "HEIMDALL_INSTALL": paths.installs_dir(), "HEIMDALL_FORGE": paths.forge_dir()}
-    SHADOW.mkdir(parents=True, exist_ok=True)
-    (SHADOW / "forge").mkdir(exist_ok=True)
-    links = {name: REAL_MACHINE / name for name in ("stack", "base", "apps", "stacks")}
-    links["forge/downloads"] = REAL_MACHINE / "forge" / "downloads"
-    for name, target in links.items():
-        link = SHADOW / name
-        if link.is_symlink() and link.resolve() != target.resolve():
-            link.unlink()
-        if target.exists() and not link.is_symlink():
-            link.symlink_to(target)
-    (SHADOW / "machine.toml").write_bytes((REPO / "recipes" / "config" / "machine.template.toml").read_bytes())
-    (SHADOW / "recipes.toml").write_text("# this test session's own recipes: none\n", encoding="utf-8")
-    os.environ["HIMINBJORG"] = str(SHADOW)
-    for name, value in pinned.items():
-        os.environ[name] = str(value)
-
-
-_sync(FIXTURE, WORK)
-os.environ["HEIMDALL"] = str(REPO)
-_shadow_machine()
-
-os.environ.pop("HEIMDALL_CONFIGS", None)
-os.environ["HEIMDALL_WORK"] = str(WORK)
-os.environ["HEIMDALL_RESULTS"] = str(SCRATCH / "results")
-os.environ["HEIMDALL_RECORDS"] = str(SCRATCH / "records")
-os.environ["HEIMDALL_CACHE"] = str(SCRATCH / "cache")
-os.environ["HEIMDALL_REPORTS"] = str(SCRATCH / "reports")
-os.environ["HEIMDALL_WORKDIRS"] = str(SCRATCH / "workdirs.toml")     # what heimdall utils recognise and setup record
-os.environ["HEIMDALL_RUNS"] = str(SCRATCH / "runs")                  # the run registry (V182)
-os.environ["HEIMDALL_CHECK_EVENTS"] = "1"                            # every emit meets events.KINDS
-os.environ.pop("HEIMDALL_CLUSTER_JOB", None)
-
-OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")         # must not change: content hashes
+OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")
 
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config):
-    if not config.option.basetemp:                       # before the tmp_path factory reads it
+    if not config.option.basetemp:
         config.option.basetemp = str(SCRATCH / "pytest")
-    if getattr(config.option, "numprocesses", None) and not hasattr(config, "workerinput"):
-        _make_work()                                     # xdist's controller: the build its workers copy
 
 
 def _hashes(tops) -> dict[str, str]:
@@ -138,15 +88,12 @@ def the_fixtures_are_left_alone():
 
 
 def _live_state() -> dict[str, str]:
-    """What the real Himinbjorg holds that a test must not touch: its settings (hashed), its stamps and its
-    apps (name, size and mtime; a rebuilt app changes its hash into every identity)."""
+    """The real Himinbjorg's settings (hashed), its stamps and its apps (size and mtime)."""
     seen = {}
     for name in ("machine.toml", "recipes.toml"):
         path = REAL_MACHINE / name
         seen[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
-    apps = Path(os.environ["HEIMDALL_APPS"])
-    stamps = Path(os.environ["HEIMDALL_INSTALL"]) / ".stamps"
-    for top in (apps, stamps):
+    for top in (Path(os.environ["HEIMDALL_APPS"]), Path(os.environ["HEIMDALL_INSTALL"]) / ".stamps"):
         for path in sorted(top.rglob("*")) if top.is_dir() else ():
             if path.is_file() and "__pycache__" not in path.parts:
                 info = path.stat()
@@ -162,45 +109,17 @@ def the_live_himinbjorg_is_left_alone():
     assert not changed, "tests changed the live Himinbjorg:\n  " + "\n  ".join(changed[:20])
 
 
-@pytest.fixture(autouse=True)
-def the_work_dir_is_found_afresh():
-    """`paths.find_work` answers once a process: each test finds its own work dir, whatever it changes."""
-    from runner import paths
-    paths.forget_work()
-    yield
-    paths.forget_work()
-
-
-def pytest_collection_modifyitems(items):
-    for item in items:
-        if item.get_closest_marker("slow"):
-            item.fixturenames.insert(0, "work_built")
-
-
 _made: list[subprocess.CompletedProcess] = []
 
 
 def _make_work() -> subprocess.CompletedProcess | None:
-    """`make all` in the scratch work, once per session; None without the stack. An xdist worker never makes: it reads
-    what its controller made (MADE) and copies that build into its own work."""
+    """`make all` in the scratch work, once per session; None without the stack."""
     if not os.environ.get("HEIMDALL_INSTALL") or not shutil.which("rivet-build"):
         return None
-    if not _made and WORKER:
-        made = json.loads(MADE.read_text(encoding="utf-8"))
-        if (BASE / "work" / "build").is_dir():
-            shutil.copytree(BASE / "work" / "build", WORK / "build", symlinks=True, dirs_exist_ok=True)
-        _made.append(subprocess.CompletedProcess(made["args"], made["returncode"], made["stdout"], made["stderr"]))
     if not _made:
         _made.append(subprocess.run(["make", "-C", str(WORK), "--no-print-directory", "-j", str(os.cpu_count() or 1),
                                      "all"], capture_output=True, text=True, encoding="utf-8"))
-        MADE.write_text(json.dumps({"args": _made[0].args, "returncode": _made[0].returncode,
-                                    "stdout": _made[0].stdout, "stderr": _made[0].stderr}), encoding="utf-8")
     return _made[0]
-
-
-@pytest.fixture(scope="session", autouse=True)
-def the_scratch_work_is_built():
-    _make_work()                                         # a failure is work_built's to report
 
 
 @pytest.fixture(scope="session")
@@ -214,17 +133,39 @@ def work_built() -> Path:
     return WORK / "build"
 
 
+def pytest_collection_modifyitems(config, items):
+    """A slow test runs only when a `-m` names it (`-m slow`), alone (invariants); with the scratch work built."""
+    for item in items:
+        if item.get_closest_marker("slow"):
+            item.fixturenames.insert(0, "work_built")
+            if not config.option.markexpr:
+                item.add_marker(pytest.mark.skip(reason="slow: run with -m slow, alone"))
+
+
 @pytest.fixture(autouse=True)
 def an_empty_registry():
-    """Each test starts with no work dir recorded ($HEIMDALL_WORKDIRS, which heimdall utils setup writes too), no run
-    recorded ($HEIMDALL_RUNS, V182), and no keep word asked (paths.ask_keep: what a run keeps, V149)."""
+    """Each test starts with no work dir recorded and no run recorded."""
     Path(os.environ["HEIMDALL_WORKDIRS"]).unlink(missing_ok=True)
     shutil.rmtree(os.environ["HEIMDALL_RUNS"], ignore_errors=True)
-    from runner import paths
-    paths.ask_keep([])
 
 
 @pytest.fixture
 def scratch(tmp_path_factory) -> Path:
-    """A fresh directory under the basetemp (forge/scratch/pytest/) for one test."""
+    """A fresh directory under the basetemp (forge/scratch/v3/pytest/) for one test."""
     return Path(tmp_path_factory.mktemp("t", numbered=True))
+
+
+@pytest.fixture(autouse=True)
+def a_scratch_home_and_fresh_work_root(tmp_path_factory, monkeypatch):
+    """A test may change its own rc files, never the developer's; each test resolves its own work dir."""
+    from core.primitives import paths
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    paths.forget_work()
+    paths.ask_keep([])
+    yield
+    paths.forget_work()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def the_scratch_work_is_built():
+    _make_work()

@@ -1,7 +1,7 @@
 ---
 id: reports
 summary: heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look
-code: framework/runner/report.py, framework/schema/report.toml, framework/runner/report_fill.py, framework/documents/presets/report.toml
+code: framework/reports/report.py, framework/schemas/report.toml, framework/reports/report_fill.py, framework/documents/presets/report.toml
 ---
 
 # Reports

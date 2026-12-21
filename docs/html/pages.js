@@ -63,7 +63,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "README.md", "shelf": 0, "title": "Heimdall
 "",
 "The old manual is at git tag `docs/pre-rebuild`. Pending work: [.plans/Issues.md](../.plans/Issues.md); what the developer has still to read: [.plans/Notes.md](../.plans/Notes.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/model.md", "shelf": 1, "title": "The model", "id": "model", "summary": "what Heimdall is, how a run works, the core vocabulary, and the three places files live", "code": ["framework/runner/cli.py", "framework/runner/execute.py", "framework/templates/work"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/model.md", "shelf": 1, "title": "The model", "id": "model", "summary": "what Heimdall is, how a run works, the core vocabulary, and the three places files live", "code": ["framework/core/cli/commands.py", "framework/core/execution/point.py", "framework/core/execution/sizing.py", "framework/standard/templates/work"]}, body: [
 "# The model",
 "",
 "Heimdall runs Monte Carlo studies in high-energy physics: **tools are processes, chained by a TOML**. It generates events with a standard generator, analyses them with Rivet or your own program, sweeps the settings that matter, and compares the curves with each other and with data.",
@@ -133,7 +133,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/model.md", "shelf": 1, "title
 "",
 "Details: [outputs](../guide/outputs.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/first-run.md", "shelf": 1, "title": "A first run", "id": "first-run", "summary": "a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal", "code": ["framework/runner/setup.py", "framework/runner/cli.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/first-run.md", "shelf": 1, "title": "A first run", "id": "first-run", "summary": "a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal", "code": ["framework/core/offices/setup.py", "framework/core/cli/commands.py"]}, body: [
 "# A first run",
 "",
 "With the stack built ([fresh-machine](../setup/fresh-machine.md)):",
@@ -192,7 +192,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/first-run.md", "shelf": 1, "t
 "",
 "A detached job still ends when what holds its session ends: logging out where systemd ends a user's processes (`loginctl enable-linger` keeps them), an allocation's end on a cluster, an Apptainer shell started with `--pid` or `--containall`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/everyday.md", "shelf": 1, "title": "Every day", "id": "everyday", "summary": "the everyday commands and what to write for the common needs, on one page", "code": ["framework/runner/cli.py", "framework/runner/cli_parse.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/everyday.md", "shelf": 1, "title": "Every day", "id": "everyday", "summary": "the everyday commands and what to write for the common needs, on one page", "code": ["framework/core/cli/commands.py", "framework/core/cli/parse.py"]}, body: [
 "# Every day",
 "",
 "```bash",
@@ -244,7 +244,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/start/everyday.md", "shelf": 1, "ti
 "",
 "A whole file: [errand-file](../guide/errand-file.md). When something fails: [failures](../guide/failures.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/sweep.md", "shelf": 2, "title": "A parameter sweep against data", "id": "example-sweep", "summary": "a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get", "code": ["framework/runner/config.py", "framework/runner/plotdoc.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/sweep.md", "shelf": 2, "title": "A parameter sweep against data", "id": "example-sweep", "summary": "a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get", "code": ["framework/core/errand/config.py", "framework/plots/plotdoc.py"]}, body: [
 "# A parameter sweep against data",
 "",
 "You vary one generator setting over four values, compare every value with a measurement on the same pages, and get a ranking of which value fits best. Everything here was run as written (at 2,000 events a point, with the card set to HERA's beams).",
@@ -390,7 +390,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/sweep.md", "shelf": 2, "ti
 "- **`unknown key 'formats'` … `belongs in [plot.output]`**: a look or output key in the wrong table. The hint names the right one.",
 "- **A point failed:** `heimdall log Demo/mpi/01_pt0/pt22` shows its tools' digests; running `heimdall run Demo/mpi` again runs it, since a failed point is not complete. Every common refusal: [failures](../guide/failures.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/scale.md", "shelf": 2, "title": "Ten million events a point", "id": "example-scale", "summary": "a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes", "code": ["framework/runner/config.py", "framework/runner/sweep.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/scale.md", "shelf": 2, "title": "Ten million events a point", "id": "example-scale", "summary": "a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes", "code": ["framework/core/errand/config.py", "framework/core/errand/sweep.py"]}, body: [
 "# Ten million events a point",
 "",
 "The [sweep](sweep.md) again, now big enough to matter: each point gets 10M events, cut into shards that run at once and merge when the last one ends. Every block here was planned with `--plan` and its output read.",
@@ -499,7 +499,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/scale.md", "shelf": 2, "ti
 "- **Shard size.** Aim for shards that each finish well inside a Slurm job's time limit, so a stopped or lost job loses one shard, not a point.",
 "- **Storage.** `--plan`'s first line says the records' size. Each shard keeps its own records; `[run] keep` and `--keep` keep more ([files](../../reference/files.md)).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/slurm.md", "shelf": 2, "title": "A study on a Slurm cluster", "id": "example-slurm", "summary": "a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home", "code": ["framework/runner/cluster.py", "framework/runner/site.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/slurm.md", "shelf": 2, "title": "A study on a Slurm cluster", "id": "example-slurm", "summary": "a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home", "code": ["framework/core/execution/sizing.py", "framework/core/execution/slurm.py", "framework/utilities/fetched/fetched.py", "framework/core/offices/site.py"]}, body: [
 "# A study on a Slurm cluster",
 "",
 "You have an account on a Slurm cluster with no Apptainer, so Heimdall's stack is built there in your home (way B in [cluster](../setup/cluster.md); with Apptainer, see [image](image.md)). You run the [scale](scale.md) study as Slurm jobs and get its pages back on your workstation. The dry run below was run as written; the cluster parts follow the pages that own them.",
@@ -644,7 +644,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/slurm.md", "shelf": 2, "ti
 "- **A node without DNS or a different clock:** the probe sees one node only. Leave a bad node out with `[slurm] sbatch = [\"--exclude=<node>\"]`.",
 "- **Another batch system** (HTCondor, PBS): not yet. Run `heimdall run` inside one allocation with a fixed `threads`; never `threads = $SLURM_CPUS_PER_TASK`, since `threads` is in every identity.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/image.md", "shelf": 2, "title": "Making an image, and running a site from it", "id": "example-image", "summary": "an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it", "code": ["framework/runner/image.py", "launch.sh", "recipes/platforms/container/shim.sh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/image.md", "shelf": 2, "title": "Making an image, and running a site from it", "id": "example-image", "summary": "an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it", "code": ["framework/core/primitives/image.py", "launch.sh", "recipes/platforms/container/shim.sh"]}, body: [
 "# Making an image, and running a site from it",
 "",
 "You build Heimdall and its whole stack into one Apptainer image on your workstation, check it there, then run it on a cluster whose OS is too old to build the stack. This page strings the steps together; each links the page that owns its details. Building an image downloads gigabytes and takes hours from source, so this walk-through was not run end to end for this page.",
@@ -747,7 +747,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/image.md", "shelf": 2, "ti
 "- The host's environment never reaches it (`--cleanenv`), except `HIMINBJORG`, `HEIMDALL_*`, `SLURM_*`, the terminal's and the locale's. `$HEIMDALL_BINDS` (colon-separated) binds more folders.",
 "- Keep images private: copy them as files, never push them to a registry.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/plot-any-files.md", "shelf": 2, "title": "Pages from any YODA files", "id": "example-plot-any-files", "summary": "pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics", "code": ["framework/runner/plotdoc.py", "framework/runner/overlay.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/plot-any-files.md", "shelf": 2, "title": "Pages from any YODA files", "id": "example-plot-any-files", "summary": "pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics", "code": ["framework/plots/plotdoc.py", "framework/utilities/overlay/overlay.py"]}, body: [
 "# Pages from any YODA files",
 "",
 "You have YODA files from anywhere (a colleague, an old study, another framework) and want Heimdall's pages of them. Two ways; both were run as written.",
@@ -869,7 +869,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/plot-any-files.md", "shelf
 "| `[plot.data] names a file but no map` | data are drawn only through `[plot.data.map]` |",
 "| `the reference data file does not exist` … `datasets/…` | a bare data file name is under the work dir's `datasets/`; or write a path |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/looks.md", "shelf": 2, "title": "Pages for a paper or a talk", "id": "example-looks", "summary": "pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like", "code": ["framework/runner/plot_style.py", "framework/plot/style/base.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/looks.md", "shelf": 2, "title": "Pages for a paper or a talk", "id": "example-looks", "summary": "pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like", "code": ["framework/plots/plot_style.py", "framework/schemas/style/base.toml"]}, body: [
 "# Pages for a paper or a talk",
 "",
 "The [sweep](sweep.md)'s pages, restyled three ways: for every study on the machine, for one errand file, and for one Run alone. A look never reruns a point; it redraws pages. Each layer here was drawn as written.",
@@ -974,7 +974,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/looks.md", "shelf": 2, "ti
 "",
 "A key a layer cannot honour is refused, naming its table's keys: `the style has no key 'output.formats_note'`, with the hint `base.toml has: size, aspect, background, dpi, font, margins`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/rank.md", "shelf": 2, "title": "Which value fits best", "id": "example-rank", "summary": "which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round", "code": ["framework/stats/ranking.py", "framework/runner/rankcmd.py", "framework/runner/report.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/rank.md", "shelf": 2, "title": "Which value fits best", "id": "example-rank", "summary": "which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round", "code": ["framework/stats/ranking.py", "framework/utilities/rank/rank.py", "framework/reports/report.py"]}, body: [
 "# Which value fits best",
 "",
 "The [sweep](sweep.md) drew four pT0Ref values against ZEUS data. This page turns those pages into a verdict: a loss for each point, a leaderboard, and a report. Every command here was run on that sweep.",
@@ -1055,7 +1055,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/examples/rank.md", "shelf": 2, "tit
 "- **The worst page names where a point is weakest.** Look at that page before believing the order.",
 "- **Gates are off by default:** a broken curve costs through its integrity metrics. Turn them on once you know what a broken curve looks like in your study.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sweeps.md", "shelf": 3, "title": "Sweeps and points", "id": "sweeps", "summary": "recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations", "code": ["framework/runner/sweep.py", "framework/runner/quantities.py", "framework/runner/config.py", "framework/schema/quantities.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sweeps.md", "shelf": 3, "title": "Sweeps and points", "id": "sweeps", "summary": "recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations", "code": ["framework/core/errand/sweep.py", "framework/core/errand/quantities.py", "framework/core/errand/config.py", "framework/schemas/quantities.toml"]}, body: [
 "# Sweeps and points",
 "",
 "No `points` means one point, with every active quantity at its `fixed` point. Every key: [quantities](../../reference/settings/errand.md).",
@@ -1170,7 +1170,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sweeps.md", "shelf": 3, "titl
 "",
 "A configuration may also choose a tool by a quantity, `chain = [[\"@generator\", \"rivet\"]]`: [chains](chains.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/errand-file.md", "shelf": 3, "title": "The errand file", "id": "errand-file", "summary": "an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment", "code": ["framework/runner/config.py", "framework/schema/run.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/errand-file.md", "shelf": 3, "title": "The errand file", "id": "errand-file", "summary": "an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment", "code": ["framework/core/errand/config.py", "framework/schemas/run.toml"]}, body: [
 "# The errand file",
 "",
 "A table per concern: `[file]` (how the file is read: imports, vars), `[errand]` (the errand, and what every configuration starts from), `[cfgs.<name>]`, `[tools.<name>]`, `[quantities.<name>]`, `[plot]`, `[stats]`, `[report]`, `[slurm]`, and `[heimdall]` (the commands' own flags). Every key: [errand settings](../../reference/settings/errand.md), [tools](../../reference/settings/tools.md), [plot](../../reference/settings/plot.md).",
@@ -1310,7 +1310,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/errand-file.md", "shelf": 3, 
 "2. `modules/<A>/`: Rivet plugins in `Rivet/<name>.cc` (with `.info`, `.plot`, `.yoda`), programs as `<Name>.cc` with a `// requires:` line. Headers beside them are shared by both.",
 "3. `heimdall utils build`, `heimdall utils check <A>/<E>`, `heimdall run <A>/<E> --plan`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/scale.md", "shelf": 3, "title": "Scale and statistics", "id": "scale", "summary": "making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts", "code": ["framework/runner/execute.py", "framework/runner/record.py", "framework/runner/tools.py", "framework/runner/tools_point.py", "framework/runner/config.py", "framework/runner/post.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/scale.md", "shelf": 3, "title": "Scale and statistics", "id": "scale", "summary": "making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts", "code": ["framework/core/execution/point.py", "framework/core/execution/sizing.py", "framework/core/tools/record.py", "framework/core/tools/tools.py", "framework/core/tools/tools_point.py", "framework/core/errand/config.py", "framework/core/cli/stage.py", "framework/core/tools/planning.py"]}, body: [
 "# Scale and statistics",
 "",
 "How to run a study on a cluster: [slurm](slurm.md); from this machine on another: [sites](sites.md).",
@@ -1408,7 +1408,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/scale.md", "shelf": 3, "title
 "- **From the library:** a point the library gives keeps the seed it was made with, so `\"random\"` draws once per setup; fresh events take `--rerun` or `library = false`. Seed replicas are entries of their own: two Runs' replica `s1` of one setup are the same events, so merge replicas within a Run, not across Runs.",
 "- **Repeating a point:** `provenance.json` records its seed. `heimdall u-rec reproduce records/…/<point>/provenance.json` runs it again beside the original and compares the products; `--anyway` runs today's setup with the recorded seed.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/slurm.md", "shelf": 3, "title": "On a Slurm cluster", "id": "slurm", "summary": "a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client", "code": ["framework/runner/cluster.py", "framework/runner/cluster_watch.py", "framework/runner/cluster_probe.py", "framework/runner/site.py", "framework/runner/cli.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/slurm.md", "shelf": 3, "title": "On a Slurm cluster", "id": "slurm", "summary": "a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client", "code": ["framework/core/execution/sizing.py", "framework/core/execution/slurm.py", "framework/core/watcher/view.py", "framework/core/ui/screens/watch.py", "framework/core/offices/probe.py", "framework/utilities/fetched/fetched.py", "framework/core/offices/site.py", "framework/core/cli/commands.py"]}, body: [
 "# On a Slurm cluster",
 "",
 "`heimdall run <A>/<E> <configuration> --with slurm` submits a configuration as Slurm jobs: a pre job, workers that run its points, and a finish job (merges left, post tools, plots and statistics). The submission is configured and accepted on the login node, and each job is an ordinary `heimdall run` of that Run as configured (`--as-configured`), so it skips a complete point and gives the same events. Run it on the login node, with Heimdall and the work dir on a filesystem the nodes see. Every key: [cluster settings](../../reference/settings/cluster.md). Setting a cluster up: [cluster](../setup/cluster.md).",
@@ -1478,7 +1478,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/slurm.md", "shelf": 3, "title
 "",
 "Typed by hand, the same command sends it again. On the client, `heimdall retrieve` reads the inbox ([sites](sites.md)).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sites.md", "shelf": 3, "title": "Sites", "id": "sites", "summary": "running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify", "code": ["framework/runner/site.py", "framework/runner/cli_house.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sites.md", "shelf": 3, "title": "Sites", "id": "sites", "summary": "running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify", "code": ["framework/utilities/fetched/fetched.py", "framework/core/offices/site.py", "framework/core/cli/rec.py", "framework/core/cli/lib.py", "framework/utilities/reproduce/reproduce.py", "framework/core/cli/commands.py"]}, body: [
 "# Sites",
 "",
 "A **site** is another machine that runs this work dir's studies, in a **twin**: a work dir there holding this one's configs, modules and tools. A Slurm site runs them as [submissions](slurm.md).",
@@ -1518,7 +1518,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/sites.md", "shelf": 3, "title
 "- **`<site>:A/E/R`** is read in place by any command: its records, results and reports are `sites/<site>/`'s for that command.",
 "- **`heimdall unify <site> A/E/R [--as A/E/R]`** copies a fetched Run into this work dir under the next free number of its Errand (or the one named), its files naming `A/E/R` rewritten, `unified.toml` saying where it came from. The points keep the site's identities, and the library is never merged. A Run never fetched, a newer record format, or a target holding a Run is refused.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/overlay.md", "shelf": 3, "title": "Any files, overlaid", "id": "overlay", "summary": "heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file", "code": ["framework/runner/plot.py", "framework/runner/cli.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/overlay.md", "shelf": 3, "title": "Any files, overlaid", "id": "overlay", "summary": "heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file", "code": ["framework/plots/plot.py", "framework/core/cli/commands.py"]}, body: [
 "# Any files, overlaid",
 "",
 "```bash",
@@ -1532,7 +1532,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/overlay.md", "shelf": 3, "tit
 "",
 "A Run's or a folder's plot document is drawn elsewhere by `heimdall plot <target> -o DIR` ([plots](plots.md)), not by `overlay`; `overlay` draws files alone.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots.md", "shelf": 3, "title": "Plots", "id": "plots", "summary": "how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere", "code": ["framework/runner/plot.py", "framework/runner/plotdoc.py", "framework/runner/plot_data.py", "framework/runner/cli_plot.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots.md", "shelf": 3, "title": "Plots", "id": "plots", "summary": "how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere", "code": ["framework/plots/plot.py", "framework/plots/plotdoc.py", "framework/plots/plot_data.py", "framework/core/cli/drawing.py"]}, body: [
 "# Plots",
 "",
 "A run ends by drawing pages from its complete points. You often need nothing: a `[plot]` table with no figures draws every histogram of the analysis, one page per batch. An errand file with no `[plot]` draws nothing.",
@@ -1674,7 +1674,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots.md", "shelf": 3, "title
 "",
 "More: [plots-sets](plots-sets.md), [plots-figures](plots-figures.md), [plots-data](plots-data.md), [plots-curves](plots-curves.md), [plots-style](plots-style.md), [plots-statistics](plots-statistics.md), [ranking](ranking.md), [plots-summary](plots-summary.md), [plots-across](plots-across.md), [overlay](overlay.md), [reports](reports.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-style.md", "shelf": 3, "title": "The style", "id": "plots-style", "summary": "how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style", "code": ["framework/plot/style/base.toml", "framework/runner/plot_style.py", "framework/runner/look.py", "framework/schema/look.toml", "framework/runner/colormaps.py", "framework/plot/scale.py", "framework/stats/style.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-style.md", "shelf": 3, "title": "The style", "id": "plots-style", "summary": "how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style", "code": ["framework/schemas/style/base.toml", "framework/plots/plot_style.py", "framework/plots/look.py", "framework/schemas/look.toml", "framework/core/primitives/colormaps.py", "framework/painter/scale.py", "framework/stats/style.toml"]}, body: [
 "# The style",
 "",
 "Every page starts from `framework/plot/style/base.toml`: rivet-mkhtml's look, its numbers YODA's `default.mplstyle`'s, each with its source. One merge, `plot_style.style_of`, gives a page's style, and matplotlib draws from it. Its tables are `[plot]`'s, at the same paths: `output`, `text`, `axes` (with `axes.x`, `axes.y`, `axes.z`), `curves`, `data`, `ratio`, `legend`, `heat`. A key base.toml holds is a look key; the same table's other keys are Heimdall's (`curves.band`, `ratio.show`, `axes.x.range`). Every look key: [style settings](../../reference/settings/style.md). Over base.toml, key by key:",
@@ -1780,7 +1780,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-style.md", "shelf": 3, 
 "- Denser or sparser ratio ticks: `ratio = { ticks = { count = 12 } }`.",
 "- How matplotlib draws it: [drawing](../internals/plot-backends.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-curves.md", "shelf": 3, "title": "Curves: labels, looks and bands", "id": "plots-curves", "summary": "curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame", "code": ["framework/plot/engine/fit.py", "framework/plot/engine/ratio.py", "framework/runner/plot.py", "framework/runner/plotdoc.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-curves.md", "shelf": 3, "title": "Curves: labels, looks and bands", "id": "plots-curves", "summary": "curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame", "code": ["framework/painter/engine/fit.py", "framework/painter/engine/ratio.py", "framework/plots/plot.py", "framework/plots/plotdoc.py"]}, body: [
 "# Curves: labels, looks and bands",
 "",
 "A curve is labelled by its points' `label`s, joined with `, `, and drawn in the next colour of the style's palette (`curves.palette`: a name in `framework/plot/palettes.toml`, `distinct` by default, or a list of colours; served again from its start past its end, said once a page). A quantity can give a point its own look, kept on every page:",
@@ -1855,7 +1855,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-curves.md", "shelf": 3,
 "- **Named bins:** a named-bin object (`BinnedHisto<s>`) is categorical, a tick a name; `[plot.axes.x] categories = [...]` names a numeric object's bins. The data are aligned to the first curve by name.",
 "- **Normalisation:** `curves.normalise` is `false`, `\"area\"`, `\"data\"` (each curve at the data's area over its bins), `\"reference\"` (at the reference's) or `\"first\"` (each divided by its first drawn bin).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-sets.md", "shelf": 3, "title": "Sets: pages of chosen points", "id": "plots-sets", "summary": "pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split", "code": ["framework/runner/sweep.py", "framework/runner/plot.py", "framework/runner/plotdoc.py", "framework/runner/derived.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-sets.md", "shelf": 3, "title": "Sets: pages of chosen points", "id": "plots-sets", "summary": "pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split", "code": ["framework/core/errand/sweep.py", "framework/plots/plot.py", "framework/plots/plotdoc.py", "framework/core/errand/derived.py"]}, body: [
 "# Sets: pages of chosen points",
 "",
 "Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/<batch>/`; its pages' numbers come from a stat set ([below](#numbers)). Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.",
@@ -1966,7 +1966,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-sets.md", "shelf": 3, "
 "",
 "A short set is a list of selectors, one selector, or `{ name = \"lo\", points = [...] }`. A selector is a 1-based index, a point's name, a glob of names, any quantity's tag, `\"quantity=tag\"`, or `\"all\"`. The first named is a ratio's reference without data. On the command line: `heimdall plot <AER> --sets points=1,4,6,8` (one set of those points, in that order), or `heimdall run … -D 'plot.sets=[[1,4],\"all\"]'`. merged, scan and compare figures page by `plot_points` only. Folders of sets no longer drawn stay until you remove them.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-figures.md", "shelf": 3, "title": "Figures", "id": "plots-figures", "summary": "figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot]", "code": ["framework/runner/plot.py", "framework/plot/figures/derive.py", "framework/plot/figures/layout.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-figures.md", "shelf": 3, "title": "Figures", "id": "plots-figures", "summary": "figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot]", "code": ["framework/plots/plot.py", "framework/painter/figures/derive.py", "framework/painter/figures/layout.py"]}, body: [
 "# Figures",
 "",
 "**On this page:** [defined](#defined) · [overlay](#overlay) · [merged is gone](#merged-is-gone) · [compare](#compare) · [derived](#derived) · [scan](#scan) · [sheet](#sheet) · [view](#view) · [Types](#types)",
@@ -2077,7 +2077,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-figures.md", "shelf": 3
 "",
 "A heat map is per point of the batch, `<batch>/<object>/<point>`, coloured by `heat.map` (any colour map), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-across.md", "shelf": 3, "title": "The Runs together", "id": "plots-across", "summary": "the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore", "code": ["framework/runner/plotdoc.py", "framework/runner/plot.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-across.md", "shelf": 3, "title": "The Runs together", "id": "plots-across", "summary": "the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore", "code": ["framework/plots/plotdoc.py", "framework/plots/plot.py"]}, body: [
 "# The Runs together",
 "",
 "Sets put one Run's points on pages. To put several Runs' points on one page (the same points at 10k, 100k and 10M events, or two configurations side by side), declare sets across them:",
@@ -2116,7 +2116,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-across.md", "shelf": 3,
 "",
 "**Where:** `results/<A>/<E>/plot.toml`, written by a job when it has none. Pages go to `results/<A>/<E>/plots/<set>/`. Drawn by `heimdall plot <A>/<E>/across`, its stat sets measured by `heimdall u-res stats <A>/<E>/across`. `heimdall plot <A>/<E>/across --with <A>/<E> --keep style` takes the config's `[plot]`, `[plot.across]` and `[plot.across_from]`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-statistics.md", "shelf": 3, "title": "Statistics", "id": "plots-statistics", "summary": "a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics", "code": ["framework/stats/", "framework/runner/statstable.py", "framework/runner/measure.py", "framework/runner/measures.py", "framework/presets/default.toml", "framework/plot/engine/measure.py", "framework/plot/figures/views.py", "framework/schema/views.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-statistics.md", "shelf": 3, "title": "Statistics", "id": "plots-statistics", "summary": "a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics", "code": ["framework/stats/", "framework/plots", "framework/schemas/presets/default.toml", "framework/painter/engine/measure.py", "framework/painter/figures/views.py", "framework/schemas/views.toml"]}, body: [
 "# Statistics",
 "",
 "A Run's numbers are measured once a point and observable, apart from what any page draws, and ranked a **stat set** at a time. Plot pages read them from their set; they never measure their own ([plots-figures](plots-figures.md)). The metrics a row holds: [metrics](metrics.md); how a set's rows become each point's loss and rank: [ranking](ranking.md); the document that shows them: [plots-summary](plots-summary.md); the store and the engine inside: [engine](../internals/engine.md).",
@@ -2217,7 +2217,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-statistics.md", "shelf"
 "",
 "A view is `views/<view>/` (colons as dashes): an image a page, `<item>[-<page>].<fmt>`; `<view>.pdf`, every page (an overview its own); `<view>.csv`, what it drew, a `page` column first, its range and notes atop. Marks are the same on every view: the best ★, the top `best_n` ○, the vetoed ×, a point the ensemble flags ◆. A figure has one colour scale over all its panels, by its kind ([plots-style](plots-style.md)).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/ranking.md", "shelf": 3, "title": "Ranking the points", "id": "ranking", "summary": "the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record", "code": ["framework/stats/ranking.py", "framework/stats/chain.py", "framework/stats/settings.py", "framework/stats/aggregate.py", "framework/stats/order.py", "framework/stats/method.py", "framework/stats/means.py", "framework/stats/metrics.py", "framework/stats/analyses/marginals.py", "framework/runner/rankcmd.py", "framework/presets/default.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/ranking.md", "shelf": 3, "title": "Ranking the points", "id": "ranking", "summary": "the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record", "code": ["framework/stats/ranking.py", "framework/stats/chain.py", "framework/stats/settings.py", "framework/stats/aggregate.py", "framework/stats/order.py", "framework/stats/method.py", "framework/stats/means.py", "framework/stats/metrics.py", "framework/stats/analyses/marginals.py", "framework/utilities/rank/rank.py", "framework/schemas/presets/default.toml"]}, body: [
 "# Ranking the points",
 "",
 "The **Grand Ranking** orders a stat set's points from its `statistics.csv`, a row a point and observable ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool (but under the pool-dependent options below). The engine is `stats/ranking.py` (`ranking.rank`), the chain `stats/chain.py`; the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); [rank](rank.md) ranks a measured table at the terminal; `heimdall utils explain ranking` lists them with the metrics and the means.",
@@ -2300,7 +2300,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/ranking.md", "shelf": 3, "tit
 "",
 "The record is shown under every table of the summary and the report as \"Made by\", in full at the summary's front and the report's \"How the numbers are made\", under each of `rank`'s tables as \"made by:\", and as `method` in `rank --json` and `statistics.json`. Presenters render it and state no rule of their own. A test fails if a `[ranking]` key, a set's key, its `ranking` or a flag of `rank` moves a number while the record (or `set.json`) does not change.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/metrics.md", "shelf": 3, "title": "Metrics", "id": "metrics", "summary": "the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges", "code": ["framework/stats/metrics.py", "framework/stats/metrics_shape.py", "framework/presets/default.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/metrics.md", "shelf": 3, "title": "Metrics", "id": "metrics", "summary": "the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges", "code": ["framework/stats/metrics.py", "framework/stats/metrics_shape.py", "framework/schemas/presets/default.toml"]}, body: [
 "# Metrics",
 "",
 "Each row of a stat set's `statistics.csv` ([plots-statistics](plots-statistics.md)) holds a number for each metric `[stats].metrics` names; `[ranking].metrics` names those its loss scores ([ranking](ranking.md)).",
@@ -2323,7 +2323,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/metrics.md", "shelf": 3, "tit
 "- **Thresholds,** `good` and `bad`, are each metric's, set from draws of a true curve as noisy as its reference; each says why. `[ranking].thresholds` lays over them.",
 "- **Edges:** `peak_bin_ratio` is NaN when no compared bin has a yield; `yield_sign` is NaN on a normalised observable, where a yield's sign means nothing.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/reports.md", "shelf": 3, "title": "Reports", "id": "reports", "summary": "heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look", "code": ["framework/runner/report.py", "framework/schema/report.toml", "framework/runner/report_fill.py", "framework/documents/presets/report.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/reports.md", "shelf": 3, "title": "Reports", "id": "reports", "summary": "heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look", "code": ["framework/reports/report.py", "framework/schemas/report.toml", "framework/reports/report_fill.py", "framework/documents/presets/report.toml"]}, body: [
 "# Reports",
 "",
 "A **report** is a quick, informal account of Runs' pages and numbers, the kind you send a colleague after a job: one A4 PDF, a page to browse, and every figure in its own folder. It is made only when you ask. Every key: [report settings](../../reference/settings/report.md).",
@@ -2434,7 +2434,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/reports.md", "shelf": 3, "tit
 "",
 "A report is not a talk or a paper. Take what it made into your own tools: vector PDFs from `figures/`, numbers from `stats/`, `tex/` as a start.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-summary.md", "shelf": 3, "title": "The summary", "id": "plots-summary", "summary": "a set's summary, summary.html and .pdf, a documents preset: its parts, its recipe in [stats.summary], typesetting by latexmk, without TeX; the explorer beside it", "code": ["framework/documents/presets/summary.toml", "framework/plot/figures/summary_engine.py", "framework/plot/figures/summary_model.py", "framework/plot/figures/summary_tables.py", "framework/plot/figures/scale.py", "framework/runner/stats_pages.py", "framework/documents/explorer.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-summary.md", "shelf": 3, "title": "The summary", "id": "plots-summary", "summary": "a set's summary, summary.html and .pdf, a documents preset: its parts, its recipe in [stats.summary], typesetting by latexmk, without TeX; the explorer beside it", "code": ["framework/documents/presets/summary.toml", "framework/plots/summary/summary_engine.py", "framework/plots/summary/summary_model.py", "framework/plots/summary/summary_tables.py", "framework/painter/figures/scale.py", "framework/plots/stats_pages.py", "framework/documents/explorer.py"]}, body: [
 "# The summary",
 "",
 "Each measured set has a summary of its [ranking](ranking.md): `statistics/[<set>/]summary.html`, one page in the shell, each table sortable by its header, nothing to fetch; and `summary.pdf`, A4 portrait. A metric's cell is shaded by its cost, so a colour means the same on every table; the shades are stats' look's `[summary] map` and `ratio_map` ([plots-style](plots-style.md)). With `png` among the formats each PDF page is also `summary/summary_NN.png`, with `svg` `summary/summary_NN.svg`, in the PDF's order.",
@@ -2495,7 +2495,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-summary.md", "shelf": 3
 "- **The snippet:** `[stats.sets.<name>]`'s `objects` and `[stats.sets.<name>.ranking]`'s `category_weights`, when any moved, which a set reads as it is and ranks as the page does.",
 "- **Recorded**, its reasons said at the top, no sliders: when `explorer.json` says the chain cannot be followed, or the costs pass `[stats.summary.web] explorer_max_kb` (2000). Every view the set drew is shown below as its image.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/chains.md", "shelf": 3, "title": "Generators and chains", "id": "chains", "summary": "chains of tools: file chains, other generators, comparing generators and setups, stages made once", "code": ["framework/runner/tools.py", "framework/runner/config.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/chains.md", "shelf": 3, "title": "Generators and chains", "id": "chains", "summary": "chains of tools: file chains, other generators, comparing generators and setups, stages made once", "code": ["framework/core/tools/tools.py", "framework/core/errand/config.py"]}, body: [
 "# Generators and chains",
 "",
 "How one tool's output reaches another follows from the chain:",
@@ -2597,7 +2597,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/chains.md", "shelf": 3, "titl
 "",
 "A chain's first entry may be `{ before = [...] }` and its last `{ after = [...] }`, each in the chain's own form: those tools run once before every point (the `pre` stage) and once after every point is complete (the `post` stage), in `<cfg>/pre/` and `<cfg>/post/`. `[errand] before`/`after` gives every configuration whose chain has no such entry its own. A changed `before` reruns the points; a failed one stops the Run. Either anywhere but its end of the chain, empty, or alongside a configuration's own key is refused. `pre`/`post` are refused, naming `before`/`after`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/programs.md", "shelf": 3, "title": "Your own programs", "id": "programs", "summary": "your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own", "code": ["src/Module.hh", "framework/tools/module/tool.toml", "framework/tools/exec/tool.toml", "framework/heimdallkit.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/programs.md", "shelf": 3, "title": "Your own programs", "id": "programs", "summary": "your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own", "code": ["src/Module.hh", "framework/standard/tools/module/tool.toml", "framework/standard/tools/exec/tool.toml", "framework/heimdallkit.py"]}, body: [
 "# Your own programs",
 "",
 "## An analysis program",
@@ -2677,7 +2677,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/programs.md", "shelf": 3, "ti
 "",
 "`heimdall utils tools new fit --from exec` makes `tools/fit/` in the work dir: a folder you can give options, a card or a status of its own, used as `[tools.fit]`. A program you installed (`bifrost <package>`) is named by `--runs <command> --package <package>`. Himinbjorg's `tools/` holds folders every work dir sees. The contract: [tool-contract](../internals/tool-contract.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/watching.md", "shelf": 3, "title": "Watching, subsets and reruns", "id": "watching", "summary": "looking before running, subsets, reruns, following a job, and a Run's record as a config", "code": ["framework/runner/cli.py", "framework/runner/watch.py", "framework/runner/record.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/watching.md", "shelf": 3, "title": "Watching, subsets and reruns", "id": "watching", "summary": "looking before running, subsets, reruns, following a job, and a Run's record as a config", "code": ["framework/core/cli/commands.py", "framework/core/ui/screens/watch.py", "framework/core/watcher/view.py", "framework/core/tools/record.py"]}, body: [
 "# Watching, subsets and reruns",
 "",
 "| You want | Type |",
@@ -2739,7 +2739,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/watching.md", "shelf": 3, "ti
 "- **A tag** is your short name for a Run (`nlo`, `run2.v1`), shown by `runs`, `status` and reports. Never part of an identity.",
 "- **A record without its plot document** gets one, from its snapshot, when first drawn. A record with no snapshot is refused: run it again.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/failures.md", "shelf": 3, "title": "When something fails", "id": "guide-failures", "summary": "what to do when a point fails, and what each common refusal means", "code": ["framework/runner/execute.py", "framework/runner/config.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/failures.md", "shelf": 3, "title": "When something fails", "id": "guide-failures", "summary": "what to do when a point fails, and what each common refusal means", "code": ["framework/core/execution/point.py", "framework/core/execution/sizing.py", "framework/core/errand/config.py"]}, body: [
 "# When something fails",
 "",
 "The job goes on to the next point, and the point's block names the tool to blame. Then:",
@@ -2772,7 +2772,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/failures.md", "shelf": 3, "ti
 "| `'X' is set twice in one card` | one key in two lines of a card its tool reads in any order: keep one |",
 "| `… made from other inputs; running would overwrite them` | your configuration changed under a serial you set: bump it, or `--rerun` |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/outputs.md", "shelf": 3, "title": "Outputs", "id": "outputs", "summary": "what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python", "code": ["framework/runner/results.py", "framework/runner/tools.py", "framework/runner/paths.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/outputs.md", "shelf": 3, "title": "Outputs", "id": "outputs", "summary": "what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python", "code": ["framework/core/tools/results.py", "framework/core/tools/tools.py", "framework/core/primitives/paths.py"]}, body: [
 "# Outputs",
 "",
 "Each tree has one purpose. **`records/`** is what a run needs while it runs or is launched, and what traces it back. **`results/`** is what matters afterwards. **`.cache/`** is rebuilt on demand, and `rm -rf .cache` is always safe. A run writes nothing else, and nothing in Heimdall.",
@@ -2868,7 +2868,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/outputs.md", "shelf": 3, "tit
 "",
 "`results.load(CONFIG, CONFIGURATION)` reads `points.json` and returns its points. Each has `name`, `index`; `values` (quantity → `tag`, `label`, `value`, `swept`); `products` (name → path), `results`, `output`; `complete`, `identity`, `seed`; `page` (its `plot_points` values); `yoda()` and `root()`. For a configuration the runner numbers, the Run read is the one made with the config's inputs as they are now, else the Run this file last ran. `results.runs(CONFIG)` gives every configuration that has run. It plans nothing, so it needs no tool installed.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/paths.md", "shelf": 3, "title": "Paths and placeholders", "id": "paths", "summary": "how a path in an errand file resolves, how a Run's folder is named, and every placeholder", "code": ["framework/runner/paths.py", "framework/runner/tools.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/paths.md", "shelf": 3, "title": "Paths and placeholders", "id": "paths", "summary": "how a path in an errand file resolves, how a Run's folder is named, and every placeholder", "code": ["framework/core/primitives/paths.py", "framework/core/tools/tools.py"]}, body: [
 "# Paths and placeholders",
 "",
 "## Paths",
@@ -2957,7 +2957,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/paths.md", "shelf": 3, "title
 "| `{q:<quantity>}` | the label of the quantity's value at the point |",
 "| `{opt:NAME}`, `{opt:<analysis>:NAME}` | Rivet's: the analysis option at the point |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/housekeeping.md", "shelf": 3, "title": "Housekeeping", "id": "housekeeping", "summary": "check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with", "code": ["framework/runner/house.py", "framework/runner/archive.py", "framework/runner/cli_house.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/housekeeping.md", "shelf": 3, "title": "Housekeeping", "id": "housekeeping", "summary": "check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with", "code": ["framework/core/cli/rec.py", "framework/core/offices/configs.py", "framework/utilities/archive/archive.py", "framework/core/cli/lib.py", "framework/utilities/reproduce/reproduce.py", "framework/core/cli/commands.py"]}, body: [
 "# Housekeeping",
 "",
 "```bash",
@@ -2983,7 +2983,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/housekeeping.md", "shelf": 3,
 "- **`diff <A>/<E>/<R1> <R2>`** compares two Runs of one Errand from their records, read only: the errand file each ran with key by key (`old → new`), the configuration and `-D` overrides, any other snapshot file by hash with its changed lines, and for each point either has what each Run gave it (`config/<point>/point.toml`: its values, the lines they wrote, the rest of each tool's parts, so a point that failed or never ran is compared too; `identity.json` when either Run lacks it). Equal points are counted, not listed; points only one Run has are named. `<R2>` may be the folder alone. Heimdall's own revision is not a difference. Runs of different Errands, or one Run with itself, are refused.",
 "- **The library's locks** are file locks (`flock`). On a cluster file system that does not share them between nodes (Lustre with `localflock`, old NFS), two jobs may fill one library entry, or draw one Run, at once; a Slurm submission says so once when a configuration pools.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/validation.md", "shelf": 3, "title": "Validation rules", "id": "validation", "summary": "every rule checked at plan time, C1–C14, with an example message", "code": ["framework/runner/config.py", "framework/runner/tools.py", "framework/runner/quantities.py", "framework/runner/sweep.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/validation.md", "shelf": 3, "title": "Validation rules", "id": "validation", "summary": "every rule checked at plan time, C1–C14, with an example message", "code": ["framework/core/errand/config.py", "framework/core/tools/tools.py", "framework/core/errand/quantities.py", "framework/core/errand/sweep.py"]}, body: [
 "# Validation rules",
 "",
 "All are checked at plan time. Every error names the file and key and gives a hint; a misspelt name gets the nearest spelling. `heimdall run` exits 2 on any, before anything runs. `heimdall utils check` runs them over every config and runs nothing.",
@@ -3010,7 +3010,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/validation.md", "shelf": 3, "
 "",
 "The plot checks have the same shape: an unknown format, gutter, data, figure or style key; a data file without a map; a style key the drawer cannot honour, or a value no drawing can use; a band or `over` that is not a curve axis; a figure's class rules; a TLatex label; a page text citing what the points lack; a quantity with two roles in a set (`where` and `pages`, `curves` or `merge`); a derived axis whose source has no list values.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-data.md", "shelf": 3, "title": "Reference data and ratios", "id": "plots-data", "summary": "reference data on pages, why the map is explicit, ratio pads, and the files plot reads: YODA, tables, HEPData, ROOT", "code": ["framework/runner/plot.py", "framework/runner/formats.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-data.md", "shelf": 3, "title": "Reference data and ratios", "id": "plots-data", "summary": "reference data on pages, why the map is explicit, ratio pads, and the files plot reads: YODA, tables, HEPData, ROOT", "code": ["framework/plots/plot.py", "framework/core/primitives/formats.py"]}, body: [
 "# Reference data and ratios",
 "",
 "```toml",
@@ -3047,7 +3047,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/plots-data.md", "shelf": 3, "
 "- **`heimdall utils hepdata ins<N>[v<V>]`** fetches the record's YAML archive (`https://www.hepdata.net/record/ins<N>?format=yaml[&version=V]`), asking as `User-Agent: Heimdall/<revision>` (HEPData answers urllib's own with 403), says its size, keeps it as `datasets/hepdata/ins<N>v<V>.<ending>`, and appends its `datasets.toml` entry (the url pinned to that version, its sha256), so `heimdall utils setup` fetches it elsewhere; one listed with another sha256 is refused. `--list` names a saved record's objects, bins and skips, offline.",
 "- **ROOT files** (`formats.root_objects`, uproot): a TH1 or TProfile an Estimate1D (`stat` errors), a TH2 an Estimate2D, a TGraph a Scatter2D, each at `/<key>`; Rivet's `/RAW` and `/TMP` twins, counters and `__entries` left out, another class said once. App_yd2rt's file (a merged sweep) is one curve a point in an overlay, refused as a member holding several points. [`rt2yd`](../tools/rt2yd.md) converts in a chain.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/rank.md", "shelf": 3, "title": "heimdall u-res rank", "id": "rank", "summary": "heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json", "code": ["framework/runner/rankcmd.py", "framework/runner/cli_parse.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/rank.md", "shelf": 3, "title": "heimdall u-res rank", "id": "rank", "summary": "heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json", "code": ["framework/utilities/rank/rank.py", "framework/core/cli/parse.py"]}, body: [
 "# heimdall u-res rank",
 "",
 "`rank` ranks a stat set's `statistics.csv` already measured ([plots-statistics](plots-statistics.md)), as [ranking](ranking.md) says, and draws nothing.",
@@ -3067,7 +3067,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/guide/rank.md", "shelf": 3, "title"
 "",
 "**Old names.** `[score]`, `score`, `explain score` and an old metric id are what any name a table does not know is: an unknown table, key or metric, refused wherever it is written, in an errand file, a snapshot, a plot document or a report recipe.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/overview.md", "shelf": 4, "title": "The standard tools", "id": "tools-overview", "summary": "the standard tools at a glance; tools, packages and libraries; what is not a tool", "code": ["framework/tools"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/overview.md", "shelf": 4, "title": "The standard tools", "id": "tools-overview", "summary": "the standard tools at a glance; tools, packages and libraries; what is not a tool", "code": ["framework/standard/tools"]}, body: [
 "# The standard tools",
 "",
 "A **tool** is a folder, `framework/tools/<tool>/`, and its name is its table's name, or `uses = \"<tool>\"`. A work dir's `tools/<tool>/` and Himinbjorg's come first, and may replace or extend one. `heimdall utils tools` lists them all. Keys: [tools settings](../../reference/settings/tools.md).",
@@ -3101,7 +3101,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/overview.md", "shelf": 4, "ti
 "",
 "- **L24** Cross-generator photoproduction: match EPA Q²max, the photon PDF (CJKL vs CJKLLO), the proton PDF and the order. Measured at 18×275 LO MPI-off: 11,950 ± 34 pb (Pythia) vs 9,636 ± 782 pb (Sherpa).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/delphes.md", "shelf": 4, "title": "`delphes`", "id": "tools-delphes", "summary": "the delphes tool: it reads a file, never a FIFO; its card and count check", "code": ["framework/tools/delphes/tool.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/delphes.md", "shelf": 4, "title": "`delphes`", "id": "tools-delphes", "summary": "the delphes tool: it reads a file, never a FIFO; its card and count check", "code": ["framework/standard/tools/delphes/tool.toml"]}, body: [
 "# `delphes`",
 "",
 "```toml",
@@ -3117,7 +3117,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/delphes.md", "shelf": 4, "tit
 "",
 "- **L11** Delphes cannot read a FIFO (it skips zero-length input), and it creates its ROOT file before reading the card: write to a partial name, then rename.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/exec.md", "shelf": 4, "title": "`exec`", "id": "tools-exec", "summary": "the exec tool: any executable; heimdallkit; turning a program into a tool folder of your own", "code": ["framework/tools/exec/tool.toml", "framework/heimdallkit.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/exec.md", "shelf": 4, "title": "`exec`", "id": "tools-exec", "summary": "the exec tool: any executable; heimdallkit; turning a program into a tool folder of your own", "code": ["framework/standard/tools/exec/tool.toml", "framework/heimdallkit.py"]}, body: [
 "# `exec`",
 "",
 "Any executable: argv is `{exe} {config} {arguments}`. Status is `none` unless the table sets it. A recipe: [programs](../guide/programs.md).",
@@ -3132,7 +3132,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/exec.md", "shelf": 4, "title"
 "",
 "Every key: [tool-contract](../internals/tool-contract.md). A library used from C++ is not a tool: a module links it.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/hadd.md", "shelf": 4, "title": "`hadd`", "id": "tools-hadd", "summary": "the hadd tool: ROOT's hadd, a merger; Delphes's shard handler and its copies' merge", "code": ["framework/tools/hadd/tool.toml", "framework/tools/delphes/tool.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/hadd.md", "shelf": 4, "title": "`hadd`", "id": "tools-hadd", "summary": "the hadd tool: ROOT's hadd, a merger; Delphes's shard handler and its copies' merge", "code": ["framework/standard/tools/hadd/tool.toml", "framework/standard/tools/delphes/tool.toml"]}, body: [
 "# `hadd`",
 "",
 "A merger: no table names it. A tool's `[shard]` or `[copies]` does, and Delphes's do both.",
@@ -3150,7 +3150,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/hadd.md", "shelf": 4, "title"
 "",
 "**Count check:** a shard merge's merged `Delphes` entries against the sum of its shards' (`merge.json`); a copies' merge's against what the producer wrote to every share. Rivet's merger is [`merge`](merge.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/herwig.md", "shelf": 4, "title": "`herwig`", "id": "tools-herwig", "summary": "the herwig tool: read and run, beams in Herwig's slots, its four PDF objects, the repository", "code": ["framework/tools/herwig/tool.toml", "framework/tools/herwig/quantities.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/herwig.md", "shelf": 4, "title": "`herwig`", "id": "tools-herwig", "summary": "the herwig tool: read and run, beams in Herwig's slots, its four PDF objects, the repository", "code": ["framework/standard/tools/herwig/tool.toml", "framework/standard/tools/herwig/quantities.toml"]}, body: [
 "# `herwig`",
 "",
 "```toml",
@@ -3172,7 +3172,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/herwig.md", "shelf": 4, "titl
 "- **L15** Build ThePEG and Herwig `--with-hepmc --with-hepmcversion=3` (the default 2 fails). ThePEG's `RivetAnalysis` does not build against Rivet 4, and is not needed.",
 "- **L30** Herwig's PDFs are four LO objects: `/Herwig/Partons/HardLOPDF`, `ShowerLOPDF`, `MPIPDF`, `RemnantPDF`, each set by `:PDFName`. `pdf` sets the four; NLO objects and a member stay the card's.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/madgraph.md", "shelf": 4, "title": "`madgraph`", "id": "tools-madgraph", "summary": "the madgraph tool: proc card, launch script, the cached process directory, showering its LHE", "code": ["framework/tools/madgraph/tool.toml", "framework/tools/madgraph/render.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/madgraph.md", "shelf": 4, "title": "`madgraph`", "id": "tools-madgraph", "summary": "the madgraph tool: proc card, launch script, the cached process directory, showering its LHE", "code": ["framework/standard/tools/madgraph/tool.toml", "framework/standard/tools/madgraph/render.py"]}, body: [
 "# `madgraph`",
 "",
 "```toml",
@@ -3199,7 +3199,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/madgraph.md", "shelf": 4, "ti
 "",
 "- **L14** A launch script, `lpp_for`, and four steps. The shower runs as Pythia with `Beams:frameType = 4` and `Beams:LHEF`. It opens a browser from a batch stage unless told otherwise.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/merge.md", "shelf": 4, "title": "`merge`", "id": "tools-merge", "summary": "the merge tool: rivet-merge, a merger: in post, combine, Rivet's shards and copies, and a set's merge", "code": ["framework/tools/merge/tool.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/merge.md", "shelf": 4, "title": "`merge`", "id": "tools-merge", "summary": "the merge tool: rivet-merge, a merger: in post, combine, Rivet's shards and copies, and a set's merge", "code": ["framework/standard/tools/merge/tool.toml"]}, body: [
 "# `merge`",
 "",
 "```toml",
@@ -3211,7 +3211,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/merge.md", "shelf": 4, "title
 "",
 "A merger (`[tool] category = \"merger\"`): runs `rivet-merge [-e] -o <partial output> {shards}`, `{shards}` the files it merges in order (every point's input in post; a point's shards; a table's copies). With `-e`, statistics add and σ is averaged. It reruns the analyses' `finalize()`, so they must be re-entrant. It is Rivet's `[shard]` handler (`append` sets `equivalent = true`, `stack` false) and its `[copies] merge`; combine and a set's `merge` with `how = \"combine\"` use it. A post recipe: [scale](../guide/scale.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/module.md", "shelf": 4, "title": "`module`", "id": "tools-module", "summary": "the module tool: running a Module.hh program; its config, counts and integrated programs", "code": ["framework/tools/module/tool.toml", "src/Module.hh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/module.md", "shelf": 4, "title": "`module`", "id": "tools-module", "summary": "the module tool: running a Module.hh program; its config, counts and integrated programs", "code": ["framework/standard/tools/module/tool.toml", "src/Module.hh"]}, body: [
 "# `module`",
 "",
 "- **argv:** `{exe} {config} --input={input} --output={partial:output} --events={events} --sidecar={input_sidecar} {arguments}`.",
@@ -3221,7 +3221,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/module.md", "shelf": 4, "titl
 "",
 "Recipes: [programs](../guide/programs.md). The kit: [cxx-kits](../internals/cxx-kits.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/plotmerge.md", "shelf": 4, "title": "`plotmerge`", "id": "tools-plotmerge", "summary": "the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version", "code": ["framework/tools/plotmerge/tool.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/plotmerge.md", "shelf": 4, "title": "`plotmerge`", "id": "tools-plotmerge", "summary": "the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version", "code": ["framework/standard/tools/plotmerge/tool.toml"]}, body: [
 "# `plotmerge`",
 "",
 "```toml",
@@ -3233,7 +3233,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/plotmerge.md", "shelf": 4, "t
 "",
 "Runs `App_yd2rt.exe --merge`: not a statistical merge (that is [`merge`](merge.md)). Nothing else in a run makes this file: by hand, `App_yd2rt.exe --merge <out> <point>=<file> …`. `heimdall u-res overlay` draws it, a curve a point.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/pythia.md", "shelf": 4, "title": "`pythia`", "id": "tools-pythia", "summary": "the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us", "code": ["framework/tools/pythia/tool.toml", "framework/tools/pythia/diagnose.py", "src/App_Pythia.cc", "src/PythiaRun.hh", "src/App_PythiaCheck.cc"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/pythia.md", "shelf": 4, "title": "`pythia`", "id": "tools-pythia", "summary": "the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us", "code": ["framework/standard/tools/pythia/tool.toml", "framework/standard/tools/pythia/diagnose.py", "src/App_Pythia.cc", "src/PythiaRun.hh", "src/App_PythiaCheck.cc"]}, body: [
 "# `pythia`",
 "",
 "```toml",
@@ -3280,7 +3280,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/pythia.md", "shelf": 4, "titl
 "",
 "More on threads and on σ across outputs: [cxx-kits](../internals/cxx-kits.md), [connections](../internals/connections.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rivet.md", "shelf": 4, "title": "`rivet`", "id": "tools-rivet", "summary": "the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us", "code": ["framework/tools/rivet/tool.toml", "framework/tools/rivet/render.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rivet.md", "shelf": 4, "title": "`rivet`", "id": "tools-rivet", "summary": "the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us", "code": ["framework/standard/tools/rivet/tool.toml", "framework/standard/tools/rivet/render.py"]}, body: [
 "# `rivet`",
 "",
 "```toml",
@@ -3327,7 +3327,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rivet.md", "shelf": 4, "title
 "- **L19** A Rivet option not declared in the `.info` is silently ignored, giving identical curves. Check options against the `.info`.",
 "- **L20** `rivet-build` needs include paths for shared headers, and the ONNX path when the `.info` says `Requires: ONNX`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rt2yd.md", "shelf": 4, "title": "`rt2yd`", "id": "tools-rt2yd", "summary": "the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads", "code": ["framework/tools/rt2yd/tool.toml", "framework/bin/rt2yd", "framework/runner/formats.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rt2yd.md", "shelf": 4, "title": "`rt2yd`", "id": "tools-rt2yd", "summary": "the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads", "code": ["framework/standard/tools/rt2yd/tool.toml", "framework/bin/rt2yd", "framework/core/primitives/formats.py"]}, body: [
 "# `rt2yd`",
 "",
 "The reverse of [`yd2rt`](yd2rt.md): a chain whose last tool writes ROOT ends in `rt2yd`, and its YODA is what the plot stage reads.",
@@ -3355,7 +3355,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/rt2yd.md", "shelf": 4, "title
 "- **Its identity** hashes the script and the converter (`formats.root_to_yoda`), so a converter change reruns the points that ran it and no others.",
 "- uproot reads the file and YODA writes it: the stack's `root` and `yoda` packages.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/sherpa.md", "shelf": 4, "title": "`sherpa`", "id": "tools-sherpa", "summary": "the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve", "code": ["framework/tools/sherpa/tool.toml", "framework/tools/sherpa/render.py", "framework/tools/sherpa/filters.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/sherpa.md", "shelf": 4, "title": "`sherpa`", "id": "tools-sherpa", "summary": "the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve", "code": ["framework/standard/tools/sherpa/tool.toml", "framework/standard/tools/sherpa/render.py", "framework/standard/tools/sherpa/filters.toml"]}, body: [
 "# `sherpa`",
 "",
 "```toml",
@@ -3396,7 +3396,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/sherpa.md", "shelf": 4, "titl
 "- **L12** Sherpa prepends `./` to the output name, so use a relative FIFO name. Prepare with `RESULT_DIRECTORY` and `EVENT_OUTPUT: None`, or it opens the FIFO at initialisation and waits for a reader only generation starts. The YAML is deep-merged and written whole.",
 "- **L31** Its event counter (3.0.5) prints `Event <n> ( <elapsed> elapsed / <left> left ) -> ETA: <date>`, then `XS = <σ> pb +- ( <err> pb = <%> % )`, at `BATCH_MODE`'s interval.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/whizard.md", "shelf": 4, "title": "`whizard`", "id": "tools-whizard", "summary": "the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits", "code": ["framework/tools/whizard/tool.toml", "framework/tools/whizard/render.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/whizard.md", "shelf": 4, "title": "`whizard`", "id": "tools-whizard", "summary": "the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits", "code": ["framework/standard/tools/whizard/tool.toml", "framework/standard/tools/whizard/render.py"]}, body: [
 "# `whizard`",
 "",
 "```toml",
@@ -3415,7 +3415,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/whizard.md", "shelf": 4, "tit
 "",
 "- **L13** SINDARIN is a script: the point card goes first, then include the base. `--execute` runs before the card. The integration card strips `n_events`, `$sample` and `sample_format`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/yd2rt.md", "shelf": 4, "title": "`yd2rt`", "id": "tools-yd2rt", "summary": "the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file", "code": ["framework/tools/yd2rt/tool.toml", "src/App_yd2rt.cc"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/yd2rt.md", "shelf": 4, "title": "`yd2rt`", "id": "tools-yd2rt", "summary": "the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file", "code": ["framework/standard/tools/yd2rt/tool.toml", "src/App_yd2rt.cc"]}, body: [
 "# `yd2rt`",
 "",
 "```toml",
@@ -3441,7 +3441,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/tools/yd2rt.md", "shelf": 4, "title
 "- **`/RAW`, `/TMP`** are skipped unless `--keep-raw`, which also writes `<name>__entries` per-bin raw counts, for a ROOT reader; the plot stage's `min_entries` reads the YODA's `/RAW` twins.",
 "- **`--merge`:** each input's objects go under a directory named for it. Into `.yoda`, the name is a path prefix.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/fresh-machine.md", "shelf": 5, "title": "A fresh machine", "id": "fresh-machine", "summary": "from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks", "code": ["install.sh", "recipes/engine/install.py", "recipes/engine/build_stack.py", "gjallarhorn.sh", "framework/runner/setup.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/fresh-machine.md", "shelf": 5, "title": "A fresh machine", "id": "fresh-machine", "summary": "from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks", "code": ["install.sh", "recipes/engine/install.py", "recipes/engine/build_stack.py", "gjallarhorn.sh", "framework/core/offices/setup.py"]}, body: [
 "# A fresh machine",
 "",
 "## What you need",
@@ -3564,7 +3564,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/stack.md", "shelf": 5, "title
 "",
 "Why recipes are as they are: [build-fixes](build-fixes.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/cluster.md", "shelf": 5, "title": "On a cluster", "id": "cluster", "summary": "Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven", "code": ["framework/runner/cluster.py", "framework/runner/cluster_probe.py", "framework/runner/site.py", "framework/runner/image.py", "install.sh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/cluster.md", "shelf": 5, "title": "On a cluster", "id": "cluster", "summary": "Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven", "code": ["framework/core/execution/sizing.py", "framework/core/execution/slurm.py", "framework/core/offices/probe.py", "framework/utilities/fetched/fetched.py", "framework/core/offices/site.py", "framework/core/primitives/image.py", "install.sh"]}, body: [
 "# On a cluster",
 "",
 "**On this page:** [A machine's role](#a-machines-role) · [Building the stack (Way B)](#building-the-stack-way-b) · [The submission's rules](#the-submissions-rules) · [The probe](#the-probe) · [Filesystems and nodes](#filesystems-and-nodes) · [Proven so far](#proven-so-far)",
@@ -3630,7 +3630,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/cluster.md", "shelf": 5, "tit
 "",
 "What it taught: a node can lack DNS, and the probe sees one node only (exclude such a node with `sbatch = [\"--exclude=…\"]`); a node's clock can run a minute ahead; with no `pdflatex` on the nodes the finish job makes `summary.html` and no `summary.pdf`. That run was a job a point: the workers, the mix and `spread` came after it, and are tested against an emulated Slurm. Way B has run on no second site: expect a failure per missing library.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "title": "Apptainer images", "id": "images", "summary": "Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do", "code": ["recipes/engine/images.py", "recipes/engine/install.py", "framework/runner/image.py", "framework/runner/paths.py", "recipes/platforms/container/heimdall.def", "recipes/platforms/container/shim.sh", "launch.sh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "title": "Apptainer images", "id": "images", "summary": "Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do", "code": ["recipes/engine/images.py", "recipes/engine/install.py", "framework/core/primitives/image.py", "framework/core/primitives/paths.py", "recipes/platforms/container/heimdall.def", "recipes/platforms/container/shim.sh", "launch.sh"]}, body: [
 "# Apptainer images",
 "",
 "An image holds a clean copy of this Heimdall and Himinbjorg built inside it (`/opt/heimdall`, `/opt/himinbjorg`), read-only, in Himinbjorg's `images/`. Work dirs stay outside, bound at their own paths, so paths in provenance mean the same on both sides. No Docker.",
@@ -3674,7 +3674,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/images.md", "shelf": 5, "titl
 "",
 "Checks: `launch.sh --image <name> heimdall u-env where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall utils check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "title": "Keeping a site current", "id": "updates", "summary": "keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site", "code": ["launch.sh", "recipes/platforms/container/shim.sh", "recipes/engine/build_stack.py", "framework/runner/image.py", "framework/runner/site.py", "recipes/engine/install.py", "recipes/engine/images.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "title": "Keeping a site current", "id": "updates", "summary": "keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site", "code": ["launch.sh", "recipes/platforms/container/shim.sh", "recipes/engine/build_stack.py", "framework/core/primitives/image.py", "framework/utilities/fetched/fetched.py", "framework/core/offices/site.py", "recipes/engine/install.py", "recipes/engine/images.py"]}, body: [
 "# Keeping a site current",
 "",
 "A site holds two things that change: **Heimdall**, the checkout that runs, and **Himinbjorg**, the stack it runs on (the base, the tools, the apps built against them). How each is updated depends on where the stack comes from: built on the site (native), or an Apptainer image (an image site, when the site's OS is too old for the build: [cluster](cluster.md)).",
@@ -3739,7 +3739,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/updates.md", "shelf": 5, "tit
 "- `heimdall utils sites --probe`: a node against the login node.",
 "- From the lab PC, `heimdall site do <site> -- u-env where` says the same at a distance.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/base.md", "shelf": 5, "title": "The base", "id": "base", "summary": "the conda base: what it holds, what stays the OS's, updating it, and base=system", "code": ["recipes/config/base.toml", "recipes/engine/build_stack.py", "framework/runner/bifrost.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/base.md", "shelf": 5, "title": "The base", "id": "base", "summary": "the conda base: what it holds, what stays the OS's, updating it, and base=system", "code": ["recipes/config/base.toml", "recipes/engine/build_stack.py", "framework/core/cli/bifrost.py"]}, body: [
 "# The base",
 "",
 "\"Base\" is Heimdall's word: a pixi workspace at `<Himinbjorg>/base/`, not conda's own `base` environment. Before any package, pixi (fetched once into `forge/pixi/`, checked against `base.toml`'s sha256) makes it from conda-forge: Python (`base_python`), GCC (`base_gcc`; clang on macOS), build tools, the libraries the stack links, `python_packages` (the framework's own: numpy, matplotlib, uproot, scipy, iminuit for the plots' fits beyond polynomials, …) and `base_packages`, and PyPI's `base_pypi`. So it needs no apt, no sudo and no Homebrew, and an OS upgrade no longer reaches the stack. HEP tools are still built from source inside it, unless taken ready-made.",
@@ -3858,7 +3858,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/build-fixes.md", "shelf": 5, 
 "| the base, ROOT | on the base ROOT turned `xml` off (conda-forge split libxml2's headers into `libxml2-devel`), refused `opengl` without `gl2ps`, and took `nlohmann_json` and OpenGL from `/usr` until CMake was kept out of it | those in `base.toml`'s `[base.libraries] root`; OpenGL's development packages are Linux's (the Mac: [build-fixes-mac](build-fixes-mac.md)) |",
 "| Python | pip wheels of FastJet or HepMC3 do not match the stack's symbols | every compiled HEP library is built here; pip installs only pure-Python and ML packages |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/environment.md", "shelf": 5, "title": "The environment", "id": "environment", "summary": "gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable", "code": ["gjallarhorn.sh", "launch.sh", "env/heimdall_env.sh", "framework/runner/bifrost.py", "framework/runner/workdirs.py", "framework/runner/shellrc.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/environment.md", "shelf": 5, "title": "The environment", "id": "environment", "summary": "gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable", "code": ["gjallarhorn.sh", "launch.sh", "env/heimdall_env.sh", "framework/core/cli/bifrost.py", "framework/core/offices/workdirs.py", "framework/core/offices/shell.py"]}, body: [
 "# The environment",
 "",
 "`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir.",
@@ -4100,7 +4100,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/toolkits.md", "shelf": 5, "ti
 "",
 "Recipes with `status = \"new\"` are unproven, and their first failure is yours to judge.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/verify.md", "shelf": 5, "title": "Verifying a machine", "id": "verify", "summary": "how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point", "code": ["framework/runner/doctor.py", "recipes/engine/verify.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/verify.md", "shelf": 5, "title": "Verifying a machine", "id": "verify", "summary": "how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point", "code": ["framework/core/offices/doctor.py", "recipes/engine/verify.py"]}, body: [
 "# Verifying a machine",
 "",
 "```bash",
@@ -4124,7 +4124,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/verify.md", "shelf": 5, "titl
 "",
 "Details of a run, and where its numbers live: [provenance](../internals/provenance.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title": "Commands", "id": "commands", "summary": "every heimdall command and its arguments", "code": ["framework/runner/cli.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title": "Commands", "id": "commands", "summary": "every heimdall command and its arguments", "code": ["framework/core/cli/parse.py"]}, body: [
 "# Commands",
 "",
 "Generated from the CLI's help; change it there. The groups: `heimdall utils` (the work dir and its errand files: setup, checks, tools, the schema, HEPData records), `heimdall u-res` (results: statistics, rankings, reports and overlays of what Runs drew), `heimdall u-rec` (records: compare, mark, reproduce and clean what runs recorded), `heimdall u-lib` (the points library, and an assignment's archives), `heimdall u-env` (this machine: the stack, images, which Heimdall and work dir).",
@@ -4135,35 +4135,24 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `[config]` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |",
-"| `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, runs only it |",
-"| `--plan` | say what it would do: the plan; run nothing |",
+"| `config` | the errand, as today's heimdall names it |",
+"| `[configuration]` | its configuration (the errand's default when left out) |",
+"| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |",
+"| `--points POINTS` | the points to run |",
+"| `--stages STAGES` | the stages to run (default pre,points,combine,post,stats,plot) |",
+"| `--rerun` | run again what is complete |",
+"| `--intensity 0-5\\|NAME` | the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces) |",
+"| `--packaging throughput\\|normal\\|archive` |  |",
+"| `--wait` | print the run's plain lines until its end |",
+"| `--detach` | launch and return, opening nothing |",
+"| `--plan` | print the plan and launch nothing |",
 "| `--why` | for each point that would run, what changed since it last completed; run nothing |",
 "| `--show-config` | print each configuration's resolved values and where each came from; run nothing |",
 "| `--card TOOL` | with --plan: that tool's card for the first point, each line with where its value comes from |",
-"| `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |",
-"| `--detach` | start the job in the background and return: heimdall runs -w follows it, heimdall runs -s stops it (on a terminal, a job started without it leaves on d too) |",
-"| `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall runs -s --hold holds it until heimdall runs --dispatch) |",
-"| `--queue` | join the grand queue: it starts, detached, when one of the queue's slots is free, first in first out (heimdall runs --queue-slots K: how many at once) |",
-"| `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |",
 "| `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |",
 "| `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |",
-"| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |",
-"| `--with direct\\|slurm` | how its points run: direct (here) or slurm (as Slurm jobs, sbatch: a pre job, a point per array task, a finish job); default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |",
-"| `--here` | on a Slurm login node (machine.toml has [slurm]): run it on this node, not as Slurm jobs |",
-"| `--force` | with --here on a login node: run beside the latest submission's jobs still pending or running; with slurm: submit without checking the previous submission's jobs (a site whose squeue fails), said and recorded in jobs.toml |",
-"| `--on SITE` | send the work dir's inputs to its twin on SITE ([sites.SITE]), then run it there |",
-"| `--via PROFILE` | with --on: reach the site by this ssh profile alone |",
-"| `--overwrite-twin` | with --on: send though a file changed on the twin |",
-"| `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |",
-"| `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |",
-"| `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, stats, plot, report (comma-separated; skip-unchanged, --rerun to run one again) |",
-"| `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |",
-"| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |",
-"| `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |",
-"| `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and replay): about 2 MB a point per million events at one thread, for Pythia |",
-"| `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |",
-"| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |",
+"| `--mark NAME` | mark the Run (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |",
+"| `--with direct\\|slurm` | direct: on this machine; slurm: an overseer job and foreman jobs; default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |",
 "",
 "## `heimdall plot`",
 "",
@@ -4182,8 +4171,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |",
 "| `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |",
 "| `--head-to-head PAGE\\|all` | the summary plays this page's curves pairwise (\"<stratum>/<object>\", an observable, or all), over [ranking].head_to_head |",
-"| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |",
-"| `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here |",
+"| `--keep WHAT` | also keep (comma-separated): cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |",
 "",
 "## `heimdall docs`",
 "",
@@ -4200,54 +4188,36 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `[CONFIG\\|AER]` | one errand file, or a Run, <A>/<E>/<R> (its folder NN_<label>) (default: every errand file) |",
+"| `[CONFIG\\|AER]` | one errand file, or a Run <A>/<E>/<R> (default: every errand file) |",
 "| `[configuration]` | one configuration of it |",
-"| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |",
+"| `-D, --define KEY=VALUE` | a key set, as run takes it |",
 "| `--json` | the rows as JSON: one object per row, keyed by the columns |",
 "",
 "## `heimdall runs`",
 "",
-"the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days",
+"the Runs: the latest found, or one Run's state; watch, stop, pause or resume one, or read a task's logs",
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `[JOB]` | a job's block and, on a terminal, its keys: heimdall runs -i JOB (a job: N, pid:N or id:<tail>, as heimdall runs lists them); a Slurm submission's with its state, or <A>/<E>/<R> for a Run's latest submission |",
-"| `--5` | show the latest 5 jobs, including ended ones |",
-"| `--10` | show the latest 10 jobs, including ended ones |",
-"| `--20` | show the latest 20 jobs, including ended ones |",
-"| `--50` | show the latest 50 jobs, including ended ones |",
-"| `--week` | show all jobs from the last 7 days |",
-"| `--month` | show all jobs from the last 28 days |",
-"| `-w, --watch JOB` | attach the live view to a running job (default: the latest job); with --file, a file's events instead |",
-"| `-s, --stop JOB` | stop a running job as s in its view does (default: your only running job in this work dir): its points end cleanly, a rerun resumes; a second stop kills its tools at once |",
-"| `--resume JOB` | resume a paused job: its own command again, detached, in its work dir and checkout (its complete points skipped); a lost one whose manager died mid-launch: the phases it had not ended, in the same launch |",
-"| `--pause JOB` | pause a running job as p in its view does: no point more starts, its running points end, then heimdall runs --resume continues it; a second --pause stops them at once |",
-"| `--forget JOB` | drop a paused job from the current list (its entry is kept) |",
-"| `--cancel JOB` | end a queued or held job unrun: it leaves its queue, and the job behind it is then behind the one it was behind |",
-"| `--dispatch JOB` | start a queued or held job now, before its turn: it heads a queue of its own, the jobs behind it following it |",
-"| `--prioritise JOB` | move a queued or held job to its queue's first place, behind its head: the jobs it passes are then behind it |",
-"| `--again JOB` | run a failed, stopped or lost run's own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |",
-"| `--resume-queue JOB` | relaunch the lost jobs of this job's queue, in their places, each behind the one before it, each from its Run's config/: what was configured |",
-"| `--sync JOB` | send a Slurm submission's Run (a JOB, or <A>/<E>/<R> for its latest) to the clients its [slurm] sync names, as its sync job does after the finish job |",
-"| `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm) |",
-"| `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end, unless --force) |",
-"| `--clean` | remove ended runs from the registry, whole chains of attempts, older than a day (--older, --all, --state choose; --plan only lists): their entries, logs and asks, never records/ |",
-"| `--queue-slots K` | the grand queue's slots: how many of its jobs run at once (heimdall run … --queue joins it) |",
-"| `--merge ('Q1', 'Q2')` | append queue Q1's waiting jobs, in order, after queue Q2's last (a job of each, or grand); Q1's running head stays |",
-"| `--queued-to JOB` | with --resume or --again: queue the relaunch in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place, as heimdall run --queued-to does |",
-"| `--priority` | with --queued-to: in that queue's first place, behind its head |",
-"| `--force` | with --jobs: the running points over M with the least progress stop now and run again later, from their start; with -s on a Slurm submission: scancel its jobs at once, not asking first |",
-"| `--older DAYS` | with --clean: the chains whose last attempt ended more than DAYS ago (default 1) |",
-"| `--all` | with --clean: ended chains of any age |",
-"| `--keep-logs` | with --clean: keep their logs |",
-"| `--plan` | with --clean: list what it would remove, and remove nothing |",
-"| `--yes` | with --clean: remove without asking |",
-"| `--file EVENTS.JSONL` | with -w: follow a job's events.jsonl (launches/<stamp>/jobs/<id>/), or a --journal job's status.jsonl, instead |",
-"| `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |",
-"| `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |",
-"| `--state S[,S]` | only the runs (with --clean: the chains whose latest attempt is) at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |",
-"| `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |",
-"| `--json` | the listed runs as JSON: one object per run, keyed by the columns |",
+"| `[aer]` | a Run: its AER (records/<assignment>/<errand>/<…>), or a unique tail |",
+"| `-w, --watch` | watch it: the app, or plain lines with --plain |",
+"| `--plain` | plain lines, never the app |",
+"| `-s, --stop` | stop; twice: kill |",
+"| `--force` | with -s: kill |",
+"| `-p, --pause` | pause: no task starts until resume |",
+"| `-r, --resume` | resume |",
+"| `-c, --cancel TASK` | cancel a running task |",
+"| `--jobs N` | at most N foreman jobs from now (Slurm; 0: no limit) |",
+"| `[task]` | with -l: the task (its point, or a run-level stage) |",
+"| `-l, --logs` | the task's tools' logs, plain |",
+"| `--5` | the latest 5 Runs, ended ones too |",
+"| `--10` | the latest 10 Runs, ended ones too |",
+"| `--20` | the latest 20 Runs, ended ones too |",
+"| `--50` | the latest 50 Runs, ended ones too |",
+"| `--week` | every Run of the last 7 days |",
+"| `--month` | every Run of the last 28 days |",
+"| `--json` | the listed Runs as JSON: one object per Run, keyed by the columns |",
+"| `--crit info\\|notice\\|warning\\|error\\|failure\\|crash` | with -l: that criticality and above (default: all) |",
 "",
 "## `heimdall log`",
 "",
@@ -4256,9 +4226,9 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "| Argument | Meaning |",
 "|---|---|",
 "| `AER[/POINT[/TOOL]]` | a record, <A>/<E>/<R>, then a point and a tool, or a path under records/ |",
-"| `--run N` | the Nth run before the last (1: the one before): its launches, [run] log.runs of them kept, then an older Run's log/ |",
-"| `--full` | the whole logs (a job with --logs) instead of the digests |",
-"| `--attempt N` | an earlier attempt's logs, from the point's history/ |",
+"| `--run N` | the Nth launch before the last (1: the one before) |",
+"| `--full` | every line (a logstream's are all kept) |",
+"| `--attempt N` | a launch's lines, not the last's |",
 "",
 "## `heimdall show`",
 "",
@@ -4270,8 +4240,8 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "| `--parts` | a point's identity parts too (what its identity hashes) |",
 "| `--json` | the view as JSON |",
 "| `--log` | the logs, as heimdall log prints them (--full and --attempt imply it) |",
-"| `--full` | the whole logs (a job with --logs) instead of the digests |",
-"| `--attempt N` | an earlier attempt's logs, from the point's history/ |",
+"| `--full` | every line of the logs, not their last ones |",
+"| `--attempt N` | a launch's logs, not the last's |",
 "",
 "## `heimdall site`",
 "",
@@ -4305,10 +4275,9 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `site` | a site of machine.toml's [sites] |",
-"| `--via PROFILE` | reach the site by this ssh profile alone |",
-"| `A/E/R` |  |",
-"| `--as A/E/R` | the number it takes here |",
+"| `site` | a site whose Runs retrieve fetched into sites/<site>/ |",
+"| `AER` | the fetched Run, <A>/<E>/<R> |",
+"| `--as AER` | the Run it becomes here (default: its next number) |",
 "",
 "## `heimdall help`",
 "",
@@ -4461,8 +4430,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |",
 "| `--plan` | say each set, and whether it is kept or measured; read nothing |",
 "| `--head-to-head PAGE\\|all` | the summary plays this page's curves pairwise (\"<stratum>/<object>\", an observable, or all), over [ranking].head_to_head |",
-"| `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it) |",
-"| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |",
+"| `--keep WHAT` | also keep (comma-separated): cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |",
 "",
 "## `heimdall u-res rank`",
 "",
@@ -4519,7 +4487,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>) |",
+"| `AER` | a Run, <A>/<E>/<R> |",
 "| `AER` | the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone |",
 "| `--points SEL` | these points only (names or globs, comma-separated) |",
 "| `--full` | every line of a file's or a point's difference |",
@@ -4531,7 +4499,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "",
 "| Argument | Meaning |",
 "|---|---|",
-"| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>), or a path under records/ or results/ |",
+"| `AER` | a Run, <A>/<E>/<R>, or a path under records/ or results/ |",
 "| `WORD…` | a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |",
 "| `--clear` | remove its mark and labels |",
 "",
@@ -4552,7 +4520,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "|---|---|",
 "| `[config]` | one config (default: every config, and the unused caches) |",
 "| `--plan` | say what it would do: what it would remove; remove nothing |",
-"| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |",
+"| `-D, --define KEY=VALUE` | a key set, as run takes it |",
 "| `--yes` | delete without asking |",
 "| `--records` | also the records no plan has (provenance, identities, completion): asked for even with --yes |",
 "",
@@ -4602,7 +4570,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "|---|---|",
 "| `A` | the Assignment |",
 "| `--plan` | say what it would pack and clear; write nothing |",
-"| `--with-logs` | the records' working folders (logs/) too |",
+"| `--with-logs` | the records' logs/ too |",
 "| `--keep` | pack, and clear nothing |",
 "| `--yes` | do it without asking for the word archive |",
 "",
@@ -4642,7 +4610,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/commands.md", "shelf": 6, "title
 "| `--heimdall` | only Heimdall's folder |",
 "| `--work` | only the work dir (exit 2 outside one) |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/colormaps.md", "shelf": 6, "title": "Colour maps", "id": "colormaps", "summary": "every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source", "code": ["framework/plot/colormaps.toml", "framework/plot/colormaps_matplotlib.toml", "framework/runner/colormaps.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/colormaps.md", "shelf": 6, "title": "Colour maps", "id": "colormaps", "summary": "every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source", "code": ["framework/schemas/style/colormaps.toml", "framework/schemas/style/colormaps_matplotlib.toml", "framework/core/primitives/colormaps.py"]}, body: [
 "# Colour maps",
 "",
 "Generated from the colour maps' files; change them there (`make colormaps` for matplotlib's). Every name also takes `_r`, its reverse: `batlow_r`. A key takes a name, or the stops of a map of its own: `map = [\"#ffffff\", {\"0.3\" = \"#fdd49e\"}, \"#7f0000\"]` (a plain colour evenly between its positioned neighbours, the ends at 0 and 1 unless positioned). A style layer names its own under `[colormaps]` (a config's `[plot.colormaps]`): `ember = [\"#ffffff\", \"#ef6548\", \"#7f0000\"]`.",
@@ -4665,7 +4633,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/colormaps.md", "shelf": 6, "titl
 "",
 "`report_scale`, `report_ratio`",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": "heimdall.toml and machine.toml", "id": "files", "summary": "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins", "code": ["framework/runner/paths.py", "framework/runner/site.py", "framework/runner/launch.py", "recipes/config/machine.template.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": "heimdall.toml and machine.toml", "id": "files", "summary": "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins", "code": ["framework/core/primitives/paths.py", "framework/core/offices/site.py", "framework/core/execution/settings.py", "recipes/config/machine.template.toml"]}, body: [
 "# heimdall.toml and machine.toml",
 "",
 "Generated from the code that reads them; change it there.",
@@ -4765,10 +4733,21 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": 
 "",
 "| Key | Type | Default | Acceptable | Effect |",
 "|---|---|---|---|---|",
-"| `live_every` | seconds, above 0 | `5` | — | A running point's `live.json` rewritten this often. |",
-"| `heartbeat` | seconds, above 0 | `10` | — | A job's `state.json` rewritten this often when nothing else changed. |",
-"| `lost_after` | seconds, above 0 | `180` | — | A job silent this long is asked after (`kill -0`, `squeue`). |",
-"| `stalled_after` | whole number, 1 or more | `6` | — | Intervals a point's `live.json` may age while its job lives before it is called stalled. |",
+"| `kill_grace` | number | `10.0` | — | s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3) |",
+"| `beat_min` | number | `0.5` | — | s: no beat sooner than this after the last, but a lifecycle change's (04, G22) |",
+"| `beat_max` | number | `5.0` | — | s: a beat at least this often, the liveness signal (04, G22) |",
+"| `order` | string | `'finish_points'` | — | which ready task is handed out next: finish_points \\| longest_first \\| file (G19) |",
+"| `lease` | number | `120.0` | — | s: a task's lease, renewed by any beat naming it; past it the task is suspect (01 § Leases) |",
+"| `publish_every` | number | `10.0` | — | s: live/work.db published this often when it changed, and at the end (02, R2) |",
+"| `busy_wait` | number | `60.0` | — | s: a task whose library entry another Run holds waits this long before it is handed out (R5) |",
+"| `lost_after` | number | `60.0` | — | s: a foreman or worker unheard this long is lost (04, G22) |",
+"| `rate_alpha` | number | `0.1` | — | the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max} |",
+"| `rate_min_samples` | whole number | `3` | — | below this many samples, no rate is shown (04 § Rate) |",
+"| `workers` | string | `'process'` | — | a foreman's workers: \"process\" (by forkserver) or \"inline\" (coroutines of it) (01, Q4) |",
+"| `respawn` | whole number | `3` | — | a dead worker respawned in its slot at most this often, then the slot is closed (01) |",
+"| `orphan_after` | number | `1800.0` | — | s: a foreman unheard by any overseer this long quits its workers and exits 3 (01) |",
+"| `state_every` | number | `2.0` | — | s: .state files written this often when their seq moved (02, 04) |",
+"| `requeues` | whole number | `5` | — | a task requeued by the staff more often than this fails, cause requeues (R4, P7c) |",
 "",
 "### `[clients.<client>]`",
 "",
@@ -4795,10 +4774,10 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/files.md", "shelf": 6, "title": 
 "| `heimdall` | string | `\"~/Github/Heimdall\"` | a path on the site | The site's Heimdall checkout (with `route = \"image\"`, the shim). |",
 "| `himinbjorg` | string | the site's own | a path on the site | The site's Himinbjorg, when not where its loader finds it. |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/views.md", "shelf": 6, "title": "Stats' views", "id": "stats-views", "summary": "every stats view: the question it answers, what it reads and draws, when and where it is drawn", "code": ["framework/schema/views.toml", "framework/stats/views.py", "framework/plot/figures/views.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/views.md", "shelf": 6, "title": "Stats' views", "id": "stats-views", "summary": "every stats view: the question it answers, what it reads and draws, when and where it is drawn", "code": ["framework/schemas/views.toml", "framework/stats/views.py", "framework/painter/figures/views.py"]}, body: [
 "# Stats' views",
 "",
-"Generated from `framework/schema/views.toml`; change it there. A stat set's `views = [...]` replaces the defaults (the views on by default), `[\"+id\", \"-id\"]` edits them, and `\"+metric:<metric>:<quantity>\"` declares a `metric` view. A default that cannot run is left out with why. Where: S the summary, H the web page alone, R the report, E the explorer, P reachable from plot sets.",
+"Generated from `framework/schemas/views.toml`; change it there. A stat set's `views = [...]` replaces the defaults (the views on by default), `[\"+id\", \"-id\"]` edits them, and `\"+metric:<metric>:<quantity>\"` declares a `metric` view. A default that cannot run is left out with why. Where: S the summary, H the web page alone, R the report, E the explorer, P reachable from plot sets.",
 "",
 "| View | Question | Reads | Drawn as | On | Where | A file a | What it shows |",
 "|---|---|---|---|---|---|---|---|",
@@ -4821,10 +4800,10 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/views.md", "shelf": 6, "title": 
 "| `metric` | One metric over a quantity's values | values | layer: lines | declared | H P | none | declared as views = [\"+metric:<metric>:<quantity>\"]: a line per stratum of the other quantities |",
 "| `distribution` | Each ranking metric over the set's points | values | facets: steps | yes | H | none | a panel a ranking metric: its points' values binned by the analysis, its good and bad thresholds marked; [distribution] look: mpl, or root (ROOT's histogram, its entries, mean and RMS boxed) |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/documents.md", "shelf": 6, "title": "Documents' keys", "id": "documents-keys", "summary": "every key of a document preset, a section preset, a block, a recipe and [layout]", "code": ["framework/schema/documents.toml", "framework/documents/build.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/documents.md", "shelf": 6, "title": "Documents' keys", "id": "documents-keys", "summary": "every key of a document preset, a section preset, a block, a recipe and [layout]", "code": ["framework/schemas/documents.toml", "framework/documents/build.py"]}, body: [
 "# Documents' keys",
 "",
-"Generated from `framework/schema/documents.toml`; change it there. A summary's recipe is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.",
+"Generated from `framework/schemas/documents.toml`; change it there. A summary's recipe is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.",
 "",
 "## A document preset",
 "",
@@ -4931,7 +4910,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/documents.md", "shelf": 6, "titl
 "| `roomy` | 10.5 | 8 | 1.5 | 0 | 8 | 2 |",
 "| `spacious` | 11.5 | 8.5 | 1.55 | 2 | 10 | 2 |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "Every key", "id": "keys", "summary": "every setting in one line each, for grep: key, type, default", "code": ["framework/schema", "framework/plot/style/base.toml", "recipes/config/settings.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "Every key", "id": "keys", "summary": "every setting in one line each, for grep: key, type, default", "code": ["framework/schemas", "framework/schemas/style/base.toml", "recipes/config/settings.toml"]}, body: [
 "# Every key",
 "",
 "`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.",
@@ -4951,7 +4930,6 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "errand.suffix | list of strings | -",
 "errand.events | integer | -",
 "errand.threads | integer | 1",
-"errand.parallelism | integer or string | 1",
 "errand.library | true or false or string | true",
 "errand.stages | list of strings | [\"pre\", \"points\", \"combine\", \"post\", \"plot\", \"stats\"]",
 "errand.draw | list of strings | -",
@@ -4967,6 +4945,9 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "errand.shards | integer | -",
 "errand.shard_events | integer | -",
 "errand.spares | integer | -",
+"errand.stage_weights | table | {'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}",
+"errand.task_weights | table | {'prep': 0.05, 'compute': 0.9, 'wrap': 0.05}",
+"errand.chain_weights | table | {}",
 "errand.before | list | -",
 "errand.after | list | -",
 "errand.generate_cards | list of strings | -",
@@ -4983,7 +4964,6 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "cfgs.<name>.mark | string | -",
 "cfgs.<name>.events | integer or list of integers | -",
 "cfgs.<name>.threads | integer | -",
-"cfgs.<name>.parallelism | integer or string | -",
 "cfgs.<name>.library | true or false or string | -",
 "cfgs.<name>.stages | list of strings | -",
 "cfgs.<name>.draw | list of strings | -",
@@ -4993,6 +4973,9 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "cfgs.<name>.combine | list of strings or table | -",
 "cfgs.<name>.shards | integer | -",
 "cfgs.<name>.shard_events | integer | -",
+"cfgs.<name>.stage_weights | table | -",
+"cfgs.<name>.task_weights | table | -",
+"cfgs.<name>.chain_weights | table | -",
 "cfgs.<name>.spares | integer | -",
 "cfgs.<name>.chain | list | -",
 "cfgs.<name>.generate_cards | list of strings | -",
@@ -5003,6 +4986,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "cfgs.<name>.data | table | -",
 "cfgs.<name>.slurm | table | -",
 "cfgs.<name>.seed | string or integer | \"identity\"",
+"cfgs.<name>.local | table | -",
 "quantities.<q>.shape | string or list | -",
 "quantities.<q>.to | string or table | -",
 "quantities.<q>.format | string | -",
@@ -5199,6 +5183,9 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "slurm.sync_job | table | -",
 "slurm.build | table | -",
 "slurm.login_cores | integer | 4",
+"slurm.port | integer | 0",
+"slurm.advertise | string | \"\"",
+"slurm.replace | integer | 3",
 "tools.merge.equivalent | flag | true",
 "tools.rivet.analyses | list | required",
 "tools.rivet.options | table | -",
@@ -5338,7 +5325,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/keys.md", "shelf": 6, "title": "
 "stack.env.LHAPDF_DATA_PATH | string | \"{dir_lhapdf}/share/LHAPDF\"",
 "```",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7, "title": "Errand settings", "id": "settings-errand", "summary": "every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect", "code": ["framework/schema/run.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7, "title": "Errand settings", "id": "settings-errand", "summary": "every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect", "code": ["framework/schemas/run.toml"]}, body: [
 "Generated from the code; change it there. `heimdall utils explain <key>` says the same. Plot, tool and cluster keys have their own pages.",
 "",
 "# `[file]`",
@@ -5395,7 +5382,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "# `[errand]`",
 "",
-"[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`spares`](#spares) · [`before`](#before) · [`after`](#after) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)",
+"[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`plot_from`](#plot_from) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`shards`](#shards) · [`shard_events`](#shard_events) · [`spares`](#spares) · [`stage_weights`](#stage_weights) · [`task_weights`](#task_weights) · [`chain_weights`](#chain_weights) · [`before`](#before) · [`after`](#after) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)",
 "",
 "## `name`",
 "",
@@ -5460,14 +5447,6 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "| integer | `1` | at least 0 |",
 "",
 "Default for configurations. `0` means every core, **resolved to a number at plan time**. A configuration inherits it from `[errand]`.",
-"",
-"## `parallelism`",
-"",
-"| Type | Default | Acceptable |",
-"|---|---|---|",
-"| integer or string | `1` | `\"auto\"`, at least 1 |",
-"",
-"Default for configurations: how many points run at once; `\"auto\"`: the largest number whose need, by the costliest point, fits the cores this process may use (`taskset` narrows them): Σ over its busiest group's tables of ⌈points × instances × cores × core_weight⌉. `threads` stays each point's; never part of an identity or a seed, so changing it reruns nothing. A configuration inherits it from `[errand]`.",
 "",
 "## `library`",
 "",
@@ -5589,6 +5568,30 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "`events` stays what the merged point holds: `shard_events = 500_000` and `spares = 5` at 10M events run 25 shards and merge the first 20 complete, so a slow or stuck seed holds nothing. The shards must be of one size. Which were merged is recorded in merge.json; the dropped ones are chosen by run time, so compare once with `spares = 0` A configuration inherits it from `[errand]`.",
 "",
+"## `stage_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | `{'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}` | — |",
+"",
+"How much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity. A configuration inherits it from `[errand]`.",
+"",
+"## `task_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | `{'prep': 0.05, 'compute': 0.9, 'wrap': 0.05}` | — |",
+"",
+"A task's progress is `prep` (half of it while preparing), then `compute` times its tools' fraction, then `wrap`, then done (design 31 · 04). Weights are ≥ 0 with a positive sum, and are taken as shares of it. Never part of an identity. A configuration inherits it from `[errand]`.",
+"",
+"## `chain_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | `{}` | — |",
+"",
+"A group of tools running at once (joined by FIFOs) counts by its first listed tool's weight here; a tool not named weighs 1, or 0 when its folder says `flash_fast` (design 31 · 04). All 0: the groups count equally. Weights are ≥ 0. Never part of an identity. A configuration inherits it from `[errand]`.",
+"",
 "## `before`",
 "",
 "| Type | Default | Acceptable |",
@@ -5631,7 +5634,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "# `[cfgs.<name>]`",
 "",
-"[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1)",
+"[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`stage_weights`](#stage_weights-1) · [`task_weights`](#task_weights-1) · [`chain_weights`](#chain_weights-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1) · [`local`](#local)",
 "",
 "## `extends`",
 "",
@@ -5731,16 +5734,6 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "`0` = every core.",
 "",
-"## `parallelism`",
-"",
-"| Type | Default | Acceptable |",
-"|---|---|---|",
-"| integer or string | — | `\"auto\"`, at least 1 |",
-"",
-"- `\"default\"`: the layer below's value, as if left out",
-"",
-"Points at once (`\"auto\"`: the most whose weighted cores fit the usable cores); `--plan` and the job's title say about how many usable cores that is, each table's terms, and warn past them.",
-"",
 "## `library`",
 "",
 "| Type | Default | Acceptable |",
@@ -5821,6 +5814,36 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "A plain split: the point run as shards of this many events, ⌈events ÷ shard_events⌉ of them, appended.",
 "",
+"## `stage_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | — | — |",
+"",
+"- `\"default\"`: the layer below's value, as if left out",
+"",
+"As [errand].stage_weights, for this configuration, key by key over the defaults.",
+"",
+"## `task_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | — | — |",
+"",
+"- `\"default\"`: the layer below's value, as if left out",
+"",
+"As [errand].task_weights, for this configuration, key by key over the defaults.",
+"",
+"## `chain_weights`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | — | — |",
+"",
+"- `\"default\"`: the layer below's value, as if left out",
+"",
+"As [errand].chain_weights, for this configuration.",
+"",
 "## `spares`",
 "",
 "| Type | Default | Acceptable |",
@@ -5900,6 +5923,14 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "| string or integer | `\"identity\"` | `\"identity\"`, `\"random\"`, `\"manual\"`, at least 1 |",
 "",
 "`\"identity\"`: from the generator's identity; `\"random\"`: drawn when the point runs; an integer: exactly that seed for every point; `\"manual\"`: a quantity gives each point its own (a replica, `to = { \"pythia/seed\" = true }`)",
+"",
+"## `local`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| table | — | — |",
+"",
+"This configuration's [local] keys, over the errand file's (a direct run)",
 "",
 "# `[quantities.<q>]`",
 "",
@@ -6013,7 +6044,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/errand.md", "shelf": 7,
 "",
 "Its curves' look, `{ colour, alpha, line, width, fill, fill_alpha, fill_colour, fill_style, hatch_colour, hatch_alpha, hatch_width }`. `colour` is `\"#rrggbb\"`, or `\"#rrggbbaa\"` with an alpha, as every drawn colour is; `alpha` (0 to 1) is its line's, bars' and markers' opacity; `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's colour when left out), drawn as `fill_style` says (`solid`, `outline`, `hatch:<pattern>` or `solid+hatch:<pattern>`, as `curves.fill_style`); a hatch in `hatch_colour` (the fill's when left out) at `hatch_alpha` (the line's when left out), its lines `hatch_width` points wide (`curves.hatch_width` when left out). An alpha is its own key; else the style's (`curves.alpha`, `curves.fill_alpha`, `curves.band_alpha`) where a layer above base.toml sets it; else the colour's `aa`; else base.toml's. A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/tools.md", "shelf": 7, "title": "Tools settings", "id": "settings-tools", "summary": "every key of a [tools.<name>] table, and each standard tool's own options", "code": ["framework/schema/run.toml", "framework/tools"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/tools.md", "shelf": 7, "title": "Tools settings", "id": "settings-tools", "summary": "every key of a [tools.<name>] table, and each standard tool's own options", "code": ["framework/schemas/run.toml", "framework/standard/tools"]}, body: [
 "Generated from the code; change it there. `heimdall utils explain <key>` says the same. A tool's own settings beyond these go in its card; `heimdall utils tools <folder>` shows a folder.",
 "",
 "# `[tools.<name>]`",
@@ -6242,7 +6273,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/tools.md", "shelf": 7, 
 "",
 "YODA path globs to convert (default: everything but /RAW, /TMP)",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/plot.md", "shelf": 7, "title": "Plot settings", "id": "settings-plot", "summary": "every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect", "code": ["framework/schema/run.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/plot.md", "shelf": 7, "title": "Plot settings", "id": "settings-plot", "summary": "every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect", "code": ["framework/schemas/run.toml"]}, body: [
 "Generated from the code; change it there. `heimdall utils explain <key>` says the same. The look keys of the same tables (base.toml's) have their own page.",
 "",
 "# `[plot]`",
@@ -7231,7 +7262,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/plot.md", "shelf": 7, "
 "",
 "The summary's per-metric sections, each after its category's: a metric's ranking, its strata against its curves and its object table (a report section naming a metric draws that metric's alone)",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/report.md", "shelf": 7, "title": "Report settings", "id": "settings-report", "summary": "every key of a report's recipe: [report] and [[report.section]]", "code": ["framework/schema/report.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/report.md", "shelf": 7, "title": "Report settings", "id": "settings-report", "summary": "every key of a report's recipe: [report] and [[report.section]]", "code": ["framework/schemas/report.toml"]}, body: [
 "Generated from the code; change it there. `heimdall utils explain <key>` says the same.",
 "",
 "# `[report]`",
@@ -7466,12 +7497,12 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/report.md", "shelf": 7,
 "",
 "A pages, stats or bars section's: [plot] keys over each source's own (its sets and figures added, its style laid over), its pages and metrics then drawn for the report into its cache, never into results/.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/cluster.md", "shelf": 7, "title": "Cluster settings", "id": "settings-cluster", "summary": "every key of [slurm], for running a job on Slurm", "code": ["framework/schema/run.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/cluster.md", "shelf": 7, "title": "Cluster settings", "id": "settings-cluster", "summary": "every key of [slurm], for running a job on Slurm", "code": ["framework/schemas/run.toml"]}, body: [
 "Generated from the code; change it there. `heimdall utils explain <key>` says the same.",
 "",
 "# `[slurm]`",
 "",
-"[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores)",
+"[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace)",
 "",
 "## `time`",
 "",
@@ -7672,9 +7703,33 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/cluster.md", "shelf": 7
 "| integer | `4` | at least 1 |",
 "",
 "On a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.",
+"",
+"## `port`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| integer | `0` | at least 0 |",
+"",
+"The overseer binds `tcp://*:<port>` for its desk and `<port + 1>` for its beats, as a CurveZMQ server admitting only the Run's client key (design 31 · 01 § The wire); `0`: two ephemeral ports, which `live/endpoint` names.",
+"",
+"## `advertise`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| string | `\"\"` | — |",
+"",
+"The address live/endpoint names: an address or an interface name; empty: this host's name resolved.",
+"",
+"## `replace`",
+"",
+"| Type | Default | Acceptable |",
+"|---|---|---|",
+"| integer | `3` | at least 0 |",
+"",
+"A foreman job lost while work remains is replaced at most this often a size, then a Failure.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/style.md", "shelf": 7, "title": "Style settings", "id": "settings-style", "summary": "every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them", "code": ["framework/plot/style/base.toml"]}, body: [
-"Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `framework/plot/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.",
+HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/style.md", "shelf": 7, "title": "Style settings", "id": "settings-style", "summary": "every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them", "code": ["framework/schemas/style/base.toml"]}, body: [
+"Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `framework/schemas/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.",
 "",
 "# `output`",
 "",
@@ -9670,7 +9725,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "reference/settings/stack.md", "shelf": 7, 
 "|---|---|---|",
 "| string | `\"{dir_lhapdf}/share/LHAPDF\"` | — |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/layout.md", "shelf": 8, "title": "Layout", "id": "layout", "summary": "Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go", "code": ["framework/runner/paths.py", "framework/templates/work", "gjallarhorn.sh"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/layout.md", "shelf": 8, "title": "Layout", "id": "layout", "summary": "Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go", "code": ["framework/core/primitives/paths.py", "framework/standard/templates/work", "gjallarhorn.sh"]}, body: [
 "# Layout",
 "",
 "Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, nothing built. **Himinbjorg** (`$HIMINBJORG`, by default `~/Himinbjorg`) holds what this machine built, outside git. A **work dir** holds a study.",
@@ -9738,7 +9793,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/layout.md", "shelf": 8, "
 "",
 "An errand file's folder under `configs/` is where it is; its `[errand].assignment` (by default that folder's name) is where its Runs go: `records/<A>/`, `results/<A>/`, `build/<A>/`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runner.md", "shelf": 8, "title": "The runner", "id": "runner", "summary": "the runner's modules and ranks, what each owns, what plugins may import", "code": ["framework/runner/__init__.py", "framework/runner"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runner.md", "shelf": 8, "title": "The runner", "id": "runner", "summary": "the runner's modules and ranks, what each owns, what plugins may import", "code": ["framework/runner/__init__.py", "pyproject.toml", "framework/core"]}, body: [
 "# The runner",
 "",
 "One flat package, `framework/runner/`, a declared rank per module. A module imports only from its own rank or a lower one, with no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name; the table below is written to match it, and no test reads it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`.",
@@ -9812,7 +9867,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runner.md", "shelf": 8, "
 "",
 "The C++ files and what each links: [cxx-kits](cxx-kits.md#the-files).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-flow.md", "shelf": 8, "title": "A run, from command to pages", "id": "run-flow", "summary": "a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives", "code": ["framework/runner/cli.py", "framework/runner/configure.py", "framework/runner/serials.py", "framework/runner/execute.py", "framework/runner/post.py", "framework/runner/tools.py", "framework/runner/cluster.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-flow.md", "shelf": 8, "title": "A run, from command to pages", "id": "run-flow", "summary": "a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives", "code": ["framework/core/cli/commands.py", "framework/core/execution", "framework/core/tools/planning.py", "framework/core/tools/serials.py", "framework/core/cli/stage.py", "framework/core/tools/tools.py"]}, body: [
 "# A run, from command to pages",
 "",
 "## Configuration, then execution",
@@ -9915,7 +9970,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-flow.md", "shelf": 8,
 "",
 "Everything raises `HeimdallError`; nothing else prints error text.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/build.md", "shelf": 8, "title": "The build", "id": "build", "summary": "make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what", "code": ["Makefile", "framework/rules.mk", "framework/work.mk", "env/flags.sh", "env/stack.toml", "env/stack.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/build.md", "shelf": 8, "title": "The build", "id": "build", "summary": "make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what", "code": ["Makefile", "framework/make/rules.mk", "framework/make/work.mk", "env/flags.sh", "env/stack.toml", "env/stack.py"]}, body: [
 "# The build",
 "",
 "`make`, `env/flags.sh`, and `heimdall utils build` = `make all`. Two makefiles share `framework/rules.mk`:",
@@ -9967,7 +10022,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/build.md", "shelf": 8, "t
 "",
 "**L22** A cache must be keyed on everything it reads, such as `PATH` and install roots: keyed on less is a correctness bug.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/caches.md", "shelf": 8, "title": "The prepare cache", "id": "caches", "summary": "the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers", "code": ["framework/runner/tools.py", "framework/runner/execute.py", "framework/runner/tools_check.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/caches.md", "shelf": 8, "title": "The prepare cache", "id": "caches", "summary": "the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers", "code": ["framework/core/tools/tools.py", "framework/core/execution/point.py", "framework/core/execution/sizing.py", "framework/core/tools/tools_check.py"]}, body: [
 "# The prepare cache",
 "",
 "A tool folder may declare a **prepare step**: slow work that depends on the card but not the seed or event count, such as Sherpa's and Whizard's integrations, `Herwig read` or MadGraph's process directory.",
@@ -9983,7 +10038,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/caches.md", "shelf": 8, "
 "",
 "`tools_check.check_cards` keeps each answer by the card's text (the final config before seeds) for the process, and in `.cache/<A>/checks/` when the run keeps `cache`; a file there is read either way. So a Slurm job rechecks its own cards unless the submission kept `cache`. Each process writes its card under its own name, as jobs may check at once.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/connections.md", "shelf": 8, "title": "Connections", "id": "connections", "summary": "how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies", "code": ["framework/runner/tools.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/connections.md", "shelf": 8, "title": "Connections", "id": "connections", "summary": "how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies", "code": ["framework/core/tools/tools.py"]}, body: [
 "# Connections",
 "",
 "A tool table names what it reads and writes; the runner infers FIFO or file from the chain, and never guesses a connection.",
@@ -10137,7 +10192,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/cxx-kits.md", "shelf": 8,
 "heimdallkit.report(output, events=500)",
 "```",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/data-model.md", "shelf": 8, "title": "The data model", "id": "data-model", "summary": "the runner's types, which module owns each, and what each holds", "code": ["framework/runner/config.py", "framework/runner/tools.py", "framework/runner/sweep.py", "framework/runner/plot.py", "framework/runner/plotdoc.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/data-model.md", "shelf": 8, "title": "The data model", "id": "data-model", "summary": "the runner's types, which module owns each, and what each holds", "code": ["framework/core/errand/config.py", "framework/core/tools/tools.py", "framework/core/errand/sweep.py", "framework/plots/plot.py", "framework/plots/plotdoc.py"]}, body: [
 "# The data model",
 "",
 "| Type | Module | Holds |",
@@ -10166,7 +10221,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/data-model.md", "shelf": 
 "| `Obs`, `PointLoss`, `Ranking` | `stats.chain`, `stats.ranking` | one (point, observable) row as the chain reads it, with its `stratum`; a point's loss and its record; a set ranked, its `strata` |",
 "| `Doc`, `DocConfiguration` | `plotdoc` | a run and its configuration as a drawing reads them from `plot.toml` |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/docs-system.md", "shelf": 8, "title": "The docs system", "id": "docs-system", "summary": "how the docs are generated and checked; the page model, the map, the drift report, the site", "code": ["framework/runner/knowledge.py", "framework/runner/docs.py", "framework/runner/knowledge_site.html"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/docs-system.md", "shelf": 8, "title": "The docs system", "id": "docs-system", "summary": "how the docs are generated and checked; the page model, the map, the drift report, the site", "code": ["framework/utilities/knowledge/knowledge.py", "framework/core/cli/docs.py", "framework/utilities/knowledge/knowledge_site.html"]}, body: [
 "# The docs system",
 "",
 "- `knowledge.py` (low rank, so the CLI can use it) reads pages and frontmatter, and builds the map, the drift report and the site. It holds no text of its own.",
@@ -10189,7 +10244,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/docs-system.md", "shelf":
 "",
 "**Why generated markdown is committed:** agents and GitHub read it with no stack loaded. **Why the site is not:** it would churn on every change, and nothing reads it but a browser on this machine.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/documents.md", "shelf": 8, "title": "The documents engine", "id": "documents", "summary": "the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js", "code": ["framework/documents/model.py", "framework/documents/build.py", "framework/documents/prose.py", "framework/documents/tex.py", "framework/documents/project.py", "framework/documents/typeset.py", "framework/documents/html.py", "framework/documents/web/heimdall.js", "framework/schema/documents.toml", "recipes/texlive.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/documents.md", "shelf": 8, "title": "The documents engine", "id": "documents", "summary": "the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js", "code": ["framework/documents/model.py", "framework/documents/build.py", "framework/documents/prose.py", "framework/documents/tex.py", "framework/documents/project.py", "framework/documents/typeset.py", "framework/documents/html.py", "framework/documents/web/heimdall.js", "framework/schemas/documents.toml", "recipes/texlive.py"]}, body: [
 "# The documents engine",
 "",
 "`framework/documents/` makes every document Heimdall writes: a set's [summary](../guide/plots-summary.md) and a [report](../guide/reports.md) are its presets. It has `stats/`'s standing: the standard library, jinja2, numpy, `stats` and `runner.errors` only (test_imports). A look is painted and text measured by `plot/figures/scale.py`'s `Scale`, since the engine may not import matplotlib. Every key: [documents keys](../../reference/documents.md).",
@@ -10258,7 +10313,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/documents.md", "shelf": 8
 "",
 "**`heimdall.js`**: one classic script, no library, behaviours by data attribute: `data-sort` (numbers as numbers, blanks last, bands kept, pinned rows last), `data-toc` (the section being read, folding), `data-figure` (S, M, L, remembered a page), `data-keys` (← → between sections), `data-theme`, `data-copy`; stored choices read inside `try`. It holds the explorer's chain too: `overCategories`, `overObjects` (the power means by their registry names), `reweigh` and `rank`. Node tests it (`tests/js/`, run from `test_documents_js` when node is on PATH): the explorer's against chains Python ranks now, the same order, ranks and losses to 1e-12 relative.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/engine.md", "shelf": 8, "title": "The plot engine", "id": "engine", "summary": "the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing", "code": ["framework/plot/engine/__init__.py", "framework/plot/engine/page.py", "framework/plot/engine/load.py", "framework/plot/engine/transform.py", "framework/plot/engine/ranges.py", "framework/plot/engine/ratio.py", "framework/plot/engine/stats.py", "framework/plot/engine/legend.py", "framework/plot/engine/heat.py", "framework/plot/engine/cmath.py", "framework/runner/plot.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/engine.md", "shelf": 8, "title": "The plot engine", "id": "engine", "summary": "the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing", "code": ["framework/painter/engine/__init__.py", "framework/painter/engine/page.py", "framework/painter/engine/load.py", "framework/painter/engine/transform.py", "framework/painter/engine/ranges.py", "framework/painter/engine/ratio.py", "framework/painter/engine/stats.py", "framework/painter/engine/legend.py", "framework/painter/engine/heat.py", "framework/painter/engine/cmath.py", "framework/plots/plot.py"]}, body: [
 "# The plot engine",
 "",
 "`framework/plot/engine/`, imported as `plot.engine`, computes a page's numbers as plain functions over numpy arrays: what Paint computed, ported number for number. Paint is gone; its rules are this code and `tests/golden/paint/`, Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`). It imports the standard library, numpy, yoda (in the loader), `runner.errors` and `runner.hepfiles`, never matplotlib or ROOT (`test_imports`).",
@@ -10304,7 +10359,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/engine.md", "shelf": 8, "
 "",
 "The engine measures; `stats/` computes. A statistics row's totals (`area`, `area_err`, `ref_area`, `cmp_area`, `abs_area`, `chi2`, `ndf`) are the engine's; every metric, the five among the table's first columns too (`stats.table.REGISTRY_COLUMNS`), is the registry's, from the measured bins. The engine's ratio sums (`ratio_area`, `ratio_sum`, `ratio_width`) are written and read by no table.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/events.md", "shelf": 8, "title": "Status, events and views", "id": "events", "summary": "how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners", "code": ["framework/runner/status.py", "framework/runner/events.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/events.md", "shelf": 8, "title": "Status, events and views", "id": "events", "summary": "how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners", "code": ["framework/core/primitives/textlog.py", "framework/core/logging/stream.py", "framework/core/logging/catalogue.py"]}, body: [
 "# Status, events and views",
 "",
 "## From tool to runner",
@@ -10391,7 +10446,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/events.md", "shelf": 8, "
 "",
 "How the run, `heimdall runs -w` and a journal show the stream: [views](views.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/extending.md", "shelf": 8, "title": "Extending", "id": "extending", "summary": "how to add a standard tool, a metric or a figure class, and what each must touch", "code": ["framework/tools", "framework/plot", "framework/schema/run.toml", "framework/runner/plot_pages.py", "framework/runner/plot_figures.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/extending.md", "shelf": 8, "title": "Extending", "id": "extending", "summary": "how to add a standard tool, a metric or a figure class, and what each must touch", "code": ["framework/standard/tools", "framework/painter", "framework/schemas/run.toml", "framework/plots/plot_pages.py", "framework/plots/plot_figures.py"]}, body: [
 "# Extending",
 "",
 "## A standard tool",
@@ -10454,7 +10509,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/extending.md", "shelf": 8
 "6. **Tests:** a `tests/runner/test_figure_classes.py` case per refusal; an integration test in `test_plot_stage.py`.",
 "7. **Docs:** a section in [plots-figures](../guide/plots-figures.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/failures.md", "shelf": 8, "title": "Failures and exit codes", "id": "failures", "summary": "how a chain of processes fails and how each way is handled; attribution; exit codes", "code": ["framework/runner/execute.py", "src/Kit.hh", "framework/heimdallkit.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/failures.md", "shelf": 8, "title": "Failures and exit codes", "id": "failures", "summary": "how a chain of processes fails and how each way is handled; attribution; exit codes", "code": ["framework/core/execution/point.py", "framework/core/execution/sizing.py", "src/Kit.hh", "framework/heimdallkit.py"]}, body: [
 "# Failures and exit codes",
 "",
 "A FIFO chain fails in two ways a single process does not. Both are handled by construction.",
@@ -10497,7 +10552,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/failures.md", "shelf": 8,
 "",
 "`heimdall utils check` exits 2 when any config is not well.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/identity.md", "shelf": 8, "title": "Identity and seeds", "id": "identity", "summary": "what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity", "code": ["framework/runner/identity.py", "framework/runner/record.py", "framework/runner/tools.py", "framework/tools/pythia/tool.toml"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/identity.md", "shelf": 8, "title": "Identity and seeds", "id": "identity", "summary": "what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity", "code": ["framework/core/tools/identity.py", "framework/core/tools/record.py", "framework/core/tools/tools.py", "framework/standard/tools/pythia/tool.toml"]}, body: [
 "# Identity and seeds",
 "",
 "## Identity",
@@ -10575,7 +10630,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/identity.md", "shelf": 8,
 "",
 "Why: [decisions](../design/decisions/identity.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/live-runs.md", "shelf": 8, "title": "Live runs", "id": "live-runs", "summary": "a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values", "code": ["framework/runner/runs.py", "framework/runner/cli.py", "framework/runner/watch.py", "framework/runner/configure.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/live-runs.md", "shelf": 8, "title": "Live runs", "id": "live-runs", "summary": "a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values", "code": ["framework/core/watcher/runs.py", "framework/core/cli/runs.py", "framework/core/cli/commands.py", "framework/core/ui/screens/watch.py", "framework/core/watcher/view.py", "framework/core/execution/initiator.py", "framework/core/tools/planning.py"]}, body: [
 "# Live runs",
 "",
 "Runs that wait for another run, and a sweep as such a queue, are on [the run queue](run-queue.md); the listing, a run's name, resuming, running again and changing its points while it runs, on [the runs listing](runs-listing.md).",
@@ -10649,7 +10704,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/live-runs.md", "shelf": 8
 "",
 "**Progress:** `session._runs` plans every run first and hands the `Recorder` each one's point count. A point ended counts once per run key; stage events carry their stage and are not points. An entry finishes with `counts`, `points_completed`, `points_total`, `active_parallel_points`, `configuration_serials`, `configuration_tags`.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-backends.md", "shelf": 8, "title": "Drawing", "id": "plot-backends", "summary": "how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures", "code": ["framework/plot/mpl/backend.py", "framework/plot/mpl/working.py", "framework/draw/pool.py", "framework/runner/plot_figures.py", "framework/runner/plot_style.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-backends.md", "shelf": 8, "title": "Drawing", "id": "plot-backends", "summary": "how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures", "code": ["framework/painter/mpl/backend.py", "framework/painter/mpl/working.py", "framework/painter/draw/pool.py", "framework/plots/plot_figures.py", "framework/plots/plot_style.py"]}, body: [
 "# Drawing",
 "",
 "matplotlib draws every page: a Run's, a figure's, a report's and `heimdall u-res overlay`'s. No program draws or reads a page, and there is nothing to choose (a document naming `[plot] backend` meets the unknown-key error). `plot_figures.mpl()` gives the drawer, imported when first drawn.",
@@ -10682,7 +10737,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-backends.md", "shelf
 "",
 "Adding a figure class or a metric: [extending](extending.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-stage.md", "shelf": 8, "title": "The plot stage inside", "id": "plot-stage", "summary": "the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps", "code": ["framework/runner/plot.py", "framework/runner/plot_pages.py", "framework/runner/plot_data.py", "framework/runner/plotdoc.py", "framework/runner/record.py", "framework/runner/progress.py", "framework/draw/"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-stage.md", "shelf": 8, "title": "The plot stage inside", "id": "plot-stage", "summary": "the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps", "code": ["framework/plots/plot.py", "framework/plots/plot_pages.py", "framework/plots/plot_data.py", "framework/plots/plotdoc.py", "framework/core/tools/record.py", "framework/plots/progress.py", "framework/painter/draw/"]}, body: [
 "# The plot stage inside",
 "",
 "`plot.draw(errand, configuration, plans, say)` is the plot stage: a run's after its stats stage, `run --stages plot`'s, and `heimdall plot`'s. It draws pages and measures nothing: the stats stage (`measure.measure`, [plots-statistics](../guide/plots-statistics.md)) measures before it, and a page reads its numbers from its stat set.",
@@ -10748,7 +10803,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/plot-stage.md", "shelf": 
 "",
 "A stack of TOML layers over `framework/plot/style/base.toml`, checked against it at plan time (`check_style`, with `BOUNDS` for values no drawing can use). A key the drawer cannot honour is an error, never silently dropped: v1's `LegendXPos` was parsed and ignored ([plots-style](../guide/plots-style.md)).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/provenance.md", "shelf": 8, "title": "Provenance and manifests", "id": "provenance", "summary": "what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json", "code": ["framework/runner/record.py", "framework/runner/fileio.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/provenance.md", "shelf": 8, "title": "Provenance and manifests", "id": "provenance", "summary": "what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json", "code": ["framework/core/tools/record.py", "framework/core/primitives/fileio.py"]}, body: [
 "# Provenance and manifests",
 "",
 "- **`records/…/<point>/provenance.json`:** the point's values; identity, seed, threads, events; per tool its binary's path, sha256 and version, argv, card and sha256, config, and result (exit, seconds, warnings and errors each once with count and first line, its `summary` and last σ); the `-D` overrides; host, platform, user, times; `git = {heimdall, work}` revisions and dirty flags; `heimdall`, `work`, `stack`. `heimdall u-rec reproduce` runs a point again from it, warning when a revision moved or was dirty.",
@@ -10773,7 +10828,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/provenance.md", "shelf": 
 "- **Ownership:** a point's outcome is told in five places, each answering one question: `.complete` and `identity.json` (is it done, for which inputs), `provenance.json` (how the last success was made), `attempts.jsonl` (each try), its launch's jobs' `events.jsonl` (what the run did, in order; [run-tree](run-tree.md)), `points.json`'s `state` and `cause` (its state now, rewritten each run).",
 "- **Costs:** about 40 kB in 15 files of records and logs a point (`record.RECORD_BYTES`, `RECORD_FILES`, measured on a Pythia → Rivet point and held within a factor of two by `tests/integration/test_record_volume.py`); the journal about 204 B a line (`record.JOURNAL_LINE`). `--plan` says it after its count line (`session_plan.writes_line`): `records and logs: about <size> in <files> files`, adding each tool's whole output when `logs` is kept, and the journal's estimate with `--journal`. Nothing is refused.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-control.md", "shelf": 8, "title": "A run's control", "id": "run-control", "summary": "a run's control: a worker manages its phases as child processes, relayed and carried; points.lock orders them; a lost run resumed; asks down; a Slurm stop clean first", "code": ["framework/runner/run_phases.py", "framework/runner/session.py", "framework/runner/launch.py", "framework/runner/stopping.py", "framework/runner/session_signals.py", "framework/runner/job_state.py", "framework/runner/cluster.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-control.md", "shelf": 8, "title": "A run's control", "id": "run-control", "summary": "a run's control: a worker manages its phases as child processes, relayed and carried; points.lock orders them; a lost run resumed; asks down; a Slurm stop clean first", "code": ["framework/core/execution/worker.py", "framework/core/execution/point.py", "framework/core/execution/initiator.py", "framework/core/execution/overseer.py", "framework/core/execution/settings.py", "framework/core/execution/asks.py", "framework/core/execution/foreman.py", "framework/core/execution/workdb.py", "framework/core/watcher/view.py", "framework/core/execution/sizing.py", "framework/core/execution/slurm.py"]}, body: [
 "# A run's control",
 "",
 "What a run's tree is and what each node writes: [run-tree](run-tree.md). This page is how a run is driven: its phases, their order, a resume, and the asks that come down. Design 29, round 60.",
@@ -10822,7 +10877,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-control.md", "shelf":
 "",
 "`heimdall runs -s` on a submission with a `launch.json` writes the run's stop ask and says what it stops: its running jobs and their running points, ended cleanly within a heartbeat, partial outputs kept; a job not yet started begins nothing. A second `-s`, or `runs -s … --force`, `scancel`s its jobs at once and marks the entry cancelled (`cluster.stop`). An older submission is `scancel`led at once, as before.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-queue.md", "shelf": 8, "title": "The run queue", "id": "run-queue", "summary": "a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot", "code": ["framework/runner/jobqueue.py", "framework/runner/runs.py", "framework/runner/session_queue.py", "framework/runner/session_jobs.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-queue.md", "shelf": 8, "title": "The run queue", "id": "run-queue", "summary": "a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot", "code": ["framework/core/cli/INVENTORY.toml", "framework/core/watcher/runs.py", "framework/core/cli/runs.py", "framework/core/cli/run.py", "framework/core/execution/initiator.py"]}, body: [
 "# The run queue",
 "",
 "`heimdall run CONFIG [cfg] --queued-to JOB` configures the run now ([run flow](run-flow.md): a refusal starts nothing), writes its Run's `config/` and its entry as queued, and starts it detached as a worker that waits its turn (`session_queue.queue_run`, then `jobqueue.wait_turn` in the worker). `JOB` is `N`, `pid:N` or `id:<tail>` ([the runs listing](runs-listing.md)).",
@@ -10907,7 +10962,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-queue.md", "shelf": 8
 "",
 "A queued run is its own waiting worker, not started by the run before it, so one that crashes or is killed and never finishes still lets it start (`lost`). The waiter asks nothing of that run's process, so the registry keeps one writer per entry. A waiter costs a sleeping process. Steps are said in the run's log, not in its job's account, whose launch does not exist until its turn.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-tree.md", "shelf": 8, "title": "A run as a tree", "id": "run-tree", "summary": "a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble", "code": ["framework/runner/launch.py", "framework/runner/job_state.py", "framework/runner/point_live.py", "framework/runner/launch_read.py", "framework/runner/launch_view.py", "framework/runner/record.py", "framework/runner/cluster.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-tree.md", "shelf": 8, "title": "A run as a tree", "id": "run-tree", "summary": "a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble", "code": ["framework/core/execution/initiator.py", "framework/core/execution/settings.py", "framework/core/execution/workdb.py", "framework/core/watcher/view.py", "framework/core/watcher/record.py", "framework/core/watcher/runs.py", "framework/core/ui/printers/house.py", "framework/core/ui/screens/runs.py", "framework/core/tools/record.py", "framework/core/execution/sizing.py", "framework/core/execution/slurm.py"]}, body: [
 "# A run as a tree",
 "",
 "A run is a tree: a launch, its jobs (a run manager's phases, or a Slurm submission's jobs), each job's point workers, each point's tools. State goes up, overwritten in place; history is appended; asks come down ([run-control](run-control.md)). Design 29, round 60.",
@@ -10972,7 +11027,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/run-tree.md", "shelf": 8,
 "",
 "`live_every = 5`, `heartbeat = 10`, `lost_after = 180` (seconds), `stalled_after = 6` (a whole number of `live_every` intervals). Each must be above 0, and an unknown key is refused naming the nearest. Read by `launch.runs_settings`; a slower filesystem wants larger ones.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runs-listing.md", "shelf": 8, "title": "The runs listing", "id": "runs-listing", "summary": "heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs", "code": ["framework/runner/house.py", "framework/runner/cli.py", "framework/runner/runs.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runs-listing.md", "shelf": 8, "title": "The runs listing", "id": "runs-listing", "summary": "heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs", "code": ["framework/core/cli/rec.py", "framework/core/offices/configs.py", "framework/core/cli/commands.py", "framework/core/watcher/runs.py", "framework/core/cli/runs.py"]}, body: [
 "# The runs listing",
 "",
 "A run as a worker and its entry are on [live runs](live-runs.md); a queue, on [the run queue](run-queue.md).",
@@ -11041,7 +11096,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/runs-listing.md", "shelf"
 "",
 "Each chain is listed with its id, state, end and the `--again` it ends; then it asks for the word `clean`, unless `--yes`. One remover (`runs.remove_entry`) serves it and `prune`: the entry, its log (not with `--keep-logs`), its control and asks, never `records/`. Whole chains only, so a later attempt's `--again` never breaks (V485).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/stages.md", "shelf": 8, "title": "A job's stages", "id": "stages", "summary": "a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes", "code": ["framework/runner/stages.py", "framework/runner/session_plan.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/stages.md", "shelf": 8, "title": "A job's stages", "id": "stages", "summary": "a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes", "code": ["framework/core/cli/late.py", "framework/core/ui/printers/plan.py"]}, body: [
 "# A job's stages",
 "",
 "A job's stages are seven, in this order whatever the list's (`stages.STAGES`): `pre`, `points`, `combine`, `post`, `stats`, `plot`, `report`. `pre` and `post` run a chain's `{ before }` and `{ after }` entries ([chains](../guide/chains.md)).",
@@ -11064,7 +11119,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/stages.md", "shelf": 8, "
 "",
 "The stats stage measures before the plot stage draws, so a page reads its set's numbers; a stop reaches both. How the stats, plot and report stages measure and draw: [plot-stage](plot-stage.md).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/testing.md", "shelf": 8, "title": "Testing", "id": "testing", "summary": "the test suites, how they isolate themselves, the gates, and what holds the docs", "code": ["tests/conftest.py", "tests/support.py", "tests/runner/helpers.py", "pytest.ini"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/testing.md", "shelf": 8, "title": "Testing", "id": "testing", "summary": "the test suites, how they isolate themselves, the gates, and what holds the docs", "code": ["tests/conftest.py", "tests/support.py", "tests/helpers.py", "pytest.ini"]}, body: [
 "# Testing",
 "",
 "Run with the stack loaded, one session at a time, from the repo's root, once `pgrep -af pytest` is empty: the fast suite is `taskset -c 0-5 nice -n 10 python -m pytest -q -m \"not slow\"`, which through `pytest.ini`'s `testpaths` holds `tests/runner` and `tests/integration`'s unmarked tests (about 22 min); the slow suite, `-m slow`, runs alone (about 50 min). See [invariants](../../rules/invariants.md).",
@@ -11119,7 +11174,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/testing.md", "shelf": 8, 
 "",
 "`tests/runner/test_docs.py` holds [writing](../../rules/writing.md): links, TOML examples loaded through the real parser, every setting documented, generated pages current, frontmatter, caps, every id and `doc:` code cites resolves. Change a key, and the test says what to update.",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/tool-contract.md", "shelf": 8, "title": "The tool-folder contract", "id": "tool-contract", "summary": "what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point", "code": ["framework/runner/tools.py", "framework/tools", "framework/runner/paths.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/tool-contract.md", "shelf": 8, "title": "The tool-folder contract", "id": "tool-contract", "summary": "what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point", "code": ["framework/core", "framework/standard/tools"]}, body: [
 "# The tool-folder contract",
 "",
 "Everything the runner knows about a kind of tool is in its folder; the core never names a tool, and a test fails if it does. Folders are found nearest first (`paths.tool_chains`): the work dir's `tools/<tool>/`, Himinbjorg's, then `framework/tools/<tool>/`. A nearer folder replaces a farther one whole, unless its `tool.toml` says `extends = \"<tool>\"`: then it is laid over, table by table, and its other files are the nearest that has them. `heimdall utils tools` lists them.",
@@ -11224,7 +11279,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/tool-contract.md", "shelf
 "| Statistics | pyhf, uproot | exec tools; no built-in fitter |",
 "| Mergers | `merge`, `hadd`, an exec folder of the category | `{shards}` → one file: copies, shards, post |",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/views.md", "shelf": 8, "title": "The views", "id": "views", "summary": "the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal", "code": ["framework/runner/watch.py", "framework/runner/watch_reducer.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/views.md", "shelf": 8, "title": "The views", "id": "views", "summary": "the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal", "code": ["framework/core/ui/screens/watch.py", "framework/core/watcher/view.py"]}, body: [
 "# The views",
 "",
 "The events they show: [events](events.md).",
@@ -12388,7 +12443,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "rules/code.md", "shelf": 11, "title": "Cod
 "- **Names:** assignments PascalCase; configs, quantities and tool tags lowercase, short and filename-safe; a Rivet analysis's file, class and `.info` name are one string. Keys are snake_case, in whole words (`band_alpha`, not `bandalpha` or `bandAlpha`); an object's property is a key of the object's table, never a prefix (`[plot.axes.x] range`, not `x_range`); a switch is a noun or adjective (`show`, `ticks_all_sides`), never `use_`/`do_`/`no_` (`tests/runner/test_key_spelling.py`).",
 "- **Before writing code for a tool,** read its page (`stable/tools/`).",
 ]});
-HEIMDALL_DOCS.pages.push({...{"rel": "client/CONTEXT.md", "shelf": 12, "title": "Heimdall, for an agent in a work dir", "id": "context", "summary": "what an AI working in a work dir needs first; heimdall utils context prints it", "code": ["framework/runner/docs.py"]}, body: [
+HEIMDALL_DOCS.pages.push({...{"rel": "client/CONTEXT.md", "shelf": 12, "title": "Heimdall, for an agent in a work dir", "id": "context", "summary": "what an AI working in a work dir needs first; heimdall utils context prints it", "code": ["framework/core/cli/docs.py"]}, body: [
 "# Heimdall, for an agent in a work dir",
 "",
 "Generated: printed by `heimdall utils context`, and matching the Heimdall this shell uses.",
@@ -12543,7 +12598,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "client/CONTEXT.md", "shelf": 12, "title": 
 "- `heimdall plot`: draw Runs' pages from their plot documents",
 "- `heimdall docs`: the docs as one searchable page: settings, pages by reader, their graph",
 "- `heimdall status`: each configuration's points: complete, stale, running, failed or stopped (when, and why), incomplete or to run; its events, seeds and tools",
-"- `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days",
+"- `heimdall runs`: the Runs: the latest found, or one Run's state; watch, stop, pause or resume one, or read a task's logs",
 "- `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log",
 "- `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts",
 "- `heimdall site`: this work dir's twin on a site: init it, send to it, do a command there (-- runs -w)",
@@ -12616,15 +12671,15 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "## reference",
 "",
 "- [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)",
-"- [commands](reference/commands.md): every heimdall command and its arguments (31 KB)",
+"- [commands](reference/commands.md): every heimdall command and its arguments (24 KB)",
 "- [documents-keys](reference/documents.md): every key of a document preset, a section preset, a block, a recipe and [layout] (7 KB)",
-"- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (9 KB)",
-"- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)",
+"- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (11 KB)",
+"- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (16 KB)",
 "",
 "## reference/settings",
 "",
 "- [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (8 KB)",
-"- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (33 KB)",
+"- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (34 KB)",
 "- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)",
 "- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)",
 "- [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)",
@@ -12665,7 +12720,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)",
 "- [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)",
 "- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)",
-"- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)",
+"- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-overhaul-cli",
 "- [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)",
 "- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB)",
 "- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)",
@@ -12686,7 +12741,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB)",
 "- [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us (4 KB)",
 "- [tools-rt2yd](stable/tools/rt2yd.md): the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads (1 KB)",
-"- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB)",
+"- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB) ⟵ live: live-overhaul-cli",
 "- [tools-whizard](stable/tools/whizard.md): the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits (2 KB)",
 "- [tools-yd2rt](stable/tools/yd2rt.md): the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file (1 KB)",
 "",
@@ -12696,7 +12751,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB)",
 "- [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB)",
 "- [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB)",
-"- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)",
+"- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (9 KB)",
 "- [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB)",
 "- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB) ⟵ live: live-recipes-layout",
 "- [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)",
@@ -12705,13 +12760,13 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipes-layout",
 "- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB)",
 "- [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)",
-"- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul, live-recipes-layout",
+"- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul, live-recipes-layout",
 "",
 "## stable/internals",
 "",
 "- [build](stable/internals/build.md): make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)",
 "- [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB)",
-"- [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (3 KB)",
+"- [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (4 KB)",
 "- [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB)",
 "- [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB)",
 "- [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (3 KB)",
@@ -12730,7 +12785,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB)",
 "- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB)",
 "- [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB)",
-"- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul",
+"- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul",
 "- [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB)",
 "- [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB)",
 "- [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)",
@@ -12768,14 +12823,15 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "## live",
 "",
 "- [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)",
-"- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (5 KB)",
-"- [live-overhaul-cli](live/overhaul-cli.md): the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4) (5 KB)",
+"- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (6 KB)",
+"- [live-overhaul-cli](live/overhaul-cli.md): the switched command line, its carried and refused flags, external aliases, launch behaviour and tool paths (7 KB)",
 "- [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), awaiting the developer's yes (4 KB)",
 "- [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)",
+"- [live-overhaul-decisions-65](live/overhaul-decisions-65.md): the command and cutover decisions made in round 65 (2 KB)",
 "- [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)",
-"- [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (2 KB)",
+"- [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (3 KB)",
 "- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (5 KB)",
-"- [live-overhaul](live/overhaul.md): Heimdall 3 is built beside today's code on the branch overhaul: its venv, its tree framework3/, its tests tests3/ (12 KB)",
+"- [live-overhaul](live/overhaul.md): Heimdall 3 runs on overhaul in framework/ and tests/, with venv3 until round 66 (12 KB)",
 "- [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)",
 "",
 "## stable/examples",
@@ -12784,7 +12840,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [example-looks](stable/examples/looks.md): pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like (5 KB)",
 "- [example-plot-any-files](stable/examples/plot-any-files.md): pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics (6 KB)",
 "- [example-rank](stable/examples/rank.md): which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round (6 KB)",
-"- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB)",
+"- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB) ⟵ live: live-overhaul-cli",
 "- [example-slurm](stable/examples/slurm.md): a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home (8 KB)",
 "- [example-sweep](stable/examples/sweep.md): a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get (8 KB)",
 ]});

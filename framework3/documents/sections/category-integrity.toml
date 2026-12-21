@@ -1,7 +1,0 @@
-id    = "category-integrity"
-title = "Integrity"
-when  = "category_integrity"
-
-[[block]]
-kind  = "table"
-table = "category-integrity"

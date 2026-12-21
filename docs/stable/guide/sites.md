@@ -1,7 +1,7 @@
 ---
 id: sites
 summary: running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify
-code: framework/runner/site.py, framework/runner/cli_house.py
+code: framework/utilities/fetched/fetched.py, framework/core/offices/site.py, framework/core/cli/rec.py, framework/core/cli/lib.py, framework/utilities/reproduce/reproduce.py, framework/core/cli/commands.py
 ---
 
 # Sites

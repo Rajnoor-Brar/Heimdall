@@ -1,7 +1,7 @@
 ---
 id: failures
 summary: how a chain of processes fails and how each way is handled; attribution; exit codes
-code: framework/runner/execute.py, src/Kit.hh, framework/heimdallkit.py
+code: framework/core/execution/point.py, framework/core/execution/sizing.py, src/Kit.hh, framework/heimdallkit.py
 ---
 
 # Failures and exit codes

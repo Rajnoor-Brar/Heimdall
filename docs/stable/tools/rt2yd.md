@@ -1,7 +1,7 @@
 ---
 id: tools-rt2yd
 summary: the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads
-code: framework/tools/rt2yd/tool.toml, framework/bin/rt2yd, framework/runner/formats.py
+code: framework/standard/tools/rt2yd/tool.toml, framework/bin/rt2yd, framework/core/primitives/formats.py
 ---
 
 # `rt2yd`

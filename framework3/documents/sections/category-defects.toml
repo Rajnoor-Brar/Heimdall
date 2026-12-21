@@ -1,7 +1,0 @@
-id    = "category-defects"
-title = "Local defects"
-when  = "category_defects"
-
-[[block]]
-kind  = "table"
-table = "category-defects"

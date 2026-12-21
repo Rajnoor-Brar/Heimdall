@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# The overhaul's entry until round 63's CLI (round 62 A13): `env/heimdall3 run|staff|stage …` runs the new tree,
-# framework3/, on <Himinbjorg>/venv3's Python. `heimdall` on the PATH stays today's.
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PY3="${PY3:-${HIMINBJORG:-$HOME/Himinbjorg}/venv3/bin/python}"
-export PYTHONPATH="$here/framework3${PYTHONPATH:+:$PYTHONPATH}"
-exec "$PY3" -m core.cli "$@"

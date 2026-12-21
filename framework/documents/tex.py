@@ -72,7 +72,7 @@ WHOLE = 14                      # a table of this many rows or fewer starts on a
 HEAD_ROWS = 4                   # its title, header and this many rows
 
 #: documents.toml's [density.<level>] (latex.toml's until round 43 P1.3): compact, dense, normal (the default), roomy, spacious.
-DENSITY = tomllib.loads((ROOT.parent / "schema" / "documents.toml").read_text(encoding="utf-8"))["density"]
+DENSITY = tomllib.loads((ROOT.parent / "schemas" / "documents.toml").read_text(encoding="utf-8"))["density"]
 #: A table's line over its text, as normal sets it (8 pt on 10.5): every level's tables keep it, \arraystretch spacing
 #: their rows, so a level's stretch is its body's alone.
 TABLE_LEAD = 10.5 / 8.0

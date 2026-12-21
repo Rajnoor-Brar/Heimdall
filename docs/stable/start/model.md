@@ -1,7 +1,7 @@
 ---
 id: model
 summary: what Heimdall is, how a run works, the core vocabulary, and the three places files live
-code: framework/runner/cli.py, framework/runner/execute.py, framework/templates/work
+code: framework/core/cli/commands.py, framework/core/execution/point.py, framework/core/execution/sizing.py, framework/standard/templates/work
 ---
 
 # The model

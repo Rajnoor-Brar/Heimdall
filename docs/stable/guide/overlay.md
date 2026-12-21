@@ -1,7 +1,7 @@
 ---
 id: overlay
 summary: heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file
-code: framework/runner/plot.py, framework/runner/cli.py
+code: framework/plots/plot.py, framework/core/cli/commands.py
 ---
 
 # Any files, overlaid

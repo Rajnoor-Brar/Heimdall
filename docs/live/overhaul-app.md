@@ -25,13 +25,13 @@ What the new tree's watcher (`core/watcher/`) and app (`core/ui/`) do. [overhaul
   - the staff's log.
   The foreman, worker and point tables are Line-API views (`core.ui.widgets.line_table`): they draw only the rows in view and redraw only the rows that changed. Blank lines carry an explicit style, so the same tables render with `NO_COLOR`.
 - Keys: `m` shows each number's method. `l` on a focused worker or point row opens that task's logs (`core.ui.screens.logs`): each tool's records, all at first, `+` and `-` raising or lowering the criticality shown, and its tools' `.log`; `escape` goes back. Elsewhere `l` folds the staff's log. `s`, `p`, `r` and `k` write a stop, pause, resume or kill ask into `live/asks/`, as the CLI does. `c` asks to cancel the selected worker's task. `d`, `q` or Ctrl-C leaves the app, and the Run is unchanged. The app opens no socket.
-- Its snapshots are compared by `tests3/core/ui/snap.py`, our own helper (V624).
+- Its snapshots are compared by `tests/core/ui/snap.py`, our own helper (V624).
 - What opens what:
-  - `env/heimdall3` with no argument, on a terminal, opens the app on its Runs tab.
-  - `env/heimdall3 runs` lists the Runs, and `runs <AER>` prints one Run's state once. An AER may be given as a unique tail of it.
+  - `framework/bin/heimdall` with no argument, on a terminal, opens the app on its Runs tab.
+  - `framework/bin/heimdall runs` lists the Runs, and `runs <AER>` prints one Run's state once. An AER may be given as a unique tail of it.
   - `runs -w [AER]` opens Watch on that Run, or on the newest live one. With `--plain`, or when stdout is not a terminal, it prints plain lines through Rich instead: each change, and the Run's line once a minute. `run … --wait` prints the same lines.
   - `run …` on a terminal, without `--wait` or `--detach`, opens Watch on its Run.
-- A Run to watch on an emulated Slurm: `tests3/m2/slurm_demo.sh <name> [--detach]` (Demo/jets pdf, two foreman jobs at most), its every root and the fake Slurm's state under `<forge>/scratch/v3/m2/<name>/`. Export that Run's roots before opening the app on it.
+- A Run to watch on an emulated Slurm: `tests/m2/slurm_demo.sh <name> [--detach]` (Demo/jets pdf, two foreman jobs at most), its every root and the fake Slurm's state under `<forge>/scratch/v3/m2/<name>/`. Export that Run's roots before opening the app on it.
 - The Runs tab lists what `core.watcher.runs` finds. Until the registry (round 65), that is each registered work dir's `records/**/logs/attempts.jsonl` (`workdirs.toml`, read only), plus this work dir's and `$HEIMDALL_RECORDS`. The Run tab composes a `heimdall run … --detach` and launches it. The command tab runs a command of the new tree.
 - `run … --plan` prints the plan and launches nothing, through `core.ui.printers.plan` (today's `print_plan`, copied). It speaks of `[local] workers` and says how many and why. It ends with today's plot line.
 - `runs -s|-p|-r <AER>` writes a stop, pause or resume ask into `live/asks/` through `core.execution.asks`, and the overseer applies it within `state_every`. `runs -c <task> <AER>` cancels a running task, and `--jobs N` caps the foreman jobs. Only one ask is taken at a time. `runs -l <AER> <task>` prints a task's tools' logs as the app's log screen shows them (`--crit` a criticality and above), and exits 1 when it has none. `-ss`, or `-s --force`, is `kill`: it writes the ask and also `scancel`s the overseer's job (from its `submitted` line) and every job the published `work.db`'s `staff` names as still up, so a dead overseer cannot block a kill.

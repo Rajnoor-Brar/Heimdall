@@ -1,7 +1,0 @@
-id    = "category-quality"
-title = "Monte Carlo quality, without a reference"
-when  = "category_quality"
-
-[[block]]
-kind  = "table"
-table = "category-quality"

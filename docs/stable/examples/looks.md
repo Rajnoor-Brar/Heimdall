@@ -1,7 +1,7 @@
 ---
 id: example-looks
 summary: pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like
-code: framework/runner/plot_style.py, framework/plot/style/base.toml
+code: framework/plots/plot_style.py, framework/schemas/style/base.toml
 ---
 
 # Pages for a paper or a talk

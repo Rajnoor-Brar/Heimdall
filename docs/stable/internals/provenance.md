@@ -1,7 +1,7 @@
 ---
 id: provenance
 summary: what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json
-code: framework/runner/record.py, framework/runner/fileio.py
+code: framework/core/tools/record.py, framework/core/primitives/fileio.py
 ---
 
 # Provenance and manifests

@@ -1,7 +1,7 @@
 ---
 id: build
 summary: make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what
-code: Makefile, framework/rules.mk, framework/work.mk, env/flags.sh, env/stack.toml, env/stack.py
+code: Makefile, framework/make/rules.mk, framework/make/work.mk, env/flags.sh, env/stack.toml, env/stack.py
 ---
 
 # The build

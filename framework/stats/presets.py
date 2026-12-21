@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 
 #: The default preset (config_imports.preset_path's heimdall:default).
-DEFAULT = Path(__file__).resolve().parents[1] / "presets" / "default.toml"
+DEFAULT = Path(__file__).resolve().parents[1] / "schemas" / "presets" / "default.toml"
 
 
 @functools.cache

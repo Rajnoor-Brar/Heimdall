@@ -1,7 +1,7 @@
 ---
 id: tools-pythia
 summary: the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us
-code: framework/tools/pythia/tool.toml, framework/tools/pythia/diagnose.py, src/App_Pythia.cc, src/PythiaRun.hh, src/App_PythiaCheck.cc
+code: framework/standard/tools/pythia/tool.toml, framework/standard/tools/pythia/diagnose.py, src/App_Pythia.cc, src/PythiaRun.hh, src/App_PythiaCheck.cc
 ---
 
 # `pythia`

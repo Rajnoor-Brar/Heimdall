@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 
 if TYPE_CHECKING:

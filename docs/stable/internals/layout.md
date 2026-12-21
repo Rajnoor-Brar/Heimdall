@@ -1,7 +1,7 @@
 ---
 id: layout
 summary: Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go
-code: framework/runner/paths.py, framework/templates/work, gjallarhorn.sh
+code: framework/core/primitives/paths.py, framework/standard/templates/work, gjallarhorn.sh
 ---
 
 # Layout

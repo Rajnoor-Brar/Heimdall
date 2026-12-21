@@ -1,7 +1,7 @@
 ---
 id: tools-delphes
 summary: the delphes tool: it reads a file, never a FIFO; its card and count check
-code: framework/tools/delphes/tool.toml
+code: framework/standard/tools/delphes/tool.toml
 ---
 
 # `delphes`

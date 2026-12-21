@@ -1,7 +1,7 @@
 ---
 id: connections
 summary: how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies
-code: framework/runner/tools.py
+code: framework/core/tools/tools.py
 ---
 
 # Connections

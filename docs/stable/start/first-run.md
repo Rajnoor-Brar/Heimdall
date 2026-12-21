@@ -1,7 +1,7 @@
 ---
 id: first-run
 summary: a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal
-code: framework/runner/setup.py, framework/runner/cli.py
+code: framework/core/offices/setup.py, framework/core/cli/commands.py
 ---
 
 # A first run

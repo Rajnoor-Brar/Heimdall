@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 
 @dataclass(frozen=True)

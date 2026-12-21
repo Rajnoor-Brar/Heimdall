@@ -17,15 +17,15 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## reference
 
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
-- [commands](reference/commands.md): every heimdall command and its arguments (31 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (24 KB)
 - [documents-keys](reference/documents.md): every key of a document preset, a section preset, a block, a recipe and [layout] (7 KB)
-- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (9 KB)
-- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (15 KB)
+- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (11 KB)
+- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (16 KB)
 
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (8 KB)
-- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (33 KB)
+- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (34 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
@@ -66,7 +66,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
-- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)
+- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-overhaul-cli
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
@@ -87,7 +87,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB)
 - [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us (4 KB)
 - [tools-rt2yd](stable/tools/rt2yd.md): the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads (1 KB)
-- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB)
+- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB) ⟵ live: live-overhaul-cli
 - [tools-whizard](stable/tools/whizard.md): the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits (2 KB)
 - [tools-yd2rt](stable/tools/yd2rt.md): the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file (1 KB)
 
@@ -97,7 +97,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB)
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB)
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB)
-- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
+- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (9 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB) ⟵ live: live-recipes-layout
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)
@@ -106,13 +106,13 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipes-layout
 - [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB)
 - [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)
-- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul, live-recipes-layout
+- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul, live-recipes-layout
 
 ## stable/internals
 
 - [build](stable/internals/build.md): make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
 - [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB)
-- [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (3 KB)
+- [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (4 KB)
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB)
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (3 KB)
@@ -131,7 +131,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB)
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB)
 - [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB)
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB)
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB)
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
@@ -169,14 +169,15 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## live
 
 - [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
-- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (5 KB)
-- [live-overhaul-cli](live/overhaul-cli.md): the new tree's command line (round 65 P10d3): one parser tree, today's commands carried, renamed or refused by its inventory; its bin/, standard/ and make/ (P10d4) (5 KB)
+- [live-overhaul-app](live/overhaul-app.md): the new tree's watcher and app (round 63 P9): what it reads, how it shows numbers, its asks (6 KB)
+- [live-overhaul-cli](live/overhaul-cli.md): the switched command line, its carried and refused flags, external aliases, launch behaviour and tool paths (7 KB)
 - [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), awaiting the developer's yes (4 KB)
 - [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)
+- [live-overhaul-decisions-65](live/overhaul-decisions-65.md): the command and cutover decisions made in round 65 (2 KB)
 - [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)
-- [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (2 KB)
+- [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (3 KB)
 - [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (5 KB)
-- [live-overhaul](live/overhaul.md): Heimdall 3 is built beside today's code on the branch overhaul: its venv, its tree framework3/, its tests tests3/ (12 KB)
+- [live-overhaul](live/overhaul.md): Heimdall 3 runs on overhaul in framework/ and tests/, with venv3 until round 66 (12 KB)
 - [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)
 
 ## stable/examples
@@ -185,6 +186,6 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [example-looks](stable/examples/looks.md): pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like (5 KB)
 - [example-plot-any-files](stable/examples/plot-any-files.md): pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics (6 KB)
 - [example-rank](stable/examples/rank.md): which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round (6 KB)
-- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB)
+- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB) ⟵ live: live-overhaul-cli
 - [example-slurm](stable/examples/slurm.md): a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home (8 KB)
 - [example-sweep](stable/examples/sweep.md): a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get (8 KB)

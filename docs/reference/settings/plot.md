@@ -1,7 +1,7 @@
 ---
 id: settings-plot
 summary: every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect
-code: framework/schema/run.toml
+code: framework/schemas/run.toml
 generated: true
 ---
 

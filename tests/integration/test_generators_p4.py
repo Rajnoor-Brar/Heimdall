@@ -72,12 +72,12 @@ def test_delphes_shards_merged_by_hadd_entries_summed(scratch):
 
 @pytest.mark.skipif(not shutil.which("Sherpa"), reason="gjallarhorn: Sherpa")
 def test_sherpa_sigma_matches_v1_and_the_integration_is_cached(scratch):
-    first = heimdall_run(scratch, "Demo/sherpa")
-    assert "sherpa:prepare: ok" in first
+    heimdall_run(scratch, "Demo/sherpa", "--logs")                       # every tool's log: the prepare's too
+    assert support.prepared(scratch, folder("Demo/sherpa"), "point", "sherpa", 1)
     value, error = xsec(support.point_results(scratch, folder("Demo/sherpa"), "point") / "jets.yoda")
     assert abs(value - 9636) < 3 * (error ** 2 + 782 ** 2) ** 0.5        # L24: v1's measurement
-    again = heimdall_run(scratch, "Demo/sherpa", "--rerun")
-    assert "sherpa:prepare: cached" in again
+    heimdall_run(scratch, "Demo/sherpa", "--rerun", "--logs")
+    assert not support.prepared(scratch, folder("Demo/sherpa"), "point", "sherpa", 2)            # cached
 
 
 @pytest.mark.skipif(not shutil.which("Herwig") or not (apps() / "Herwig" / "HerwigDefaults.rpo").exists(),
@@ -92,9 +92,9 @@ def test_herwig_sigma_is_its_own_and_the_run_file_is_shared(scratch):
     value, _ = xsec(support.point_results(scratch, folder("Demo/herwig"), "point") / "jets.yoda")
     digits = len(stated[2].split(".")[1]) if "." in stated[2] else 0
     assert abs(value / 1000 - nb) <= 0.5 * 10 ** (int(stated[4]) - digits) * 1.0001   # to the digits Herwig prints
-    out = heimdall_run(scratch, "Demo/herwig", "export", "--logs")    # the probe's log is read (V72)
-    assert "herwig:prepare: cached" in out                               # the same card: one read
-    probe = (support.point_logs(scratch, folder("Demo/herwig", "export"), "point") / "probe.log").read_text(encoding="utf-8", errors="replace")
+    heimdall_run(scratch, "Demo/herwig", "export", "--logs")    # the probe's log is read (V72)
+    assert not support.prepared(scratch, folder("Demo/herwig", "export"), "point", "herwig", 1)   # the same card: cached
+    probe = support.tool_log(scratch, folder("Demo/herwig", "export"), "point", "probe")
     assert "point.run" in probe
 
 

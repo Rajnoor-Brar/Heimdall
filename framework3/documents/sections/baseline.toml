@@ -1,7 +1,0 @@
-id    = "baseline"
-title = "Baseline"
-when  = "baseline"
-
-[[block]]
-kind  = "table"
-table = "baseline"

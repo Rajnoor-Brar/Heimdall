@@ -168,7 +168,7 @@ class Metric:
 
     def _descriptor(self) -> None:
         if self.polarity == "descriptor":
-            from runner.errors import HeimdallError
+            from core.primitives.errors import HeimdallError
             raise HeimdallError(f"'{self.name}' is a descriptor: it has no cost", hint="name a metric that is scored, or a gate")
 
     def _scaled(self, value: float) -> float:
@@ -794,7 +794,7 @@ def describe(name: str, thresholds: tuple[float, float] | None = None) -> str:
 
 def evaluate(name: str, curve: Curve, **settings) -> float:
     """metric `name` of `curve` (`pool=` the page's curves for a pooled one); an unknown name is an error that lists the known ones."""
-    from runner.errors import HeimdallError
+    from core.primitives.errors import HeimdallError
     if name not in REGISTRY:
         raise HeimdallError(f"no metric '{name}'", hint="metrics: " + ", ".join(REGISTRY))
     return REGISTRY[name](curve, **settings)

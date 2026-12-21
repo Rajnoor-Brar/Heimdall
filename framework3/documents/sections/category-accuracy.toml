@@ -1,7 +1,0 @@
-id    = "category-accuracy"
-title = "Shape accuracy, bin by bin"
-when  = "category_accuracy"
-
-[[block]]
-kind  = "table"
-table = "category-accuracy"

@@ -1,7 +1,7 @@
 ---
 id: context
 summary: what an AI working in a work dir needs first; heimdall utils context prints it
-code: framework/runner/docs.py
+code: framework/core/cli/docs.py
 generated: true
 ---
 
@@ -159,7 +159,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall plot`: draw Runs' pages from their plot documents
 - `heimdall docs`: the docs as one searchable page: settings, pages by reader, their graph
 - `heimdall status`: each configuration's points: complete, stale, running, failed or stopped (when, and why), incomplete or to run; its events, seeds and tools
-- `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
+- `heimdall runs`: the Runs: the latest found, or one Run's state; watch, stop, pause or resume one, or read a task's logs
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts
 - `heimdall site`: this work dir's twin on a site: init it, send to it, do a command there (-- runs -w)

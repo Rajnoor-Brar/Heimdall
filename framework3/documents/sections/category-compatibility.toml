@@ -1,7 +1,0 @@
-id    = "category-compatibility"
-title = "Statistical compatibility"
-when  = "category_compatibility"
-
-[[block]]
-kind  = "table"
-table = "category-compatibility"

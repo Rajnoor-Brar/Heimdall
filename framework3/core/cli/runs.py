@@ -152,14 +152,25 @@ def main(argv: list[str]) -> int:
     entries = listed(found.scan(), given.limit, given.days)
     if given.json:
         import json
-        print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at} for e in entries], indent=1))
+        print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at,
+                           **({"mark": mark_of(e)} if mark_of(e) else {})} for e in entries], indent=1))
         return 0
     if not entries:
         console.print("no Run found in the registered work dirs", markup=False)
-    width = max((len(e.aer) for e in entries), default=3)
-    for e in entries:
-        console.print(f"{e.aer:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}", markup=False)
+    named = [e.aer + (f" [{mark_of(e)}]" if mark_of(e) else "") for e in entries]
+    width = max((len(n) for n in named), default=3)
+    for e, name in zip(entries, named):
+        console.print(f"{name:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}", markup=False)
     return 0
+
+
+def mark_of(entry) -> str | None:
+    """The Run's mark (V223), as today's listing said it beside its configuration; none for a mark file not read."""
+    from core.tools.record_snapshot import run_mark
+    try:
+        return run_mark(entry.record) or None
+    except HeimdallError:
+        return None
 
 
 def listed(entries: list, limit: int | None, days: int | None, now: float | None = None) -> list:

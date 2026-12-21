@@ -6,12 +6,16 @@ here): configs resolve under its configs/, module programs and plugins are in it
 
 from __future__ import annotations
 
+import contextlib
+import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
 HEIMDALL = REPO / "framework" / "bin" / "heimdall"
+HEIMDALL3 = REPO / "framework3" / "bin" / "heimdall"          # the new tree's (round 65 P10d4), on $PY3 in tests
 WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HIMINBJORG") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
 BUILD = WORK / "build"
 
@@ -54,18 +58,43 @@ def env(where: Path) -> dict:
 
 def heimdall(where: Path, *args: str, command: str = "run", plain: bool = True, timeout: float = 1800,
         wait: bool = True):
-    """`heimdall <command> ARGS [--plain]` with outputs under `where`: the finished process, or (wait=False) the
-    running one, its output merged into stdout."""
-    argv = [str(HEIMDALL), command, *map(str, args), *(["--plain"] if plain else [])]
+    """The new tree's `heimdall <command> ARGS` with outputs under `where` (round 65 P10d5: today's took `--plain`; a
+    `run` now takes `--wait`, followed to its end): the finished process, or (wait=False) the running one, its output
+    merged into stdout."""
+    args = [str(a) for a in args]
+    keep = []
+    while "--keep" in args:                            # run --keep waits for round 66 (I-297): the work dir's [run] keep
+        at = args.index("--keep")
+        keep.append(args.pop(at + 1))
+        args.pop(at)
+    args = [w for a in args for w in (["--intensity", "verbose"] if a == "--logs" else [a])]   # --logs is that now
+    argv = [str(HEIMDALL3), command, *args, *(["--wait"] if plain and command == "run" else [])]
+    environment = {**env(where), "PY3": sys.executable}
+    if keep:
+        with kept(keep):
+            return subprocess.run(argv, cwd=WORK, env=environment, capture_output=True, text=True, encoding="utf-8",
+                                  errors="replace", timeout=timeout)
     if not wait:
-        return subprocess.Popen(argv, cwd=WORK, env=env(where), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        return subprocess.Popen(argv, cwd=WORK, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8")
-    return subprocess.run(argv, cwd=WORK, env=env(where), capture_output=True, text=True, encoding="utf-8",
+    return subprocess.run(argv, cwd=WORK, env=environment, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=timeout)
 
 
+@contextlib.contextmanager
+def kept(words: list[str]):
+    """The scratch work dir's heimdall.toml with `[run] keep = words` for the while (a test's scratch, restored)."""
+    marker = WORK / "heimdall.toml"
+    text = marker.read_text(encoding="utf-8")
+    marker.write_text(text + f"\n[run]\nkeep = {json.dumps(words)}\n", encoding="utf-8")
+    try:
+        yield
+    finally:
+        marker.write_text(text, encoding="utf-8")
+
+
 def heimdall_ok(where: Path, *args: str, timeout: float = 1800) -> str:
-    """`heimdall run ARGS --plain`, which must succeed; its stdout."""
+    """`heimdall run ARGS --wait` (the new tree's), which must succeed; its stdout."""
     done = heimdall(where, *args, timeout=timeout)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     return done.stdout
@@ -100,9 +129,24 @@ def point_records(where: Path, run_folder: Path, point: str) -> Path:
 
 
 def point_logs(where: Path, run_folder: Path, point: str) -> Path:
-    """A point's working folder: its cards and configs, a failed tool's <tag>.log (all of them with --logs),
-    its working files while it runs or with --keep work: records/<run>/logs/<point> (V157)."""
-    return where / "records" / run_folder / "logs" / point
+    """A point's one folder (G14 a): its cards and configs, its working files while it runs or with `[run] keep`
+    work: records/<run>/points/<point>."""
+    return where / "records" / run_folder / "points" / point
+
+
+def tool_log(where: Path, run_folder: Path, point: str, stem: str) -> str:
+    """A tool's whole stream, its newest try's, as text (a failed tool's, every tool's with --intensity verbose):
+    records/<run>/logs/<attempt>/points/<point>/<stem>.<try>.log[.zst] (design 31 · 03)."""
+    from core.logging import read
+    found = sorted((where / "records" / run_folder / "logs").glob(f"*/points/{point}/{stem}.*.log*"),
+                   key=lambda p: p.stat().st_mtime)
+    assert found, f"no log {stem} of {point} under {where / 'records' / run_folder / 'logs'}"
+    return read.plain_text(found[-1])
+
+
+def prepared(where: Path, run_folder: Path, point: str, tag: str, attempt: int) -> bool:
+    """Whether a tool's prepare ran in a launch (its log there: a hit on its cache writes none), not a cache hit."""
+    return any((where / "records" / run_folder / "logs" / f"{attempt:03d}" / "points" / point).glob(f"{tag}:prepare.*.log*"))
 
 
 def point_results(where: Path, run_folder: Path, point: str) -> Path:

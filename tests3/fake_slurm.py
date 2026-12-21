@@ -151,7 +151,7 @@ def sbatch(argv: list[str]) -> int:
         return 1
     script, args = Path(rest[0]), rest[1:]
     if test_only:
-        print(f"sbatch: Job 0 to start at now using 1 processors on nodes localhost", file=sys.stderr)
+        print("sbatch: Job 0 to start at now using 1 processors on nodes localhost", file=sys.stderr)
         return 0
     fails = _state() / "fail"
     if fails.exists() and int(fails.read_text() or 0) > 0:

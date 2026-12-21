@@ -14,4 +14,6 @@ affects: runner, verify
 
 - Library modes keep today's boundaries: `existing_only` creates no entry for a missing point; `fill_only` writes no Run manifest and removes its links at the end, keeping the entries and the Run's account.
 
+- A `run --wait` follows its own attempt. When its overseer ends, its durable `attempts.jsonl` verdict wins even if another singleton job already holds the Run’s live snapshot. A later attempt’s verdict cannot replace it.
+
 **Stable pages need:** at the switch (round 65), the runner's pages on `status`, `show`, `log`, `u-rec`, `u-lib` and the sites say where the new records differ.

@@ -88,3 +88,30 @@ def test_follow_takes_an_end_written_just_before_the_overseer_went(scratch):
     verdict = plain.follow(record, console=Console(file=io.StringIO(), width=200), sleep=lambda s: None,
                            gone=lambda: True)
     assert verdict == "done"
+
+
+def test_follow_takes_a_durable_end_while_another_overseer_has_live_state(scratch):
+    """A singleton successor's live snapshot cannot make the completed launch look lost."""
+    record = shutil.copytree(FIXTURES / "direct", scratch / "r")
+    with (record / "logs" / "attempts.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write('\n{"kind":"end","attempt":1,"verdict":"done"}\n')
+    assert not view.watch(record, find.Reader()).ended
+    out = io.StringIO()
+    verdict = plain.follow(record, console=Console(file=out, width=200), sleep=lambda s: None,
+                           gone=lambda: True)
+    assert verdict == "done", out.getvalue()
+
+
+def test_follow_keeps_the_original_attempt_when_a_later_attempt_begins(scratch):
+    record = shutil.copytree(FIXTURES / "direct", scratch / "r")
+    with (record / "logs" / "attempts.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write('\n{"kind":"end","attempt":1,"verdict":"done"}\n')
+
+    def gone():
+        with (record / "logs" / "attempts.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write('{"kind":"begin","attempt":2}\n{"kind":"end","attempt":2,"verdict":"failed"}\n')
+        return False
+
+    verdict = plain.follow(record, console=Console(file=io.StringIO(), width=200), sleep=lambda s: None,
+                           gone=gone, attempt=1, once=True)
+    assert verdict == "done"

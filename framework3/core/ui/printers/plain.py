@@ -50,12 +50,15 @@ def changes(before: view.RunView | None, now: view.RunView) -> list[str]:
 def follow(record: Path, *, console: Console | None = None, every: float = 1.0, minute: float = 60.0,
            lost_after: float = 60.0, clock: Callable[[], float] = time.monotonic,
            sleep: Callable[[float], None] = time.sleep, once: bool = False,
-           gone: Callable[[], bool] | None = None, gone_every: float = 10.0) -> str | None:
+           gone: Callable[[], bool] | None = None, gone_every: float = 10.0,
+           attempt: int | None = None) -> str | None:
     """The Run's lines until it ends (or once, with `once`): its verdict, or None. `gone`: whether the launch's
     overseer is gone (its process, or its Slurm job), asked at most every `gone_every` seconds; gone with no end
-    written, the launch was lost (`lost`)."""
+    written, the launch was lost (`lost`). The followed attempt’s durable end wins even when a successor
+    already has live state; `attempt` binds a launcher’s own attempt, otherwise the latest at entry."""
     console = console or Console(highlight=False, soft_wrap=True)
     reader = find.Reader(clock)
+    attempt = find.last_attempt(record) if attempt is None else attempt
     before: view.RunView | None = None
     said_at = asked_at = None
     while True:
@@ -63,12 +66,20 @@ def follow(record: Path, *, console: Console | None = None, every: float = 1.0, 
             asked_at = clock()
             if gone():
                 run = view.watch(record, reader, lost_after=lost_after)    # its end may have come just before
-                if run is not None and run.ended:
+                if run is not None and run.ended and (attempt is None or run.attempt == attempt):
                     console.print(run_line(run), markup=False)
                     return (run.end or {}).get("verdict") or run.verdict
+                end = find.end_line(record, attempt) if attempt is not None else None
+                if end is not None:
+                    console.print(f"{record} · attempt {attempt} · {end['verdict']} · end recorded", markup=False)
+                    return end["verdict"]
                 console.print(f"{record}: its overseer is gone with no end written: lost", markup=False)
                 return "lost"
         run = view.watch(record, reader, lost_after=lost_after)
+        end = find.end_line(record, attempt) if attempt is not None else None
+        if end is not None and (run is None or not run.ended or run.attempt != attempt):
+            console.print(f"{record} · attempt {attempt} · {end['verdict']} · end recorded", markup=False)
+            return end["verdict"]
         if run is not None:
             for line in changes(before, run):
                 console.print(f"{run.aer or run.run}: {line}", markup=False)

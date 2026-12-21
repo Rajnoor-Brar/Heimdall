@@ -121,7 +121,7 @@ def main(argv: list[str]) -> int:
     initiator.follow(made, process, wait=False)
     if given.wait:
         from core.ui.printers import plain
-        verdict = plain.follow(made.record, lost_after=float(merged["lost_after"]),
+        verdict = plain.follow(made.record, attempt=made.attempt, lost_after=float(merged["lost_after"]),
                                gone=lambda: initiator.overseer_gone(process))
         if not isinstance(process, str):
             process.wait(float(merged["lost_after"]) + 60)   # its staff gone before we are

@@ -387,7 +387,7 @@ class Submitter:
             options = (f"--nodelist={job.node}",) if job.node else ()
             self.answers.put(("submitted", job.who, sbatch(path, "--who", job.who, options=options), ""))
         except HeimdallError as error:
-            self.answers.put(("refused", job.who, "", str(error)))
+            self.answers.put(("refused", job.who, "", error.message))
 
     def _ask(self, job: Job) -> None:
         state, reason = sacct(job.job)

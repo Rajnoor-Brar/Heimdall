@@ -71,6 +71,8 @@ def test_a_run_level_task_that_does_not_fit_f00_gets_its_stage_foreman(scratch, 
 
 
 def test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size(scratch, monkeypatch):
+    scratch = scratch / ("long-record-" + "x" * 100)
+    scratch.mkdir()
     stub_sbatch(scratch, monkeypatch)
     (scratch / "sbatch.fail").write_text("9\n", encoding="utf-8")
     slurm_run(scratch, [task("pa")], [point("pa")], merged={"max_jobs": 1}, workers={4: 2})

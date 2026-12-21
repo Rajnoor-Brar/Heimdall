@@ -6,7 +6,7 @@ Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../..
 - every old test file accounted for: ported, carried or retired;
 - the switch: `framework3/` becomes `framework/`, `tests3/` goes into `tests/`, `runner/` is deleted but L1's two modules and L2's `results`; `parallelism` refused.
 
-**Status: written 2026-12-20, beside round 64 and before it is built (the developer's word); its gate (Q1–Q4) open. Nothing built.** At its pickup it is re-verified against round 64's end (§ The pickup), then runs on the developer's order.
+**Status: written 2026-12-20 beside round 64; its gate answered 2026-12-21 (Q1–Q4 (a)); picked up and started on the developer's order the same day, after round 64's close.** Re-verified at the pickup (§ Found at the pickup).
 
 Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_rest.md), [P10e the switch](P10e_switch.md), [the round's end](PM_end.md).
 
@@ -14,7 +14,7 @@ Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_r
 
 **Binding:** round 61's gate (RQ4 a autonomy for the overhaul's rounds, RQ5 a a fresh review before the next round; L1 a rt2yd byte for byte with a two-module `runner/`; L2 a `from runner import results` kept); round 63's L2 a (`parallelism` read with a Notice until the switch, then refused); round 64's gate (Q1 a: this round is P10d–e; Q6: the `hpc` drills are round 66's last phase). From design 31: D1–D7 and the invariants. No identity or seed changes, nothing rebuilt, no work dir written, nothing pushed, `tests/reference/` and `tests/golden/` untouched, light and memory-capped, at most 5k events.
 
-**Open (asked 2026-12-20).** A "yes" accepts each (a).
+**Answered 2026-12-21:** Q1 (a), Q2 (a), Q3 (a), Q4 (a), each the recommendation. The questions as asked:
 
 - **Q1 · The old tests whose subject is replaced.** Of `tests/`' 207 test files, 24 are copied already; about 37 test today's execution (`session*`, `launch*`, `jobqueue`, `watch*`, `events`, `stages` …) and most of the 24 integration files drive `heimdall run` end to end, which the new staff replace.
   - (a) **Recommended.** A ledger, `tests3/LEDGER.toml` (P10d5; `tests/` after the switch): each old file **ported** (copied, imports rewritten, passing on the new tree), **carried** (named `tests3` cases test the same behaviour), or **retired** (its subject gone, naming the design decision that removed it). A test fails on any old file the ledger misses. The retired files and the behaviours they held are listed in the round's report for your reading.
@@ -28,6 +28,14 @@ Phase files: [P0 round 64's defects](P0_review.md), [P10d the rest moved](P10d_r
 - **Q4 · What today's CLI does that the new staff have no ground for yet.** The local queue (`run --queue`, the grand queue) and the machine's run registry are G25's, whose plan is round 66's P12c, built after the merge.
   - (a) **Recommended.** Each such command or flag is refused with a line naming G25's plan; a direct launch while another overseer is live on this machine says so in a Warning (their workers share the cores). P10d3's inventory lists them all for your reading.
   - (b) G25 is planned now and built in round 66 before the merge.
+
+**Execution gate added 2026-12-21, approved by the developer:** run the full pre-switch fast and slow suites. P10e1 may proceed if their only failures are the three path-dependent cases named in Implementation_Notes (Pythia's diagnose and the two Sherpa cases), regardless of which suite runs them; the switch creates their `framework/standard/tools/` paths. The developer authorised diagnosis and fixes after the pickup's failed fast run. Run both full suites again after the switch, with all three named cases required to pass. Any other failure remains subject to the existing stop rule.
+
+**Bootstrap gate added 2026-12-21, approved by the developer:** main uses a flat recipes layout and lacks `env/overhaul.sh`, `env/overhaul_probe.py` and the overhaul requirements file. The ancestry check in Implementation_Notes corrects the earlier claim that these were new main changes: overhaul’s G26 layout and bootstrap commits account for the difference. Retain the two bootstrap scripts only on `overhaul` until round 66, move their requirements to `recipes/overhaul.txt`, and update their paths. Run no install. This preserves Q2's working setup hint while the switched tree still uses `venv3`.
+
+**Iteration gate added 2026-12-21, approved by the developer:** within P10d5, iterate on in-scope failures and rerun checks until its gate passes, preserving failed-run state. Pause for a new scope, identity, live-state or costly-action decision.
+
+**Completion direction added 2026-12-21:** the developer ordered this round carried to its implementation exit, with routine decisions made by the implementer. Priorities, in order: main's plan and approved gates; physics, identities, seeds, live state and protected data; required behaviour and meaningful coverage; small fixes at the cause; phase checks and the three post-switch cases passing; commits by concern with live docs and decisions recorded here. End at the separate-session review handoff, without pushing or merging `overhaul` into `main`. The invariants' protected actions remain outside this order.
 
 **Assumptions** (correct any):
 - A26. After the switch, `test_copies` compares each copy's blob with `main`'s (`git rev-parse main:<from>`), so a change landing on `main` is still named for porting until the merge.
@@ -45,6 +53,16 @@ Read 2026-12-20 at `overhaul` `99083143`.
 - **F4 · `test_docs`' checks bound to the old tree:** `test_the_rank_table_is_the_runners` (the `runner` page's table against `runner`'s ranks) and `test_the_code_a_page_names_exists` (Q3).
 - **F5 · Paths outside `framework/`:** `Makefile` (`runner.schema`, `runner.colormaps`, `runner.docs`, `tests/runner/test_imports.py`), `launch.sh:44` (`framework/runner/shellrc.py`), `env/heimdall3`, `pyproject.toml`'s import-linter root packages; your `~/.bashrc` block names `framework/bin/bifrost`, `gjallarhorn.sh` and `launch.sh`, which keep their paths (round 61's A10).
 
+## Found at the pickup
+
+Read 2026-12-21 at `overhaul` `efc49c70` (round 64's close), against F1–F5.
+- **F1 corrected.** Round 64 moved more than F1 says: `report*` into `reports/`, `statstable`, `measure`, `measures`, `measure_job`, `stats_pages`, `progress`, `look`, `plot_checks` into `plots/` (V682), `diffcmd`, `archive` into `utilities/`, and seven sources as splits whose rest is still in `runner/`: `cli_house` and `house` (`core/cli/rec.py`, `lib.py`, `utilities/reproduce`), `site` (`utilities/fetched`; `init|send|do` and `retrieve` left), `house_clean` (`core/offices/clean.py`; `runs --clean` left), `house_status` (`core/ui/printers/house.py`, `core/tools/targets.py`), `status` (`core/primitives/textlog.py`), `cluster` (`core/execution/sizing.py`, `slurm.py`). `COPIED.toml` holds 305 sources. Left uncopied of `framework/`: 39 files of `runner/` (the CLI: `cli`, `cli_parse`, `cli_plot`, `cli_runs`, `groups`, `complete`, `bifrost`; today's execution: `configure`, `events`, `job_state`, `jobqueue`, `launch`, `launch_read`, `launch_view`, `point_live`, `post`, `run_phases`, `runs`, `runs_recorder`, `session`, `session_jobs`, `session_queue`, `session_signals`, `stopping`, `watch`, `watch_reducer`, `cluster_watch`; the machine's: `setup`, `shellrc`, `workdirs`, `doctor`; `house_explain`, `house_render`, `docs`, `knowledge` and its page, `overlay`, `rankcmd`, `__init__`), `tools/` (34), `templates/` (8), `bin/` (4), `heimdallkit.py`, `rules.mk`, `work.mk`.
+- **F2 corrected.** `tests3/stats/` holds `test_chain.py` alone; `tests3/documents/` none.
+- **P10d1 re-cut by F1:** its `statstable`, `measure*` and `report*` moves are done (round 64, V682, V683); it keeps the stats' and documents' tests, `rankcmd` (into `stats/` if its imports allow, else `utilities/rank/`), the report tests, and round 64's 44 postponed plot tests that drive today's CLI (I-296) once P10d3's CLI is in.
+- **The splits' rests.** At P10e1 each split source's rest is moved or its behaviour named retired in the ledger; P10d3's inventory lists the commands they carry.
+- **F3 holds** (`core/tools/tools_argv.py:33-35`: a portable exe path and its sha256, never a tool folder). **F4, F5 hold** (`launch.sh:44`, `Makefile:71,78,80,82`).
+- **Round 64's review defects:** I-290, I-291, P0 (done before this section was written: P0a, P0b's commits came first, a slip of order with no effect on the plan).
+
 ## The pickup
 
 Before P0, the implementing session reads round 64's close (Notes, Issues) and its review's defects, writes them into [P0](P0_review.md), and re-checks F1–F5 against `overhaul`'s head: a module round 64 moved or left differently is moved in this plan's lists, in one commit before any code, with a Progress line. A finding that changes a gate answer comes back to the developer as a question, before building.
@@ -53,7 +71,7 @@ Before P0, the implementing session reads round 64's close (Notes, Issues) and i
 
 | Phase | Steps | Verified when | Blocked by | Size |
 |---|---|---|---|---|
-| P0 round 64's defects | filled at the pickup | each defect's probe a test, failing first | round 64's close | ? |
+| P0 round 64's defects | P0a a sharded point's attempts (I-290) · P0b `clean --yes` and a `.partial` (I-291) | each defect's probe a test, failing first | round 64's close | XS, XS |
 | P10d the rest moved | P10d1 stats' and documents' tests, `reports/` · P10d2 `core/offices/` · P10d3 the CLI as one tree, `utilities/` · P10d4 `standard/`, `make/`, `bin/` · P10d5 the old tests' ledger | each moved part's tests green on the new tree; golden green | P0 | M, M, M, M, M |
 | P10e the switch | P10e1 the move · P10e2 the suites green | the old fast and slow suites green, alone, on the new tree; `docs --drift`'s list written | P10d, Q1–Q4 | M, M |
 | End | main merged; the suites | the suite, fast then slow, each alone; no test's process left | all | S |
@@ -83,10 +101,10 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 | | Decision | Why |
 |---|---|---|
 | RD6 | Written beside round 64, re-verified at its pickup | the developer's word, 2026-12-20; the moves are known now |
-| RD7 | Old tests by a ledger: ported, carried or retired (Q1 a, pending) | the old execution's tests have no subject left |
-| RD8 | `venv3` is the switched tree's Python until round 66 (Q2 a, pending) | the base install is round 66's |
-| RD9 | The stable pages' `code:` lists rewritten at the switch, prose later (Q3 a, pending) | the suite stays green; the prose is P12b's |
-| RD10 | What has no ground until G25 is refused, naming it (Q4 a, pending) | G25 is built after the merge |
+| RD7 | Old tests by a ledger: ported, carried or retired (Q1 a) | the old execution's tests have no subject left |
+| RD8 | `venv3` is the switched tree's Python until round 66 (Q2 a) | the base install is round 66's |
+| RD9 | The stable pages' `code:` lists rewritten at the switch, prose later (Q3 a) | the suite stays green; the prose is P12b's |
+| RD10 | What has no ground until G25 is refused, naming it (Q4 a) | G25 is built after the merge |
 
 ## Not yet specified
 
@@ -101,7 +119,24 @@ As round 64's: a check failing outside the step's scope is an Implementation_Iss
 
 ## Progress
 
+- 2026-12-21 **P10d5 done under the approved pre-switch gate.** Complete fast at `18a669fa`: 1 approved Pythia path failure, 4890 passed, 773 skipped, 161 deselected, 2952.98s. Its two subsequent cleanup/waiter fixes have the focused evidence below. Complete slow at `eddfba41`: **2 approved Sherpa path failures, 159 passed, 5667 deselected in 1339.47s (22:19)**; both tool logs name the absent canonical prepare path, all singleton checks pass. `/tmp/heimdall-round65-slow-s3.log`, scratch `s3`; host guard **0 pytest/scratch processes**. `lint-imports`: 3 kept, 0 broken. No protected data or old implementation changed. Proceed to P10e1; both complete post-switch suites must pass at the final code commit, including all three path cases.
+
+- 2026-12-21 P10d5: full slow `s2` at `8e8e4343` finished **4 failed, 157 passed, 5665 deselected in 1409.76s (23:29)**. Two approved Sherpa prepare-path failures, two singleton waiter failures with durable `done` but false `lost`. Fixed `eddfba41`, recorded-state regressions RED then watcher/CLI 264 passed; strengthened accounting boundary RED then watcher 17 passed. Host-visible guard empty after both suite and focus. Full slow `s3` now running alone at `eddfba41`, distinct basetemp and failure log. P10d5 gate and switch still pending.
+
+- 2026-12-21 P10d5: complete fast rerun at `18a669fa`: **1 failed, 4890 passed, 773 skipped, 161 deselected in 2952.98s (49:12)**, `/tmp/heimdall-round65-fast-f3.log`, scratch `v3/pytest/f3`. The sole failure is the approved Pythia diagnose path exception. Host-visible guard after exit found **0 pytest/scratch processes**. The machine was loaded by other main-checkout Pythias during part of the run; their ownership was not established, and the developer cleared them before the suite ended. Full slow now running alone at the same commit, `/tmp/heimdall-round65-slow-s1.log`, distinct scratch `v3/pytest/s1`. P10d5 remains in progress until that gate finishes; no switch.
+
+- 2026-12-21 P10d5 pickup continued: full fast at `85689456` finished **2 failed, 4888 passed, 773 skipped, 161 deselected in 2046.69s (34:06)** (`/tmp/heimdall-round65-fast-gate.log`, scratch `v3/pytest/f2`). Pythia is the approved path exception; submitter retry lost Slurm's reason because the final 200 characters included the long path and hint. Fixed `6e608495`: carry the error message separately; strengthened long-record-path regression RED then all six submitter checks GREEN (1.00s). One mistaken check named a nonexistent extra test file, ran no tests, then corrected. The prior pooled-shard timeout did not recur in this ordinary whole run, but remains a review risk. Copied subprocess launcher coverage fixed `18a669fa`: staff-help regression RED, then 103 passed/1 skipped, refusal/inventory 78 passed; intentional legacy comparisons explicit. Complete fast rerun active at this commit, `/tmp/heimdall-round65-fast-f3.log`, `v3/pytest/f3`; failure-only diagnostics under `v3/diagnostics/fast-f3.log`. P10d5 remains in progress; whole fast rerun, slow gate and switch pending.
+
+- 2026-12-21 pickup: plans only in main, code only in `~/Github/Heimdall-3` (`overhaul`, `884bf1d2`), per the developer. Focused ledger/copies/golden/ports: 559 passed. Full fast `tests3` interrupted after 19 failed, 2093 passed, 3 skipped, 161 deselected (20:40, exit 2); [failure report](P10d5_fast_failures.md). P10d5 remains incomplete; no code commits or switch. Historical pickup state; the developer subsequently approved the gates and continuation above.
+
 - 2026-12-20: written beside round 64, before it is built; Q1–Q4 open.
+- 2026-12-21: gate answered, Q1–Q4 (a); round 64 closed (`main` `9943b1c3`); picked up on the developer's order; F1, F2 corrected, P10d1 re-cut (§ Found at the pickup).
+- P0a done `f1ffff21`: a sharded point's attempts are its merge's (I-290); `test_readers_a` and `tests3/core/watcher` 23 passed.
+- P0b done `b7bba001`: `clean --yes` takes a `.partial` in a point's folder (I-291); `tests3/utilities`, `test_readers_b` 45 passed.
+- P10d1 done `90da8d27`: 20 old tests of stats, documents, the report's build and the engine's measure copied; 647 passed, lint 3 kept; `test_report`, `test_rank_cli` and `rankcmd` to P10d3.
+- P10d2 done `f3423ecd`: the offices moved; 107 passed, lint 3 kept. A test of it ran once with the user's `HOME` and replaced their rc block; restored on their yes (Implementation_Notes, Notes).
+- P10d3 done `a4b6ce92`: the CLI one tree held to today's by its inventory; the old CLI tests and round 64's 41 plot cases on it; 2322 passed, lint 3 kept. V696–V701; two defects found (Implementation_Notes).
+- P10d4 done `2ec6ed40`: `standard/tools`, `make/`, `bin/` beside the tree; golden green, rt2yd's converter pinned, a work dir builds through `make/work.mk`; 1310 passed after a test race fixed (I-298). V702.
 
 ## The ledger
 

@@ -1,45 +1,131 @@
-# Round 66 · Migration, the drills on `hpc`, and the merge (design 31, round 6) · outline
+# Round 66 · The gaps closed, migration, the drills, the merge (design 31, round 6)
 
-Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../../design_plans/31_overhaul/07_Phases.md) P12, P13) and round 61's L3–L9, round 64's Q6 and round 65's Q2. **An outline:** its steps are named and ordered, their decisions answered; each step's acceptance, checks and files are written at the pickup, against round 65's end, because they depend on what rounds 64 and 65 build (the fog below).
+Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../../design_plans/31_overhaul/07_Phases.md) P12, P13), round 61's L3–L9, round 64's Q6, round 65's gate and findings, and the issues homed here (I-289, I-294, I-295, I-296, I-297, I-298). It builds on `overhaul` at round 65's end (the switch made: `framework/` is the new tree), in `~/Github/Heimdall-3`:
+- round 65's review defects, the name clash's message (I-289), and the small open ends;
+- what the switch left refused that a study uses daily: `run --keep|--restat|--redraw`, `sweep_runs` (I-297), `heimdall stage sync`;
+- old Runs: the rewrite script, dry on copies (P12a); the live docs (P12b); G25's plan (P12c); the base on this PC (L4);
+- the image on `param` (L7, Q1);
+- last, the drills on `hpc` and `param` (round 64's Q6);
+- ⏸ the review, then on your word the merge, the tag and the push (L6).
 
-**Status: outlined 2026-12-20 (the developer's word: 65 planned in full, 66 outlined). Nothing built.** Its full plan is written after round 65's review and close, then runs on the developer's order.
+If Q0 is answered (a), what follows the merge (your work dirs rewritten, the clusters pulled and installed, the crystallise, the clean-up) is round 67's, [outlined](../67_overhaul_landing/00_Plan.md).
 
-## Answered already
+**Status: written 2026-12-21 while round 65 ends (the developer's word); its gate (Q0–Q4) open. Nothing built.** At its pickup it is re-verified against round 65's close (§ The pickup), then runs on the developer's order.
 
-From round 61's gate (2026-12-19), each (a), and since:
-- **L3** · the drills: `overhaul` pushed to `origin` as a branch, `venv3` made on `hpc` (about 70 MB), the partition your `[slurm]` names, two nodes, about ten jobs of at most 8 cores and 30 minutes. **Round 64's Q6 (your word, 2026-12-20):** they are the whole port's last phase, so here, on the finished tree.
-- **L4** · the base, on each machine: design 07's dry solve on this PC; if the lock only gains packages (no app's hash moves) and the download is at most 400 MB, `base/pixi.toml` and `pixi.lock` backed up, installed, and the list committed to `main`; otherwise stop with the diff. `hpc`'s base the same, by the session that pulls the merge there. **Round 65's Q2 (if (a)):** this install removes `bin/heimdall`'s `venv3` lines.
-- **L5** · old Runs: the rewrite script dry on a copy of each work dir in this PC's registry, then for real on each original, each backed up first, refusing one with a live run; on `hpc` the same at its pull.
-- **L6** · the merge: once the review is clean and both suites pass at the merge commit, `overhaul` merged into `main`, the merge's first parent tagged `heimdall-2-final`, `main` and the tag pushed.
-- **L7** · the image on `param`: a venv like `venv3` on `param`'s filesystem over the image's Python, on the image's path at run time; the image not rebuilt. Checked at the pickup: how the image finds Heimdall's code; if it holds a copy of its own, this comes back as a question.
-- **L8** · crystallising: after the merge, the overhaul's live docs into the stable pages.
-- **L9** · clean-up: after the merge and both machines' installs, the worktree removed, `~/Himinbjorg/venv3` and `forge/scratch/v3/` deleted, the branch `overhaul` deleted here and on `origin`.
+Phase files: [P0 defects and loose ends](P0_fixes.md), [P1 what the switch left refused](P1_gaps.md), [P12 migration, docs, base](P12_migration.md), [P14 the image](P14_image.md), [P7 the drills](P7_drills.md), [P13 review and merge](P13_merge.md).
 
-**Assumption** (correct it): A31. The drills run before the review and the merge, so the merge rests on them; the work dirs' rewrite (L5), `hpc`'s base install, the crystallise and the clean-up follow the merge.
+## The gate
 
-## The steps, in order
+**Binding.** Round 61's (RQ4 a autonomy, RQ5 a a fresh review before the next round; L1, L2; L3–L9 each (a)), round 64's (Q6: the `hpc` drills the port's last phase), round 65's (Q1–Q4 (a): the ledger; `venv3` as the switched tree's Python until L4; the stable pages' `code:` lists rewritten, prose later; what lacks G25 refused naming its plan). From design 31: D1–D7 and the invariants. No identity or seed changes; nothing rebuilt; no work dir written but copies in scratch (L5's real rewrite is round 67's); nothing pushed but L3's branch and, at P13, L6's `main` and tag; light and memory-capped; at most 5k events.
 
-| Step | What | From |
+**Open (asked 2026-12-21).** A "yes" accepts each (a).
+
+- **Q0 · Split at the merge.** Before the merge: about round 64's size. After it, writing your real work dirs and both clusters' installs, each risky on its own.
+  - (a) **Recommended.** Round 66 ends at the merge (P13). Round 67, "the landing", holds L5's real rewrite, the clusters' pulls and installs, L8's crystallise and L9's clean-up, with its own review.
+  - (b) One round 66 through the clean-up.
+- **Q1 · The image on `param`.** Read 2026-12-21: `param` runs `~/images/lab.sif` through `~/bin/heimdall`, your checkout bound over the image's Heimdall (`--dev`, at `f9bad7b`), on Slurm 20.11.8. The new staff refuse `[slurm] image` (V668), and their Slurm commands are called directly, where today's are relayed out of the image (V583). L7 (a) answered the packages (a venv over the image's Python on `param`'s disk, the image not rebuilt), not this.
+  - (a) **Recommended.** Round 66 carries the image (P14): the staff's `sbatch`, `sacct`, `scancel` relayed as V583 relays today's, the venv made by `env/overhaul.sh` against the image's Python, a run inside the image tested with the emulated Slurm, and a short drill on `param` after `hpc`'s (P7d3).
+  - (b) `param` stays at `heimdall-2-final` (its checkout not pulled) until a later round carries the image.
+- **Q2 · `sweep_runs`** (a study's several configurations in one `heimdall run`; today a queue, each configuration its own run after the last). The new `run` launches one configuration (I-297).
+  - (a) **Recommended.** Built in P1b without G25: on Slurm each configuration's overseer job is submitted at once, each after the last (`--dependency=afterany:<job>`); direct, each launched when the last ends, by `run` itself in the foreground, or by one detached chain process with `--detach`. Every configuration checked first, as today.
+  - (b) It waits for G25, after the merge.
+- **Q3 · `hpc`'s checkout** (read 2026-12-21): at `273667c9` (in `main`'s history), with three untracked items (`.plans/implementation/38_cluster_hpc/`, `39_site_role/`, `framework/plot/figures/landscape.py`). The drills use a worktree of their own there (L3 a), so this matters at round 67's pull.
+  - (a) **Recommended.** Round 67's pull moves the three into `~/Himinbjorg/forge/hpc-untracked-<date>/` on `hpc`, listing them in its report, then pulls.
+  - (b) You tidy that checkout yourself before round 67.
+- **Q4 · `hpc-2`** refused this PC's key check (`Host key verification failed`, 2026-12-21): its host key changed or was never kept. Accepting a changed host key is yours to judge.
+  - (a) **Recommended.** The drills use `hpc` alone (L3's two nodes are Slurm's, not two logins); you check `hpc-2`'s key when you next need it.
+  - (b) You check and accept it first; the drills then also submit from `hpc-2`.
+
+**Assumptions** (correct any):
+- A31. The drills on `hpc` (and `param`) are the last build phase, before the review, so the merge rests on them.
+- A32. A `work.db.*.tmp` and its journal left by an overseer signalled mid-publish (I-298) are removed by the next launch's leftovers sweep, with an Info line; the publish itself stays as it is.
+- A33. The library's own record folders (`records/<A>/library/<key>/`: `identity.json`, `provenance.json`, `attempts.jsonl`, `.complete`) keep today's form in the new tree, so the rewrite touches Run folders only.
+- A34. Round 65's decisions (V696 on) are yours to read at its close; one you reject comes into P0a.
+
+## Found while planning
+
+Read 2026-12-21 at `overhaul` `884bf1d2` (round 65 in P10d5, its switch not made), `main` `c162892f`, and on the clusters by `ssh`, reading only.
+- **F1 · Old Run forms in this PC's work dirs** (a real study's work dir, reading `records/<A>/<E>/<R>/`): 42 Runs in seven forms by their top-level entries: `config logs points points.json run.jsonl` (27); with `log/` too (5); with no `logs/` (3); `config launches logs points points.json` (3, round 60's); one with a stray `points.json.<pid>.<n>.tmp`; one with `log/` and no `run.jsonl`; one `config` alone (planned, never run). 971 MB in all, most of it the library's 6,115 entries. The second registered work dir has no records; the other two registry entries are scratch folders.
+- **F2 · The new readers do not refuse an old Run yet** (`grep "Heimdall 2 Run"` finds nothing): design 02 § Old Runs's refusal is unbuilt.
+- **F3 · `param`:** the image and checkout as Q1 says; no `apptainer` on its login PATH (the shim finds the runtime itself). **`hpc`:** Slurm 23.11.1, a native Himinbjorg, 3.0 TB free of 22 TB, the checkout as Q3 says.
+- **F4 · Round 65 deferred here:** `run --keep|--restat|--redraw` and `sweep_runs` (I-297, V697); `stage sync` (I-296); I-298's `.tmp`. Round 64's I-294 (the overseer plans inside its turn; timed on a large study) and I-295 (two drills that pass without their event, before `hpc`).
+
+## The pickup
+
+Before P0, the implementing session reads round 65's close (Notes, Issues, its decisions) and writes its review's defects into P0a; it re-checks F1–F4 against `overhaul`'s head and `docs --drift`'s list (round 65's P10e2: `forge/scratch/drift-65.txt`), copied into P12b. A finding that changes a gate answer comes back as a question before building.
+
+## The execution map
+
+| Phase | Steps | Verified when | Blocked by | Size |
+|---|---|---|---|---|
+| P0 defects, loose ends | P0a round 65's defects · P0b the name clash (I-289) · P0c the `.tmp` sweep (I-298), the overseer's plan timed (I-294) | each a test, failing first | the pickup | ?, S, S |
+| P1 what the switch refused | P1a `run --keep`, `--restat`, `--redraw` · P1b `sweep_runs` (Q2) · P1c `stage sync` | today's behaviour, tested as today's tests did | P0 | S, M, S |
+| P12 migration, docs, base | P12a the rewrite script and the refusal · P12b the live docs · P12c G25's plan · P12d the base on this PC (L4) | the dry run on copies maps every Run, identities equal; `--drift` empty; `pixi` lock only gains | P1 | M, M, S, S |
+| P14 the image (Q1 a) | P14a the relay and the venv · P14b a run inside an image, emulated | the emulated image run ends `done` | P12d | M, S |
+| P7 the drills | P7d0 two drills that prove their event (I-295) · P7d2 on `hpc` · P7d3 on `param` | every drill passes on each real Slurm | P14 | S, S, S |
+| ⏸ P13 | the review, then the merge, tag and push (L6) | the review's verdict; both suites at the merge commit | all | S |
+
+**Order:** pickup → P0a → P0b → P0c → P1a → P1b → P1c → P12a → P12b → P12c → P12d → P14a → P14b → P7d0 → P7d2 → P7d3 → ⏸ P13.
+
+## How a step is done
+
+As round 65's, after its switch:
+- **Where:** code in `~/Github/Heimdall-3` on `overhaul`; this round's files in the main checkout's `.plans/`, committed there by path.
+- **Names:** `PY3=~/Himinbjorg/venv3/bin/python` (until P12d, then the base's); `CAP="systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0"`; `LIGHT="$CAP taskset -c 0-5 nice -n 10"`; `T="$LIGHT $PY3 -m pytest -q"`. From the worktree's root, once `pgrep -af pytest` is empty; `HOME` a scratch home in every test (round 65's P10e1).
+- **New code:** its test first, failing. A behaviour carried from `heimdall-2-final` is tested by its old test's cases, ported.
+- **Checks:** a step runs its own; a phase ends with the fast suite, `lint-imports` and the golden; the slow suite once at P1's and P12's end, alone.
+- **After a slow test:** `pgrep -af forge/scratch` finds no test's process.
+- **Commits:** one concern each, by path, never `-a`/`-A`, starting `Round 66 <step>:`, ending with the attribution line. Nothing pushed but L3's branch (P7d2) and L6's (P13).
+- **The live doc:** `docs/live/overhaul*.md`, updated in the commit that changes what it says, until P12b folds them.
+- **After each step:** a line in its phase file's log and in Progress; a decision off the plan also in [Implementation_Notes](Implementation_Notes.md).
+- **Main merged in:** at the start if `main` moved; `test_copies` names what to port.
+- **On a cluster:** reading by `ssh` is free; writing is in the drills' own worktree and venv (`~/Github/Heimdall-3`, `~/Himinbjorg/venv3` there) and the drills' scratch only; nothing of `~/Github/Heimdall`, `~/Himinbjorg/{machine.toml,base,stack,apps}` or a work dir there is touched.
+
+## The stop rule
+
+As round 65's: a failure outside the step is an Implementation_Issues entry and the step `blocked`; a golden difference blocks the step and its dependants, never fixed by a rewritten golden; anything needing the developer (a download past L3's and L4's, a write to a live file or a real work dir, a rebuild, an identity change, a push past L3's and L6's, a changed host key) is `blocked`, never done; a failed or interrupted test run restores nothing. **P12d** stops with the diff if the dry solve does more than add packages, or downloads past 400 MB (L4 a). **P13** stops for your word before the merge.
+
+## Decision log
+
+| | Decision | Why |
 |---|---|---|
-| P0a | round 65's review defects | the pickup |
-| P0b | a name clash names its cause: the quantity, its values and their shared tag, then a count and one example ([I-289](../../Issues.md), the developer's word, 2026-12-20); a message only, the golden unmoved | I-289 |
-| P12a | `forge/rewrites/records_v3.py`: every old Run of a copied work dir mapped, every moved `identity.json` equal to a replan's; `--dry-run --verify all` | 07 P12a |
-| P12b | the live docs: every page `docs --drift` lists (round 65's P10e2 list) rewritten or removed; `docs/MAP.md` regenerated; `--drift` empty | 07 P12b |
-| P12c | G25's plan (the registry and the local queue) as its own design plan, not built | 07 P12c, round 65's Q4 |
-| P12d | the base on this PC (L4), and the image's venv on `param` (L7) | L4, L7 |
-| P7d2 | the drills on `hpc` (L3): `ssh hpc` answers, `overhaul` pushed as a branch, `venv3` there, `forge/drills/run.sh hpc`, every drill passing; ⏸ if `hpc` does not answer | round 64's P7d2, Q6 |
-| ⏸ P13 | the review (another session), then on your word the merge, the tag and the push (L6) | 07 P13 |
-| After | L5 the work dirs' rewrite; `hpc`'s pull and base install; L8 the crystallise; L9 the clean-up | L5, L8, L9 |
+| RD11 | Round 66 ends at the merge; round 67 lands it (Q0 a, pending) | real work dirs and two clusters, each its own risk |
+| RD12 | The image carried before the merge (Q1 a, pending) | L7 (a) meant `param` keeps running after the merge |
+| RD13 | `sweep_runs` built on Slurm's dependencies and a direct chain (Q2 a, pending) | daily use; needs no registry |
+| RD14 | The drills last, before the review (A31) | round 64's Q6: they test the finished tree |
+| RD15 | The new readers refuse an old Run naming the script (design 02 § Old Runs) | G15 a: no dual reading |
+| RD16 | The rewrite script lives in `framework/utilities/rewrite/`, not only `forge/rewrites/` (design 02's place) | `forge/` is not the repo's: a script that writes your records is tested and versioned |
 
-## Fog, written at the pickup
+## Not yet specified
 
-- P12a: the old record forms the script reads (every format version in your work dirs, read from copies) and the new forms after rounds 64–65; the replan check's cost on a work dir's size.
-- P12b: the drift list, known only after round 65's switch.
-- P12d: whether the lock only gains packages (a dry solve then); the image's way to Heimdall's code (L7).
-- P7d2: `hpc`'s reachability and its Slurm's version then; the drills' script as round 64 built it.
-- After the merge: the order of the two machines' pulls and installs, and the registry's entries during the rewrite.
+- P0a: round 65's review (the pickup).
+- P12b: the drift list (round 65's P10e2).
+- P12d: whether the solve only adds; the download's size (the dry solve).
+- P7d3: Slurm 20.11's answers to the staff's `sacct` format and `--signal`, read at P14a on `param`.
+- Round 67: [its outline](../67_overhaul_landing/00_Plan.md).
+
+## Always / Never
+
+- **Always:** golden green after every step; a carried behaviour tested by its old cases; every old Run form of F1 in the rewrite's tests; go light and memory-capped.
+- **Never:** an identity or seed changed; anything rebuilt (the image included); a live file or real work dir written; a push but L3's branch and L6's merge; `tests/reference/` or `tests/golden/` changed; a cluster's own checkout, base or work dirs written; a host key accepted.
 
 ## Progress
 
-- 2026-12-20: outlined beside rounds 64 and 65.
-- 2026-12-20: I-289 added as P0b (the developer's word: "put it in agenda for 66").
+- 2026-12-21: written while round 65 ends; Q0–Q4 open.
+
+## The ledger
+
+| Source | Item | Home |
+|---|---|---|
+| Round 65 | its review's defects | P0a |
+| I-289 | the name clash's message | P0b |
+| I-298 | the publish's `.tmp` (A32) | P0c |
+| I-294 | the overseer plans in its turn | P0c |
+| I-297, V697 | `run --keep`, `--restat`, `--redraw`; `sweep_runs` | P1a, P1b |
+| I-296 | `stage sync` · G25's plan · the drills on `hpc` | P1c · P12c · P7d2 |
+| I-295 | two drills without their event | P7d0 |
+| 07 P12a–c, P13 | rewrite, docs, G25's plan, merge | P12a–c, P13 |
+| L3, L4, L6, L7 | drills, base here, merge, image | P7d2, P12d, P13, P14 |
+| L5, L8, L9; the clusters' pulls | the landing | round 67 (Q0 a) |
+| F2 | the old Run refusal | P12a |
+| I-281, I-282, I-288, I-292, I-293 | `peak_rss_mb`, threads, a tool's lines, reproduction of a dealt point, tests under load | not this round (Postponed) |

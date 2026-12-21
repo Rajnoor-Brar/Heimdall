@@ -73,3 +73,5 @@ Design 07 P10d, re-cut by what round 64 leaves (00 F1, F2). Names are 00 § How 
 **Phase end:** `$T3 tests3` whole, `-m slow` once, alone; `lint-imports`; the old tree untouched but by merges.
 
 - **Continuation:** full fast at `85689456`: 2 failed, 4888 passed, 773 skipped, 161 deselected, 34:06. Approved Pythia path failure and a proven long-path truncation of Slurm submission reasons; fixed `6e608495`, long-path regression RED then all six submitter cases GREEN. Legacy-launcher coverage regression RED; retargeting in progress.
+
+- **Complete fast continuation:** at `18a669fa`, 1 failed (approved Pythia diagnose path only), 4890 passed, 773 skipped, 161 deselected, 2952.98s. Post-exit host guard: 0 pytest/scratch processes. Complete slow started alone at the same commit, distinct basetemp `s1`; no cutover yet. The subprocess retargeting is committed, not pending.

@@ -46,6 +46,7 @@ affects: runner, verify, scale, example-scale, tools-sherpa
   - rt2yd's plugin hashes `core/primitives/formats.py`, today's `runner/formats.py` byte for byte, so no rt2yd identity moves; `tests/core/tools/test_rt2yd_converter.py` pins the digest.
   - `make/`: `work.mk` and `rules.mk`; `work.mk` includes `rules.mk` from beside itself, so a work dir's `include $(HEIMDALL)/framework/work.mk` keeps working through a one-line file (A29).
 
+- Bash completion reads the same parser: retired flags and their values are not offered, while supported flags, choices and paths still complete through the shell function.
 - **The switch.** `framework/` and `tests/` replace the parallel trees. The external `runner` shim keeps only `errors`, `formats` and `results`; tool plugins import the new API. `parallelism` is refused, naming `[local] workers` and `[slurm] sizes`. `venv3` and `env/overhaul.sh` remain until round 66, with requirements in `recipes/overhaul.txt`; no install is part of this switch.
 
 The scale guide, scale example and Sherpa page still show `parallelism` in their frozen prose. That form is refused; use `[local] workers` or `[slurm] sizes`. The scale example is therefore a migration example until its rewrite in the later documentation pass.

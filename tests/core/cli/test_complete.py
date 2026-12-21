@@ -261,7 +261,8 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
     assert reply("r") == (["refresh", "retrieve", "run", "runs"], [])
-    assert reply("run", "--q") == (["--queue", "--queued-to"], [])
+    assert reply("run", "--sh") == (["--show-config"], [])
+    assert reply("run", "--q") == ([], [])                          # retired queue flags are never offered
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
     assert reply("run", "Demo/je") == (["Demo/jets"], [])
     assert reply("show", "Demo/jets/01_first/") == (["Demo/jets/01_first/pdf_a", "Demo/jets/01_first/pdf_a/"], ["-o nospace"])
@@ -278,11 +279,12 @@ def test_the_bash_function_hands_files_and_folders_to_the_shell(tree):
 
 
 def test_the_bash_function_reads_the_line_past_an_equals_or_a_colon(tree):
-    assert reply("runs", "--state=ru") == (["running"], [])                       # bash replaces the piece past the =
-    assert reply("runs", "--state", "ru") == (["running"], [])
+    assert reply("run", "--packaging=no") == (["normal"], [])                       # bash replaces the piece past the =
+    assert reply("run", "--packaging", "no") == (["normal"], [])
+    assert reply("runs", "--state=ru") == ([], [])                   # retired value flag
     found, _ = reply("run", "Demo/jets", "-D", "a.b=1", "")
     assert found == reply("run", "Demo/jets", "")[0] and found                    # a key=value word ends before the TAB
-    assert reply("runs", "--file", "./co")[0] == ["./configs"]                                      # any file: a folder once
+    assert reply("plot", "--with", "./co")[0] == ["./configs"]                                      # any file: a folder once
 
 
 def test_heimdall_cd_is_answered_in_bash(tree):

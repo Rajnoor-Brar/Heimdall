@@ -42,6 +42,9 @@ The canonical `framework/` and `tests/` now hold the overhaul; main's implementa
 | `1bdfed1b` | Round 65 P10e1: switch the canonical framework and tests |
 | `92a24976` | Round 65 P10e2: merge main before the final suites |
 | `ea904006` | Align Bash completion assertions with supported and retired CLI flags; 29 focused checks passed. |
+| `8807d4c5` | Preserve supporting tests, use each actual checkout for comparisons and scan canonical drawing paths. |
+| `a68cc107` | Change only the launcher in nine Slurm snapshots, preserving full script comparison. |
+| `2a4450cb` | Retain diagnostic log origin and actual rerun exit metadata; Pythia diagnosis passes. |
 
 ## Retired old test files (Q1)
 

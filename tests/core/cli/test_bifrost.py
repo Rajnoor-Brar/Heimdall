@@ -183,8 +183,8 @@ def test_a_tool_ready_made_brings_what_it_needs_ready_made(root, builds):
     assert builds == [["packages=rivet"]]
     assert any("need" in line and "fastjet" in line for line in said)
     assert (machine / "machine.toml").read_text(encoding="utf-8").startswith(TEMPLATE.rstrip("\n"))
-    with pytest.raises(HeimdallError, match="conda-forge carries no madgraph"):
-        bifrost.tools(["madgraph"], conda=True)
+    with pytest.raises(HeimdallError, match="conda-forge carries no madgraph5"):
+        bifrost.tools(["madgraph5"], conda=True)
 
 
 def test_switching_a_built_tool_says_what_it_costs_and_asks(root, builds, tmp_path, monkeypatch):

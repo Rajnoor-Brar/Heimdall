@@ -2,7 +2,7 @@
 
 kind    = "none"                                      # settings.toml's ufo_models (URLs), into MadGraph's models/
 status  = "new"
-needs   = ["madgraph"]
+needs   = ["madgraph5"]
 probe   = ""
 pre     = ["""bash -c 'for u in {ufo_models}; do f={stash}/$(basename "$u"); [ -s "$f" ] || curl -fL -o "$f" "$u";
-  case "$f" in *.zip) unzip -oq "$f" -d {dir_madgraph}/models ;; *) tar xf "$f" -C {dir_madgraph}/models ;; esac; done'"""]
+  case "$f" in *.zip) unzip -oq "$f" -d {dir_madgraph5}/models ;; *) tar xf "$f" -C {dir_madgraph5}/models ;; esac; done'"""]

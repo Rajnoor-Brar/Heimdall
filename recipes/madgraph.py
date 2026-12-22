@@ -52,7 +52,7 @@ def configure(mg: Path, pairs: list[str]) -> None:
 #: MadGraph's offline HEPToolsInstallers made to build on macOS (GNU sed's `-i.bak`, the base's CPPFLAGS kept, Ninja's
 #: types.hh given <exception> for libc++); applied, -p0 in HEPTools/, as each loop-tools unpacks the installer afresh.
 #: A file this script names under recipes/packages/ is in the digest of every recipe that runs it (recipe.py).
-HEPTOOLS_PATCH = Path(__file__).resolve().parent / "packages/madgraph/heptools-installers.patch"
+HEPTOOLS_PATCH = Path(__file__).resolve().parent / "packages/madgraph5/heptools-installers.patch"
 
 
 def loop_tools(mg: Path, qcdloop: str | None) -> None:

@@ -61,7 +61,7 @@ def test_every_recipes_checks_are_well_formed(verify):
     for name in checked:
         assert not verify.problems(name, packages[name]["verify"]), name
     primary = {"python", "lhapdf", "hepmc3", "fastjet", "fjcontrib", "root", "hdf5", "yoda", "rivet", "pythia8",
-               "thepeg", "herwig", "delphes", "pdfsets", "sherpa", "madgraph", "whizard", "onnxruntime", "geant4",
+               "thepeg", "herwig", "delphes", "pdfsets", "sherpa", "madgraph5", "whizard", "onnxruntime", "geant4",
                "madanalysis5"}
     assert primary <= set(checked)                                    # every @primary package says what it must do
 

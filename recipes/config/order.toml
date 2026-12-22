@@ -26,7 +26,7 @@ order = [
   "sherpa",
   "madanalysis5",
   "qcdloop",
-  "madgraph",
+  "madgraph5",
   "madgraph7",
   "whizard",
   "onnxruntime",

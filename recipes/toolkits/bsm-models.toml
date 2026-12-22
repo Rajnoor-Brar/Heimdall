@@ -4,7 +4,7 @@ description = "model building: FeynRules and SARAH (Mathematica packages), UFO m
 note        = "needs Mathematica (external); NLOCT goes into FeynRules' folder from the FeynRules wiki"
 
 [standard]
-madgraph     = true
+madgraph5    = true
 feynrules    = true
 sarah        = true
 "ufo-models" = true

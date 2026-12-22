@@ -77,6 +77,10 @@ class Work:
                     "HEIMDALL_RECORDS": str(self.root / "records"), "HEIMDALL_CACHE": str(self.root / "cache"), "HEIMDALL_RESULTS": str(self.root / "results"),
                     "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}", "STUBLOG": str(self.log)}
 
+    def calls(self) -> list[str]:
+        """What Slurm's stubs were asked, one line a command."""
+        return self.log.read_text(encoding="utf-8").splitlines() if self.log.is_file() else []
+
     def heimdall_toml(self, text: str) -> None:
         (self.root / "heimdall.toml").write_text(text, encoding="utf-8")
 

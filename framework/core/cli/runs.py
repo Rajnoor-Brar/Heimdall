@@ -23,6 +23,7 @@ from rich.console import Console
 from core.execution import asks, settings, workdb
 from core.logging import catalogue
 from core.primitives.errors import HeimdallError
+from core.primitives.paths import host_run
 from core.tools import old_runs
 from core.ui.printers import plain
 from core.watcher import find
@@ -90,8 +91,7 @@ def scancel(jobs: list[str]) -> list[str]:
     said = []
     for job in jobs:
         try:
-            done = subprocess.run(["scancel", job], capture_output=True, text=True, encoding="utf-8", timeout=60,
-                                  stdin=subprocess.DEVNULL)
+            done = host_run(["scancel", job], timeout=60)
         except (OSError, subprocess.TimeoutExpired) as error:
             said.append(f"scancel {job}: {error}")
             continue

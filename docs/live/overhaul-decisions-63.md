@@ -13,7 +13,7 @@ What round 63's implementer decided off its plan, numbered as the decisions are;
 - V665 · The foreman and worker take `settings.runs()` (defaults under machine.toml's `[runs]`) under what they are given, unchecked; a launch's `--runs` is checked once, in `run` and `staff`. A retired key's Notice is crit 1.
 - V666 · A foreman's fixed count of workers is `--slots N` on `staff foreman` (`Foreman(slots=)`), since `--workers` names process or inline workers.
 - V667 · The initiator writes no log stream: its Notices go into `meta.notices`, and the overseer logs them at its start.
-- V668 · `[slurm] image` is refused (an error naming that the new staff run natively), never ignored, until the image is carried.
+- V668 · `[slurm] image` holds only for a plan made inside the image it names; any other plan is refused, as its points' identities are of other binaries (round 63 refused the key everywhere).
 - V669 · The overseer names a foreman `fNN` when it submits it and passes `--who fNN` to the script; its `Hello` keeps that name. `spread` is today's, its placement in the Submitter's thread, the node given as `--nodelist`; a node's foreman has the largest `sizes` entry its gap holds, so every script is written at launch.
 - V670 · Walltime is `--signal=B:USR1@<stop_before>`, as today's scripts (design 01 corrected from `USR2`).
 - V671 · A walltime requeue sent by the task's live holder keeps its fence; the fence moves at the next lease, and on a suspect task's way back to `ready`.

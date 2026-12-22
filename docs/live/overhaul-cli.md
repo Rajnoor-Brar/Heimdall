@@ -33,7 +33,7 @@ affects: runner, everyday, verify, scale, example-scale, tools-sherpa
 - **A failure's words.** A failed tool's message carries the last reason its rules reported. A tool folder's `[diagnose]` runs the tool once more after an exit it names, and its quoted lines follow `; asked again: ` (V203). The plain `<tag>.diagnose.log` keeps the rerun’s tag, origin and actual exit code above its output.
 - **Heimdall's own processes.** The overseer, a worker's stage task, the app's commands and `reproduce` start Python with `-P`, so a work dir's file named like a standard module (`copy.py`) is never imported in its place.
 - **`runs`** lists each Run as `<AER> [<mark>]`; `--json` has `mark`.
-- **`run --with slurm`** refuses `[slurm] image`.
+- **`run --with slurm`** refuses a `[slurm] image` it is not itself running in.
 - **Preferences.** A `[heimdall]` or `[heimdall.<command>]` key in `heimdall.toml` is a flag's default. `intensity` and `packaging` are preferences; a key whose flag the inventory renames or refuses is refused, naming the new spelling or the reason.
 - **Where the rest went:**
   - `core/cli/`: `docs.py` and `completion.py` (they read the tree), `bifrost.py`.

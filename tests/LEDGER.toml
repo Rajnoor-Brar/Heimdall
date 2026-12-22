@@ -271,6 +271,7 @@ test_a_newer_heimdalls_attempt_is_kept_and_said_once = "retired: design 31 · 02
 held = "heimdall run --with slurm (V114): [slurm] and its layers, design 29's scripts and chain of submissions, --status and --cancel, --stages, the old names refused"
 ported = "tests/core/execution/test_cluster.py"
 [ "tests/runner/test_cluster.py".cases ]
+test_an_image_is_refused_until_planning_runs_inside_it = "carried: tests/core/execution/test_cluster.py::test_an_image_is_refused_unless_the_plan_is_made_inside_it"
 test_run_with_in_heimdall_toml_sends_a_run_to_slurm_and_here_keeps_it = "retired: design 31 · 01: a Slurm launch is the overseer's sbatch, read from work.db; [run] with is run.scheduler_of's (docs/live/overhaul-cli.md), the submission stubs' calls design 29's"
 test_what_run_with_slurm_refuses = "retired: V696: run's flags are the inventory's (--here renamed --with direct, --detach and --force refused naming why), held by tests/core/cli/test_inventory.py"
 test_a_dry_run_prints_the_scripts_and_writes_and_submits_nothing = "retired: design 31 · 01 § The foreman: the overseer's and foremen's scripts are tests/core/execution/test_slurm_scripts.py's fixtures"

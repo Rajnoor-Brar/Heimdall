@@ -153,7 +153,7 @@ Shell lines each job runs first, before it sources Heimdall's `gjallarhorn.sh` (
 |---|---|---|
 | string | — | — |
 
-The image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes one.
+A launch made inside an image, through its shim, runs its jobs in that image, with or without this key. With it, a launch made anywhere else is refused: its points' identities would be of other binaries than its jobs run. `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes an image.
 
 ## `sbatch`
 

@@ -5,7 +5,7 @@ admin's, never Himinbjorg's). An image holds /opt/heimdall (a clean copy of this
 /opt/himinbjorg (a Himinbjorg built inside it, by recipes/platforms/container/heimdall.def), and lives in
 Himinbjorg's images/. Work dirs stay outside, bound at their own paths. The installer builds one (recipes/engine/images.py:
 ./install.sh's mode i, or `heimdall u-env image build`); `heimdall u-env image` lists them; `gjallarhorn --image`
-(launch.sh) and `[slurm] image` run in one.
+(launch.sh) runs in one, as does each job of a launch made inside one.
 """
 
 from __future__ import annotations

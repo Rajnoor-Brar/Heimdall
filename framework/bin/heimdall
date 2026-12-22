@@ -13,7 +13,15 @@ if [ -z "${HIMINBJORG-}" ] && [ -n "${HEIMDALL_MACHINE-}" ]; then
     exit 2
 fi
 machine=${HIMINBJORG:-~/Himinbjorg}
-py=${PY3:-${HIMINBJORG_IMAGE:-$machine}/base/.pixi/envs/default/bin/python}
+base=${HIMINBJORG_IMAGE:-$machine}/base/.pixi/envs/default
+py=${PY3:-}
+# An image made before Heimdall's own packages were in its base: the venv over its Python, on the host's disk, that
+# env/overhaul.sh made inside it.
+if [ -z "$py" ] && [ -n "${HIMINBJORG_IMAGE-}" ] && [ -x "$machine/venv-image/bin/python" ] \
+        && ! compgen -G "$base/lib/python3*/site-packages/msgspec" >/dev/null; then
+    py=$machine/venv-image/bin/python
+fi
+py=${py:-$base/bin/python}
 if [ ! -x "$py" ]; then
     echo "heimdall: no Python at $py: python3 $(dirname "$(dirname "$here")")/recipes/engine/build_stack.py --base makes the base" >&2
     exit 2

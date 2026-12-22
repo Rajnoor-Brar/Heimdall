@@ -28,8 +28,9 @@ from core.errand import schema
 from core.errand.config_check import check_cluster
 from core.offices.probe import sbatch_options
 from core.primitives.errors import HeimdallError
-from core.primitives.paths import (MACHINE_VAR, STACK_VAR, heimdall_root, himinbjorg, machine_file, machine_settings,
-                                   work_meta, work_root)
+from core.primitives.image import images_dir
+from core.primitives.paths import (IMAGE_ROOT_VAR, MACHINE_VAR, STACK_VAR, heimdall_root, himinbjorg, host_run,
+                                   machine_file, machine_settings, work_meta, work_root)
 
 RUN = Path("run")
 #: The roots a job keeps from the shell that submitted it, when set there (the tests set them).
@@ -38,6 +39,8 @@ ROOTS = ("HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_RESULTS", "HEIMDALL_REP
 #: sacct's states of a job that has ended (01 § Leases: Slurm's word that a holder is gone).
 ENDED = {"BOOT_FAIL", "CANCELLED", "COMPLETED", "DEADLINE", "FAILED", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED",
          "TIMEOUT", "REVOKED"}
+#: The shim this process runs under, inside an image (recipes/platforms/container/shim.sh): a job runs it, not heimdall.
+SHIM_VAR = "HEIMDALL_SHIM"
 
 
 # ── copied: today's cluster.settings, job_settings, directives, max_jobs, mix, seconds ─────────────────────────
@@ -68,12 +71,25 @@ def settings(configuration) -> dict:
         raise HeimdallError("heimdall run --with slurm needs each job's time limit", where="[slurm] time",
                             hint='[slurm] time = "02:00:00" in the errand file (or the work dir\'s heimdall.toml): a '
                                  "site's default limit is a surprise TIMEOUT")
-    if merged.get("image"):                            # a key this staff cannot honour yet: an error, never ignored
-        raise HeimdallError("[slurm] image: the staff run natively until round 66", where="[slurm] image",
-                            hint="leave [slurm] image out; a Run in an image comes with round 66")
+    if merged.get("image"):
+        refuse_other_image(merged["image"])
     from core.offices import site
     site.checked(merged.get("sync", []))
     return merged
+
+
+def refuse_other_image(name: str) -> None:
+    """`[slurm] image` says where the jobs run, and they run where the plan was made (`script`): so it holds inside that
+    image alone. A job in another would run its binaries under identities hashed from these."""
+    here = os.environ.get("HEIMDALL_IMAGE") if os.environ.get(IMAGE_ROOT_VAR) else None
+    named = Path(name).expanduser() if "/" in name or name.endswith(".sif") else images_dir() / f"{name}.sif"
+    if here and Path(here).resolve() == named.resolve():       # the file itself need not be seen from inside
+        return
+    ran = f"the image {here}'s" if here else "this machine's"
+    raise HeimdallError(f"[slurm] image: a job in an image runs the image's binaries, but this plan hashed {ran}, so every "
+                        "point would be refused as changed", where="[slurm] image",
+                        hint="plan in the image too: its shim on the login node (apptainer run NAME.sif --install-shim "
+                             "~/bin) or its shell (gjallarhorn --image NAME); or leave [slurm] image out")
 
 
 def job_settings(merged: dict, job: str) -> dict:
@@ -215,12 +231,22 @@ def entry() -> str:
 
 def script(directive_list: list[str], keys: dict, command: list[str], *, title: str) -> str:
     """A job script: the directives; the setup lines and Heimdall's environment; the work dir; the command, `exec`ed
-    so the walltime signal (`B:`, to the batch shell) reaches the staff itself."""
+    so the walltime signal (`B:`, to the batch shell) reaches the staff itself. Inside an image, the command is the shim's,
+    so the job runs in the image its plan was made in, and loads nothing of the host's; the shim hands the signal on."""
     q = shlex.quote
+    shim = os.environ.get(SHIM_VAR) if os.environ.get(IMAGE_ROOT_VAR) else None
+    image = os.environ.get("HEIMDALL_IMAGE")
+    if shim:
+        environment = [f"export HEIMDALL_IMAGE={q(image)}"] if image else []
+        if os.environ.get("HEIMDALL_DEV"):                    # the checkout bound over the image's Heimdall
+            environment.append(f"export HEIMDALL_DEV={q(os.environ['HEIMDALL_DEV'])}")
+        command = [q(shim), *command[1:]]
+    else:
+        environment = [f"source {q(real(loader()))}"]
     lines = ["#!/bin/bash", f"# {title}: written by heimdall run --with slurm (design 31 · 01).",
              *(f"#SBATCH {d}" for d in directive_list), ""]
     lines += list(keys.get("setup", []))
-    lines += [f"export {MACHINE_VAR}={q(real(himinbjorg()))}", f"source {q(real(loader()))}", "set -eo pipefail",
+    lines += [f"export {MACHINE_VAR}={q(real(himinbjorg()))}", *environment, "set -eo pipefail",
               f"export HEIMDALL_WORK={q(str(work_root()))}",
               *(f"export {var}={q(real(os.environ[var]))}" for var in ROOTS if os.environ.get(var)),
               f"cd {q(str(work_root()))}",
@@ -300,8 +326,7 @@ def refuse_too_large(tasks, sizes: list[int]) -> None:
 # ── Slurm's commands ──────────────────────────────────────────────────────────────────────────────────────
 
 def _run(argv: list[str], timeout: float = 60) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", timeout=timeout,
-                          stdin=subprocess.DEVNULL)
+    return host_run(argv, timeout=timeout)              # inside an image, on the host, by the shim's relay
 
 
 def sbatch(path: Path, *args: str, options: tuple[str, ...] = ()) -> str:

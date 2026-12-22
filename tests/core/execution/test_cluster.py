@@ -185,12 +185,12 @@ def test_writers_on_one_file_never_rename_each_others(scratch):
     assert target.read_text(encoding="utf-8") in texts and not list(scratch.glob("*.tmp"))
 
 
-def test_an_image_is_refused_until_planning_runs_inside_it(work):
+def test_an_image_is_refused_unless_the_plan_is_made_inside_it(work):
     sif = work.root / "stack.sif"
     sif.write_text("an image", encoding="utf-8")
     work.heimdall_toml(f'[work]\nname = "t"\n[slurm]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
     done = work.heimdall("run", "--with", "slurm", "P/c", "--plan")
-    assert done.returncode == 2 and "[slurm] image" in done.stderr and "round 66" in done.stderr, done.stderr
+    assert done.returncode == 2 and "[slurm] image" in done.stderr and "plan in the image" in done.stderr, done.stderr
 
 
 def _threads(work, value: str, quantity: tuple = ()) -> None:

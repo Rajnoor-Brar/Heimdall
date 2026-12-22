@@ -28,6 +28,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 import tomllib
 from pathlib import Path
@@ -530,8 +531,9 @@ def host_run(argv: list[str], timeout: float | None = None) -> subprocess.Comple
     with the output captured as text (errors replaced)."""
     relay = os.environ.get(RELAY_VAR)
     if not relay:
-        return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
-    ask = f"{relay}/{os.getpid()}-{time.monotonic_ns()}"
+        return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                              stdin=subprocess.DEVNULL)
+    ask = f"{relay}/{os.getpid()}-{threading.get_ident()}-{time.monotonic_ns()}"      # the staff ask from threads
     Path(f"{ask}.write").write_bytes(b"".join(a.encode() + b"\0" for a in argv))
     os.replace(f"{ask}.write", f"{ask}.req")
     begun, limit = time.monotonic(), timeout or RELAY_WAIT

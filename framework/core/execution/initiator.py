@@ -283,10 +283,9 @@ def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
             signs.append(f"its overseer's state moved within {lost_after:g} s")
         elif since is not None and (not since.endpoint or since.seq != seq):
             signs.append("an overseer began, or its state moved, since this launch's first check")
-    if run_id is not None and shutil.which("squeue"):
+    if run_id is not None and paths.host_which("squeue"):
         name = f"heimdall-{run_id[:8]}"
-        done = subprocess.run(["squeue", "-h", "--name", name, "-o", "%i"], capture_output=True, text=True,
-                              encoding="utf-8", timeout=60)
+        done = paths.host_run(["squeue", "-h", "--name", name, "-o", "%i"], timeout=60)
         if done.returncode != 0:
             said = (done.stderr or done.stdout).strip()
             raise HeimdallError(f"squeue failed: {said[-300:] or f'exit {done.returncode}'}",

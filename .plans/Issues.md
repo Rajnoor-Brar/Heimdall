@@ -257,6 +257,9 @@ Design 31 03 lays `[logs]` in machine.toml, heimdall.toml and `[errand.logs]` ov
 ### I-323 `[watch] columns` does nothing · P3 · open
 `machine.toml`'s `[watch] columns` is read by `paths.watch_settings`, which nothing calls: the grids of points it set went with Heimdall 2's view. **Done when:** the key is refused with a word on what replaced it (`[ui] density`), or it sets something.
 
+### I-324 Planning a large sweep looks the tool folders up anew for every point · P3 · open
+`heimdall utils check` of an errand of several thousand points takes over a minute (about 5 ms a point; profiled 2026-12-23: 7,488 points in 38 s under the profiler). `paths.tool_chains` was called 74,906 times, ten a point: `_tool_chains` is cached, but its key, `tool_roots()`, resolves this file's path and searches for the work dir each time, 8 of the 38 s. Drawing the command lines (`tools_argv._render`, 17 s with those calls in it) and a card's identity lines (5 s) are the rest. **Done when:** the roots are found once per command, the time per point is measured before and after, and `tests/fixtures/plans.json` holds.
+
 ## Packages
 
 ### I-52 `env/` into `shell/` · P3 · open

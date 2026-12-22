@@ -183,7 +183,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-overhaul-readers](live/overhaul-readers.md): the commands that read a Run or work on its records, what they read, and what changed from Heimdall 2's (3 KB)
 - [live-overhaul-records](live/overhaul-records.md): a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads (5 KB)
 - [live-overhaul-running](live/overhaul-running.md): running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view (6 KB)
-- [live-overhaul-slurm](live/overhaul-slurm.md): a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image (10 KB)
+- [live-overhaul-slurm](live/overhaul-slurm.md): a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image (11 KB)
 - [live-overhaul-spares](live/overhaul-spares.md): a point's spare shards wait until nothing else is ready, and step in for a shard that fails for good (1 KB)
 - [live-overhaul](live/overhaul.md): Heimdall 3, the tree in framework/ and tests/: its staff, a launch from start to end, its settings; where each part is told (11 KB)
 - [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)

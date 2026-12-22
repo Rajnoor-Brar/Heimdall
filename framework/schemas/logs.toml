@@ -182,6 +182,11 @@ crit = 2
 text = "Slurm did not take the next overseer's job (try {tries}), tried again in {after_s} s: {stderr}"
 args = ["tries", "after_s", "stderr"]
 
+[codes."overseer.not_apart"]
+crit = 2
+text = "[slurm] spread: {why}"
+args = ["why"]
+
 [codes."overseer.follow_on"]
 crit = 2
 text = "a job that waits for this Run may start before the Run ends: {why}"

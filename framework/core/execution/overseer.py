@@ -94,6 +94,7 @@ class Handover:
     tries: int = 0
     job: str = ""
     said: str = ""                                     # Slurm's words at the last refusal
+    not_apart: str = ""                                # why `slurm.apart` kept it off no node
 
 
 class Overseer:
@@ -242,6 +243,10 @@ class Overseer:
         from core.execution import slurm, submitter
         merged = json.loads((self.record / "run" / "slurm.json").read_text(encoding="utf-8"))
         self.stop_before = slurm.overseer_stop_before(merged)
+        with contextlib.suppress(FileNotFoundError):   # its own line, by who submitted it
+            for line in fileio.read_lines(self.record / LOGS / "attempts.jsonl")[0]:
+                if line.get("not_apart") and (line.get("overseer") or {}).get("job") == os.environ.get("SLURM_JOB_ID"):
+                    self.log.log(2, "overseer.not_apart", why=line["not_apart"])
         asked = json.loads(workdb.meta(self.conn).get("asked_jobs", "null"))      # a predecessor's `foremen` ask
         if asked and asked[0] == self.attempt:
             merged["max_jobs"] = asked[1]
@@ -1117,10 +1122,12 @@ class Overseer:
         job made to wait for the new one."""
         from core.execution import slurm
         try:
-            job = slurm.sbatch(self.record / slurm.RUN / "overseer.sbatch", options=slurm.apart(self.submitter.merged))
+            off, why = slurm.apart(self.submitter.merged)
+            job = slurm.sbatch(self.record / slurm.RUN / "overseer.sbatch", options=off)
         except Exception as error:                     # of any kind: nobody else hears a thread's
             one.answers.put(("refused", str(getattr(error, "message", None) or error)))
             return
+        one.not_apart = "; ".join(why)                 # before the answer that has it read
         one.answers.put(("submitted", job))
         said = []
         if mine := os.environ.get("SLURM_JOB_ID"):
@@ -1142,7 +1149,8 @@ class Overseer:
                     continue
                 fileio.append_line(self.record / LOGS / "attempts.jsonl", {
                     "format": 1, "kind": "submitted", "attempt": self.attempt, "at": fileio.iso(),
-                    "overseer": {"job": value, "host": socket.gethostname()}, "by": "overseer"}, lock=True)
+                    "overseer": {"job": value, "host": socket.gethostname()}, "by": "overseer",
+                    **({"not_apart": one.not_apart} if one.not_apart else {})}, lock=True)
                 continue
             one.busy = False
             if kind == "refused":

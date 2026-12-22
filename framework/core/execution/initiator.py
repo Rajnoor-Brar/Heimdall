@@ -466,7 +466,8 @@ def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None
                                      overseer_cpus=made.overseer_cpus, stage_cpus=made.stage_cpus, runs=runs)
     try:
         after = (f"--dependency=singleton,afterany:{dependency}",) if dependency else ()
-        job = slurmmod.sbatch(scripts.overseer, options=(*after, *slurmmod.apart(made.slurm or {})))
+        off, why = slurmmod.apart(made.slurm or {})
+        job = slurmmod.sbatch(scripts.overseer, options=(*after, *off))
     except HeimdallError as error:
         fileio.append_line(made.record / LOGS / ATTEMPTS, {
             "format": 1, "kind": "end", "attempt": made.attempt, "at": fileio.iso(), "verdict": "failed",
@@ -474,7 +475,8 @@ def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None
         raise
     fileio.append_line(made.record / LOGS / ATTEMPTS, {
         "format": 1, "kind": "submitted", "attempt": made.attempt, "at": fileio.iso(),
-        "overseer": {"job": job, "host": socket.gethostname()}}, lock=True)
+        "overseer": {"job": job, "host": socket.gethostname()}, **({"not_apart": "; ".join(why)} if why else {})}, lock=True)
+    made.notes += [f"[slurm] spread: {one}" for one in why]
     return job
 
 

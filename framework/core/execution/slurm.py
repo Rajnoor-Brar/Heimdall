@@ -13,8 +13,8 @@ Today's `runner/cluster.py` keeps the rules a job is sized by; they are copied h
 - `run/stage.<stage>.sbatch`: a stage foreman by `[slurm.pre]` or `[slurm.finish]`, for a run-level task that does
   not fit `f00`.
 
-The overseer submits by `submitter.Submitter`, called from its turn and never blocking it. Nothing here is run on a cluster in round 63: Slurm's commands are
-emulated on this PC (tests/fake_slurm.py)."""
+The overseer submits by `submitter.Submitter`, called from its turn and never blocking it. The tests emulate Slurm's
+commands on one PC (tests/fake_slurm.py); the drills (tests/drills/) ran on clusters."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from pathlib import Path
 
 from core.errand import schema
 from core.errand.config_check import check_cluster
-from core.offices.probe import sbatch_options, slurm_seconds
+from core.offices.probe import sbatch_options, slurm_seconds, with_partition
 from core.primitives.errors import HeimdallError
 from core.primitives.image import images_dir
 from core.primitives.paths import (IMAGE_ROOT_VAR, MACHINE_VAR, STACK_VAR, heimdall_root, himinbjorg, host_run,
@@ -166,16 +166,55 @@ def _ours() -> set[str]:
     return {name for line in ours.stdout.split() for name in _hostnames(line)}
 
 
-def apart(merged: dict) -> tuple[str, ...]:
+def _excluded(lines: list[str]) -> list[str]:
+    """Each value `--exclude` or `-x` has in these `[slurm] sbatch` lines, in any form sbatch reads."""
+    found = []
+    for line in lines:
+        words = shlex.split(line)
+        for i, word in enumerate(words):
+            if word in ("-x", "--exclude"):
+                found += words[i + 1:i + 2]
+            elif word.startswith("--exclude="):
+                found.append(word.partition("=")[2])
+            elif word.startswith("-x"):
+                found.append(word[2:])
+    return found
+
+
+def apart(merged: dict) -> tuple[tuple[str, ...], list[str]]:
     """The overseer's `sbatch` option with `[slurm] spread`: off the nodes that hold a job of ours, since a site that
     cleans a user's jobs on a node together would end it with the first that ends. `sbatch` reads one `--exclude`, so
-    `[slurm] sbatch`'s own is in it."""
+    the overseer's own (`sbatch` lines) is in it. No exclusion when `squeue` does not answer, or when it would leave the
+    partition no node: (the option, why there is none)."""
     if not merged.get("spread"):
-        return ()
-    given = [node for option in merged.get("sbatch", []) if option.startswith("--exclude=")
-             for node in _hostnames(option.partition("=")[2])]
-    nodes = sorted(_ours() | set(given))
-    return (f"--exclude={','.join(nodes)}",) if nodes else ()
+        return (), []
+    keys = job_settings(merged, "overseer")
+    given = _excluded(keys.get("sbatch", []))
+    if files := [value for value in given if "/" in value]:
+        return (), [f"its --exclude is a file ({files[0]}): the nodes of your other jobs are not added to it"]
+    try:
+        done = _run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"])
+        failed = "" if done.returncode == 0 else (done.stderr or done.stdout).strip()[-200:] or f"exit {done.returncode}"
+        ours = {name for line in done.stdout.split() for name in _hostnames(line)}
+    except (OSError, subprocess.SubprocessError) as error:
+        failed, ours = str(error), set()
+    if failed:
+        return (), [f"squeue gave no answer ({failed}): the overseer may share a node with another job of yours"]
+    if not ours:
+        return (), []
+    theirs = {name for value in given for name in _hostnames(value) or [value]}
+    if (every := _nodes(with_partition(keys).get("partition"))) and every <= ours | theirs:
+        return (), ["your jobs are on every node it may use: the overseer shares one with them"]
+    return (f"--exclude={','.join(sorted(ours | theirs))}",), []
+
+
+def _nodes(partition: str | None) -> set[str]:
+    """Every node of the partition (the default one's and all others', without one); none when sinfo does not answer."""
+    try:
+        done = _run(["sinfo", "-N", "-h", "-o", "%N", *(["-p", partition] if partition else [])])
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return set(done.stdout.split()) if done.returncode == 0 else set()
 
 
 def spread(merged: dict, left: int, workers: dict[int, int]) -> tuple[list[tuple[str, int]], list[str]]:

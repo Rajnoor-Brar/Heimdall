@@ -1975,7 +1975,7 @@ edited = true
 [[copy]]
 from = "tests/runner/test_bifrost.py"
 to = "tests/core/cli/test_bifrost.py"
-blob = "a1b46bbafeaf4dd38ee460df819570b8d4fd8045"
+blob = "32ff86f388ecadcc3e12e1a7876a2a9e31d9968e"
 edited = true
 
 [[copy]]
@@ -2009,7 +2009,7 @@ edited = true
 [[copy]]
 from = "tests/runner/test_doctor.py"
 to = "tests/core/offices/test_doctor.py"
-blob = "5c7f58d93f538cb3564dcd0dcd18c0575b823c54"
+blob = "894b233d9899c3a57a6a73d560f30c258c7d2ce2"
 edited = true
 
 [[copy]]
@@ -2098,7 +2098,7 @@ edited = true
 [[copy]]
 from = "framework/tools/madgraph/tool.toml"
 to = "framework/standard/tools/madgraph/tool.toml"
-blob = "4383d5a5268f5d581adfd007e7f4f3c64e192ef1"
+blob = "2f48599dd024a3eb9a40e3ad4da064f5b3a8cbdb"
 edited = true
 
 [[copy]]
@@ -2503,7 +2503,7 @@ edited = true
 [[copy]]
 from = "tests/runner/test_stack_build.py"
 to = "tests/recipes/test_stack_build.py"
-blob = "2dd5f23e953d1866cccc5028b50a5e80eb38827b"
+blob = "57611fe68133b569d226cf484daf471f8bc97a46"
 edited = true
 
 [[copy]]

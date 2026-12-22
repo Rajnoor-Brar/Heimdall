@@ -113,6 +113,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 
 - 2026-12-21: written while round 65 ends; Q0–Q4 open.
 - 2026-12-22: stage-3 pickup at main `e07ea67e`, overhaul `63a9abc0`; code worktree clean. Developer accepts carrying round 65's missing gates and answers Q0–Q4 all (a). P0a has no review defects to repair; missing review remains a risk. Bounded testing explicitly authorised; no repeated full-suite cycles to chase perfection.
+- 2026-12-22: P0b `c0a8babc`, focused/golden 16 passed; P0c cleanup logging `771bf8e4`, initiator/overseer 36 passed. P0c's actual planning time is blocked by the copied old snapshot's retired key, deferred to P12a; no threading guess. P1a `834886a2`, final focused/inherited/golden 106 passed. P1b `fd77a472`, focus 50 passed, named slow 1 passed/14.60s. P1c `49fe9ce1`, focus 130 passed, named emulated slow 1 passed/3.56s, entry/golden 15 passed/29.66s, imports 3 kept. Full fast then slow started once at `49fe9ce1`, detached launcher PID 2969880, `/tmp/heimdall-r66-p1-{fast,slow,gates}.log`, scratch `v3/pytest/r66-p1-{fast,slow}`. No gate result claimed. Code held unchanged during these runs; main-tree recording and read-only next-step research only. P0's broad regression check consolidated into this phase gate under the developer's bounded-testing instruction.
 
 ## The ledger
 

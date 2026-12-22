@@ -20,6 +20,7 @@ Filled at the pickup, each defect a step: its probe a test failing first, then t
 - **Seam:** `sweep.points` on a hand-made errand: a quantity with repeated `tags`; one whose values clean to the same tag (`"a b"`, `"a-b"`); two quantities whose joined tags clash.
 - **Blocked by:** P0a.
 - **Log:**
+  - 2026-12-22: done, `c0a8babc`. New regression `tests/core/errand/test_sweep.py`: RED 4 failed / 1 passed with the old directory-only message; GREEN named check plus golden **16 passed / 3.94s**. Chosen values only, every colliding quantity, implicit tag cleaning, bounded joined-tag names and unchanged reserved-name refusal covered. Counter replaces quadratic duplicate-name counting; names and identities unchanged.
 
 ### P0c · The publish's leftover; the overseer's plan timed (S) · I-298, I-294
 
@@ -31,3 +32,4 @@ Filled at the pickup, each defect a step: its probe a test failing first, then t
 - **Seam:** the initiator's sweep; the overseer's turn.
 - **Blocked by:** P0b.
 - **Log:**
+  - 2026-12-22: cleanup Info regression RED **1 failed** (no events); GREEN named initiator/overseer check **36 passed / 8.46s**. Cleanup stays behind the existing overseer lock; each removed database publish/journal is named at Info. Timing attempted on an isolated `cp -a` copy of the largest registered Run (2,592 manifest points): planner refuses the snapshot's retired `[errand].parallelism` before planning, after **0.2194s**. No real input changed. I-294 timing blocked until P12a normalises old snapshots; no speculative thread change. P1's flag and chain work is independent of that timing.

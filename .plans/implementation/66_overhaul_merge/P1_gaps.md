@@ -12,6 +12,7 @@ Round 65's inventory (V696) refused these naming I-297 or I-296; a study uses th
 - **Seam:** a launch's `work.db` meta; the stage subprocess.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-12-22: done. New metadata/stage/parser regressions RED **3 failed**; the first GREEN focus exposed comma-separated keep words not flattened, corrected at both request adapters. Final focused acceptance including inherited flags, one-CLI, keep cases and golden **106 passed / 7.58s**. `run_options` in published meta carries effective keep words and late flags; worker replan restores keep words, stats/plot read force/redraw. Inventory carried. No full-suite repetition for these local fixes; phase gate remains after P1c.
 
 ### P1b · `sweep_runs` (M) · Q2 a
 
@@ -26,6 +27,7 @@ Round 65's inventory (V696) refused these naming I-297 or I-296; a study uses th
 - **Seam:** the emulated Slurm's dependency (`tests/fake_slurm.py` learns `afterany`); a direct chain on two tiny configurations.
 - **Blocked by:** P1a.
 - **Log:**
+  - 2026-12-22: done, `fd77a472`. Direct regressions RED 3 failed/1 passed; direct GREEN 4 passed. Every configuration preflighted before a staff starts; foreground chain and one detached hidden staff process, begin-line pid, failed-first continuation and queued direct stop covered. Emulator afterany RED on option parsing, then corrected to honour CLI dependency options and wait for ended predecessors. The first combined focus had a test-only wrong state-folder read (27 passed, 1 failed); corrected to `install()`'s returned `FAKE_SLURM`, failed scratch retained, owned-process guard zero. Pending Slurm stop RED on missing cancellation, implemented by cancelling pending jobs before any overseer and closing their attempt. Final focused acceptance with initiator/readers/golden **50 passed / 33.64s**. Named slow two-Demo check **1 passed / 14.60s**, no skips, 2,000 events per configuration. Import contracts **3 kept / 0 broken**, 285 files.
 
 ### P1c · `heimdall stage sync` (S) · I-296
 
@@ -37,5 +39,8 @@ Round 65's inventory (V696) refused these naming I-297 or I-296; a study uses th
 - **Seam:** the stage subprocess; the graph.
 - **Blocked by:** P1b.
 - **Log:**
+  - 2026-12-22: focused implementation acceptance **130 passed / 3.65s** (stage, actual local rsync, retries, graph, workdb and overseer). RED proved missing stage, wrong sync-job resources, success-only dependencies and sync affecting verdict. Two initially malformed synthetic-row assertions were corrected before the semantic RED; no product fix from those setup errors. Emulated Slurm sync produced the actual delivered tree and done sync task on its own job, but its first assertion also matched the input config's filename; exact marker lookup corrected. Named slow final **1 passed / 3.56s**. Per-client outcomes and old rsync flags preserved. Remote discovery limitation filed in Implementation_Issues rather than expanding the transfer contract during this step. Entry/golden and phase suites next.
 
 **Phase end:** the fast suite; the slow suite once, alone; `lint-imports`; golden.
+
+- 2026-12-22: full root fast followed by full root slow started detached at `49fe9ce1`, each alone/light/capped; launcher PID 2969880. Logs `/tmp/heimdall-r66-p1-{fast,slow,gates}.log`, exit files alongside. No repeat cycle planned; preserve failures and record findings. Imports 3 kept/0 broken; golden included in the 15-check entry gate. Code stays at this commit until the phase gates finish.

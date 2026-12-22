@@ -1526,13 +1526,14 @@ def manifest_text(order: list[str], packages: dict, c: dict) -> str:
         value = (f"{{ version = {json.dumps(version)}, build = {json.dumps(build.strip())} }}" if build.strip()
                  else json.dumps(spec))
         lines.append(f"{json.dumps(name) if not re.fullmatch(r'[A-Za-z0-9_-]+', name) else name} = {value}")
-    pypi = [expand(e, c) for e in c.get("base_pypi", [])]
+    pypi: dict[str, str] = {}
+    for entry in (*read(BASE_FILE)["base"].get("pypi", []), *c.get("base_pypi", [])):       # the machine's spec wins
+        name, _, spec = expand(entry, c).strip().partition(" ")
+        pypi[name] = spec.strip() or "*"
     if pypi:                                                       # PyPI's, solved by pixi (uv) against the above
         lines += ["", "[pypi-dependencies]"]
-        for entry in pypi:
-            name, _, spec = entry.strip().partition(" ")
-            lines.append(f"{json.dumps(name) if not re.fullmatch(r'[A-Za-z0-9_.-]+', name) else name} = "
-                         f"{json.dumps(spec.strip() or '*')}")
+        lines += [f"{name if re.fullmatch(r'[A-Za-z0-9_-]+', name) else json.dumps(name)} = {json.dumps(spec)}"
+                  for name, spec in pypi.items()]
     return "\n".join(lines) + "\n"
 
 

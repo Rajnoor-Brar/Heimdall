@@ -24,6 +24,18 @@ aarch64-apple-darwin       = "99f893da09dda63ec038d4476f01c8f735b276781c6862bdd4
 [base]
 channels = ["conda-forge"]
 
+# Heimdall's own Python packages, as PyPI's wheels: each carries the libraries it needs, so none moves a library the
+# stack links (conda-forge's pyarrow and zstandard ask for newer zstd, lz4, libcurl …, 45 packages in 2026-12).
+# Pinned: the records' and the staff's formats were tested with these. More, or another version: base_pypi in
+# machine.toml's [settings], which wins.
+pypi = [
+    "msgspec ==0.23.0", "pyzmq ==27.3.0", "apsw ==3.55.0.0", "fastavro ==1.14.0", "zstandard ==0.26.0",
+    "backports.zstd ==1.9.0",            # fastavro reads and writes its zstandard codec through it on Python 3.12
+    "uvloop ==0.24.0", "pyarrow ==26.0.1", "textual ==8.2.8",
+    "linkify-it-py ==2.2.1",             # textual's Markdown needs it; conda-forge's markdown-it-py does not bring it
+    "import-linter ==2.18", "pytest-asyncio ==1.5.0", "hypothesis ==6.177.1",     # the tests'
+]
+
 # What the stack links, by what needs it: a change in what is installed of these (or of the compilers,
 # the C++ runtime, Python) marks every package built on them "changed" (doc:base).
 [base.libraries]

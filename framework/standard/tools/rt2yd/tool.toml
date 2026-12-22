@@ -3,6 +3,7 @@
 # `… → rt2yd` makes a point plot reads. Its identity hashes the script and the converter (render.py, R6).
 [tool]
 category   = "visualisation"
+doing      = "converting"
 executable = "{heimdall}/framework/bin/rt2yd"
 packages   = ["root", "yoda"]       # uproot reads the file; YODA writes it
 status     = "standard"

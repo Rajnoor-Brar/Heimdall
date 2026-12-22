@@ -2,6 +2,7 @@
 # rivet's merge and combine's in `post`. {shards} lists what it merges: the shards', copies' or points' YODA files.
 [tool]
 category   = "merger"
+doing      = "merging"
 executable = "rivet-merge"
 packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "none"

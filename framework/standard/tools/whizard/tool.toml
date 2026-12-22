@@ -5,6 +5,7 @@
 # Whizard writes no cross section into its HepMC output (v1, P7-S04): its σ is the integration's.
 [tool]
 category        = "process-generator"
+doing           = "generating"
 executable      = "whizard"
 packages        = ["whizard"]       # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status          = "filters"

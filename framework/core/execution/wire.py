@@ -153,8 +153,9 @@ class Quit(Message):
 # ── up: beats ──────────────────────────────────────────────────────────────────────────────────────────────
 
 class ToolBeat(msgspec.Struct, frozen=True, kw_only=True):
-    """A tool's row (04 § ToolRow): its count of its total, its last line and when."""
+    """A tool's row (04 § ToolRow): what it does, its count of its total, its last line and when."""
     tag: str
+    phase: str = ""
     count: int | None = None
     total: int | None = None
     line: str = ""

@@ -71,3 +71,11 @@ def test_a_point_records_how_its_tools_packages_were_installed(scratch):
     pythia = next(t for t in made["tools"] if t["tool"] == "pythia")
     assert set(pythia["packages"]) == {"pythia8", "hepmc3"}
     assert all(isinstance(s, str) and s for s in pythia["packages"].values())
+
+
+def test_every_tool_says_what_it_does_but_one_that_may_do_anything():
+    """`[tool] doing`: the app's word for a running tool; shown, never hashed."""
+    said = {name: folder.get("tool", "doing") for name, folder in tools_folders.folders().items()
+            if folder.dir.is_relative_to(REPO / "framework/standard/tools")}
+    assert {name for name, word in said.items() if not word} == {"exec"}
+    assert (said["pythia"], said["rivet"], said["delphes"]) == ("generating", "analysing", "simulating")

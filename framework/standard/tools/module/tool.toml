@@ -7,6 +7,7 @@ config_file     = true             # its table's config and consumed quantities,
 config_always   = true             # a Module.hh program takes its config even when it is empty
 template        = true             # heimdall utils tools new <name> --from module copies it
 category        = "analysis-application"
+doing           = "analysing"
 streamable      = true
 status          = "standard"
 consumes_events = true

@@ -1,6 +1,7 @@
 # framework/standard/tools/pythia/tool.toml — the standard Pythia tool: App_Pythia.exe in Himinbjorg's apps/ ({apps}) (doc:tools-pythia).
 [tool]
 category        = "event-generator"
+doing           = "generating"
 executable      = "{apps}/App_Pythia.exe"
 packages        = ["pythia8", "hepmc3"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status          = "standard"

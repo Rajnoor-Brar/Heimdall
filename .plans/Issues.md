@@ -358,9 +358,6 @@ Round 67's review (P0b): Slurm may send `--signal` up to 60 s early. With `time 
 ### I-319 A Run that ended well logs `worker.died (exit 0)` · P2 · open
 A direct Run of round 67's P1a ended `done`, 2 of 2 points; the app showed ten lines `f00 died (exit 0)`, at criticality Crash, and nine of the eleven workers in view `dead`. Likely, not proven: `Foreman._died` sees the process gone before its `Bye` is read (`slot.ended` still false). The line also names the foreman, not the worker. **Done when:** a worker that said `Bye` is never logged as died, with a test that delays the `Bye`; the line names the worker.
 
-### I-320 A tool's row says RUNNING, not what the tool does · P3 · open
-Design 34's Watch was approved with the prototype's words, `GENERATING` and `ANALYSING`. No tool declares what it is, and the staff write none (`ToolRow.phase` is always empty), so the app says `RUNNING`. **Done when:** a tool's `tool.toml` names its word, the foreman writes it, and the app shows it.
-
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

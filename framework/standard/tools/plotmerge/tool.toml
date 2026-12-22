@@ -9,6 +9,7 @@
 #                                         # (or sweep.yoda: one YODA file, the point as a path prefix)
 [tool]
 category   = "visualisation"
+doing      = "merging"
 executable = "{apps}/App_yd2rt.exe"
 packages        = ["root", "yoda"]  # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "standard"

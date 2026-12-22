@@ -669,7 +669,7 @@ class Foreman:
         """A tool's count, its rate from its beats, and what its count has left over that rate."""
         rate = slot.tool_rates[tool.tag].rate() if tool.tag in slot.tool_rates else None
         eta = task_eta(tool.count or 0, tool.total, rate).seconds if rate is not None else None
-        return statemod.ToolRow(tag=tool.tag, group=group, count=tool.count, total=tool.total, state="running", rate=rate, eta_s=eta)
+        return statemod.ToolRow(tag=tool.tag, group=group, phase=tool.phase, count=tool.count, total=tool.total, state="running", rate=rate, eta_s=eta)
 
     def _beat_up(self) -> None:
         if not self.joined:

@@ -7,6 +7,7 @@
 # sidecar (written = "requested") for the count check.
 [tool]
 category        = "event-generator"
+doing           = "generating"
 executable      = "Sherpa"
 packages        = ["sherpa"]        # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status          = "filters"         # filters.toml: its event counter, cross section, routine noise

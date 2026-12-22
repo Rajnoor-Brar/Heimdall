@@ -8,6 +8,7 @@
 # sidecar (written = "requested").
 [tool]
 category        = "event-generator"
+doing           = "generating"
 executable      = "Herwig"
 packages        = ["herwig"]        # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status          = "filters"

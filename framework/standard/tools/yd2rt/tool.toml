@@ -2,6 +2,7 @@
 # The ROOT file is a product (results/), non-temporary, as the brief asks (§Plotting).
 [tool]
 category = "visualisation"
+doing    = "converting"
 executable = "{apps}/App_yd2rt.exe"
 packages        = ["root", "yoda"]  # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "standard"

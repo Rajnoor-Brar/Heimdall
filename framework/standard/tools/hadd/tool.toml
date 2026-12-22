@@ -3,6 +3,7 @@
 # weighted, so only `append` is offered (a stack of sub-processes would need their cross sections).
 [tool]
 category    = "merger"
+doing       = "merging"
 executable  = "hadd"
 packages    = ["root"]               # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status      = "none"

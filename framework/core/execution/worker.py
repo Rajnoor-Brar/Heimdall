@@ -205,7 +205,7 @@ class Worker:
         if held is not None:
             for tag, capture in held.captures.items():
                 p = capture.progress
-                tools.append(wire.ToolBeat(tag=tag, count=p.count, total=p.total, line=p.last_line or "",
+                tools.append(wire.ToolBeat(tag=tag, phase=p.phase, count=p.count, total=p.total, line=p.last_line or "",
                                            line_ms=int((p.last_line_at or 0) * 1000)))
         body = wire.WorkerBeat(who=self.who, task=held.task if held else "", fence=held.fence if held else 0,
                                phase=held.phase if held else "idle", group=held.group if held else 0,
@@ -322,6 +322,8 @@ class Worker:
                             packaging=self.packaging, metadata={"run": self.run, "attempt": held.attempt})
             made[step.tag] = Capture(step.tag, held.fence, stream=stream, rules=list(step.filters), folder=folder,
                                      task=held.task, level=self.level, packaging=self.packaging)
+            if (folder_of := getattr(step, "folder", None)) is not None:      # its word until its own lines name a phase
+                made[step.tag].progress.phase = str(folder_of.get("tool", "doing") or "")
         return made
 
     async def _group(self, held: Running, tools: list, group: list, results: dict, plan) -> pointmod.Failure | None:

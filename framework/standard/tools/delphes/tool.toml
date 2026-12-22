@@ -5,6 +5,7 @@
 # It creates its ROOT file before reading the card, so it writes the .partial name the runner gives.
 [tool]
 category        = "detector-simulation"
+doing           = "simulating"
 executable      = "DelphesHepMC3"
 packages        = ["delphes"]       # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 streamable      = false

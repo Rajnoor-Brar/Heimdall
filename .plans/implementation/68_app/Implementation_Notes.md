@@ -20,4 +20,4 @@
 - **Textual's `escape` lets a `[` that is not closed through,** so a name cut short could end the app. `formatting.esc` is our own.
 - **`run --on SITE` is still refused** (design 33's R6) while the stable guide describes it. The Sites page offers `site do <site> -- run <A>/<E> --with slurm`.
 
-**Not done:** the words `GENERATING` and `ANALYSING` ([I-320](../../Issues.md)). A cluster's Run was seen only as a planted one.
+**Done after:** the words `GENERATING` and `ANALYSING`, from each tool folder's `[tool] doing`. **Not done:** A cluster's Run was seen only as a planted one.

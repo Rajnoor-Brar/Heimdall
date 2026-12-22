@@ -190,6 +190,11 @@ def test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try(s
     assert [type(b).__name__ for d, w, b in events.seen if d == "up"].count("Started") == 2
 
 
+def test_a_tools_row_says_what_it_does():
+    row = Foreman._tool_row(Slot(1, "w_001_0001"), 0, wire.ToolBeat(tag="rivet", phase="analysing", count=3))
+    assert (row.tag, row.phase, row.state, row.count) == ("rivet", "analysing", "running", 3)
+
+
 # ── leaving (round 67 P0a2) ─────────────────────────────────────────────────────────────────────────────────
 
 async def _leaving(scratch, ends: str, monkeypatch) -> tuple[Foreman, Events]:

@@ -1,4 +1,4 @@
-"""`python -m core.cli <command> …` (framework/bin/heimdall runs it; `bin/heimdall` after the switch): every command of one
+"""`python -m core.cli <command> …` (framework/bin/heimdall runs it): every command of one
 parser tree (`core.cli.parse`, round 65 P10d3), handled by `core.cli.commands`. `staff` and `stage` are a launch's
 own, run by the overseer and the foremen, and stand outside the tree; no command at all on a terminal opens the app
 on its Runs tab (06)."""

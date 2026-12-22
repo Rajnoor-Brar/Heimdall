@@ -11,7 +11,7 @@ doc:plots. After the points, from the complete ones:
 * reference data are drawn only through the explicit [plot.data].map (L18);
 * one page document per page, .cache/…/plots/[<set>/]<batch>/<object>.toml, drawn by mpl to
   results/…/plots/<set>/<batch>/<object>.<fmt> with the set's index.html beside them (V164);
-* the style is framework/plot/style/base.toml; a page's [style] holds only
+* the style is framework/schemas/style/base.toml; a page's [style] holds only
   what is changed over it: Himinbjorg's style.toml, the work dir's style.toml, the
   [plot].style_file, then [plot]'s look keys, then its figure's, each checked against base.toml's
   keys and types.
@@ -399,7 +399,7 @@ def plan_lines(errand, configuration, plans) -> list[str]:
 
 def sheet(errand, figure: Figure, todo: list[Page], say) -> int:
     """A sheet figure (V89): in each set (V164), the drawn pages its globs name (by their names in the set), in
-    their order, tiled `columns` wide by framework/plot/figures/layout.py into plots/<set>/sheets/
+    their order, tiled `columns` wide by framework/painter/figures/layout.py into plots/<set>/sheets/
     <name>.pdf, and its .png rendered from that PDF (V102). A set none of its globs names is passed over; 1 when no set has its pages, or one has
     some of them only, or it could not be made."""
     module = plugins.load(heimdall_root() / "framework" / "painter" / "figures" / "layout.py", "layout")

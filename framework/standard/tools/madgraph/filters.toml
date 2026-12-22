@@ -1,4 +1,4 @@
-# framework/tools/madgraph/filters.toml — MadGraph only prints (doc:events). A rule never fails a run.
+# framework/standard/tools/madgraph/filters.toml — MadGraph only prints (doc:events). A rule never fails a run.
 [[rule]]
 match = '^INFO: (?:Running Survey|Refine results|Combining Events|Idle:)'
 emit  = "phase"

@@ -1,4 +1,4 @@
-"""framework/tools/rivet/render.py — Rivet's analyses and their options (doc:tools-rivet, V60).
+"""framework/standard/tools/rivet/render.py — Rivet's analyses and their options (doc:tools-rivet, V60).
 
 The runner core knows no tool; what is Rivet's lives here, as the folder's `options` hook:
 

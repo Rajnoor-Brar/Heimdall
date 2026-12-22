@@ -1,4 +1,4 @@
-# framework/tools/pythia/quantities.toml — how Pythia consumes the vocabulary (framework/schema/quantities.toml, V58).
+# framework/standard/tools/pythia/quantities.toml — how Pythia consumes the vocabulary (framework/schemas/quantities.toml, V58).
 #   name = { key = "K" }                     the card line K = value
 #          { keys = ["K1", "K2"] }           a list value spread over several keys, in order; one value to each
 #          { key = "K", format = "X{}" }     with the value written through a format

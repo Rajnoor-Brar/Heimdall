@@ -1,4 +1,4 @@
-# framework/tools/merge/tool.toml — rivet-merge, a merger (doc:tools-merge): Rivet's [shard] handler, a copied
+# framework/standard/tools/merge/tool.toml — rivet-merge, a merger (doc:tools-merge): Rivet's [shard] handler, a copied
 # rivet's merge and combine's in `post`. {shards} lists what it merges: the shards', copies' or points' YODA files.
 [tool]
 category   = "merger"

@@ -1,4 +1,4 @@
-"""framework/plot/figures/scale.py — a look painted and measured, for the documents engine's renderers (V196; cut from
+"""framework/painter/figures/scale.py — a look painted and measured, for the documents engine's renderers (V196; cut from
 document.py, round 57 P2.2: its model is documents/model.py's, and what is here needs matplotlib, which documents/ may
 not import).
 

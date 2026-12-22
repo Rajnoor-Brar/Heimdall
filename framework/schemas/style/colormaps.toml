@@ -1,4 +1,4 @@
-# framework/plot/colormaps.toml: every colour map Heimdall knows beyond matplotlib's, and matplotlib's names.
+# framework/schemas/style/colormaps.toml: every colour map Heimdall knows beyond matplotlib's, and matplotlib's names.
 # Read by runner/colormaps.py; every key that takes a colour map (heat.map, curves.colormap, [stats] landscape_map,
 # [report] scale and ratio) takes a name from here, a name with _r (reversed), or stops of its own (design plan 21).
 #

@@ -18,7 +18,7 @@ from .paths import heimdall_root
 # ── LaTeX ($…$ in Rivet .plot files) ──────────────────────────────────────────────────────────────
 
 def latex() -> dict:
-    """framework/schema/latex.toml: YODA's macros, TLatex → mathtext (V61); the work dir's latex.toml over it, table
+    """framework/schemas/latex.toml: YODA's macros, TLatex → mathtext (V61); the work dir's latex.toml over it, table
     by table (its own macros and commands)."""
     from .paths import find_work
     work = find_work()

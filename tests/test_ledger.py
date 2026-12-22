@@ -1,7 +1,7 @@
 """The old tests' ledger (round 65 P10d5, Q1 a): every test file of today's tests/, read at the commit LEDGER.toml
 names, is copied (COPIED.toml), ported, carried or retired; what an entry names is there; each old case is held by
 name in its copies or carriers, or said in `cases`; each reason cites the decision behind it. Paths are written
-`tests/…` and read against this folder, so the ledger reads the same after the switch moves tests/ to tests/."""
+`tests/…` and read against this folder."""
 
 from __future__ import annotations
 

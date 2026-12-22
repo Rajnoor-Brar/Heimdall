@@ -621,7 +621,7 @@ This configuration's [local] keys, over the errand file's (a direct run)
 |---|---|---|
 | string or list | — | — |
 
-The values' shape, in the vocabulary's grammar: `"pdg"`, `"float|int"`, `["float", "float"]`; checked when the TOML is read. For a quantity of your own (one the vocabulary, `framework/schema/quantities.toml`, does not name); a vocabulary quantity has its own shape.
+The values' shape, in the vocabulary's grammar: `"pdg"`, `"float|int"`, `["float", "float"]`; checked when the TOML is read. For a quantity of your own (one the vocabulary, `framework/schemas/quantities.toml`, does not name); a vocabulary quantity has its own shape.
 
 ## `to`
 

@@ -1,4 +1,4 @@
-# framework/schema/documents.toml — a document's presets, sections, recipes and layout (round 43, R43 § Layout from TOML,
+# framework/schemas/documents.toml — a document's presets, sections, recipes and layout (round 43, R43 § Layout from TOML,
 # V597): every key a document preset (framework/documents/presets/<name>.toml), a section preset
 # (framework/documents/sections/<id>.toml), a block, a recipe (an errand's [stats.summary]) and a [layout] may hold.
 # Read by framework/documents/build.py, which refuses any other key naming the known ones; `make docs` writes

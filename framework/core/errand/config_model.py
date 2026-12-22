@@ -399,7 +399,7 @@ class Errand:
         return [self.pick(None).key]
 
 
-#: A name of one of Heimdall's presets: heimdall:<name>, framework/presets/<name>.toml.
+#: A name of one of Heimdall's presets: heimdall:<name>, framework/schemas/presets/<name>.toml.
 PRESET = "heimdall:"
 
 

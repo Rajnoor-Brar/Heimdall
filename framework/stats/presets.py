@@ -1,4 +1,4 @@
-"""Heimdall's default preset, framework/presets/default.toml, as the numbers read it: the metrics a table holds and the
+"""Heimdall's default preset, framework/schemas/presets/default.toml, as the numbers read it: the metrics a table holds and the
 metrics scored when a table names none. The file is their one owner; the registry holds no default flag."""
 
 from __future__ import annotations

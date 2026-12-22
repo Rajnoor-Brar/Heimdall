@@ -89,7 +89,7 @@ def presets_root() -> Path:
 
 
 def preset_path(name: str, where: str) -> Path:
-    """heimdall:<name>: framework/presets/<name>.toml, refused naming those there when it is not one; while configs/ is a
+    """heimdall:<name>: framework/schemas/presets/<name>.toml, refused naming those there when it is not one; while configs/ is a
     record's snapshot, the copy it keeps, as the run read it."""
     stem = f"{name[len(PRESET):].removesuffix('.toml')}.toml"
     kept = configs_root() / SNAPSHOT_PRESETS / stem
@@ -182,7 +182,7 @@ def laid(tables: dict, names: list[str], assignment: str, where: str) -> tuple[d
 def _import_path(name, assignment: str, where: str, folder: Path | None = None) -> Path:
     """An import, named as `heimdall run` names a config (V94): `name` a file beside the one importing it (in
     `folder`; configs/<A>/ without one), `<folder>/<E>` another folder's, `./…` from the repository root, `/…`
-    absolute, `heimdall:<name>` a preset of Heimdall's (framework/presets/<name>.toml); `.toml` optional."""
+    absolute, `heimdall:<name>` a preset of Heimdall's (framework/schemas/presets/<name>.toml); `.toml` optional."""
     if not isinstance(name, str) or not name:
         raise HeimdallError(f"an import names a file, got {name!r}", where=where)
     if name.startswith(PRESET):

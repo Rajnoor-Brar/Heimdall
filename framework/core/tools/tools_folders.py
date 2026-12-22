@@ -246,7 +246,7 @@ def new_folder(name: str, source: str, packages: list[str] | None = None, runs: 
     if origin.get("tool", "template"):                              # [tool] template = true: copied whole
         body = (f"# tools/{name}/tool.toml — a tool of this work dir, made from Heimdall's {source} folder (heimdall utils tools new).\n"
                 f"# Tables use it as tool = \"{name}\"; give it [options], a [card], a [context] … (doc:tool-contract).\n\n"
-                + "\n".join(line for line in text.splitlines() if not line.startswith(f"# framework/tools/{source}/"))
+                + "\n".join(line for line in text.splitlines() if not line.startswith(f"# framework/standard/tools/{source}/"))
                 + "\n")
     else:
         body = (f"# tools/{name}/tool.toml — this work dir's {source}, laid over Heimdall's (heimdall utils tools new): the keys here\n"

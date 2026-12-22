@@ -1,4 +1,4 @@
-# framework/schema/latex.toml — what the plot stage knows of LaTeX text (V61): read by runner/labels.py and the mpl
+# framework/schemas/latex.toml — what the plot stage knows of LaTeX text (V61): read by runner/labels.py and the mpl
 # backend (a label's LaTeX to matplotlib mathtext, V47, V48).
 # Literal strings ('…') keep the backslashes as written.
 

@@ -1,4 +1,4 @@
-# framework/tools/rivet/filters.toml — Rivet only prints (doc:events). A rule never fails a run.
+# framework/standard/tools/rivet/filters.toml — Rivet only prints (doc:events). A rule never fails a run.
 [[rule]]
 match = '^Event (?P<done>\d+) \('
 emit  = "progress"

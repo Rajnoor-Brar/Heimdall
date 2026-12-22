@@ -161,7 +161,7 @@ def _check_stats_metrics(stats: dict, where: str) -> None:
                 raise HeimdallError(f"no metric '{name}'", where=f"{where}.metrics", hint=did_you_mean(name, metrics.REGISTRY) or "metrics: heimdall utils explain ranking")
 
 
-#: What a report's section shows: exactly one of these (framework/schema/report.toml).
+#: What a report's section shows: exactly one of these (framework/schemas/report.toml).
 REPORT_ITEMS = ("pages", "compare", "stats", "include", "bars", "files", "tools")
 
 
@@ -365,7 +365,7 @@ POINT_PAGED = ("sets", "split")
 
 
 def check_figure(table: dict, at: str) -> None:
-    """A figure's class rules (framework/schema/figure_classes.toml), in its order: only, the other classes' own,
+    """A figure's class rules (framework/schemas/figure_classes.toml), in its order: only, the other classes' own,
     refuses, pages_by, needs, values, objects, labels. Its keys' types and bounds are the walk's."""
     classes = schema.figure_classes()
     if table.get("class", schema.default("figure", "class")) not in classes:          # the key walk refuses it (a gone class with its successor)

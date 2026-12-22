@@ -28,7 +28,7 @@ from core.primitives.paths import heimdall_root, resolve, tool_chains
 
 @functools.cache
 def shipped_vocabulary() -> dict:
-    """framework/schema/quantities.toml: what each quantity name means, for every tool (V58)."""
+    """framework/schemas/quantities.toml: what each quantity name means, for every tool (V58)."""
     path = heimdall_root() / "framework" / "schemas" / "quantities.toml"
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
@@ -129,7 +129,7 @@ def _master_of() -> dict:
             unknown = [key for key in mapped if key not in known]
             if unknown:
                 raise HeimdallError(f"{name} maps {', '.join(unknown)}, which the vocabulary does not have",
-                               where=str(path), hint="add it to framework/schema/quantities.toml, with its shape")
+                               where=str(path), hint="add it to framework/schemas/quantities.toml, with its shape")
             table.update(mapped)
         if table:
             master["quantities"][name] = {"compatible_quantities": table}
@@ -137,7 +137,7 @@ def _master_of() -> dict:
 
 
 def load_master(assignment: str, master_toml: str | None, folder: Path | None = None) -> dict:
-    """The tool folders' mappings (framework/tools/<tool>/quantities.toml), overlaid key by key by the assignment's
+    """The tool folders' mappings (framework/standard/tools/<tool>/quantities.toml), overlaid key by key by the assignment's
     master if [file].master names one ([quantities.<tool>.compatible_quantities], as before), a bare name beside
     the errand file (`folder`)."""
     master = copy.deepcopy(_folders_master())
@@ -352,7 +352,7 @@ def _provider(name: str):
 
 def check_provider(kind: str, value, where: str):
     """Refuse at plan time a value whose provider is missing (C10): `check = "<provider>:<form>"` in a tool
-    folder's quantities.toml, e.g. "lhapdf:pythia" (framework/tools/lhapdf/provider.py). Returns the value as
+    folder's quantities.toml, e.g. "lhapdf:pythia" (framework/standard/tools/lhapdf/provider.py). Returns the value as
     that tool writes it: the provider's spelling of it (V152), else the value given."""
     provider, _, form = kind.partition(":")
     if not form:

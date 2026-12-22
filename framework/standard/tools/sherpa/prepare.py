@@ -1,4 +1,4 @@
-"""framework/tools/sherpa/prepare.py — Sherpa's prepare step (tool.toml [prepare]): the integration, with
+"""framework/standard/tools/sherpa/prepare.py — Sherpa's prepare step (tool.toml [prepare]): the integration, with
 Amegic's compile in between when the card uses Amegic. Run in the cache entry, as
 `python3 prepare.py <Sherpa's argv…>`; Sherpa's output passes through unchanged (filters.toml reads it).
 

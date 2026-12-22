@@ -71,7 +71,7 @@ def _quantity_lines(key: str) -> list[str]:
         return []
     mapped = {tool: table["compatible_quantities"][key] for tool, table in qmod.load_master("", None)["quantities"].items()
               if key in table["compatible_quantities"]}
-    source = ("declared by " + entry["declared"]) if "declared" in entry else "the vocabulary: framework/schema/quantities.toml"
+    source = ("declared by " + entry["declared"]) if "declared" in entry else "the vocabulary: framework/schemas/quantities.toml"
     lines = [f"quantity '{key}' ({source})", f"  shape    {qmod._shape_text(entry['shape'])}"]
     lines += [f"  unit     {entry['unit']}"] if entry.get("unit") else []
     lines += ["  per beam yes, in the run's beam order"] if entry.get("per_beam") else []
@@ -200,7 +200,7 @@ def _plot_lines(parts: list[str]) -> list[str] | None:
         return None
     title = f"[{'.'.join(parts[:-1])}].{parts[-1]}"
     if found.get("look"):
-        return [f"{title} (a look key: framework/plot/style/base.toml's {found['look']}; a style file's too)",
+        return [f"{title} (a look key: framework/schemas/style/base.toml's {found['look']}; a style file's too)",
                 f"  default  {found['default']}", *([f"  {found['doc']}"] if found.get("doc") else [])]
     return _key_lines(title, found)
 
@@ -256,7 +256,7 @@ def _key_lines(title: str, entry: dict) -> list[str]:
 
 
 def explain(key: str) -> list[str]:
-    """A key's type, default, choices, bounds, inheritance and doc, from framework/schema/run.toml.
+    """A key's type, default, choices, bounds, inheritance and doc, from framework/schemas/run.toml.
     `plot.axes.y.gutter`, `[plot.axes.y].gutter`, `plot.curves.errors` (a look key), `errand.events`,
     `quantities.<q>.to`, `tools.<tag>.copies`, `plot.figures.<figure>.axes.y.label`, `cfgs.<name>.threads` or
     `cfgs.threads` (a configuration's); a bare key is looked up in every table."""

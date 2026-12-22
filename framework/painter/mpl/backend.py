@@ -52,7 +52,7 @@ _JOINED = 1e-4                             # a joined ratio pad's top, below its
 
 
 def _palette(value) -> list[str]:
-    """curves.palette's colours: a name resolved (framework/plot/palettes.toml; the runner has checked it), a list as
+    """curves.palette's colours: a name resolved (framework/schemas/style/palettes.toml; the runner has checked it), a list as
     it is."""
     return list(load_palettes().curves[value]) if isinstance(value, str) else list(value)
 
@@ -72,7 +72,7 @@ def _served_again(page) -> str:
 
 @functools.cache
 def _markers() -> dict:
-    """framework/plot/style/markers.toml: data.marker's names, each {"mpl", "filled"} (the runner has checked the name)."""
+    """framework/schemas/style/markers.toml: data.marker's names, each {"mpl", "filled"} (the runner has checked the name)."""
     import tomllib
     return tomllib.loads((heimdall_root() / "framework" / "schemas" / "style" / "markers.toml").read_text(encoding="utf-8"))
 

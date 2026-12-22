@@ -37,7 +37,7 @@ def refuse_retired(table: dict, where: str) -> None:
     for key, replacement in RETIRED.items():
         if key in table:
             raise HeimdallError(f"{key} is now {replacement}; the old name is no longer read", where=f"{where}.{key}",
-                                hint="replace this key explicitly; work-dir migration is round 66 (docs/rules/work.md)")
+                                hint="doc:live-overhaul-old-runs says how to change it")
 
 
 DEFAULT = "default"

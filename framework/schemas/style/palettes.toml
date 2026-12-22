@@ -1,4 +1,4 @@
-# framework/plot/palettes.toml — every colour Heimdall draws with, and the terminal's styles. Read by
+# framework/schemas/style/palettes.toml — every colour Heimdall draws with, and the terminal's styles. Read by
 # runner/palettes.py (the runner, the report's figures, the mpl backend).
 #
 # [palettes]: the curves' palettes by name, what style.curves.palette names, served first to last and again from the
@@ -85,14 +85,14 @@ major = "#efefef"
 minor = "#f9f9f9"
 
 [working]
-# a page's working file (round 35, framework/plot/mpl/working.py): a voided bin's hatching and a gutter's shade, the
+# a page's working file (round 35, framework/painter/mpl/working.py): a voided bin's hatching and a gutter's shade, the
 # statistics' span, and the box's fill (#rrggbbaa: the page shows through)
 shade = "#9a9a9a"
 span  = "#c0392b"
 box   = "#ffffffdd"
 
 [report]
-# a set's report: its summary (framework/plot/figures), and the report's web page; opaque, #rrggbb
+# a set's report: its summary (framework/painter/figures), and the report's web page; opaque, #rrggbb
 ink     = "#0b0b0b"
 muted   = "#52514e"
 grid    = "#e4e3df"
@@ -105,7 +105,7 @@ bar_above   = "#2a78d6"
 bar_below   = "#e8710a"
 bar_too_big = ["#6741d9", "#e0a800"]
 bar_wild    = ["#e64980", "#d62828"]
-# the summary's tables' shades, each a colour map (framework/plot/colormaps.toml, design plan 21): `scale` one hue light to
+# the summary's tables' shades, each a colour map (framework/schemas/style/colormaps.toml, design plan 21): `scale` one hue light to
 # dark; `ratio` a ratio's or a difference's, warm below, its middle the ratio's 1, dark above. Any map's name, or its stops
 scale = "report_scale"
 ratio = "report_ratio"

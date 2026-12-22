@@ -1,4 +1,4 @@
-"""A page's style (rank 4), doc:plots-style: framework/plot/style/base.toml, and over it only what is
+"""A page's style (rank 4), doc:plots-style: framework/schemas/style/base.toml, and over it only what is
 changed: Himinbjorg's style.toml, the work dir's style.toml, the [plot].style_file, then [plot]'s look keys, then its
 figure's, each checked against base.toml's keys and types; the palettes, markers, fills and titles a page reads."""
 
@@ -23,7 +23,7 @@ from core.errand.sweep_sets import _filter_shape, check_curve_style, is_colour, 
 from core.errand.sweep_sets import resolve as filter_values
 
 
-# ── the style: framework/plot/style/base.toml and the layers over it ─────────────────────────────
+# ── the style: framework/schemas/style/base.toml and the layers over it ─────────────────────────────
 
 def _read_style(path: Path, checked: bool = False, branches: bool = False) -> dict:
     """A style file parsed (and with `checked`, its keys checked) once a content: the file is read each time, which is
@@ -51,7 +51,7 @@ STATS = "stats"
 
 
 def base_style() -> dict:
-    """framework/plot/style/base.toml: every style key, with its default."""
+    """framework/schemas/style/base.toml: every style key, with its default."""
     path = heimdall_root() / "framework" / "schemas" / "style" / "base.toml"
     try:
         return copy.deepcopy(_read_style(path))
@@ -60,7 +60,7 @@ def base_style() -> dict:
 
 
 def palettes() -> dict:
-    """framework/plot/palettes.toml's [palettes] (runner.palettes): each name curves.palette takes, its colours first to
+    """framework/schemas/style/palettes.toml's [palettes] (runner.palettes): each name curves.palette takes, its colours first to
     last. mpl reads the same file."""
     return load_palettes().curves
 
@@ -76,7 +76,7 @@ def palette_of(value) -> list[str]:
     return list(value)
 
 
-markers = look.markers                   # data.marker's names (framework/plot/style/markers.toml)
+markers = look.markers                   # data.marker's names (framework/schemas/style/markers.toml)
 
 
 def _number(value) -> bool:
@@ -85,7 +85,7 @@ def _number(value) -> bool:
 
 #: The keys of an axis's ticks, one grammar each (round 25): labelled ticks ("auto", or a table of `count`, at most N a
 #: round step apart, or `interval`, a step of its own; whichever is set last wins) and the gaps a step is cut into
-#: ("auto", N, 0 for none). The looks' vocabulary's (framework/schema/look.toml).
+#: ("auto", N, 0 for none). The looks' vocabulary's (framework/schemas/look.toml).
 TICKS = look.of_kind("plot", "ticks")
 MINOR = look.of_kind("plot", "minor")
 
@@ -97,7 +97,7 @@ MAPS, MAP_KEYS = colormaps.MAPS, colormaps.MAP_KEYS
 
 def check_style(layer: dict, where: str, base: dict | None = None, at: str = "") -> None:
     """A style layer names only keys base.toml has, each a value its rule in the looks' vocabulary takes
-    (framework/schema/look.toml, round 41: `look.check`): a number for a number, a pair for a pair, a list for the
+    (framework/schemas/look.toml, round 41: `look.check`): a number for a number, a pair for a pair, a list for the
     palette, a choice of its choices, a value within its bounds."""
     look.check("plot", layer, where, base_style() if base is None else base, at)
 

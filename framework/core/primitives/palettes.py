@@ -1,7 +1,7 @@
 """framework/schemas/style/palettes.toml, read once (rank 0): every colour Heimdall draws with, and the terminal's styles.
 
 `load()` is the one reader on the Python side: the curves' palettes (`plot_style.palettes`, the mpl backend),
-axes.grid's colours (the mpl backend), a working file's (round 35), the report's colours (framework/plot/figures,
+axes.grid's colours (the mpl backend), a working file's (round 35), the report's colours (framework/painter/figures,
 report.py) and the terminal's styles (house_status). A colour that is not #rrggbb, or #rrggbbaa where a palette allows it, is refused,
 naming its key: the report's colours are opaque.
 """

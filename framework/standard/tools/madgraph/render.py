@@ -1,4 +1,4 @@
-"""framework/tools/madgraph/render.py — MadGraph's launch script and proc card (doc:tool-contract, L14).
+"""framework/standard/tools/madgraph/render.py — MadGraph's launch script and proc card (doc:tool-contract, L14).
 
 MadGraph hands over a matrix element, as an LHE file, and a `pythia` tool showers it. Two cards:
 

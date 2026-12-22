@@ -71,7 +71,7 @@ def formats_of(settings: dict) -> list[str]:
     return ["pdf"] if value == DEFAULT else list(value)
 
 
-#: Each style key's choices: the looks' vocabulary's (framework/schema/look.toml, round 41).
+#: Each style key's choices: the looks' vocabulary's (framework/schemas/look.toml, round 41).
 STYLE_CHOICES = look.choices("plot")
 
 
@@ -191,7 +191,7 @@ def _matches(path: str, glob: str, fulls=()) -> bool:
 
 
 def mpl():
-    """What draws every page (round 24): framework/plot/mpl/backend.py, draw(batches, settings, say) -> failed pages.
+    """What draws every page (round 24): framework/painter/mpl/backend.py, draw(batches, settings, say) -> failed pages.
     Imported when first asked for, as matplotlib is heavy."""
     from painter.mpl import backend
     return backend

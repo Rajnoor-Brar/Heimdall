@@ -183,7 +183,7 @@ def parser() -> argparse.ArgumentParser:
     overlay.add_argument("--objects", nargs="+", default=[], metavar="GLOB", help="only these YODA paths")
     overlay.add_argument("--formats", default="pdf,png", help="pdf, png, svg, eps (default pdf,png)")
     overlay.add_argument("--ratio", action="store_true", help="a ratio panel against the first curve")
-    overlay.add_argument("--style", metavar="FILE", help="a style file over framework/plot/style/base.toml")
+    overlay.add_argument("--style", metavar="FILE", help="a style file over framework/schemas/style/base.toml")
     overlay.add_argument("--ref", metavar="ANALYSIS[:GLOB]",
                          help="draw Rivet's reference data for the analysis as data (its /REF objects matching the pages' "
                               "objects; GLOB: only these), found as Rivet finds it")
@@ -293,7 +293,7 @@ def parser() -> argparse.ArgumentParser:
     adopt(commands, "unify", unify_cli.parser(), HELPS["unify"])
     build = commands.add_parser("build", help="compile the work dir's module programs and Rivet plugins (make all)")
     build.add_argument("targets", nargs="*", help="make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so")
-    build.add_argument("--framework", action="store_true", help="Heimdall's apps instead (framework/Apps/)")
+    build.add_argument("--framework", action="store_true", help="Heimdall's apps instead (Himinbjorg's apps/)")
     build.add_argument("--tests", action="store_true", help="with --framework: the C++ tests too")
     build.add_argument("--clean", action="store_true", help="empty the build first")
     build.add_argument("--configure", action="store_true", help="probe the toolchain again (rewrite flags.mk)")

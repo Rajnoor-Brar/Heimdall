@@ -1,4 +1,4 @@
-# framework/tools/whizard/tool.toml — Whizard 3, a process generator with its own showerless events
+# framework/standard/tools/whizard/tool.toml — Whizard 3, a process generator with its own showerless events
 # (doc:tools-whizard, L13). render.py writes the SINDARIN point card, base included last.
 # Integration (library, phase space, grids) is a cached [prepare] step; generation runs in that
 # cache entry, where Whizard finds them. It writes exactly n_events or fails: written = "requested".

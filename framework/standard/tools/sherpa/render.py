@@ -1,4 +1,4 @@
-"""framework/tools/sherpa/render.py — Sherpa's point card: the base YAML deep-merged with the point's
+"""framework/standard/tools/sherpa/render.py — Sherpa's point card: the base YAML deep-merged with the point's
 values, written whole (doc:tool-contract, L12).
 
 Sherpa's card is a tree, so "base plus overrides" is a merge, not v1's append-and-last-wins. A key

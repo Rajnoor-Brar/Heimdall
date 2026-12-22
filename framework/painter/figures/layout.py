@@ -1,4 +1,4 @@
-"""framework/plot/figures/layout.py — figures laid out in a grid: a sheet's pages (V89), and the LaTeX a report's grids
+"""framework/painter/figures/layout.py — figures laid out in a grid: a sheet's pages (V89), and the LaTeX a report's grids
 are placed with (`picture`, `tex`, `pdflatex`).
 
 One PDF, typeset by latexmk with pdflatex (documents/typeset.py): each panel (a page's PDF, or a PNG) placed in its cell by graphicx, vector as

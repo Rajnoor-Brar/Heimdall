@@ -157,7 +157,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 |---|---|---|
 | string | `"distinct"` | — |
 
-A name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page.
+A name in framework/schemas/style/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page.
 
 ## `width`
 

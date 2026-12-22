@@ -1,4 +1,4 @@
-"""framework/tools/whizard/render.py — Whizard's SINDARIN point card (doc:tool-contract, L13).
+"""framework/standard/tools/whizard/render.py — Whizard's SINDARIN point card (doc:tool-contract, L13).
 
 SINDARIN is a script: an assignment takes effect when it runs, and the base card's `integrate` and
 `simulate` read what is set at that moment. So the point's settings come FIRST, sorted, and the base

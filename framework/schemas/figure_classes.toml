@@ -1,4 +1,4 @@
-# framework/schema/figure_classes.toml — what each figure class ([plot.figures.<f>] class = "…") takes, needs and
+# framework/schemas/figure_classes.toml — what each figure class ([plot.figures.<f>] class = "…") takes, needs and
 # refuses, and what `--plan` says it makes (doc:plots-figures). config.check_figure applies a class's rules in this
 # order: only, the other classes' own, refuses, pages_by, needs, values, objects, labels. The keys themselves (types,
 # choices, bounds) are run.toml's [figure]; a figure's class names are this file's tables.

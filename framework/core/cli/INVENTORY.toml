@@ -1,6 +1,6 @@
 # Today's CLI, every command and flag (`framework/runner/cli_parse.parser()` at round 65's pickup, `main` 9943b1c3),
 # each carried, renamed (its new spelling; the old one refused, naming it) or refused (its reason).
-# A key `heimdall` is the top level. tests3/core/cli/test_inventory.py holds the new tree to it; the refusals read it.
+# A key `heimdall` is the top level. tests/core/cli/test_inventory.py holds the new tree to it; the refusals read it.
 # Round 65 P10d3 (Q4 a); the decisions are V696 to V699 (.plans Implementation_Notes).
 
 [heimdall]

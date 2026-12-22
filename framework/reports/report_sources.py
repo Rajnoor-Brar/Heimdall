@@ -3,7 +3,7 @@
 * **Sources** are result folders holding a plot document (plot.toml): a configuration's, or a run's runs-together
   folder (V169). They are named `<A>/<E>/<R>`, `<A>/<E>` (each of its configurations, then its own when it
   is drawn), a path, or a glob of them under results/.
-* **A recipe** is a `[report]` table and its `[[report.section]]`s (framework/schema/report.toml), each section one
+* **A recipe** is a `[report]` table and its `[[report.section]]`s (framework/schemas/report.toml), each section one
   kind of item: pages, compare, stats, bars, files or tools (what each tool was given, read from the records). It is
   a file of its own (`configs/<A>/<E>.toml`, `[report]` alone), an errand file's `[report]` (what its folders' reports
   show, its `template` laid under it), or the `report.toml` a run writes beside each folder's plot.toml from that

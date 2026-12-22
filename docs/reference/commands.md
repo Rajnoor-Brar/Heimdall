@@ -20,6 +20,9 @@ plan and run a configuration
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--points POINTS` | the points to run |
 | `--stages STAGES` | the stages to run (default pre,points,combine,post,stats,plot) |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
+| `--restat` | measure every stats set again |
+| `--redraw` | draw every stats drawing again |
 | `--rerun` | run again what is complete |
 | `--intensity 0-5\|NAME` | the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces) |
 | `--packaging throughput\|normal\|archive` |  |
@@ -51,7 +54,7 @@ draw Runs' pages from their plot documents
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
-| `--keep WHAT` | also keep (comma-separated): cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall docs`
 
@@ -270,7 +273,7 @@ compile the work dir's module programs and Rivet plugins (make all)
 | Argument | Meaning |
 |---|---|
 | `targets…` | make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so |
-| `--framework` | Heimdall's apps instead (framework/Apps/) |
+| `--framework` | Heimdall's apps instead (Himinbjorg's apps/) |
 | `--tests` | with --framework: the C++ tests too |
 | `--clean` | empty the build first |
 | `--configure` | probe the toolchain again (rewrite flags.mk) |
@@ -310,7 +313,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<stratum>/<object>", an observable, or all), over [ranking].head_to_head |
-| `--keep WHAT` | also keep (comma-separated): cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work, cache on run; cache, style on plot; cache on stats (style: --with's style written into each document; a mistyped word is told what each means). Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall u-res rank`
 
@@ -357,7 +360,7 @@ overlay any YODA/ROOT files, with no errand file
 | `--objects GLOB…` | only these YODA paths |
 | `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
 | `--ratio` | a ratio panel against the first curve |
-| `--style FILE` | a style file over framework/plot/style/base.toml |
+| `--style FILE` | a style file over framework/schemas/style/base.toml |
 | `--ref ANALYSIS[:GLOB]` | draw Rivet's reference data for the analysis as data (its /REF objects matching the pages' objects; GLOB: only these), found as Rivet finds it |
 | `--data FILE` | draw this YODA's objects as data (/REF/… or the same path) |
 

@@ -1,6 +1,6 @@
-# framework/schema/look.toml — the looks' vocabulary (round 41, V544, doc:plots-style): every look key of each owner,
+# framework/schemas/look.toml — the looks' vocabulary (round 41, V544, doc:plots-style): every look key of each owner,
 # its kind, and the choices or range of its own. Names and rules only: each owner's values are its own (plot's in
-# framework/plot/style/base.toml, stats' in framework/stats/style.toml), and a key means one thing whoever owns it.
+# framework/schemas/style/base.toml, stats' in framework/stats/style.toml), and a key means one thing whoever owns it.
 #
 # [kinds.<kind>]: what a value of the kind is. `type` one of number, int, bool, str, list (shaped as the owner's
 # default: numbers of its length, or names), pair (two numbers), any (the `check` is the whole test); `check` a
@@ -51,7 +51,7 @@ check = "background"
 type  = "list"
 check = "colours"
 
-[kinds.palette]                # a palette's name (framework/plot/palettes.toml), or its colours
+[kinds.palette]                # a palette's name (framework/schemas/style/palettes.toml), or its colours
 type  = "any"
 check = "palette"
 
@@ -97,7 +97,7 @@ check = "title_pad"
 type  = "any"
 check = "unit_range"
 
-[kinds.marker]                 # a name of framework/plot/style/markers.toml
+[kinds.marker]                 # a name of framework/schemas/style/markers.toml
 type  = "str"
 check = "marker"
 

@@ -1,6 +1,6 @@
 """`heimdall utils setup` and `heimdall u-env where`: make a work dir, and say which Heimdall and work dir a shell sees (rank 5).
 
-doc:layout. What a work dir gets is framework/templates/work/: a
+doc:layout. What a work dir gets is framework/standard/templates/work/: a
 new file there is a template edit, never a code change. In the template, `{{name}}`, `{{revision}}`,
 `{{date}}`, `{{A}}` and `{{a}}` are filled in; nothing else is touched (JSON keeps its braces).
 

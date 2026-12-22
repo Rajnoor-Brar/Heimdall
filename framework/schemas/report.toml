@@ -1,4 +1,4 @@
-# framework/schema/report.toml — a report's recipe (V207, V209, V211): [report] and its [[report.section]]s, in a
+# framework/schemas/report.toml — a report's recipe (V207, V209, V211): [report] and its [[report.section]]s, in a
 # recipe of its own (configs/<A>/<E>.toml, [report] alone), in an errand file (what its Runs' reports show), and
 # in the report.toml a job writes beside each Run's plot.toml.
 #

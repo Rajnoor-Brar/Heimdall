@@ -1,4 +1,4 @@
-# framework/tools/rivet/tool.toml — Rivet as a process, reading HepMC (doc:tools-rivet).
+# framework/standard/tools/rivet/tool.toml — Rivet as a process, reading HepMC (doc:tools-rivet).
 [tool]
 category        = "analysis-application"
 executable      = "rivet"

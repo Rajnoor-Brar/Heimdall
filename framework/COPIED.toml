@@ -24,6 +24,7 @@ blob = "2541ccef146d094f304cc62cdebf01d5ced506f5"
 from = "framework/runner/labels.py"
 to = "framework/core/primitives/labels.py"
 blob = "8f8dbd8d4185a0d56c2dda9c3beaab4cb0268183"
+edited = true
 
 [[copy]]
 from = "framework/runner/values.py"
@@ -50,11 +51,13 @@ blob = "e938822e1dfc0ef170f9973a2fc9b49f0ed3e42e"
 from = "framework/runner/colormaps.py"
 to = "framework/core/primitives/colormaps.py"
 blob = "05376308bbd701336be97ef3c27d6b4decf8e089"
+edited = true
 
 [[copy]]
 from = "framework/runner/palettes.py"
 to = "framework/core/primitives/palettes.py"
 blob = "620ac2c7eedd5717eac56de9b3140aa96cf19a2c"
+edited = true
 
 [[copy]]
 from = "framework/runner/image.py"
@@ -66,21 +69,25 @@ edited = true
 from = "framework/plot/colormaps.toml"
 to = "framework/schemas/style/colormaps.toml"
 blob = "07fb6ee6ba916734f39f0bbed21d1f23cd459583"
+edited = true
 
 [[copy]]
 from = "framework/plot/colormaps_matplotlib.toml"
 to = "framework/schemas/style/colormaps_matplotlib.toml"
 blob = "72945a6a9dc13bfe1e631ce0d489d6cbd76d6704"
+edited = true
 
 [[copy]]
 from = "framework/plot/palettes.toml"
 to = "framework/schemas/style/palettes.toml"
 blob = "937e025e502be241591ae4f936034f9747571fe8"
+edited = true
 
 [[copy]]
 from = "framework/schema/latex.toml"
 to = "framework/schemas/latex.toml"
 blob = "55c8922903477c33134cd61cfe1dc2164b24a7e6"
+edited = true
 
 [[copy]]
 from = "tests/support.py"
@@ -92,26 +99,31 @@ edited = true
 from = "framework/schema/documents.toml"
 to = "framework/schemas/documents.toml"
 blob = "150f2bda61f4cd172b2b94f51bcc879ad03e7e27"
+edited = true
 
 [[copy]]
 from = "framework/schema/figure_classes.toml"
 to = "framework/schemas/figure_classes.toml"
 blob = "0738f940d7342d10652cb8d481c9339f43ab37e3"
+edited = true
 
 [[copy]]
 from = "framework/schema/look.toml"
 to = "framework/schemas/look.toml"
 blob = "aa7649e3ec197faccaf67af8c4e1b3a02bd17db4"
+edited = true
 
 [[copy]]
 from = "framework/schema/quantities.toml"
 to = "framework/schemas/quantities.toml"
 blob = "6582ac0e82ea77b556e146f707a687a9eb034f79"
+edited = true
 
 [[copy]]
 from = "framework/schema/report.toml"
 to = "framework/schemas/report.toml"
 blob = "40773f42459dad6ad6a15e164fbf1abcce32b392"
+edited = true
 
 [[copy]]
 from = "framework/schema/run.schema.json"
@@ -129,6 +141,7 @@ edited = true
 from = "framework/schema/views.toml"
 to = "framework/schemas/views.toml"
 blob = "025b4f35660580dd4e3069195a14fe495efd7a9b"
+edited = true
 
 [[copy]]
 from = "framework/presets/default.toml"
@@ -155,6 +168,7 @@ blob = "23a5626ec426887b72d524670851bd84901154a9"
 from = "framework/runner/config_check.py"
 to = "framework/core/errand/config_check.py"
 blob = "72956dffb6c1a775cfd7080ba171b691cc4c11b4"
+edited = true
 
 [[copy]]
 from = "framework/runner/config_imports.py"
@@ -188,11 +202,13 @@ blob = "2e0131ad1a5070a8b2be671b4c3765adf57563e5"
 from = "framework/runner/sweep_sets.py"
 to = "framework/core/errand/sweep_sets.py"
 blob = "21d87248650a97957501146b801bf18046d46e64"
+edited = true
 
 [[copy]]
 from = "framework/runner/quantities.py"
 to = "framework/core/errand/quantities.py"
 blob = "61d417519720697b4bd92c590302101d86a090c1"
+edited = true
 
 [[copy]]
 from = "framework/runner/tools.py"
@@ -740,6 +756,7 @@ blob = "a668b89fe349919ecbdc799ead52631cbb4e27e3"
 from = "framework/stats/merge.py"
 to = "framework/stats/merge.py"
 blob = "fc02d828732aac591cd80ec99f82ad9c2db54cdf"
+edited = true
 
 [[copy]]
 from = "framework/stats/method.py"
@@ -765,6 +782,7 @@ blob = "74398ea56d81c97acad3c92d53fe91cc4c6afcd0"
 from = "framework/stats/presets.py"
 to = "framework/stats/presets.py"
 blob = "549bba1bf4c71bba81025a5cef9f536f192941cb"
+edited = true
 
 [[copy]]
 from = "framework/stats/ranking.py"
@@ -795,6 +813,7 @@ blob = "820f93ed9bfaa279ed9b743cc5c88b71246b91aa"
 from = "framework/stats/style.toml"
 to = "framework/stats/style.toml"
 blob = "a12945ca49c9a842bbfecac512d88d8522b43071"
+edited = true
 
 [[copy]]
 from = "framework/stats/table.py"
@@ -805,6 +824,7 @@ blob = "bb8d9d369eefc583d527209b2652c433cd305b8e"
 from = "framework/stats/views.py"
 to = "framework/stats/views.py"
 blob = "47a4510d5fa9368464b266f85fcacc01210078e4"
+edited = true
 
 [[copy]]
 from = "framework/runner/request.py"
@@ -1068,6 +1088,7 @@ blob = "7c395969297fdeccc05037517b7f80b97360a0fe"
 from = "framework/plot/figures/derive.py"
 to = "framework/painter/figures/derive.py"
 blob = "27940115b39065f2f3d0ca09f04505f8f1fb4e11"
+edited = true
 
 [[copy]]
 from = "framework/plot/figures/forms/__init__.py"
@@ -1153,11 +1174,13 @@ blob = "99ef4289175eccc733aa67a6507b7c9baffc2b52"
 from = "framework/plot/figures/layout.py"
 to = "framework/painter/figures/layout.py"
 blob = "63d33f7115c834d30f14599d70ae919e6fd7b8be"
+edited = true
 
 [[copy]]
 from = "framework/plot/figures/scale.py"
 to = "framework/painter/figures/scale.py"
 blob = "0ef8a332ba98c796dcc6c9f7d11bece7714be07b"
+edited = true
 
 [[copy]]
 from = "framework/plot/figures/summary.py"
@@ -1191,6 +1214,7 @@ edited = true
 from = "framework/plot/mpl/backend.py"
 to = "framework/painter/mpl/backend.py"
 blob = "6197a57f118a427faa251d19cc2b9722c7aba4be"
+edited = true
 
 [[copy]]
 from = "framework/plot/mpl/meta.py"
@@ -1211,11 +1235,13 @@ blob = "b8233f73411e97b9a5960448b115f16880cca9ff"
 from = "framework/plot/style/base.toml"
 to = "framework/schemas/style/base.toml"
 blob = "f37cfddd31839e44ead845cedd0a7e211a32e5e3"
+edited = true
 
 [[copy]]
 from = "framework/plot/style/markers.toml"
 to = "framework/schemas/style/markers.toml"
 blob = "9ef8e0968e2084e294c505773d87acdc8cb67840"
+edited = true
 
 [[copy]]
 from = "framework/draw/__init__.py"
@@ -1242,6 +1268,7 @@ blob = "ee4cc8f9154e6316b198e084c05d04c7f441d149"
 from = "framework/runner/plot.py"
 to = "framework/plots/plot.py"
 blob = "368d739fe7efb0bde22b0c1bbaa506e4964abd5d"
+edited = true
 
 [[copy]]
 from = "framework/runner/plot_checks.py"
@@ -1258,16 +1285,19 @@ edited = true
 from = "framework/runner/plot_figures.py"
 to = "framework/plots/plot_figures.py"
 blob = "e2d8adccbfa14736d185d9549d644bbeddce3a6d"
+edited = true
 
 [[copy]]
 from = "framework/runner/plot_pages.py"
 to = "framework/plots/plot_pages.py"
 blob = "e938a9f99d40a421427dfd7e5b50530f818dbc33"
+edited = true
 
 [[copy]]
 from = "framework/runner/plot_style.py"
 to = "framework/plots/plot_style.py"
 blob = "98ad66954b1a2c5e063cbf589763216cd3027100"
+edited = true
 
 [[copy]]
 from = "framework/runner/plotdoc.py"
@@ -1278,11 +1308,13 @@ blob = "e053687a4ab72ea93a5972eb18289b58c459b71c"
 from = "framework/runner/look.py"
 to = "framework/plots/look.py"
 blob = "d3b2af72dd3a3bb837de539cd4e8494853701e07"
+edited = true
 
 [[copy]]
 from = "framework/runner/stats_pages.py"
 to = "framework/plots/stats_pages.py"
 blob = "b4bbc227e5dd270f09e621cc24a8fd02148782ef"
+edited = true
 
 [[copy]]
 from = "framework/runner/statstable.py"
@@ -1565,6 +1597,7 @@ edited = true
 from = "framework/runner/report_sources.py"
 to = "framework/reports/report_sources.py"
 blob = "95b7711f9901de54f6a32079c12e61e99695f8ad"
+edited = true
 
 [[copy]]
 from = "framework/runner/stages.py"
@@ -1855,6 +1888,7 @@ edited = true
 from = "framework/runner/knowledge.py"
 to = "framework/utilities/knowledge/knowledge.py"
 blob = "8100d784cf87ccc287916c21328b2800cc795949"
+edited = true
 
 [[copy]]
 from = "framework/runner/house_explain.py"
@@ -1998,91 +2032,109 @@ edited = true
 from = "framework/tools/delphes/filters.toml"
 to = "framework/standard/tools/delphes/filters.toml"
 blob = "ed0d23f0ff492b9eec376898e95a8a3764ec77c5"
+edited = true
 
 [[copy]]
 from = "framework/tools/delphes/tool.toml"
 to = "framework/standard/tools/delphes/tool.toml"
 blob = "b2df772f53b67ea9cdb33b5f0bb3c4148c06666a"
+edited = true
 
 [[copy]]
 from = "framework/tools/exec/tool.toml"
 to = "framework/standard/tools/exec/tool.toml"
 blob = "d33454fe9ed142112777c042c753fe572039d671"
+edited = true
 
 [[copy]]
 from = "framework/tools/hadd/tool.toml"
 to = "framework/standard/tools/hadd/tool.toml"
 blob = "18aac3a11b93d3044f18fd440ec2d0cd0eb2dbd0"
+edited = true
 
 [[copy]]
 from = "framework/tools/herwig/filters.toml"
 to = "framework/standard/tools/herwig/filters.toml"
 blob = "817968d806b268667abe8373e36f74d8c3c041dd"
+edited = true
 
 [[copy]]
 from = "framework/tools/herwig/quantities.toml"
 to = "framework/standard/tools/herwig/quantities.toml"
 blob = "36921a21abdbae4b1c024818afeffb8dc1e47cd1"
+edited = true
 
 [[copy]]
 from = "framework/tools/herwig/tool.toml"
 to = "framework/standard/tools/herwig/tool.toml"
 blob = "b1763ac84e7598e76de0392a9d55bb3ebf640d52"
+edited = true
 
 [[copy]]
 from = "framework/tools/lhapdf/provider.py"
 to = "framework/standard/tools/lhapdf/provider.py"
 blob = "bb539c3296c28feac3e3ea23b29b2905a0c9ee87"
+edited = true
 
 [[copy]]
 from = "framework/tools/madgraph/filters.toml"
 to = "framework/standard/tools/madgraph/filters.toml"
 blob = "05964055b7d3e46226285e68fac81cedddb7cda1"
+edited = true
 
 [[copy]]
 from = "framework/tools/madgraph/quantities.toml"
 to = "framework/standard/tools/madgraph/quantities.toml"
 blob = "c175a4578d0e54a42a9ea3ef43c58b27e3fd8aae"
+edited = true
 
 [[copy]]
 from = "framework/tools/madgraph/render.py"
 to = "framework/standard/tools/madgraph/render.py"
 blob = "8d6a31a569e8a4d83a11d48694c5aa433920ad3c"
+edited = true
 
 [[copy]]
 from = "framework/tools/madgraph/tool.toml"
 to = "framework/standard/tools/madgraph/tool.toml"
 blob = "4383d5a5268f5d581adfd007e7f4f3c64e192ef1"
+edited = true
 
 [[copy]]
 from = "framework/tools/merge/tool.toml"
 to = "framework/standard/tools/merge/tool.toml"
 blob = "f70f2505f33f3bdf9f381893740b4a0f3632adc1"
+edited = true
 
 [[copy]]
 from = "framework/tools/module/tool.toml"
 to = "framework/standard/tools/module/tool.toml"
 blob = "2748bf194e6805ddcdd37b3d70077e08650f8eb9"
+edited = true
 
 [[copy]]
 from = "framework/tools/plotmerge/tool.toml"
 to = "framework/standard/tools/plotmerge/tool.toml"
 blob = "a4ed09fa73a71f65b3543ca9bb3ad17c0f68766e"
+edited = true
 
 [[copy]]
 from = "framework/tools/pythia/diagnose.py"
 to = "framework/standard/tools/pythia/diagnose.py"
 blob = "3469874ada29f31943908258d79596cc6fce7262"
+edited = true
 
 [[copy]]
 from = "framework/tools/pythia/filters.toml"
 to = "framework/standard/tools/pythia/filters.toml"
 blob = "e35baca2437f87f5162a8e6e8f3b162c05d40ff6"
+edited = true
 
 [[copy]]
 from = "framework/tools/pythia/quantities.toml"
 to = "framework/standard/tools/pythia/quantities.toml"
 blob = "af753b8175851f4dad619bd9e6240b19d47ee854"
+edited = true
 
 [[copy]]
 from = "framework/tools/pythia/tool.toml"
@@ -2094,16 +2146,19 @@ edited = true
 from = "framework/tools/rivet/filters.toml"
 to = "framework/standard/tools/rivet/filters.toml"
 blob = "46e1f6093c62026ab918550d68948aedc5351710"
+edited = true
 
 [[copy]]
 from = "framework/tools/rivet/render.py"
 to = "framework/standard/tools/rivet/render.py"
 blob = "48a98b4ddaba1fc3a7457b62579cd68ffcb195ba"
+edited = true
 
 [[copy]]
 from = "framework/tools/rivet/tool.toml"
 to = "framework/standard/tools/rivet/tool.toml"
 blob = "1712ecac424309d4875e246f7a1d90c30080eedb"
+edited = true
 
 [[copy]]
 from = "framework/tools/rt2yd/render.py"
@@ -2115,26 +2170,31 @@ edited = true
 from = "framework/tools/rt2yd/tool.toml"
 to = "framework/standard/tools/rt2yd/tool.toml"
 blob = "b00a5fa1676fb21d8e4d587db74d592b8bf976ac"
+edited = true
 
 [[copy]]
 from = "framework/tools/sherpa/filters.toml"
 to = "framework/standard/tools/sherpa/filters.toml"
 blob = "57ef4fcb95c24dc9ddbd65365376bc761ac104bd"
+edited = true
 
 [[copy]]
 from = "framework/tools/sherpa/prepare.py"
 to = "framework/standard/tools/sherpa/prepare.py"
 blob = "f7e2dcd86d8aefe7a7eaff1353f78338e12d15a7"
+edited = true
 
 [[copy]]
 from = "framework/tools/sherpa/quantities.toml"
 to = "framework/standard/tools/sherpa/quantities.toml"
 blob = "e9e7a3d7b2ebb0b2782a63766dac96f4ef36bb2f"
+edited = true
 
 [[copy]]
 from = "framework/tools/sherpa/render.py"
 to = "framework/standard/tools/sherpa/render.py"
 blob = "1eae9da128a251c70ea194ded4e42235b194225c"
+edited = true
 
 [[copy]]
 from = "framework/tools/sherpa/tool.toml"
@@ -2146,26 +2206,31 @@ edited = true
 from = "framework/tools/whizard/filters.toml"
 to = "framework/standard/tools/whizard/filters.toml"
 blob = "3cca0e7f96cdb26319e21da742e400c60e0a1b6c"
+edited = true
 
 [[copy]]
 from = "framework/tools/whizard/quantities.toml"
 to = "framework/standard/tools/whizard/quantities.toml"
 blob = "dfeb0692accab06b1b10c629ed8925bad888c699"
+edited = true
 
 [[copy]]
 from = "framework/tools/whizard/render.py"
 to = "framework/standard/tools/whizard/render.py"
 blob = "fa7e784c08770a81b2319183ae58d03d3df6582e"
+edited = true
 
 [[copy]]
 from = "framework/tools/whizard/tool.toml"
 to = "framework/standard/tools/whizard/tool.toml"
 blob = "f6c85631c6b9bd3d31b40e3ef506f0a3a44797a4"
+edited = true
 
 [[copy]]
 from = "framework/tools/yd2rt/tool.toml"
 to = "framework/standard/tools/yd2rt/tool.toml"
 blob = "e0f2e1672bae6798c96c618f6c6d9ccf0c9d2e25"
+edited = true
 
 [[copy]]
 from = "framework/rules.mk"

@@ -1,4 +1,4 @@
-# framework/tools/exec/tool.toml — any executable (doc:tools-exec). Its table gives
+# framework/standard/tools/exec/tool.toml — any executable (doc:tools-exec). Its table gives
 # executable and arguments; its [tools.<tag>.config] and consumed quantities are written to
 # config/<tag>.toml and passed as the first argument. Like every tool it finds the point's context file
 # (every tool's card and config) through $HEIMDALL_CONTEXT, or {context} in its arguments.

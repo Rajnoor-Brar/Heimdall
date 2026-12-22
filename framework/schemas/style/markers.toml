@@ -1,4 +1,4 @@
-# framework/plot/style/markers.toml — the marker names `data.marker` takes, each as matplotlib draws it (its
+# framework/schemas/style/markers.toml — the marker names `data.marker` takes, each as matplotlib draws it (its
 # marker, and `filled = false` for an open one). The runner and the mpl backend read this file; a name not here
 # is refused.
 

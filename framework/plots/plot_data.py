@@ -365,7 +365,7 @@ def shard_said(errand, plan) -> str:
 def point_yodas(errand, complete: list) -> dict[str, Path]:
     """Each complete point's YODA, as the pages read it: its product, or with a derived figure (V84) a
     copy with the derived objects after its own (records/…/plots/derived/<point>.yoda), made by
-    framework/plot/figures/derive.py and remade only when the product or the figures changed."""
+    framework/painter/figures/derive.py and remade only when the product or the figures changed."""
     plain = {p.point.name: yoda_of(p) for p in complete}
     derived = by_class(errand)["derived"]
     if not derived:

@@ -1,6 +1,6 @@
 # framework/stats/style.toml — stats' own looks (round 41, V544, doc:plots-statistics): the values the views, the
 # landscapes and the summary draw with, stats' alone (S1: plot keeps base.toml's, and neither reads the other's). Their
-# names and rules are the looks' vocabulary's (framework/schema/look.toml, [keys.stats]). A style.toml's [stats] table
+# names and rules are the looks' vocabulary's (framework/schemas/look.toml, [keys.stats]). A style.toml's [stats] table
 # (Himinbjorg's, then the work dir's) lays its keys over these; [stats] landscape_map and summary.density, the errand's.
 # Copied from palettes.toml's [report] as it stood at 6866e04; the report and the web pages' CSS read [report] until
 # round 43 (W8).
@@ -152,5 +152,5 @@ nodes     = "table"           # where a value is named: "table" (a marker on its
 
 [summary]
 density   = "normal"          # how tightly it is set: compact, dense, normal, roomy, spacious
-map       = "report_scale"    # its tables' shades, one hue light to dark (framework/plot/colormaps.toml)
+map       = "report_scale"    # its tables' shades, one hue light to dark (framework/schemas/style/colormaps.toml)
 ratio_map = "report_ratio"    # a ratio's or a difference's: warm below, its middle 1, dark above

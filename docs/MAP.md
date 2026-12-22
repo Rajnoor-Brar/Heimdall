@@ -46,7 +46,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (11 KB)
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (11 KB) ⟵ live: live-overhaul-old-runs
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB)
 - [metrics](stable/guide/metrics.md): the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges (2 KB)
@@ -66,7 +66,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
-- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-overhaul-cli
+- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-overhaul-cli, live-overhaul-old-runs
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
@@ -175,8 +175,9 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)
 - [live-overhaul-decisions-65](live/overhaul-decisions-65.md): the command and cutover decisions made in round 65 (2 KB)
 - [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)
+- [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (1 KB)
 - [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (3 KB)
-- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (5 KB)
+- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (6 KB)
 - [live-overhaul](live/overhaul.md): Heimdall 3 runs on overhaul in framework/ and tests/, with venv3 until round 66 (12 KB)
 - [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)
 

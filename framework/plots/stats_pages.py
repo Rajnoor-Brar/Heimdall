@@ -1,4 +1,4 @@
-"""framework/runner/stats_pages.py — a stat set's web pages beside its numbers (round 57 P7, V601): their links to each
+"""framework/plots/stats_pages.py — a stat set's web pages beside its numbers (round 57 P7, V601): their links to each
 other (pages ↔ summary ↔ explorer) and its explorer (documents/explorer.py), written once its views have settled."""
 
 from __future__ import annotations

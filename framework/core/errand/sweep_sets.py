@@ -31,7 +31,7 @@ SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", 
 CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 
 
-#: What a curve's fill reaches down to (framework/plot/style/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
+#: What a curve's fill reaches down to (framework/schemas/style/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
 CURVE_FILLS = ("none", "zero", "axis")
 
 #: How a fill is drawn (round 28 P5b.3): solid, its outline alone, or hatched in a pattern of matplotlib's marks.

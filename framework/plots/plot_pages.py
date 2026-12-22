@@ -113,7 +113,7 @@ SCAN_LABELS = {"sigma": r"$\sigma$ [pb]", "entries": "entries", "integral": "int
 def _scanned(errand, figure: Figure, complete: list, sources: dict, groups: list, where: Path) -> tuple[list, dict]:
     """A scan figure's members (V85): per value of the axes other than x, a stand-in plan named by their
     tags, its YODA one Scatter2D /FIGURES/<name>: a point per value of x, at that value, its y the number
-    the figure reads of the point (framework/plot/figures/derive.py), its x range reaching halfway to its
+    the figure reads of the point (framework/painter/figures/derive.py), its x range reaching halfway to its
     nearer neighbour on both sides, so it is centred on its value and every backend can draw it as a
     bin (a scan is drawn as markers, V86). Remade only when a member's YODA or the figure changed."""
     module = plugins.load(heimdall_root() / "framework" / "painter" / "figures" / "derive.py", "derive")

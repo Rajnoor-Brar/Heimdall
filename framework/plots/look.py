@@ -1,8 +1,8 @@
-"""The looks' vocabulary (rank 4, round 41, V544, doc:plots-style): framework/schema/look.toml, every look key of each
+"""The looks' vocabulary (rank 4, round 41, V544, doc:plots-style): framework/schemas/look.toml, every look key of each
 owner, its kind and the choices or range of its own; the grammars a kind names (`CHECKS`); and `check`, a style layer
 walked against an owner's defaults and checked key by key.
 
-Names and rules only: each owner's values are its own, plot's in framework/plot/style/base.toml, stats' in
+Names and rules only: each owner's values are its own, plot's in framework/schemas/style/base.toml, stats' in
 framework/stats/style.toml. A refusal's words are the style's since round 25: "the style has no key", "is not of the
 kind base.toml gives it", "must be one of", a bound's own words (`says`), "must be from … to …".
 """
@@ -100,7 +100,7 @@ def ticks_ok(value) -> bool:
 
 
 def markers() -> dict:
-    """framework/plot/style/markers.toml: each name data.marker takes, {"mpl": its matplotlib marker, "filled": False
+    """framework/schemas/style/markers.toml: each name data.marker takes, {"mpl": its matplotlib marker, "filled": False
     for an open one}."""
     path = heimdall_root() / "framework" / "schemas" / "style" / "markers.toml"
     try:
@@ -139,7 +139,7 @@ def _palette(name, value, spec, where, maps):
         known = load_palettes().curves
         if value not in known:
             raise HeimdallError(f"style '{name}' = {value!r} is not a palette", where=where,
-                                hint=f"one of {', '.join(known)} (framework/plot/palettes.toml), or a list of colours")
+                                hint=f"one of {', '.join(known)} (framework/schemas/style/palettes.toml), or a list of colours")
     elif not all(map(is_colour, value)):
         raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
     return True

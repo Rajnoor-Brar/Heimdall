@@ -1,4 +1,4 @@
-# framework/schema/run.toml — every key an errand file may hold (doc:errand-file), in one place
+# framework/schemas/run.toml — every key an errand file may hold (doc:errand-file), in one place
 # (V55). The runner validates against it (runner/schema.py), the editor schema is generated from it
 # (`make schema` → run.schema.json), and test_docs.py holds the reference to it.
 #
@@ -34,7 +34,7 @@
 # An errand file's top-level tables, in the order the reference shows them.
 order = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "local", "heimdall"]
 # [heimdall] (V188): the commands' own flags, by their option names; the CLI checks them against its parser.
-# [report] (V209): what its folders' reports show, a report's recipe (framework/schema/report.toml, doc:reports).
+# [report] (V209): what its folders' reports show, a report's recipe (framework/schemas/report.toml, doc:reports).
 
 # ── [file] ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -581,7 +581,7 @@ doc  = "a user quantity's value shape, as the vocabulary's: \"pdg\", \"float|int
 notes = """\
   the values' shape, in the vocabulary's grammar: `\"pdg\"`, `\"float|int\"`, `[\"float\", \"float\"]`; \
   checked when the TOML is read. For a quantity of your own (one the vocabulary, \
-  `framework/schema/quantities.toml`, does not name); a vocabulary quantity has its own shape"""
+  `framework/schemas/quantities.toml`, does not name); a vocabulary quantity has its own shape"""
 
 [quantity.to]
 type = "str|table"
@@ -1666,7 +1666,7 @@ notes = """\
   object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a \
   Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA \
   (`.cache/…/derived/`, remade when the product or the figures change, by \
-  `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: \
+  `framework/painter/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: \
   its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or \
   a compare figure may name it (`\"r15\"`). `scan`: one number per point against a \
   swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), \

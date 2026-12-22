@@ -679,7 +679,7 @@ class Foreman:
 def _rearm(sock: zmq.asyncio.Socket) -> None:
     """After a send on a second handle of `sock`: ZeroMQ signals a new message once, on the socket's descriptor, and
     any call on the socket reads that signal, so a message that landed just before the send would never wake the
-    coroutine that waits on `sock` (I-299). Reading the events through pyzmq's own handle schedules what is left."""
+    coroutine that waits on `sock`. Reading the events through pyzmq's own handle schedules what is left."""
     sock.get(zmq.EVENTS)
 
 

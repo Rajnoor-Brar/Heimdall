@@ -1,6 +1,6 @@
 """A foreman's fixed workers and `[local]` (round 63 P0d; V663, L1 a, L2 a): today's `cluster.slots` and
 `execute.auto_parallelism` over a Pythia + Rivet point (1 thread, and Rivet's `core_weight` 0.5): P + ⌈P/2⌉ ≤ 8 gives
-5 workers on 8 cores, on both paths. `[local] workers` sets f00's; `parallelism` is refused after the switch; Slurm workers follow job sizes."""
+5 workers on 8 cores, on both paths. `[local] workers` sets f00's; `parallelism` is refused; Slurm workers follow job sizes."""
 
 from __future__ import annotations
 

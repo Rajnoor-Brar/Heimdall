@@ -1,4 +1,4 @@
-# framework/tools/whizard/filters.toml — Whizard only prints (doc:events). A rule never fails a run.
+# framework/standard/tools/whizard/filters.toml — Whizard only prints (doc:events). A rule never fails a run.
 [[rule]]
 match = '^\| Starting integration'
 emit  = "phase"

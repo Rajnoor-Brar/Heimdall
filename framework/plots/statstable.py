@@ -105,7 +105,7 @@ def stamp_of(pages: list, errand, set_: str, measured=None) -> str:
 
 
 def summary():
-    """framework/plot/figures/summary.py, loaded (V174): the summary (its siblings summary_tables.py, summary_model.py,
+    """framework/plots/summary/summary.py, loaded (V174): the summary (its siblings summary_tables.py, summary_model.py,
     summary_engine.py and scale.py loaded by it)."""
     return plugins.load(heimdall_root() / "framework" / "plots" / "summary" / "summary.py", "summary")
 

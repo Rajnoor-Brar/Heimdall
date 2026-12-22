@@ -34,7 +34,7 @@ from pathlib import Path
 
 from .errors import HeimdallError, did_you_mean
 
-#: A folder is Heimdall when its tree (`tree()`: framework/ until the switch, framework/ after) holds all of these.
+#: A folder is Heimdall when its tree (`tree()`, framework/) holds all of these.
 MARKERS = ("runner", "standard/tools", "schemas/run.toml")
 #: A work dir's marker: a heimdall.toml with a [work] table.
 MARKER_FILE = "heimdall.toml"
@@ -69,12 +69,12 @@ def is_heimdall(path: Path) -> bool:
 
 
 def tree() -> Path:
-    """The tree this code is: framework/ until the switch, framework/ after (core/primitives/paths.py, two up)."""
+    """The tree this code is, framework/ (core/primitives/paths.py, two up)."""
     return Path(__file__).resolve().parents[2]
 
 
 def shipped_tools() -> Path:
-    """Heimdall's own tool folders, standard/tools/<name>/ (round 65 P10d4; today's framework/tools/)."""
+    """Heimdall's own tool folders, framework/standard/tools/<name>/."""
     return tree() / "standard" / "tools"
 
 

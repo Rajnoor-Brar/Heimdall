@@ -217,6 +217,7 @@ The old two retire with today's tree at round 65's switch, or are ported by its 
 Round 66 adds, tests alone:
 - `test_foreman.py`'s fixture point fails after another file has started the workers' server, whose environment it keeps; the suite's own order passes.
 - `tests/core/logging/test_costs.py::test_each_level_within_a_factor_of_two` compares times with recorded ones and fails on a loaded machine (`archive` in the builder's run, `throughput` in the review's).
+- `tests/core/tools/test_spares.py::test_quorum_the_first_three_merge_and_the_hung_spares_stop` expects both sleepers started before the third shard ends: under load one had not, and is rightly `spared`, not `cancelled` (once, 2026-12-23; alone, five of five pass).
 - `tests/golden`'s `test_every_configuration_plans_as_it_did` passes only in the forge `forge/scratch/v3`: a post identity it compares holds the forge's path.
 `test_foreman.py`'s own-server cause is fixed (`1444d6c6`). `test_costs`' two still fail on a loaded machine (2026-12-22).
 

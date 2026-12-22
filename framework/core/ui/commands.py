@@ -37,6 +37,14 @@ TWO_STEPS = {"clean": (("--plan",), ("--yes",)), "prune": ((), ("--yes",)), "ado
 
 
 @dataclass(frozen=True)
+class Fixed:
+    """The set words of an argument, in their order."""
+    words: tuple[str, ...]
+    several: bool = False                              # more than one, joined by commas
+    numbered: bool = False                             # a word may be given as its number
+
+
+@dataclass(frozen=True)
 class Arg:
     dest: str
     flag: str                                          # '' for a positional; else as it is written (-D, --points)
@@ -51,10 +59,27 @@ class Arg:
     default: str = ""
     bare: bool = False                                 # a flag that may stand without its value
     whole: bool = False                                # another command's own words, all in one field
+    several: bool = False                              # more than one of `choices`, in one value joined by commas
+    numbered: bool = False                             # a choice may be given as its number
 
     @property
     def tag(self) -> str:
         return TAGS.get(self.kind or "", self.dest.rstrip("_").replace("_", " ").upper())
+
+    def chosen(self, value: str) -> tuple[str, ...]:
+        """The words `value` stands for: those of a joined value, a level's name for its number."""
+        words = [w.strip() for w in value.split(",") if w.strip()] if self.several else [value] if value else []
+        if self.numbered:
+            words = [self.choices[int(w)] if w.isdigit() and int(w) < len(self.choices) else w for w in words]
+        return tuple(words)
+
+    def pressed(self, value: str, word: str) -> str:
+        """The value once the choice `word` is pressed: chosen or taken back, others kept where several may be."""
+        now = self.chosen(value)
+        if not self.several:
+            return "" if word in now else word
+        now = [w for w in now if w != word] if word in now else [*now, word]
+        return ",".join([w for w in self.choices if w in now] + [w for w in now if w not in self.choices])
 
 
 @dataclass(frozen=True)
@@ -69,29 +94,33 @@ class Command:
         return next((a for a in self.options if name in a.names), None)
 
 
-def _arg(action: argparse.Action, kind: str | None) -> Arg:
+def _arg(action: argparse.Action, kind: str | None, fixed: Fixed | None = None) -> Arg:
     names = tuple(action.option_strings)
     flag = "-D" if "-D" in names else next((n for n in names if n.startswith("--")), names[0] if names else "")
     default = action.default
+    given = fixed or Fixed(tuple(str(c) for c in action.choices or ()))
+    if given.numbered and isinstance(default, int):
+        default = given.words[default]
     return Arg(dest=action.dest, flag=flag, names=names, help=(action.help or "").replace("%%", "%"),
                word=str(action.metavar or action.dest).strip("[]"), takes=not names or action.nargs != 0,
-               many=action.nargs in ("+", "*") or isinstance(action, argparse._AppendAction),
+               many=not given.several and (action.nargs in ("+", "*") or isinstance(action, argparse._AppendAction)),
                required=not names and action.nargs not in ("?", "*"),
-               choices=tuple(str(c) for c in action.choices or ()), kind=kind,
+               choices=given.words, kind=None if fixed else kind,
                default="" if default in (None, False, [], "", 0) else str(default), bare=bool(names) and action.nargs == "?",
-               whole=action.dest == "rest")
+               whole=action.dest == "rest", several=given.several, numbered=given.numbered)
 
 
 def tree(parser: argparse.ArgumentParser, *, kinds: dict, group_of: dict[str, str],
-         rest: dict[str, tuple[str, ...]]) -> dict[str, Command]:
-    """Every command of `parser` by its name. `rest`: a command whose parser takes only "the rest", and its words."""
+         rest: dict[str, tuple[str, ...]], fixed: dict[tuple[str, str], Fixed] | None = None) -> dict[str, Command]:
+    """Every command of `parser` by its name. `rest`: a command whose parser takes only "the rest", and its words.
+    `fixed`: the arguments with set words that the parser itself does not say."""
     (sub,) = (a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     helps = getattr(sub, "helps", {}) or {a.dest: a.help for a in sub._choices_actions}
     out = {}
     for name, own in sub.choices.items():
         if name in group_of.values():
             continue
-        found = [(a, _arg(a, kinds.get((name, a.dest)))) for a in own._actions
+        found = [(a, _arg(a, kinds.get((name, a.dest)), (fixed or {}).get((name, a.dest)))) for a in own._actions
                  if not isinstance(a, argparse._HelpAction) and a.help != argparse.SUPPRESS]
         positionals = [arg for a, arg in found if not a.option_strings]
         if name in rest:

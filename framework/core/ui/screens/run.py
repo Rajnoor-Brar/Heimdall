@@ -3,11 +3,12 @@ configurations and settings. Each edits the line, and the line typed moves them.
 
 from __future__ import annotations
 
+import textwrap
+
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-
 
 from core.primitives import paths
 from core.ui import errand_facts
@@ -20,7 +21,7 @@ from core.ui.widgets.picker import Choice, Picker
 from core.ui.widgets.rows import Rows
 from core.ui.widgets.text import Text
 
-FREQUENT = ("-D", "--points", "--stages", "--with", "--rerun", "--keep", "--mark", "--intensity")
+FREQUENT = ("-D", "--points", "--stages", "--with", "--rerun", "--keep", "--mark", "--log-intensity", "--log-packaging")
 #: Flags that make `run` say something and launch nothing.
 SAYS = ("--plan", "--why", "--show-config", "--card")
 ANOTHER = "+"
@@ -31,8 +32,11 @@ class Configurations(Rows):
     def draw(self, facts: ErrandFacts | None) -> None:
         given = facts.configurations if facts else []
         lines, owners = [], []
-        room = self.parent.size.height
-        if 3 * len(given) > max(room, 9):              # a line each, when two and a blank would hide most of them
+        width, room = max(self.content_size.width - 2, 20), max(self.parent.size.height, 9)
+        said = {key: wrap(about, width) for key, about, _ in given}
+        if sum(2 + len(s) for s in said.values()) - 1 > room:
+            said = {key: [about] if about else [] for key, about, _ in given}
+        if 3 * len(given) > room:                      # a line each, when two and a blank would hide most of them
             wide = min(24, max(len(key) for key, *_ in given))
             for key, about, plain in given:
                 on = key == facts.chosen
@@ -48,9 +52,8 @@ class Configurations(Rows):
             lines.append(f"[bold $primary]● {fmt.esc(key)}[/]   {fmt.muted(_points(facts))}" if on else
                          f"○ {fmt.esc(key)}" + (fmt.muted("   what a plain run runs") if plain else ""))
             owners.append(key)
-            if about:
-                lines.append("  " + fmt.muted(about))
-                owners.append(key)
+            lines += ["  " + fmt.muted(line) for line in said[key]]
+            owners += [key] * len(said[key])
         self.show(lines or [fmt.muted("choose an errand")], owners or None)
         if facts and facts.chosen in self.items and not self.has_focus:
             self.cursor = facts.chosen
@@ -69,16 +72,31 @@ class Options(Rows):
         lines, owners = [], []
         given = facts.settings if facts else []
         wide = max([len(s.value) for s in given if len(s.value) <= 24], default=0)
+        room = max(self.content_size.width - 10, 8)
+        origins = wide + 2 + max([len(s.origin) for s in given], default=0) <= room      # else the values alone
         for s in given:
             value = f"[bold $primary]{fmt.esc(s.value)}[/]" if s.origin == "-D" else fmt.esc(s.value)
             where = f"the file: {s.files}" if s.files else "" if s.origin == "-D" else s.origin
-            lines.append(f"{fmt.muted(f'{s.name:<9}')} {value}{' ' * max(1, wide - len(s.value) + 2)}{fmt.muted(where)}")
+            if len(s.value) > wide and len(s.value) + 2 + len(where) > room:            # a long one over lines of its own
+                parts = wrap(s.value, room)
+                lines += [f"{fmt.muted(f'{s.name if n == 0 else str():<9}')} "
+                          + (f"[bold $primary]{fmt.esc(part)}[/]" if s.origin == "-D" else fmt.esc(part)) for n, part in enumerate(parts)]
+                owners += [s.key] * len(parts)
+                continue
+            lines.append(f"{fmt.muted(f'{s.name:<9}')} {value}" + (f"{' ' * max(1, wide - len(s.value) + 2)}{fmt.muted(where)}" if origins else ""))
             owners.append(s.key)
         self.show([*lines, fmt.muted("+ another key …")] if lines else [""], [*owners, ANOTHER] if lines else None)
+
+    def on_resize(self) -> None:
+        self.draw(self.screen.query_one(RunPage).facts)
 
     def leave(self, by: int) -> None:
         if by < 0:
             self.screen.query_one(Configurations).focus()
+
+
+def wrap(text: str, width: int) -> list[str]:
+    return textwrap.wrap(text, width, break_on_hyphens=False)
 
 
 def _points(facts: ErrandFacts) -> str:
@@ -89,7 +107,7 @@ def _points(facts: ErrandFacts) -> str:
 class RunPage(Vertical):
     KEYS = (("↑↓", "choose"), ("enter", "take it"), ("/", "find"), ("p", "plan"), ("r", "RUN"), ("e", "the line"))
     BINDINGS = [Binding("p", "do('plan')", "plan"), Binding("r", "do('run')", "RUN"), Binding("e", "line", "the line"),
-                Binding("slash", "find", "find")]
+                Binding("slash", "find", "find"), Binding("left", "beside(-1)", show=False), Binding("right", "beside(1)", show=False)]
 
     def __init__(self, command: Command):
         super().__init__(id="p-run", classes="page")
@@ -147,7 +165,7 @@ class RunPage(Vertical):
         notes = {name: f"[$error]does not load[/]" if bad else fmt.muted(str(n)) for name, n, bad in self.names}
         chosen = self.form.line.words[0].removesuffix(".toml").removeprefix("configs/") if self.form.line.words else ""
         self.query_one(Picker).show(f"Errands · {len(self.names)}" if self.names else "Errands",
-                                    [Choice(name, notes[name]) for name, *_ in self.names], on={chosen}, tree=True,
+                                    [Choice(name, notes[name], short="[$error]![/]" if bad else " ") for name, _, bad in self.names], on={chosen}, tree=True,
                                     said=wrong or "no errand file in configs/")
 
     @on(Picker.Chosen, "#errands")
@@ -231,8 +249,14 @@ class RunPage(Vertical):
         self.show_card(event.n > 0)
         (self.query_one(Configurations) if event.n else self.query_one(Picker).rows).focus()
 
+    def action_beside(self, by: int) -> None:
+        """From one of the three lists to the one beside it."""
+        lists = [self.query_one(Picker).rows, self.query_one(Configurations), self.query_one(Options)]
+        if self.screen.focused in lists and 0 <= (to := lists.index(self.screen.focused) + by) < len(lists):
+            lists[to].focus()
+
     def show_card(self, on: bool) -> None:
-        """In a low window the card opens over the tree."""
+        """In a low and narrow window the card opens over the tree."""
         self.set_class(on, "carded")
 
     def key_escape(self) -> None:

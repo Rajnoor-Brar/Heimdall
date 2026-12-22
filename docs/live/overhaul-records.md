@@ -28,10 +28,10 @@ records/<A>/<E>/<R>/
 
 - **A finished point keeps** `cards/`, `config/`, `commands.sh`, `context.toml` and its records in `points/<point>/`; the rest of the folder goes unless `--keep work`. A failed one keeps everything. Deleting `logs/` reruns nothing; deleting `points/` does.
 - **Tries** are `work.db`'s: each task's every try, its verdict, cause, the tool blamed, host and times. `status`, `show` and `log` read them there.
-- **Logs are records, not text:** each tool and each member of the staff writes one Avro file, a record a line said, with its criticality (Info to Crash), code and sentence (`framework/schemas/logs.toml`). `heimdall log` and `runs -l` print them. `--intensity` says how much is kept, `--packaging` how ([overhaul](overhaul.md)).
+- **Logs are records, not text:** each tool and each member of the staff writes one Avro file, a record a line said, with its criticality (Info to Crash), code and sentence (`framework/schemas/logs.toml`). `heimdall log` and `runs -l` print them. `--log-intensity` says how much is kept, `--packaging` how ([overhaul](overhaul.md)).
 - **What a tool says** reaches the staff as before: `HEIMDALL_STATUS_FD`, or its folder's `filters.toml`, whose rules and `emit` words stand. Progress is state, never a log record.
 - **Costs:** about 15 kB in 12 files a point for its folder and its `configs/` (`record.RECORD_BYTES`, `RECORD_FILES`, measured on a Pythia → Rivet point). `--plan` says it.
-- **`--keep logs`** is `--intensity verbose` at least, `--keep journal` is `traces`.
+- **`--keep logs`** is `--log-intensity verbose` at least, `--keep journal` is `traces`.
 - **Writers** use `core/primitives/fileio.py` as [provenance](../stable/internals/provenance.md) § The rules says. `work.db` has one writer, the overseer, on a node-local copy it publishes.
 - **C11** names each quantity's chosen value indices, values and the repeated tag when points would share a directory; clashes of joined tags show at most three names and the count of the rest.
 

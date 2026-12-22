@@ -22,7 +22,7 @@ from core.tools.request import RunRequest
 
 
 def _intensity(value: str) -> int:
-    """--intensity: a level by number or name (design 31 · 03; `--logs` is `--intensity verbose`)."""
+    """--log-intensity: a level by number or name (design 31 · 03; `--logs` is `--log-intensity verbose`)."""
     from core.logging import catalogue
     try:
         return catalogue.intensity(value if not value.isdigit() else int(value))
@@ -61,9 +61,10 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--restat", action="store_true", help="measure every stats set again")
     out.add_argument("--redraw", action="store_true", help="draw every stats drawing again")
     out.add_argument("--rerun", action="store_true", help="run again what is complete")
-    out.add_argument("--intensity", type=_intensity, default=2, metavar="0-5|NAME",
-                     help="the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces)")
-    out.add_argument("--packaging", default="normal", choices=("throughput", "normal", "archive"))
+    out.add_argument("--log-intensity", "--intensity", type=_intensity, default=2, metavar="0-5|NAME",
+                     help="what the logs keep: a level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces); default standard")
+    out.add_argument("--log-packaging", "--packaging", default="normal", choices=("throughput", "normal", "archive"),
+                     help="how the logs are packed: throughput costs the run least, archive takes the least space")
     out.add_argument("--wait", action="store_true", help="print the run's plain lines until its end")
     out.add_argument("--detach", action="store_true", help="launch and return, opening nothing")
     out.add_argument("--plan", action="store_true", help="print the plan and launch nothing")
@@ -113,7 +114,7 @@ def main(argv: list[str]) -> int:
     if len(keys) > 1:
         given.scheduler = scheduler_of(given.scheduler)
         return sweep([replace(request, configuration=key) for key in keys],
-                     {"scheduler": given.scheduler, "intensity": given.intensity, "packaging": given.packaging,
+                     {"scheduler": given.scheduler, "intensity": given.log_intensity, "packaging": given.log_packaging,
                       "runs": runs, "workers": given.workers, "plan": given.plan, "why": given.why,
                       "detach": given.detach, "wait": given.wait})
     request = replace(request, configuration=keys[0])
@@ -128,8 +129,8 @@ def main(argv: list[str]) -> int:
     given.scheduler = scheduler_of(given.scheduler)
     if given.plan:
         return plan(request, given.configuration, given.scheduler)
-    made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.intensity,
-                              packaging=given.packaging, scheduler=given.scheduler,
+    made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.log_intensity,
+                              packaging=given.log_packaging, scheduler=given.scheduler,
                               lost_after=float(merged["lost_after"]), checks=PlotChecks,
                               notices=beside_live() if given.scheduler == "direct" else None)
     give_mark(request, made.record)

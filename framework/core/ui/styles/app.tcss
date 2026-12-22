@@ -41,12 +41,12 @@ Chips { height: auto; width: 1fr; }
 .group { height: auto; }
 .group.bare { margin-top: 1; }
 .group.words { margin-bottom: 1; }
-.groupName { width: 11; margin-right: 1; color: $muted; }
+.groupName { width: 13; margin-right: 1; color: $muted; }
 .slots { height: auto; max-height: 9; }
 .slots.given { margin-bottom: 1; }
 .slots.flags { margin-top: 1; }
 .slot { height: auto; }
-.slotName { width: 11; margin-right: 1; color: $muted; text-wrap: nowrap; text-overflow: ellipsis; }
+.slotName { width: 13; margin-right: 1; color: $muted; text-wrap: nowrap; text-overflow: ellipsis; }
 .slot:focus-within .slotName { color: $primary; text-style: bold; }
 .slot Input { width: 1fr; background: $boost; }
 .slot Input:focus { background: $primary 12%; }
@@ -57,19 +57,27 @@ Chips { height: auto; width: 1fr; }
 .picker .find { margin: 0 3 1 3; width: 1fr; background: $boost; }
 .picker .list { height: 1fr; padding: 0 3 1 3; }
 
-/* Run */
-#p-run .halves > * { width: 1fr; }
-#p-run .halves > .right { height: auto; }
-#errands { height: auto; }
-#errands .list { height: auto; max-height: 13; }
-#configurations { height: auto; }
-#options { margin-bottom: 0; }
-#p-run .right Rows { padding: 0 3 1 3; }
-#configurations .inside { height: auto; max-height: 13; }
-.low #p-run .right { display: none; height: 1fr; }
-.low #p-run.carded .right { display: block; }
-.low #p-run.carded .left { display: none; }
-.short #configurations, .short #configurations .inside { height: auto; min-height: 0; }
+/* Run: the errands, the configurations and the options beside each other under the form; one over the other when narrow */
+#p-run .halves { layout: horizontal; overflow: hidden; }
+#p-run .halves > .left { width: 5fr; height: 1fr; margin: 0 1 0 0; }
+#p-run .halves > .right { width: 9fr; height: 1fr; layout: horizontal; }
+#configurations { width: 5fr; height: 1fr; margin: 0 1 0 0; }
+#configurations .inside { height: 1fr; }
+#options { width: 4fr; height: 1fr; margin: 0; overflow-y: auto; scrollbar-size-vertical: 1; }
+#p-run .halves .title { padding: 1 2; }
+.short #p-run .halves .title { padding: 0 2; }
+#p-run .halves Rows, #errands .list { padding: 0 2 1 2; }
+#errands .list Rows { padding: 0; }
+.narrow #p-run .halves { layout: vertical; overflow-y: auto; }
+.narrow #p-run .halves > .left { width: 1fr; height: auto; margin: 0 0 1 0; }
+.narrow #p-run .halves > .right { width: 1fr; height: auto; layout: vertical; }
+.narrow #errands .list { height: auto; max-height: 13; }
+.narrow #configurations { width: 1fr; height: auto; margin: 0 0 1 0; }
+.narrow #configurations .inside { height: auto; max-height: 13; }
+.narrow #options { width: 1fr; height: auto; }
+.low.narrow #p-run .right { display: none; height: 1fr; }
+.low.narrow #p-run.carded .right { display: block; }
+.low.narrow #p-run.carded .left { display: none; }
 
 /* Runs */
 .titleRow { height: auto; min-height: 3; }
@@ -168,4 +176,4 @@ AskScreen { align: center bottom; background: $background 30%; }
 .short .output .foot { padding: 0 1; }
 
 /* a low window: the list has the room, its page one panel at a time */
-.low #errands, .low #errands .list, .low .command .serve, .low .command .serve .list { height: 1fr; max-height: 100%; }
+.low.narrow #errands, .low.narrow #errands .list, .low .command .serve, .low .command .serve .list { height: 1fr; max-height: 100%; }

@@ -19,7 +19,7 @@ expects = "{{revision}}"
 # What every run here keeps beyond records/ and results/ (with machine.toml's [run] keep and heimdall run
 # --keep): logs (every tool's whole output, in the launch's logs), journal (every record of the launch), work (a
 # finished point's whole working folder: by default only its cards/ and config/ stay), cache (card checks). By
-# default none: the launch's logs at --intensity's level and the prepare caches only.
+# default none: the launch's logs at --log-intensity's level and the prepare caches only.
 # `log` sets the first and last lines a drawing's failure log keeps.
 # `with` is how heimdall run runs its points here, slurm or direct (over machine.toml's; --with wins).
 # [run]

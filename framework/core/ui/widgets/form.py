@@ -309,7 +309,7 @@ class Form(Vertical):
 def about(arg: Arg) -> str:
     """What an argument is for, as markup: its name, its own help, its default."""
     name = f"[bold]{fmt.esc(arg.flag or arg.tag.lower())}[/]"
-    choices = f" One of {', '.join(arg.choices)}." if arg.choices else ""
+    choices = f" {'Any' if arg.several else 'One'} of {', '.join(arg.choices)}." if arg.choices and arg.choices[-1] not in arg.help else ""
     default = f" By default {arg.default}." if arg.default and "default" not in arg.help else ""
     return f"{name}  " + fmt.muted(f"{arg.help[:1].upper()}{arg.help[1:]}{'' if arg.help.endswith('.') or not arg.help else '.'}{choices}{default}")
 

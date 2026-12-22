@@ -431,9 +431,9 @@ UNFLAGGED = {"overrides", "worker", "configured", "as_configured", "serial_seen"
 
 
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
-#: Round 65 (V697): `intensity` and `packaging`, how a Run logs, take the place of today's `journal` and `logs`;
+#: Round 65 (V697): `log_intensity` and `log_packaging` (`intensity`, `packaging` too), how a Run logs, take the place of today's `journal` and `logs`;
 #: `queued_to` and `priority` are the local queue's (INVENTORY.toml).
-PREFERENCES = ("rerun", "wait", "detach", "plain", "keep", "intensity", "packaging")
+PREFERENCES = ("rerun", "wait", "detach", "plain", "keep", "log_intensity", "log_packaging")
 
 
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a

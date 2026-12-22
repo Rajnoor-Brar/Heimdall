@@ -34,7 +34,7 @@ An ask is a file in the Run's `live/asks/`, applied by the overseer within `[run
 
 **A point that fails**
 - The supervisor's rules hold (first nonzero exit blamed, stalls, timeouts, count checks, partial names). After SIGTERM a tool has `[runs] kill_grace` seconds, and a tool the kernel killed for memory fails with cause `oom`.
-- Its folder is `records/<R>/points/<point>/`, kept whole. Its tools' logs: `heimdall log <A>/<E>/<R>/<point>[/<tool>]`, or `runs -l <AER> <point>`. A failed tool's last lines are always kept; everything a tool says, with `--intensity verbose`.
+- Its folder is `records/<R>/points/<point>/`, kept whole. Its tools' logs: `heimdall log <A>/<E>/<R>/<point>[/<tool>]`, or `runs -l <AER> <point>`. A failed tool's last lines are always kept; everything a tool says, with `--log-intensity verbose`.
 - A task lost with its worker or node is requeued and costs no try. Past `[runs] requeues` times it fails, cause `requeues`.
 
 ## No longer holds
@@ -52,4 +52,4 @@ An ask is a file in the Run's `live/asks/`, applied by the overseer within `[run
 - `run-flow`: its first section (configure, commit, worker), § Points at once, § Several runs and § On a cluster; `configs/` for `config/`. The planning steps, scopes, one point and combine stand.
 - `stages`: stages as tasks; § Around the walk but for the plot document's rule.
 - `watching`, `first-run`, `everyday`, `sweeps`, `example-sweep`: the table and keys above for jobs, pause, resume, `--again` and the queue; `sweep_runs` as a chain; `parallelism` as `[local] workers`.
-- `failures`, `guide-failures`: the grace after SIGTERM, cause `oom`, exit codes of `run` (0, 1 with `--wait`, 2), where the logs are, `--intensity verbose` for `--logs`, no `--journal`.
+- `failures`, `guide-failures`: the grace after SIGTERM, cause `oom`, exit codes of `run` (0, 1 with `--wait`, 2), where the logs are, `--log-intensity verbose` for `--logs`, no `--journal`.

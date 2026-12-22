@@ -135,7 +135,7 @@ def point_log(record: Path, point: str, tag: str | None = None, attempt: int | N
     if tag is not None:
         if not said:
             raise HeimdallError(f"no lines of {tag} in {point}'s logs of launch {launch}",
-                                hint="a tool's lines are kept at intensity 3 and above (--intensity), its warnings always")
+                                hint="a tool's lines are kept at intensity 3 and above (--log-intensity), its warnings always")
         return said
     out = [f"{point}: {len(rows)} attempt(s) recorded"]
     for row in rows:

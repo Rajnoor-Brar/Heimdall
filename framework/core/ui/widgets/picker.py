@@ -97,7 +97,7 @@ class Picker(Vertical):
         wide = min(max((n for *_, n in drawn), default=0), 60)
         room = self.rows.content_size.width
         cut = bool(room) and any(c.short and wide + 2 + len(Content.from_markup(c.note).plain) > room for *_, c, _ in drawn)
-        lines = [f"{branch}{self.name_of(label, c)}{' ' * (wide - n + 2)}{c.short if cut and c.short else c.note}" for branch, label, c, n in drawn]
+        lines = [f"{branch}{self.name_of(label, c)}{' ' * (wide - n + 2)}{c.short if cut and c.short else c.note}".rstrip() for branch, label, c, n in drawn]
         if not lines:
             lines = [fmt.muted(line) for line in ("nothing has that in its name" if words else self.said).split("\n")]
         self.rows.show(lines, [c.value for _, _, c, _ in drawn] or None)

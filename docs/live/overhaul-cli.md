@@ -21,10 +21,11 @@ affects: runner, everyday, verify, scale, example-scale, tools-sherpa
   | Heimdall 2 | Now |
   |---|---|
   | `run --here` | `--with direct` |
-  | `run --logs` | `--intensity verbose` |
+  | `run --logs` | `--log-intensity verbose` |
   | `runs --no-wait` | `--stop` |
 - **`run` carries** `--show-config`, `--card` (with `--plan`), `--overwrite`, `--new-serial` and `--mark`, and gives a Run its configuration's `mark`. A record named for its config is read as its snapshot (V158), and the errand file's `[heimdall]` flags are added (V188).
-- **Log intensity.** `run --intensity verbose`, the inventory's replacement for `--logs`, is accepted; tab completion offers the catalogue's names and numbers (V706).
+- **How a Run logs.** `run --log-intensity` takes a level's name or number (V706; `--logs` was `verbose`), `--log-packaging` how the logs are packed. Their first spellings, `--intensity` and `--packaging`, are still accepted.
+- **Set words.** Tab completion offers the words of `--stages`, `--keep` and `--formats` one after another, past each comma (`completion.words_of`); the app shows the same words as chips.
 - **Where `run`'s points run** (`run.scheduler_of`): `--with`, else `[run] with` in `heimdall.toml` or `machine.toml`, else Slurm on a Slurm login node (`[slurm]` in `machine.toml`; one line says so, and `--with direct` keeps them on the node), else this process. A direct launch while another direct Run is live on this machine (found as `runs` finds Runs) names it on stderr and in a Warning `run.beside_live`: nothing waits for another until G25's local queue.
 - **A launch** (`core/execution/initiator.py`), before it writes anything: refused under `[disk] free_gb` (V443), and checks every configuration of `sweep_runs` (or an event-count family) before starting anything: a Run is one configuration. Direct launches run in order, continuing after failures; `--detach` uses one hidden chain process. Each begin line holds the chain's pid and start time. Slurm submits every overseer at once, combining singleton with `afterany` of its predecessor. A chain that stops early (Ctrl-C, SIGTERM, a closed terminal, a refused `sbatch`, an error) ends each Run it never started: `stopped`, by `chain`, with the cause; the going Run and the submitted jobs go on. `runs` says `queued` for a Run waiting its turn, and `stopped (chain gone)` when its chain was killed outright; `runs -s` ends such a Run. Then an `o` (`--overwrite`) removes the points the config no longer has, the Run's pooled points are linked into the library and the launch says what the library gives and whom a `--rerun` replaces (`library.pool`, V704), and `configs/` is written. The launch also says the serial choice and the library modes' notices.
 - **The plan's record estimate.** `--plan` uses the measured costs of the new point folder and its config snapshot; the constants live in `core/tools/record.py` (V707).
@@ -34,7 +35,7 @@ affects: runner, everyday, verify, scale, example-scale, tools-sherpa
 - **Heimdall's own processes.** The overseer, a worker's stage task, the app's commands and `reproduce` start Python with `-P`, so a work dir's file named like a standard module (`copy.py`) is never imported in its place.
 - **`runs`** lists each Run as `<AER> [<mark>]`; `--json` has `mark`.
 - **`run --with slurm`** refuses a `[slurm] image` it is not itself running in.
-- **Preferences.** A `[heimdall]` or `[heimdall.<command>]` key in `heimdall.toml` is a flag's default. `intensity` and `packaging` are preferences; a key whose flag the inventory renames or refuses is refused, naming the new spelling or the reason.
+- **Preferences.** A `[heimdall]` or `[heimdall.<command>]` key in `heimdall.toml` is a flag's default. `log_intensity` and `log_packaging` are preferences (`intensity` and `packaging` are read too); a key whose flag the inventory renames or refuses is refused, naming the new spelling or the reason.
 - **Where the rest went:**
   - `core/cli/`: `docs.py` and `completion.py` (they read the tree), `bifrost.py`.
   - `utilities/knowledge/`: `knowledge` with its page, and `house_explain` as `explain.py`.

@@ -24,8 +24,8 @@ plan and run a configuration
 | `--restat` | measure every stats set again |
 | `--redraw` | draw every stats drawing again |
 | `--rerun` | run again what is complete |
-| `--intensity 0-5\|NAME` | the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces) |
-| `--packaging throughput\|normal\|archive` |  |
+| `--log-intensity, --intensity 0-5\|NAME` | what the logs keep: a level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces); default standard |
+| `--log-packaging, --packaging throughput\|normal\|archive` | how the logs are packed: throughput costs the run least, archive takes the least space |
 | `--wait` | print the run's plain lines until its end |
 | `--detach` | launch and return, opening nothing |
 | `--plan` | print the plan and launch nothing |

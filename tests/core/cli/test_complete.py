@@ -305,7 +305,15 @@ def test_no_stat_bars_is_offered_to_no_command():
         assert "--no-stat-bars" not in ask(command, "--no-")[0]
 
 
+def test_set_words_joined_by_commas_go_on_after_each():
+    assert ask("run", "--stages", "p") == (["pre", "points", "post", "plot"], "plain")
+    assert ask("run", "--stages", "stats,p")[0] == ["stats,pre", "stats,points", "stats,post", "stats,plot"]
+    assert ask("run", "--keep=logs,")[0] == ["--keep=logs,journal", "--keep=logs,work", "--keep=logs,cache"]
+    assert ask("plot", "--keep", "")[0] == ["cache", "style"] and ask("overlay", "--formats", "s")[0] == ["svg"]
+
+
 def test_intensity_completes_names_and_numbers():
+    assert ask("run", "--log-intensity", "v") == (["verbose"], "plain")
     assert ask("run", "--intensity", "v") == (["verbose"], "plain")
     assert ask("run", "--intensity=tr") == (["--intensity=traces"], "plain")
     assert ask("run", "--intensity", "") == ([

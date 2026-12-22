@@ -48,21 +48,21 @@ KINDS = {
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "with_file"): "errand_file", ("runs", "file"): "file",
     ("runs", "aer"): "record",
-    ("run", "intensity"): "intensity",
+    ("run", "log_intensity"): "intensity", ("run", "stages"): "stages", ("overlay", "formats"): "formats",
+    **{(c, "keep"): "keep" for c in ("run", "plot", "stats")},
+    **{(c, "stages"): "document_stages" for c in ("plot", "stats", "report")},
 }
 
 #: Arguments of free text or of a number: nothing completes them.
 FREE = {
-    ("run", "card"), ("run", "points"), ("run", "overrides"), ("run", "mark"), ("run", "stages"), ("run", "runs"),
-    ("run", "keep"),
+    ("run", "card"), ("run", "points"), ("run", "overrides"), ("run", "mark"), ("run", "runs"),
     ("runs", "task"), ("runs", "cancel"), ("runs", "jobs"),
-    ("plot", "draw_sets"), ("plot", "points"), ("plot", "keep"), ("plot", "stages"),
-    ("stats", "draw_sets"), ("stats", "stages"), ("report", "stages"),
-    ("stats", "keep"),
+    ("plot", "draw_sets"), ("plot", "points"),
+    ("stats", "draw_sets"),
     ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),
     ("rank", "by_observable"), ("rank", "within"), ("rank", "analysis"),
     ("plot", "head_to_head"), ("stats", "head_to_head"), ("report", "head_to_head"),
-    ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"), ("overlay", "ref"),
+    ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "ref"),
     ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("sites", "probe_wait"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "name"), ("setup", "example"),
@@ -416,7 +416,41 @@ def log_intensity(current: str, typed: list[str], command: str) -> tuple[list[st
     return _with([*INTENSITY, *(str(i) for i in range(len(INTENSITY)))], current), "plain"
 
 
+def words_of(command: str, kind: str) -> tuple[str, ...]:
+    """The set words an argument of a WORDS kind takes on `command`, in their order; () for another kind."""
+    if kind == "stages":
+        from core.tools.planning import STAGES
+        return STAGES
+    if kind == "document_stages":
+        from core.cli.late import DOCUMENT_STAGES
+        return DOCUMENT_STAGES
+    if kind == "keep":
+        from core.cli.parse import KEEPS
+        return KEEPS[command]
+    if kind == "formats":
+        from core.errand import schema
+        return tuple(schema.keys("output")["formats"]["choices"])
+    if kind == "intensity":
+        from core.logging.catalogue import INTENSITY
+        return INTENSITY
+    return ()
+
+
+#: The kinds with set words; those of SEVERAL take more than one, joined by commas.
+SEVERAL = ("stages", "document_stages", "keep", "formats")
+WORDS = (*SEVERAL, "intensity")
+
+
+def several(kind: str):
+    """The reader of a comma-joined kind: the last word goes on, those before it are kept and not offered again."""
+    def read(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
+        before, comma, last = current.rpartition(",")
+        there = before.split(",")
+        return [before + comma + w for w in words_of(command, kind) if w not in there and w.startswith(last)], "plain"
+    return read
+
+
 KIND = {"errand": errand, "errand_file": errand_file, "drawing": drawing, "assignment": assignment, "record": record,
         "record_or_run": record_or_run, "deep": deep, "result": result, "scope": scope, "recipe": recipe,
         "configuration": configuration, "provenance": provenance, "data_file": data_file, "file": file, "dir": directory,
-        "schema_key": schema_key, "tool": tool, "intensity": log_intensity}
+        "schema_key": schema_key, "tool": tool, "intensity": log_intensity, **{k: several(k) for k in SEVERAL}}

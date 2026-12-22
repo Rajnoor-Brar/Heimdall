@@ -38,7 +38,7 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --log-intensity verbose); `journal`: every record of the launch, in its logs (as --log-intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
 | `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`
@@ -73,7 +73,7 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --log-intensity verbose); `journal`: every record of the launch, in its logs (as --log-intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
 | `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`

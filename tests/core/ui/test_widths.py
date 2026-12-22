@@ -12,7 +12,7 @@ from core.ui.widgets.picker import Picker
 from core.ui.widgets.rows import Rows
 
 
-@pytest.mark.parametrize("width, frame", [(80, 80), (110, 110), (130, 130), (150, FRAME), (180, FRAME), (260, FRAME)])
+@pytest.mark.parametrize("width, frame", [(80, 80), (110, 110), (150, 150), (152, FRAME), (180, FRAME), (260, FRAME)])
 def test_the_frame_is_capped_and_in_the_middle(records, width, frame):  # noqa: F811
     async def do(app, pilot):
         top, body = app.base("#top").region, app.base("#body").region
@@ -58,9 +58,10 @@ def test_current_stands_over_past(records, width):  # noqa: F811
     assert (current.x, current.width) == (past.x, past.width) and current.bottom <= past.y
 
 
-@pytest.mark.parametrize("size", [(130, 46), (240, 55)])
-def test_the_run_pages_panels_stand_one_over_the_other(records, size):  # noqa: F811
+@pytest.mark.parametrize("size", [(110, 30), (130, 46), (240, 55)])
+def test_the_run_pages_lists_stand_beside_each_other_under_the_form(records, size):  # noqa: F811
     async def do(app, pilot):
         return [app.base(q).region for q in ("#p-run Form", "#errands", "#configurations", "#options")]
-    regions = on(do, size=size)
-    assert all(a.bottom <= b.y for a, b in zip(regions, regions[1:]))
+    form, *lists = on(do, size=size)
+    assert len({(r.y, r.height) for r in lists}) == 1 and form.bottom <= lists[0].y
+    assert all(a.right <= b.x and a.width >= 30 for a, b in zip(lists, lists[1:]))

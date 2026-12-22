@@ -232,6 +232,25 @@ def test_a_command_page_runs_its_command_and_shows_what_it_says(records):
     assert said.child.code == 0 and said.child.argv[:2] == ["u-env", "where"] and any(line.strip() for line in said.lines)
 
 
+def test_set_words_are_pressed_on_and_off_in_the_form(records):
+    async def do(app, pilot):
+        form = app.base("#p-run").form
+        form.press("flag:--stages")
+        form.press("flag:--log-intensity")
+        await pilot.pause()
+        chips = {slot.arg.flag: slot.query_one(Chips) for slot in form.query(Slot)}
+        for flag, word in (("--stages", "plot"), ("--stages", "stats"), ("--log-intensity", "debug"), ("--log-intensity", "traces")):
+            chips[flag].press(word)
+            await pilot.pause()
+        said = form.text, [c.key for c in chips["--stages"].all if c.on], [c.key for c in chips["--log-intensity"].all if c.on]
+        chips["--stages"].press("plot")
+        await pilot.pause()
+        return said, form.text
+    (text, stages, level), after = on(do, page="run")
+    assert text.endswith("--stages stats,plot --log-intensity traces") and stages == ["stats", "plot"] and level == ["traces"]
+    assert after.endswith("--stages stats --log-intensity traces")
+
+
 def test_f_gives_the_output_the_whole_page(records):
     async def do(app, pilot):
         app.set_focus(None)

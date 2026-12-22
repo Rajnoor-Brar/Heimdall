@@ -117,6 +117,8 @@ class Given:
 
     def _fill(self, arg: Arg, given: list[str]) -> None:
         fields = self.fields.setdefault(name_of(arg), [])
+        if arg.several and len(given) > 1:             # given again for each: one value
+            given = [",".join(given)]
         if arg.whole:
             if self.of(arg) != given:
                 fields[:] = [shlex.join(given[1:] if given[:1] == ["--"] else given)]

@@ -106,8 +106,8 @@ WATCH_DEFAULTS = {"columns": 5}
 DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, its launches' logs, and the prepare caches.
-KEEP_WORDS = {"logs": "every tool's whole output, in the launch's logs (as --intensity verbose)",
-              "journal": "every record of the launch, in its logs (as --intensity traces)",
+KEEP_WORDS = {"logs": "every tool's whole output, in the launch's logs (as --log-intensity verbose)",
+              "journal": "every record of the launch, in its logs (as --log-intensity traces)",
               "work": "a finished point's whole working folder (scratch files, copies, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
 WORK_TABLES = ("slurm", "sites", "local")

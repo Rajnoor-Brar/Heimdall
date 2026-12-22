@@ -1,5 +1,6 @@
 """A form's fields (round 68): one for each value, always there while its argument is asked for. An argument that repeats
-has `− N +` over its fields; one with set words has them as chips in place of a field."""
+has `− N +` over its fields; one with set words has them as chips in place of a field,
+each on or off where several may be chosen."""
 
 from __future__ import annotations
 
@@ -39,7 +40,9 @@ class Slot(Horizontal):
     def chips(self) -> list[tuple[str, list[Chip]]]:
         if self.at < 0:
             return [("", [Chip("-1", "−"), Chip("0", self.value, tone="count"), Chip("1", "+")])]
-        return [("", [Chip(c, c, on=c == self.value, tone="flag") for c in self.arg.choices])]
+        chosen, mark = self.arg.chosen(self.value), self.arg.several
+        words = [*self.arg.choices, *(w for w in chosen if w not in self.arg.choices)]
+        return [("", [Chip(c, f"{'●' if c in chosen else '○'} {c}" if mark else c, on=c in chosen, tone="flag") for c in words])]
 
     def give(self, label: str, value: str) -> None:
         self.label, self.value = label, value
@@ -74,7 +77,7 @@ class Slot(Horizontal):
     def _pressed(self, event: Chips.Pressed) -> None:
         event.stop()
         if self.at >= 0:
-            self.post_message(self.Told(self, "chose", "" if event.key == self.value else event.key))
+            self.post_message(self.Told(self, "chose", self.arg.pressed(self.value, event.key)))
         elif event.key != "0":
             self.post_message(self.Told(self, "count", event.key))
 
@@ -117,7 +120,7 @@ class Slots(VerticalScroll, can_focus=False):
 
 
 def label(arg: Arg) -> str:
-    return "set" if arg.flag == "-D" else arg.flag.lstrip("-") or arg.tag.lower()
+    return "set" if arg.flag == "-D" else arg.flag.lstrip("-").replace("-", "_") or arg.tag.lower()
 
 
 def plural(arg: Arg) -> str:

@@ -14,7 +14,9 @@ from core.primitives.errors import HeimdallError
 def commands_of(parser: argparse.ArgumentParser) -> dict:
     from core.cli import completion, groups
     from core.ui import commands
-    return commands.tree(parser, kinds=completion.KINDS, group_of=groups.GROUP_OF, rest=completion.REST)
+    fixed = {key: commands.Fixed(completion.words_of(key[0], kind), kind in completion.SEVERAL, kind == "intensity")
+             for key, kind in completion.KINDS.items() if kind in completion.WORDS}
+    return commands.tree(parser, kinds=completion.KINDS, group_of=groups.GROUP_OF, rest=completion.REST, fixed=fixed)
 
 
 def candidates(command: str, kind: str, typed: list[str], current: str) -> tuple[list[str], str]:

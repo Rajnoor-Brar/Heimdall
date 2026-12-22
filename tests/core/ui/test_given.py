@@ -94,7 +94,7 @@ def test_a_word_after_a_blank_one_waits_for_it(known):
 
 
 @pytest.mark.parametrize("name, tail", [
-    ("run", "Demo/jets single --keep logs --keep cache -D a=1 --rerun --points p1"),
+    ("run", "Demo/jets single --keep logs,cache -D a=1 --rerun --points p1"),
     ("overlay", "a.yoda b.yoda --objects x y --ratio --ref 2"), ("rank", "A/E/R --within q=1 w=2 --json"),
     ("mark", "A/E/R good one"), ("site", "do lab -- runs --10"), ("site", "do lab --via vpn -- run A/E --plan -D a=1"), ("setup", "here --git --name x"), ("runs", "A/E/R --stop")])
 def test_a_line_through_the_fields_is_the_line(known, name, tail):
@@ -102,3 +102,26 @@ def test_a_line_through_the_fields_is_the_line(known, name, tail):
     given, line = Given(known[name]), c.parse(known[name], text)
     given.read(line)
     assert c.compose(given.line(line)) == text
+
+
+def test_set_words_are_chosen_one_or_several(known):
+    run = known["run"]
+    stages, level, packing, keep = (run.option(f) for f in ("--stages", "--log-intensity", "--log-packaging", "--keep"))
+    assert stages.several and keep.several and not level.several and not packing.several
+    assert stages.choices[0] == "pre" and "report" in stages.choices and keep.choices[0] == "logs" and level.default == "standard"
+    assert stages.pressed("plot", "stats") == "stats,plot"                       # in their own order
+    assert stages.pressed("stats,plot", "plot") == "stats" and stages.pressed("stats", "stats") == ""
+    assert stages.pressed("plto", "pre") == "pre,plto"                           # a word typed amiss is not lost
+    assert level.pressed("debug", "traces") == "traces" and level.pressed("traces", "traces") == ""
+    assert level.chosen("4") == ("verbose",) and packing.choices == ("throughput", "normal", "archive")
+    for command in ("plot", "stats", "report"):
+        assert known[command].option("--stages").choices == ("stats", "plot", "report")
+    assert known["overlay"].option("--formats").several
+
+
+def test_keep_given_again_for_each_word_is_one_value(known):
+    run = known["run"]
+    given = Given(run)
+    given.read(c.parse(run, "heimdall run Demo/jets --keep logs --keep cache --intensity 4"))
+    assert given.shown(run.option("--keep")) == ["logs,cache"]
+    assert c.compose(given.line(c.Line(run))) == "heimdall run Demo/jets --keep logs,cache --log-intensity 4"

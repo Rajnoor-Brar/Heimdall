@@ -38,6 +38,7 @@ Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step i
 - **Seam:** `test_docs`.
 - **Blocked by:** P12a.
 - **Log:**
+  - 2026-12-22 done, `e1fb47e7`: three new live pages (`overhaul-moved`, `-running`, `-records`) and the overhaul's own rewritten to hold after the merge; `docs --drift` lists nothing; test_docs, copies, sizes, paths 801 passed; the readers', inventory's, flags' and templates' tests passed after 5 were brought up to the change. Found on the way: every Run's `status`, `show` and `points.json` said `1 at once`, whatever `[local] workers` was (the retired `parallelism` still read); dropped, with a test that failed first.
 
 <!-- round65-drift -->
 #### Round 65 input for P12b
@@ -137,6 +138,7 @@ example-sweep: framework/core/errand/config.py, framework/plots/plotdoc.py
 - **Files:** `.plans/design_plans/33_registry/` (main checkout).
 - **Blocked by:** P12b.
 - **Log:**
+  - 2026-12-22 written: [design 33](../../design_plans/33_registry/00_Plan.md), its gate R1–R7 open, all 29 refused flags homed. Its check, the developer reading it, waits for the round's report; nothing in this round waits on it.
 
 ### P12d · The base on this PC (S) · L4 a
 

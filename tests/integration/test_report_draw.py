@@ -216,3 +216,35 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
     assert staged(asked, configuration, plans, said.append) == 0
     assert (out / "report.pdf").is_file()
     assert said[-1] == f"report: {Path(address).name} → {out / 'report.pdf'}", said[-3:]
+
+
+def test_the_report_stage_waits_for_every_point_of_the_run_whichever_launch_ran_it(folder, monkeypatch, capsys):
+    """`heimdall stage report` of a `--points` launch (round 66 P1i): skipped, exit 0, naming what is not finished;
+    built by the launch that finishes the last one, a `--points` one too. A point the library does not hold, left out
+    of the Run by `library = "existing_only"`, is not waited for."""
+    from core.cli import stage as stagemod
+    from core.execution import worker
+    from core.tools import record
+    from core.tools.planning import Planned
+    errand, configuration, plans, address = folder
+    monkeypatch.setattr(worker, "planned_run", lambda run: Planned(errand, configuration, plans, plans[:1], None, None, []))
+    out = paths.reports_root() / address
+    markers = {p.point.name: record.complete_marker(p) for p in plans}
+    names = list(markers)
+    texts = {n: m.read_text(encoding="utf-8") for n, m in markers.items()}
+    for n in names[1:3]:
+        markers[n].unlink()
+    assert stagemod.late_stage("report", address) == 0
+    assert f"report: skipped, 2 of 4 points are not finished: {names[1]}, {names[2]}\n" in capsys.readouterr().out
+    assert not (out / "report.pdf").exists()
+    markers[names[1]].write_text(texts[names[1]], encoding="utf-8")
+    plans[2].absent = "not in the library"
+    assert stagemod.late_stage("report", address) == 0
+    assert "skipped" not in capsys.readouterr().out and (out / "report.pdf").is_file()
+
+
+def test_the_points_not_finished_are_named_the_first_few():
+    from core.cli import late
+    said = late.not_finished([f"p{n}" for n in range(9)], 12)
+    assert said == "9 of 12 points are not finished: p0, p1, p2, p3, p4, p5 and 3 more"
+    assert late.not_finished(["a"], 1) == "1 of 1 point is not finished: a"

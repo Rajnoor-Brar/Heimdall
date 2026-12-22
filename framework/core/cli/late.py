@@ -79,6 +79,21 @@ def drawing(target: Path):
             _DRAWING.discard(folder)
 
 
+def unfinished(planned) -> tuple[list[str], int]:
+    """The points of a Run with no completed record, whichever launch was to run them, and how many it has: a merged
+    point by its merge. One left out by `library = "existing_only"` is not the Run's to finish."""
+    from core.tools import record
+    points = [p for p in planned.every if not p.absent]
+    return [p.point.name for p in points if record.recorded_identity(p) is None], len(points)
+
+
+def not_finished(names: list[str], total: int, shown: int = 6) -> str:
+    """`2 of 8 points are not finished: a, b`, the first few named."""
+    more = f" and {len(names) - shown} more" if len(names) > shown else ""
+    said = "point is" if total == 1 else "points are"
+    return f"{len(names)} of {total} {said} not finished: {', '.join(names[:shown])}{more}"
+
+
 def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int, should_stop=None) -> int:
     """The report stage (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's own) built
     after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed

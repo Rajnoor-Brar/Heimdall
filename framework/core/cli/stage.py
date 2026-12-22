@@ -78,7 +78,8 @@ def sync_end(run, attempt: int) -> dict:
 def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
     """`stats`, `plot` or `report` over the Run at `aer` (today's `stages.run_stats`, `run_plot`, `run_report`): 1 when
     a set, a page or the report failed. Every point is drawn: a launch's `--points` narrows what runs, not what its
-    Run draws, as a run's points from earlier launches are its too. `document`: the plot document alone and the line
+    Run draws, as a run's points from earlier launches are its too. The report is built once every point of the Run is
+    finished, whichever launches ran them, and skipped until then. `document`: the plot document alone and the line
     saying how to draw it (today's `stages.say_not_drawn`)."""
     from core.cli import late
     from core.execution.worker import planned_run
@@ -97,6 +98,10 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
         from core.tools import tools_point
         print(f"plot: not drawn (no plot stage): heimdall plot "
               f"{tools_point.run_dir(planned.errand, planned.configuration)} draws it", flush=True)
+        status(k="progress", done=1, total=1)
+        return 0
+    if stage == "report" and (left := late.unfinished(planned))[0]:       # the launch that finishes the Run builds it
+        print(f"report: skipped, {late.not_finished(*left)}", flush=True)
         status(k="progress", done=1, total=1)
         return 0
     options = run_options(records_root() / aer)

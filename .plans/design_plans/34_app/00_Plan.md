@@ -136,7 +136,8 @@ HEIMDALL                                         work dir  study ▾   3 live
 
 - 2026-12-22, the developer: the app is planned next ("Plan it next"), ahead of design 33.
 - 2026-12-22, the developer, on the first drawings: what is Runs' third panel for → it goes, a Run opens in place; Watch's foremen take the prototype's job cards; too congested → padding in the panels and groups set apart ("Room to breathe"), Watch one view at a time.
+- 2026-12-22, the developer, on the redrawn pages and the preview: "Layout is right". The layout of [01](01_Pages.md) is settled; U1–U6 are not answered by it.
 
 ## Progress
 
-Written 2026-12-22; Runs and Watch redrawn the same day from the developer's comments, with a preview to click through (made-up data, in the forge's scratch, not in git). Next: the gate's answers, then an implementation round, on the developer's order, after round 67.
+Written 2026-12-22; Runs and Watch redrawn the same day from the developer's comments, with a preview to click through (made-up data, in the forge's scratch, not in git). The layout is approved. Next: the gate's answers, then an implementation round, on the developer's order, after round 67.

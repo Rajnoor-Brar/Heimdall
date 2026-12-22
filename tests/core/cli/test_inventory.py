@@ -91,7 +91,7 @@ def test_a_renamed_flag_is_refused_naming_its_new_spelling(command, flag, said):
 
 
 def _heimdall3(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([str(REPO / "framework" / "bin" / "heimdall"), *args], capture_output=True, text=True, timeout=120,
+    return subprocess.run([str(REPO / "framework" / "bin" / "heimdall"), *args], capture_output=True, encoding="utf-8", timeout=120,
                           env={**os.environ, "PY3": sys.executable, "COLUMNS": "200"})
 
 

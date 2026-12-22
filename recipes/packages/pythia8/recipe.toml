@@ -19,6 +19,9 @@ post = ['''sh -c 'cd {install}/share/Pythia8/examples && if [ "$({install}/bin/p
   then make main164 HEPMC3_USE=false; else make main164; fi' ''']
 # the base's zlib, not /usr's (doc:build-fixes)
 extra = ["--with-gzip={base}"]
+# conda-forge's Pythia, which its ROOT brings, sets these three to its own as the base is loaded: this one's data read by
+# another release stops at "constructor initialization failed"
+exports = { PYTHIA8DATA = "{install}/share/Pythia8/xmldoc", PYTHIA8 = "{install}", PYTHIA8_DIR = "{install}" }
 
 [releases."8318"]
 sha256 = "85dce1e623f91499b2973e3f939bf760b0f745ad4f4eb1bd0fbce2074e2e8f5c"

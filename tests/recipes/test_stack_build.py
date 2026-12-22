@@ -1305,3 +1305,12 @@ def test_what_the_base_also_holds_is_linked_from_its_own_folder_first(bs):
     assert bs.scope("pythia8", pythia, both)["cxxflags"] == "-L/s/pythia8/lib -Wl,-rpath,/s/pythia8/lib -O2"
     assert bs.scope("pythia8", {**pythia, "from": "conda-forge"}, both)["cxxflags"] == "-O2"      # that one is it
     assert bs.scope("lhapdf", {"release": "6.5.6"}, both)["cxxflags"] == "-O2"
+
+
+def test_what_a_package_exports_is_set_for_what_is_built_after_it(bs, tmp_path, capsys):
+    """conda-forge's Pythia sets PYTHIA8DATA to its own data as the base is loaded: 8.319 then read 8.312's and stopped."""
+    bs.main(["--dry-run", f"machine={tmp_path}", "packages=pythia8"])
+    script = capsys.readouterr().out
+    line = f"export PYTHIA8DATA={tmp_path}/stack/pythia8/share/Pythia8/xmldoc"
+    assert script.index("make install", script.index("# == pythia8")) < script.index(line)
+    assert script.index(f"export LHAPDF_DATA_PATH={tmp_path}/stack/LHAPDF/data/LHAPDF") < script.index("# == pythia8")

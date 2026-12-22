@@ -1041,6 +1041,12 @@ def note_folder(folder: str, c: dict) -> None:
         file.write_text("\n".join([*have, folder]) + "\n", encoding="utf-8")
 
 
+def exported(name: str, p: dict, c: dict) -> dict[str, str]:
+    """A built package's `exports`, expanded: the variables the shell needs for it."""
+    k = scope(name, p, c)
+    return {var: expand(str(value), k) for var, value in p.get("exports", {}).items()}
+
+
 def note_exports(name: str, p: dict, c: dict) -> None:
     """<stack>/.stamps/exports: each built package's `exports`, expanded, one `<package> <VAR> <value>` a line, which
     env/heimdall_env.sh exports after its own defaults (LHAPDF's data folder, where its recipe puts it). A package's
@@ -1048,8 +1054,7 @@ def note_exports(name: str, p: dict, c: dict) -> None:
     file = Path(c["inst"], ".stamps", "exports")
     lines = [line for line in (file.read_text(encoding="utf-8").splitlines() if file.is_file() else [])
              if line.split(" ", 1)[0] != name]
-    k = scope(name, p, c)
-    lines += [f"{name} {var} {expand(str(value), k)}" for var, value in p.get("exports", {}).items()]
+    lines += [f"{name} {var} {value}" for var, value in exported(name, p, c).items()]
     if lines or file.is_file():
         file.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
 
@@ -2005,6 +2010,7 @@ def main(argv: list[str]) -> None:
             continue
         if name not in todo:
             say(f"{label}: done already" + (" (installed, not by this script)" if state(name, p, c) == "installed" else ""))
+            shell.env = {**shell.env, **exported(name, p, c)}
             continue
         position = f"{todo.index(name) + 1}/{len(todo)}"
         say(f"[{position}] {label}" + ("  (a recipe not yet proven by a build)" if p.get("status") == "new" else ""))
@@ -2027,6 +2033,10 @@ def main(argv: list[str]) -> None:
         elif built and built[0] == name:
             shell.run(aside(folder))
         build(name, p, c, shell, have)
+        shell.env = {**shell.env, **exported(name, p, c)}              # its checks, and what is built after it, see them
+        if script:
+            for var, value in exported(name, p, c).items():
+                print(f"export {var}={shlex.quote(value)}")
         if not script and s["verify"] and p.get("verify"):
             rows = checks(name, p, c, {**shell.env}, slow_ok=False)
             for _, check, result, note in rows:

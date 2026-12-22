@@ -13,6 +13,8 @@ L7 a and V583. Read 2026-12-21 (00 F3): `param`'s `~/bin/heimdall` runs `~/image
 - **Seam:** the relay, with the emulated Slurm.
 - **Blocked by:** P12d.
 - **Log:**
+  - 2026-12-22: read-only availability check while P1's local gates run: `param` answers with unchanged known host key, Slurm **20.11.8**; `sbatch --help` advertises `--dependency=type:jobid[:time]` and `--signal=[[R][B]:]num[@time]`. No remote files, venvs, image, checkout or jobs changed. Exact sacct columns and afterany/singleton manual check follows; relay implementation still waits for P12d.
+  - 2026-12-22: remaining read-only compatibility checks succeed: `sacct --helpformat` lists `ExitCode`, `Reason`, `State`; its help supports `-X`/`--allocations`. `man sbatch` documents `afterany` after predecessor termination and `singleton` after earlier same-name/user jobs terminate. These interfaces match the current staff's requirements; an actual image launch remains unproven until P14b/P7d3.
 
 ### P14b · A run inside an image, emulated (S)
 

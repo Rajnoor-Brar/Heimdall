@@ -15,6 +15,8 @@ Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step i
 - **Seam:** the script on each fixture form; the readers on an old Run.
 - **Blocked by:** P1.
 - **Log:**
+  - 2026-12-22 pickup: the developer resolves the newly verified A33 conflict: pooled point links stay, their old working folders go to `logs/000-imported/work/`, never into the library. Own point folders still merge as specified. Read-only inventory is now 50 old Runs/10 shapes; the additional three shapes and retired snapshot key are in Implementation_Issues. No code or originals changed while P1's phase gates run.
+  - 2026-12-22 read-only preparation: the main real work dir accounts for 49 of those Runs. All 49 have parseable snapshot metadata and an `[errand].parallelism` key; no per-configuration parallelism key or invalid TOML was found. Its 11,429 point attempt files contain 11,951 `ok`, 4,921 `failed`, 239 `stopped` rows; no malformed JSON line was found. Counts include history read through pooled links; no library content changed. The remaining old Run belongs to another registered root.
 
 ### P12b · The live docs (M)
 

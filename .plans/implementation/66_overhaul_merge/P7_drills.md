@@ -20,6 +20,7 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 - **Files:** none in the repo but fixes found (each a test on the emulated Slurm first).
 - **Blocked by:** P7d0.
 - **Log:**
+  - 2026-12-22: read-only preliminary check succeeds: `hpc` answers with unchanged known host key; Slurm **23.11.1**, **3.0 TB** free under the home filesystem. No branch pushed, worktree/venv created, remote files changed or jobs submitted. Actual drills remain after the completed build phases.
 
 ### P7d3 · On `param` (S) · Q1 a
 

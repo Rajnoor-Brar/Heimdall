@@ -29,6 +29,7 @@ import json
 import os
 import shutil
 import socket
+import threading
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -53,6 +54,7 @@ LOCK, ENDPOINT = "overseer.lock", "endpoint"
 STATE, FOREMEN = "overseer.state", "foremen"
 ALERTS = 20                                        # the last records ≥ Warning kept in the state (02, [ui] alerts)
 OUT = ("failed", "spared", "cancelled")
+PLANNING_MS = 100                                  # a turn at least this often while the manifest is planned
 
 
 def rundir(run: str) -> Path:
@@ -109,6 +111,8 @@ class Overseer:
         self.ended = False
         self.packs_added = False
         self.manifest_written = False          # points.json, once the points are through (this launch)
+        self.planning: threading.Thread | None = None   # write_manifest in its thread, from its start until it is said
+        self.unwritten = ""                             # why it could not
         self.heard: dict[str, tuple[wire.ForemanBeat, float]] = {}     # a foreman's last beat, at our monotonic
         self.rates: dict[str, Bema] = {}                                # a running task's rate
         self.alerts: deque = deque(maxlen=ALERTS)
@@ -300,18 +304,21 @@ class Overseer:
         poller.register(self.beats, zmq.POLLIN)
         try:
             while not self.stopped:
-                await poller.poll(timeout=self._timeout_ms())
-                self.turn()
-                self.flush()
-                self.publish()
-                if time.monotonic() - self.state_at >= float(self.settings["state_every"]):
-                    self.tend()
+                await self._round(poller, self._timeout_ms())
                 if self.finished():
                     await self.end(poller)
                     return
         finally:
             if not self.ended:
                 self.publish(force=True)
+
+    async def _round(self, poller, timeout: int) -> None:
+        await poller.poll(timeout=timeout)
+        self.turn()
+        self.flush()
+        self.publish()
+        if time.monotonic() - self.state_at >= float(self.settings["state_every"]):
+            self.tend()
 
     def stop(self) -> None:
         self.stopped = True
@@ -343,6 +350,8 @@ class Overseer:
         due.append(now + int(max(float(self.settings["publish_every"]) - (time.monotonic() - self.published_at), 0)
                               * 1000))
         due.append(now + int(max(float(self.settings["state_every"]) - (time.monotonic() - self.state_at), 0) * 1000))
+        if self.planning is not None:
+            due.append(now + PLANNING_MS)
         return max(min(due) - now, 0) + 1
 
     def turn(self) -> None:
@@ -361,6 +370,9 @@ class Overseer:
                     break
                 self._beat(wire.decode(data).body)
             self._expire()
+            if self.planning is not None and self._planned():
+                self.manifest_written = True
+                self._ready_all()
             self._serve_parked()
 
     def flush(self) -> None:
@@ -652,7 +664,7 @@ class Overseer:
         self._ready_all()
 
     def write_manifest(self, final: bool = False) -> None:
-        """The Run's points.json (today's `stages.write_manifest`, round 64 P10a): every point's values, products and
+        """In a thread of its own (`_plan`): a large Run plans for seconds, and the turns go on. The Run's points.json (today's `stages.write_manifest`, round 64 P10a): every point's values, products and
         state and the Run's constants, of the Run planned again from its configs/, for post tools and the readers.
         Written once the points are through and again at the end (`final`); a failure is said, never the run's. A
         `library = "fill_only"` Run keeps none: its points are the library's, and at its end its links go."""
@@ -676,8 +688,23 @@ class Overseer:
             if given.is_file():                         # the work dir's errand file, as today's names it, not configs/'s copy
                 data["config_file"] = paths.portable(given)
             fileio.write_atomic(record.manifest_file(planned.every), json.dumps(data, indent=1, default=str) + "\n")
-        except (HeimdallError, OSError, KeyError, ValueError) as error:
-            self.log.log(3, "run.manifest_unwritten", why=str(getattr(error, "message", None) or error))
+        except Exception as error:                         # of any kind: nobody else hears a thread's
+            self.unwritten = str(getattr(error, "message", None) or error)
+
+    def _plan(self, final: bool = False) -> None:
+        """write_manifest begun. Until `_planned` says it ended, `tend` sends Slurm nothing: the planning holds
+        $HEIMDALL_CONFIGS at the Run's own configs/, and a job takes this process's environment."""
+        self.planning = threading.Thread(target=self.write_manifest, args=(final,), name="manifest", daemon=True)
+        self.planning.start()
+
+    def _planned(self) -> bool:
+        """Whether no manifest is being written; one that ended just now is said."""
+        if self.planning is not None and self.planning.is_alive():
+            return False
+        if self.unwritten:
+            self.log.log(3, "run.manifest_unwritten", why=self.unwritten)
+        self.planning, self.unwritten = None, ""
+        return True
 
     def _quorum(self, point: str) -> None:
         at = quorum.reached(self.conn, point)
@@ -693,12 +720,15 @@ class Overseer:
 
     def _ready_all(self) -> None:
         """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through,
-        the manifest written first, as a post tool reads it."""
+        the manifest written first, as a post tool reads it: what is blocked still waits for its thread."""
         if not self.manifest_written and not self.conn.execute(
                 "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
                 "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]:
+            if (self.record / "configs").is_dir():
+                if self.planning is None:
+                    self._plan()
+                return                                     # `turn` comes back here once it is written
             self.manifest_written = True
-            self.write_manifest()
         for task, fence in self.conn.execute("SELECT task, fence FROM tasks WHERE state = 'blocked' ORDER BY task"
                                              ).fetchall():
             with contextlib.suppress(HeimdallError):
@@ -733,7 +763,7 @@ class Overseer:
         """Each `state_every`: the asks waiting applied, then `overseer.state` written when it moved."""
         with workdb.transaction(self.conn):
             self.apply_asks()
-            if self.submitter is not None:
+            if self.submitter is not None and self.planning is None and self.phase != "draining":
                 self.submitter.tend(self)
                 self._ask_slurm()
         self.flush()
@@ -1024,6 +1054,11 @@ class Overseer:
             await poller.poll(timeout=100)
             self.turn()
             self.flush()
+        while not self._planned():                    # the points' manifest, begun as the last of them ended
+            await self._round(poller, PLANNING_MS)
+        self._plan(final=True)
+        while not self._planned():
+            await self._round(poller, PLANNING_MS)
         self.verdict = "stopped" if self.stopping else workdb.verdict(self.conn)
         now = self.now()
         with workdb.transaction(self.conn):
@@ -1032,7 +1067,6 @@ class Overseer:
             self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = 'overseer'",
                               (now, self.attempt))
         self.phase = "ended"
-        self.write_manifest(final=True)
         if self.scheduler == "direct" and self.errand is not None:
             notify(self.errand, self.verdict)
         self.write_state()

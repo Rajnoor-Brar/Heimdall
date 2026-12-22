@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 
 import pytest
 import zmq
@@ -591,3 +592,101 @@ def test_a_failed_sync_does_not_change_the_runs_verdict(scratch):
         await s.ov.end(zmq.asyncio.Poller())
         assert s.ov.verdict == "done"
     ran(finish, staff)
+
+
+# ── the manifest: the Run planned again, beside the turns ──────────────────────────────────────────────────
+
+class Slow:
+    """`worker.planned_run` of a large Run: it ends when told, or after 3 s unheard."""
+
+    def __init__(self, record, monkeypatch):
+        from core.execution import worker
+        from core.tools.planning import Planned
+        (record / "configs").mkdir()
+        self.go, self.told, self.none = threading.Event(), [], Planned(None, None, [], [], None, None, [])
+        monkeypatch.setattr(worker, "planned_run", self)
+
+    def __call__(self, record):
+        self.told.append(self.go.wait(3))
+        return self.none
+
+
+def test_a_beat_is_heard_while_the_manifest_is_planned_and_post_waits_for_it(scratch, monkeypatch):
+    slow = Slow(scratch, monkeypatch)
+    staff = staffed(scratch, [task("pa"), task("post", stage="post", needs=["pa"])], [point("pa")])
+
+    async def go(s):
+        s.ov.submitter = Quiet()
+        await s.run_task("w_01_001", await s.say("w_01_001", wire.Want()))
+        assert not slow.told                               # the turn that ended the last point has been answered
+        await s.say("w_01_001", wire.Want(), reply=False)
+        await s.beat(wire.ForemanBeat(who="f01", slots=2))
+        assert "f01" in s.ov.heard and row(s.ov.conn, "post")["state"] == "blocked"
+        s.ov.tend()
+        assert not s.ov.submitter.tended                   # no job sent with the planning's environment
+        slow.go.set()
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            await s.turn()
+            if row(s.ov.conn, "post")["state"] != "blocked":
+                break
+        assert (await s.hear("w_01_001")).task == "post" and slow.told == [True]
+        s.ov.tend()
+        assert s.ov.submitter.tended
+
+    ran(go, staff)
+
+
+class Quiet:
+    """A Submitter that sends nothing and says whether it was asked to."""
+    tended = False
+
+    def tend(self, ov) -> None:
+        self.tended = True
+
+    def ask(self, who) -> bool:
+        return False
+
+
+def test_the_end_hears_and_publishes_while_it_plans(scratch, monkeypatch):
+    slow = Slow(scratch, monkeypatch)
+    staff = staffed(scratch, [task("pa")], [point("pa")], state_every=0.01)
+
+    async def go(s):
+        await s.run_task("w_01_001", await s.say("w_01_001", wire.Want()))
+        served = asyncio.create_task(s.ov.serve())
+        before = s.ov.state_at
+        for _ in range(100):
+            await asyncio.sleep(0.01)
+            if s.ov.phase == "draining" and s.ov.state_at > before:
+                break
+        assert s.ov.phase == "draining" and s.ov.state_at > before and not served.done()
+        slow.go.set()
+        await asyncio.wait_for(served, 5)
+        assert slow.told == [True, True] and s.ov.verdict == "done" and s.ov.ended
+
+    ran(go, staff)
+
+
+def test_a_manifest_that_cannot_be_planned_is_said_and_stops_nothing(scratch, monkeypatch):
+    from core.execution import worker
+    (scratch / "configs").mkdir()
+
+    def refuses(record):
+        raise HeimdallError("no such card")
+    monkeypatch.setattr(worker, "planned_run", refuses)
+    staff = staffed(scratch, [task("pa"), task("post", stage="post", needs=["pa"])], [point("pa")])
+
+    async def go(s):
+        await s.run_task("w_01_001", await s.say("w_01_001", wire.Want()))
+        post = await s.say("w_01_001", wire.Want(), reply=False)
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            await s.turn()
+            if row(s.ov.conn, "post")["state"] != "blocked":
+                break
+        assert (await s.hear("w_01_001")).task == "post" and post is None
+
+    ran(go, staff)
+    (said,) = notices(scratch, "run.manifest_unwritten")
+    assert said["why"] == "no such card"

@@ -8,11 +8,11 @@ import re
 import apsw
 import pytest
 
-from support import LEGACY_REPO
+from support import REPO
 from core.execution import workdb
 from core.primitives.errors import HeimdallError
 
-DESIGN = LEGACY_REPO / ".plans" / "design_plans" / "31_overhaul" / "02_Records.md"     # as the branch was made
+DESIGN = REPO / ".plans" / "design_plans" / "31_overhaul" / "02_Records.md"     # as the branch was made
 
 #: A row each table accepts, as columns → values; each case below breaks one column of it.
 GOOD = {

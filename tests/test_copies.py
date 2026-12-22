@@ -1,10 +1,11 @@
-"""Each copy in framework/COPIED.toml still matches its source (round 61 P0d, F2): a fix merged into a copied file
-from `main` is ported to its copy, never lost."""
+"""Each copy in framework/COPIED.toml matches its source in Heimdall 2 as it was last (`support.LEGACY_TAG`; round 61
+P0d, F2): no fix made there before the merge was lost."""
 
 import subprocess
 import tomllib
 
 from conftest import REPO
+from support import LEGACY_TAG
 
 COPIED = REPO / "framework" / "COPIED.toml"
 
@@ -14,10 +15,10 @@ def _copies() -> list[dict]:
 
 
 def _blobs(paths: list[str]) -> dict[str, str]:
-    """Each source's blob on main, independently of the switched working tree."""
+    """Each source's blob in Heimdall 2."""
     out = {}
     for path in paths:
-        done = subprocess.run(["git", "rev-parse", f"main:{path}"], cwd=REPO, capture_output=True, text=True,
+        done = subprocess.run(["git", "rev-parse", f"{LEGACY_TAG}:{path}"], cwd=REPO, capture_output=True, text=True,
                               encoding="utf-8", check=True)
         out[path] = done.stdout.strip()
     return out

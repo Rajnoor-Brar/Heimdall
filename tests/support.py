@@ -14,8 +14,28 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
-LEGACY_REPO = Path(subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=REPO,
-                                  capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()).parent
+LEGACY_TAG = "heimdall-2-final"                             # Heimdall 2, as `main` was before the overhaul's merge
+
+
+def _legacy_checkout() -> Path:
+    """Heimdall 2's checkout, `LEGACY_TAG` as a git worktree in the live forge's scratch: made once, by whichever
+    session needs it first, and shared by them all."""
+    import fcntl
+    machine = Path(os.environ.get("HEIMDALL_TESTS_LIVE_MACHINE") or os.environ.get("HIMINBJORG")
+                   or "~/Himinbjorg").expanduser()
+    at = machine / "forge" / "scratch" / LEGACY_TAG
+    if not (at / ".git").exists():
+        at.parent.mkdir(parents=True, exist_ok=True)
+        with (at.parent / f".{LEGACY_TAG}.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not (at / ".git").exists():
+                subprocess.run(["git", "worktree", "prune"], cwd=REPO, check=True)
+                subprocess.run(["git", "worktree", "add", "--detach", str(at), LEGACY_TAG], cwd=REPO, check=True,
+                               capture_output=True)
+    return at
+
+
+LEGACY_REPO = _legacy_checkout()
 LEGACY_HEIMDALL = LEGACY_REPO / "framework" / "bin" / "heimdall"  # intentional comparisons only
 HEIMDALL = REPO / "framework" / "bin" / "heimdall"
 HEIMDALL3 = HEIMDALL          # the new tree's (round 65 P10d4), on $PY3 in tests

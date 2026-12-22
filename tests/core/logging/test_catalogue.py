@@ -9,10 +9,9 @@ import re
 import pytest
 
 from conftest import REPO
-from support import LEGACY_REPO
 from core.logging import catalogue
 
-DESIGN = LEGACY_REPO / ".plans" / "design_plans" / "31_overhaul"
+DESIGN = REPO / ".plans" / "design_plans" / "31_overhaul"
 #: A writer's call: `<stream>.log(<crit>, "<code>"`, its args as keywords.
 CALL = re.compile(r"\.log\(\s*(?P<crit>\w+)\s*,\s*\"(?P<code>[a-z_]+(?:\.[a-z_]+)?)\"(?P<rest>[^)]*)\)", re.S)
 

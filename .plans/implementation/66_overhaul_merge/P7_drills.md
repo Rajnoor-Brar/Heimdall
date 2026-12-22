@@ -9,6 +9,7 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 - **Files:** `forge/drills/` (or its place after the switch), the test.
 - **Blocked by:** P14b.
 - **Log:**
+  - 2026-12-22 `36f437f2`: `shards` fails unless its shards' tries overlap in time. New drill `late`: the foreman is stopped, its node cut off (the emulation's `scancel` records the job ended and reaches no process), its task taken and done by another foreman; let go on, its commit is denied (`task.duplicate`). It takes about 3.5 minutes, since Slurm is asked about a job once a minute, and runs emulated only. All seven drills pass.
 
 ### P7d2 · On `hpc` (S) · L3 a
 

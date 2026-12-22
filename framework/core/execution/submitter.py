@@ -54,8 +54,10 @@ CANNOT_START = {
     "QOSMinNode": "its nodes are under the QOS's least",
 }
 #: What `sbatch` says of a job that can never start, where the site checks it at the submission (`EnforcePartLimits`):
-#: tried again it is refused again. A user's own limit ("Job violates accounting/QOS policy") may clear: not here.
-REFUSED = ("Requested node configuration is not available", "Requested time limit is invalid",
+#: tried again it is refused again. So is a job over a user's limit by itself (a QOS's `DenyOnLimit`): one that only the
+#: user's other jobs keep out is taken, and waits. A limit on the number of submitted jobs may clear: not here.
+REFUSED = ("QOSMaxCpuPerUserLimit", "QOSMaxNodePerUserLimit", "QOSMaxMemoryPerUser",
+           "Requested node configuration is not available", "Requested time limit is invalid",
            "Invalid partition name specified", "Invalid qos specification",
            "Invalid account or account/partition combination", "More processors requested than permitted",
            "CPU count per node can not be satisfied", "Memory specification can not be satisfied")
@@ -405,7 +407,7 @@ class Submitter:
                 ov.log.log(1, "slurm.submitted", observed_by=who, job=value, what=label)
             elif kind == "refused":
                 job.busy = False
-                if job.tries > len(RETRIES) or any(words in said for words in REFUSED):
+                if job.tries > len(RETRIES) or any(words in said for words in (*REFUSED, *CANNOT_START)):
                     if job.kind == "foreman":
                         self.given_up.add(job.size)
                         self.why[job.size] = f"sbatch failed: {said[-120:]}"

@@ -208,7 +208,8 @@ def test_a_job_that_can_never_start_gives_its_size_up_for_a_smaller_one(scratch,
     ran(go, staff)
 
 
-@pytest.mark.parametrize("words", ["Requested node configuration is not available",
+@pytest.mark.parametrize("words", ["QOSMaxCpuPerUserLimit",           # at the submission: this job alone is over it
+                                   "Requested node configuration is not available",
                                    "Requested time limit is invalid (missing or exceeds some limit)"])
 def test_a_size_sbatch_itself_refuses_for_good_gives_way_at_once(scratch, monkeypatch, words):
     """Slurm may refuse at the submission what it would else hold pending (EnforcePartLimits): no try after 1, 4 and 16

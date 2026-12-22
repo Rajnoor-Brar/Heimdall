@@ -18,7 +18,9 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from pathlib import Path
 
+import pytest
 import zmq
 
 from core.execution import wire, workdb
@@ -229,3 +231,24 @@ def test_walltime_requeues_a_task_that_may_not_fit_at_no_try_and_the_foreman_end
     # its live holder requeued it: the fence moves at the next lease, not here (only a suspect's does, 01 § Leases)
     assert conn.execute("SELECT state, tries, requeues, fence FROM tasks").fetchone() == ("ready", 0, 1, 1)
     assert conn.execute("SELECT verdict, cause FROM tries WHERE fence = 1").fetchone() == ("requeued", "requeued")
+
+
+# ── the login node's environment, on a compute node ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("gone", [("XDG_RUNTIME_DIR",), ("XDG_RUNTIME_DIR", "TMPDIR")])
+def test_the_sockets_folder_is_one_this_node_has(scratch, monkeypatch, gone):
+    """Slurm hands a job the environment of the shell that submitted it: /run/user/<uid>, and perhaps $TMPDIR, are the
+    login node's, and no user may make them on a compute node."""
+    from core.execution import overseer
+    monkeypatch.setenv("TMPDIR", str(scratch))
+    locked = scratch / "locked"
+    locked.mkdir(mode=0o500)
+    for var in gone:
+        monkeypatch.setenv(var, str(locked / "2044"))
+    folder = overseer.rundir("0123")
+    try:
+        assert folder == (scratch if "TMPDIR" not in gone else Path("/tmp")) / "heimdall-0123"
+        assert folder.stat().st_mode & 0o777 == 0o700
+    finally:
+        folder.rmdir()
+        locked.chmod(0o700)

@@ -58,8 +58,10 @@ PLANNING_MS = 100                                  # a turn at least this often 
 
 
 def rundir(run: str) -> Path:
-    """`$XDG_RUNTIME_DIR` or `$TMPDIR` (else /tmp), then `heimdall-<run uuid>/`, mode 0700 (01 § The wire)."""
-    base = Path(os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("TMPDIR") or "/tmp")
+    """`heimdall-<run uuid>/`, mode 0700 (01 § The wire), in the first of `$XDG_RUNTIME_DIR`, `$TMPDIR` and /tmp that is
+    here to write in: a Slurm job's environment names the submitting node's."""
+    given = [os.environ.get("XDG_RUNTIME_DIR"), os.environ.get("TMPDIR")]
+    base = next((Path(b) for b in given if b and os.path.isdir(b) and os.access(b, os.W_OK | os.X_OK)), Path("/tmp"))
     folder = base / f"heimdall-{run}"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     return folder

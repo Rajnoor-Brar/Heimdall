@@ -310,8 +310,8 @@ args = ["reason"]
 
 [codes."worker.died"]
 crit = 5
-text = "{staff} died ({how}), seen by {observed_by}"
-args = ["how"]
+text = "{worker} died ({how}), seen by {observed_by}"
+args = ["how", "worker"]
 
 [codes."foreman.died"]
 crit = 5

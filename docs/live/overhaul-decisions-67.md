@@ -10,7 +10,7 @@ affects: runner, slurm, watching
 
 **Decisions** (the implementer's, but where the developer is named):
 - V726 · At its job's time limit the overseer submits its own script again and leaves; the next one goes on (the developer's choice, G24 a). The foremen's tasks run on meanwhile ([overhaul-handover](overhaul-handover.md)).
-- V727 · `[slurm.overseer] stop_before` is `"5m"` by default, and a launch whose overseer's `time` is no longer than that is refused. `"0"` turns the handover off. `[slurm] stop_before` stays the foremen's alone.
+- V727 · `[slurm.overseer] stop_before` is `"5m"` by default, and a launch whose overseer's `time` is not two minutes longer than that is refused. `"0"` turns the handover off. `[slurm] stop_before` stays the foremen's alone.
 - V728 · A paused Run is not handed over: a pause lives in the overseer, and the next one would start work again. An ask made during a handover, but a stop or a kill, waits for the next overseer.
 - V729 · A foreman that ended while its Run had no overseer is `gone`, not `lost`, and does not count against `replace`: it had nobody to say `Bye` to. One cancelled while it was pending is lost as before.
 - V730 · What waits for the overseer's job in Slurm (a sweep's next Run) is made to wait for its successor's.

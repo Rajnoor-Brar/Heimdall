@@ -15,7 +15,7 @@ A Run on Slurm may last longer than its overseer's job. The rest of a launch the
 - Until it starts, `runs` lists the Run as `waiting` (`for its overseer: job N`), and `runs <AER>`, `runs -w` and `run --wait` say `waits for its overseer (job N)`. `runs -s` and `-ss` then cancel that job and the foremen's, and end the Run there; if the job has just started, it reads the ask itself. If that job ended before it began, they say `its next overseer (job N) ended <state>`, asked of `sacct` once a minute: run it again.
 - A stop, a pause and a finished Run hand nothing over. A Run paused through its overseer's time limit ends lost, as before.
 - Jobs of yours that wait for the overseer's (`afterany`, a sweep's next Run) are made to wait for the new one (`squeue -o %E`, `scontrol update`); one that could not be is a Warning `overseer.follow_on`.
-- A `stop_before` not below the overseer's `time` is refused at planning. For a Run sure to end in a few minutes: `[slurm.overseer] stop_before = "0"`.
+- The overseer's `time` is to be at least two minutes longer than its `stop_before`, else planning refuses the launch: Slurm may send the signal a minute early, and before Python runs it would end the job. For a Run sure to end in a few minutes: `[slurm.overseer] stop_before = "0"`.
 
 **No longer holds:** a Run ends `lost` when its overseer's job reaches its time limit.
 

@@ -24,6 +24,7 @@ import pytest
 import zmq
 
 from conftest import REPO
+from core.execution import foreman as foremanmod
 from core.execution import wire, workdb
 from core.execution.foreman import Foreman, Slot, Throttle
 from core.execution.overseer import Overseer
@@ -188,6 +189,47 @@ def test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try(s
     assert [r for r in conn.execute("SELECT fence, verdict, cause FROM tries ORDER BY fence")] == [
         (1, "requeued", "worker"), (2, "done", None)]
     assert [type(b).__name__ for d, w, b in events.seen if d == "up"].count("Started") == 2
+
+
+def _going(foreman_slot, exitcode):
+    """A worker's process that has gone, as `_died` finds it: no sentinel in the loop, its code."""
+    class Gone:
+        sentinel, pid = os.open(os.devnull, os.O_RDONLY), 4242
+        def join(self, timeout=None): pass
+    Gone.exitcode = exitcode
+    foreman_slot.process = Gone()
+    return foreman_slot.process
+
+
+@pytest.mark.parametrize("code, bye, died", [(0, 0.05, False), (0, None, True), (1, 0.05, True)])
+def test_a_worker_that_said_bye_is_never_said_to_have_died(scratch, monkeypatch, code, bye, died):
+    """Its process may be seen gone before its `Bye` is read (I-319): an exit 0 waits for it, `BYE_WAIT` at most."""
+    monkeypatch.setattr(foremanmod, "BYE_WAIT", 0.3)
+
+    class Log:
+        said: list = []
+        def log(self, crit, code, **fields): self.said.append((code, fields))
+
+    async def go():
+        foreman = Foreman(scratch, cores=1, workers="process", settings=FAST, rundir=scratch)
+        foreman.who, foreman.log, foreman.ending = "f001", Log(), True
+        slot = Slot(1, "w_001_0001")
+        foreman.slots = [slot]
+        Log.said = []
+        process = _going(slot, code)
+        foreman._died(slot, process)
+        if bye is not None:
+            await asyncio.sleep(bye)
+            slot.ended = True                          # what `_from_workers` does at its Bye
+        await asyncio.sleep(0.5)
+        os.close(process.sentinel)
+        return Log.said, slot
+
+    said, slot = asyncio.run(go())
+    assert [c for c, _ in said] == (["worker.died"] if died else [])
+    assert slot.ended and slot.closed == died
+    if died:
+        assert said[0][1]["worker"] == "w_001_0001" and said[0][1]["how"] == f"exit {code}"
 
 
 def test_a_tools_row_says_what_it_does():

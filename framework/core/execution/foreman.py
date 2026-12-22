@@ -50,6 +50,7 @@ from core.logging.stream import Stream
 from core.primitives.errors import HeimdallError
 
 ORPHANED = 3                                       # its exit code
+BYE_WAIT = 2.0                                     # seconds a worker that exited 0 has for its Bye to be read
 
 
 class Throttle:
@@ -386,7 +387,15 @@ class Foreman:
         if slot.ended:                                 # it said Bye: its end, not a death
             return
         code = process.exitcode
+        if code == 0:                                  # it left by itself: its Bye may still be on its way (I-319)
+            asyncio.get_running_loop().call_later(BYE_WAIT, self._no_bye, slot, process)
+            return
         self._lost_worker(slot, f"signal {-code}" if code is not None and code < 0 else f"exit {code}")
+
+    def _no_bye(self, slot: Slot, process) -> None:
+        """`BYE_WAIT` after an exit 0: a death when its `Bye` has not come."""
+        if not slot.ended and slot.process is process and not self._done.is_set():
+            self._lost_worker(slot, "exit 0")
 
     def _lost_worker(self, slot: Slot, how: str) -> None:
         """A worker gone without `Bye`: its task back to the overseer (cause `worker`), the slot respawned or closed."""

@@ -276,12 +276,17 @@ def overseer_stop_before(merged: dict) -> int:
     return seconds(given, "overseer.stop_before") if str(given).strip() else 0
 
 
+#: Seconds an overseer's job needs beyond its `stop_before`: Slurm's signal up to 60 s early, and Python's start.
+STARTS = 120
+
+
 def check_handover(merged: dict) -> None:
-    """The overseer hands over `stop_before` its end: refused when its job is no longer than that."""
+    """The overseer hands over `stop_before` its end: refused when its job is hardly longer than that. Slurm may send
+    the signal a minute early, and until Python runs it would end the job's shell (I-316): `STARTS` seconds besides."""
     before, time = overseer_stop_before(merged), job_settings(merged, "overseer").get("time")
-    if before and time and before >= slurm_seconds(time, "[slurm.overseer] time"):
+    if before and time and before + STARTS > slurm_seconds(time, "[slurm.overseer] time"):
         raise HeimdallError(f"[slurm.overseer] stop_before is {before} s, and its job's time limit {time}: it would hand the "
-                            "Run over as it starts", where="[slurm.overseer] stop_before",
+                            f"Run over as it starts (the limit is to be {STARTS} s longer, at least)", where="[slurm.overseer] stop_before",
                             hint='a longer [slurm.overseer] time, a shorter stop_before ("1m"), or "0": no handover, for '
                                  "a Run sure to end within that time")
 

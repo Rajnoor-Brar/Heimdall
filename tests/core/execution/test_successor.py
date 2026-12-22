@@ -120,7 +120,7 @@ def test_its_script_asks_for_the_warning(scratch, merged, seconds):
     assert signals == ([f"#SBATCH --signal=B:USR1@{seconds}"] if seconds else [])
 
 
-@pytest.mark.parametrize("merged", [{"time": "00:05:00"}, {"time": "02:00:00", "overseer": {"time": "10", "stop_before": "10m"}}])
+@pytest.mark.parametrize("merged", [{"time": "00:05:00"}, {"time": "00:06:00"}, {"time": "00:06:59"}, {"time": "02:00:00", "overseer": {"time": "10", "stop_before": "10m"}}])
 def test_a_warning_not_below_its_time_is_refused(merged):
     with pytest.raises(HeimdallError, match="stop_before") as refused:
         slurm.check_handover(merged)

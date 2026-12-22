@@ -22,6 +22,9 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
   - Heimdall's programs rebuilt on a compute node once Pythia was in: `App_Pythia` `f4a598b0…`, `App_PythiaCheck` `9cd3f5e4…`, `App_yd2rt` unchanged.
   - **The Demo's `jets single`** through Slurm, in scratch: `done`, 5,000 events, one 20-core job (it needs 17: `[slurm] sizes` of 8 and 2 refuse it, with the reason). Its first launch had the errand's own 1,000,000 events; stopped.
   - **The drill `successor`** passes: a Run of 491 s under four overseers of 240 s, nothing done twice, no try spent. Each successor was submitted 2 to 4 s before the one it follows ended, and waited 0, 4, 3 and 4 s, on a quiet cluster (I-307's proof; a full queue is not proven).
+  - **The build ended** after 2 h: Pythia 8.319 (15 min), Delphes, MadAnalysis 1.11.3, MadGraph5 (41), MadGraph 7 (13), Whizard (38), each one's checks ok. `stack doctor` on a compute node: ok 82, missing 7, failed 0. Missing are TeX and some PDF sets, `MSHT20qed_lo` among them, which were never installed there.
+  - MadGraph 7: 1,000 e+e- → mu+mu- events at 91.2 GeV, 2.022 nb; this PC gave 2.02.
+  - The checkout is at `37590d0c`.
 
 ### ⏸ P2b · `hpc`'s work dirs (S)
 

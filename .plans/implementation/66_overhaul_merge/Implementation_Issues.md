@@ -1,3 +1,3 @@
 # Round 66 · Implementation Issues
 
-None yet.
+- **2026-12-22 · Pickup · Round 65 has no completed close or review, accepted risk.** Main's checkpoint `e07ea67e` records the developer-requested stop at overhaul `63a9abc0`: final fast **5670 passed, 6 skipped, 161 deselected**, final slow `ps2` terminated with exit **143**, no summary. The earlier complete slow had one obsolete generator assertion, subsequently corrected and its real case passed; this does not constitute a final whole slow pass. P0a has no independent review verdict to consume. The developer explicitly authorises carrying both missing gates and proceeding; they remain inputs for P13's independent review.

@@ -1,3 +1,4 @@
 # Round 66 · Implementation Notes
 
-None yet.
+- **2026-12-22 · Pickup · Authoritative planning and verification budget.** The developer orders Round 66 code in `~/Github/Heimdall-3` (`overhaul`) and all plan/auxiliary updates in this main checkout. Existing unrelated deletions and `.plans/research/` in main are left alone. Use focused RED→GREEN checks and strategic suite sessions; preserve and record unresolved failures instead of repeating whole suites to chase perfection. Stage 3 only: P13's independent review and subsequent merge/tag/push remain a separate stop.
+- **2026-12-22 · Pickup · Stale step paths and I-298.** Code inspection at `63a9abc0`: the sweep's existing tests are `tests/core/errand/test_sweeps.py`, not P0b's `test_sweep.py`; CLI run coverage is in `test_entry.py` and `test_run_sweep.py`, not `test_run.py`. I-298 is already fixed by round 65 in `workdb.discard_unpublished`, called by the lock-owning overseer, with database-temp and snapshot-temp regressions in `test_overseer.py`. P0c must retain that lock boundary; it must not duplicate deletion in an unlocked initiator sweep. Its remaining message/timing acceptance is still to check.

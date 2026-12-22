@@ -19,8 +19,8 @@
   - `~/Himinbjorg/venv3` (270 MB) and `forge/scratch/v3/` (152 MB), once nothing names them (`grep` over `bin/`, `Makefile`, `env/`, `tests/`: the golden's forge is `v3`, I-293, so that test is given its own place first);
   - round 66's scratch: `forge/scratch/r66/` (5.1 GB), `r66.sh`, `r66-timing/`; round 67's;
   - the branch `overhaul`, here (`git branch -d`) and on `origin`, on your word, as it is a push;
-  - the base's `*.bak-2026-12-22`, once P1c and P2 passed.
-  - The tag `heimdall-2-final` stays. The backups here go once their zip on the removable drive is proven (Q3); the zip stays. Seven other old worktrees and five old branches are not this round's: listed in Notes for you.
+  - the base's `*.bak-2026-12-22`, once P2 passed.
+  - The tag `heimdall-2-final` stays. `utilities/rewrite/records_v3.py` stays, for an old Run you miss (Q6). Seven other old worktrees and five old branches are not this round's: listed in Notes for you.
 - **Check:** `git worktree list`, `git branch -a`; `heimdall doctor`; the fast suite on `main` with `venv3` gone.
 - **Blocked by:** P2c, P3g.
 - **Log:**

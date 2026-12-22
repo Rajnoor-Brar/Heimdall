@@ -1,35 +1,33 @@
 # Round 67 · The landing (design 31, round 7)
 
-Stage 3. It ends the overhaul: the last defects fixed, `overhaul` merged into `main`, the work dirs' Runs rewritten, both clusters on the new tree, the docs true, the scaffolding gone, the open issues checked against the new code. Its decisions are answered (round 61's L4, L5, L6, L8, L9 (a); round 66's Q3 a, Q5 a; § The gate).
+Stage 3. It ends the overhaul: the last defects fixed, `overhaul` merged into `main`, the work dirs' errand files brought over (their old Runs left as they are, Q6), both clusters on the new tree, the docs true, the scaffolding gone, the open issues checked against the new code. Its decisions are answered (round 61's L4, L5, L6, L8, L9 (a); round 66's Q3 a, Q5 a; § The gate).
 
 **Status: written in full 2026-12-22, after round 66's close. Nothing built.** It starts on your order. The merge, each write to a work dir and each step on a cluster wait for your word besides (§ Stops).
 
-Phase files: [P0 the last defects, the merge](P0_merge.md) · [P1 the work dir](P1_workdir.md) · [P2 the clusters](P2_clusters.md) · [P3 the stable docs](P3_docs.md) · [P4 the issues, clean-up, close](P4_close.md).
+Phase files: [P0 the last defects, the merge](P0_merge.md) · [P1 the errand files](P1_workdir.md) · [P2 the clusters](P2_clusters.md) · [P3 the stable docs](P3_docs.md) · [P4 the issues, clean-up, close](P4_close.md).
 
 ## The gate
 
-**Answered 2026-12-22:** Q1 (a) · Q2 the session commits · Q3 a zip on the removable drive · Q4 (a), the archives moved to the removable drive · Q5 (a).
+**Answered 2026-12-22:** Q1 (a) · Q2 the session commits · Q3 a zip on the removable drive · Q4 (a), the archives moved to the removable drive · Q5 (a) · Q6 the old Runs left as they are, which ends Q3 and Q4.
 
-- **Q1 · When the work dir is rewritten:** P1 follows the merge at once, in one sitting, with no Run live; the dry run on a fresh copy is done before the merge. From the merge until P1 ends the work dir is not usable: `main` refuses each old Run and each errand file holding `parallelism`.
+- **Q1 · When the work dir follows:** P1 follows the merge at once, with no Run live. From the merge until P1 ends, `main` refuses each errand file holding `parallelism`.
 - **Q2 · The work dir's own git:** the session commits. Your edits of the moment first, by path, then the script's changes as a commit of their own. Not pushed.
-- **Q3 · The backups:** a zip on your removable drive, links kept as links (`zip -y`), tested by unpacking it here and comparing checksums; only then is the copy here removed, at P4.
-- **Q4 · Archives made before the merge:** left as they are, on the removable drive, their checksums with them. The script is proven on one reinstated in scratch.
+- **Q3, Q4 · The backups, the archives:** fall away with Q6: no record is written. The archives you moved to the removable drive stay as they are.
 - **Q5 · The crystallise's commits:** a commit a folder (P3's parts), the live docs deleted in the last; `docs/rules/work.md` changed to allow it.
+
+- **Q6 · The old Runs:** "dont bother with existing results/records". None is rewritten, here or on a cluster, and none is deleted. It takes back round 61's L5 a and round 66's Q5 a for the records; the errand files are still changed.
 
 **Proposed at round 66's close; each holds unless you say otherwise:**
 
-- **Q6 · A Run that does not verify in P1.** From your "more or less clean slate".
-  - (a) **Recommended.** It is left as it is, named in the report, and the round goes on. Nothing is deleted. The Run of 1,134 points is one of these.
-  - (b) It stops the round, as written before.
 - **Q7 · The issues, at the end (P4a).** Most open issues name code the overhaul replaced.
   - (a) **Recommended.** Each open issue is checked against the new tree: closed if gone, its paths corrected if not. No code is changed.
   - (b) Later, as an audit of its own.
 - **Q8 · Round 68.** (a) **Recommended.** Design 33 (the launches' registry and the queue for this PC's cores), its gate answered already. (b) Another, or none for now.
 
 **Assumptions** (correct any):
-- A1. One work dir of this PC is rewritten. The other real one is left out, on your word (2026-12-22); it holds no Run.
+- A1. The errand files of one work dir of this PC are changed. The other real one is left out, on your word (2026-12-22); it holds no Run.
 - A2. Pythia 8.319, Rivet 4.1.5 and MadGraph7 1.0.0 are not built (your word, 2026-12-22): listed in the recipes, the defaults as they are. The recipes are `madgraph5` (3.8.1) and `madgraph7` (`5f848f56`, `c83bb093` on `main`).
-- A3. No Run is fetched from a cluster or sent to one between P1 and that cluster's own rewrite: the two sides would hold two forms. `hpc` and `param` both send to this PC by `[slurm] sync` when a Run ends, so none is launched there either.
+- A3. No Run is launched on a cluster between the merge here and that cluster's own pull: both send to this PC by `[slurm] sync` when a Run ends, and the two sides would hold two forms.
 - A4. `hpc` before `param`, each only after the one before verifies.
 - A5. Nothing is drawn or measured by this round in a work dir. Your first drawing of each study measures its statistics again once (V687).
 - A6. The overseer's handover (P0a1) is design 31's G24 (a), as you answered it. New are its keys: `[slurm.overseer]` takes a job's own (`time`, `partition`, …) beside `cpus`, and `stop_before`, by default `"5m"`.
@@ -37,7 +35,7 @@ Phase files: [P0 the last defects, the merge](P0_merge.md) · [P1 the work dir](
 
 ## What was found (2026-12-22, read-only)
 
-- **F1.** The work dir's Runs are all of the old form, 33 of them, almost every point a link into the library. On a copy, 32 are rewritten, 1 left; one more no longer plans (its card is gone) and is moved and said.
+- **F1.** The work dir's Runs are all of the old form, 33 of them. They stay (Q6).
 - **F2.** 21 of its errand files hold `parallelism`; its git tree has uncommitted changes.
 - **F3.** The merge has no conflict (`git merge-tree`, 2026-12-22) and changes 937 files. No C++ source differs, so it rebuilds no app. `make -n all` lists one app to build on `main` as it is, so `make all` and `make test` are not run in this round.
 - **F4.** `main` is 94 commits ahead of `origin/main` (`273667c9`), where `hpc`'s checkout stands. `origin/overhaul` is at `d6744777`.
@@ -51,8 +49,8 @@ Phase files: [P0 the last defects, the merge](P0_merge.md) · [P1 the work dir](
 | Phase | Steps | Size | Blocked by |
 |---|---|---|---|
 | P0 | P0a1 the overseer's handover · P0a2 what a leaving foreman holds · P0a3 `squeue`'s answer, a committing task, two words · P0b suites, drills, review · P0c the merge | M, S, S, S, S | your order; P0c your word |
-| P1 | P1a the dry run on a copy (before P0c) · P1b the real one · P1c the checks | S, S, S | P0b; P1b on P0c |
-| P2 | P2a `hpc` pulled and installed · P2b its work dirs · P2c `param` | M, S, M | P1c |
+| P1 | P1a the errand files on a copy (before P0c) · P1b the real ones | S, S | P0b; P1b on P0c |
+| P2 | P2a `hpc` pulled and installed · P2b its work dirs · P2c `param` | M, S, M | P1b |
 | P3 | P3a–P3f the stable pages, by folder · P3g decisions, live docs, `CRYSTAL.toml` | M each, S | P0c |
 | P4 | P4a the open issues · P4b clean-up · P4c close | M, S, S | P3g; P2c for P4b |
 
@@ -61,7 +59,7 @@ P3 and P4a write only docs and `.plans/`, so they may run in a session of their 
 ## Stops
 
 - **Your word, each time:** P0c (the merge, the tag, the push), P1b, P2a, P2b, P2c.
-- **Stop, with the output:** an app's or a point's identity that moves; a base solve that does more than add packages, or downloads past 400 MB (L4 a); a changed host key; a form of Run the script does not know. Nothing is repaired by hand. A Run that does not verify: Q6.
+- **Stop, with the output:** an app's or a point's identity that moves; a base solve that does more than add packages, or downloads past 400 MB (L4 a); a changed host key. Nothing is repaired by hand.
 
 ## How a step is done
 
@@ -76,17 +74,17 @@ P3 and P4a write only docs and `.plans/`, so they may run in a session of their 
 ## Always, never
 
 - **Always:** dry run first; a backup before a write; no live Run and an empty `squeue` first; go light.
-- **Never:** a rebuild of an app, a module or the stack; a link followed into the library; `--accept`; a work dir's name in git; `git clean`.
+- **Never:** a rebuild of an app, a module or the stack; a write into `records/`, `results/` or the library of a real work dir; a work dir's name in git; `git clean`.
 
 ## Decisions
 
 | Id | Decision | Why |
 |---|---|---|
-| RD1 | The way back is written per phase and tried in P1a | a rewrite that cannot be undone is not run on the original |
-| RD2 | App and library hashes are taken before and after | the one proof that nothing will rerun |
+| RD1 | The old Runs stay unread rather than rewritten | your word (Q6); the script stays for a Run that is missed |
+| RD2 | App hashes are taken before and after each pull | the one proof that nothing will rerun |
 | RD3 | The clean-up waits for both clusters | the worktree is the fallback until then |
 | RD4 | The defects are fixed before the merge, on `overhaul` | a Run longer than one job's limit would not finish on `main` (I-307) |
-| RD5 | P1a runs before the merge, from the worktree | the work dir is out of use for P1b alone |
+| RD5 | P1a runs before the merge, from the worktree | the errands are out of use for P1b alone |
 
 ## Fog
 
@@ -98,3 +96,4 @@ P3 and P4a write only docs and `.plans/`, so they may run in a session of their 
 - 2026-12-21: outlined with round 66's plan.
 - 2026-12-22: Q1–Q5 asked and answered; the errand files' `parallelism` added (I-300).
 - 2026-12-22: written in full at round 66's close: P0 new (I-307 to I-310, the merge from round 66's P13), the clusters read, Q6–Q8 proposed.
+- 2026-12-22: Q6 answered: the old Runs are left as they are; P1 is the errand files alone, P2b and P2c likewise.

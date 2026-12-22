@@ -1,6 +1,6 @@
 # Round 67 · P2 · `hpc`, then `param`
 
-L4 a, L5 a, L7 a, round 66's Q3 a. Each over `ssh`, each step on your word. What each holds is 00's F6 and F7, read 2026-12-22 and read again first.
+L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each over `ssh`, each step on your word. What each holds is 00's F6 and F7, read 2026-12-22 and read again first.
 
 ### ⏸ P2a · `hpc` pulled and installed (M)
 
@@ -13,16 +13,16 @@ L4 a, L5 a, L7 a, round 66's Q3 a. Each over `ssh`, each step on your word. What
   - Through Slurm, in scratch: the Demo's `jets single` ends `done`; the drill `successor` passes, and how long the successor waited is written here (I-307's real proof).
 - **The way back:** the checkout at `heimdall-2-final`; the two pixi files restored, `pixi install`.
 - **Check:** the commands' output, in this log.
-- **Blocked by:** P1c.
+- **Blocked by:** P1b.
 - **Log:**
 
 ### ⏸ P2b · `hpc`'s work dirs (S)
 
 - **Acceptance:**
-  - Which of the two registered work dirs, on your word; the study's has 32 uncommitted changes, committed there first by path, if you say so (Q2's rule). 2.7 GB of records: the backup stays on `hpc`'s disk, as your removable drive is not there.
-  - P1a to P1c for each, by the same script: dry run on a copy, the original, the checks. Expected: 16 and 6 Runs, 22 and 0 errand files.
+  - Which of the two registered work dirs, on your word; the study's has 32 uncommitted changes, committed there first by path, if you say so (Q2's rule).
+  - P1a and P1b for its errand files: 22 in the study's, none in the demo's. Its 16 and 6 old Runs are not touched.
   - `machine.toml` and each `heimdall.toml` there read by the new tree with no key refused; a key that is, is shown to you, not changed.
-  - The sync tried once each way with this PC afterwards (A3 ends here for `hpc`).
+  - The sync tried once each way with this PC, with a new Run of the Demo (A3 ends here for `hpc`).
   - The drills' worktree `~/Github/Heimdall-3` removed (`git worktree remove`), and `venv3` unless P2a kept it.
 - **Check:** as P1.
 - **Blocked by:** P2a.
@@ -34,7 +34,7 @@ L4 a, L5 a, L7 a, round 66's Q3 a. Each over `ssh`, each step on your word. What
   - `squeue` empty; the checkout pulled, fast-forward only. The image is not rebuilt, so its apps stay.
   - The image's venv is there since round 66 (`~/Himinbjorg/venv-image`) and `heimdall` finds it by itself; its list compared with `[base] pypi`. A wheel that is missing comes by `hpc`, since PyPI does not answer from `param`: named, with its size, before it is fetched.
   - Hashes of the image's apps equal before and after; the Demo's `jets single` through Slurm, from the image, ends `done`.
-  - Its registered work dir as P2b: 2 Runs, 20 errand files. The demo beside it, 1 Run, not registered: on your word.
+  - Its registered work dir as P2b: 20 errand files, its 2 old Runs left. The demo beside it, not registered: on your word.
   - The sync tried once; the drills' clone `~/Github/Heimdall-3` looked at, then removed (a clone, as git 1.8 has no worktrees).
   - `shards` there stays waived; tried again only if three nodes have room: `SHIM=~/bin/heimdall tests/drills/run.sh param shards --spread --wait 7200`.
 - **The way back:** the checkout at `heimdall-2-final`; the old tree does not read the venv.

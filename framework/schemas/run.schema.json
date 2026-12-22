@@ -7817,6 +7817,14 @@
      "type": "integer",
      "minimum": 0,
      "default": 3
+    },
+    "retire_after": {
+     "description": "a foreman job still pending this long after its submission is cancelled while another foreman is up (\"30m\", \"1h\"); 0: never\n\nits place in the queue is all it holds: work goes to whichever foreman asks. Its size is not submitted again while a foreman is up; a smaller `sizes` entry may take its place. A Run with no foreman up waits for its pending jobs",
+     "type": [
+      "integer",
+      "string"
+     ],
+     "default": "30m"
     }
    },
    "additionalProperties": false

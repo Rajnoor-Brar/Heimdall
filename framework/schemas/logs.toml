@@ -115,6 +115,11 @@ crit = 2
 text = "sbatch of {job} failed (try {tries}); tried again in {after_s} s: {stderr}"
 args = ["job", "tries", "after_s", "stderr"]
 
+[codes."foreman.retired"]
+crit = 1
+text = "{staff} retired before it started: {why}"
+args = ["why"]
+
 [codes."foreman.walltime"]
 crit = 2
 text = "{staff}'s job ends in {left_s} s: it takes no more work; {requeued} task(s) requeued"
@@ -238,8 +243,18 @@ args = ["size", "lost", "replace"]
 
 [codes."slurm.no_foremen"]
 crit = 4
-text = "every foreman size given up ({sizes} CPUs) and none left: {tasks} tasks of the foremen fail; a relaunch takes them again"
-args = ["sizes", "tasks"]
+text = "every foreman size given up ({sizes} CPUs) and none left: {tasks} tasks of the foremen fail; a relaunch takes them again. Why: {why}"
+args = ["sizes", "tasks", "why"]
+
+[codes."slurm.cannot_start"]
+crit = 4
+text = "{what} can never start, Slurm says {reason} ({meaning}): none of that size is submitted again"
+args = ["what", "size", "reason", "meaning"]
+
+[codes."slurm.no_stage"]
+crit = 4
+text = "{jobs} jobs of stage {stage} ended before its work was done (the last: {last}): its task fails; a relaunch takes it again"
+args = ["stage", "jobs", "last"]
 
 [codes."slurm.submit"]
 crit = 4

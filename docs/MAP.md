@@ -24,7 +24,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## reference/settings
 
-- [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (8 KB)
+- [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (9 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (34 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
@@ -177,7 +177,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)
 - [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (1 KB)
 - [live-overhaul-readers](live/overhaul-readers.md): the new tree's readers of a Run (round 64 P10a, P10b): what they read in the new records, and what changed from today's (3 KB)
-- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (6 KB)
+- [live-overhaul-slurm](live/overhaul-slurm.md): the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime (8 KB)
 - [live-overhaul-spares](live/overhaul-spares.md): a point's spare shards wait until nothing else is ready, and step in for a shard that fails for good (1 KB)
 - [live-overhaul](live/overhaul.md): Heimdall 3 runs on overhaul in framework/ and tests/, with venv3 until round 66 (12 KB)
 - [live-recipes-layout](live/recipes-layout.md): recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml (2 KB)

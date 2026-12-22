@@ -215,6 +215,9 @@ class Overseer:
         self.submitter.adopt(self.conn.execute(
             "SELECT staff, kind, size, job FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND staff != 'f00' "
             "AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall())
+        self.submitter.adopt_closed(s for (s,) in self.conn.execute(
+            "SELECT DISTINCT size FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'gone' AND reason LIKE ?",
+            (self.attempt, f"retired: {slurm.NO_NODE}%")))
         self.places = ("overseer",)
 
     def _refused(self, address: str) -> None:
@@ -812,7 +815,7 @@ class Overseer:
     def slurm_said(self, job, state: str, reason: str) -> None:
         """Slurm's answer about `job` (a `slurm.Job`), in the overseer's turn. Ended: the foreman is `lost` (an Error
         `foreman.lost`), each task it held goes back to `ready` (cause `lost`, no try; a suspect one with fence + 1), and a replacement
-        is counted. Running but unheard past `lost_after`: `scancel`led first; its tasks wait for Slurm's word that it
+        is counted; one retired before it started is `gone` (a Notice `foreman.retired`), and counts nothing. Running but unheard past `lost_after`: `scancel`led first; its tasks wait for Slurm's word that it
         ended."""
         from core.execution import slurm
         if not state:
@@ -823,6 +826,11 @@ class Overseer:
                                 (self.attempt, job.who)).fetchone()
         if row is None or row[0] in ("gone", "lost", "failed"):
             return
+        if state in slurm.ENDED and job.retiring and row[0] == "submitted":
+            self.conn.execute("UPDATE staff SET state = 'gone', ended = ?, reason = ? WHERE launch = ? AND staff = ?",
+                              (self.now(), f"retired: {job.retiring}"[:200], self.attempt, job.who))
+            self.log.log(1, "foreman.retired", observed_by=job.who, why=job.retiring)
+            return
         if state in slurm.ENDED:
             requeued = self._requeue_lost(job.who)
             self.conn.execute("UPDATE staff SET state = 'lost', ended = ? WHERE launch = ? AND staff = ?",
@@ -830,7 +838,7 @@ class Overseer:
             self.log.log(3, "foreman.lost", observed_by=job.who, host=row[1] or "?", tasks=requeued, last_line="",
                          slurm=f"{state} {reason}".strip())
             self.parked = [p for p in self.parked if _foreman_of(p.sender) != job.who]
-            if self._pending():
+            if self._pending() and job.kind == "foreman":      # a stage's job: `Submitter._stages` counts its own
                 self.submitter.lost_one(self, job.size)
             self._serve_parked()
             return
@@ -927,16 +935,19 @@ class Overseer:
         left = sum(r[5] * (1 - progress[r[0]].value) for r in rows if r[1] == "points" and r[4] not in OUT and not r[8])
         later = tuple(s for s in ("combine", "post", "stats", "plot") if s in fractions and fractions[s].value == 0)
         foremen = []
-        for who, job, host, slots, state in self.conn.execute(
-                "SELECT staff, job, host, slots, state FROM staff WHERE launch = ? AND kind IN ('foreman','stage') ORDER BY staff",
+        for who, job, host, slots, state, submitted, said, reason in self.conn.execute(
+                "SELECT staff, job, host, slots, state, submitted, slurm, reason FROM staff WHERE launch = ? AND kind IN ('foreman','stage') ORDER BY staff",
                 (self.attempt,)).fetchall():
             beat, at = self.heard.get(who, (None, None))
             age = None if at is None else round(time.monotonic() - at, 1)
-            health = ("" if state == "gone" else "lost" if state == "lost" else "unheard" if age is None or age > float(
+            waits = state == "submitted" and said in (None, "PENDING")
+            health = ("" if state in ("gone", "submitted") else "lost" if state == "lost" else "unheard" if age is None or age > float(
                 self.settings["lost_after"]) else "slow" if age > 2 * float(self.settings["beat_max"]) else "ok")
             foremen.append(statemod.ForemanRow(foreman=who, job=job, host=host, slots=slots or 0,
                                                busy=beat.busy if beat else 0, state=state, heard_age_s=age,
-                                               health=health))
+                                               health=health, pending=(reason or "") if waits else None,
+                                               waited_s=round((self.now() - submitted) / 1000) if waits and submitted
+                                               else None))
         tasks = _count([r[4] for r in rows])
         return statemod.OverseerState(
             run=self.run, aer=meta.get("aer", ""), attempt=self.attempt, host=socket.gethostname(), pid=os.getpid(),
@@ -1007,9 +1018,9 @@ class Overseer:
                                   (self.now(), self.attempt))
         self.flush()
         deadline = time.monotonic() + float(self.settings["lost_after"])
-        while time.monotonic() < deadline and self.conn.execute(
+        while time.monotonic() < deadline and (self.conn.execute(
                 "SELECT count(*) FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state = 'up'",
-                (self.attempt,)).fetchone()[0]:
+                (self.attempt,)).fetchone()[0] or self.submitter is not None and self.submitter.leaving(self)):
             await poller.poll(timeout=100)
             self.turn()
             self.flush()

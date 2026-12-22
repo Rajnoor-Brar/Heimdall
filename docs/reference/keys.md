@@ -280,6 +280,7 @@ slurm.login_cores | integer | 4
 slurm.port | integer | 0
 slurm.advertise | string | ""
 slurm.replace | integer | 3
+slurm.retire_after | integer or string | "30m"
 tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -

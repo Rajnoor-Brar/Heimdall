@@ -76,6 +76,10 @@ step = "round 63 P7b"
 path = "slurm.replace"
 step = "round 63 P7c"
 
+[[added]]
+path = "slurm.retire_after"
+step = "round 66 P1h"
+
 [[changed]]
 path = "quantity.shape.notes"
 step = "round 66 P0a2"

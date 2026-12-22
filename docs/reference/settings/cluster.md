@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace)
+[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace) · [`retire_after`](#retire_after)
 
 ## `time`
 
@@ -234,3 +234,11 @@ The address live/endpoint names: an address or an interface name; empty: this ho
 | integer | `3` | at least 0 |
 
 A foreman job lost while work remains is replaced at most this often a size, then a Failure.
+
+## `retire_after`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer or string | `"30m"` | — |
+
+Its place in the queue is all it holds: work goes to whichever foreman asks. Its size is not submitted again while a foreman is up; a smaller `sizes` entry may take its place. A Run with no foreman up waits for its pending jobs.

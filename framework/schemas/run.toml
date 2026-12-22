@@ -2088,6 +2088,14 @@ min     = 0
 default = 3
 doc     = "a foreman job lost while work remains is replaced at most this often a size, then a Failure"
 
+[slurm.retire_after]
+type    = "int|str"
+default = "30m"
+doc     = "a foreman job still pending this long after its submission is cancelled while another foreman is up (\"30m\", \"1h\"); 0: never"
+notes   = """\
+  its place in the queue is all it holds: work goes to whichever foreman asks. Its size is not submitted again while a \
+  foreman is up; a smaller `sizes` entry may take its place. A Run with no foreman up waits for its pending jobs"""
+
 # ── [local]: a direct run on this machine (round 63 P0d, V663) ─────────────────────────────────────
 # Also Himinbjorg's machine.toml [local] and a work dir's heimdall.toml [local], under the errand file's, a
 # configuration's ([cfgs.<name>].local) over that, -D local.<key>=… over all. Not read on Slurm.

@@ -86,6 +86,8 @@ class ForemanRow(msgspec.Struct, kw_only=True):
     rate: Rate | None = None
     progress: Fraction | None = None
     worker_rss_mb: float | None = None
+    pending: str | None = None                      # a job not started yet: Slurm's reason ('' unknown); else None
+    waited_s: float | None = None                   # since its submission
 
 
 class LogRow(msgspec.Struct, kw_only=True):

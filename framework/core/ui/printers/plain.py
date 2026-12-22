@@ -33,10 +33,10 @@ def changes(before: view.RunView | None, now: view.RunView) -> list[str]:
         out.append(f"phase {now.phase}")
     old = {s.stage: s.state for s in (before.stages if before else ())}
     out += [f"stage {s.stage} {s.state}" for s in now.stages if old.get(s.stage) != s.state]
-    old = {f.foreman: (f.state, f.health, f.unheard) for f in (before.foremen if before else ())}
+    old = {f.foreman: (f.state, f.health, f.unheard, f.pending) for f in (before.foremen if before else ())}
     for f in now.foremen:
-        if old.get(f.foreman) != (f.state, f.health, f.unheard):
-            out.append(f"{f.foreman} {f.state}" + (f" ({f.health})" if f.health and f.health != "ok" else "")
+        if old.get(f.foreman) != (f.state, f.health, f.unheard, f.pending):       # a wait's reason, not its minutes
+            out.append(f"{f.foreman} {f.said}" + (f" ({f.health})" if f.health and f.health != "ok" else "")
                        + (f" {f.unheard}" if f.unheard else ""))
     seen = {(a.ts_ms, a.code) for a in (before.alerts if before else ())}
     for a in now.alerts:

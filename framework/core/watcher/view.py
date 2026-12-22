@@ -70,6 +70,24 @@ class ForemanView:
     totals: statemod.Count | None
     rss_mb: float | None
     workers: tuple[WorkerView, ...]
+    pending: str | None = None                         # its job has not started: Slurm's reason ('' unknown)
+    waited_s: float | None = None
+
+    @property
+    def said(self) -> str:
+        """Its state in words: `pending 12 min (Priority)` while its job has no node."""
+        if self.pending is None:
+            return self.state
+        return " ".join(["pending", *([waited(self.waited_s)] if self.waited_s is not None else []),
+                         *([f"({self.pending})"] if self.pending else [])])
+
+
+def waited(seconds: float) -> str:
+    """40 s, 12 min, 1 h 5 min."""
+    if seconds < 60:
+        return f"{int(seconds)} s"
+    minutes = int(seconds // 60)
+    return f"{minutes} min" if minutes < 60 else f"{minutes // 60} h {minutes % 60} min"
 
 
 @dataclass(frozen=True)
@@ -153,7 +171,8 @@ def foreman_view(row: statemod.ForemanRow | None, state: statemod.ForemanState |
         progress=state.progress if state else (row.progress if row else None),
         rate=state.rate if state else (row.rate if row else None), totals=state.totals if state else None,
         rss_mb=filled(row.worker_rss_mb) if row else None,
-        workers=tuple(worker_view(w, word) for w in state.workers) if state else ())
+        workers=tuple(worker_view(w, word) for w in state.workers) if state else (),
+        pending=row.pending if row else None, waited_s=row.waited_s if row else None)
 
 
 def point_view(row: statemod.PointRow) -> PointView:

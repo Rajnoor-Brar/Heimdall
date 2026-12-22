@@ -9,14 +9,19 @@ from core.watcher.view import ForemanView, PointView, WorkerView
 
 
 class ForemanTable(LineTable):
+    HEARD = 14                                         # wider while a pending job says how long and why
+
     def __init__(self):
         super().__init__([Column("foreman", 8), Column("job", 9), Column("host", 12), Column("state", 9),
                           Column("health", 8), Column("busy", 9, True), Column("progress", 8, True),
-                          Column("rate", 12, True), Column("heard", 14)], id="foreman-table")
+                          Column("rate", 12, True), Column("heard", self.HEARD)], id="foreman-table")
 
     def show(self, foremen: tuple[ForemanView, ...]) -> int:
-        rows = [(f.foreman, f.job or fmt.NONE, f.host or fmt.NONE, f.state, f.health or fmt.NONE,
-                 f"{f.busy}/{f.slots}", fmt.percent(f.progress), fmt.rate(f.rate), f.unheard or "") for f in foremen]
+        heard = [f.unheard or (f.said.removeprefix("pending ") if f.pending is not None else "") for f in foremen]
+        self.columns[-1] = Column("heard", max([self.HEARD, *map(len, heard)]))
+        rows = [(f.foreman, f.job or fmt.NONE, f.host or fmt.NONE, f.state if f.pending is None else "pending",
+                 f.health or fmt.NONE, f"{f.busy}/{f.slots}", fmt.percent(f.progress), fmt.rate(f.rate), said)
+                for f, said in zip(foremen, heard)]
         return self.set_rows(rows, [bool(f.unheard) or f.state in ("lost", "gone") for f in foremen])
 
 

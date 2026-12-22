@@ -15,12 +15,16 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
   (`STOP`, then `CONT`: a node that froze and came back).
 - `scontrol requeue ID` (round 64 P7d1): the job's session killed, then the same job started again from its script, in
   the environment it was submitted with (kept in its record, as Slurm keeps it), as Slurm requeues a `--requeue` job.
+- `scancel --state=PENDING ID`: only while the job has not started.
+- `hold(state, match, after, reason)`: a job whose script's name starts with `match` stays pending with `reason`, but the
+  first `after` of them.
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
 
 Every job's session is ended by `stop_all()` (a test's teardown), and `kill_group()` ends a job's whole session."""
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
@@ -68,6 +72,19 @@ def _write(job: str, data: dict) -> None:
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data), encoding="utf-8")
     os.replace(tmp, path)
+
+
+def _update(job: str, unless: str = "", **said) -> dict | None:
+    """The job's record with `said`, read afresh and written under a lock: its own process, `sbatch` and `scancel` each
+    know a part of it. None, and nothing written, if it holds `unless`."""
+    with open(_state() / "lock", "a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = _read(job)
+        if unless and data.get(unless):
+            return None
+        data.update(said)
+        _write(job, data)
+        return data
 
 
 def _alive(pid: int) -> bool:
@@ -162,9 +179,12 @@ def sbatch(argv: list[str]) -> int:
         fails.write_text(str(int(fails.read_text()) - 1))
         print("sbatch: error: QOSMaxSubmitJobPerUserLimit", file=sys.stderr)
         return 1
-    counter = _state() / "next"
-    job = str(int(counter.read_text()) if counter.exists() else 1000)
-    counter.write_text(str(int(job) + 1))
+    with open(_state() / "next", "a+", encoding="utf-8") as counter:      # locked: two sbatches at once, two numbers
+        fcntl.flock(counter, fcntl.LOCK_EX)
+        counter.seek(0)
+        job = counter.read().strip() or "1000"
+        counter.truncate(0)
+        counter.write(str(int(job) + 1))
     found = {**_directives(script), **options}
     _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
                  "directives": found, "submitted": time.time(), "env": dict(os.environ)})
@@ -180,9 +200,7 @@ def _start(job: str) -> None:
     with open(os.devnull, "rb") as nothing, open(out, "ab") as log:
         child = subprocess.Popen([sys.executable, str(HERE), "job", job], stdin=nothing, stdout=log,
                                  stderr=subprocess.STDOUT, start_new_session=True, env=data.get("env") or dict(os.environ))
-    data = _read(job)
-    data["pid"] = child.pid
-    _write(job, data)
+    _update(job, pid=child.pid)
 
 
 def run_job(job: str) -> int:
@@ -191,19 +209,22 @@ def run_job(job: str) -> int:
     found = data["directives"]
     dependencies = found.get("dependency", "").split(",")
     while True:
+        if (held := _held(job)) is not None:
+            _update(job, reason=held)
+            time.sleep(0.1)
+            continue
         earlier = [j for j in _jobs() if int(j) < int(job) and _read(j).get("name") == data["name"]
                    and state_of(j)[0] in ("RUNNING", "PENDING")] if "singleton" in dependencies else []
         after = [j for dependency in dependencies if dependency.startswith("afterany:")
                  for j in dependency.split(":")[1:] if state_of(j)[0] in ("", "RUNNING", "PENDING")]
         if not earlier and not after:
             break
-        data["reason"] = "Dependency"
-        _write(job, data)
+        _update(job, reason="Dependency")
         time.sleep(0.1)
     limit = _seconds(found["time"]) if found.get("time") else 86400.0
     began = time.time()
-    data.update(started=began, reason="None")
-    _write(job, data)
+    if _update(job, unless="cancelled", started=began, reason="None") is None:
+        return 0                                       # cancelled as it was to start
     env = {**os.environ, "SLURM_JOB_ID": job, "SLURM_CPUS_PER_TASK": found.get("cpus-per-task", "1"),
            "SLURM_JOB_NAME": data["name"], "SLURM_JOB_END_TIME": str(int(began + limit))}
     child = subprocess.Popen(["bash", data["script"], *data["args"]], env=env)
@@ -227,11 +248,24 @@ def run_job(job: str) -> int:
     code = child.wait()
     data = _read(job)
     if not data.get("ended"):
-        data["ended"] = ended["why"] or ("COMPLETED" if code == 0 else "CANCELLED" if data.get("cancelled")
-                                         else "FAILED")
-        data["exit"] = f"{code if code >= 0 else 0}:{-code if code < 0 else 0}"
-        _write(job, data)
+        why = ended["why"] or ("COMPLETED" if code == 0 else "CANCELLED" if data.get("cancelled")
+                               else "FAILED")
+        _update(job, unless="ended", ended=why, exit=f"{code if code >= 0 else 0}:{-code if code < 0 else 0}")
     return 0
+
+
+def hold(state: Path, match: str, *, after: int, reason: str) -> None:
+    (state / "hold.json").write_text(json.dumps({"match": match, "after": after, "reason": reason}), encoding="utf-8")
+
+
+def _held(job: str) -> str | None:
+    """The reason the job is held for, or None."""
+    try:
+        rule = json.loads((_state() / "hold.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    alike = [j for j in _jobs() if Path(_read(j).get("script", "")).name.startswith(rule["match"])]
+    return rule["reason"] if job in alike[rule["after"]:] else None
 
 
 def _jobs() -> list[str]:
@@ -258,7 +292,7 @@ def squeue(argv: list[str]) -> int:
         if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") != name):
             continue
         line = fmt.replace("%i", job).replace("%T", state).replace("%j", data.get("name", "")).replace(
-            "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace(
+            "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace("%S", "N/A").replace(
             "%M", f"{int(time.time() - data.get('started', time.time()))}")
         print(line)
     return 0
@@ -300,8 +334,8 @@ def scancel(argv: list[str]) -> int:
         data = _read(job)
         if not data or data.get("ended"):
             continue
-        data["cancelled"] = True
-        _write(job, data)
+        if (data := _update(job, unless="started" if "--state=PENDING" in argv else "", cancelled=True)) is None:
+            continue
         pid = int(data.get("pid") or 0)
         if pid and _alive(pid):
             try:
@@ -313,9 +347,7 @@ def scancel(argv: list[str]) -> int:
                 time.sleep(0.1)
         if pid:
             end_session(pid)
-        data = _read(job)
-        data.update(ended="CANCELLED", exit="0:15")
-        _write(job, data)
+        _update(job, ended="CANCELLED", exit="0:15")
     return 0
 
 

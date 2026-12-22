@@ -29,6 +29,15 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
   - The foreman's row becomes `lost` with Slurm's state, in an Error `foreman.lost`.
   - A foreman lost while work remains is replaced, at most `[slurm] replace` (3) times per size. After that it is a Failure `slurm.replace`. Once every size is given up (lost past `replace`, or past its `sbatch` retries) and no foreman is left, the foremen's work still waiting fails, cause `slurm`, at no try, with a Failure `slurm.no_foremen`: the run ends `failed`, and a relaunch takes that work again.
   - A task requeued more than `[runs] requeues` (5) times fails with cause `requeues`.
+- **A foreman that gets no node.** A pending job holds only its place in the queue: work goes to whichever foreman asks.
+  - One `squeue` a minute asks about every job not heard from yet. `runs` and the app show it as `f03 pending 12 min (Priority)`, with Slurm's reason. A job that ended before it started is lost and replaced as above.
+  - It is retired at once when the other foremen hold the work left (the one Slurm expects to start last goes first, else the newest; waiting spares are not counted), or when Slurm's reason is one waiting never clears (`CANNOT_START` in `core/execution/slurm.py`). The second is a Failure `slurm.cannot_start`: that size is given up, a smaller one takes the work, and `slurm.no_foremen` says why if none is left.
+  - Pinned by `spread` to a node taken meanwhile, it is moved when `sinfo` shows another idle node; otherwise it waits.
+  - Past `[slurm] retire_after` (`"30m"` since its submission; `0`: never) it is retired while another foreman is up. Its size is not submitted again until none is up. With no foreman up, pending jobs are left to wait.
+  - Retiring is `scancel --state=PENDING`, so a job that starts at that moment is kept. Its row is `gone`, `retired: <why>`, once Slurm says the job ended, with a Notice `foreman.retired`. It costs no try and does not count against `replace`.
+  - No foreman is submitted while those there hold the work left.
+- **A stage's own job** that ends before its task is done is replaced at most `replace` times, then its task fails, with a Failure `slurm.no_stage`.
+- **At the Run's end** every job not started is cancelled, one whose `sbatch` is still under way included.
 - **Walltime:** a foreman acts on `SIGUSR1`, or when `SLURM_JOB_END_TIME` minus now is below `stop_before`. A running task whose estimated time fits what is left runs on. Any other running task is cancelled and requeued, which costs no try. The workers then drain, and the foreman ends 0, logging `foreman.walltime`.
 - `core.offices.probe` (today's `cluster_probe.py`, copied) adds three rows: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.
 

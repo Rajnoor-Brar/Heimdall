@@ -28,6 +28,11 @@ def test_eight_cores_give_five_workers_on_both_paths(work_built):
     assert staffing["workers"] == {"8": 5, "2": 1} and staffing["most"] == 5
 
 
+def test_a_size_below_one_points_need_is_said_so(work_built):
+    planned = _planned(["errand.threads=4"])
+    assert initiator.workers_of(planned, {"sizes": [8, 4]})["how"].endswith("4 CPUs: 1 (4 + 1 = 5 > 4)")
+
+
 def test_local_workers_and_its_old_name(work_built):
     settings, notices = sizing.local(_planned(["local.workers=3"]).configuration)
     assert (settings["workers"], notices) == (3, [])

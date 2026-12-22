@@ -332,7 +332,7 @@ def workers_of(planned, slurm: dict | None) -> dict:
     sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(
         (tools_point.cores(p) for p in units), default=1)]]
     by_size = sizing.slurm_workers(units, sizes)
-    how = ", ".join(f"{size} CPUs: {n} ({sizing.said(units, n)} ≤ {size})" for size, n in by_size.items())
+    how = ", ".join(f"{size} CPUs: {n} ({sizing.said(units, n, size)})" for size, n in by_size.items())
     return {"workers": {str(k): v for k, v in by_size.items()}, "how": how, "most": max(by_size.values()),
             "notices": [], "local": {}}
 

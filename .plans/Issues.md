@@ -352,6 +352,9 @@ Round 66's P7d3, on `param`: its log ends in `rm: cannot remove '/tmp/heimdall-r
 ### I-315 `heimdall u-lib archive` packs a Run's keys · P3 · open
 Round 66's P1e: a Run's `run/keys/` (the secrets its overseer and foremen know each other by, 0600) stay out of `sync`, `retrieve` and `unify`, but `utilities/archive` leaves out only `logs/` and `*.partial`. Read in the code, not run. A key is worth nothing once its Run has ended. **Done when:** `run/keys/` is never packed, with a test.
 
+### I-321 A foreman smaller than a shard is submitted, and runs it squeezed · P3 · open
+`sizing.slots` gives every size at least one worker, so with `[slurm] sizes = [8, 4]` a shard that needs 6 cores also goes to the 4-CPU job, where its tools share 4. Only a task larger than every size is refused (`slurm.refuse_too_large`). `--plan` says `4 CPUs: 1 (4 + 2 = 6 > 4)`. **Done when:** a size no task fits is left out with a notice, or the squeeze is decided to be wanted and said in the guide.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

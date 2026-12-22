@@ -143,16 +143,16 @@ def direct(plans: list, settings: dict, usable: list[int] | None = None) -> tupl
     if given != "auto":
         return int(given), f"[local] workers = {given}", chosen
     count = auto_parallelism(plans, len(chosen))
-    return count, f"[local] workers = \"auto\": {said(plans, count)} ≤ {len(chosen)} cores", chosen
+    return count, f"[local] workers = \"auto\": {said(plans, count, len(chosen))} cores", chosen
 
 
-def said(plans: list, at: int) -> str:
-    """The costliest point's demand at `at` at once, term by term: `5 + 3 = 8`."""
+def said(plans: list, at: int, cores: int) -> str:
+    """The costliest point's demand at `at` at once, term by term, against `cores`: `5 + 3 = 8 ≤ 8`; `4 + 2 = 6 > 4`
+    where even one asks for more than there is (one runs all the same)."""
     plan = costliest(plans, at)
-    if plan is None:
-        return f"{at}"
-    terms = [term.need(at) for term in cores_parts(plan)]
-    return " + ".join(map(str, terms)) + (f" = {sum(terms)}" if len(terms) > 1 else "")
+    terms = [at] if plan is None else [term.need(at) for term in cores_parts(plan)]
+    return (" + ".join(map(str, terms)) + (f" = {sum(terms)}" if len(terms) > 1 else "")
+            + (" ≤ " if sum(terms) <= cores else " > ") + str(cores))
 
 
 def slurm_workers(plans: list, sizes: list[int]) -> dict[int, int]:

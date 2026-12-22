@@ -15,7 +15,7 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 - **Acceptance:**
   - `ssh hpc true` answers (else ⏸, the state written).
   - `overhaul` pushed to `origin` as a branch (L3 a; `main` not pushed). On `hpc`, a worktree of its own (`~/Github/Heimdall-3`) from the fetched branch, its `venv3` by `env/overhaul.sh` (about 70 MB, L3 a) over `hpc`'s base Python; nothing of `~/Github/Heimdall` or `~/Himinbjorg/{machine.toml,base,stack,apps}` there written.
-  - `forge/drills/run.sh hpc` on the partition `hpc`'s `[slurm]` names, two nodes, about ten jobs of at most 8 cores and 30 minutes, at most 5k events: every drill passes; its report in this log and in 00's Progress. A drill that fails is an Implementation_Issue with its report, and P13 waits on it.
+  - `forge/drills/run.sh hpc` on the partition `hpc`'s `[slurm]` names, two nodes, about ten jobs of at most 8 cores and 30 minutes, at most 5k events: every drill passes, with one more from P1h: a foreman asking for more than the partition gives is retired, the others finish the work; the report in this log and in 00's Progress. A drill that fails is an Implementation_Issue with its report, and P13 waits on it.
 - **Check:** the drills' report.
 - **Files:** none in the repo but fixes found (each a test on the emulated Slurm first).
 - **Blocked by:** P7d0.

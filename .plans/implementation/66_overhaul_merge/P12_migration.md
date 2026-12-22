@@ -2,14 +2,18 @@
 
 Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step is done's.
 
-### P12a · The rewrite script, and the refusal (M)
+### P12a · The rewrite script, and the refusal (M, re-specified 2026-12-22)
 
 - **Acceptance:**
-  - `records_v3 <work dir> [--dry-run] [--verify all|<AER>]` ( by `docs/rules/work.md`'s rewrite rules: dry run first, a backup of every file it changes or moves, a report, refusing a work dir with a live Run). Per Run, design 02 § Old Runs: `config/` → `configs/` (`config/<point>/` → `configs/<point>/`); `points/<p>/` and `logs/<p>/` (today's `{out}`) merged into `points/<p>/`, `{out}`'s inside kept; each point's `attempts.jsonl` → `tries` rows of a fresh `live/work.db` (launch 0, `imported`) and its published copy; `launches/`, `cluster/`, `run.jsonl`, `log/` → `logs/000-imported/` as they are; `points.json` kept; a stray `*.tmp` reported, not moved.
-  - Each of F1's seven forms is a fixture (built in scratch from the forms' shapes, no real study's names), and each maps; an unknown form is refused, named, and the Run left.
-  - `--verify all`: each moved `identity.json` hashes to a replan's (the new planner over the moved `configs/`), and `.complete` holds it; a difference stops that Run's rewrite and names it.
+  - `records_v3 <work dir> [--dry-run] [--verify all|<AER>]` ( by `docs/rules/work.md`'s rewrite rules: dry run first, a backup of every file it changes or moves, a report, refusing a work dir with a live Run). Per Run, design 02 § Old Runs: `config/` → `configs/` (`config/<point>/` → `configs/<point>/`); an own point's `points/<p>/` and `logs/<p>/` (today's `{out}`) merged into `points/<p>/`, `{out}`'s inside kept; each point's `attempts.jsonl` → `tries` rows of a fresh `live/work.db` (launch 0, `imported`) and its published copy; `launches/`, `cluster/`, `run.jsonl`, `log/` → `logs/000-imported/` as they are; `points.json` kept; a stray `*.tmp` reported, not moved.
+  - **Pooled points** (the developer's ruling, 2026-12-22): a point that is a link into the library stays that link, never followed; its old `logs/<p>/` goes to `logs/000-imported/work/<p>/`. A test hashes the library before and after.
+  - **Retired keys.** The new parser refuses `parallelism` (`schema.RETIRED`), and 49 of the 50 old Runs hold it, so none can be planned again as it stands. In each TOML of the moved `configs/`, `[errand] parallelism = K` (or `"auto"`) becomes `[local] workers = K`, a configuration's becomes `[cfgs.<name>].local.workers`, the rest of the text kept; a `[slurm]` table beside it is named in the report, as the key set a job's cores too (`[slurm] sizes` now); the file as it was goes to `logs/000-imported/config/`. `parallelism` is in no identity, and `--verify` shows it. `baseline.toml` and each `identity.json` are left as they are.
+  - **Errand files** (Q5): `records_v3 <work dir> --configs [--dry-run]` makes the same change in the work dir's own `configs/**/*.toml` (21 of a real work dir's 74 hold the key; the switched tree refuses each), as a diff, a backup of each file it changes, `configs/legacy/` left alone, and each errand planned again after.
+  - Each of the **ten** forms is a fixture (built in scratch from the forms' shapes, no real study's names), and each maps; an unknown form is refused, named, and the Run left. F1's seven, and: `config launches logs points` (no `points.json`), `config launches` alone, and `cluster config log points points.json run.jsonl unified.toml` (`unified.toml` kept where it is).
+  - `--verify all`: each moved `identity.json` hashes to a replan's (the new planner over the moved `configs/`), and `.complete` holds it, a pooled point's read through its link; a difference stops that Run's rewrite and names it.
   - The new readers (`runs`, `show`, `status`, `log`, `u-rec`, `results`) find an old Run by its `config/` folder and refuse: `<AER> is a Heimdall 2 Run: forge/rewrites/records_v3.py <work dir> --dry-run` (F2). `heimdall log --old <AER>` reads `logs/000-imported/` as text.
   - Dry run on a copy (in scratch, by `cp -a`, never the original) of every work dir in this PC's registry that holds records: every Run maps, `--verify all` passes; the report's counts in this step's log (no study named).
+  - **I-294, on the copy:** `planned_run` of the largest Run (2,592 points) timed. More than one beat: `write_manifest`'s planning moves to a thread, as the worker's does, with a test that beats are heard while it plans. The time is logged either way.
 - **Check:** `$T tests/utilities/rewrite tests/core/cli/test_old_run.py`; the dry runs.
 - **Files:** `framework/utilities/rewrite/records_v3.py` (the script, versioned and tested: `forge/` is not the repo's, RD16), run as `python -m utilities.rewrite.records_v3` or copied to `forge/rewrites/` when run; the readers' refusal; tests in `tests/utilities/rewrite/`.
 - **Seam:** the script on each fixture form; the readers on an old Run.
@@ -21,6 +25,7 @@ Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step i
 ### P12b · The live docs (M)
 
 - **Acceptance:**
+  - From round 65's close, named in Stable pages need: `internals/provenance.md` § Costs (40 kB in 15 files; V707 measured 15 kB in 12), `guide/scale.md` and `guide/watching.md` (`parallelism`, now `[local] workers`).
   - Every page round 65's `docs --drift` listed (`forge/scratch/drift-65.txt`, copied into this step at the pickup) is rewritten to the new tree or removed, in `docs/live/`; stable pages are not edited (their prose is round 67's crystallise, L8 a): each stable page whose prose is stale is named in a live page's Stable pages need.
   - The overhaul's live pages (`overhaul*.md`, `recipes-layout.md`) say what holds after the merge, each under the page cap; `docs/MAP.md` regenerated.
   - `heimdall docs --drift` lists nothing a live page has not taken up.

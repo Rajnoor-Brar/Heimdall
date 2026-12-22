@@ -1,7 +1,7 @@
 ---
 id: settings-cluster
 summary: every key of [slurm], for running a job on Slurm
-code: framework/schema/run.toml
+code: framework/schemas/run.toml
 generated: true
 ---
 
@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores)
+[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace) · [`retire_after`](#retire_after)
 
 ## `time`
 
@@ -153,7 +153,7 @@ Shell lines each job runs first, before it sources Heimdall's `gjallarhorn.sh` (
 |---|---|---|
 | string | — | — |
 
-The image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes one.
+A launch made inside an image, through its shim, runs its jobs in that image, with or without this key. With it, a launch made anywhere else is refused: its points' identities would be of other binaries than its jobs run. `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes an image.
 
 ## `sbatch`
 
@@ -210,3 +210,35 @@ The resource keys for a stack build that `heimdall u-env stack build` or `bifros
 | integer | `4` | at least 1 |
 
 On a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.
+
+## `port`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `0` | at least 0 |
+
+The overseer binds `tcp://*:<port>` for its desk and `<port + 1>` for its beats, as a CurveZMQ server admitting only the Run's client key (design 31 · 01 § The wire); `0`: two ephemeral ports, which `live/endpoint` names.
+
+## `advertise`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `""` | — |
+
+The address live/endpoint names: an address or an interface name; empty: this host's name resolved.
+
+## `replace`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `3` | at least 0 |
+
+A foreman job lost while work remains is replaced at most this often a size, then a Failure.
+
+## `retire_after`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer or string | `"30m"` | — |
+
+Its place in the queue is all it holds: work goes to whichever foreman asks. Its size is not submitted again while a foreman is up; a smaller `sizes` entry may take its place. A Run with no foreman up waits for its pending jobs.

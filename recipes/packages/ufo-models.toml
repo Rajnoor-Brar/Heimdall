@@ -1,8 +1,0 @@
-# recipes/packages/ufo-models.toml — the ufo-models recipe (doc:recipe-format; doc:build-fixes says why).
-
-kind    = "none"                                      # settings.toml's ufo_models (URLs), into MadGraph's models/
-status  = "new"
-needs   = ["madgraph5"]
-probe   = ""
-pre     = ["""bash -c 'for u in {ufo_models}; do f={stash}/$(basename "$u"); [ -s "$f" ] || curl -fL -o "$f" "$u";
-  case "$f" in *.zip) unzip -oq "$f" -d {dir_madgraph5}/models ;; *) tar xf "$f" -C {dir_madgraph5}/models ;; esac; done'"""]

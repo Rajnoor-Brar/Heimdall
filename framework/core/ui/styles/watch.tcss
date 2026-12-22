@@ -1,0 +1,723 @@
+#watch-overview-pane {
+    width: 100%;
+    height: auto;
+}
+
+#summary-meta-band {
+    width: 100%;
+    height: auto;
+}
+
+#jobs-scroll {
+    width: 100%;
+    height: 1fr;
+    min-height: 3;
+    margin: 1 0 0 0;
+    padding-right: 1;
+    scrollbar-gutter: stable;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 1;
+}
+
+/* ── 1. RunHeader ──────────────────────────────────────────────────────── */
+
+RunHeader {
+    height: auto;
+    margin: 1 2 0 0;
+    padding: 1 2;
+    border: round $panel;
+    background: $surface;
+}
+
+RunHeader #summary-top-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+RunHeader #summary-subtitle {
+    width: 1fr;
+    height: 1;
+    text-align: left;
+    text-style: italic;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+RunHeader #theme-badge {
+    width: auto;
+    height: 1;
+    margin-left: 2;
+    padding: 0 1;
+    background: $boost;
+    color: $text-muted;
+    text-style: bold;
+}
+
+RunHeader #summary-status-row {
+    height: 1;
+    color: $text-muted;
+    align-vertical: middle;
+}
+
+RunHeader .status-pill {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    background: $boost;
+    color: $accent;
+    text-style: bold;
+}
+
+RunHeader .status-pill.-completed {
+    color: $success;
+}
+
+RunHeader .errors-pill {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    background: $boost;
+    color: $text-muted;
+}
+
+RunHeader .errors-pill.-has-errors {
+    color: $error;
+    text-style: bold;
+}
+
+RunHeader .summary-sep {
+    width: auto;
+    color: $text-muted;
+}
+
+RunHeader #summary-progress1 {
+    width: auto;
+    color: $text-muted;
+}
+
+RunHeader #summary-time-line {
+    color: $text-muted;
+    height: 1;
+}
+
+RunHeader #summary-progress-row {
+    height: 1;
+    align-vertical: middle;
+}
+
+RunHeader #summary-progress2-label {
+    width: auto;
+    margin-right: 1;
+    color: $text-muted;
+}
+
+RunHeader #summary-progress-bar {
+    width: 1fr;
+    min-width: 8;
+    height: 1;
+}
+
+ProgressBar > Bar {
+    width: 1fr;
+}
+
+RunHeader #summary-progress-bar Bar > .bar--bar {
+    color: $accent;
+    background: $panel;
+}
+
+RunHeader #summary-progress-bar Bar > .bar--complete {
+    color: $success;
+    background: $panel;
+}
+
+RunHeader #summary-rate-label {
+    width: auto;
+    margin-left: 1;
+    color: $text-muted;
+}
+
+RunHeader #summary-rate-label.-no-rate {
+    display: none;
+}
+
+RunHeader #summary-spinner {
+    display: none;
+    width: auto;
+    height: 1;
+    color: $accent;
+    text-style: bold;
+    text-wrap: nowrap;
+}
+
+RunHeader.-spinner #summary-p1-sep,
+RunHeader.-spinner #summary-progress1,
+RunHeader.-spinner #summary-progress2-label,
+RunHeader.-spinner #summary-progress-bar {
+    display: none;
+}
+
+RunHeader.-spinner #summary-spinner {
+    display: block;
+}
+
+/* ── 2. LogPanel ───────────────────────────────────────────────────────────── */
+
+LogPanel {
+    margin: 1 2 0 0;
+    padding: 0;
+    height: auto;
+    border: round $panel;
+    background: $surface;
+}
+
+LogPanel .log-head-toggle {
+    height: 1;
+    margin: 1 0 0 0;
+    padding: 0 2;
+}
+
+LogPanel.-collapsed .log-head-toggle {
+    margin: 1 0;
+}
+
+LogPanel .log-head-toggle:focus {
+    background: $boost;
+}
+
+LogPanel .log-title {
+    color: $foreground;
+    text-style: bold;
+    height: 1;
+}
+
+LogPanel #log-panel-scroll {
+    height: auto;
+    max-height: 10;
+    margin-bottom: 1;
+    padding: 0;
+    background: $boost;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 1;
+}
+
+LogPanel.-collapsed #log-panel-scroll {
+    display: none;
+}
+
+LogPanel .log-content {
+    height: auto;
+    padding: 0 2;
+}
+
+LogPanel #log-panel-lines {
+    color: $text-muted;
+    height: auto;
+}
+
+/* ── 3. JobSection, PointSection, StageRow ─────────────────────────────────── */
+
+JobSection {
+    height: auto;
+    margin-bottom: 1;
+    padding: 0;
+    border: round $panel;
+    background: $surface;
+}
+
+JobSection .job-head-toggle {
+    height: auto;
+    margin: 1 0 0 0;
+    padding: 0 3;
+}
+
+JobSection.-collapsed .job-head-toggle {
+    margin: 1 0;
+}
+
+JobSection .job-head-toggle:focus {
+    background: $boost;
+}
+
+JobSection .job-head-row,
+JobSection .job-summary-row {
+    height: 1;
+}
+
+JobSection .job-margin {
+    width: 21;
+    height: 1;
+    text-align: right;
+    padding-right: 1;
+    border-right: solid $panel;
+    text-style: bold;
+    color: $foreground;
+}
+
+JobSection .job-summary-margin {
+    width: 21;
+    height: 1;
+    text-align: right;
+    padding-right: 1;
+    border-right: solid $panel;
+    color: $text-muted;
+}
+
+JobSection .job-header {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    text-style: bold;
+    color: $foreground;
+}
+
+JobSection .job-summary {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    color: $text-muted;
+}
+
+JobSection .job-points-scroll {
+    height: auto;
+    max-height: 11;
+    margin-bottom: 1;
+    padding: 0;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 1;
+}
+
+JobSection.-collapsed .job-points-scroll {
+    display: none;
+}
+
+PointSection {
+    height: auto;
+    margin-top: 1;
+    padding: 0 3;
+}
+
+PointSection.-last {
+    padding: 0 3 1 3;
+}
+
+PointSection.-not-first {
+    border-top: solid $panel;
+}
+
+PointSection .point-head-row {
+    height: 1;
+}
+
+PointSection .point-margin {
+    width: 21;
+    height: 1;
+    text-align: right;
+    padding-right: 1;
+    border-right: solid $panel;
+    text-style: bold;
+    color: $text-muted;
+}
+
+PointSection .point-header {
+    width: 1fr;
+    height: 1;
+    padding-left: 1;
+    color: $foreground;
+}
+
+StageRow {
+    height: 1;
+    align-vertical: middle;
+    margin-bottom: 0;
+}
+
+StageRow .stage-info {
+    width: 21;
+    height: 1;
+    text-align: right;
+    padding-right: 1;
+    border-right: solid $panel;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    color: $text-muted;
+}
+
+StageRow .stage-phase {
+    width: 10;
+    height: 1;
+    margin-left: 1;
+    padding: 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    text-style: bold;
+    color: $accent;
+}
+
+StageRow.-done .stage-phase {
+    color: $success;
+}
+
+StageRow.-idle .stage-phase {
+    color: $text-muted;
+    text-style: none;
+}
+
+StageRow .stage-spinner {
+    display: none;
+    width: auto;
+    min-width: 2;
+    height: 1;
+    margin-left: 1;
+    color: $accent;
+    text-style: bold;
+    text-wrap: nowrap;
+}
+
+StageRow.-gold .stage-spinner {
+    color: $warning;
+}
+
+StageRow.-done .stage-spinner {
+    color: $success;
+}
+
+StageRow.-idle .stage-spinner {
+    color: $text-muted;
+    text-style: none;
+}
+
+StageRow.-spinner .stage-done,
+StageRow.-spinner .stage-bar,
+StageRow.-spinner .stage-total,
+StageRow.-spinner .stage-rate.-no-rate {
+    display: none;
+}
+
+StageRow.-spinner .stage-spinner {
+    display: block;
+}
+
+StageRow .stage-rate {
+    width: auto;
+    min-width: 7;
+    height: 1;
+    margin-left: 1;
+    text-align: right;
+    text-wrap: nowrap;
+    color: $text-muted;
+}
+
+StageRow .stage-done {
+    width: auto;
+    min-width: 6;
+    height: 1;
+    margin-left: 1;
+    text-align: right;
+    text-wrap: nowrap;
+    color: $foreground;
+}
+
+StageRow .stage-bar {
+    width: 20;
+    height: 1;
+    margin: 0 1;
+}
+
+StageRow .stage-bar Bar > .bar--bar {
+    color: $accent;
+    background: $panel;
+}
+
+StageRow .stage-bar Bar > .bar--complete {
+    color: $success;
+    background: $panel;
+}
+
+StageRow.-done .stage-bar Bar > .bar--bar {
+    color: $success;
+}
+
+StageRow.-gold .stage-bar Bar > .bar--bar {
+    color: $warning;
+}
+
+StageRow.-idle .stage-bar Bar > .bar--bar {
+    color: $text-muted;
+}
+
+StageRow .stage-total {
+    width: auto;
+    height: 1;
+    text-align: left;
+    text-wrap: nowrap;
+    color: $text-muted;
+}
+
+/* ── 4. Short UI Mode (two main areas: overview+log left, live jobs right) ── */
+
+Screen.-mode-short #view-watch {
+    layout: horizontal;
+}
+
+Screen.-mode-short #watch-overview-pane {
+    width: 45%;
+    height: 1fr;
+    margin-right: 1;
+}
+
+Screen.-mode-short RunHeader {
+    margin: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short RunHeader #summary-meta-band,
+Screen.-density-micro RunHeader #summary-meta-band,
+Screen.-density-compact RunHeader #summary-meta-band {
+    layout: horizontal;
+    height: 1;
+    align-vertical: middle;
+}
+
+Screen.-mode-short RunHeader #summary-status-row,
+Screen.-density-micro RunHeader #summary-status-row,
+Screen.-density-compact RunHeader #summary-status-row {
+    width: auto;
+    margin-right: 1;
+}
+
+Screen.-mode-short RunHeader #summary-time-line,
+Screen.-density-micro RunHeader #summary-time-line,
+Screen.-density-compact RunHeader #summary-time-line {
+    width: 1fr;
+    text-align: right;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+Screen.-mode-short LogPanel {
+    margin: 1 0 0 0;
+    height: 1fr;
+}
+
+Screen.-mode-short LogPanel.-collapsed {
+    height: auto;
+}
+
+Screen.-mode-short LogPanel .log-head-toggle {
+    margin: 0;
+    padding: 0 1;
+}
+
+Screen.-mode-short LogPanel #log-panel-scroll {
+    height: 1fr;
+    max-height: 100%;
+    margin-bottom: 0;
+}
+
+Screen.-mode-short #jobs-scroll {
+    width: 1fr;
+    height: 1fr;
+    margin: 0;
+    padding-right: 1;
+}
+
+/* ── 5. Five Information Density Levels ──────────────────────────────────── */
+
+Screen.-density-micro RunHeader {
+    padding: 0 1;
+}
+
+Screen.-density-micro LogPanel {
+    margin: 0 2 0 0;
+}
+
+Screen.-mode-short.-density-micro LogPanel {
+    margin: 1 0 0 0;
+}
+
+Screen.-density-micro LogPanel .log-head-toggle,
+Screen.-density-compact LogPanel .log-head-toggle {
+    margin: 0;
+    padding: 0 2;
+}
+
+Screen.-density-micro LogPanel #log-panel-scroll {
+    max-height: 4;
+    margin-bottom: 0;
+}
+
+Screen.-density-compact RunHeader {
+    padding: 0 2;
+}
+
+Screen.-density-compact LogPanel #log-panel-scroll {
+    max-height: 3;
+    margin-bottom: 0;
+}
+
+Screen.-density-micro #jobs-scroll {
+    margin-top: 0;
+}
+
+Screen.-density-micro JobSection,
+Screen.-density-compact JobSection {
+    margin-bottom: 0;
+}
+
+Screen.-density-micro JobSection .job-head-toggle,
+Screen.-density-compact JobSection .job-head-toggle {
+    layout: horizontal;
+    height: 1;
+    margin: 0;
+    padding: 0 2;
+}
+
+Screen.-density-micro JobSection .job-head-row,
+Screen.-density-compact JobSection .job-head-row {
+    width: 1fr;
+}
+
+Screen.-density-micro JobSection .job-summary-row,
+Screen.-density-compact JobSection .job-summary-row {
+    width: auto;
+}
+
+Screen.-density-micro JobSection .job-summary-margin,
+Screen.-density-compact JobSection .job-summary-margin {
+    display: none;
+}
+
+Screen.-density-micro JobSection .job-summary,
+Screen.-density-compact JobSection .job-summary {
+    width: auto;
+    text-align: right;
+}
+
+Screen.-density-micro JobSection .job-margin,
+Screen.-density-compact JobSection .job-margin {
+    width: 14;
+}
+
+Screen.-density-micro PointSection .point-margin,
+Screen.-density-compact PointSection .point-margin,
+Screen.-density-compact StageRow .stage-info {
+    width: 18;
+}
+
+Screen.-density-micro JobSection .job-points-scroll {
+    max-height: 6;
+    margin-bottom: 0;
+}
+
+Screen.-density-micro PointSection {
+    margin-top: 0;
+    padding: 0 2;
+    border-top: none;
+}
+
+Screen.-density-micro PointSection.-last {
+    padding: 0 2;
+}
+
+Screen.-density-micro StageRow {
+    display: none;
+}
+
+Screen.-density-compact JobSection .job-points-scroll {
+    max-height: 9;
+    margin-bottom: 0;
+}
+
+Screen.-density-compact PointSection {
+    margin-top: 0;
+    padding: 0 2;
+}
+
+Screen.-density-compact PointSection.-last {
+    padding: 0 2;
+}
+
+Screen.-density-compact StageRow.-done,
+Screen.-density-compact StageRow.-idle {
+    display: none;
+}
+
+Screen.-density-compact StageRow .stage-bar {
+    width: 12;
+}
+
+Screen.-density-detailed JobSection .job-points-scroll {
+    max-height: 16;
+}
+
+Screen.-density-full JobSection .job-points-scroll {
+    max-height: 28;
+}
+
+Screen.-density-full LogPanel #log-panel-scroll {
+    max-height: 14;
+}
+
+Screen.-density-full StageRow .stage-bar {
+    width: 24;
+}
+
+
+/* ── round 63 P9b: the new tree's Watch tab ───────────────────────────────── */
+
+#view-watch {
+    width: 100%;
+    height: 100%;
+}
+
+#watch-overview-pane, #summary-header, #summary-meta-band {
+    height: auto;                       /* a Vertical is 1fr by default: the header would take the whole tab */
+}
+
+#watch-said {
+    height: auto;
+    color: $text-muted;
+}
+
+#stage-strip, #summary-bar {
+    height: 1;
+    text-wrap: nowrap;
+}
+
+#summary-methods {
+    height: auto;
+    color: $text-muted;
+}
+
+#foreman-table {
+    height: auto;
+    max-height: 8;
+}
+
+#worker-table, #point-table {
+    height: 1fr;
+    min-height: 4;
+}
+
+#log-panel {
+    height: 8;
+}
+
+#log-panel.-collapsed {
+    height: 1;
+}
+
+/* ── A task's logs (round 64 P0c) ──────────────────────────────────────── */
+
+#task-logs-title {
+    height: 1;
+    padding: 0 1;
+    background: $panel;
+}
+
+#task-logs-scroll {
+    height: 1fr;
+    padding: 0 1;
+}

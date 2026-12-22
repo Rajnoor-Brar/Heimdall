@@ -81,7 +81,7 @@ def data_of(ranked, groups: dict | None = None) -> dict:
 
 def write(numbers: Path, ranked, groups: dict | None = None) -> None:
     """costs.csv and explorer.json under `numbers` (statistics/<set>/), each written whole."""
-    from runner import fileio
+    from core.primitives import fileio
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(COLUMNS)

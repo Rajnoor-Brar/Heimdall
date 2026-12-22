@@ -1,4 +1,4 @@
-"""Stats' views, the catalogue (round 44 P4, R42 § The catalogue, V560): framework/schema/views.toml read and chosen.
+"""Stats' views, the catalogue (round 44 P4, R42 § The catalogue, V560): framework/schemas/views.toml read and chosen.
 
 `catalogue()` is every view, each a `View`. A set's `views = [...]` chooses among them (`chosen`): a plain list
 replaces the defaults (each view whose `on` is not false), `"+id"` and `"-id"` add to them and take from them, and
@@ -13,7 +13,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from runner.errors import HeimdallError, did_you_mean
+from core.primitives.errors import HeimdallError, did_you_mean
 
 PLACES = ("S", "H", "R", "E", "P")                    # the summary, the web page alone, the report, the explorer, plot
 SPLITS = ("none", "pair", "quantity", "observable", "matrix", "metric")
@@ -37,7 +37,7 @@ class View:
 
 
 def _path() -> Path:
-    return Path(__file__).resolve().parents[1] / "schema" / "views.toml"
+    return Path(__file__).resolve().parents[1] / "schemas" / "views.toml"
 
 
 @functools.cache

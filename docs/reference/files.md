@@ -1,7 +1,7 @@
 ---
 id: files
 summary: every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins
-code: framework/runner/paths.py, framework/runner/site.py, framework/runner/launch.py, recipes/machine.template.toml
+code: framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, recipes/config/machine.template.toml
 generated: true
 ---
 
@@ -12,7 +12,7 @@ Generated from the code that reads them; change it there.
 | File | Where | Says | Starts from |
 |---|---|---|---|
 | `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |
-| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/machine.template.toml`, copied once |
+| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |
 
 **Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.
 
@@ -38,20 +38,20 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always); `journal`: every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per million events at one thread, for Pythia; `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
-| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `head` | whole number, 0 or more | `100` | — | A tool's digest keeps its first this many lines. |
+| `head` | whole number, 0 or more | `100` | — | A drawing's failure log keeps its first this many lines. |
 | `tail` | whole number, 0 or more | `200` | — | … and its last this many lines. |
-| `digests` | whole number, 0 or more | `9` | — | Earlier attempts of a point keeping their digests and cards (`history/<n>/`). |
-| `full` | whole number, 0 or more | `3` | — | Earlier attempts keeping their whole logs too. |
-| `worker_every` | whole number, 0 or more | `60` | — | Seconds between a detached run's progress lines. |
-| `runs` | whole number, 0 or more | `5` | — | Runs a Run's log keeps (`run.jsonl` and `log/`). |
-| `compact` | true or false | `true` | — | A clean run's log compacted to a line a point. |
+| `digests` | whole number, 0 or more | `9` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `full` | whole number, 0 or more | `3` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `worker_every` | whole number, 0 or more | `60` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `runs` | whole number, 0 or more | `5` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `compact` | true or false | `true` | — | Accepted, and read by nothing: every launch's logs are kept. |
 
 ### `[sites.<site>]`
 
@@ -73,26 +73,26 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always); `journal`: every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per million events at one thread, for Pythia; `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
-| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `head` | whole number, 0 or more | `100` | — | A tool's digest keeps its first this many lines. |
+| `head` | whole number, 0 or more | `100` | — | A drawing's failure log keeps its first this many lines. |
 | `tail` | whole number, 0 or more | `200` | — | … and its last this many lines. |
-| `digests` | whole number, 0 or more | `9` | — | Earlier attempts of a point keeping their digests and cards (`history/<n>/`). |
-| `full` | whole number, 0 or more | `3` | — | Earlier attempts keeping their whole logs too. |
-| `worker_every` | whole number, 0 or more | `60` | — | Seconds between a detached run's progress lines. |
-| `runs` | whole number, 0 or more | `5` | — | Runs a Run's log keeps (`run.jsonl` and `log/`). |
-| `compact` | true or false | `true` | — | A clean run's log compacted to a line a point. |
+| `digests` | whole number, 0 or more | `9` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `full` | whole number, 0 or more | `3` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `worker_every` | whole number, 0 or more | `60` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `runs` | whole number, 0 or more | `5` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `compact` | true or false | `true` | — | Accepted, and read by nothing: every launch's logs are kept. |
 
 ### `[watch]`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `columns` | whole number | `5` | 1 to 12 | The names a row of a watch view's grid of points ended before the view began. The machine's alone. |
+| `columns` | whole number | `5` | 1 to 12 | Accepted, and read by nothing: the app lays its own tables. |
 
 ### `[disk]`
 
@@ -104,10 +104,22 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `live_every` | seconds, above 0 | `5` | — | A running point's `live.json` rewritten this often. |
-| `heartbeat` | seconds, above 0 | `10` | — | A job's `state.json` rewritten this often when nothing else changed. |
-| `lost_after` | seconds, above 0 | `180` | — | A job silent this long is asked after (`kill -0`, `squeue`). |
-| `stalled_after` | whole number, 1 or more | `6` | — | Intervals a point's `live.json` may age while its job lives before it is called stalled. |
+| `kill_grace` | number | `10.0` | — | s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3) |
+| `beat_min` | number | `0.5` | — | s: no beat sooner than this after the last, but a lifecycle change's (04, G22) |
+| `beat_max` | number | `5.0` | — | s: a beat at least this often, the liveness signal (04, G22) |
+| `order` | string | `'finish_points'` | — | which ready task is handed out next: finish_points \| longest_first \| file (G19) |
+| `spares` | string | `'last'` | — | a shard past its point's quorum: last (when no other task is ready) \| on_failure (only in a failed shard's place) |
+| `lease` | number | `120.0` | — | s: a task's lease, renewed by any beat naming it; past it the task is suspect (01 § Leases) |
+| `publish_every` | number | `10.0` | — | s: live/work.db published this often when it changed, and at the end (02, R2) |
+| `busy_wait` | number | `60.0` | — | s: a task whose library entry another Run holds waits this long before it is handed out (R5) |
+| `lost_after` | number | `60.0` | — | s: a foreman or worker unheard this long is lost (04, G22) |
+| `rate_alpha` | number | `0.1` | — | the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max} |
+| `rate_min_samples` | whole number | `3` | — | below this many samples, no rate is shown (04 § Rate) |
+| `workers` | string | `'process'` | — | a foreman's workers: "process" (by forkserver) or "inline" (coroutines of it) (01, Q4) |
+| `respawn` | whole number | `3` | — | a dead worker respawned in its slot at most this often, then the slot is closed (01) |
+| `orphan_after` | number | `1800.0` | — | s: a foreman unheard by any overseer this long quits its workers and exits 3 (01) |
+| `state_every` | number | `2.0` | — | s: .state files written this often when their seq moved (02, 04) |
+| `requeues` | whole number | `5` | — | a task requeued by the staff more often than this fails, cause requeues (R4, P7c) |
 
 ### `[clients.<client>]`
 

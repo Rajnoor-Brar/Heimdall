@@ -1,7 +1,7 @@
 ---
 id: tools-overview
 summary: the standard tools at a glance; tools, packages and libraries; what is not a tool
-code: framework/tools
+code: framework/standard/tools
 ---
 
 # The standard tools

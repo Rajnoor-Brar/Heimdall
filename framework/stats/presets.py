@@ -1,4 +1,4 @@
-"""Heimdall's default preset, framework/presets/default.toml, as the numbers read it: the metrics a table holds and the
+"""Heimdall's default preset, framework/schemas/presets/default.toml, as the numbers read it: the metrics a table holds and the
 metrics scored when a table names none. The file is their one owner; the registry holds no default flag."""
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 
 #: The default preset (config_imports.preset_path's heimdall:default).
-DEFAULT = Path(__file__).resolve().parents[1] / "presets" / "default.toml"
+DEFAULT = Path(__file__).resolve().parents[1] / "schemas" / "presets" / "default.toml"
 
 
 @functools.cache

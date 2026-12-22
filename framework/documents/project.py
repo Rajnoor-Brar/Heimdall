@@ -18,7 +18,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from runner.fileio import write_atomic
+from core.primitives.fileio import write_atomic
 
 from .tex import slug
 

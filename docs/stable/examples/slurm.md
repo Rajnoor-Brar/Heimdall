@@ -1,7 +1,7 @@
 ---
 id: example-slurm
 summary: a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home
-code: framework/runner/cluster.py, framework/runner/site.py
+code: framework/core/execution/sizing.py, framework/core/execution/slurm.py, framework/utilities/fetched/fetched.py, framework/core/offices/site.py
 ---
 
 # A study on a Slurm cluster

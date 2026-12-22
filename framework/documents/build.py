@@ -23,12 +23,12 @@ import tomllib
 from dataclasses import replace
 from pathlib import Path
 
-from runner.errors import HeimdallError, did_you_mean
+from core.primitives.errors import HeimdallError, did_you_mean
 
 from . import ROOT
 from . import model as m
 
-SCHEMA = ROOT.parent / "schema" / "documents.toml"
+SCHEMA = ROOT.parent / "schemas" / "documents.toml"
 PRESETS, SECTIONS = ROOT / "presets", ROOT / "sections"
 
 #: The facts a `when` may name: a count (compared with a number) or a switch (alone, or after `not`). A category's

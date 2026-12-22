@@ -15,7 +15,7 @@ import pytest
 
 import support
 
-from support import HEIMDALL, REPO, WORK, apps, env, folder
+from support import HEIMDALL3 as HEIMDALL, REPO, WORK, apps, env, folder
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
@@ -37,7 +37,7 @@ def test_a_run_writes_only_its_work_dir(scratch):
     root.chmod(0o555)
     try:
         done = subprocess.run([str(HEIMDALL), "run", "Demo/jets", "single", "-D", "errand.events=200", "-D", "errand.threads=1",
-                               "--plain"], cwd=WORK, env=environment, capture_output=True, text=True, encoding="utf-8",
+                               "--wait"], cwd=WORK, env=environment, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=1800)
     finally:
         root.chmod(0o755)
@@ -48,11 +48,10 @@ def test_a_run_writes_only_its_work_dir(scratch):
     assert sorted(p.name for p in (scratch / "cache" / "Demo").iterdir()) == ["plots"]    # the drawing's alone: no data converted to ROOT (round 24)
 
     run = scratch / "records" / folder("Demo/jets", "single", scratch)
-    kept = {p.name for p in (run / "logs" / "point").iterdir()}
-    digests = {name for name in kept if name.endswith(".log")}                  # each tool's digest (V201)
-    assert digests and not {name for name in digests if name.endswith(".full.log")}
-    assert {"cards", "commands.sh", "context.toml"} <= kept - digests <= {".lock", "cards", "config", "commands.sh",
-                                                                         "context.toml"}   # V187
+    kept = {p.name for p in (run / "points" / "point").iterdir()}             # G14 a: the point's one folder
+    assert not list((run / "logs").rglob("*.full.log"))                     # a tool's logs: its stream (design 31 · 03)
+    assert {"cards", "commands.sh", "context.toml"} <= kept <= {".lock", "cards", "config", "commands.sh", "context.toml",
+                                                               ".complete", "identity.json", "provenance.json"}   # V187
     assert not (run / "plots").exists()                                     # records/: nothing a drawing reads
     documents = support.pages(scratch, folder("Demo/jets", "single", scratch))
     assert any(documents.rglob("*.toml"))

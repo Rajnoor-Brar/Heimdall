@@ -1,7 +1,7 @@
 ---
 id: platforms
 summary: what differs on Ubuntu and on macOS; what is proven and what is not
-code: install.sh, recipes/platforms.toml, recipes/base.toml
+code: install.sh, recipes/config/platforms.toml, recipes/config/base.toml
 ---
 
 # Platforms
@@ -12,7 +12,7 @@ The primary target: every recipe was proven on 24.04. A newer Ubuntu brings a ne
 
 ## macOS
 
-**The stack has been built on an arm64 Mac on the conda base in part,** not end to end: which packages, at which releases, and each fix the build needed are in [build-fixes-mac](build-fixes-mac.md). That Mac pins the newer releases in its `machine.toml`; the older defaults are checked there only by their patches applying. Expect failures to judge. `build_stack.py` lays `recipes/platforms.toml`'s `[mac]` and each recipe's `os = "mac"` blocks by itself; `--platform mac` shows them anywhere.
+**The stack has been built on an arm64 Mac on the conda base in part,** not end to end: which packages, at which releases, and each fix the build needed are in [build-fixes-mac](build-fixes-mac.md). That Mac pins the newer releases in its `machine.toml`; the older defaults are checked there only by their patches applying. Expect failures to judge. `build_stack.py` lays `recipes/config/platforms.toml`'s `[mac]` and each recipe's `os = "mac"` blocks by itself; `--platform mac` shows them anywhere.
 
 1. **A native terminal.** On Apple Silicon, `uname -m` must print `arm64`: `./install.sh` refuses Rosetta.
 2. **Xcode's command-line tools:** `xcode-select --install`, about 1 GB.

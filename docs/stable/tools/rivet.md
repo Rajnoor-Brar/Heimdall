@@ -1,7 +1,7 @@
 ---
 id: tools-rivet
 summary: the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us
-code: framework/tools/rivet/tool.toml, framework/tools/rivet/render.py
+code: framework/standard/tools/rivet/tool.toml, framework/standard/tools/rivet/render.py
 ---
 
 # `rivet`

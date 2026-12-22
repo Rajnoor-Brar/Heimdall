@@ -1,0 +1,12 @@
+# recipes/packages/professor/recipe.toml — the professor recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "2.5.2"   # tuning: parametrise, then fit (Eigen, iminuit)
+url     = "https://professor.hepforge.org/downloads/?f=Professor-{release}.tar.gz"
+kind    = "unpack"
+conda   = "professor"
+needs   = ["yoda"]
+base    = ["eigen"]
+post    = ["{venv}/bin/pip install cython iminuit", "{venv}/bin/pip install {install}"]
+
+[releases."2.5.2"]
+status = "new"

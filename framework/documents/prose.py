@@ -22,7 +22,7 @@ import tomllib
 
 import jinja2
 
-from runner.errors import HeimdallError, did_you_mean
+from core.primitives.errors import HeimdallError, did_you_mean
 
 from . import ROOT
 

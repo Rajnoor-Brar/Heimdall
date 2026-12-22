@@ -1,7 +1,7 @@
 ---
 id: tools-whizard
 summary: the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits
-code: framework/tools/whizard/tool.toml, framework/tools/whizard/render.py
+code: framework/standard/tools/whizard/tool.toml, framework/standard/tools/whizard/render.py
 ---
 
 # `whizard`

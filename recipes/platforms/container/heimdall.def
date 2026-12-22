@@ -29,7 +29,7 @@ From: ubuntu:24.04
     # The host's download cache, when the build binds it at /mnt (heimdall u-env image build does): read and added to,
     # never emptied (the link goes before forge/ does)
     if [ -n "$(ls -A /mnt 2>/dev/null)" ]; then mkdir -p /opt/himinbjorg/forge && ln -sfn /mnt /opt/himinbjorg/forge/downloads; fi
-    python3 /opt/heimdall/recipes/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \
+    python3 /opt/heimdall/recipes/engine/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \
         shell_rc=false {{ SETTINGS }}
     echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"   # what it runs on: checked when taken
     HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall utils build --framework

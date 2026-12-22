@@ -1,7 +1,7 @@
 ---
 id: recipe-format
 summary: a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own
-code: recipes/packages, recipes/order.toml, recipes/recipe.py, recipes/build_stack.py, recipes/platforms.toml
+code: recipes/packages, recipes/config/order.toml, recipes/engine/recipe.py, recipes/engine/build_stack.py, recipes/config/platforms.toml
 ---
 
 # The recipe format
@@ -12,14 +12,14 @@ A recipe says how one package is fetched and built. Read this before adding a re
 
 ## Where recipes are
 
-- `recipes/packages/<name>.toml`: one recipe a file, its keys at the top level, `[[verify]]` tables after them. Files a recipe uses (its patches) sit in `recipes/packages/<name>/`.
-- `recipes/order.toml`: the order they are built in. A file not named there, or a name without a file, is refused.
+- `recipes/packages/<name>/recipe.toml`: one recipe a file, its keys at the top level, `[[verify]]` tables after them. Files a recipe uses (its patches) sit in `recipes/packages/<name>/`.
+- `recipes/config/order.toml`: the order they are built in. A file not named there, or a name without a file, is refused.
 - A layer changes a recipe with a `[packages.<name>]` table: a toolkit (`recipes/toolkits/`, or Himinbjorg's `toolkits/`), Himinbjorg's `recipes.toml` and `machine.toml`, a `--config` file, the command line (`root.extra+=-Droofit=OFF`). The layers and their order: [stack](stack.md). A list a layer gives appends to the one below it, unless the table names it in `replace = ["key"]`; anything else replaces.
-- `recipes/platforms.toml`: what a platform changes that is no recipe's (its settings, the build's environment, under `[[<platform>.when]]` conditions).
+- `recipes/config/platforms.toml`: what a platform changes that is no recipe's (its settings, the build's environment, under `[[<platform>.when]]` conditions).
 
 ## A machine's own recipes
 
-Himinbjorg's `recipes.toml` holds `[packages.<name>]` tables laid right after the shipped recipes: a recipe there is as one of them. A toolkit may name it, `bifrost -b <name>` builds it, `bifrost -c <name>` takes it from conda-forge when it names a `conda` package, and `python3 recipes/build_stack.py --list` shows it. A table with a shipped recipe's name changes that recipe for every toolkit. This machine's changes to a shipped recipe belong in `machine.toml`'s `[packages.<name>]`, laid last.
+Himinbjorg's `recipes.toml` holds `[packages.<name>]` tables laid right after the shipped recipes: a recipe there is as one of them. A toolkit may name it, `bifrost -b <name>` builds it, `bifrost -c <name>` takes it from conda-forge when it names a `conda` package, and `python3 recipes/engine/build_stack.py --list` shows it. A table with a shipped recipe's name changes that recipe for every toolkit. This machine's changes to a shipped recipe belong in `machine.toml`'s `[packages.<name>]`, laid last.
 
 ```toml
 [packages.mytool]
@@ -56,8 +56,8 @@ conda    = "mytool"                # its conda-forge package, when there is one
 | `status` | `proven`, `new` (no build has proven it) or `broken` |
 | `exports` | `{ VAR = "…" }`: written when it is built into `stack/.stamps/exports`; the shell exports each |
 | `gb`, `minutes` | its size installed and its build's time at full cores: the installer's summary sums them. Without `minutes`, the last build's time (the stamp's) is the estimate |
-| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall u-env stack doctor` (`recipes/verify.py`) |
-| `base` | the conda-forge packages it needs in the base besides `recipes/base.toml`'s |
+| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall u-env stack doctor` (`recipes/engine/verify.py`) |
+| `base` | the conda-forge packages it needs in the base besides `recipes/config/base.toml`'s |
 | `conda` | its conda-forge package when taken ready-made (`"fastjet-cxx"`, a spec may follow), or a list: the package, then specs pinning its build (`"root_base * cxx{cxx_std}*"`) |
 | `conda_std` | the C++ standards conda-forge builds it for, when only some: taken ready-made, it sets the stack's `cxx_std` |
 | `from` | `source` (built here) or `conda-forge` (installed ready-made into the base). The setting `from = "conda-forge"` gives it to every recipe with `conda` that no layer gave its own. What it needs must then be ready-made too |

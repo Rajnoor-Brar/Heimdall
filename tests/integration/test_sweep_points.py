@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import support
-from support import HEIMDALL, REPO, apps, env
+from support import HEIMDALL3 as HEIMDALL, REPO, apps, env
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
@@ -67,13 +67,13 @@ def test_a_sum_of_terms_runs_fills_from_fixed_and_draws_a_page_per_pdf(scratch):
     (work / "heimdall.toml").write_text('[work]\nname = "Summed"\n', encoding="utf-8")
     (work / "configs" / "T" / "summed.toml").write_text(SUMMED, encoding="utf-8")
     (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
-    done = subprocess.run([str(HEIMDALL), "run", "T/summed", "--plain"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
+    done = subprocess.run([str(HEIMDALL), "run", "T/summed", "--wait"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     records = scratch / "records" / "T" / "summed" / "01_summed"
     assert sorted(p.name for p in (records / "points").iterdir() if p.is_dir()) == [
         "MSTW08lo_p30_h4", "MSTW08lo_p34_h4", "NNPDF23lo_p30_h4", "NNPDF23lo_p30_h5"]
-    card = (records / "logs" / "NNPDF23lo_p30_h5" / "cards" / "pythia.cmnd").read_text(encoding="utf-8").splitlines()
+    card = (records / "points" / "NNPDF23lo_p30_h5" / "cards" / "pythia.cmnd").read_text(encoding="utf-8").splitlines()
     assert "MultipartonInteractions:pT0Ref = 3.0" in card and "PhaseSpace:pTHatMin = 5.0" in card    # filled, then its own
     pages = support.pages(scratch, Path("T") / "summed" / "01_summed")
     one = next((pages / "MSTW08lo").rglob("*.toml"))

@@ -20,7 +20,7 @@ A custom tool is any program; this module gives one written in Python what the a
 * `usage(text)`: print it and exit `Exit.USAGE`.
 
 Standard library only. Another Python finds it with `sys.path.insert(0, os.environ["HEIMDALL"] + "/framework")`:
-framework/ shadows nothing (the tool folders, named like the yoda and rivet packages, are in framework/tools/).
+framework/ shadows nothing (the tool folders, named like the yoda and rivet packages, are in framework/standard/tools/).
 """
 
 from __future__ import annotations

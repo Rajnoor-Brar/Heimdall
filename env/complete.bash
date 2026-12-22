@@ -3,7 +3,7 @@
 # every shell that loads Heimdall has it and nothing is installed; `quit` takes it out again.
 #
 # `heimdall cd`, `refresh` and `quit` are the shell function's own and are answered here. Everything else is the program's:
-# `heimdall __complete CWORD WORD…` (framework/runner/complete.py) answers with the candidates one a line and a last line
+# `heimdall __complete CWORD WORD…` (framework/core/cli/completion.py) answers with the candidates one a line and a last line
 # that starts with a colon, the directive: ":plain", ":nospace" (the candidates end in "/" and the word goes on),
 # ":files:PATTERN" (this shell completes files and folders, the files by PATTERN; empty: all) or ":dirs".
 #

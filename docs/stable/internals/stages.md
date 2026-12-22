@@ -1,7 +1,7 @@
 ---
 id: stages
 summary: a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes
-code: framework/runner/stages.py, framework/runner/session_plan.py
+code: framework/core/cli/late.py, framework/core/ui/printers/plan.py
 ---
 
 # A job's stages

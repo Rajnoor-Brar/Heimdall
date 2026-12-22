@@ -1,7 +1,7 @@
 ---
 id: plot-stage
 summary: the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps
-code: framework/runner/plot.py, framework/runner/plot_pages.py, framework/runner/plot_data.py, framework/runner/plotdoc.py, framework/runner/record.py, framework/runner/progress.py, framework/draw/
+code: framework/plots/plot.py, framework/plots/plot_pages.py, framework/plots/plot_data.py, framework/plots/plotdoc.py, framework/core/tools/record.py, framework/plots/progress.py, framework/painter/draw/
 ---
 
 # The plot stage inside

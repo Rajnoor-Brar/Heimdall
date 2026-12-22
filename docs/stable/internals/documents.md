@@ -1,7 +1,7 @@
 ---
 id: documents
 summary: the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js
-code: framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/tex.py, framework/documents/project.py, framework/documents/typeset.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schema/documents.toml, recipes/texlive.py
+code: framework/documents/model.py, framework/documents/build.py, framework/documents/prose.py, framework/documents/tex.py, framework/documents/project.py, framework/documents/typeset.py, framework/documents/html.py, framework/documents/web/heimdall.js, framework/schemas/documents.toml, recipes/texlive.py
 ---
 
 # The documents engine
@@ -62,7 +62,7 @@ A document's TeX is a **project** of named files (`documents/tex.py`), compiled 
 
 **What it needs:** `typeset.NEEDS`, each engine's programs, packages and files. `heimdall u-env stack doctor` has a `tex` row, `in use` first (which TeX latexmk is, Heimdall's or the system's, and when Heimdall's is there but not first), then latexmk and each engine with its version, and each engine's files by kpsewhich, saying where a missing one comes from. `heimdall utils check` warns, never fails, where an errand's summary is a PDF and its engine lacks something.
 
-**Heimdall's own TeX Live:** `recipes/texlive.toml` names the release, the repository, the scheme (`scheme-infraonly`) and the packages: both engines, latexmk, the fonts and what `heimdall.sty` and a sheet's grid load. `python3 recipes/texlive.py install` installs it from the installer fetched into `<forge>/downloads/texlive/` (a download, asked) into `<stack>/texlive/<year>/`, no docs or sources and nothing outside it, logging to `<forge>/logs/texlive.log`; `check` finds each file `typeset.py` needs. `gjallarhorn.sh` puts the newest `<stack>/texlive/<year>/bin/<arch>/` first on PATH; without it, the system's TeX.
+**Heimdall's own TeX Live:** `recipes/config/texlive.toml` names the release, the repository, the scheme (`scheme-infraonly`) and the packages: both engines, latexmk, the fonts and what `heimdall.sty` and a sheet's grid load. `python3 recipes/texlive.py install` installs it from the installer fetched into `<forge>/downloads/texlive/` (a download, asked) into `<stack>/texlive/<year>/`, no docs or sources and nothing outside it, logging to `<forge>/logs/texlive.log`; `check` finds each file `typeset.py` needs. `gjallarhorn.sh` puts the newest `<stack>/texlive/<year>/bin/<arch>/` first on PATH; without it, the system's TeX.
 
 ## The web page
 

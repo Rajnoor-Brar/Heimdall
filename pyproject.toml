@@ -1,18 +1,57 @@
 # Tool configuration only (V446's dev tools): Heimdall is no package, and pytest's settings stay in pytest.ini.
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 src = ["framework"]
-extend-exclude = ["forge", "tests/fixtures", "framework/tools/*/"]
+extend-exclude = ["forge", "tests/fixtures", "framework/standard/tools/*/"]
 
 [tool.ruff.lint]
 select = ["E9", "F"]                  # enforced; B, UP, SIM, RUF are reported (docs/live/static-checks.md)
 
 [tool.mypy]
-files = ["framework/runner/runs.py", "framework/runner/record.py", "framework/runner/identity.py"]
-python_version = "3.11"
+files = ["framework/core/watcher/runs.py", "framework/core/tools/record.py", "framework/core/tools/identity.py"]
+python_version = "3.12"
 mypy_path = "framework"
 explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
+
+# The overhaul's ranks (design 31 · 05, corrected by round 61 F1): a module imports only from its own layer or a lower
+# one; siblings on one line (|) import nothing of each other. `stats` sits beside core.logging and `documents`
+# above it, both under the errand, which reads stats' registry and checks documents' presets (round 61's notes). Run with framework/ on the path:
+#   PYTHONPATH=framework ~/Himinbjorg/base/.pixi/envs/default/bin/lint-imports      (tests/test_isolation.py runs it)
+[tool.importlinter]
+root_packages = ["core", "painter", "plots", "documents", "stats", "reports", "utilities", "runner"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "the ranks"
+type = "layers"
+layers = [
+    "core.cli",
+    "core.ui",
+    "core.watcher",
+    "reports | utilities",
+    "plots",
+    "core.execution",
+    "core.offices | painter",
+    "core.tools",
+    "core.errand",
+    "documents",
+    "core.logging | stats",
+    "core.primitives",
+]
+
+[[tool.importlinter.contracts]]
+name = "painter and stats stand on the primitives alone"
+type = "forbidden"
+source_modules = ["painter", "stats"]
+forbidden_modules = ["core.logging", "core.errand", "core.tools", "core.execution", "core.offices", "core.watcher",
+                     "core.ui", "core.cli"]
+
+[[tool.importlinter.contracts]]
+name = "the tree never imports runner"
+type = "forbidden"
+source_modules = ["core", "painter", "plots", "documents", "stats", "reports", "utilities"]
+forbidden_modules = ["runner"]

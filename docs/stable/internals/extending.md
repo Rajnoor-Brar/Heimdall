@@ -1,7 +1,7 @@
 ---
 id: extending
 summary: how to add a standard tool, a metric or a figure class, and what each must touch
-code: framework/tools, framework/plot, framework/schema/run.toml, framework/runner/plot_pages.py, framework/runner/plot_figures.py
+code: framework/standard/tools, framework/painter, framework/schemas/run.toml, framework/plots/plot_pages.py, framework/plots/plot_figures.py
 ---
 
 # Extending

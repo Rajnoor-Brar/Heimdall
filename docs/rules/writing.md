@@ -9,7 +9,7 @@ summary: how a page is written, where a fact belongs, how anything cites anythin
 
 | The fact is | Its owner | Written by hand? |
 |---|---|---|
-| A setting's type, default, accepted values, effect | `framework/schema/`, `base.toml`, `recipes/settings.toml`, `tool.toml` | Only there; `reference/` is generated |
+| A setting's type, default, accepted values, effect | `framework/schema/`, `base.toml`, `recipes/config/settings.toml`, `tool.toml` | Only there; `reference/` is generated |
 | A command's arguments | `cli.parser()`'s help | Only there; `reference/commands.md` is generated |
 | How to get something done | one page in `stable/guide/` or `stable/setup/` | Yes |
 | A whole scenario, start to end, its files verified | one page in `stable/examples/`, linking each fact's owner | Yes |

@@ -1,7 +1,7 @@
 ---
 id: settings-report
 summary: every key of a report's recipe: [report] and [[report.section]]
-code: framework/schema/report.toml
+code: framework/schemas/report.toml
 generated: true
 ---
 

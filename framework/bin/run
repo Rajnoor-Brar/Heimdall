@@ -1,22 +1,40 @@
 #!/usr/bin/env python3
-"""framework/bin/run — the runner's entry point (doc:runner).
-
-`heimdall run …`, `heimdall watch …` and the other runner commands land here. Everything else is in the
-`runner` package (framework/runner/) and the tool folders (framework/tools/<tool>/).
-"""
+"""framework/bin/run — the tree's entry point (doc:runner): `heimdall <command> …` lands here, and the staff's own
+`heimdall staff|stage …`. Everything is in the tree (framework/: core/, plots/, …) and the tool folders
+(framework/standard/tools/<tool>/)."""
 
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # framework/: the runner package
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # framework/: the tree
 
-from runner.errors import HeimdallError  # noqa: E402
+TREE = Path(__file__).resolve().parents[1]
 
-try:
-    from runner.cli import main  # noqa: E402
-except HeimdallError as error:            # raised while loading: another Heimdall's $HEIMDALL, a broken schema file
-    print(error.render(), file=sys.stderr)
-    sys.exit(2)
+
+def without(module: str) -> str:
+    """What is said of a package that is not there: the stack's (yoda, rivet), when none is loaded, or the base's, when it
+    was made before Heimdall's own packages were in it (recipes/config/base.toml's pypi)."""
+    root = TREE.parent
+    return (f"heimdall: {sys.executable} has no {module}: load the stack (source {root}/gjallarhorn.sh); if it is loaded, "
+            f"python3 {root / 'recipes' / 'engine' / 'build_stack.py'} --base brings the base up to date")
+
+
+def run(argv: list[str]) -> int:
+    from core.primitives.errors import HeimdallError
+    try:
+        from core.cli.__main__ import main
+    except HeimdallError as error:        # raised while loading: another Heimdall's $HEIMDALL, a broken schema file
+        print(error.render(), file=sys.stderr)
+        return 2
+    return main(argv)
+
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(run(sys.argv[1:]))
+    except ModuleNotFoundError as error:
+        package = (error.name or "").partition(".")[0]
+        if not package or (TREE / package).exists():              # the tree's own: a defect, with its traceback
+            raise
+        print(without(package), file=sys.stderr)
+        sys.exit(2)

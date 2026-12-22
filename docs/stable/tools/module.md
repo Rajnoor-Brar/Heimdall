@@ -1,7 +1,7 @@
 ---
 id: tools-module
 summary: the module tool: running a Module.hh program; its config, counts and integrated programs
-code: framework/tools/module/tool.toml, src/Module.hh
+code: framework/standard/tools/module/tool.toml, src/Module.hh
 ---
 
 # `module`

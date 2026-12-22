@@ -1,0 +1,13 @@
+{"type":"record","name":"Log","namespace":"heimdall.v1","fields":[
+  {"name":"ts_us","type":"long"},
+  {"name":"mono_us","type":"long"},
+  {"name":"crit","type":"int"},
+  {"name":"code","type":"string"},
+  {"name":"staff","type":"string"},
+  {"name":"task","type":["null","string"],"default":null},
+  {"name":"fence","type":["null","long"],"default":null},
+  {"name":"args","type":{"type":"map","values":["null","boolean","long","double","string",
+                                               {"type":"array","items":"string"}]},"default":{}},
+  {"name":"exc","type":["null","string"],"default":null},
+  {"name":"observed_by","type":["null","string"],"default":null}
+]}

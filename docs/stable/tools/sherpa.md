@@ -1,7 +1,7 @@
 ---
 id: tools-sherpa
 summary: the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve
-code: framework/tools/sherpa/tool.toml, framework/tools/sherpa/render.py, framework/tools/sherpa/filters.toml
+code: framework/standard/tools/sherpa/tool.toml, framework/standard/tools/sherpa/render.py, framework/standard/tools/sherpa/filters.toml
 ---
 
 # `sherpa`

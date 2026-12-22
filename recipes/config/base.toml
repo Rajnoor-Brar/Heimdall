@@ -1,0 +1,103 @@
+# recipes/config/base.toml — the base: what the stack is built with and runs on, from conda-forge (doc:base).
+#
+# build_stack.py makes <Himinbjorg>/base/ a pixi
+# workspace from this file before it builds anything: the compilers, the build tools, the libraries the
+# stack links, Python and its packages (settings.toml's python_packages), the utilities Heimdall runs.
+# The OS gives only glibc, the kernel, the drivers and TeX. The stack is still built from source, inside
+# the base (its compilers; /usr/include and /usr/lib are not searched), into stack/ as before; a
+# recipe taken ready-made (from = "conda-forge", one recipe or every one: doc:recipe-format) is installed into the base instead.
+#
+# More packages: base_packages = [...] in machine.toml's [settings] (or on the command line); a recipe's
+# own, `base = [...]` in its table. Each entry is a conda-forge name, optionally with a version spec
+# ("gsl 2.8.*"); {placeholders} are the settings'.
+
+# pixi, which makes the base: fetched into Himinbjorg's forge/pixi/ (its archive in forge/downloads/)
+[pixi]
+release = "0.85.0"
+url     = "https://github.com/prefix-dev/pixi/releases/download/v{release}/pixi-{target}.tar.gz"
+
+[pixi.sha256]                            # each platform's archive, from the release's digests
+x86_64-unknown-linux-musl  = "e3c34f16cb634d5f20ffd4aa60a2844b3cacbdb16b0566c2dfe1d89619f13cab"
+aarch64-unknown-linux-musl = "053b714663e5721d1362290279d66df98d3389f07cc4bb2782a9afa5a94d7ab3"
+aarch64-apple-darwin       = "99f893da09dda63ec038d4476f01c8f735b276781c6862bdd4415b9e944f4675"
+
+[base]
+channels = ["conda-forge"]
+
+# Heimdall's own Python packages, as PyPI's wheels: each carries the libraries it needs, so none moves a library the
+# stack links (conda-forge's pyarrow and zstandard ask for newer zstd, lz4, libcurl …, 45 packages in 2026-12).
+# Pinned: the records' and the staff's formats were tested with these. More, or another version: base_pypi in
+# machine.toml's [settings], which wins.
+pypi = [
+    "msgspec ==0.23.0", "pyzmq ==27.3.0", "apsw ==3.55.0.0", "fastavro ==1.14.0", "zstandard ==0.26.0",
+    "backports.zstd ==1.9.0",            # fastavro reads and writes its zstandard codec through it on Python 3.12
+    "uvloop ==0.24.0", "pyarrow ==26.0.1", "textual ==8.2.8",
+    "linkify-it-py ==2.2.1",             # textual's Markdown needs it; conda-forge's markdown-it-py does not bring it
+    "import-linter ==2.18", "pytest-asyncio ==1.5.0", "hypothesis ==6.177.1",     # the tests'
+]
+
+# What the stack links, by what needs it: a change in what is installed of these (or of the compilers,
+# the C++ runtime, Python) marks every package built on them "changed" (doc:base).
+[base.libraries]
+root      = ["libxml2", "libxml2-devel", "fftw", "libsqlite", "liblzma-devel", "lz4-c", "xxhash", "zstd", "zlib", "openssl",
+             "libcurl", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
+             "xorg-libxext", "glew", "ftgl", "gl2ps", "giflib", "libpng", "libjpeg-turbo", "nlohmann_json",
+             "pcre2", "vdt", "gsl", "cfitsio"]
+# Why each of ROOT's is here: doc:build-fixes (the base, ROOT; ROOT since 6.42); libuuid and OpenGL's are Linux's
+# (below; doc:build-fixes-mac).
+herwig    = ["gsl", "libboost-devel"]        # and ThePEG
+lhapdf    = ["yaml-cpp"]
+sherpa    = ["libzip", "bzip2"]
+whizard   = ["bdw-gc", "libtirpc"]         # its OCaml is a tool, below (doc:build-fixes-generators, Whizard)
+geant4    = ["xerces-c"]
+framework = ["tomlplusplus"]                 # Paint, App_Pythia, the module kit (zstd, zlib: above)
+
+# What the build and Heimdall run, not link: a change rebuilds nothing.
+[base.tools]
+build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip"]
+                                             # ar, ranlib … unprefixed (MadGraph's OneLOop runs bare `ar`): each
+                                             # platform's, below (binutils, cctools: doc:build-fixes-mac)
+decks = ["pandoc", "poppler"]                # heimdall deck, sheets; TeX stays the OS's (doc:base)
+explorer = ["nodejs"]                        # round 43's explorer, round 42's parity test (Q7)
+whizard = ["ocaml >=4.08"]                   # O'Mega's compiler, at Whizard's floor (doc:build-fixes-generators);
+                                             # a tool, so its version rebuilds nothing
+
+# pkg-config files a conda-forge package lacks and Heimdall's build asks for (env/stack.toml's probes): each
+# is written into base/pkgconfig/ for the version installed, and activate.sh puts that folder on
+# PKG_CONFIG_PATH (toml++: doc:build-fixes, the base).
+[base.pkgconfig.tomlplusplus]
+package = "tomlplusplus"
+cflags  = "-I{base}/include"
+
+# Each platform's own: the compilers (Linux: GCC {base_gcc}, the OS's own major on the lab PC; macOS: clang)
+# and what exists there only. The sysroot (the glibc the base builds against) is the newest the solve
+# allows: 2.28, pixi's floor for linux; 2.17 when a ready-made ROOT is in the base, which was built
+# against it and pins it (its interpreter reads those headers).
+[base.platform.linux-64]
+libraries = ["gcc_linux-64 {base_gcc}.*", "gxx_linux-64 {base_gcc}.*", "gfortran_linux-64 {base_gcc}.*",
+             "gcc {base_gcc}.*", "gxx {base_gcc}.*", "gfortran {base_gcc}.*", "sysroot_linux-64",
+             "libstdcxx", "libgcc", "libgfortran5", "libuuid",
+             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+tools     = ["binutils"]
+
+[base.platform.linux-aarch64]
+libraries = ["gcc_linux-aarch64 {base_gcc}.*", "gxx_linux-aarch64 {base_gcc}.*",
+             "gfortran_linux-aarch64 {base_gcc}.*", "gcc {base_gcc}.*", "gxx {base_gcc}.*",
+             "gfortran {base_gcc}.*", "sysroot_linux-aarch64", "libstdcxx", "libgcc", "libgfortran5", "libuuid",
+             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+tools     = ["binutils"]
+
+[base.platform.osx-arm64]                    # untested: the Xcode command-line tools' SDK is still needed
+libraries = ["clang_osx-arm64", "clangxx_osx-arm64", "gfortran_osx-arm64", "libcxx", "libgfortran5"]
+tools     = ["cctools", "sed", "coreutils", "bash"]     # cctools for Darwin ar/ranlib; GNU sed, coreutils, bash
+
+# ── the build inside the base: a layer laid under the platform's fixes (as a toolkit's tables) ─────
+# {base} is the base's prefix; {cflags}, {cxxflags} and {ldflags} carry its headers and an rpath to its
+# libraries (a program finds the base's libstdc++ without LD_LIBRARY_PATH, which the base never joins).
+# The activation (base/activate.sh) gives the rest: CC, CXX, FC (conda's GCC, whose sysroot keeps /usr out),
+# CMAKE_PREFIX_PATH (the base and its sysroot).
+[env]
+CPPFLAGS    = "-isystem{base}/include"                   # joined: rivet-build sorts its flags word by word
+CFLAGS      = "{cflags}"
+LDFLAGS     = "{ldflags}"
+VIRTUAL_ENV = ""                             # "": not set (the base is no venv)

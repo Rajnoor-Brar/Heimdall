@@ -78,5 +78,5 @@ def test_a_sharded_point_equals_the_same_point_unsharded(scratch):
         if not path.startswith("/RAW/photo_eic/") or not hasattr(histo, "sumW"):
             continue
         assert histo.sumW() == pytest.approx(four[path].sumW(), rel=1e-9), path    # the same events, summed
-    shards = sorted((next((scratch / "records/Demo/shards").glob("*_four")) / "logs/point/shards").glob("jets.s*.yoda"))
+    shards = sorted((next((scratch / "records/Demo/shards").glob("*_four")) / "points/point").rglob("jets.s*.yoda"))   # G14 a
     assert len(shards) == 4

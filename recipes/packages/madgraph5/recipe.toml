@@ -1,0 +1,38 @@
+# recipes/packages/madgraph5/recipe.toml — the madgraph5 recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "3.8.1"   # Launchpad renames releases: set madgraph5.url when it 404s
+url     = "https://launchpad.net/mg5amcnlo/3.0/{series}.x/+download/MG5_aMC_v{release}.tar.gz"
+kind    = "unpack"                                    # a Python/Fortran tree, pointed at the stack
+install = "madgraph"                                  # stack/madgraph, where every build of it so far is
+group   = "extra"
+needs   = ["lhapdf", "pythia8", "qcdloop"]
+# Its options (recipes/madgraph.py: a path not built here is left alone), then its loop libraries as the
+# prompt's `install` would make them, from the tarballs it ships: Ninja and OneLOop, COLLIER into HEPTools/,
+# CutTools and IREGI in vendor/, QCDLoop linked as MadGraph/QCDLoop. A first loop process asks nothing then.
+post = [
+  """{venv}/bin/python {repo}/recipes/madgraph.py configure {install} automatic_html_opening=False
+  lhapdf_py3={bin_lhapdf}/lhapdf-config fastjet={bin_fastjet}/fastjet-config pythia8_path={dir_pythia8}
+  hepmc_path={dir_hepmc2} delphes_path={bin_delphes} rivet_path={dir_rivet} yoda_path={dir_yoda}
+  madanalysis5_path={dir_madanalysis5}""",
+  "{venv}/bin/python {repo}/recipes/madgraph.py loop-tools {install} {dir_qcdloop}",
+  "{venv}/bin/python {repo}/recipes/madgraph.py noplugin {install}/Template/NLO/MCatNLO",   # aMC@NLO's Pythia 8.3 driver
+]
+
+[releases."3.8.1"]
+sha256 = "281b9055af99f45217dc99378c520215f3129e65a9ab2fde6636e274aa6cd692"
+
+[[when]]
+os   = "mac"
+why  = "conda's compilers have only their triple's names on the Mac: MadGraph is told them (doc:build-fixes-mac)"
+post = ["{venv}/bin/python {repo}/recipes/madgraph.py configure {install} fortran_compiler={fc} cpp_compiler={cxx}"]
+
+[[verify]]
+name   = "its Python imports"
+python = "import sys; sys.path.insert(0, '{install}'); import madgraph.interface.master_interface; print('imported')"
+expect = 'imported'
+
+[[verify]]
+name  = "its loop libraries: Ninja, OneLOop, COLLIER, CutTools, IREGI, QCDLoop"
+files = ["{install}/HEPTools/lib/libninja.a", "{install}/HEPTools/lib/libavh_olo.a", "{install}/HEPTools/lib/libcollier.a",
+         "{install}/vendor/CutTools/includects/libcts.a", "{install}/vendor/IREGI/src/libiregi.a",
+         "{install}/QCDLoop/lib/libqcdloop1.*"]

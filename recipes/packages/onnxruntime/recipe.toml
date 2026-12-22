@@ -1,0 +1,24 @@
+# recipes/packages/onnxruntime/recipe.toml — the onnxruntime recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "1.29.0"
+url     = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-linux-{arch}-{release}.tgz"
+kind    = "unpack"                                    # a released binary: no ABI to match
+conda   = "onnxruntime-cpp"
+group   = "extra"
+
+[releases."1.29.0"]
+sha256 = "c3fddc4f139a045b0c4902c57410f0694f1c2fdf9b6939fbe38b1aeae7cd14ba"
+
+[releases."1.32.0"]
+status = "new"
+why    = "not yet built on the lab PC (its 1.29.0 is, at 276d1b08a2)"
+sha256 = "8ddca23f532b9d4fbb279ba9b08dab6c0ac94fdc9aec2eb44a1db7049216c043"
+
+[[when]]
+os  = "mac"
+why = "the macOS release archives: onnxruntime-osx-arm64 / -x86_64"
+url = "https://github.com/microsoft/onnxruntime/releases/download/v{release}/onnxruntime-osx-{machine}-{release}.tgz"
+
+[[verify]]
+name  = "library"
+files = ["{install}/lib/libonnxruntime.*", "{install}/VERSION_NUMBER"]

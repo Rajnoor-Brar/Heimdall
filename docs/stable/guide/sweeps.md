@@ -1,7 +1,7 @@
 ---
 id: sweeps
 summary: recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations
-code: framework/runner/sweep.py, framework/runner/quantities.py, framework/runner/config.py, framework/schema/quantities.toml
+code: framework/core/errand/sweep.py, framework/core/errand/quantities.py, framework/core/errand/config.py, framework/schemas/quantities.toml
 ---
 
 # Sweeps and points

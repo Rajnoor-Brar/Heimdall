@@ -20,7 +20,7 @@ from typing import Callable, NamedTuple
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 EPS = 1e-15
 DRAWS = 200            # inputs drawn within their errors for an approximate error

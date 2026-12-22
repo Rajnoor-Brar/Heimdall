@@ -1,7 +1,7 @@
 ---
 id: everyday
 summary: the everyday commands and what to write for the common needs, on one page
-code: framework/runner/cli.py, framework/runner/cli_parse.py
+code: framework/core/cli/commands.py, framework/core/cli/parse.py
 ---
 
 # Every day

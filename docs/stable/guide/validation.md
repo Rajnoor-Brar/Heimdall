@@ -1,7 +1,7 @@
 ---
 id: validation
 summary: every rule checked at plan time, C1–C14, with an example message
-code: framework/runner/config.py, framework/runner/tools.py, framework/runner/quantities.py, framework/runner/sweep.py
+code: framework/core/errand/config.py, framework/core/tools/tools.py, framework/core/errand/quantities.py, framework/core/errand/sweep.py
 ---
 
 # Validation rules

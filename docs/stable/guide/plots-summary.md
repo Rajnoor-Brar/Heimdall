@@ -1,7 +1,7 @@
 ---
 id: plots-summary
 summary: a set's summary, summary.html and .pdf, a documents preset: its parts, its recipe in [stats.summary], typesetting by latexmk, without TeX; the explorer beside it
-code: framework/documents/presets/summary.toml, framework/plot/figures/summary_engine.py, framework/plot/figures/summary_model.py, framework/plot/figures/summary_tables.py, framework/plot/figures/scale.py, framework/runner/stats_pages.py, framework/documents/explorer.py
+code: framework/documents/presets/summary.toml, framework/plots/summary/summary_engine.py, framework/plots/summary/summary_model.py, framework/plots/summary/summary_tables.py, framework/painter/figures/scale.py, framework/plots/stats_pages.py, framework/documents/explorer.py
 ---
 
 # The summary

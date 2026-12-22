@@ -21,7 +21,7 @@ from __future__ import annotations
 import fnmatch
 from dataclasses import dataclass, field
 
-from runner.errors import HeimdallError, did_you_mean
+from core.primitives.errors import HeimdallError, did_you_mean
 
 ALL = "all"
 LIKE = "plot:"

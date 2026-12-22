@@ -1,7 +1,7 @@
 ---
 id: identity
 summary: what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity
-code: framework/runner/identity.py, framework/runner/record.py, framework/runner/tools.py, framework/tools/pythia/tool.toml
+code: framework/core/tools/identity.py, framework/core/tools/record.py, framework/core/tools/tools.py, framework/standard/tools/pythia/tool.toml
 ---
 
 # Identity and seeds

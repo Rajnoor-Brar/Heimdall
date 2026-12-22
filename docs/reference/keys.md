@@ -1,7 +1,7 @@
 ---
 id: keys
 summary: every setting in one line each, for grep: key, type, default
-code: framework/schema, framework/plot/style/base.toml, recipes/settings.toml
+code: framework/schemas, framework/schemas/style/base.toml, recipes/config/settings.toml
 generated: true
 ---
 
@@ -24,7 +24,6 @@ errand.prefix | list of strings | -
 errand.suffix | list of strings | -
 errand.events | integer | -
 errand.threads | integer | 1
-errand.parallelism | integer or string | 1
 errand.library | true or false or string | true
 errand.stages | list of strings | ["pre", "points", "combine", "post", "plot", "stats"]
 errand.draw | list of strings | -
@@ -40,6 +39,9 @@ errand.combine | list of strings or table | -
 errand.shards | integer | -
 errand.shard_events | integer | -
 errand.spares | integer | -
+errand.stage_weights | table | {'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}
+errand.task_weights | table | {'prep': 0.05, 'compute': 0.9, 'wrap': 0.05}
+errand.chain_weights | table | {}
 errand.before | list | -
 errand.after | list | -
 errand.generate_cards | list of strings | -
@@ -56,7 +58,6 @@ cfgs.<name>.description | string | -
 cfgs.<name>.mark | string | -
 cfgs.<name>.events | integer or list of integers | -
 cfgs.<name>.threads | integer | -
-cfgs.<name>.parallelism | integer or string | -
 cfgs.<name>.library | true or false or string | -
 cfgs.<name>.stages | list of strings | -
 cfgs.<name>.draw | list of strings | -
@@ -66,6 +67,9 @@ cfgs.<name>.plot_points | list of strings | -
 cfgs.<name>.combine | list of strings or table | -
 cfgs.<name>.shards | integer | -
 cfgs.<name>.shard_events | integer | -
+cfgs.<name>.stage_weights | table | -
+cfgs.<name>.task_weights | table | -
+cfgs.<name>.chain_weights | table | -
 cfgs.<name>.spares | integer | -
 cfgs.<name>.chain | list | -
 cfgs.<name>.generate_cards | list of strings | -
@@ -76,6 +80,7 @@ cfgs.<name>.vars | table | -
 cfgs.<name>.data | table | -
 cfgs.<name>.slurm | table | -
 cfgs.<name>.seed | string or integer | "identity"
+cfgs.<name>.local | table | -
 quantities.<q>.shape | string or list | -
 quantities.<q>.to | string or table | -
 quantities.<q>.format | string | -
@@ -272,6 +277,10 @@ slurm.sync | list of strings | []
 slurm.sync_job | table | -
 slurm.build | table | -
 slurm.login_cores | integer | 4
+slurm.port | integer | 0
+slurm.advertise | string | ""
+slurm.replace | integer | 3
+slurm.retire_after | integer or string | "30m"
 tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -

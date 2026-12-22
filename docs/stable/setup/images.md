@@ -1,7 +1,7 @@
 ---
 id: images
 summary: Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do
-code: recipes/images.py, recipes/install.py, framework/runner/image.py, framework/runner/paths.py, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh, launch.sh
+code: recipes/engine/images.py, recipes/engine/install.py, framework/core/primitives/image.py, framework/core/primitives/paths.py, recipes/platforms/container/heimdall.def, recipes/platforms/container/shim.sh, launch.sh
 ---
 
 # Apptainer images

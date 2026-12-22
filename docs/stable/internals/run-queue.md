@@ -1,7 +1,7 @@
 ---
 id: run-queue
 summary: a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot
-code: framework/runner/jobqueue.py, framework/runner/runs.py, framework/runner/session_queue.py, framework/runner/session_jobs.py
+code: framework/core/cli/INVENTORY.toml, framework/core/watcher/runs.py, framework/core/cli/runs.py, framework/core/cli/run.py, framework/core/execution/initiator.py
 ---
 
 # The run queue

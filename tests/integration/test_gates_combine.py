@@ -66,7 +66,7 @@ def test_each_pdf_is_its_seeds_merged_and_drawn_as_one_curve(scratch):
     config.write_text(v3(RUN), encoding="utf-8")
     done = heimdall(scratch, config)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
-    assert "── MSTW08lo, shard s1" in done.stdout and "── combined" not in done.stdout
+    assert "── combined" not in done.stdout                    # no view's shard blocks to read (design 31 · 06)
     results = scratch / "results" / "Demo" / "seeds" / "01_one" / "points"     # the points, their shards under them
     for pdf in ("MSTW08lo", "NNPDF23nlo"):
         seeds = [yoda.read(str(results / pdf / "shards" / s / "jets.yoda"))["/RAW/_EVTCOUNT"].numEntries()

@@ -1,0 +1,31 @@
+# The app's themes (round 63 P9b; design 31 · 06): carried from the prototype's themes.json.
+
+[[theme]]
+name       = "rajnoor-light"
+dark       = false
+background = "#f9f9f9"
+surface    = "#ffffff"
+panel      = "#dcdcdc"
+boost      = "#f5f5f5"
+foreground = "#222222"
+primary    = "#0047AB"
+secondary  = "#0E7490"
+accent     = "#0047AB"
+success    = "#0E7490"
+warning    = "#C9971F"
+error      = "#c0392b"
+
+[[theme]]
+name       = "rajnoor-dark"
+dark       = true
+background = "#181818"
+surface    = "#111111"
+panel      = "#303030"
+boost      = "#222222"
+foreground = "#fbfbfb"
+primary    = "#6B9EFF"
+secondary  = "#5DCAA5"
+accent     = "#6B9EFF"
+success    = "#5DCAA5"
+warning    = "#E4BC45"
+error      = "#e85d50"

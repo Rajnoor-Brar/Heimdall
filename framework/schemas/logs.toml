@@ -1,0 +1,344 @@
+# Heimdall's log codes (design 31 03 § The catalogue): one table a code, its criticality (0 Info, 1 Notice, 2 Warning,
+# 3 Error, 4 Failure, 5 Crash), its sentence and the args a writer gives it. A sentence names a record's own fields
+# ({staff}, {task}, {fence}, {observed_by}), its args, and the renderer's helpers ({exit_part}). Codes are stable: a
+# renamed code keeps its old name under [aliases].
+
+[aliases]
+"workdb.corrupt" = "overseer.workdb_corrupt"      # design 01's name for it
+
+# ── Info ──────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."task.started"]
+crit = 0
+text = "{task} started on {staff}"
+args = []
+
+[codes."task.done"]
+crit = 0
+text = "{task} done in {elapsed_s} s"
+args = ["elapsed_s"]
+
+[codes."staff.joined"]
+crit = 0
+text = "{staff} joined on {host} with {slots} slot(s)"
+args = ["host", "slots"]
+
+[codes."stage.done"]
+crit = 0
+text = "stage {stage} done"
+args = ["stage"]
+
+[codes."beat"]
+crit = 0
+text = "{staff} beat"
+args = []
+
+[codes."tool.line"]
+crit = 0
+text = "{tool}: {line}"
+args = ["tool", "line"]
+
+# ── Notice ────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."shard.spared"]
+crit = 1
+text = "{task} spared: its point's quorum is met"
+args = []
+
+[codes."shard.stepped_in"]
+crit = 1
+text = "{task} steps in for {failed}: its point's quorum needs it"
+args = ["failed"]
+
+[codes."tool.no_count"]
+crit = 1
+text = "{tool} gives no count: shown as a spinner"
+args = ["tool"]
+
+[codes."beat.throttled"]
+crit = 1
+text = "{staff}'s beats throttled to one every {every_s} s"
+args = ["every_s"]
+
+[codes."key.newer_passed"]
+crit = 1
+text = "a newer Heimdall's key passed on as it is: {key}"
+args = ["key"]
+
+[codes."task.found_done"]
+crit = 1
+text = "{task} found done on disk: not run again"
+args = []
+
+[codes."task.commit_denied"]
+crit = 1
+text = "{task}'s commit denied: fence {fence} is no longer live"
+args = []
+
+[codes."task.cancelled"]
+crit = 1
+text = "{task} cancelled on {staff}: {why}"
+args = ["why"]
+
+[codes."task.busy"]
+crit = 1
+text = "{task} back in the queue: {staff} was busy"
+args = []
+
+[codes."task.duplicate"]
+crit = 1
+text = "{task}: a second commit at fence {fence} denied"
+args = []
+
+[codes."ask.capped"]
+crit = 1
+text = "ask {verb} capped at {cap}: this attempt's ids hold no more"
+args = ["verb", "cap"]
+
+[codes."settings.retired"]
+crit = 1
+text = "{key} in {where} is today's and means nothing to the new staff: it is ignored"
+args = ["key", "where"]
+
+[codes."settings.renamed"]
+crit = 1
+text = "{old} = {value} is read as {new}, its new name; set {new} in its place"
+args = ["old", "new", "value"]
+
+[codes."slurm.submitted"]
+crit = 1
+text = "{what} submitted as job {job}"
+args = ["job", "what"]
+
+[codes."slurm.retry"]
+crit = 2
+text = "sbatch of {job} failed (try {tries}); tried again in {after_s} s: {stderr}"
+args = ["job", "tries", "after_s", "stderr"]
+
+[codes."overseer.handing_over"]
+crit = 1
+text = "the overseer's job ends in {left_s} s: the Run goes to a job like it"
+args = ["left_s"]
+
+[codes."overseer.handed_over"]
+crit = 1
+text = "the Run waits for its next overseer, job {job}"
+args = ["job"]
+
+[codes."foreman.ended_away"]
+crit = 1
+text = "{staff} ended while the Run had no overseer: {slurm}; {tasks} task(s) requeued"
+args = ["slurm", "tasks"]
+
+[codes."foreman.retired"]
+crit = 1
+text = "{staff} retired before it started: {why}"
+args = ["why"]
+
+[codes."foreman.walltime"]
+crit = 2
+text = "{staff}'s job ends in {left_s} s: it takes no more work; {requeued} task(s) requeued"
+args = ["left_s", "requeued"]
+
+[codes."foreman.told_to_go"]
+crit = 2
+text = "{staff}'s job was told to end (scancel, a preemption or its time limit): {requeued} task(s) requeued"
+args = ["requeued"]
+
+[codes."ask.applied"]
+crit = 1
+text = "the ask {verb} applied: {result}"
+args = ["verb", "result"]
+
+[codes."launch.shares_cores"]
+crit = 1
+text = "this launch shares its cores with {other}"
+args = ["other"]
+
+# ── Warning ───────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."worker.orphaned"]
+crit = 2
+text = "{worker}'s foreman (pid {pid}) is gone: it quits"
+args = ["worker", "pid"]
+
+[codes."ask.refused"]
+crit = 2
+text = "the ask {file} refused: {why}"
+args = ["file", "why"]
+
+[codes."task.retry"]
+crit = 2
+text = "{task} tried again ({tries} of {max_tries}): {cause}"
+args = ["tries", "max_tries", "cause"]
+
+[codes."foreman.unheard"]
+crit = 2
+text = "{staff} unheard for {age_s} s"
+args = ["age_s"]
+
+[codes."overseer.handover_retry"]
+crit = 2
+text = "Slurm did not take the next overseer's job (try {tries}), tried again in {after_s} s: {stderr}"
+args = ["tries", "after_s", "stderr"]
+
+[codes."overseer.not_apart"]
+crit = 2
+text = "[slurm] spread: {why}"
+args = ["why"]
+
+[codes."overseer.follow_on"]
+crit = 2
+text = "a job that waits for this Run may start before the Run ends: {why}"
+args = ["why"]
+
+[codes."overseer.unheard"]
+crit = 2
+text = "the overseer unheard by {staff} for {age_s} s"
+args = ["age_s"]
+
+[codes."foreman.requeued_tasks"]
+crit = 2
+text = "{staff}'s {tasks} task(s) requeued"
+args = ["tasks"]
+
+[codes."tool.warning"]
+crit = 2
+text = "{tool} warned ({count}x): {line}"
+args = ["tool", "count", "line"]
+
+[codes."disk.near_floor"]
+crit = 2
+text = "{path} has {free} free, near its floor of {floor}"
+args = ["path", "free", "floor"]
+
+[codes."wire.refused"]
+crit = 2
+text = "a connection from {peer} refused: it has no client key"
+args = ["peer"]
+
+[codes."task.unmarked"]
+crit = 2
+text = "{task} was done but its point has no .complete: it runs again"
+args = []
+
+# ── Error ─────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."task.failed"]
+crit = 3
+text = "{task} failed: {tool} {cause}{exit_part}"
+args = ["tool", "cause", "exit"]
+
+[codes."point.failed"]
+crit = 3
+text = "point {point} failed: {cause}"
+args = ["point", "cause"]
+
+[codes."merge.count_mismatch"]
+crit = 3
+text = "{task} merged {got} events where {expected} were expected"
+args = ["got", "expected"]
+
+[codes."foreman.lost"]
+crit = 3
+text = "{staff} lost on {host}: {slurm}; {tasks} task(s) requeued"
+args = ["host", "slurm", "tasks", "last_line"]
+
+[codes."disk.low"]
+crit = 3
+text = "{path} has {free} free, below its floor of {floor}: no task starts"
+args = ["path", "free", "floor"]
+
+[codes."pack.mismatch"]
+crit = 3
+text = "point {point}'s pack: {file} has {rows} rows, the Parquet {packed}; the .avro files kept"
+args = ["point", "file", "rows", "packed"]
+
+[codes."tool.error"]
+crit = 3
+text = "{tool} said an error ({count}x): {line}"
+args = ["tool", "count", "line"]
+
+# ── Failure ───────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."foreman.orphaned"]
+crit = 4
+text = "{staff} stops: the overseer unheard for {age_s} s"
+args = ["age_s"]
+
+[codes."overseer.no_successor"]
+crit = 4
+text = "the overseer's time is out and Slurm took no job to follow it ({tries} tries): {stderr}; heimdall run again goes on"
+args = ["tries", "stderr"]
+
+[codes."overseer.workdb_corrupt"]
+crit = 4
+text = "the overseer stops: its work.db failed its check ({check})"
+args = ["check"]
+
+[codes."slurm.replace"]
+crit = 4
+text = "foremen of {size} CPUs lost {lost} times, past [slurm] replace = {replace}: none of that size is submitted again"
+args = ["size", "lost", "replace"]
+
+[codes."slurm.no_foremen"]
+crit = 4
+text = "every foreman size given up ({sizes} CPUs) and none left: {tasks} tasks of the foremen fail; a relaunch takes them again. Why: {why}"
+args = ["sizes", "tasks", "why"]
+
+[codes."slurm.cannot_start"]
+crit = 4
+text = "{what} can never start, Slurm says {reason} ({meaning}): none of that size is submitted again"
+args = ["what", "size", "reason", "meaning"]
+
+[codes."slurm.no_stage"]
+crit = 4
+text = "{jobs} jobs of stage {stage} ended before its work was done (the last: {last}): its task fails; a relaunch takes it again"
+args = ["stage", "jobs", "last"]
+
+[codes."slurm.submit"]
+crit = 4
+text = "sbatch of {job} failed: {stderr}"
+args = ["job", "stderr"]
+
+[codes."worker.slot_closed"]
+crit = 4
+text = "{staff}'s slot closed: {reason}"
+args = ["reason"]
+
+# ── Crash ─────────────────────────────────────────────────────────────────────────────────────────────
+
+[codes."worker.died"]
+crit = 5
+text = "{staff} died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."foreman.died"]
+crit = 5
+text = "{staff} died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."overseer.died"]
+crit = 5
+text = "the overseer died ({how}), seen by {observed_by}"
+args = ["how"]
+
+[codes."run.manifest_unwritten"]
+crit = 3
+text = "the Run's points.json was not written: {why}"
+args = ["why"]
+
+[codes."run.beside_live"]
+crit = 3
+text = "{aer} runs on this machine too: its points and these share its cores"
+args = ["aer"]
+
+[codes."staff.unhandled"]
+crit = 5
+text = "{staff} stopped on an unhandled {error}"
+args = ["error"]
+
+[codes."run.leftover_removed"]
+crit = 0
+text = "removed interrupted publish {path}"
+args = ["path"]

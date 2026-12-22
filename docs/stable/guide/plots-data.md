@@ -1,7 +1,7 @@
 ---
 id: plots-data
 summary: reference data on pages, why the map is explicit, ratio pads, and the files plot reads: YODA, tables, HEPData, ROOT
-code: framework/runner/plot.py, framework/runner/formats.py
+code: framework/plots/plot.py, framework/core/primitives/formats.py
 ---
 
 # Reference data and ratios

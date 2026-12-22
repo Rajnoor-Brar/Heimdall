@@ -1,0 +1,5 @@
+# recipes/packages/cuda/recipe.toml — the cuda recipe (doc:recipe-format; doc:build-fixes says why).
+
+kind    = "external"
+probe   = "/usr/local/cuda/bin/nvcc"
+how     = "NVIDIA's CUDA Toolkit (12 or newer) and a CUDA GPU with its driver, nvcc on PATH (developer.nvidia.com/cuda-downloads; sudo)"

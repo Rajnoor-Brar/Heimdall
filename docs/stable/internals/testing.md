@@ -1,7 +1,7 @@
 ---
 id: testing
 summary: the test suites, how they isolate themselves, the gates, and what holds the docs
-code: tests/conftest.py, tests/support.py, tests/runner/helpers.py, pytest.ini
+code: tests/conftest.py, tests/support.py, tests/helpers.py, pytest.ini
 ---
 
 # Testing
@@ -12,7 +12,7 @@ Run with the stack loaded, one session at a time, from the repo's root, once `pg
 
 ## The dev tools
 
-`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings.
+`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/config/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings.
 
 Ruff reads `framework/` as Python 3.11 at 120 columns, leaving out `forge/`, `tests/fixtures/` and `framework/tools/*/`: `E9` and `F` are enforced, `B`, `UP`, `SIM` and `RUF` only reported (`ruff check framework --select B`). mypy checks `runs.py`, `record.py` and `identity.py`.
 

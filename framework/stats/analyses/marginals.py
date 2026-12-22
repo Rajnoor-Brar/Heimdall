@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 from .. import chain, means
 from ..method import Choice

@@ -1,7 +1,7 @@
 ---
 id: plots-style
 summary: how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style
-code: framework/plot/style/base.toml, framework/runner/plot_style.py, framework/runner/look.py, framework/schema/look.toml, framework/runner/colormaps.py, framework/plot/scale.py, framework/stats/style.toml
+code: framework/schemas/style/base.toml, framework/plots/plot_style.py, framework/plots/look.py, framework/schemas/look.toml, framework/core/primitives/colormaps.py, framework/painter/scale.py, framework/stats/style.toml
 ---
 
 # The style

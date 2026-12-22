@@ -1,4 +1,4 @@
-"""Merging curves (set-merge): the numbers of a merge, bin by bin. No file is read here (framework/plot/figures/curves.py does).
+"""Merging curves (set-merge): the numbers of a merge, bin by bin. No file is read here (framework/painter/figures/curves.py does).
 
 `merged_bins` takes K members' values and errors in each of B bins (K × B arrays) and a mean of `stats.means.REGISTRY`: a
 scalar mean is applied to each bin's K values, an ensemble mean (`wasserstein`, `scale_aligned`) to the members' densities as
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 from . import means
 

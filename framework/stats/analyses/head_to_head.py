@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-from runner.errors import HeimdallError
+from core.primitives.errors import HeimdallError
 
 from ..chain import costs, observations
 from ..settings import Settings, settings_of

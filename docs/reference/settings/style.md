@@ -1,11 +1,11 @@
 ---
 id: settings-style
 summary: every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them
-code: framework/plot/style/base.toml
+code: framework/schemas/style/base.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `framework/plot/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `framework/schemas/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.
 
 # `output`
 
@@ -157,7 +157,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 |---|---|---|
 | string | `"distinct"` | — |
 
-A name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page.
+A name in framework/schemas/style/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page.
 
 ## `width`
 

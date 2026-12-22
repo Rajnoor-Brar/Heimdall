@@ -110,7 +110,7 @@ def read_run(path: Path) -> list[dict]:
     side = Path(path).with_suffix(".json")
     found = json.loads(side.read_text(encoding="utf-8")).get("format") if side.is_file() else None
     if found != RUN_FORMAT:
-        from runner.errors import HeimdallError
+        from core.primitives.errors import HeimdallError
         raise HeimdallError(f"{Path(path).name} is not a Run table of format {RUN_FORMAT} (its sidecar says {found})",
                             where=str(path), hint="heimdall u-res stats <AER> measures it again")
     with open(path, encoding="utf-8", newline="") as handle:

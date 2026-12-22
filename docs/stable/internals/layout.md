@@ -1,7 +1,7 @@
 ---
 id: layout
 summary: Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go
-code: framework/runner/paths.py, framework/templates/work, gjallarhorn.sh
+code: framework/core/primitives/paths.py, framework/standard/templates/work, gjallarhorn.sh
 ---
 
 # Layout
@@ -34,7 +34,7 @@ v1 is at High-Energy's tag `rework/v1-final`, and Heimdall's history before its 
 
 | Path | Holds |
 |---|---|
-| `base/` | the conda base: `pixi.toml` (from `recipes/base.toml`), `pixi.lock`, `.pixi/envs/default/` (`$HEIMDALL_BASE`), `activate.sh`, `pkgconfig/` |
+| `base/` | the conda base: `pixi.toml` (from `recipes/config/base.toml`), `pixi.lock`, `.pixi/envs/default/` (`$HEIMDALL_BASE`), `activate.sh`, `pkgconfig/` |
 | `stack/` | the installed stack: a folder per package, `.stamps/` |
 | `venv/` | with `base = "system"`, or in an older root: the Python environment |
 | `apps/` | compiled apps (`$HEIMDALL_APPS`): `App_*.exe`, `Herwig/` |
@@ -47,7 +47,7 @@ v1 is at High-Energy's tag `rework/v1-final`, and Heimdall's history before its 
 | `inbox/<site>/<work name>/` | the Runs a site sent here (`[slurm] sync`), read by `heimdall retrieve` |
 | `images/` | Apptainer images; inside one, what runs is the image's own Himinbjorg (`$HIMINBJORG_IMAGE`), what is kept this one ([images](../setup/images.md)) |
 
-Several checkouts may share one Himinbjorg. `recipes/machine.py adopt` moves an older checkout's stack in.
+Several checkouts may share one Himinbjorg. `recipes/engine/machine.py adopt` moves an older checkout's stack in.
 
 A record names a file under a known root by that root's placeholder, never its absolute path: `{apps}`, `{stack}`, `{base}`, `{work}`, `{machine}`, `{heimdall}`, and the point's `{out}` and `{res}` (`paths.portable_texts`). Identities do the same: [identity](identity.md).
 

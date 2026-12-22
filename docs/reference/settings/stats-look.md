@@ -891,7 +891,7 @@ How tightly it is set: compact, dense, normal, roomy, spacious.
 |---|---|---|
 | string | `"report_scale"` | — |
 
-Its tables' shades, one hue light to dark (framework/plot/colormaps.toml)
+Its tables' shades, one hue light to dark (framework/schemas/style/colormaps.toml)
 
 ## `ratio_map`
 

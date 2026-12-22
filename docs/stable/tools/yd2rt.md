@@ -1,7 +1,7 @@
 ---
 id: tools-yd2rt
 summary: the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file
-code: framework/tools/yd2rt/tool.toml, src/App_yd2rt.cc
+code: framework/standard/tools/yd2rt/tool.toml, src/App_yd2rt.cc
 ---
 
 # `yd2rt`

@@ -1,7 +1,7 @@
 ---
 id: docs-system
 summary: how the docs are generated and checked; the page model, the map, the drift report, the site
-code: framework/runner/knowledge.py, framework/runner/docs.py, framework/runner/knowledge_site.html
+code: framework/utilities/knowledge/knowledge.py, framework/core/cli/docs.py, framework/utilities/knowledge/knowledge_site.html
 ---
 
 # The docs system

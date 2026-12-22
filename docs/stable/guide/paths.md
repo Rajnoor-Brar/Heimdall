@@ -1,7 +1,7 @@
 ---
 id: paths
 summary: how a path in an errand file resolves, how a Run's folder is named, and every placeholder
-code: framework/runner/paths.py, framework/runner/tools.py
+code: framework/core/primitives/paths.py, framework/core/tools/tools.py
 ---
 
 # Paths and placeholders

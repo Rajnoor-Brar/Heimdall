@@ -1,7 +1,7 @@
 ---
 id: example-image
 summary: an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it
-code: framework/runner/image.py, launch.sh, recipes/platforms/container/shim.sh
+code: framework/core/primitives/image.py, launch.sh, recipes/platforms/container/shim.sh
 ---
 
 # Making an image, and running a site from it

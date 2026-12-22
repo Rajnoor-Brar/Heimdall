@@ -1,7 +1,7 @@
 ---
 id: updates
 summary: keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site
-code: launch.sh, recipes/platforms/container/shim.sh, recipes/build_stack.py, framework/runner/image.py, framework/runner/site.py, recipes/install.py, recipes/images.py
+code: launch.sh, recipes/platforms/container/shim.sh, recipes/engine/build_stack.py, framework/core/primitives/image.py, framework/utilities/fetched/fetched.py, framework/core/offices/site.py, recipes/engine/install.py, recipes/engine/images.py
 ---
 
 # Keeping a site current

@@ -1,7 +1,7 @@
 ---
 id: tool-contract
 summary: what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point
-code: framework/runner/tools.py, framework/tools, framework/runner/paths.py
+code: framework/core, framework/standard/tools
 ---
 
 # The tool-folder contract

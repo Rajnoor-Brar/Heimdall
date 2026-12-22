@@ -72,7 +72,7 @@ def test_inproc_sigma_equals_the_sidecar_at_four_threads(scratch):
     for configuration in ("single", "inproc"):
         output, results = heimdall_run(scratch, "Demo/jets", configuration, "-D", "errand.events=4000",
                                   "-D", "errand.threads=4", "--keep", "work")   # the sidecar is read (V149)
-    point = output / folder("Demo/jets", "single") / "logs" / "point"
+    point = output / folder("Demo/jets", "single") / "points" / "point"
     sidecar = json.loads(min(point.glob("events*.hepmc.json")).read_text(encoding="utf-8", errors="replace"))  # sharded: .s1
     report = json.loads((results / folder("Demo/jets", "inproc") / "points" / "point" / "jets.yoda.json").read_text(encoding="utf-8", errors="replace"))
     assert report["events"] == sidecar["written"]

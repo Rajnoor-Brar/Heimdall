@@ -1,7 +1,7 @@
 ---
 id: rank
 summary: heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json
-code: framework/runner/rankcmd.py, framework/runner/cli_parse.py
+code: framework/utilities/rank/rank.py, framework/core/cli/parse.py
 ---
 
 # heimdall u-res rank

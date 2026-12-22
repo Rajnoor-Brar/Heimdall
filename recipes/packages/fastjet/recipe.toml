@@ -1,0 +1,33 @@
+# recipes/packages/fastjet/recipe.toml — the fastjet recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "3.5.0"
+url     = "https://fastjet.fr/repo/fastjet-{release}.tar.gz"
+kind    = "autotools"
+conda   = "fastjet-cxx"
+group   = "core"
+# SISCone's random state per thread: each release's patch (doc:build-fixes, FastJet; L29)
+args    = ["--enable-shared", "--enable-allcxxplugins"]
+
+[releases."3.5.0"]
+sha256 = "42d0cacffb204b1160591d507489ee50375a279efb173f8da426ca1bde9d4c29"
+patch  = "fastjet-3.5.0-siscone-thread-local-ranlux.patch"
+
+[releases."3.5.3"]
+status = "new"
+why    = "not yet built on the lab PC (its 3.5.0 is, at df8410a27a)"
+sha256 = "279cce38e6ba01811b2f1913e582e50c3845acf68e97f92413ed45ac4bb8de9c"
+patch  = "fastjet-3.5.3-siscone-thread-local-ranlux.patch"
+
+[[when]]
+os      = "mac"
+why     = "CompositeJetStructure.cc and Recluster.cc miss <iterator> under libc++ (doc:build-fixes-mac)"
+patches = ["fastjet-3.5.3-iterator.patch"]
+
+[[verify]]
+name    = "version"
+command = "fastjet-config --version"
+
+[[verify]]
+name    = "plugins"
+command = "fastjet-config --list-plugins"
+has     = ["SISCone"]

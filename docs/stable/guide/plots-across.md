@@ -1,7 +1,7 @@
 ---
 id: plots-across
 summary: the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore
-code: framework/runner/plotdoc.py, framework/runner/plot.py
+code: framework/plots/plotdoc.py, framework/plots/plot.py
 ---
 
 # The Runs together

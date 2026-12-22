@@ -1,0 +1,13 @@
+# recipes/packages/collier/recipe.toml — the collier recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "1.2.10"   # one-loop tensor integrals, for Recola
+url     = "https://collier.hepforge.org/downloads/?f=collier-{release}.tar.gz"
+kind    = "cmake"
+probe   = "{install}/lib/libcollier.{dylib}"
+
+[releases."1.2.10"]
+sha256 = "460624ea709211506b642343a7f6be41d3883ccb52598b14950f8e07c0262713"
+
+[[verify]]
+name  = "library and module"
+files = ["{install}/lib/libcollier.{dylib}", "{install}/include/collier.mod"]

@@ -1,7 +1,7 @@
 ---
 id: tools-plotmerge
 summary: the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version
-code: framework/tools/plotmerge/tool.toml
+code: framework/standard/tools/plotmerge/tool.toml
 ---
 
 # `plotmerge`

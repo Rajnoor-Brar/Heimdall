@@ -1,7 +1,7 @@
 ---
 id: fresh-machine
 summary: from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks
-code: install.sh, recipes/install.py, recipes/build_stack.py, gjallarhorn.sh, framework/runner/setup.py
+code: install.sh, recipes/engine/install.py, recipes/engine/build_stack.py, gjallarhorn.sh, framework/core/offices/setup.py
 ---
 
 # A fresh machine

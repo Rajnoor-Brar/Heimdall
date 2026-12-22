@@ -1,13 +1,13 @@
 ---
 id: documents-keys
 summary: every key of a document preset, a section preset, a block, a recipe and [layout]
-code: framework/schema/documents.toml, framework/documents/build.py
+code: framework/schemas/documents.toml, framework/documents/build.py
 generated: true
 ---
 
 # Documents' keys
 
-Generated from `framework/schema/documents.toml`; change it there. A summary's recipe is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.
+Generated from `framework/schemas/documents.toml`; change it there. A summary's recipe is an errand's `[stats.summary]`; the presets and sections are under `framework/documents/`.
 
 ## A document preset
 

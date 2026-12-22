@@ -1,7 +1,7 @@
 ---
 id: example-plot-any-files
 summary: pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics
-code: framework/runner/plotdoc.py, framework/runner/overlay.py
+code: framework/plots/plotdoc.py, framework/utilities/overlay/overlay.py
 ---
 
 # Pages from any YODA files

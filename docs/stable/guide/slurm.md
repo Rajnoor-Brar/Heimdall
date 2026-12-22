@@ -1,7 +1,7 @@
 ---
 id: slurm
 summary: a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client
-code: framework/runner/cluster.py, framework/runner/cluster_watch.py, framework/runner/cluster_probe.py, framework/runner/site.py, framework/runner/cli.py
+code: framework/core/execution/sizing.py, framework/core/execution/slurm.py, framework/core/watcher/view.py, framework/core/ui/screens/watch.py, framework/core/offices/probe.py, framework/utilities/fetched/fetched.py, framework/core/offices/site.py, framework/core/cli/commands.py
 ---
 
 # On a Slurm cluster

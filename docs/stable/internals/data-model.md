@@ -1,7 +1,7 @@
 ---
 id: data-model
 summary: the runner's types, which module owns each, and what each holds
-code: framework/runner/config.py, framework/runner/tools.py, framework/runner/sweep.py, framework/runner/plot.py, framework/runner/plotdoc.py
+code: framework/core/errand/config.py, framework/core/tools/tools.py, framework/core/errand/sweep.py, framework/plots/plot.py, framework/plots/plotdoc.py
 ---
 
 # The data model

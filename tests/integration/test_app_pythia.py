@@ -151,9 +151,10 @@ def test_every_output_ends_on_the_same_sigma(scratch, card):
 def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, monkeypatch):
     """[diagnose] (V203): App_Pythia exits 3 saying only that init failed (PythiaParallel keeps its instances'
     messages); the folder's diagnose.py reads the same cards into one plain Pythia, which says why."""
-    from runner.request import RunRequest
+    from core.tools.request import RunRequest
     from dataclasses import replace
-    from runner import execute, session_plan
+    from core.execution import point as execute
+    from core.tools import planning as session_plan
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     bad = scratch / "bad.cmnd"
@@ -165,7 +166,9 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     plan = p.every[0]
     step = replace(plan.rendered["pythia"], argv=[str(APP), "--threads", "1", str(events), str(bad)], outputs=[])
     plan.out.mkdir(parents=True, exist_ok=True)
-    said = execute.diagnose(plan, step, done.returncode)
+    logs = scratch / "logs"
+    logs.mkdir()
+    said = execute.diagnose(plan, step, done.returncode, logs)
     assert said.startswith("PYTHIA Error in ProcessLevel::init: all processes have vanishing cross sections")
-    log = (plan.out / f"{step.tag}.diagnose.log").read_text(encoding="utf-8")
+    log = (logs / f"{step.tag}.diagnose.log").read_text(encoding="utf-8")
     assert log.startswith(f"# tag {step.tag} (asked again: [diagnose]) · exit 3") and not events.exists()

@@ -1,0 +1,105 @@
+# The keys the overhaul adds to run.toml, one [[added]] a key (round 62 P0c): its dotted path in run.toml (a schema
+# table's key, or a tree's entry) and the step that added it. tests/core/errand/test_added_keys.py takes each away
+# from the copy's run.toml and finds today's, so a key added without its line here fails.
+
+[[added]]
+path = "slurm_overseer.cpus"
+step = "P0c"
+
+[[added]]
+path = "slurm_overseer.stop_before"
+step = "67 P0a1"
+
+[[added]]
+path = "tree.slurm.overseer"
+step = "P0c"
+
+[[added]]
+path = "errand.stage_weights"
+step = "P8a"
+
+[[added]]
+path = "errand.task_weights"
+step = "P8a"
+
+[[added]]
+path = "errand.chain_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.stage_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.task_weights"
+step = "P8a"
+
+[[added]]
+path = "cfg.chain_weights"
+step = "P8a"
+
+[[added]]
+path = "local.workers"
+step = "round 63 P0d"
+
+[[added]]
+path = "local.cores"
+step = "round 63 P0d"
+
+[[added]]
+path = "local.nice"
+step = "round 63 P0d"
+
+[[added]]
+path = "cfg.local"
+step = "round 63 P0d"
+
+[[added]]
+path = ["tree", "errand", "local"]
+step = "round 63 P0d"
+
+[[added]]
+path = ["tree", "errand", "cfgs.*.local"]
+step = "round 63 P0d"
+
+# A key the overhaul changes: its path and today's value, which the test puts back.
+[[changed]]
+path = ["sections", "order"]
+was  = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "heimdall"]
+step = "round 63 P0d"
+
+[[added]]
+path = "slurm.port"
+step = "round 63 P7b"
+
+[[added]]
+path = "slurm.advertise"
+step = "round 63 P7b"
+
+[[added]]
+path = "slurm.replace"
+step = "round 63 P7c"
+
+[[added]]
+path = "slurm.retire_after"
+step = "round 66 P1h"
+
+[[changed]]
+path = "quantity.shape.notes"
+step = "round 66 P0a2"
+was = "the values' shape, in the vocabulary's grammar: `\"pdg\"`, `\"float|int\"`, `[\"float\", \"float\"]`; checked when the TOML is read. For a quantity of your own (one the vocabulary, `framework/schema/quantities.toml`, does not name); a vocabulary quantity has its own shape"
+
+[[changed]]
+path = "figure.class.notes"
+step = "round 66 P0a2"
+was = "how the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = \"combine\"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn once a job, once all have complete points (in a queued sweep, by the last member it names), and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet"
+
+[[changed]]
+path = "slurm.image.doc"
+step = "round 66 P14a"
+was = "run each job in this Apptainer image: a name of <Himinbjorg>/images, or a .sif's path"
+
+[[changed]]
+path = "slurm.image.notes"
+step = "round 66 P14a"
+was = "the image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`\"module load apptainer\"`). `heimdall u-env image build` makes one"

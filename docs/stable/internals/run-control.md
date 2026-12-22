@@ -1,7 +1,7 @@
 ---
 id: run-control
 summary: a run's control: a worker manages its phases as child processes, relayed and carried; points.lock orders them; a lost run resumed; asks down; a Slurm stop clean first
-code: framework/runner/run_phases.py, framework/runner/session.py, framework/runner/launch.py, framework/runner/stopping.py, framework/runner/session_signals.py, framework/runner/job_state.py, framework/runner/cluster.py
+code: framework/core/execution/worker.py, framework/core/execution/point.py, framework/core/execution/initiator.py, framework/core/execution/overseer.py, framework/core/execution/settings.py, framework/core/execution/asks.py, framework/core/execution/foreman.py, framework/core/execution/workdb.py, framework/core/watcher/view.py, framework/core/execution/sizing.py, framework/core/execution/slurm.py
 ---
 
 # A run's control

@@ -1,7 +1,7 @@
 ---
 id: errand-file
 summary: an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment
-code: framework/runner/config.py, framework/schema/run.toml
+code: framework/core/errand/config.py, framework/schemas/run.toml
 ---
 
 # The errand file

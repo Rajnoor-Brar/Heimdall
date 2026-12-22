@@ -1,0 +1,13 @@
+# recipes/packages/geomodel/recipe.toml — the geomodel recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "6.27.0"   # with ATLAS FullSimLight (now part of GeoModel)
+url     = "https://gitlab.cern.ch/GeoModelDev/GeoModel/-/archive/{release}/GeoModel-{release}.tar.gz"
+kind    = "cmake"
+conda   = "geomodel"
+needs   = ["geant4"]
+base    = ["eigen", "nlohmann_json"]
+env     = { CMAKE_PREFIX_PATH = "{cmake_prefix}" }
+args    = ["-DGEOMODEL_BUILD_FULLSIMLIGHT=ON", "-DGEOMODEL_BUILD_TOOLS=ON"]
+
+[releases."6.27.0"]
+status = "new"

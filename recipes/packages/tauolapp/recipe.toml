@@ -1,0 +1,10 @@
+# recipes/packages/tauolapp/recipe.toml — the tauolapp recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "1.1.8"   # HepMC3 support since 1.1.8 (EvtGen's minimum)
+url     = "https://tauolapp.web.cern.ch/tauolapp/resources/TAUOLA.{release}/TAUOLA.{release}.tar.gz"
+kind    = "autotools"
+needs   = ["hepmc3", "lhapdf"]
+args    = ["--with-hepmc3={dir_hepmc3}", "--with-lhapdf={dir_lhapdf}"]
+
+[releases."1.1.8"]
+status = "new"

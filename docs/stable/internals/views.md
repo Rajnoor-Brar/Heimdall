@@ -1,7 +1,7 @@
 ---
 id: views
 summary: the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal
-code: framework/runner/watch.py, framework/runner/watch_reducer.py
+code: framework/core/ui/screens/watch.py, framework/core/watcher/view.py
 ---
 
 # The views

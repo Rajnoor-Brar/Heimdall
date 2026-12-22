@@ -1,0 +1,32 @@
+# Heimdall's logstreams (design 31 03): what is kept (intensity) and how it is written (packaging). machine.toml,
+# heimdall.toml and an errand file's [errand.logs] set [logs] over these; each packaging level's numbers are its table.
+
+[logs]
+intensity     = "standard"     # silence, emergencies, standard, debug, verbose, traces (or 0-5)
+packaging     = "normal"       # throughput, normal, archive
+flush_every   = 1.0            # seconds between a stream's blocks (a record of criticality >= 3 flushes at once)
+sync_interval = 65536          # bytes: the most a block holds before it is written
+tool_tail     = 100            # lines of a tool's output kept for its failure's .log
+
+[logs.throughput]              # raw speed; disk is cheap
+avro_codec   = "null"
+avro_level   = 0               # no codec: no level
+stream       = ".log"          # a whole stream (verbose, traces): plain
+stream_level = 0
+pack         = false
+
+[logs.normal]                  # compressed only as far as reading and writing stay as fast; every file opens as it is
+avro_codec   = "zstandard"
+avro_level   = 6
+stream       = ".log.zst"      # one zstd frame a flush: zstdcat reads it to its last frame
+stream_level = 3
+pack         = false
+
+[logs.archive]                 # least disk: each point's logs packed once its last task ends
+avro_codec   = "zstandard"
+avro_level   = 6
+stream       = ".log.zst"
+stream_level = 3
+pack         = true
+pack_level   = 19              # the Parquet's zstd level
+repack_level = 19              # a whole stream's .log.zst recompressed by the pack

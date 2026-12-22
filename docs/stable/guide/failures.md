@@ -1,7 +1,7 @@
 ---
 id: guide-failures
 summary: what to do when a point fails, and what each common refusal means
-code: framework/runner/execute.py, framework/runner/config.py
+code: framework/core/execution/point.py, framework/core/execution/sizing.py, framework/core/errand/config.py
 ---
 
 # When something fails

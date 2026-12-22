@@ -1,7 +1,7 @@
 ---
 id: plots-figures
 summary: figure classes and what each builds, a stat set's view copied among a plot set's pages, types, and how a figure inherits [plot]
-code: framework/runner/plot.py, framework/plot/figures/derive.py, framework/plot/figures/layout.py
+code: framework/plots/plot.py, framework/painter/figures/derive.py, framework/painter/figures/layout.py
 ---
 
 # Figures

@@ -1,7 +1,7 @@
 ---
 id: housekeeping
 summary: check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with
-code: framework/runner/house.py, framework/runner/archive.py, framework/runner/cli_house.py
+code: framework/core/cli/rec.py, framework/core/offices/configs.py, framework/utilities/archive/archive.py, framework/core/cli/lib.py, framework/utilities/reproduce/reproduce.py, framework/core/cli/commands.py
 ---
 
 # Housekeeping

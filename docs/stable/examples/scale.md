@@ -1,7 +1,7 @@
 ---
 id: example-scale
 summary: a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes
-code: framework/runner/config.py, framework/runner/sweep.py
+code: framework/core/errand/config.py, framework/core/errand/sweep.py
 ---
 
 # Ten million events a point

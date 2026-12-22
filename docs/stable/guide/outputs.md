@@ -1,7 +1,7 @@
 ---
 id: outputs
 summary: what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python
-code: framework/runner/results.py, framework/runner/tools.py, framework/runner/paths.py
+code: framework/core/tools/results.py, framework/core/tools/tools.py, framework/core/primitives/paths.py
 ---
 
 # Outputs

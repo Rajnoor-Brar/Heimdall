@@ -1,0 +1,425 @@
+# tests/LEDGER.toml — every test file of today's tests/, and where its cases went at the switch (round 65 P10d5, Q1 a).
+# A file COPIED.toml copies with every case kept needs no entry; one copied with cases gone says what it `held` and
+# its `cases`. Any other says what it `held`, then one of:
+#   ported  = "<its copy in tests/>"           the file copied, its cases run on the new tree;
+#   carried = ["<tests node id>", …]           its cases held by the new tree's own tests;
+#   retired = "<the decision that removed its subject>".
+# `cases`: an old case its copies (or its carriers) do not hold by name: "carried: <node id>" or "retired: <decision>".
+# tests/test_ledger.py holds it to the tree: every old file listed, each path and node id there, each reason cited.
+# Paths are `tests/…` and read against tests/'s folder, wherever the switch puts it.
+
+[ledger]
+tests = "6e139fb91180ea17417abcccc97507bb02d24c6c"   # the commit whose tests/ this ledger accounts for (its last change)
+
+["tests/runner/test_show.py"]
+held = "heimdall show: a Run, a point and a tool read from the record alone; show of a tool ends as log's output"
+carried = ["tests/core/cli/test_readers_a.py::test_show_a_run_says_todays_lines_then_its_tries",
+           "tests/core/cli/test_readers_a.py::test_show_a_point_says_todays_lines_up_to_its_logs",
+           "tests/core/cli/test_readers_a.py::test_show_a_tool_says_todays_lines_up_to_its_log"]
+[ "tests/runner/test_show.py".cases ]
+test_show_log_is_heimdall_logs_output = "retired: design 31 · 03 § Capture: a tool's tail is kept on a failure, the whole from verbose; log reads the logstreams (V690)"
+
+["tests/runner/test_combine.py"]
+held = "combine = [...] (V35): its groups planned as merges, and what cannot be combined refused"
+ported = "tests/core/errand/test_combine.py"
+[ "tests/runner/test_combine.py".cases ]
+test_the_replicas_of_each_pdf_are_one_group = "retired: I-133 (round 59): combine is recorded and a set merges at drawing; post.plan_combined, which no plan called, was not carried"
+test_a_group_reruns_when_one_of_its_points_changes = "retired: I-133 (round 59), as above"
+test_seeds_differ_across_replicas_and_the_groups_have_their_own = "retired: I-133 (round 59), as above"
+test_combining_everything_is_one_group_named_combined = "retired: I-133 (round 59), as above"
+
+["tests/runner/test_scratch.py"]
+held = "the test session's roots: each a scratch of its own"
+carried = ["tests/test_isolation.py::test_every_root_is_in_the_v3_scratch"]
+
+["tests/runner/test_house.py"]
+held = "housekeeping: utils ls and explain, status, u-rec clean, reproduce, results, the table renderer"
+ported = "tests/core/cli/test_house.py"
+[ "tests/runner/test_house.py".cases ]
+test_status_says_what_each_point_is = "carried: tests/core/cli/test_readers_a.py::test_status_says_todays_lines"
+test_clean_takes_only_what_no_plan_uses_and_never_results = "carried: tests/utilities/test_records.py::test_clean_takes_only_what_no_plan_uses_and_never_results_or_logs"
+test_clean_asks_unless_told = "carried: tests/utilities/test_records.py::test_clean_asks_unless_told_and_waits_for_a_run_going"
+test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label = "retired: V692: clean never takes logs/, an older serial's included"
+test_an_older_serial_is_found_by_the_folder_s_pattern_wherever_its_serial_is = "retired: V692: an older serial was found only to keep its logs/, which clean never takes now"
+
+["tests/runner/test_cluster_probe.py"]
+held = "utils sites --probe: what a node sees against the login node, and the command"
+ported = "tests/core/offices/test_cluster_probe.py"
+[ "tests/runner/test_cluster_probe.py".cases ]
+test_checks_import_nothing_but_paths_and_errors = "carried: tests/core/offices/test_probe.py::test_the_probe_imports_nothing_but_paths_and_errors"
+
+["tests/runner/test_plan.py"]
+held = "planning one point: cards, argv, the connection rules (C6), consumers (C7, C8), checks"
+ported = "tests/core/tools/test_point_plan.py"
+[ "tests/runner/test_plan.py".cases ]
+test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_marking_a_changed_one = "retired: round 62: a worker plans nothing; the initiator plans once into configs/ and a task carries its spec (run --configured refused, core/cli/INVENTORY.toml)"
+
+# ── today's execution, replaced by the staff (design 31 · 01, 02) ─────────────────────────────────────────────────
+
+["tests/runner/test_detach.py"]
+held = "the Ctrl-C ladder and SIGHUP of a run in its terminal, its detached worker, stop, and the watch's keys (V181, V183)"
+retired = "design 31 · 01: every launch is an overseer detached from the start, stopped and paused by asks (02 § Asks); the keys are the app's (06), tests/core/ui/test_watch.py and core/cli/test_runs_watch.py"
+
+["tests/runner/test_live.py"]
+held = "live runs by index in the registry: runs -w -i N, --resume, --again, --jobs, the live and plain views of a run's bus"
+retired = "G25 (the registry, round 66's P12c) and design 31 · 06: a Run is named by its AER and followed through its .state files (core/watcher)"
+
+["tests/runner/test_queue.py"]
+held = "run queues: --queued-to, a queue's order, dispatch and cancel, sweeps as chains"
+retired = "G25: the local queue is round 66's P12c, built after the merge; until then --queued-to is refused naming it (Q4 a)"
+
+["tests/runner/test_grand.py"]
+held = "the grand queue (V486): run --queue, runs --queue-slots, --merge"
+retired = "G25: the local queue is round 66's P12c; run --queue is refused naming it (Q4 a)"
+
+["tests/runner/test_runs.py"]
+held = "the run registry (V182): an entry a run in $HEIMDALL_RUNS, pruning, heimdall runs from it"
+retired = "G25: the registry is round 66's P12c; until then runs scans the known work dirs' records (core/watcher/runs.py, tests/core/watcher/test_runs_scan.py)"
+
+["tests/runner/test_launch.py"]
+held = "design 29's launch: launches/<stamp>/launch.json, a run joining one, asks rung to its jobs, the run manager's phases"
+retired = "design 31 · 02: work.db and live/ replace design 29's launch, its asks are live/asks/ (§ Asks, tests/core/execution/test_asks.py)"
+
+["tests/runner/test_launch_read.py"]
+held = "a launch read from its state files alone: its jobs, lost or silent, its running points, its totals"
+retired = "design 31 · 02 § .state snapshots: a Run is read from overseer.state and work.db (tests/core/watcher/test_watcher.py)"
+
+["tests/runner/test_launch_view.py"]
+held = "heimdall runs -w on a launch: the frame fitted, piped changes, one point followed"
+retired = "design 31 · 06: the watch is the app's, and runs -w --plain prints the .state's changes (tests/core/ui/test_watch.py, core/cli/test_runs_watch.py)"
+
+["tests/runner/test_job_state.py"]
+held = "design 29's job state: launches/<stamp>/jobs/<id>/state.json written at each change and beat"
+retired = "design 31 · 02 § .state snapshots: the overseer's and foremen's .state files replace a job's state.json"
+
+["tests/runner/test_point_live.py"]
+held = "a point's live.json while it runs: its tools' phase, count, rate"
+retired = "design 31 · 01 § The worker: a task's progress is its worker's beat, held in overseer.state (tests/core/logging/test_progress.py)"
+
+["tests/runner/test_run_phases.py"]
+held = "the run manager's chain of phase children, an error ending it with its code"
+retired = "design 31 · 01: no run manager; the overseer runs one graph of tasks (tests/core/execution/test_overseer.py)"
+
+["tests/runner/test_siblings.py"]
+held = "two jobs of one launch over one Run passing over each other's points"
+retired = "design 31 · 01 § Leases and fences: one overseer a Run leases each task to one worker (tests/core/execution/test_workdb.py)"
+
+["tests/runner/test_stages.py"]
+held = "runner/stages.py: a job's stages walked in order, each adapter one Outcome"
+retired = "design 31 · 01: a Run's stages are tasks of its graph in order (core/tools/graph.py, tests/core/tools/test_graph.py)"
+
+["tests/runner/test_pause.py"]
+held = "a pause (SIGUSR1, p): running points end and no more start, a second discards them, a stop after it"
+retired = "design 31 · 02 § Asks: pause and stop are asks the overseer applies (tests/core/execution/test_asks.py, core/execution/test_overseer.py)"
+
+["tests/runner/test_force_jobs.py"]
+held = "runs --jobs JOB M --force (V484): the points over M with least progress stopped and run again"
+retired = "design 31 · 02 § Asks: runs --jobs N sizes a Slurm Run's foremen; a task is never shed and rerun (02's tries and requeues, R4)"
+
+["tests/runner/test_stop_drawing.py"]
+held = "a run's stop reaching its drawing through stages' Stopper: whole sets kept and stamped"
+retired = "design 31 · 01: a stop cancels the plot task, whose drawing keeps what it finished (the drawing's own stop, tests/painter/test_draw_pool.py)"
+
+["tests/runner/test_digests.py"]
+held = "a tool's digest <tag>.log and a point's history/<n>/ of earlier attempts (V201)"
+retired = "design 31 · 03 § Capture: a tool's lines go to its logstream, its tail to <tool>.<fence>.log on a failure (tests/core/logging/test_capture.py)"
+
+["tests/runner/test_runlog.py"]
+held = "a run's own account records/…/run.jsonl (V202) and heimdall log printing it"
+retired = "design 31 · 03: the Run's account is its logstreams and logs/attempts.jsonl (tests/core/logging/test_read.py, core/cli/test_readers_a.py)"
+
+["tests/runner/test_status.py"]
+held = "the status fd protocol, the filter rules, the event bus and its listeners, heimdall runs -w (V72)"
+retired = "design 31 · 03 § Capture: the status pipe and the rules are Capture's (tests/core/logging/test_capture.py, test_filter_kinds.py); no event bus (01)"
+
+["tests/runner/test_imports.py"]
+held = "the runner's import ranks and the packages' allowed imports, enforced"
+ported = "tests/test_imports.py"
+[ "tests/runner/test_imports.py".cases ]
+test_a_subpackage_module_needs_a_rank = "retired: design 31 · 05 § Import ranks: the flat runner rank parser is replaced by package contracts, run by tests/test_isolation.py::test_the_ranks_hold"
+test_every_runner_module_has_a_rank = "retired: design 31 · 05 § Import ranks: package layers replace the flat runner's per-module table"
+test_no_module_imports_upward = "carried: tests/test_isolation.py::test_the_ranks_hold"
+test_there_are_no_import_cycles = "retired: design 31 · 05 § Import ranks: package layers replace the flat runner's module-cycle contract"
+
+["tests/runner/test_sites.py"]
+held = "sites driven from this client: machine.toml [sites], the twin made and sent to, run on a site"
+retired = "round 66: the sites' client moves into the new tree after the merge; `heimdall stage sync` refuses naming it (core/cli/stage.py)"
+
+["tests/runner/test_sync.py"]
+held = "a Run pushed to an always-on client when it ends: [clients], [slurm] sync, the sync job"
+retired = "round 66: the sync stage moves into the new tree after the merge (core/cli/stage.py's LATER)"
+
+["tests/runner/test_slurm_views.py"]
+held = "a Slurm submission in the usual views: its registry entry ended by the finish job, runs and log of it, scancel"
+retired = "design 31 · 01 and G25: a Slurm Run is an overseer job and its foremen, read from work.db like a direct one (tests/integration/test_slurm_emulated.py); no registry entry"
+
+["tests/runner/test_slurm_watch.py"]
+held = "a Slurm submission watched from its login node: progress from markers and the workers' event files"
+retired = "design 31 · 02 § .state snapshots: a Slurm Run's progress is overseer.state, as a direct one's (tests/core/watcher/test_watcher.py)"
+
+["tests/runner/test_slurm_workers.py"]
+held = "Slurm workers: the mix by the cap, a worker walking the shards another does not hold, spread, stop_before"
+retired = "design 31 · 01 § The foreman: foremen of sizes replace workers; the mix, stop_before and spread are tests/core/execution/test_slurm_scripts.py's"
+
+# ── copied by round 64 without a COPIED.toml entry ───────────────────────────────────────────────────────────────
+
+["tests/runner/test_archive.py"]
+held = "heimdall u-lib archive and reinstate (V488): an assignment packed, read back whole, unpacked elsewhere"
+ported = "tests/utilities/test_archive.py"
+
+["tests/runner/test_diff.py"]
+held = "heimdall u-rec diff: two Runs' records compared, errand file, cards, points' parts"
+ported = "tests/utilities/test_diff.py"
+
+["tests/runner/test_sweeps.py"]
+held = "a configuration's sweeps: pages, curves, where, derived axes, the consumer table"
+ported = "tests/core/errand/test_sweeps_run.py"
+[ "tests/runner/test_sweeps.py".cases ]
+test_the_consumer_table_of_energy_pdf = "carried: tests/core/cli/test_plan.py::test_the_consumer_table_of_energy_pdf"
+
+# ── copies whose cases moved or went (P10d3's and P10d5's) ──────────────────────────────────────────────────────
+
+["tests/runner/test_appendixes.py"]
+held = "appendixes: a configuration's folder tags, points.json naming the Run's folder"
+[ "tests/runner/test_appendixes.py".cases ]
+test_points_json_and_the_run_started_event_name_the_run_s_folder = "carried: tests/core/errand/test_appendixes.py::test_points_json_names_the_run_s_folder"
+
+["tests/runner/test_site.py"]
+held = "the machine's role, a build or a run on a login node sent to Slurm"
+[ "tests/runner/test_site.py".cases ]
+test_run_on_a_login_node_goes_to_slurm_and_here_keeps_it = "carried: tests/core/offices/test_site.py::test_run_on_a_login_node_goes_to_slurm_and_with_direct_keeps_it"
+
+["tests/runner/test_complete.py"]
+held = "shell completion of commands, flags, errand files, Runs and run states"
+[ "tests/runner/test_complete.py".cases ]
+test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry = "retired: G25: runs complete from the registry, round 66's P12c"
+test_the_run_states_complete_after_the_last_comma_too = "retired: G25: the run states are the registry's, round 66's P12c"
+
+["tests/runner/test_flags.py"]
+held = "the command line's preferences and flags, taken beside heimdall.toml's"
+[ "tests/runner/test_flags.py".cases ]
+test_priority_is_a_preference_taken_beside_queued_to = "retired: G25: --priority is the local queue's, refused naming it (Q4 a)"
+test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins = "retired: G25: --queued-to is the local queue's, refused naming it (Q4 a)"
+
+["tests/runner/test_groups.py"]
+held = "the command groups and their spellings"
+[ "tests/runner/test_groups.py".cases ]
+test_again_reads_a_stored_stats_job_in_either_form = "retired: G25: runs --again relaunches a registry entry, round 66's P12c"
+
+["tests/runner/test_one_cli.py"]
+held = "one CLI: the commands' help and their spellings"
+[ "tests/runner/test_one_cli.py".cases ]
+test_run_s_help_says_a_sweep_is_a_queue_on_a_terminal_and_one_process_without = "retired: I-297: a sweep's queue on a terminal is G25's; run's help says what the new run does"
+
+["tests/runner/test_plot.py"]
+held = "heimdall plot: a Run's or an errand's documents drawn, refused while another draws"
+[ "tests/runner/test_plot.py".cases ]
+test_the_lock_names_a_live_runs_number = "retired: G25: a live run's number is the registry's; the lock names its holder's pid (design 31 · 02 § live)"
+
+["tests/runner/test_shards_views.py"]
+held = "a sharded point in the views: status, runs, its shards apart from its points"
+[ "tests/runner/test_shards_views.py".cases ]
+test_status_the_registry_counts_shards_apart_from_points = "retired: G25: the registry's counts, round 66's P12c; status counts shards (tests/core/tools/test_spares.py::test_status_counts_the_spares_within_the_shards)"
+
+["tests/runner/test_docs.py"]
+held = "the docs held to the code and to docs/rules/writing.md"
+[ "tests/runner/test_docs.py".cases ]
+test_the_rank_table_is_the_runners = "retired: F4: the runner page's rank table names today's runner; the new tree's ranks are import-linter's (design 31 · 05 § Import ranks)"
+
+["tests/runner/test_spares.py"]
+held = "spare shards (V596): the setting, identity, --plan, the quorum run directly, Slurm workers' spares, the counts"
+[ "tests/runner/test_spares.py".cases ]
+test_worker_a_shard_another_process_merged_without_stops_as_a_spare = "retired: design 31 · 01: one overseer a Run spares and cancels shards at the quorum; no worker polls another's merge"
+test_worker_unwanted_asks_at_most_every_poll_and_holds_once_true = "retired: design 31 · 01, as above (quorum.unwanted, today's worker's poll)"
+test_worker_a_point_stop_turns_spare_and_says_its_cause = "retired: design 31 · 01, as above (runner.stopping's PointStop)"
+test_progress_counts_the_merged_shards_and_says_the_spares = "carried: tests/core/logging/test_progress.py::test_spares_beyond_the_quorum_add_nothing"
+test_watch_a_spare_ends_as_a_spare_never_failed = "carried: tests/core/execution/test_overseer.py::test_at_quorum_the_merge_is_ready_and_the_spares_spared"
+test_a_points_end_says_its_state_whatever_its_tools_repeated = "retired: design 31 · 03 § Capture: a tool's repeats are counted in its logstream, no point-end event (01: no bus)"
+
+["tests/runner/test_parallel.py"]
+held = "parallelism = K (V36): read and checked, in no identity, auto by the weighted demand; the scheduler, the live cap, the views' blocks, the journal, the prepare lock"
+ported = "tests/core/tools/test_parallel.py"
+[ "tests/runner/test_parallel.py".cases ]
+test_the_scheduler_keeps_k_points_running_in_order = "retired: design 31 · 01 § Leases and fences: the overseer leases point tasks to [local] workers in order (tests/core/execution/test_overseer.py); no in-process scheduler"
+test_a_stop_starts_nothing_more = "retired: design 31 · 02 § Asks: a stop is an ask the overseer applies, leasing nothing more (tests/core/cli/test_runs.py::test_pause_resume_and_stop_take_effect)"
+test_points_running_at_once_each_print_one_whole_block = "retired: design 31 · 06: the watch is the app's, read from .state; no bus and no PlainView (01: no bus)"
+test_the_journal_takes_lines_from_many_threads = "retired: design 31 · 03 § Capture: each tool writes its own logstream; no shared journal (01: no bus)"
+test_overlapping_runs_keep_their_points_apart = "retired: design 31 · 06, as above: one watch follows one Run by its AER"
+test_a_live_cap_raised_mid_run_starts_more_points_at_once = "retired: design 31 · 02 § Asks: runs --jobs N sizes the workers by an ask, read by the overseer between leases"
+test_a_live_cap_lowered_starts_none_until_fewer_run_and_stops_no_running_point = "retired: design 31 · 02 § Asks, as above"
+test_the_live_cap_is_the_stoppers_over_every_configuration_and_ceilinged = "retired: design 31 · 02 § Asks, as above: runner.stopping's Stopper went with it"
+test_a_wait_for_a_prepare_entry_hears_a_stop = "carried: tests/core/tools/test_parallel.py::test_a_wait_for_a_prepare_entry_hears_a_cancel"
+
+["tests/runner/test_attempts.py"]
+held = "a point's attempts (V200): attempts.jsonl's lines, the reader of a tool's output, points.json, a block's warnings"
+ported = "tests/core/tools/test_attempts.py"
+[ "tests/runner/test_attempts.py".cases ]
+test_the_reader_keeps_each_warning_and_error_once_with_its_count_and_first_line = "carried: tests/core/logging/test_capture.py::test_a_warning_said_once_then_counted"
+test_the_reader_keeps_what_a_tool_reports_of_itself = "carried: tests/core/logging/test_filter_kinds.py::test_a_folders_rules_read_its_output_whatever_its_status"
+test_a_failed_tool_leaves_an_attempt_with_its_cause_and_a_rerun_appends_the_next = "carried: tests/core/logging/test_filter_kinds.py::test_a_failure_quotes_its_reason_and_diagnose_asks_the_tool_again"
+test_a_stalled_tool_leaves_where_it_stopped = "carried: tests/core/execution/test_supervisor.py::test_a_stalled_tool"
+test_a_stopped_point_says_so = "carried: tests/core/execution/test_asks.py::test_a_stop_ends_the_running_task_starts_none_and_leaves_live_with_work_db_alone"
+test_a_point_s_ending_event_counts_the_messages_its_tools_repeated = "retired: design 31 · 03 § Capture: a tool's repeats are counted in its logstream, no point-end event (01: no bus)"
+test_a_point_that_went_well_keeps_what_its_tools_reported = "carried: tests/core/watcher/test_watcher.py::test_a_finished_run_is_read_from_its_attempts_state"
+test_points_json_holds_each_points_state_and_the_runs_constants = "retired: design 31 · 02: a point's state is work.db's (tests/core/execution/test_workdb.py); the overseer writes points.json's constants at the end"
+test_a_block_lists_its_warnings_and_the_verdict_counts_them = "retired: design 31 · 06: the watch is the app's; no PlainView block (01: no bus)"
+test_a_block_counts_a_repeated_message_from_its_point_s_ending_event = "retired: design 31 · 06, as above"
+test_a_bad_middle_line_is_passed_over_said_and_the_next_attempt_follows_the_last_good_one = "retired: design 31 · 02: an attempt is a row of work.db's, written in a transaction; no jsonl line to break"
+test_a_newer_heimdalls_attempt_is_kept_and_said_once = "retired: design 31 · 02, as above: work.db's schema is checked once at open (core/execution/workdb.py)"
+
+["tests/runner/test_cluster.py"]
+held = "heimdall run --with slurm (V114): [slurm] and its layers, design 29's scripts and chain of submissions, --status and --cancel, --stages, the old names refused"
+ported = "tests/core/execution/test_cluster.py"
+[ "tests/runner/test_cluster.py".cases ]
+test_an_image_is_refused_until_planning_runs_inside_it = "carried: tests/core/execution/test_cluster.py::test_an_image_is_refused_unless_the_plan_is_made_inside_it"
+test_run_with_in_heimdall_toml_sends_a_run_to_slurm_and_here_keeps_it = "retired: design 31 · 01: a Slurm launch is the overseer's sbatch, read from work.db; [run] with is run.scheduler_of's (docs/live/overhaul-cli.md), the submission stubs' calls design 29's"
+test_what_run_with_slurm_refuses = "retired: V696: run's flags are the inventory's (--here renamed --with direct, --detach and --force refused naming why), held by tests/core/cli/test_inventory.py"
+test_a_dry_run_prints_the_scripts_and_writes_and_submits_nothing = "retired: design 31 · 01 § The foreman: the overseer's and foremen's scripts are tests/core/execution/test_slurm_scripts.py's fixtures"
+test_the_cpus_a_job_asks_for_say_how_they_were_reached = "retired: design 31 · 01 § The foreman: a foreman's CPUs are its size ([slurm] sizes, tests/core/execution/test_slurm_scripts.py)"
+test_a_pooling_configuration_says_the_librarys_lock_once_and_one_that_does_not_never = "retired: design 31 · 01 § Leases and fences: one overseer leases each point, so no library-lock warning for a Slurm launch"
+test_the_points_then_the_finish_after_any = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_a_pre_job_comes_first_and_the_points_need_it_done = "carried: tests/core/execution/test_submitter.py::test_foremen_are_submitted_once_pre_is_done_by_the_mix"
+test_complete_points_are_not_submitted = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_nothing_to_run_submits_the_finish_job_alone = "carried: tests/core/execution/test_submitter.py::test_nothing_is_submitted_once_no_work_for_foremen_remains"
+test_a_second_submission_waits_for_the_first = "carried: tests/integration/test_slurm_emulated.py::test_a_second_overseer_job_waits_for_the_first_then_finds_nothing_to_do"
+test_a_here_run_beside_a_live_submission_is_refused_unless_forced = "retired: design 31 · 01: a second launch of a Run is a second overseer job that waits for the first (tests/integration/test_slurm_emulated.py::test_a_second_overseer_job_waits_for_the_first_then_finds_nothing_to_do)"
+test_the_guard_refuses_when_squeue_fails = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_the_guard_reads_an_unknown_id_as_ended = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_the_guard_refuses_with_no_squeue_and_a_previous_submission = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_force_submits_unchecked_and_says_so = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_a_failed_sbatch_leaves_the_ids_so_far_and_state_failed = "carried: tests/core/execution/test_submitter.py::test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size"
+test_no_sbatch_is_refused_unless_a_dry_run = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_status_reads_the_markers_then_sacct_and_squeue = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_run_keeps_to_running_its_slurm_side_commands_are_gone = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_runs_shows_a_submission_by_its_job_or_its_run = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
+test_cancel_cancels_the_latest_submission = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_dry_runs_make_no_run_so_the_next_real_run_takes_the_first_number = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
+test_finding_a_submission_after_its_errand_changed = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_finding_a_submission_by_its_run = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_finding_none_says_no_submission = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_status_counts_a_marker_of_another_identity_as_not_complete = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_cancel_finds_the_submission_after_its_errand_changed = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_a_submission_is_one_registry_entry_and_its_jobs_none = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
+test_array_task_ids = "retired: design 31 · 01 § The foreman and 02: design 29's chain of points and finish jobs is an overseer job and its foremen (tests/core/execution/test_submitter.py, test_slurm_scripts.py, tests/integration/test_slurm_emulated.py)"
+test_the_plot_stage_alone_is_a_look_by_the_flag_or_the_key = "retired: design 31 · 01: every launch is an overseer detached from the start, so no --detach to refuse a look with; --stages plot is a Run's plot task (core/tools/graph.py)"
+test_a_dry_run_configures_and_writes_no_config_and_no_entry = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
+test_a_refused_submission_writes_no_config_and_no_entry = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
+test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured = "carried: tests/integration/test_slurm_emulated.py::test_the_demo_on_emulated_slurm_to_todays_products"
+test_the_image_script_is_kept_for_when_planning_runs_inside_it = "carried: tests/core/execution/test_slurm_image.py::test_every_job_of_a_launch_starts_by_the_shim"
+
+["tests/runner/test_lifecycle.py"]
+held = "the work dir's lifecycle (V157): a point's records apart from its working folder and the caches, the point lock, reserved names, portable records"
+ported = "tests/core/tools/test_lifecycle.py"
+[ "tests/runner/test_lifecycle.py".cases ]
+test_a_point_another_session_runs_is_skipped_naming_it = "carried: tests/core/execution/test_worker.py::test_a_held_lock_gives_busy"
+test_a_point_completed_elsewhere_while_queued_is_not_run_again = "retired: F5 and design 31 · 01 § Leases and fences: a worker takes the point's lock without waiting, a held one is Busy, and the overseer leases it again (tests/core/execution/test_overseer.py::test_busy_waits_and_costs_no_try)"
+
+["tests/runner/test_shards_run.py"]
+held = "shards run end to end: a point's copies, their merge, attempts, the library's shard entries"
+ported = "tests/core/execution/test_shards_run.py"
+[ "tests/runner/test_shards_run.py".cases ]
+test_merge_left_merges_what_a_worker_left = "retired: design 31 · 01: a merge is its point's task in the graph, leased once its shards are done (core/tools/graph.py, tests/core/execution/test_overseer.py::test_at_quorum_the_merge_is_ready_and_the_spares_spared); no finish job sweeping what a worker left"
+
+["tests/runner/test_logging.py"]
+held = "a tool's output as the runner read it: clean text, rewritten lines, digests, Sherpa's rules, a stall's words, the live view, a Run's title, a card's sources"
+ported = "tests/core/logging/test_run_logging.py"
+[ "tests/runner/test_logging.py".cases ]
+test_saved_text_holds_no_terminal_clutter = "carried: tests/core/logging/test_capture.py::test_an_escape_cut_across_reads_is_taken_out"
+test_a_rewritten_line_is_saved_at_its_last_state = "carried: tests/core/logging/test_capture.py::test_a_carriage_return_makes_a_frame_and_crlf_a_line"
+test_a_crlf_two_reads_cut_is_one_line_end = "carried: tests/core/logging/test_capture.py::test_a_carriage_return_makes_a_frame_and_crlf_a_line"
+test_a_tools_digest_is_clean_too = "carried: tests/core/logging/test_capture.py::test_the_tail_on_a_failure_frames_folded"
+test_sherpas_dropped_process_and_nan_are_errors = "carried: tests/core/logging/test_capture.py::test_sherpas_log_classified"
+test_an_undefined_tag_is_the_error_it_is = "carried: tests/core/logging/test_filter_kinds.py::test_a_folders_rules_read_its_output_whatever_its_status"
+test_sherpas_routine_errors_are_warnings = "carried: tests/core/logging/test_filter_kinds.py::test_sherpas_reasons_are_quoted_and_its_frequency_counts_kept"
+test_a_stall_says_since_when_and_what_it_was_doing = "retired: design 31 · 03 § Capture: a stall's message is the supervisor's (tests/core/execution/test_supervisor.py::test_a_stalled_tool); what the tool was doing is its tail, kept on the failure"
+test_the_live_view_keeps_a_messages_brackets = "retired: design 31 · 06: the watch is the app's; runner.watch's LiveView went with the bus (01)"
+test_a_runs_title_is_its_name_serial_and_configuration_then_its_size = "retired: design 31 · 06: a Run is named by its AER, and the app's header reads overseer.state; no run title"
+
+["tests/runner/test_run_sweep.py"]
+held = "[errand].sweep_runs (V38): the keys, the configurations a sweep runs, cmd_run's loop of runs, their journals followed on, notify"
+ported = "tests/core/cli/test_run_sweep.py"
+[ "tests/runner/test_run_sweep.py".cases ]
+test_the_runs_go_in_turn_and_a_failed_one_leaves_the_next = "retired: G25: running several configurations in turn is round 66's queue; until then a launch of a sweep is refused naming it (tests/core/cli/test_run_sweep.py::test_a_launch_of_a_sweep_is_refused_naming_the_queue_and_a_named_one_is_a_run)"
+test_a_stop_starts_no_more_runs = "retired: G25, as above"
+test_every_run_is_checked_before_the_first_starts = "retired: G25, as above"
+test_a_run_that_cannot_be_planned_at_its_turn_fails_alone = "retired: G25, as above"
+test_an_unchanged_toml_is_planned_once = "retired: G25, as above"
+test_points_belong_to_one_configuration = "retired: G25, as above: a Run is one configuration, so --points always picks one's"
+test_the_header_line = "retired: G25, as above: no run NN - <title> - line without a sweep of runs"
+test_one_named_configuration_is_a_plain_run = "carried: tests/core/cli/test_run_sweep.py::test_a_launch_of_a_sweep_is_refused_naming_the_queue_and_a_named_one_is_a_run"
+test_watch_follows_one_run_to_the_next = "retired: design 31 · 06: a Run is followed by its AER through .state; no journal naming the next (G25 for the next)"
+test_watch_follows_on_to_a_journal_begun_afresh = "retired: design 31 · 06, as above"
+
+["tests/runner/test_seeds.py"]
+held = "seeds: manual, identity and per-thread, a sweep's replicas, the stages' identity rule"
+ported = "tests/core/tools/test_seeds.py"
+[ "tests/runner/test_seeds.py".cases ]
+test_stages_keep_the_identity_rule = "retired: I-133 (round 59): combine is recorded and a set merges at drawing; post.plan_combined, which no plan called, was not carried"
+
+["tests/runner/test_library.py"]
+held = "the points library (points-library): linked points read through, a launch's pooling and notes, plan and why, clean, adopt, prune, verify, existing_only"
+ported = "tests/core/tools/test_library_run.py"
+[ "tests/runner/test_library.py".cases ]
+test_adopt_and_verify_count_by_point_to_their_total = "carried: tests/core/tools/test_library_run.py::test_library_adopt_and_verify_count_on_a_terminal_and_clear_the_line"
+test_two_points_of_one_run_with_one_entry_run_it_once = "retired: F5 and design 31 · 01 § Leases and fences: two points of one entry share its lock; the second's worker is Busy and leased again once the first commits (tests/core/execution/test_worker.py::test_a_held_lock_gives_busy)"
+
+["tests/runner/test_snapshot.py"]
+held = "a Run's snapshot and its record (V158): config/ as the Run read it, a record planned and drawn as recorded, style sync, the disk floor"
+ported = "tests/core/tools/test_snapshot_run.py"
+[ "tests/runner/test_snapshot.py".cases ]
+test_a_points_only_run_writes_its_snapshot_but_a_cluster_task_does_not = "carried: tests/core/tools/test_snapshot_run.py::test_a_points_only_run_writes_its_snapshot"
+
+["tests/runner/test_serials.py"]
+held = "a configuration's serials: one Run a baseline, a changed swept value rerun in place, o and n, --why's nearest Run"
+ported = "tests/core/tools/test_serials_run.py"
+[ "tests/runner/test_serials.py".cases ]
+test_a_worker_carries_the_answer_and_refuses_a_run_changed_since = "retired: design 31 · 01 and 02 § The tree: the initiator plans once, answers the question and writes configs/; a worker plans from configs/, so no answer is carried in an argv (today's session_queue._answered)"
+
+# ── integration (P10d5) ─────────────────────────────────────────────────────────────────────────────────────────
+
+["tests/integration/test_detached_runs.py"]
+held = "--detach and the run registry end to end: a detached run watched to its verdict, stop, --jobs, the watch's keys, queued runs, plot jobs"
+retired = "design 31 · 01: every launch is an overseer detached from the start, watched by its AER (06), stopped and paused by asks (02 § Asks, tests/core/cli/test_runs.py::test_pause_resume_and_stop_take_effect); the registry and the queue are G25's (round 66's P12c)"
+
+["tests/integration/test_gates_run_sweep.py"]
+held = "the sweep of runs end to end (V38): the configurations one after another, a config error running nothing, Ctrl-C, a detached sweep as a queue"
+retired = "G25: running several configurations in turn is round 66's queue; until then a launch of a sweep is refused naming it (tests/core/cli/test_run_sweep.py)"
+
+["tests/integration/test_gates_parallel.py"]
+held = "V36's gate: four points at once give each its one-at-a-time result, a failing point leaves the others, Ctrl-C, the watch over its socket"
+ported = "tests/integration/test_gates_parallel.py"
+[ "tests/integration/test_gates_parallel.py".cases ]
+test_ctrl_c_stops_the_running_points_and_starts_no_more = "carried: tests/integration/test_failures.py::test_a_stop_ends_the_run_stopped_and_the_point_not_complete"
+test_heimdall_watch_follows_a_run_over_its_socket_and_nothing_runtime_is_on_disk = "retired: design 31 · 02 § .state snapshots and 06: a Run is watched through its .state files, its live/ the overseer's while it runs; no watch socket"
+
+["tests/integration/test_failures.py"]
+held = "failure injection on a real App_Pythia → FIFO → rivet chain: producer killed, init failure, consumer killed, Ctrl-C, a bad card line"
+ported = "tests/integration/test_failures.py"
+[ "tests/integration/test_failures.py".cases ]
+test_ctrl_c_stops_with_6_and_the_next_run_resumes = "carried: tests/integration/test_failures.py::test_a_stop_ends_the_run_stopped_and_the_point_not_complete"
+test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and_the_rest_run = "carried: tests/integration/test_failures.py::test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start"
+
+["tests/integration/test_report_draw.py"]
+held = "a Run's report drawn: a folder never drawn, one worker and six, a section's own set, the report stage, its stages counted on the bus"
+ported = "tests/integration/test_report_draw.py"
+[ "tests/integration/test_report_draw.py".cases ]
+test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus = "retired: design 31 · 01: no bus; a Run's plot and report tasks report progress through their workers' beats (03, tests/core/logging/test_progress.py)"
+
+["tests/runner/test_image.py"]
+held = "Apptainer images: launch in an image, the shim's binds and relay, a submission inside an image, build by revision"
+ported = "tests/core/primitives/test_image_run.py"
+[ "tests/runner/test_image.py".cases ]
+test_shim_relay_runs_slurms_commands_on_the_host_and_nothing_else = "carried: tests/core/execution/test_slurm_image.py::test_the_staffs_slurm_commands_run_on_the_host"
+test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim = "carried: tests/integration/test_slurm_image_emulated.py::test_the_demo_launched_from_inside_an_image_equals_a_direct_run"
+
+["tests/integration/test_post.py"]
+held = "the post stage over every point's products and points.json, skipped for an unchanged identity; the pre stage's product as every point's input; plotmerge"
+[ "tests/integration/test_post.py".cases ]
+test_a_post_tool_gets_every_point_and_its_products = "carried: tests/integration/test_post.py::test_a_post_tool_gets_every_point_and_runs_once_for_its_identity"
+test_post_is_skipped_when_nothing_changed_and_reruns_when_a_point_did = "carried: tests/integration/test_post.py::test_a_changed_point_changes_posts_identity"
+test_post_does_not_run_over_a_subset = "carried: tests/integration/test_post.py::test_post_does_not_run_over_points_that_failed"
+test_the_post_stage_counts_its_tools_to_their_total = "retired: design 31 · 03 § Capture: a stage's tools are counted in its logstream; no step events (01: no bus)"
+
+["tests/integration/test_cluster_emulated.py"]
+held = "a point run as a Slurm job (stub sbatch running the worker and finish jobs) equals the same point run here"
+carried = ["tests/integration/test_slurm_emulated.py::test_the_demo_on_emulated_slurm_to_todays_products"]

@@ -46,7 +46,7 @@ def measured(folder: Path) -> tuple[int, int]:
 
 
 def test_a_point_writes_about_what_plan_states(scratch):
-    from runner import record
+    from core.tools import record
     toml = beside(scratch) / "volume.toml"
     toml.write_text(v3(PHYSICS), encoding="utf-8")
     done = heimdall(scratch, toml)
@@ -55,7 +55,9 @@ def test_a_point_writes_about_what_plan_states(scratch):
     manifest = support.records(scratch) / run / "points.json"
     points = json.loads(manifest.read_text(encoding="utf-8"))["points"]
     assert len(points) == 1
-    kept = [measured(support.point_records(scratch, run, "point")), measured(support.point_logs(scratch, run, "point")),
+    folder = support.point_records(scratch, run, "point").resolve()        # G14 a: its one folder (a library entry too)
+    logs = [measured(p) for p in (support.records(scratch) / run / "logs").glob("*/points/point")]
+    kept = [measured(folder), measured(support.records(scratch) / run / "configs" / "point"), *logs,
             (manifest.stat().st_size, 1)]
     size, files = sum(k[0] for k in kept), sum(k[1] for k in kept)
     assert record.RECORD_BYTES / 2 <= size <= record.RECORD_BYTES * 2, size

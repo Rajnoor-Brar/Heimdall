@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from runner import overlay
-from runner.errors import HeimdallError
+from utilities.overlay import overlay
+from core.primitives.errors import HeimdallError
 
-from support import apps  # noqa: E402
+from support import HEIMDALL, apps  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
@@ -127,7 +127,7 @@ def test_a_style_file_lies_over_the_base(scratch, monkeypatch):
     [document] = configs(scratch / "cache")
     assert document["style"]["output"] == {"dpi": 50}                       # what the layer sets, as for a run
     from PIL import Image
-    from runner.plot_style import base_style
+    from plots.plot_style import base_style
     width, _ = base_style()["output"]["size"]
     with Image.open(scratch / "pages" / "photo_eic" / "d01-x01-y01.png") as image:
         assert abs(image.width - width * 50) < 0.05 * width * 50             # 50 dpi, not the base's 300 (the analysis's
@@ -144,7 +144,7 @@ def test_mistakes_are_named(scratch):
 def test_heimdall_overlay_draws_files(scratch):
     env = {"HEIMDALL_RECORDS": str(scratch / "records"), "HEIMDALL_CACHE": str(scratch / "cache"), "HEIMDALL_RESULTS": str(scratch / "results")}
     import os
-    done = subprocess.run(["python3", str(REPO / "framework" / "bin" / "run"), "u-res", "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
+    done = subprocess.run([str(HEIMDALL), "u-res", "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
                            "--formats", "png"], capture_output=True, text=True, encoding="utf-8",
                           errors="replace", env=dict(os.environ, **env))
     assert done.returncode == 0, done.stderr

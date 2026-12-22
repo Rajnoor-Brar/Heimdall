@@ -1,0 +1,31 @@
+# recipes/packages/lhapdf/recipe.toml — the lhapdf recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "6.5.6"
+url     = "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz"
+kind    = "autotools"
+args    = [
+"--datadir={install}/data",
+"--with-pdfsets-path={install}/pdfs"
+]
+# the sets' folder, and the shell told it (doc:build-fixes, LHAPDF)
+exports = { LHAPDF_DATA_PATH = "{install}/data/LHAPDF" }
+conda   = "lhapdf"
+group   = "core"
+needs   = ["python"]
+install = "LHAPDF"
+
+[releases."6.5.6"]
+sha256 = "6b8b7e38dc26a977a24f5a321215b7054c14a4469d04134d70cb93a860eeeea7"
+
+[[when]]
+os    = "mac"
+why   = "wrappers/python/build.py.in links libpython*.dylib with -shared: a second Python at `import lhapdf`, a segfault (doc:build-fixes-mac)"
+patch = "lhapdf-6.5.6-mac-python.patch"
+
+[[verify]]
+name    = "version"
+command = "lhapdf-config --version"
+
+[[verify]]
+name   = "python: import lhapdf"
+python = "import lhapdf"

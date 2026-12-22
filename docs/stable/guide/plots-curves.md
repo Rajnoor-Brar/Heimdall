@@ -1,7 +1,7 @@
 ---
 id: plots-curves
 summary: curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame
-code: framework/plot/engine/fit.py, framework/plot/engine/ratio.py, framework/runner/plot.py, framework/runner/plotdoc.py
+code: framework/painter/engine/fit.py, framework/painter/engine/ratio.py, framework/plots/plot.py, framework/plots/plotdoc.py
 ---
 
 # Curves: labels, looks and bands

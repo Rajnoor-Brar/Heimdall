@@ -1,7 +1,7 @@
 ---
 id: scale
 summary: making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts
-code: framework/runner/execute.py, framework/runner/record.py, framework/runner/tools.py, framework/runner/tools_point.py, framework/runner/config.py, framework/runner/post.py
+code: framework/core/execution/point.py, framework/core/execution/sizing.py, framework/core/tools/record.py, framework/core/tools/tools.py, framework/core/tools/tools_point.py, framework/core/errand/config.py, framework/core/cli/stage.py, framework/core/tools/planning.py
 ---
 
 # Scale and statistics

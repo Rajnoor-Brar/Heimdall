@@ -33,9 +33,9 @@ unset HEIMDALL_STACK_REQUEST
 if [ ! -d "$HIMINBJORG" ]; then
     if [ -e "$HEIMDALL/stack" ] || [ -e "$HEIMDALL/env/venv" ]; then        # a checkout that still holds its stack
         echo "Heimdall's Himinbjorg is now $HIMINBJORG: this machine's stack is still in $HEIMDALL." >&2
-        echo "Adopt it once (links and moves only, nothing rebuilt): python3 $HEIMDALL/recipes/machine.py adopt" >&2
+        echo "Adopt it once (links and moves only, nothing rebuilt): python3 $HEIMDALL/recipes/engine/machine.py adopt" >&2
     else
-        echo "no Himinbjorg at $HIMINBJORG: build the stack first (python3 $HEIMDALL/recipes/build_stack.py)," >&2
+        echo "no Himinbjorg at $HIMINBJORG: build the stack first (python3 $HEIMDALL/recipes/engine/build_stack.py)," >&2
         echo "or set HIMINBJORG to where it is" >&2
     fi
     return 1 2>/dev/null || exit 1
@@ -62,7 +62,7 @@ if [ ! -f "$_heimdall_base/base/activate.sh" ]; then   # the conda base (doc:bas
     else
         echo "no base in $_heimdall_base: the stack's build makes it first." >&2
     fi
-    echo "Make it: python3 $HEIMDALL/recipes/build_stack.py --base" >&2
+    echo "Make it: python3 $HEIMDALL/recipes/engine/build_stack.py --base" >&2
     unset _heimdall_base _heimdall_program
     return 1 2>/dev/null || exit 1
 fi
@@ -70,8 +70,9 @@ export HEIMDALL_BASE=$_heimdall_base/base/.pixi/envs/default
 export HEIMDALL_VENV=$HEIMDALL_BASE                    # (the name of its Python environment, read by the tools)
 unset _heimdall_base _heimdall_program
 source "$HEIMDALL/env/heimdall_env.sh"                  # the base, the paths, the helpers; then machine.sh
-# A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded)
-if [ -n "${1-}" ]; then
+# A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded).
+# An option is none: a script that sources this without arguments hands on its own, a Slurm job's `--who f01`.
+if [ -n "${1-}" ] && [ "${1#-}" = "$1" ]; then
     _heimdall_where=$(command heimdall utils recognise --path "$1") && cd "$_heimdall_where" || {
         unset _heimdall_where; return 1 2>/dev/null || exit 1; }
     unset _heimdall_where

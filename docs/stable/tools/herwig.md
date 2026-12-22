@@ -1,7 +1,7 @@
 ---
 id: tools-herwig
 summary: the herwig tool: read and run, beams in Herwig's slots, its four PDF objects, the repository
-code: framework/tools/herwig/tool.toml, framework/tools/herwig/quantities.toml
+code: framework/standard/tools/herwig/tool.toml, framework/standard/tools/herwig/quantities.toml
 ---
 
 # `herwig`

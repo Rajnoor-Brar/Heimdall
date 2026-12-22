@@ -1,0 +1,145 @@
+# framework/schemas/style/palettes.toml — every colour Heimdall draws with, and the terminal's styles. Read by
+# runner/palettes.py (the runner, the report's figures, the mpl backend).
+#
+# [palettes]: the curves' palettes by name, what style.curves.palette names, served first to last and again from the
+# start when a page has more curves (each backend says so). Scored on white by WCAG contrast and by CIE76 ΔE between
+# pairs, for normal vision and under deuteranopia (Machado 2009): tests/runner/test_palettes.py holds the floors.
+
+[palettes]
+distinct = [
+    "#ED1D27", "#54DC32", "#0000FF", "#FF00FF", "#ff9900", "#19d8d2", 
+    "#E0943E", "#80FF00", "#00FFBF", "#4C94DC", "#B57FDC", "#f77ebc",
+    "#e18557", "#F8DD7C", "#E2F986", "#F07F7F", "#75FF7A", "#7C68EE",
+    "#f4e132", "#077177", "#CC33CC", "#B56917", "#4BBA17", "#51C878",
+    "#1166B6", "#7F00FF", "#E6007E", "#E25822", "#F0B32D", "#A7FA00",
+    "#B11B1B", "#32CD32", "#0000B8", "#E6D00A", "#42B3AD", "#DD00FF",
+    "#F08400", "#7DFA00", "#0BDA50", "#007FFF", "#9F1FEF", "#F9439E",
+    "#EA7653", "#F4C32F", "#BFFF00", "#ED2C3C", "#38FF14", "#6150DC",
+    "#FCF75F", "#0FFFFF", "#EE81EE", "#E5AB71", "#ABFF2E", "#80FFD4",
+    "#6DB4EE", "#6F2DA9", "#CB207B", "#B9410E", "#B7860B", "#8DB800",
+]
+
+sequential = [
+    "#EC1313", "#A50D0D", "#F58989", "#BD0F0F", "#F04242",
+    "#13EC13", "#0DA50D", "#89F589", "#0FBD0F", "#42F042",
+    "#1313EC", "#0D0DA5", "#8989F5", "#0F0FBD", "#4242F0",
+    "#EC9213", "#A5660D", "#F5C889", "#BD740F", "#F0A742",
+    "#13ECEC", "#0DA5A5", "#89F5F5", "#0FBDBD", "#42F0F0",
+    "#EC13EC", "#A50DA5", "#F589F5", "#BD0FBD", "#F042F0",
+    "#EC1380", "#A50D59", "#F589BF", "#BD0F66", "#F04299",
+    "#13EC80", "#0DA559", "#89F5BF", "#0FBD66", "#42F099",
+    "#7F13EC", "#590DA5", "#BF89F5", "#660FBD", "#9942F0",
+    "#137FEC", "#0D59A5", "#89BFF5", "#0F66BD", "#4299F0",
+]
+# Petroff's colour-blind-safe cycles (round 32 C8): matplotlib 3.10's "petroff10" and "petroff8" styles, copied as hex so a
+# palette does not move with matplotlib (M. A. Petroff, "Accessible Color Sequences for Data Visualization", 2021).
+petroff10 = ["#3f90da", "#ffa90e", "#bd1f01", "#94a4a2", "#832db6", "#a96b59", "#e76300", "#b9ac70", "#717581", "#92dadd"]
+petroff8 = ["#1845fb", "#ff5e02", "#c91f16", "#c849a9", "#adad7d", "#86c8dd", "#578dff", "#656364"]
+
+print_distinct = [
+    "#EC1313", "#0DA50D", "#8989F5", "#BD740F", "#F0F042",
+    "#13ECEC", "#A50DA5", "#F589BF", "#0FBD66", "#9942F0",
+    "#137FEC", "#A50D0D", "#89F589", "#0F0FBD", "#F0A742",
+    "#ECEC13", "#0DA5A5", "#F589F5", "#BD0F66", "#42F099",
+    "#7F13EC", "#0D59A5", "#F58989", "#0FBD0F", "#4242F0",
+    "#EC9213", "#A5A50D", "#89F5F5", "#BD0FBD", "#F04299",
+    "#13EC80", "#590DA5", "#89BFF5", "#BD0F0F", "#42F042",
+    "#1313EC", "#A5660D", "#F5F589", "#0FBDBD", "#F042F0",
+    "#EC1380", "#0DA559", "#BF89F5", "#0F66BD", "#F04242",
+    "#13EC13", "#0D0DA5", "#F5C889", "#BDBD0F", "#42F0F0",
+    "#EC13EC", "#A50D59", "#89F5BF", "#660FBD", "#4299F0"
+]
+
+print_2 = [
+    "#EC1313", "#0da50d", "#8989F5", "#EAB803", "#42F0F0", "#EC13EC",
+    "#A5590D", "#F589BF", "#0FBD66", "#99F042", "#7F13EC", "#0D59A5",
+    "#F58989", "#0FBD0F", "#4242F0", "#ECEC13", "#0DA5A5", "#F589F5",
+    "#BD660F", "#F04299", "#13EC80", "#59A50D", "#BF89F5", "#0F66BD",
+    "#F04242", "#13EC13", "#0D0DA5", "#F5F589", "#0FBDBD", "#F042F0",
+    "#EC7F13", "#A50D59", "#89F5BF", "#66BD0F", "#9942F0", "#137FEC",
+    "#A50D0D", "#89F589", "#0F0FBD", "#F0F042", "#13ECEC", "#A50DA5",
+    "#F5BF89", "#BD0F66", "#42F099", "#80EC13", "#590DA5", "#89BFF5",
+    "#BD0F0F", "#42F042", "#1313EC", "#A5A50D", "#89F5F5", "#BD0FBD",
+    "#F09942", "#EC1380", "#0DA559", "#BFF589", "#660FBD", "#4299F0",
+]
+# a hue each, red to pink, then a second shade
+rainbow  = ["#CC3311", "#EE7733", "#edd628", "#228833", "#009988", "#0077BB",
+            "#332288", "#AA3377", "#882255", "#994F00", "#447733", "#225588"]
+# one hue, light to dark: an ordered scan
+similar  = ["#C6DBEF", "#9ECAE1", "#6BAED6", "#4292C6", "#2171B5", "#08519C", "#08306B"]
+
+blue_6 = ["#002e7a", "#014ccd", "#1a6dfe", "#528ffe", "#7facfe", "#a8c6fe"]
+blue_12 = ["#002e7a", "#003ca1", "#014ac6", "#0156ea", "#0e65fe", "#2b77fe", "#4487fe", "#5b95fe", "#70a2fe", "#83aefe", "#95bafe", "#a8c6fe"]
+
+red_6 = ["#831100", "#a22e1a", "#bd4735", "#d65f50", "#eb7569", "#ff8c82"]
+red_12  = ["#831100", "#911f0b", "#a02c18", "#ad3725", "#b94331", "#c44d3c", "#cf5848", "#da6355", "#e46d60", "#ed776b", "#f68176", "#ff8c82"]
+
+# YODA 2.1.4's share/YODA/plotting/default.mplstyle, axes.prop_cycle: rivet-mkhtml's colours, the sixth (#00FFBF) replaced by #00c896
+mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099", "#00c896", "#1166B6", "#9F1FEF", "#CB207B",]
+# Paint's five before round 08 (the same as mkhtml's)
+paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+
+[grid]
+# axes.grid's lines, both backends (Draw.hh, the mpl backend): at the major ticks, and with "both" at the minor ones
+major = "#efefef"
+minor = "#f9f9f9"
+
+[working]
+# a page's working file (round 35, framework/painter/mpl/working.py): a voided bin's hatching and a gutter's shade, the
+# statistics' span, and the box's fill (#rrggbbaa: the page shows through)
+shade = "#9a9a9a"
+span  = "#c0392b"
+box   = "#ffffffdd"
+
+[report]
+# a set's report: its summary (framework/painter/figures), and the report's web page; opaque, #rrggbb
+ink     = "#0b0b0b"
+muted   = "#52514e"
+grid    = "#e4e3df"
+surface = "#ffffff"                    # a page's ground: white (the developer's, 2026-12-09)
+series  = "#2a78d6"                    # a ranking's bars, unless it names its own
+accent  = "#2a78d6"                    # [report] accent's default: section numbers, kickers, code's keys
+# a bar's colours (the developer, 2026-10-26), above its base and below it: blue and orange as it is, violet and golden
+# yellow when too big (cut), pink and red when absurd
+bar_above   = "#2a78d6"
+bar_below   = "#e8710a"
+bar_too_big = ["#6741d9", "#e0a800"]
+bar_wild    = ["#e64980", "#d62828"]
+# the summary's tables' shades, each a colour map (framework/schemas/style/colormaps.toml, design plan 21): `scale` one hue light to
+# dark; `ratio` a ratio's or a difference's, warm below, its middle the ratio's 1, dark above. Any map's name, or its stops
+scale = "report_scale"
+ratio = "report_ratio"
+# a card's highlighted code in the web page (documents/tex.py's code colours in the PDF)
+code_number  = "#0b6e4f"
+code_keyword = "#7b3fb5"
+
+[terminal]
+# rich style names (house.SGR). Each word shown, runs.STAGES and runs.STATES: at its points bright cyan, drawing or
+# reporting cyan, done green, failed red, stopped magenta, waiting yellow or blue, the rest grey
+[terminal.state]
+running   = "bright-cyan"
+plotting  = "cyan"
+measuring = "cyan"
+reporting = "cyan"
+queued    = "blue"
+held      = "bright-yellow"
+paused    = "yellow"
+failed    = "red"
+stopped   = "magenta"
+done      = "green"
+lost      = "grey"
+"not run" = "grey"
+submitted = "bright-blue"
+"on Slurm" = "bright-blue"
+ended     = "dim"
+cancelled = "grey"
+forgotten = "grey"
+exit      = "red"
+unknown   = "dim"
+# a state line's counts: 3 done, 1 failed, 2 stopped, (1 with warnings), 2 ongoing
+[terminal.count]
+done     = "green"
+failed   = "red"
+stopped  = "magenta"
+warnings = "yellow"
+ongoing  = "bright-cyan"

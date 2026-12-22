@@ -1,7 +1,7 @@
 ---
 id: live-runs
 summary: a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values
-code: framework/runner/runs.py, framework/runner/cli.py, framework/runner/watch.py, framework/runner/configure.py
+code: framework/core/watcher/runs.py, framework/core/cli/runs.py, framework/core/cli/commands.py, framework/core/ui/screens/watch.py, framework/core/watcher/view.py, framework/core/execution/initiator.py, framework/core/tools/planning.py
 ---
 
 # Live runs

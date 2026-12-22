@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The drills of the new staff on a Slurm (round 64 P7d1; tests/drills/drills.py says each).
 #
-#   tests/drills/run.sh <site> [drill …] [--wait SECONDS]
+#   tests/drills/run.sh <site> [drill …] [--wait SECONDS] [--spread]
 #                                            on the site's login node, from a copy of the fixture work in this checkout's
 #                                            forge/drills/<site>/work, its [slurm] the site's; venv3 made there first
 #                                            (env/overhaul.sh)

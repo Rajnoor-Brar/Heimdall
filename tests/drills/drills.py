@@ -42,8 +42,8 @@ CONFIG, KEY = "Demo/jets", "single"
 #: One thread: the Demo's point asks 6 cores (pythia and its Rivets), so a foreman of 6 holds one point.
 EVENTS = ("-D", "errand.events=2000", "-D", "errand.threads=1")
 #: A site's own [slurm] is under these: what it copies elsewhere, how it places and when it stops are not a drill's.
-SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.max_jobs=2", "-D", "slurm.sync=[]",
-         "-D", 'slurm.stop_before="2m"', "-D", "slurm.spread=false", "-D", "slurm.cores=0")
+SLURM = ["-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.max_jobs=2", "-D", "slurm.sync=[]",
+         "-D", 'slurm.stop_before="2m"', "-D", "slurm.spread=false", "-D", "slurm.cores=0"]
 #: Short beats and a short lease, so a stopped foreman is past its lease in seconds and not yet lost.
 RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lease": 4.0,
         "lost_after": 60.0, "kill_grace": 2.0}
@@ -362,6 +362,8 @@ def main(argv: list[str] | None = None) -> int:
                        f"{', '.join(EMULATED)})")
     given.add_argument("--roots", type=Path, help="a folder: each drill's records, results and cache in one of its own "
                                                   "there, so none finds its point in another's library; all run at once")
+    given.add_argument("--spread", action="store_true", help="for a site that ends a user's jobs on a node together: one "
+                                                             "foreman a node ([slurm] spread), and the drills in turn")
     given.add_argument("--report", default=str(REPO / "forge" / "drills" / "report.md"))
     given.add_argument("--wait", type=float, default=WAIT, help="the longest a drill's Run may take, its time in Slurm's "
                                                                 "queue included, in seconds (default: %(default)g)")
@@ -369,11 +371,15 @@ def main(argv: list[str] | None = None) -> int:
     args = given.parse_args(argv)
     WAIT = args.wait
     names = args.drills or [n for n in DRILLS if args.site == "emulated" or n not in EMULATED]
+    if args.spread:
+        SLURM[SLURM.index("slurm.spread=false")] = "slurm.spread=true"
     if args.roots is not None and len(names) > 1:            # a process a drill: the roots are the environment's
         told = ["--roots", str(args.roots), "--report", args.report, "--wait", str(args.wait),
                 *(["--advertise", args.advertise] if args.advertise else [])]
-        each = [subprocess.Popen([sys.executable, str(HERE), args.site, name, *told]) for name in names]
-        return max([one.wait() for one in each])
+        each = [[sys.executable, str(HERE), args.site, name, *told, *(["--spread"] if args.spread else [])] for name in names]
+        if args.spread:
+            return max([subprocess.run(argv).returncode for argv in each])
+        return max([one.wait() for one in [subprocess.Popen(argv) for argv in each]])
     if args.roots is not None:
         for root in ("records", "results", "cache"):
             os.environ[f"HEIMDALL_{root.upper()}"] = str(args.roots / names[0] / root)

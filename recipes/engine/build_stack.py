@@ -829,9 +829,11 @@ def scope(name: str, p: dict, c: dict) -> dict:
     own = {"release": release, "series": release.rpartition(".")[0] or release,
            "src": f"{c['sources']}/{name}", "build": f"{c['forge']}/build/{name}",
            "install": c["venv"] if ready_made(p) else f"{c['inst']}/{p.get('install', name)}"}
-    # Built here while the base holds conda-forge's too (its ROOT and Delphes need its Pythia): this one is linked
+    # Built here while the base holds conda-forge's too (its ROOT and Delphes need its Pythia): this one is linked, and
+    # loaded (its Python module), before that one
     if not ready_made(p) and p.get("conda") and conda_name(p) in c.get("conda_meta", {}):
-        own["cxxflags"] = f"-L{own['install']}/lib {c.get('cxxflags', '')}".strip()
+        lib = f"{own['install']}/lib"
+        own["cxxflags"] = f"-L{lib} -Wl,-rpath,{lib} {c.get('cxxflags', '')}".strip()
     return {**c, **own}
 
 

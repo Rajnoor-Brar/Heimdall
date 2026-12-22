@@ -95,7 +95,7 @@ The twin and fetching: [sites](../guide/sites.md). Every `[sites.<site>]` key: [
 |---|---|
 | Heimdall's Python code | `git pull --ff-only` in the site's checkout; the next command and job use it |
 | the shim itself | run the install line again: `~/bin/heimdall` is a copy |
-| apps, modules, recipes (`git diff --stat <image revision> HEAD -- framework/apps modules env gjallarhorn.sh recipes` shows changes) | a new image |
+| apps, modules, recipes (`git diff --stat <image revision> HEAD -- src modules env gjallarhorn.sh recipes` shows changes) | a new image |
 | a newer or a new tool | a new image, built on the workstation and copied over |
 
 Try a new image per shell first, `HEIMDALL_IMAGE=~/images/new.sif heimdall …`, and keep the old one until the new one is proven. A new image changes the binaries, so its points run again. More: [updates](../setup/updates.md).

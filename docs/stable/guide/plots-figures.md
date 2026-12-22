@@ -69,7 +69,7 @@ objects = ["d01-x01-y01", "d05-x01-y01"]
 axes.y.label = "d01 / d05"
 ```
 
-A new object `/FIGURES/<name>` in every point, in a copy of its YODA, made by `framework/plot/figures/derive.py` with YODA's Python. Two objects need the same binning. It is then an object like any: an overlay, merged or compare figure may name it.
+A new object `/FIGURES/<name>` in every point, in a copy of its YODA, made by `framework/painter/figures/derive.py` with YODA's Python. Two objects need the same binning. It is then an object like any: an overlay, merged or compare figure may name it.
 
 ## `scan`
 

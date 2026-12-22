@@ -6,7 +6,7 @@ code: framework/schemas/style/base.toml, framework/plots/plot_style.py, framewor
 
 # The style
 
-Every page starts from `framework/plot/style/base.toml`: rivet-mkhtml's look, its numbers YODA's `default.mplstyle`'s, each with its source. One merge, `plot_style.style_of`, gives a page's style, and matplotlib draws from it. Its tables are `[plot]`'s, at the same paths: `output`, `text`, `axes` (with `axes.x`, `axes.y`, `axes.z`), `curves`, `data`, `ratio`, `legend`, `heat`. A key base.toml holds is a look key; the same table's other keys are Heimdall's (`curves.band`, `ratio.show`, `axes.x.range`). Every look key: [style settings](../../reference/settings/style.md). Over base.toml, key by key:
+Every page starts from `framework/schemas/style/base.toml`: rivet-mkhtml's look, its numbers YODA's `default.mplstyle`'s, each with its source. One merge, `plot_style.style_of`, gives a page's style, and matplotlib draws from it. Its tables are `[plot]`'s, at the same paths: `output`, `text`, `axes` (with `axes.x`, `axes.y`, `axes.z`), `curves`, `data`, `ratio`, `legend`, `heat`. A key base.toml holds is a look key; the same table's other keys are Heimdall's (`curves.band`, `ratio.show`, `axes.x.range`). Every look key: [style settings](../../reference/settings/style.md). Over base.toml, key by key:
 
 **On this page:** [Colour by value](#colour-by-value) · [The legend](#the-legend) · [Stats' look](#stats-look) · [Outside the frame](#outside-the-frame) · [A page's text](#a-pages-text) · [Checking](#checking)
 
@@ -16,7 +16,7 @@ Every page starts from `framework/plot/style/base.toml`: rivet-mkhtml's look, it
 4. `[plot]`'s own look keys;
 5. a set's, then a figure's, for their pages.
 
-Each layer names only what it changes, in base.toml's tables. A style file holds look keys alone, and a `[stats]` table for stats' look ([below](#stats-look)). Every key's kind and choices are in one vocabulary, `framework/schema/look.toml`; `runner/look.py` checks each layer by it and resolves the layers over the defaults, the last winning. A work dir's `latex.toml` adds its own macros over `framework/schema/latex.toml`.
+Each layer names only what it changes, in base.toml's tables. A style file holds look keys alone, and a `[stats]` table for stats' look ([below](#stats-look)). Every key's kind and choices are in one vocabulary, `framework/schemas/look.toml`; `plots/look.py` checks each layer by it and resolves the layers over the defaults, the last winning. A work dir's `latex.toml` adds its own macros over `framework/schemas/latex.toml`.
 
 ```toml
 # configs/Demo/talk.toml       (style_file = "talk")
@@ -35,14 +35,14 @@ fill_alpha = 0.25
 **The default look** (every key and its default: the style settings above):
 
 - **Text** in Palatino (`output.font = "palatino"`): the first of TeX Gyre Pagella, P052 or Palatino the machine has, without LaTeX.
-- **Curves:** a curve without its own colour takes the palette's next (`distinct`), and `curves.lines`' next style each time the palette wraps; `curves.x_bars` spans each error bar across its bin. A colour is `#rrggbb` or `#rrggbbaa`; a marker a name from `framework/plot/style/markers.toml`.
+- **Curves:** a curve without its own colour takes the palette's next (`distinct`), and `curves.lines`' next style each time the palette wraps; `curves.x_bars` spans each error bar across its bin. A colour is `#rrggbb` or `#rrggbbaa`; a marker a name from `framework/schemas/style/markers.toml`.
 - **Widths** are points in every format (`curves.width` 0.8, `axes.frame_width` 0.6 for the frame, axis lines and ticks).
 - **Text clears the lines:** each pad's y title stands `axes.title_pad` points clear of its own tick labels, the main frame's and every pad's in one column; the ratio pad's title is centred on its pad; a tick label on a pad's edge rests inside its pad (`axes.edge_labels`); the legend sits 12 pt in from its corner, clear of the 9 pt ticks; with the pads joined (`ratio.gap = 0`) the main pad's lowest y label is left out when the ratio's top label stands within its height. The top titles are anchored to the frame.
 - **The legend's place** is `auto`: mkhtml's rule over the reference on the drawn axes, a corner, a side's middle or the centre. `best` is matplotlib's own choice (`loc="best"`). The engine works out `auto` with the ranges and writes it to `<PAGE>.ranges.json` as `legend`; matplotlib draws that place.
 
-`heimdall:root` (`framework/presets/root.toml`, after `heimdall:default` in `[file] presets`) gives back Paint's look before mkhtml's: serif, its margins, sizes and ticks, one line style, no x bars, the legend top-right. A config's own look keys win.
+`heimdall:root` (`framework/schemas/presets/root.toml`, after `heimdall:default` in `[file] presets`) gives back Paint's look before mkhtml's: serif, its margins, sizes and ticks, one line style, no x bars, the legend top-right. A config's own look keys win.
 
-**Every colour drawn is data** in `framework/plot/palettes.toml`, read by one loader (`runner.palettes.load`): `[palettes]` (`distinct`, the default: Okabe–Ito's strongest, then Tol's darker, 12; `rainbow`, 12; `similar`, 7, one hue light to dark, for an ordered scan; `mkhtml` and `paint`, rivet-mkhtml's five), `[grid]` (the grid's lines), `[report]` (the report's colours, `#rrggbb` only) and `[terminal]` (the house's states and counts). `tests/runner/test_palettes.py` keeps each palette's contrast on white, its ΔE, and its ΔE under deuteranopia as floors, and finds no colour literal in the code.
+**Every colour drawn is data** in `framework/schemas/style/palettes.toml`, read by one loader (`core.primitives.palettes.load`): `[palettes]` (`distinct`, the default: Okabe–Ito's strongest, then Tol's darker, 12; `rainbow`, 12; `similar`, 7, one hue light to dark, for an ordered scan; `mkhtml` and `paint`, rivet-mkhtml's five), `[grid]` (the grid's lines), `[report]` (the report's colours, `#rrggbb` only) and `[terminal]` (the house's states and counts). `tests/core/primitives/test_palettes.py` keeps each palette's contrast on white, its ΔE, and its ΔE under deuteranopia as floors, and finds no colour literal in the code.
 
 **The page and its axes:**
 

@@ -12,7 +12,7 @@ The [sweep](sweep.md)'s pages, restyled three ways: for every study on the machi
 
 ## The layers
 
-A page starts from `framework/plot/style/base.toml` (rivet-mkhtml's look), and each layer over it names only what it changes, the last winning:
+A page starts from `framework/schemas/style/base.toml` (rivet-mkhtml's look), and each layer over it names only what it changes, the last winning:
 
 1. Himinbjorg's `style.toml`: every study on this machine;
 2. the work dir's `style.toml`: every study here;

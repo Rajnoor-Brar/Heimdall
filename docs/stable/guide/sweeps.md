@@ -65,7 +65,7 @@ A fixed point is a tag, an exact value, or `"#N"`. `-D cfgs.mpi.fixed.energies=1
 
 **A quantity no configuration uses** (none varies, fixes or picks a tool by it) is said once on stderr, `quantity 'jet_dr' is declared but no configuration varies or fixes it: unused this run`, and the run goes on: it writes into no card and is in no point's identity. A configuration naming a quantity the file does not declare is still refused.
 
-**A quantity's label**, `[quantities.<q>] label`, is the LaTeX a reader sees for it wherever it is shown (a page's fixed lines, a scan's x title, a derived axis, the summary's tables, a report), never where it is typed: tags, keys, file names, the terminal. The vocabulary (`framework/schema/quantities.toml`) gives its words a label and a unit (`energies` is `$E$`); an axis title adds the unit. A label is in no identity.
+**A quantity's label**, `[quantities.<q>] label`, is the LaTeX a reader sees for it wherever it is shown (a page's fixed lines, a scan's x title, a derived axis, the summary's tables, a report), never where it is typed: tags, keys, file names, the terminal. The vocabulary (`framework/schemas/quantities.toml`) gives its words a label and a unit (`energies` is `$E$`); an axis title adds the unit. A label is in no identity.
 
 ## Choosing values
 
@@ -82,7 +82,7 @@ A bundle's rules: [errand-file](errand-file.md).
 
 ## Where a quantity goes
 
-The vocabulary (`framework/schema/quantities.toml`, and each tool's `quantities.toml`) already maps `energies`, `pdf`, `sqrts`, `beams`, `events` and more. Anything else names its target with `to`:
+The vocabulary (`framework/schemas/quantities.toml`, and each tool's `quantities.toml`) already maps `energies`, `pdf`, `sqrts`, `beams`, `events` and more. Anything else names its target with `to`:
 
 ```toml
 [quantities.pt0ref]

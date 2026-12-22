@@ -42,7 +42,7 @@ The plan is made on the login node, and its Run's `config/` is written before an
 
 ## The probe
 
-`heimdall utils sites --probe [--probe-wait MIN]` compares a node with the login node; `heimdall utils sites <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m runner.cluster_probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, its time its own five minutes whatever `[slurm] time` says, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
+`heimdall utils sites --probe [--probe-wait MIN]` compares a node with the login node; `heimdall utils sites <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m core.offices.probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, its time its own five minutes whatever `[slurm] time` says, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
 
 Its rows, `check | login | node | verdict` (`same`, `differs`, `differs, by design`, `fails`):
 

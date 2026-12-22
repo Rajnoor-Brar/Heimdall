@@ -22,7 +22,7 @@ The full account of each before V400 is at tag `docs/pre-rebuild`, in `docs/07_R
 - **V386** mkhtml's look is the default in both backends (the developer, 2026-11-23); `heimdall:root` gives back Paint's look before it.
 - **V387** A colour is `#rrggbb`, or `#rrggbbaa` with an alpha, in every key and in both backends; an explicit alpha key wins over a colour's alpha, which wins over `base.toml`'s default. ROOT's names and numbers are gone.
 - **V388** A marker is a name from `src/Apps/Paint/markers.toml`, which gives each backend its own form; a ROOT marker number is gone. Superseded by V474.
-- **V389** Every colour drawn is data in `framework/plot/palettes.toml`, read by one loader: the curves' palettes (`distinct` the default, scored for contrast and colour-blindness by `test_palettes.py`), the grid's, the report's and the terminal's. A palette served past its end says so.
+- **V389** Every colour drawn is data in `framework/schemas/style/palettes.toml`, read by one loader: the curves' palettes (`distinct` the default, scored for contrast and colour-blindness by `test_palettes.py`), the grid's, the report's and the terminal's. A palette served past its end says so.
 - **V390** An axis's scale is `axes.<a>.scale` (linear, log, symlog, logit, or `auto`: the `.plot`'s own flag); `[plot] logx`, `logy` and `logz` are gone. Paint draws the axes ROOT cannot itself.
 - **V391** A width is in points in every format of both backends.
 - **V392** The ratio pad lays a curve on the reference's bins by the mean weighted by each bin's inverse relative variance, in both backends; the statistics keep their width-weighted integral.

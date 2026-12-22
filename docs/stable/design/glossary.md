@@ -35,7 +35,7 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **JOB** | a job as a command names it: `N` (the current list's `[N]`), `pid:N` or `id:<tail>` |
 | **queue**, **head**, **place**, **behind** | jobs that run one after another: the head runs, each other job has a place and waits **behind** the one before |
 | **held**, **cancelled** | a queued job waiting until dispatched; one that left its queue unrun (`runs --cancel`) |
-| **preset** | one of Heimdall's files of defaults, `heimdall:<name>`: `framework/presets/<name>.toml`, read under a config |
+| **preset** | one of Heimdall's files of defaults, `heimdall:<name>`: `framework/schemas/presets/<name>.toml`, read under a config |
 | **baseline** (of a Run) | what a configuration gives every point before a point's own values; two runs with one baseline are one Run |
 | **observable** | an object of the Run by its YODA path, or a region of one: what a stat set measures |
 | **lens** | how a curve is shaped before it is measured: normalisation, window, voids, reference |

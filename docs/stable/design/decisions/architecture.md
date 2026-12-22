@@ -23,7 +23,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V91** Generated parts of the docs, held current by a test: what the code states, the docs do not restate by hand.
 - **V105** Heimdall is its own repository, split from High-Energy at `split/base`. Superseded in part by V122.
 - **V106** Two roots, found, never configured: where the code is, and the work dir. A `$HEIMDALL` naming another checkout is refused.
-- **V108** One set of build rules, `framework/rules.mk`, used by Heimdall's Makefile and each work dir's.
+- **V108** One set of build rules, `framework/make/rules.mk`, used by Heimdall's Makefile and each work dir's.
 - **V112** Tests run in a frozen work dir of their own, `tests/fixtures/work/`.
 - **V122** Himinbjorg, once the machine root: what a machine built lives outside the checkout. Heimdall holds only what is authored.
 - **V127** A study's own layers: style, vocabulary and LaTeX may be a work dir's; plot code moved to `framework/plot/`.

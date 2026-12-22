@@ -6,7 +6,7 @@ code: framework/standard/tools
 
 # The standard tools
 
-A **tool** is a folder, `framework/tools/<tool>/`, and its name is its table's name, or `uses = "<tool>"`. A work dir's `tools/<tool>/` and Himinbjorg's come first, and may replace or extend one. `heimdall utils tools` lists them all. Keys: [tools settings](../../reference/settings/tools.md).
+A **tool** is a folder, `framework/standard/tools/<tool>/`, and its name is its table's name, or `uses = "<tool>"`. A work dir's `tools/<tool>/` and Himinbjorg's come first, and may replace or extend one. `heimdall utils tools` lists them all. Keys: [tools settings](../../reference/settings/tools.md).
 
 A folder says how a run drives a program. The program comes from a **package** (a recipe), built into `stack/` or taken ready-made into the base; a **library** is what a module links (`// requires:`). A config never sees how a package was installed: the program is found on `PATH`. `heimdall utils tools` shows how each is installed; a missing program says which package to get (`bifrost -b sherpa` builds it, `bifrost -c sherpa` takes it ready-made). Switching changes its bytes, so the points that ran it run again.
 
@@ -29,7 +29,7 @@ A folder says how a run drives a program. The program comes from a **package** (
 
 The card a tool reads is its final config: the base cards and the point's lines merged into one file, without comments, in the folder's order, a setting given twice refused where the tool reads keys in any order. What each value is and where it came from is in `cards/<tag>.json` and `--plan --card` ([tool-contract](../internals/tool-contract.md)).
 
-`framework/tools/lhapdf/` is a provider, not a chain tool: a mapping with `check = "lhapdf:bare"`, `"lhapdf:set"` or `"lhapdf:pythia"` refuses an uninstalled PDF set and writes it in that tool's spelling. The plot stage's engine and matplotlib are never named in a chain.
+`framework/standard/tools/lhapdf/` is a provider, not a chain tool: a mapping with `check = "lhapdf:bare"`, `"lhapdf:set"` or `"lhapdf:pythia"` refuses an uninstalled PDF set and writes it in that tool's spelling. The plot stage's engine and matplotlib are never named in a chain.
 
 **Not tools at all:** analysis algorithms (FastJet, ROOT libraries) are `// requires:` names. Geant4 is a module program with `// requires: geant4`. Statistics (RooFit, pyhf, uproot) are exec tools, usually in a chain's `{ after }`. A **merger** joins files into one (`{shards}`): a table's copies, a point's shards, or every point in `{ after }`.
 

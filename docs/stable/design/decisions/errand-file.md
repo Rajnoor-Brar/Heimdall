@@ -37,7 +37,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V268** The card a tool reads keeps no scaffolding for human reading. What each value is and where it came from goes in `cards/<tag>.json` and in `--plan --card`, not in comments.
 - **V269** A `free` folder refuses a setting twice in one card. Across sources, the last source wins: a later base over an earlier one, the point over the bases, and the runner last. A `sequential` folder refuses nothing, since its repeated keys are scoped by its commands.
 - **V270** The order is the folder's, `[card] order`, and the code knows no tool. Where order is meaning it is kept: a sequential base, the leading keys, a group's commands.
-- **V379** Heimdall's presets are files in the checkout, `framework/presets/`, named `heimdall:<name>`: a default is read as a config is, from one place, never from Himinbjorg or a work dir.
+- **V379** Heimdall's presets are files in the checkout, `framework/schemas/presets/`, named `heimdall:<name>`: a default is read as a config is, from one place, never from Himinbjorg or a work dir.
 - **V380** Presets are the file being run's alone, before its imports: one layer, which a shared imported file cannot turn off or add to.
 - **V381** The defaults' one owner is the default preset, not a flag in the registry: what a config that says nothing gets, read as a config is, and changed in one file.
 - **V382** The default report is a list in the default preset, made today's by two features any recipe has (`set = "*"`, a `stats` section with no set): one place says what a report shows when told nothing.

@@ -67,7 +67,7 @@ min_entries = 10                  # blank bins fewer raw entries went into, in a
 normalise   = "area"              # every curve, and the data, to unit area: compare shapes
 ```
 
-**One tree.** `[plot]` is a tree of tables by object: `output` (the file: formats, size, font, margins), `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`. A figure and a set take the same tables, over `[plot]`'s, key by key. What `framework/plot/style/base.toml` holds at a path is the look's ([style](plots-style.md)); the rest is Heimdall's.
+**One tree.** `[plot]` is a tree of tables by object: `output` (the file: formats, size, font, margins), `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`. A figure and a set take the same tables, over `[plot]`'s, key by key. What `framework/schemas/style/base.toml` holds at a path is the look's ([style](plots-style.md)); the rest is Heimdall's.
 
 **The order on a page:** void across the page → align the data to the MC bins → normalise → auto-range → gutters → `axes.x.range` → y-range over the visible x span → `axes.y.range` → draw. Each range end is resolved on its own: a figure's `["default", 10]` keeps `[plot]`'s minimum. Ranges only show and only cut what is drawn: statistics are taken over the range before them, and ratios from the curves' own values. Each pad cuts at its own frame, so an MC bin off the top of the main pad may still show in the ratio pad. A range leaving no increasing span, or an explicit minimum ≤ 0 on a log axis, fails that page (exit 1); a calculated range is never refused, so an empty log-y page still draws.
 

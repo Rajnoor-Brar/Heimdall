@@ -25,7 +25,7 @@ A site holds two things that change: **Heimdall**, the checkout that runs, and *
 
 **Heimdall.** In the site's checkout, `git pull --ff-only`. What the pull changed says what comes next:
 
-- an app's sources (`framework/apps`, a work dir's `modules/`): `heimdall utils build` (`--framework` for Heimdall's apps). A rebuilt binary is in every identity that ran it, so its points run again.
+- an app's sources (`src/`, a work dir's `modules/`): `heimdall utils build` (`--framework` for Heimdall's apps). A rebuilt binary is in every identity that ran it, so its points run again.
 - the recipes: `heimdall u-env stack status` says what is `changed`; build it as below.
 - the venv's requirements: the import error names the package.
 
@@ -50,7 +50,7 @@ apptainer exec --bind ~/Github/Heimdall:/opt/heimdall ~/images/<name>.sif \
 **Heimdall.** `git pull --ff-only` in that checkout: the next command and every job (they run the shim) use it, and a record names the checkout's revision. Then:
 
 - if the shim itself changed (`recipes/platforms/container/shim.sh`), run the install line again: `~/bin/heimdall` is a copy.
-- this holds while the image's compiled parts still match the code. `heimdall u-env where` names the image; its revision is `heimdall u-env image`'s label. When `git diff --stat <that revision> HEAD -- framework/apps modules env gjallarhorn.sh recipes` shows changes, the code may expect apps the image lacks: build a new image.
+- this holds while the image's compiled parts still match the code. `heimdall u-env where` names the image; its revision is `heimdall u-env image`'s label. When `git diff --stat <that revision> HEAD -- src modules env gjallarhorn.sh recipes` shows changes, the code may expect apps the image lacks: build a new image.
 
 **Himinbjorg: a newer version, or a new tool.** `bifrost` and `stack build` are refused in an image. On the lab PC:
 

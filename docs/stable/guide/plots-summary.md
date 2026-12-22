@@ -54,7 +54,7 @@ The typesetting is a job of the set's drawing, run once the views it sets have s
 
 ## Density
 
-`[stats.summary] density` sets the summary at one of five levels, as `[report.layout] density` sets a report: `compact`, `dense`, `normal` (the default), `roomy`, `spacious`, each level's body and table text, line stretch, paragraph gap, room around display maths and a grid's columns `framework/schema/documents.toml`'s `[density.<level>]` ([documents keys](../../reference/documents.md)). A table's line is 10.5/8 of its text at every level; titles, headers, captions and labels keep their sizes.
+`[stats.summary] density` sets the summary at one of five levels, as `[report.layout] density` sets a report: `compact`, `dense`, `normal` (the default), `roomy`, `spacious`, each level's body and table text, line stretch, paragraph gap, room around display maths and a grid's columns `framework/schemas/documents.toml`'s `[density.<level>]` ([documents keys](../../reference/documents.md)). A table's line is 10.5/8 of its text at every level; titles, headers, captions and labels keep their sizes.
 
 ## The explorer
 

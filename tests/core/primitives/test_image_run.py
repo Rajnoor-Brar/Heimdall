@@ -76,8 +76,8 @@ exec env -i HOME="$HOME" PATH="$INSIDE_PATH" HIMINBJORG_IMAGE="$INSIDE_PROGRAM" 
 
 @pytest.fixture
 def shimmed(scratch):
-    """test_cluster's work dir (stub sbatch, squeue, scancel on the host's PATH), a fake image and its shim."""
-    from test_cluster import Work
+    """work_stub's work dir (stub sbatch, squeue, scancel on the host's PATH), a fake image and its shim."""
+    from work_stub import Work
     work = Work(scratch)
     runtime = scratch / "runtime"
     runtime.mkdir()

@@ -2503,7 +2503,7 @@ edited = true
 [[copy]]
 from = "tests/runner/test_stack_build.py"
 to = "tests/recipes/test_stack_build.py"
-blob = "57eab9d4cf9b34a5dc8a0d0df9bbf8818fb895a3"
+blob = "2dd5f23e953d1866cccc5028b50a5e80eb38827b"
 edited = true
 
 [[copy]]

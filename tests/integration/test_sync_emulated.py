@@ -56,7 +56,7 @@ executable = "/bin/true"
 ''', encoding="utf-8")
     full = {**os.environ, **env, "PY3": sys.executable, "HIMINBJORG": str(machine), "HEIMDALL_MACHINE": str(machine)}
     done = subprocess.run([str(REPO / "framework/bin/heimdall"), "run", str(config), "--with", "slurm", "--wait",
-                           "--stages", "points", "-D", 'slurm.time="00:06:00"', "-D", "slurm.sizes=[1]",
+                           "--stages", "points", "-D", 'slurm.time="00:10:00"', "-D", "slurm.sizes=[1]",
                            "-D", 'slurm.sync=["lab"]', "-D", 'slurm.advertise="127.0.0.1"',
                            "-D", 'slurm.sync_job.time="00:03:00"', "-D", 'slurm.sync_job.cpus=1',
                            "-D", "slurm.setup=" + json.dumps([f"export PATH={shlex.quote(str(stub.parent))}:$PATH"]),

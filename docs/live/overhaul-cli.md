@@ -41,7 +41,7 @@ affects: runner, everyday, verify, scale, example-scale, tools-sherpa
   - `utilities/overlay/`: `overlay`.
   - `utilities/rank/`: `rankcmd`.
 - **What ships beside the tree:**
-  - `bin/`: `heimdall` runs `bin/run` on `<Himinbjorg>/venv3`'s Python (or `$PY3`), and `run` calls `core.cli`; `bifrost` is `heimdall bifrost`; `rt2yd` is Heimdall 2's, byte for byte.
+  - `bin/`: `heimdall` runs `bin/run` on the base's Python (or `$PY3`), and `run` calls `core.cli`; `bifrost` is `heimdall bifrost`; `rt2yd` is Heimdall 2's, byte for byte.
   - `standard/tools/<tool>/`: the tool folders, the shipped root of the tool search (`paths.shipped_tools()`, under `paths.tree()`, which is `framework/`). Pythia's `diagnose` and Sherpa's `prepare` name `{heimdall}/framework/standard/tools/…`, their canonical path; no identity holds it (F3).
   - rt2yd's plugin hashes `core/primitives/formats.py`, Heimdall 2's `runner/formats.py` byte for byte, so no rt2yd identity moves; `tests/core/tools/test_rt2yd_converter.py` pins the digest.
   - `make/`: `work.mk` and `rules.mk`; `work.mk` includes `rules.mk` from beside itself, so a work dir's `include $(HEIMDALL)/framework/work.mk` keeps working through a one-line file (A29).

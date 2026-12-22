@@ -47,7 +47,7 @@ set_roots(REPO, REAL_MACHINE, FORGE, SCRATCH)
 TEST_HOME = SCRATCH / "home"
 TEST_HOME.mkdir(parents=True, exist_ok=True)
 os.environ["HOME"] = str(TEST_HOME)
-#: bin/heimdall runs this session's Python, not a scratch machine's venv3 (which no scratch machine has).
+#: bin/heimdall runs this session's Python, not a scratch machine's base (which few scratch machines have).
 os.environ.setdefault("PY3", sys.executable)
 
 try:                                                    # hypothesis keeps its examples in scratch, not ./.hypothesis
@@ -55,7 +55,7 @@ try:                                                    # hypothesis keeps its e
     from hypothesis.database import DirectoryBasedExampleDatabase
     settings.register_profile("v3", database=DirectoryBasedExampleDatabase(str(SCRATCH / "hypothesis")))
     settings.load_profile("v3")
-except ImportError:                                     # the base's Python, without venv3: no property tests to run
+except ImportError:                                     # a base without hypothesis: no property tests to run
     pass
 
 OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")

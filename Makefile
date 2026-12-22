@@ -22,6 +22,7 @@ APPS     := $(or $(HEIMDALL_APPS),$(error load Heimdall's environment first (sou
 FORGE    := $(or $(HEIMDALL_FORGE),$(error load Heimdall's environment first (source gjallarhorn.sh): HEIMDALL_FORGE is not set))
 MK       := $(FORGE)/make
 DEVTOOLS := $(HIMINBJORG)/devtools
+BASE_PYTHON := $(HIMINBJORG)/base/.pixi/envs/default/bin/python
 
 out_of   = $(strip \
   $(if $(filter src/App_%.cc,$(1)),$(APPS)/$(basename $(notdir $(1))).exe,\
@@ -68,18 +69,18 @@ check:                          # the static checks and the fast suite, with the
 	@test -x "$(DEVTOOLS)/bin/ruff" || { echo "make the dev venv: env/devtools.sh"; exit 2; }
 	"$(DEVTOOLS)/bin/ruff" check framework
 	"$(DEVTOOLS)/bin/mypy"
-	"$(HIMINBJORG)/venv3/bin/python" -m pytest -q tests/test_isolation.py
-	"$(HIMINBJORG)/venv3/bin/python" -m pytest -q -m "not slow"
+	"$(BASE_PYTHON)" -m pytest -q tests/test_isolation.py
+	"$(BASE_PYTHON)" -m pytest -q -m "not slow"
 configure:
 	env/flags.sh $(FLAGS_MK)
 list:
 	@printf '%s\n' $(ALL) $(TESTS)
 schema:                         # framework/schemas/run.schema.json from run.toml (V55)
-	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.errand.schema
+	cd framework && $(BASE_PYTHON) -m core.errand.schema
 colormaps:                      # framework/schemas/style/colormaps_matplotlib.toml, matplotlib's colour maps' names (design plan 21)
-	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.primitives.colormaps
+	cd framework && $(BASE_PYTHON) -m core.primitives.colormaps
 docs:                           # the generated pages (docs/reference, CONTEXT.md, MAP.md), from the schema, base.toml, settings.toml and the CLI (V91)
-	cd framework && $(HIMINBJORG)/venv3/bin/python -m core.cli.docs
+	cd framework && $(BASE_PYTHON) -m core.cli.docs
 registry:                       # env/packages.sh, the shell's install folders, from the recipes (V123)
 	python3 recipes/engine/build_stack.py --packages-sh > env/packages.sh
 clean:

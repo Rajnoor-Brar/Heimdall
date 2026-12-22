@@ -15,7 +15,7 @@ affects: runner, verify
 - V699 · One parser tree supplies help, completion, preferences and refusal. Docs and completion live beside the CLI; knowledge and explain live in utilities. Run controls accept one ask at a time.
 - V700 · A launch chooses an explicit scheduler first, then the work or machine preference, then Slurm on a login node, otherwise direct. The inferred choice is said with its override.
 - V701 · A direct launch names other direct Runs live on this host and records a Warning: their workers share the machine's cores.
-- V702 · `work.mk` delegates to make/work.mk. The CLI uses venv3 or explicit PY3, and refuses a missing interpreter with the bootstrap hint. The converter remains unchanged.
+- V702 · `work.mk` delegates to make/work.mk. The CLI uses the base's Python or explicit PY3, and refuses a missing interpreter, or a base without its packages, naming the command that makes the base. The converter remains unchanged.
 - V703 · A launch runs one configuration. *A sweep is a chain of launches since round 66.*
 - V704 · A launch pools points into the library, preserving existing-only behavior, recording use, checking disk space and removing dropped points before writing its snapshot.
 - V705 · A document task writes the plot document and says how to draw it when the Run ends without drawing.

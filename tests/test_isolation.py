@@ -49,7 +49,7 @@ def test_the_ranks_hold():
     """import-linter's contracts in pyproject.toml (design 05's ranks, corrected by round 61 F1)."""
     lint = Path(sys.executable).parent / "lint-imports"
     if not lint.exists():
-        pytest.skip("lint-imports is venv3's (env/overhaul.sh)")
+        pytest.skip("no lint-imports beside this Python (recipes/config/base.toml's pypi)")
     done = subprocess.run([str(lint), "--no-cache"], cwd=REPO, capture_output=True, text=True, encoding="utf-8",
                           env={**os.environ, "PYTHONPATH": str(REPO / "framework")})
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]

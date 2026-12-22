@@ -1,6 +1,6 @@
-"""The overhaul venv's probe (round 61 P0b): each package's version, and the five facts design 31 leans on.
+"""A probe of Heimdall's own Python packages: each one's version, and the five facts the staff and the records lean on.
 
-Run with ~/Himinbjorg/venv3/bin/python. Prints one line a fact, `ok` or `NO`, and exits 1 if any is `NO`.
+Run with the base's Python, or a venv3's (env/overhaul.sh). Prints one line a fact, `ok` or `NO`, and exits 1 if any is `NO`.
 """
 import importlib.metadata as md
 import io

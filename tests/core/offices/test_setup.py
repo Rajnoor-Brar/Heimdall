@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -241,8 +242,6 @@ def a_machine(root: Path, machine_sh: str = "") -> Path:
     """A Himinbjorg of the test's: the real Python environment, linked (the conda base's folder);
     stack folders that are empty but there; an isolated toolkit's stack, kit, with the gjallarhorn.sh the build writes."""
     machine = Path(os.environ["HIMINBJORG"]).expanduser()
-    (root / "venv3").parent.mkdir(parents=True, exist_ok=True)
-    (root / "venv3").symlink_to((machine / "venv3").resolve(), target_is_directory=True)
     for base in (root, root / "stacks" / "kit"):
         for sub in ("root/bin", "root/lib"):
             (base / "stack" / sub).mkdir(parents=True)
@@ -390,9 +389,19 @@ def test_heimdall_cd_goes_to_an_assignment_folder_of_the_work_dir():
     assert out.stdout.split("\n")[0] == str(WORK / "configs" / "Demo")
 
 
-def test_a_missing_venv3_names_the_retained_bootstrap(scratch):
-    environment = {**os.environ, "HIMINBJORG": str(scratch / "missing-machine")}
-    environment.pop("PY3", None)
-    done = subprocess.run([str(HEIMDALL), "help"], capture_output=True, text=True, encoding="utf-8",
-                          env=environment, timeout=30)
-    assert done.returncode == 2 and "env/overhaul.sh" in done.stderr, done.stderr
+def test_heimdall_runs_on_the_base_s_python_by_path(scratch):
+    """Without $PY3 and without the environment loaded (cron, Slurm): the base's Python; none there, or one without
+    Heimdall's packages (a base made before them), is said with the command that makes it."""
+    def help_on(machine, **more):
+        kept = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME")}
+        return subprocess.run([str(HEIMDALL), "help"], capture_output=True, text=True, encoding="utf-8",
+                              env={**kept, "HIMINBJORG": str(machine), **more}, timeout=60)
+    found = help_on(Path(os.environ["HIMINBJORG"]).expanduser())
+    assert found.returncode == 0 and found.stdout.startswith("usage: heimdall"), found.stderr
+    none = help_on(scratch / "missing-machine")
+    assert none.returncode == 2 and "build_stack.py --base" in none.stderr, none.stderr
+    bare = scratch / "bare-python"
+    bare.write_text(f'#!/bin/sh\nexec "{sys.executable}" -S "$@"\n', encoding="utf-8")       # -S: no site-packages
+    bare.chmod(0o755)
+    old = help_on(scratch, PY3=str(bare))
+    assert old.returncode == 2 and "build_stack.py --base" in old.stderr and "Traceback" not in old.stderr, old.stderr

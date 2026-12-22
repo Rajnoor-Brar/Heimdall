@@ -14,7 +14,11 @@ repo="$(cd "$here/../.." && pwd)"
 site="${1:?usage: run.sh <site>|emulated [drill …]}"
 shift
 himinbjorg="${HIMINBJORG:-$HOME/Himinbjorg}"
-export PY3="${PY3:-$himinbjorg/venv3/bin/python}"
+if [[ -z "${PY3:-}" ]]; then                     # venv3 where the base has not got Heimdall's packages yet
+    PY3="$himinbjorg/venv3/bin/python"
+    [[ -x "$PY3" ]] || PY3="$himinbjorg/base/.pixi/envs/default/bin/python"
+fi
+export PY3
 advertise=()
 if [[ "$site" == emulated ]]; then
     scratch="$himinbjorg/forge/scratch/v3/drills"

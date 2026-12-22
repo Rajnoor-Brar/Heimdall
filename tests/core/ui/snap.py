@@ -1,6 +1,6 @@
 """Our own snapshot helper (round 63 Q1 a): an app rendered under `run_test` at a size, exported as SVG, compared
 with the one kept in `tests/core/ui/snapshots/<name>.svg`. `HEIMDALL_WRITE_SNAPSHOTS=1` writes them from the code;
-a person reads them before they are committed. (pytest-textual-snapshot pins pytest below 9; venv3 has 9.1.)"""
+a person reads them before they are committed. (pytest-textual-snapshot pins pytest below 9; the base has 9.1.)"""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """`core/offices/shell.py` runs as a script under an image host's own Python (`launch.sh`'s `--install-shim --shell`),
-which has none of venv3's packages and none of the tree: it imports the standard library alone (round 65 A28)."""
+which has none of the base's packages and none of the tree: it imports the standard library alone (round 65 A28)."""
 
 from __future__ import annotations
 

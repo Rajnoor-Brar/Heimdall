@@ -9,7 +9,7 @@ affects: runner, verify
 What each round's implementer decided off its plan, numbered as the decisions are. [overhaul](overhaul.md) says what now holds; `recipes/`' own (V623) is in [recipes-layout](recipes-layout.md).
 
 **Decisions** (round 61, made by its implementer, accepted by the developer 2026-12-20; .plans/Notes.md):
-- V624 · The new packages live in `venv3` until the merge. `backports.zstd` is pinned, since fastavro 1.14 needs it for zstd on Python 3.12. `pytest-textual-snapshot` is not used: its release pins pytest below 9, so the app's snapshots are compared by a helper of our own (round 63's Q1).
+- V624 · The new packages are in the base as PyPI's wheels ([overhaul](overhaul.md)); they lived in `venv3` until then. `backports.zstd` is pinned, since fastavro 1.14 needs it for zstd on Python 3.12. `pytest-textual-snapshot` is not used: its release pins pytest below 9, so the app's snapshots are compared by a helper of our own (round 63's Q1).
 - V625 · Modules are copied, not moved, until the switch: each is in `framework3/COPIED.toml` with its source's blob, and `test_copies` names a changed source.
   - `stats/` and `documents/` are copied whole already, since the errand's checks import them.
   - The copy moves `stats.run_table`'s code digest, so each Run table is written once again after the switch.

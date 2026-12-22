@@ -16,7 +16,7 @@ m2=$forge/scratch/v3/m2
 name=${1:-slurm}
 shift || true
 root=$m2/$name
-python=${PY3:-$HOME/Himinbjorg/venv3/bin/python}
+python=${PY3:-$HOME/Himinbjorg/base/.pixi/envs/default/bin/python}
 
 if [ ! -d "$m2/work/build" ]; then
     [ -d "$forge/scratch/v3/work/build" ] || { echo "no built Demo work dir at $forge/scratch/v3/work: run a tests slow test first" >&2; exit 1; }

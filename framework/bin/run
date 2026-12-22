@@ -8,13 +8,31 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # framework/: the tree
 
-from core.primitives.errors import HeimdallError  # noqa: E402
+TREE = Path(__file__).resolve().parents[1]
 
-try:
-    from core.cli.__main__ import main  # noqa: E402
-except HeimdallError as error:            # raised while loading: another Heimdall's $HEIMDALL, a broken schema file
-    print(error.render(), file=sys.stderr)
-    sys.exit(2)
+
+def without(module: str) -> str:
+    """What is said on a base made before Heimdall's own packages were in it (recipes/config/base.toml's pypi)."""
+    build = TREE.parent / "recipes" / "engine" / "build_stack.py"
+    return f"heimdall: {sys.executable} has no {module}: python3 {build} --base brings the base up to date"
+
+
+def run(argv: list[str]) -> int:
+    from core.primitives.errors import HeimdallError
+    try:
+        from core.cli.__main__ import main
+    except HeimdallError as error:        # raised while loading: another Heimdall's $HEIMDALL, a broken schema file
+        print(error.render(), file=sys.stderr)
+        return 2
+    return main(argv)
+
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(run(sys.argv[1:]))
+    except ModuleNotFoundError as error:
+        package = (error.name or "").partition(".")[0]
+        if not package or (TREE / package).exists():              # the tree's own: a defect, with its traceback
+            raise
+        print(without(package), file=sys.stderr)
+        sys.exit(2)

@@ -36,7 +36,7 @@ def _shadow_machine(repo: Path, real: Path, forge: Path, shadow: Path) -> None:
               "HEIMDALL_INSTALL": os.environ.get("HEIMDALL_INSTALL") or str(real / "stack"),
               "HEIMDALL_FORGE": str(forge)}
     (shadow / "forge").mkdir(parents=True, exist_ok=True)
-    links = {name: real / name for name in ("stack", "base", "apps", "stacks", "venv3")}
+    links = {name: real / name for name in ("stack", "base", "apps", "stacks")}
     links["forge/downloads"] = real / "forge" / "downloads"
     for name, target in links.items():
         link = shadow / name

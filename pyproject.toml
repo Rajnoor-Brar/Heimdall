@@ -20,7 +20,7 @@ check_untyped_defs = true
 # The overhaul's ranks (design 31 · 05, corrected by round 61 F1): a module imports only from its own layer or a lower
 # one; siblings on one line (|) import nothing of each other. `stats` sits beside core.logging and `documents`
 # above it, both under the errand, which reads stats' registry and checks documents' presets (round 61's notes). Run with framework/ on the path:
-#   PYTHONPATH=framework ~/Himinbjorg/venv3/bin/lint-imports      (tests/test_isolation.py runs it)
+#   PYTHONPATH=framework ~/Himinbjorg/base/.pixi/envs/default/bin/lint-imports      (tests/test_isolation.py runs it)
 [tool.importlinter]
 root_packages = ["core", "painter", "plots", "documents", "stats", "reports", "utilities", "runner"]
 include_external_packages = false

@@ -9,8 +9,9 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
 - `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`).
 - `sacct -n -P [-X] -j ID -o State,ExitCode,Reason`: a job's state; a job whose group is gone without its record
   is `NODE_FAIL` (a `kill -9` of the group).
-- `scancel ID`: SIGTERM to the job's group, then SIGKILL after 5 s to every process of the job's session, its tools'
-  own groups included, as a cgroup's end would (round 64 P0a); `CANCELLED`.
+- `scancel ID`: SIGTERM to the batch script alone, as Slurm sends it (a foreman's script is the foreman, by `exec`: its
+  workers live on and answer), then SIGKILL after 5 s to every process of the job's session, its tools' own groups
+  included, as a cgroup's end would (round 64 P0a); `CANCELLED`.
 - `scancel --signal=SIG [--full] ID` (round 64 P7d1): SIG to every process of the job's session, the job not ended
   (`STOP`, then `CONT`: a node that froze and came back).
 - `scontrol requeue ID` (round 64 P7d1): the job's session killed, then the same job started again from its script, in
@@ -353,7 +354,7 @@ def scancel(argv: list[str]) -> int:
         pid = int(data.get("pid") or 0)
         if pid and _alive(pid):
             try:
-                os.killpg(pid, signal.SIGTERM)
+                os.kill(pid, signal.SIGTERM)           # which hands it to the batch script (`forward`)
             except ProcessLookupError:
                 pass
             end = time.time() + 5

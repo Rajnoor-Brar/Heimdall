@@ -125,6 +125,11 @@ crit = 2
 text = "{staff}'s job ends in {left_s} s: it takes no more work; {requeued} task(s) requeued"
 args = ["left_s", "requeued"]
 
+[codes."foreman.told_to_go"]
+crit = 2
+text = "{staff}'s job was told to end (scancel, a preemption or its time limit): {requeued} task(s) requeued"
+args = ["requeued"]
+
 [codes."ask.applied"]
 crit = 1
 text = "the ask {verb} applied: {result}"

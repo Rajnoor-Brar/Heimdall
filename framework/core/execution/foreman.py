@@ -529,9 +529,25 @@ class Foreman:
         and requeued (no try); the workers drain, then the foreman ends."""
         if self.walltime_said or not self.joined:
             return
-        self.walltime_said, self.ending = True, True
         left = time_left()
         left = left if left is not None else float(self.stop_before or 0)
+        requeued = self._hand_back(left, "walltime")
+        if self.log is not None:
+            self.log.log(2, "foreman.walltime", observed_by=self.who, requeued=requeued, left_s=round(left, 1))
+
+    def leave(self) -> None:
+        """Slurm's SIGTERM (a `scancel`, a preemption, the time limit): SIGKILL is seconds away, and the Run goes on
+        without this job, so every task it holds is requeued (no try), whatever its ETA."""
+        if not self.joined:                            # nothing held yet
+            self.quit()
+            return
+        requeued = self._hand_back(0.0, "its job was ended")
+        if self.log is not None:
+            self.log.log(2, "foreman.told_to_go", observed_by=self.who, requeued=requeued)
+
+    def _hand_back(self, left: float, why: str) -> int:
+        """No more work: each task that does not fit `left` seconds cancelled and requeued, the workers drained."""
+        self.walltime_said, self.ending = True, True
         requeued = 0
         for slot in self.slots:
             if slot.task is None or slot.ended:
@@ -545,13 +561,12 @@ class Foreman:
             if eta is not None and eta < left:
                 continue                               # it fits: it runs on
             self._send_up(wire.Requeue(task=name, fence=fence, cause="requeued"))
-            self._down(slot, wire.Cancel(task=name, fence=fence, why="walltime"))
+            self._down(slot, wire.Cancel(task=name, fence=fence, why=why))
             requeued += 1
-        if self.log is not None:
-            self.log.log(2, "foreman.walltime", observed_by=self.who, requeued=requeued, left_s=round(left, 1))
         for slot in self.slots:
             if not slot.ended:
-                self._down(slot, wire.Drain(why="walltime"))
+                self._down(slot, wire.Drain(why=why))
+        return requeued
 
     def quit(self) -> None:
         """Its workers told `Quit`; it ends when each has said `Bye`."""

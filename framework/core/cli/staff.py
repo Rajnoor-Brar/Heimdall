@@ -120,14 +120,14 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
 def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | None, job: str = "",
             slots: int | None = None, who: str = "", stage: str = "", stop_before: float | None = None) -> int:
     """A foreman joining by `live/endpoint` until its workers have left; its exit code (3: orphaned). On Slurm, SIGUSR1
-    is its walltime (F3)."""
+    is its walltime (F3), SIGTERM its end."""
     boss = Foreman(record, who=who, job=job, cores=cores, workers=workers, settings=settings, slots=slots, stage=stage,
                    stop_before=stop_before)
 
     async def go() -> int:
         loop = asyncio.get_running_loop()
         loop.add_signal_handler(signal.SIGUSR1, boss.walltime)
-        loop.add_signal_handler(signal.SIGTERM, boss.quit)
+        loop.add_signal_handler(signal.SIGTERM, boss.leave)
         return await boss.serve()
 
     return _run(go())

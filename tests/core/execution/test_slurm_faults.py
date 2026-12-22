@@ -11,7 +11,8 @@ answering what `<scratch>/sacct.state` holds. The walltime test runs a real fore
 - every size given up and no foreman left: the foremen's tasks fail (cause `slurm`), a Failure `slurm.no_foremen`, and
   the run is finished (round 64 P0b);
 - a task requeued past `[runs] requeues` fails, cause `requeues`;
-- walltime: a running task whose ETA is unknown is cancelled and requeued at no try; the foreman ends 0."""
+- walltime, or Slurm's SIGTERM: a running task whose ETA is unknown is cancelled and requeued at no try; the foreman
+  ends 0."""
 
 from __future__ import annotations
 
@@ -198,7 +199,9 @@ FAST = {"beat_min": 0.05, "beat_max": 0.2, "lost_after": 1.0, "publish_every": 0
         "orphan_after": 60.0, "busy_wait": 1.0, "lease": 30.0}
 
 
-def test_walltime_requeues_a_task_that_may_not_fit_at_no_try_and_the_foreman_ends(scratch, monkeypatch):
+@pytest.mark.parametrize("ends", ["its time", "scancel"])
+def test_a_foreman_whose_job_ends_requeues_its_task_at_no_try(scratch, monkeypatch, ends):
+    """Its walltime, or Slurm's SIGTERM (a `scancel`, a preemption, the time limit): the task is another foreman's."""
     script = 'case "$*" in *"--fence 1") exec sleep 30;; esac; exit 0'
     made(scratch, [sh("slow", script)], []).close()
     monkeypatch.setenv("SLURM_JOB_END_TIME", str(int(time.time()) + 3600))
@@ -218,7 +221,10 @@ def test_walltime_requeues_a_task_that_may_not_fit_at_no_try_and_the_foreman_end
         running = asyncio.ensure_future(foreman.serve())
         try:
             await asyncio.wait_for(started, 60)
-            os.environ["SLURM_JOB_END_TIME"] = str(int(time.time()) + 30)   # 30 s left, below stop_before
+            if ends == "scancel":
+                foreman.leave()
+            else:
+                os.environ["SLURM_JOB_END_TIME"] = str(int(time.time()) + 30)       # 30 s left, below stop_before
             return await asyncio.wait_for(running, 60)
         finally:
             running.cancel()

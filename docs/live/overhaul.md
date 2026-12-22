@@ -33,4 +33,4 @@ affects: runner, verify
 
 **Decisions:** V623–V663 [here](overhaul-decisions.md), V664–V680 [round 63's](overhaul-decisions-63.md), V681–V695 [round 64's](overhaul-decisions-64.md), V696–V707 [round 65's](overhaul-decisions-65.md).
 
-**Stable pages need:** the rewritten `code:` lists name this tree; prose still describes the earlier runner where `docs --drift` reports it. Round 66 P12b supplies live overlays; round 67 crystallises stable prose.
+**Stable pages need:** `guide/validation.md` C11: a directory clash names each quantity’s chosen value indices, values and repeated tag; joined-tag clashes show at most three names and the remaining count. the rewritten `code:` lists name this tree; prose still describes the earlier runner where `docs --drift` reports it. Round 66 P12b supplies live overlays; round 67 crystallises stable prose.

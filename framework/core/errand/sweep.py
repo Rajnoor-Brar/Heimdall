@@ -10,6 +10,7 @@ the `plot_points` axes, and every other swept quantity becomes the curves on a p
 from __future__ import annotations
 
 import itertools
+from collections import Counter
 from dataclasses import dataclass, field
 
 from core.primitives.errors import HeimdallError
@@ -108,10 +109,32 @@ def points(errand, configuration) -> list[Point]:
                            + {"plots": "pages", "pre": "pre stage", "post": "post stage", "cluster": "cluster submissions"}[name]
                            + " live", where=f"{errand.path}",
                            hint=f"give that value another tag; {', '.join(RESERVED)} are reserved")
-    clashes = sorted({n for n in names if names.count(n) > 1})
+    counts = Counter(names)
+    clashes = sorted(name for name, count in counts.items() if count > 1)
     if clashes:
-        raise HeimdallError(f"these points would share a directory: {', '.join(clashes)}", where=f"{errand.path}",
-                       hint="give the swept quantities distinct tags (see C11)")
+        details, quantities = [], []
+        for name in dict.fromkeys(name for group in groups for name in group):
+            quantity = errand.quantities[name]
+            if quantity.silent:
+                continue
+            tagged = {}
+            for index in sorted({p.choice[name] for p in out if name in p.choice}):
+                tagged.setdefault(tag_of(quantity, index), []).append(index)
+            for tag, indices in tagged.items():
+                if len(indices) > 1:
+                    values = " and ".join(f"{i + 1} ({quantity.values[i]!r})" for i in indices)
+                    details.append(f'{name}: values {values} both tag as "{tag}"' if len(indices) == 2 else
+                                   f'{name}: values {values} all tag as "{tag}"')
+                    if name not in quantities:
+                        quantities.append(name)
+        shared = sum(counts[name] for name in clashes)
+        summary = f"{shared} points would share {len(clashes)} names, e.g. {clashes[0]}"
+        if not details:
+            details.append("these points would share a directory: " + ", ".join(clashes[:3])
+                           + (f"; … and {len(clashes) - 3} more" if len(clashes) > 3 else ""))
+        raise HeimdallError("; ".join([*details, summary]), where=f"{errand.path}",
+                           hint="give " + (", ".join(quantities) or "the swept quantities")
+                           + " distinct tags, one per value")
     return out
 
 

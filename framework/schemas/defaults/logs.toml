@@ -1,5 +1,5 @@
-# Heimdall's logstreams (design 31 03): what is kept (intensity) and how it is written (packaging). machine.toml,
-# heimdall.toml and an errand file's [errand.logs] set [logs] over these; each packaging level's numbers are its table.
+# Heimdall's logstreams (design 31 03): what is kept (intensity) and how it is written (packaging); each packaging
+# level's numbers are its table. Nothing sets [logs] over these yet but `--log-intensity` and `--log-packaging`.
 
 [logs]
 intensity     = "standard"     # silence, emergencies, standard, debug, verbose, traces (or 0-5)

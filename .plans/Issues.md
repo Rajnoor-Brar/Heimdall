@@ -355,6 +355,9 @@ Round 66's P1e: a Run's `run/keys/` (the secrets its overseer and foremen know e
 ### I-321 A foreman smaller than a shard is submitted, and runs it squeezed · P3 · open
 `sizing.slots` gives every size at least one worker, so with `[slurm] sizes = [8, 4]` a shard that needs 6 cores also goes to the 4-CPU job, where its tools share 4. Only a task larger than every size is refused (`slurm.refuse_too_large`). `--plan` says `4 CPUs: 1 (4 + 2 = 6 > 4)`. **Done when:** a size no task fits is left out with a notice, or the squeeze is decided to be wanted and said in the guide.
 
+### I-322 `[logs]` is read from its defaults alone · P3 · open
+Design 31 03 lays `[logs]` in machine.toml, heimdall.toml and `[errand.logs]` over `schemas/defaults/logs.toml`; `core.logging.catalogue.defaults` reads that file and nothing over it. `--log-intensity` and `--log-packaging` work, and `[heimdall.run] log_intensity` sets them for a work dir; `flush_every`, `tool_tail` and the packaging levels' numbers cannot be set. **Done when:** machine.toml's `[logs]` is laid over the defaults, or the design drops it.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

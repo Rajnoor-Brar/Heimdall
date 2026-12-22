@@ -34,8 +34,8 @@ HELPS = {
     "status": "each configuration's points: complete, stale, running, failed or stopped (when, and why), incomplete or "
               "to run; its events, seeds and tools",
     "reproduce": "run a finished point again, from its provenance, beside it",
-    "clean": "remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's "
-             "records with --records)",
+    "clean": "remove what the runner made and no plan uses: .partial leftovers and .cache/ entries (a point's records "
+             "with --records); a Run's logs/ stay",
     "runs": "the Runs: the latest found, or one Run's state; watch, stop, pause or resume one, or read a task's logs",
     "mark": "a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them",
     "log": "a record's own account, a point's attempts and logs, or a tool's log",

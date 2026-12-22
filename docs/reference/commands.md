@@ -398,7 +398,7 @@ run a finished point again, from its provenance, beside it
 
 ## `heimdall u-rec clean`
 
-remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
+remove what the runner made and no plan uses: .partial leftovers and .cache/ entries (a point's records with --records); a Run's logs/ stay
 
 | Argument | Meaning |
 |---|---|

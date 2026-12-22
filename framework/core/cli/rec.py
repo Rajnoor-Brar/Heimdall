@@ -137,7 +137,7 @@ def cmd_reproduce(args) -> int:
 
 
 def cmd_clean(args) -> int:
-    """The working folders no plan uses, `.partial` leftovers and (with no config) the prepare caches no plan
+    """The records no plan has (`--records`), `.partial` leftovers and (with no config) the prepare caches no plan
     references. It lists them first, and asks on a terminal (or needs --yes); results/ is never cleaned but for
     `.partial` leftovers, and logs/ (a Run's account) never."""
     from core.cli.status import planned_all

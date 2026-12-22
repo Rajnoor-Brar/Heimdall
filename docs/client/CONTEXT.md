@@ -189,7 +189,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall u-rec diff`: what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
 - `heimdall u-rec mark`: a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
 - `heimdall u-rec reproduce`: run a finished point again, from its provenance, beside it
-- `heimdall u-rec clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
+- `heimdall u-rec clean`: remove what the runner made and no plan uses: .partial leftovers and .cache/ entries (a point's records with --records); a Run's logs/ stay
 - `heimdall u-lib list`: the points library's points, and who links them
 - `heimdall u-lib verify`: the library's points checked: complete for their keys, their links resolving (it reports only)
 - `heimdall u-lib prune`: the library's points no Run links, removed (it only says what it would do unless --yes)

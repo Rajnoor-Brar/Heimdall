@@ -31,3 +31,4 @@ See [Implementation_Notes.md](Implementation_Notes.md).
 ## Progress
 
 - 2026-12-22: ordered and begun; A–E built, driven at 80×24, 110×30 and 150×46 in both themes; F: real Runs launched, watched, stopped and ranked from the app in scratch. 256 workers: 34 ms a refresh at worst.
+- 2026-12-22: on `main` and pushed (`b79726cb`). Run before: the UI's, watcher's, foreman's, docs' and rank tests, and `tests/painter/test_views.py`; the full suite was stopped on the developer's word and is still to run on this code.

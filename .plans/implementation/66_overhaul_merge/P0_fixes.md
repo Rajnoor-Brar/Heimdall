@@ -28,6 +28,7 @@ The review ran on 2026-12-22, after the pickup, so these two steps are **the nex
 - **Blocked by:** P0a1.
 
 - **Log:**
+  - 2026-12-22: done, `8911f076`. 79 files' paths mapped from `COPIED.toml`; `tests/test_framework_paths.py` (RED on the old framework, naming each) reads every `framework/…` path the framework names, `run.schema.json` too. `parallelism`'s hint names the new page `docs/live/overhaul-old-runs.md`, which P12a extends. `run.toml`'s two changed notes are `[[changed]]` in `added_keys.toml`. **Left:** `recipes/engine/` and `env/flags.sh` name old paths in comments; their text may be in the stack's build keys, so changing it could rebuild. Checked: docs, inventory, copies, encoding 832 passed; `core/errand` 629; `core/tools` and `standard` 379; look, figure classes, style bounds 77; documents build 30; golden. `core/primitives` with `test_cluster`: the two `test_cluster` failures P1f owns, 179 passed. Not run to the end: the painter's and the other plots tests, stopped as wider than the change; the phase's fast suite covers them.
   - 2026-12-22: pickup completed at `63a9abc0`. No round-65 review exists; the developer explicitly authorises proceeding with its missing gates recorded as risks. No inherited review defects invented or speculative fixes made. P0b proceeds.
 
 ### P0b · A name clash names its cause (S) · I-289

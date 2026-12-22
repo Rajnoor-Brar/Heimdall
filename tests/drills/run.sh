@@ -56,7 +56,7 @@ else                                             # nothing outside the work dir 
     export HEIMDALL_WORK="$work" HEIMDALL_WORKDIRS="$work/registry/workdirs.toml" HEIMDALL_RUNS="$work/registry/runs"
     unset HEIMDALL_CONFIGS HEIMDALL_RECORDS HEIMDALL_RESULTS HEIMDALL_CACHE HEIMDALL_REPORTS
     cd "$work"
-    if [[ -z "$image" ]]; then set +eu; source "$repo/gjallarhorn.sh" >/dev/null; set -eu; fi
+    if [[ -z "$image" ]]; then set +eu; source "$repo/gjallarhorn.sh" "" >/dev/null; set -eu; fi
     "${light[@]}" make --no-print-directory -j2 all
     more=(--report "$work/report.md" --roots "$work/drills/$(date +%Y%m%dT%H%M%S)")      # new each time
 fi

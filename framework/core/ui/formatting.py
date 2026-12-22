@@ -27,6 +27,8 @@ SMALL = ("█▄█ █▀▀ ▀█▀ █▄ ▄█ █▀▄ ▄▀▄ █   
          "█ █ ██▄ ▄█▄ █ ▀ █ █▄▀ █▀█ █▄▄ █▄▄")
 #: The margin's width, right-aligned against its rule (the prototype's `render_margin_line`).
 MARGIN = 21
+#: The widest the app's frame gets, in columns (the prototype's); past it the sides are left empty.
+FRAME = 130
 #: A state → its word and its colour in the theme. A state not here is its own word, uncoloured.
 STATES = {"live": ("RUNNING", "primary"), "running": ("RUNNING", "primary"), "starting": ("STARTING", "primary"),
           "pending": ("PENDING", "warning"), "paused": ("PAUSED", "warning"), "draining": ("ENDING", "warning"),

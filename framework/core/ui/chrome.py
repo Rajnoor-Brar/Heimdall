@@ -83,7 +83,7 @@ class KeyBar(Text):
     def draw(self, keys: tuple[tuple[str, str], ...], said: str = "") -> None:
         text, x, self.places = "", 0, []
         size = lambda pairs: sum(len(k) + len(w) + 4 for k, w in pairs)
-        room, common = self.app.size.width - 4, list(self.APP)
+        room, common = min(self.app.size.width, fmt.FRAME) - 4, list(self.APP)
         own = [k for k in keys if k[0] != "↑↓"] if size(keys) + size(common) > room else list(keys)
         while len(common) > 2 and size(own) + 4 + size(common) > room:   # the page's own stay; ? has them all
             common.pop(next((n for n, k in enumerate(common) if k[0] in ("t", "[ ]", "ctrl+p")), 0))

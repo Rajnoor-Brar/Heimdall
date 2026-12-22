@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from textual import events, on
 from textual.app import ComposeResult
-from textual.containers import Horizontal, HorizontalScroll, Vertical
+from textual.containers import Vertical
 
 
 from core.primitives.errors import HeimdallError
@@ -34,14 +34,24 @@ Two tables make one, then the button [bold]Make the twin[/] appears here:
   work = "/users/me/jets"     [$muted]# where its twin goes[/]"""
 
 
+class SiteChips(Chips):
+    """A site's buttons; an arrow past their first or last row goes to the next site."""
+    def action_line(self, by: int) -> None:
+        before = self.cursor
+        super().action_line(by)
+        if self.cursor == before:
+            self.query_ancestor(SiteCard).page.step(by)
+
+
 class SiteCard(Vertical):
+    """A site: one line, and the chosen one open to what is known of it and its buttons."""
     def __init__(self, facts: SiteFacts):
         super().__init__(classes="site card")
         self.facts = facts
 
     def compose(self) -> ComposeResult:
         yield Text("\n".join(self.facts.lines), classes="facts")
-        yield Chips([("", [Chip(key, label) for key, label in self.facts.acts])], classes="does")
+        yield SiteChips([("", [Chip(key, label) for key, label in self.facts.acts])], classes="does")
 
     def give(self, facts: SiteFacts) -> None:
         self.facts = facts
@@ -52,7 +62,9 @@ class SiteCard(Vertical):
         self.page.select(self.facts.name)
 
     def on_click(self) -> None:
-        self.page.select(self.facts.name)
+        if self.page.site != self.facts.name:
+            self.page.select(self.facts.name)
+            self.call_after_refresh(self.query_one(Chips).focus)
 
     @property
     def page(self) -> "SitesPage":
@@ -84,7 +96,7 @@ class SitesPage(CommandPage):
             replace(a, kind="fetched") if (command.name, a.dest) == ("unify", "run") else a for a in command.positionals))
 
     def compose(self) -> ComposeResult:
-        yield HorizontalScroll(id="sites", can_focus=False)
+        yield Vertical(id="sites")
         yield from super().compose()
 
     async def on_mount(self) -> None:
@@ -106,7 +118,7 @@ class SitesPage(CommandPage):
         from core.primitives import paths
         await box.mount_all([SiteCard(f) for f in facts] or
                             [Text(f"[$error]{fmt.esc(self.wrong)}[/]" if self.wrong else NONE.format(machine=fmt.esc(str(paths.machine_file()))),
-                                    classes="site card")])
+                                    classes="site card on none")])
         self.mark()
 
     def mark(self) -> None:
@@ -124,6 +136,13 @@ class SitesPage(CommandPage):
             self.form.given.put(arg, 0, name)
             self.form.take(self.form.given.line(self.form.line))
         self.query_one("Output").explain()
+
+    def step(self, by: int) -> None:
+        cards = list(self.query(SiteCard))
+        at = [c.facts.name for c in cards].index(self.site) + by
+        if 0 <= at < len(cards):
+            self.select(cards[at].facts.name)
+            self.call_after_refresh(cards[at].query_one(Chips).focus)
 
     def act(self, facts: SiteFacts, key: str) -> None:
         self.select(facts.name)

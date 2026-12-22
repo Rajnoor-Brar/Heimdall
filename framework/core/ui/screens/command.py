@@ -1,5 +1,5 @@
 """A command page (round 68; design 34 · 01 § The command pages): its commands as chips, one form for all, made from the
-parser; under it what its next argument may be; beside it what the command says. Each command keeps its line and its
+parser; under it what its next argument may be, and under that what the command says. Each command keeps its line and its
 output while the app is open."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from pathlib import Path
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Vertical
 
 from core.primitives import paths
 from core.ui import about, commands, errand_facts, sites_facts
@@ -52,7 +52,7 @@ class CommandPage(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Chips(self.tabs(), classes="chips tabs")
-        with Horizontal(classes="halves"):
+        with Vertical(classes="halves"):
             with Vertical(classes="left"):
                 yield Form(self.known[self.current], frequent=FREQUENT.get(self.current, ()))
                 yield Picker(classes="serve")
@@ -226,6 +226,7 @@ class CommandPage(Vertical):
         event.stop()
         kept = self.kept[self.current]
         self.add_class("carded")
+        self.call_after_refresh(self.query_one(Output).scroll_visible, animate=False)
         self.query_one(Output).carry_out(self.form.line, kept.work or paths.find_work(), kept.said)
 
     def action_do(self) -> None:
@@ -242,7 +243,7 @@ class CommandPage(Vertical):
         self.query_one(Output).action_copy()
 
     def key_escape(self) -> None:
-        """Under 110 columns the output is over the form: back to it."""
+        """In a low window the output is over the form: back to it."""
         if self.has_class("carded"):
             self.remove_class("carded")
             self.enter()

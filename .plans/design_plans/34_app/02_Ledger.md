@@ -73,7 +73,7 @@ Every part a user of the prototype sees or uses. **Kept**: as it is. **Changed**
 | 45 | flags with a field, flags as chips | kept: options with a value and flags in a row each; a chosen one stays lit, its field with it | U-E | `test_given.py`, `test_pages.py` § a command |
 | 46 | stage chips | kept | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 47 | arguments counted with `−` and `+` | kept: `− N +` over a field each; a pick fills the field in hand | U-E | `test_given.py`, `test_pages.py` § a command |
-| 48 | the output card | changed: beside the form, streamed, with exit and time; full screen on `f` | U-E | `test_commands.py`, `test_pages.py` § a command |
+| 48 | the output card | kept under the form (the developer's word: panels stack), streamed, with exit and time; full screen on `f` | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 49 | what was typed kept for each command | kept | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 50 | (not in it) `ctrl+p`, find any command | added | U-E | `test_commands.py`, `test_pages.py` § a command |
 

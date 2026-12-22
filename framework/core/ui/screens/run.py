@@ -6,7 +6,7 @@ from __future__ import annotations
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Vertical, VerticalScroll
 
 
 from core.primitives import paths
@@ -99,7 +99,7 @@ class RunPage(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Form(self.command, frequent=FREQUENT, acts=(Chip("plan", "Plan"), Chip("run", "RUN", tone="go")), page=True)
-        with Horizontal(classes="halves"):
+        with Vertical(classes="halves"):
             yield Picker("Errands", id="errands", classes="left")
             with VerticalScroll(classes="right", can_focus=False):
                 with Vertical(id="configurations", classes="card"):
@@ -154,7 +154,7 @@ class RunPage(Vertical):
     def _errand(self, event: Picker.Chosen) -> None:
         event.stop()
         self.choose(event.value)
-        if self.screen.has_class("narrow"):
+        if self.screen.has_class("low"):
             self.show_card(True)
         self.query_one(Configurations).focus(scroll_visible=False)
 
@@ -232,7 +232,7 @@ class RunPage(Vertical):
         (self.query_one(Configurations) if event.n else self.query_one(Picker).rows).focus()
 
     def show_card(self, on: bool) -> None:
-        """Under 110 columns the card opens over the tree."""
+        """In a low window the card opens over the tree."""
         self.set_class(on, "carded")
 
     def key_escape(self) -> None:

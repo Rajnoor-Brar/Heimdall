@@ -45,8 +45,8 @@ READS = ("show", "log", "status")
 #: What an ask that ends something does, said with the question.
 ENDS = {"stop": "What runs now finishes, nothing new starts.", "kill": "What runs now ends at once, unfinished.",
         "cancel": "It ends at once, unfinished."}
-#: The window's columns: under NARROW one panel at a time, from WIDE three; and the widest the frame gets for two and for three.
-NARROW, WIDE, FRAME, FRAME_WIDE = 110, 180, 150, 210
+#: Under so many columns the cards have less air in them.
+NARROW = 110
 #: What `core.execution.initiator.follow` says of a Run it launched.
 LAUNCHED = re.compile(r"(\S+/\S+/\S+): attempt (\d+) launched\b")
 
@@ -148,13 +148,11 @@ class HeimdallApp(App):
         self.fit()
 
     def fit(self) -> None:
-        """The window's size as classes the style reads: one panel beside the rail when narrow, two, three when wide. What
-        the panels do not need is left at the sides."""
+        """The window's size as classes the style reads. A page is one column, its panels one over the other, and what it
+        does not need of the width is left at the sides; a low window shows a page's panels one at a time."""
         first = self.screen_stack[0]
-        wide = self.size.width >= WIDE
         first.set_class(self.size.width < NARROW, "narrow")
-        first.set_class(wide, "wide")
-        first.styles.padding = (0, max(0, self.size.width - (FRAME_WIDE if wide else FRAME)) // 2)
+        first.styles.padding = (0, max(0, self.size.width - fmt.FRAME) // 2)
         first.set_class(self.size.height < 30, "short")
         first.set_class(self.size.height < 40, "low")
         self.draw_frame()

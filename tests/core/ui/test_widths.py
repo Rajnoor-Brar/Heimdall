@@ -1,18 +1,18 @@
-"""The frame at each width (round 68): one panel when narrow, two, three when wide; and past what the panels need the
-frame stands in the middle with its margins empty."""
+"""The frame at each size (round 68): a page is one column, its panels one over the other; past what they need the frame
+stands in the middle with its margins empty; and a low window shows them one at a time."""
 
 from __future__ import annotations
 
 import pytest
 from test_pages import on, records, rest  # noqa: F401
 
-from core.ui.app import FRAME, FRAME_WIDE
+from core.ui.formatting import FRAME
 from core.ui.widgets.output import Output
 from core.ui.widgets.picker import Picker
 from core.ui.widgets.rows import Rows
 
 
-@pytest.mark.parametrize("width, frame", [(80, 80), (110, 110), (150, 150), (179, FRAME), (180, 180), (260, FRAME_WIDE)])
+@pytest.mark.parametrize("width, frame", [(80, 80), (110, 110), (130, 130), (150, FRAME), (180, FRAME), (260, FRAME)])
 def test_the_frame_is_capped_and_in_the_middle(records, width, frame):  # noqa: F811
     async def do(app, pilot):
         top, body = app.base("#top").region, app.base("#body").region
@@ -22,8 +22,8 @@ def test_the_frame_is_capped_and_in_the_middle(records, width, frame):  # noqa: 
     assert abs(body[0] - (width - body[1])) <= 1
 
 
-@pytest.mark.parametrize("width, columns", [(90, 1), (150, 2), (200, 3)])
-def test_a_command_page_has_as_many_panels_as_fit(records, width, columns):  # noqa: F811
+@pytest.mark.parametrize("width", [90, 150, 240])
+def test_a_command_pages_panels_stand_one_over_the_other(records, width):  # noqa: F811
     async def do(app, pilot):
         app.open_command("rank")
         await rest(app, pilot)
@@ -32,7 +32,8 @@ def test_a_command_page_has_as_many_panels_as_fit(records, width, columns):  # n
         await rest(app, pilot)
         return [w.region for w in (page.form, page.query_one(Picker), page.query_one(Output)) if w.display and w.region.width], page.classes
     regions, classes = on(do, size=(width, 50))
-    assert len({r.x for r in regions}) == columns, (regions, classes)
+    assert len(regions) == 3 and len({(r.x, r.width) for r in regions if r.y != regions[1].y}) <= 2, (regions, classes)
+    assert [r.y for r in regions] == sorted({r.y for r in regions})
     assert all(not a.overlaps(b) for n, a in enumerate(regions) for b in regions[n + 1:])
 
 
@@ -47,3 +48,19 @@ def test_the_about_is_nowhere_cut(records, width):  # noqa: F811
             cut += [y for y in range(rows.size.height) if rows.render_line(y).text.rstrip().endswith("…")]
         return cut
     assert on(do, size=(width, 40)) == []
+
+
+@pytest.mark.parametrize("width", [80, 150, 240])
+def test_current_stands_over_past(records, width):  # noqa: F811
+    async def do(app, pilot):
+        return app.base("#current").region, app.base("#past").region
+    current, past = on(do, page="runs", size=(width, 50))
+    assert (current.x, current.width) == (past.x, past.width) and current.bottom <= past.y
+
+
+@pytest.mark.parametrize("size", [(130, 46), (240, 55)])
+def test_the_run_pages_panels_stand_one_over_the_other(records, size):  # noqa: F811
+    async def do(app, pilot):
+        return [app.base(q).region for q in ("#p-run Form", "#errands", "#configurations", "#options")]
+    regions = on(do, size=size)
+    assert all(a.bottom <= b.y for a, b in zip(regions, regions[1:]))

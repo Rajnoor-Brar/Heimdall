@@ -108,7 +108,7 @@ class RunsPage(VerticalScroll, can_focus=False):
         yield Text(id="old")
 
     def filters(self) -> list[tuple[str, list[Chip]]]:
-        return [("", [Chip(k, f"latest {k}" if k.isdigit() else k, on=k == self.limit, tone="quiet") for k in LIMITS]
+        return [("", [Chip(k, f"latest {k}" if k == next(iter(LIMITS)) else k, on=k == self.limit, tone="quiet") for k in LIMITS]
                  + [Chip(f"state:{k}", k, on=k == self.state, tone="quiet") for k in STATES])]
 
     @on(Chips.Pressed, "#filters")

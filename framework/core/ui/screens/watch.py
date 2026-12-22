@@ -306,7 +306,6 @@ class WatchPage(Vertical):
         cards = {c.foreman: c for c in box.query(ForemanCard)}
         order = {p.point: n for n, p in enumerate(run.points, 1)}
         names = [f.foreman for f in run.foremen]
-        box.set_class(len(names) > 1, "many")
         if list(cards) != names:
             with self.app.batch_update():
                 for child in list(box.children):
@@ -318,7 +317,7 @@ class WatchPage(Vertical):
                 for at, name in enumerate(names):
                     if box.children[at] is not cards[name]:
                         box.move_child(cards[name], before=at)
-            if len(names) <= (2 if self.screen.has_class("wide") else 1):
+            if len(names) == 1:
                 for card in new:
                     card.is_open = True
         for n, f in enumerate(run.foremen, 1):

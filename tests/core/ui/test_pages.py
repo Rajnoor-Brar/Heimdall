@@ -236,10 +236,10 @@ def test_f_gives_the_output_the_whole_page(records):
     async def do(app, pilot):
         app.set_focus(None)
         page = app.base("#p-machine")
-        before = page.query_one(Output).region.width
+        before = page.query_one(Output).region.height
         await pilot.press("f")
         await pilot.pause()
-        return page.query_one(".left").display, page.query_one(Output).region.width > before
+        return page.query_one(".left").display, page.query_one(Output).region.height > before
     assert on(do, page="machine") == (False, True)
 
 

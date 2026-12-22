@@ -14,7 +14,7 @@
 
 - **No tint behind a Run in Past;** arguments counted with `− N +`, a field each; options and flags apart, and lit ones stay with their fields.
 - **An About for each command,** and a card for each site. Neither is drawn from a guess: a line to start from is tried on the real parser by a test.
-- **The prototype's width rule:** a capped frame in the middle. The number of panels follows the window, one to three.
+- **The prototype's width rule:** a capped frame in the middle, 130 columns. Panels stand one over the other at every width: side by side, as first built, was not what was asked for.
 - **The flicker** was the screen laid out anew at each refresh, lists emptied while they were read, and cards made anew when one joined. A test now counts the layouts of an idle refresh on eight pages: none.
 - **Textual's `escape` lets a `[` that is not closed through,** so a name cut short could end the app. `formatting.esc` is our own.
 - **`run --on SITE` is still refused** (design 33's R6) while the stable guide describes it. The Sites page offers `site do <site> -- run <A>/<E> --with slurm`.

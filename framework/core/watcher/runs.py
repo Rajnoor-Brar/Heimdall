@@ -11,6 +11,7 @@ from pathlib import Path
 
 from core.primitives import paths
 from core.primitives.errors import HeimdallError
+from core.tools import old_runs
 from core.watcher import find
 
 REGISTRY_VAR = "HEIMDALL_WORKDIRS"
@@ -98,4 +99,8 @@ def resolve(aer: str | None) -> RunEntry:
     if tails:
         raise HeimdallError(f"{aer} names {len(tails)} Runs: " + ", ".join(e.aer for e in tails[:5]),
                             hint="name it whole")
+    for records in records_folders():
+        for record in old_runs.found(records):
+            if f"/{record.relative_to(records).as_posix()}".endswith("/" + aer.strip("/")):
+                old_runs.refuse(record)
     raise HeimdallError(f"no Run {aer}", hint="heimdall runs lists them")

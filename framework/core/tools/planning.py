@@ -22,7 +22,7 @@ from core.errand.config_model import Errand, Configuration
 from core.errand.quantities import load_master
 from core.errand.sweep import Point
 from core.primitives.errors import HeimdallError, did_you_mean
-from . import identity, library, record, record_snapshot, serials, tools, tools_argv, tools_check, tools_point
+from . import identity, library, old_runs, record, record_snapshot, serials, tools, tools_argv, tools_check, tools_point
 
 #: The stages a run may run, in order (today's stages.STAGES), and those it runs when none is named.
 STAGES = ("pre", "points", "combine", "post", "stats", "plot", "report")
@@ -246,6 +246,7 @@ def refusals(request, planned: Planned) -> None:
     Today's `session_plan.refusals` but its --restat and --redraw (refused until round 66) and --here beside a
     live submission (a Slurm site's, round 66)."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
+    old_runs.refuse(tools_point.run_folders(errand, configuration).record)      # a set serial may name one
     keys = errand.runs(request.configuration)
     if len(keys) > 1:                                        # today's sweep of runs (V38): never one of them quietly
         raise HeimdallError(f"[errand] runs {len(keys)} configurations in turn: {', '.join(keys)}",

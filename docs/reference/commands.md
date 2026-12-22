@@ -112,6 +112,7 @@ a record's own account, a point's attempts and logs, or a tool's log
 | `--run N` | the Nth launch before the last (1: the one before) |
 | `--full` | every line (a logstream's are all kept) |
 | `--attempt N` | a launch's lines, not the last's |
+| `--old` | a Heimdall 2 Run's account as its rewrite kept it, as text: its files, a point's logs, or a tool's |
 
 ## `heimdall show`
 

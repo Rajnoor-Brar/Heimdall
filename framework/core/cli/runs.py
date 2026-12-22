@@ -23,6 +23,7 @@ from rich.console import Console
 from core.execution import asks, settings, workdb
 from core.logging import catalogue
 from core.primitives.errors import HeimdallError
+from core.tools import old_runs
 from core.ui.printers import plain
 from core.watcher import find
 from core.watcher import runs as found
@@ -183,6 +184,9 @@ def main(argv: list[str]) -> int:
     for e, name in zip(entries, named):
         console.print(f"{name:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}" + (f"  ({e.cause})" if e.cause else ""),
                       markup=False)
+    for records in found.records_folders():
+        if old := old_runs.found(records):
+            console.print(f"{len(old)} Heimdall 2 Run{'s' if len(old) > 1 else ''} not listed: {old_runs.command(records)}", markup=False)
     return 0
 
 

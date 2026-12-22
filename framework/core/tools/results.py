@@ -19,7 +19,7 @@ from pathlib import Path
 
 from core.errand import config as configmod
 from core.primitives import formats
-from . import serials
+from . import old_runs, serials
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, results_root
 from .record import check_format, manifest_path
@@ -67,6 +67,7 @@ def manifest(config: str, configuration: str | None = None) -> Path:
 def load(config: str, configuration: str | None = None) -> list[Point]:
     """The points of one configuration, as its last run recorded them."""
     path = manifest(config, configuration)
+    old_runs.refuse(path.parent)
     if not path.is_file():
         raise HeimdallError("this configuration has no results yet", where=str(path), hint="heimdall run it first")
     data = json.loads(path.read_text(encoding="utf-8"))

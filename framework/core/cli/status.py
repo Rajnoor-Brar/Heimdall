@@ -12,6 +12,7 @@ import sys
 from core.offices.configs import config_names
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root
+from core.tools import old_runs
 
 
 def parser() -> argparse.ArgumentParser:
@@ -34,6 +35,8 @@ def planned_all(names: list[str], configuration: str | None, sets) -> tuple[list
     from core.tools.request import RunRequest
     planned, failed = [], []
     for name in names:
+        if len(name.strip("/").split("/")) == 3:
+            old_runs.refuse(records_root() / name.strip("/"))
         try:
             if len(name.strip("/").split("/")) == 3 and (records_root() / name / "configs").is_dir():
                 from core.execution.worker import planned_run

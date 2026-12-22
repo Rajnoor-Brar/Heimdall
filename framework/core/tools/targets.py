@@ -7,6 +7,7 @@ from pathlib import Path
 
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, results_root
+from core.tools import old_runs
 
 
 def log_target(target: str) -> tuple[Path, str | None, str | None]:
@@ -29,6 +30,7 @@ def log_target(target: str) -> tuple[Path, str | None, str | None]:
     record = records_root() / Path(*parts[:3])
     if not record.is_dir():
         raise HeimdallError(f"no record {'/'.join(parts[:3])}", where=str(record))
+    old_runs.refuse(record)
     rest = parts[3:]
     if rest and rest[0] in ("logs", "points"):
         rest = rest[1:]

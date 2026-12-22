@@ -5,6 +5,7 @@ lines, or a tool's lines, from its records (today's `log`, over logstreams).
     log AER --run N        the Nth launch before the last alone (1: the one before)
     log AER/POINT          the point's attempts (its tries in work.db), then its tools' lines in the last launch
     log AER/POINT/TOOL     that tool's lines
+    log --old AER[/POINT[/TOOL]]  what a rewritten Heimdall 2 Run kept of its account, as text
     --attempt N            a launch's lines, not the last's; --full: every line of a point's logs (the default here,
                            as a logstream keeps no digest)"""
 
@@ -16,6 +17,7 @@ from pathlib import Path
 from core.logging import catalogue
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError, did_you_mean
+from core.tools import old_runs
 from core.watcher import find
 from core.watcher import logs as logsmod
 from core.watcher import record as recorded
@@ -31,11 +33,17 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--run", type=int, metavar="N", help="the Nth launch before the last (1: the one before)")
     out.add_argument("--full", action="store_true", help="every line (a logstream's are all kept)")
     out.add_argument("--attempt", type=int, metavar="N", help="a launch's lines, not the last's")
+    out.add_argument("--old", action="store_true",
+                     help="a Heimdall 2 Run's account as its rewrite kept it, as text: its files, a point's logs, or a tool's")
     return out
 
 
 def main(argv: list[str]) -> int:
     given = parser().parse_args(argv)
+    if given.old:
+        if given.full or given.run is not None or given.attempt is not None:
+            raise HeimdallError("--old goes alone: it reads files, not launches", hint=f"heimdall log --old {given.target}")
+        return run_old(given.target)
     return run(given.target, full=given.full, attempt=given.attempt, back=given.run)
 
 
@@ -52,6 +60,34 @@ def run(target: str, *, full: bool = False, attempt: int | None = None, back: in
         raise HeimdallError("--run is a record's: a point's launches are --attempt N", hint=f"heimdall log {target} --attempt N")
     for line in point_log(record, point, tag, attempt=attempt):
         print(line)
+    return 0
+
+
+def run_old(target: str) -> int:
+    """`logs/000-imported/` read as text: its files' names and its Run's own log; a point's logs, each under its name;
+    or one tool's log alone."""
+    from core.ui.printers import house
+    record, point, tag = house.log_target(target)
+    kept = record / "logs" / old_runs.IMPORTED
+    if not kept.is_dir():
+        raise HeimdallError(f"this Run has no logs/{old_runs.IMPORTED}/: it was not rewritten from Heimdall 2", where=str(record))
+    if point is None:
+        for path in sorted(p for p in kept.rglob("*") if p.is_file()):
+            print(f"{path.stat().st_size:>10}  {path.relative_to(kept)}")
+        for path in [kept / "run.jsonl", *sorted((kept / "log").glob("*.jsonl"))]:
+            if path.is_file():
+                print(f"\n── {path.relative_to(kept)}")
+                print(path.read_text(encoding="utf-8", errors="replace"), end="")
+        return 0
+    folders = [record / "points" / point, kept / "work" / point]         # its own folder's, and a pooled point's apart
+    logs = {p.stem: p for folder in folders if folder.is_dir() for p in sorted(folder.glob("*.log"))}
+    if tag is not None and tag not in logs or not logs:
+        raise HeimdallError(f"no log of {tag or 'any tool'} kept for {point}", where=str(kept / "work" / point),
+                            hint=f"kept: {', '.join(sorted(logs))}" if logs else f"heimdall log --old {'/'.join(record.parts[-3:])}")
+    for name, path in ({tag: logs[tag]} if tag else logs).items():
+        if tag is None:
+            print(f"── {name}")
+        print(path.read_text(encoding="utf-8", errors="replace"), end="")
     return 0
 
 

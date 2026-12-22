@@ -13,6 +13,7 @@ from pathlib import Path
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import config_name, heimdall_root, portable
 from core.primitives.paths import SNAPSHOT as _SNAPSHOT
+from . import old_runs
 from .record import FORMAT, check_format, git_state, now
 from core.primitives.fileio import write_atomic
 from .tools_point import PointPlan
@@ -338,6 +339,7 @@ def record_of(name: str, need_snapshot: bool = True) -> Path | None:
         candidate = records_root() / name
     if candidate is None or not (candidate.is_dir() or (results_root() / candidate.relative_to(records_root())).is_dir()):
         return None
+    old_runs.refuse(candidate)
     if need_snapshot and not (candidate / "configs" / SNAPSHOT).is_file():
         rel = candidate.relative_to(records_root())
         raise HeimdallError(f"the record {rel} has no snapshot: it ran before Runs kept the errand file they ran with",

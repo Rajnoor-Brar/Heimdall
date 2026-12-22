@@ -34,6 +34,7 @@ command = "carried"
 flags."--run" = "carried"
 flags."--full" = "carried"
 flags."--attempt" = "carried"
+new."--old" = "what a rewritten Heimdall 2 Run kept of its account (round 66 P12a)"
 
 [plot]
 command = "carried"

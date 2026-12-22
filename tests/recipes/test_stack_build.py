@@ -1302,7 +1302,12 @@ def test_what_the_base_also_holds_is_linked_from_its_own_folder_first(bs):
     pythia = {"release": "8319", "conda": "pythia8"}
     assert bs.scope("pythia8", pythia, run)["cxxflags"] == "-O2"                       # one Pythia: as it was
     both = {**run, "conda_meta": {"pythia8": "8.312-py312_107"}}
-    assert bs.scope("pythia8", pythia, both)["cxxflags"] == "-L/s/pythia8/lib -Wl,-rpath,/s/pythia8/lib -O2"
+    lib = "/s/pythia8/lib"
+    ours = f"-L{lib} -Wl,-rpath,{lib}" + ("" if bs.MAC else f" -Wl,-rpath-link,{lib}")
+    assert bs.scope("pythia8", pythia, both)["cxxflags"] == f"{ours} -O2"
+    # and for what is built after it, whose link line starts with the base's (Whizard, 2026-12-23)
+    assert bs.leaves("pythia8", pythia, both, {"LDFLAGS": "-L/b/lib"})["LDFLAGS"] == f"{ours} -L/b/lib"
+    assert bs.leaves("pythia8", pythia, run, {"LDFLAGS": "-L/b/lib"}) == {"LDFLAGS": "-L/b/lib"}
     assert bs.scope("pythia8", {**pythia, "from": "conda-forge"}, both)["cxxflags"] == "-O2"      # that one is it
     assert bs.scope("lhapdf", {"release": "6.5.6"}, both)["cxxflags"] == "-O2"
 

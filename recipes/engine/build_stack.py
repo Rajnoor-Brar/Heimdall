@@ -823,17 +823,26 @@ def ready_made(p: dict) -> bool:
     return p.get("from") == "conda-forge"
 
 
+def twice(p: dict, c: dict) -> bool:
+    """Built here while the base holds conda-forge's too (its ROOT and Delphes need its Pythia)."""
+    return not ready_made(p) and bool(p.get("conda")) and conda_name(p) in c.get("conda_meta", {})
+
+
+def first(install: str) -> str:
+    """The flags by which an install is linked, and loaded, before the base's copy of it: the base's lib/ is on every
+    link line, and the linker looks for what a library needs in -rpath-link's folders before -rpath's."""
+    lib = f"{install}/lib"
+    return f"-L{lib} -Wl,-rpath,{lib}" + ("" if MAC else f" -Wl,-rpath-link,{lib}")
+
+
 def scope(name: str, p: dict, c: dict) -> dict:
     """A package's own placeholders on top of the run's."""
     release = str(p.get("release", ""))
     own = {"release": release, "series": release.rpartition(".")[0] or release,
            "src": f"{c['sources']}/{name}", "build": f"{c['forge']}/build/{name}",
            "install": c["venv"] if ready_made(p) else f"{c['inst']}/{p.get('install', name)}"}
-    # Built here while the base holds conda-forge's too (its ROOT and Delphes need its Pythia): this one is linked, and
-    # loaded (its Python module), before that one
-    if not ready_made(p) and p.get("conda") and conda_name(p) in c.get("conda_meta", {}):
-        lib = f"{own['install']}/lib"
-        own["cxxflags"] = f"-L{lib} -Wl,-rpath,{lib} {c.get('cxxflags', '')}".strip()
+    if twice(p, c):
+        own["cxxflags"] = f"{first(own['install'])} {c.get('cxxflags', '')}".strip()
     return {**c, **own}
 
 
@@ -1039,6 +1048,15 @@ def note_folder(folder: str, c: dict) -> None:
     have = file.read_text(encoding="utf-8").split() if file.is_file() else []
     if folder not in have:
         file.write_text("\n".join([*have, folder]) + "\n", encoding="utf-8")
+
+
+def leaves(name: str, p: dict, c: dict, env: dict[str, str]) -> dict[str, str]:
+    """The environment `env` once a package is there, for its checks and what is built after it: its `exports`, and,
+    where the base holds another of it, its folder first in LDFLAGS (Whizard took the base's Pythia by them)."""
+    out = {**env, **exported(name, p, c)}
+    if twice(p, c):
+        out["LDFLAGS"] = f"{first(scope(name, p, c)['install'])} {env.get('LDFLAGS', '')}".strip()
+    return out
 
 
 def exported(name: str, p: dict, c: dict) -> dict[str, str]:
@@ -2010,7 +2028,7 @@ def main(argv: list[str]) -> None:
             continue
         if name not in todo:
             say(f"{label}: done already" + (" (installed, not by this script)" if state(name, p, c) == "installed" else ""))
-            shell.env = {**shell.env, **exported(name, p, c)}
+            shell.env = leaves(name, p, c, shell.env)
             continue
         position = f"{todo.index(name) + 1}/{len(todo)}"
         say(f"[{position}] {label}" + ("  (a recipe not yet proven by a build)" if p.get("status") == "new" else ""))
@@ -2033,7 +2051,7 @@ def main(argv: list[str]) -> None:
         elif built and built[0] == name:
             shell.run(aside(folder))
         build(name, p, c, shell, have)
-        shell.env = {**shell.env, **exported(name, p, c)}              # its checks, and what is built after it, see them
+        shell.env = leaves(name, p, c, shell.env)
         if script:
             for var, value in exported(name, p, c).items():
                 print(f"export {var}={shlex.quote(value)}")

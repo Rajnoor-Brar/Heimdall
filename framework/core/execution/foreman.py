@@ -34,7 +34,7 @@ import os
 import socket
 import time
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -119,6 +119,8 @@ class Slot:
     ended: bool = False                            # said Bye, or its slot closed
     closed: bool = False
     committing: bool = False                       # its Commit went up: what ends the task is on its way
+    began: float | None = None                     # when its task was given to it here (monotonic)
+    tool_rates: dict[str, Bema] = field(default_factory=dict)   # its task's tools' rates, from its beats
     returned: tuple[str, int] | None = None        # the task handed back as the foreman leaves, until its worker lets go
 
 
@@ -195,6 +197,7 @@ class Foreman:
         self._done = asyncio.Event()
         self.asking: Slot | None = None                # the one slot whose Want is up (01: no prefetch)
         self.rates: dict[str, Bema] = {}               # a running task's rate, from its beats
+        self.finished = self.tries_failed = 0          # the tasks its workers committed, the tries that failed
         self.state_file: statemod.StateFile | None = None
 
     # ── joining ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -453,6 +456,9 @@ class Foreman:
                 self._ask()
                 continue
             if isinstance(body, (wire.Committed, wire.Failed, wire.Cancelled, wire.Busy)):
+                if slot.task is not None:
+                    self.finished += isinstance(body, wire.Committed)
+                    self.tries_failed += isinstance(body, wire.Failed)
                 self._release(slot)
             elif isinstance(body, wire.Commit):
                 slot.committing = True
@@ -499,7 +505,7 @@ class Foreman:
                     continue
                 self._unwant(slot)
                 if isinstance(body, wire.Assign):
-                    slot.task = (body.task, body.fence)
+                    slot.task, slot.began, slot.tool_rates = (body.task, body.fence), time.monotonic(), {}
                 self._down(slot, body, data)
                 self._ask()
                 continue
@@ -607,11 +613,15 @@ class Foreman:
             if isinstance(body, wire.WorkerBeat) and (slot := self.slot_of(body.who)) is not None:
                 slot.beat = body
                 if body.task and (counted := measures.done(body)) is not None:
-                    self.rates.setdefault(body.task, Bema(float(self.settings["rate_alpha"]),
-                                                          float(self.settings["beat_max"]),
-                                                          int(self.settings["rate_min_samples"]))
-                                          ).add(time.monotonic(), counted)
+                    self.rates.setdefault(body.task, self._bema()).add(time.monotonic(), counted)
+                if slot.task is not None and slot.task[0] == body.task:
+                    for tool in body.tools:
+                        if tool.count is not None:
+                            slot.tool_rates.setdefault(tool.tag, self._bema()).add(time.monotonic(), tool.count)
                 self.throttle.changed()
+
+    def _bema(self) -> Bema:
+        return Bema(float(self.settings["rate_alpha"]), float(self.settings["beat_max"]), int(self.settings["rate_min_samples"]))
 
     def state(self) -> wire.ForemanBeat:
         live = [s for s in self.slots if not s.closed]
@@ -642,16 +652,24 @@ class Foreman:
                 worker=slot.who, pid=getattr(slot.process, "pid", None),
                 state="dead" if slot.closed else beat.phase if beat is not None else "idle",
                 task=slot.task[0] if slot.task else None, fence=slot.task[1] if slot.task else None,
+                elapsed_s=time.monotonic() - slot.began if slot.task is not None and slot.began is not None else None,
                 progress=measures.progress(beat, None) if beat is not None else None, rate=rate,
-                tools=[statemod.ToolRow(tag=t.tag, group=beat.group, count=t.count, total=t.total,
-                                        state="running") for t in beat.tools] if beat is not None else []))
+                tools=[self._tool_row(slot, beat.group, t) for t in beat.tools] if beat is not None else []))
         live = [s for s in self.slots if not s.closed]
         return statemod.ForemanState(
             foreman=self.who, job=self.job or None, host=socket.gethostname(), pid=os.getpid(), cores=self.cores,
             slots=len(live), state="ended" if ended else "draining" if self.ending else "working",
             overseer_heard_age_s=round(time.monotonic() - self.heard, 1),
-            totals=statemod.Count(total=len(self.slots), running=sum(s.task is not None for s in live)),
+            totals=statemod.Count(done=self.finished, failed=self.tries_failed, total=len(self.slots),
+                                  running=sum(s.task is not None for s in live)),
             rate=summed(rates, what="workers"), workers=workers)
+
+    @staticmethod
+    def _tool_row(slot: Slot, group: int, tool: wire.ToolBeat) -> statemod.ToolRow:
+        """A tool's count, its rate from its beats, and what its count has left over that rate."""
+        rate = slot.tool_rates[tool.tag].rate() if tool.tag in slot.tool_rates else None
+        eta = task_eta(tool.count or 0, tool.total, rate).seconds if rate is not None else None
+        return statemod.ToolRow(tag=tool.tag, group=group, count=tool.count, total=tool.total, state="running", rate=rate, eta_s=eta)
 
     def _beat_up(self) -> None:
         if not self.joined:

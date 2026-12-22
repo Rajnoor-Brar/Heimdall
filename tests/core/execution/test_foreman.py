@@ -133,6 +133,7 @@ def test_process_and_inline_workers_run_the_fixture_point_alike(scratch, today, 
                                                 until=up(wire.Committed)))
     assert code == 0
     assert all(b.outcome.verdict == "done" for d, w, b in events.seen if isinstance(b, wire.Commit))
+    assert (foreman.snapshot().totals.done, foreman.snapshot().totals.failed) == (1, 0)
     ours, theirs = products(scratch / "results"), products(today / "results")
     assert ours.keys() == theirs.keys() and ours
     for product in ours:

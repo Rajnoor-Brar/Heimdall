@@ -2,23 +2,34 @@
 
 Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step is done's.
 
-### P12a · The rewrite script, and the refusal (M)
+### P12a · The rewrite script, and the refusal (M, re-specified 2026-12-22)
 
 - **Acceptance:**
-  - `records_v3 <work dir> [--dry-run] [--verify all|<AER>]` ( by `docs/rules/work.md`'s rewrite rules: dry run first, a backup of every file it changes or moves, a report, refusing a work dir with a live Run). Per Run, design 02 § Old Runs: `config/` → `configs/` (`config/<point>/` → `configs/<point>/`); `points/<p>/` and `logs/<p>/` (today's `{out}`) merged into `points/<p>/`, `{out}`'s inside kept; each point's `attempts.jsonl` → `tries` rows of a fresh `live/work.db` (launch 0, `imported`) and its published copy; `launches/`, `cluster/`, `run.jsonl`, `log/` → `logs/000-imported/` as they are; `points.json` kept; a stray `*.tmp` reported, not moved.
-  - Each of F1's seven forms is a fixture (built in scratch from the forms' shapes, no real study's names), and each maps; an unknown form is refused, named, and the Run left.
-  - `--verify all`: each moved `identity.json` hashes to a replan's (the new planner over the moved `configs/`), and `.complete` holds it; a difference stops that Run's rewrite and names it.
+  - `records_v3 <work dir> [--dry-run] [--verify all|<AER>]` ( by `docs/rules/work.md`'s rewrite rules: dry run first, a backup of every file it changes or moves, a report, refusing a work dir with a live Run). Per Run, design 02 § Old Runs: `config/` → `configs/` (`config/<point>/` → `configs/<point>/`); an own point's `points/<p>/` and `logs/<p>/` (today's `{out}`) merged into `points/<p>/`, `{out}`'s inside kept; each point's `attempts.jsonl` → `tries` rows of a fresh `live/work.db` (launch 0, `imported`) and its published copy; `launches/`, `cluster/`, `run.jsonl`, `log/` → `logs/000-imported/` as they are; `points.json` kept; a stray `*.tmp` reported, not moved.
+  - **Pooled points** (the developer's ruling, 2026-12-22): a point that is a link into the library stays that link, never followed; its old `logs/<p>/` goes to `logs/000-imported/work/<p>/`. A test hashes the library before and after.
+  - **Retired keys.** The new parser refuses `parallelism` (`schema.RETIRED`), and 49 of the 50 old Runs hold it, so none can be planned again as it stands. In each TOML of the moved `configs/`, `[errand] parallelism = K` (or `"auto"`) becomes `[local] workers = K`, a configuration's becomes `[cfgs.<name>].local.workers`, the rest of the text kept; a `[slurm]` table beside it is named in the report, as the key set a job's cores too (`[slurm] sizes` now); the file as it was goes to `logs/000-imported/config/`. `parallelism` is in no identity, and `--verify` shows it. `baseline.toml` and each `identity.json` are left as they are.
+  - **Errand files** (Q5): `records_v3 <work dir> --configs [--dry-run]` makes the same change in the work dir's own `configs/**/*.toml` (21 of a real work dir's 74 hold the key; the switched tree refuses each), as a diff, a backup of each file it changes, `configs/legacy/` left alone, and each errand planned again after.
+  - Each of the **ten** forms is a fixture (built in scratch from the forms' shapes, no real study's names), and each maps; an unknown form is refused, named, and the Run left. F1's seven, and: `config launches logs points` (no `points.json`), `config launches` alone, and `cluster config log points points.json run.jsonl unified.toml` (`unified.toml` kept where it is).
+  - `--verify all`: each moved `identity.json` hashes to a replan's (the new planner over the moved `configs/`), and `.complete` holds it, a pooled point's read through its link; a difference stops that Run's rewrite and names it.
   - The new readers (`runs`, `show`, `status`, `log`, `u-rec`, `results`) find an old Run by its `config/` folder and refuse: `<AER> is a Heimdall 2 Run: forge/rewrites/records_v3.py <work dir> --dry-run` (F2). `heimdall log --old <AER>` reads `logs/000-imported/` as text.
   - Dry run on a copy (in scratch, by `cp -a`, never the original) of every work dir in this PC's registry that holds records: every Run maps, `--verify all` passes; the report's counts in this step's log (no study named).
+  - **I-294, on the copy:** `planned_run` of the largest Run (2,592 points) timed. More than one beat: `write_manifest`'s planning moves to a thread, as the worker's does, with a test that beats are heard while it plans. The time is logged either way.
 - **Check:** `$T tests/utilities/rewrite tests/core/cli/test_old_run.py`; the dry runs.
 - **Files:** `framework/utilities/rewrite/records_v3.py` (the script, versioned and tested: `forge/` is not the repo's, RD16), run as `python -m utilities.rewrite.records_v3` or copied to `forge/rewrites/` when run; the readers' refusal; tests in `tests/utilities/rewrite/`.
 - **Seam:** the script on each fixture form; the readers on an old Run.
 - **Blocked by:** P1.
 - **Log:**
+  - 2026-12-22 pickup: the developer resolves the newly verified A33 conflict: pooled point links stay, their old working folders go to `logs/000-imported/work/`, never into the library. Own point folders still merge as specified. Read-only inventory is now 50 old Runs/10 shapes; the additional three shapes and retired snapshot key are in Implementation_Issues. No code or originals changed while P1's phase gates run.
+  - 2026-12-22 read-only preparation: the main real work dir accounts for 49 of those Runs. All 49 have parseable snapshot metadata and an `[errand].parallelism` key; no per-configuration parallelism key or invalid TOML was found. Its 11,429 point attempt files contain 11,951 `ok`, 4,921 `failed`, 239 `stopped` rows; no malformed JSON line was found. Counts include history read through pooled links; no library content changed. The remaining old Run belongs to another registered root.
+  - 2026-12-22, built: `73424e46`, and I-294 in `67b35e54`. RED before each: the readers took an old Run for an empty one (13 failed), a Run with no file to change was not moved, its `points.json` named folders that had gone, `--configs` started a generator, no beat was heard while the manifest was planned (3 failed). GREEN: rewrite, readers and inventory 885 with docs, sizes and copies; `tests/core/{execution,watcher}` 313; `tests/core/cli` 279 and the inventory entry it asked for; `tests/core/logging` passed, its two cost limits only when run alone.
+  - 2026-12-22, on copies (`cp -a`, in scratch) of both registered work dirs that hold records. **The first holds 33 old Runs now, not 49:** its `records/`, `results/` and `.cache/` lost other assignments at 09:40 this day, by no command of this session. Dry run: 32 would be rewritten, 1 left; 1,232 points (shards counted) equal, 1,220 stale before, 7,680 without an identity; nothing in the copy changed. Rewritten: the same 32, then the one left with `--accept` (1,134 accepted, 378 stale before). The library's files hash the same before and after. `--verify all`: 33 verified, none with a difference. Of the 4,187 working folders its manifests name, 3,715 are there, as before the rewrite. The second work dir: 1 Run, rewritten; its files no longer plan, in Heimdall 2 either (`post = [...]`).
+  - `--configs` on the copy: 21 files change, 0 left; 15 errands or configurations do not plan, each refused by Heimdall 2 with the same message. It took over 10 minutes at first (it planned every point and asked generators about their cards), and takes 38 s.
+  - I-294: `planned_run` of the 2,592-point Run takes 12.1 s, about 5 ms a point. More than a beat, so it is in a thread.
 
 ### P12b · The live docs (M)
 
 - **Acceptance:**
+  - From round 65's close, named in Stable pages need: `internals/provenance.md` § Costs (40 kB in 15 files; V707 measured 15 kB in 12), `guide/scale.md` and `guide/watching.md` (`parallelism`, now `[local] workers`).
   - Every page round 65's `docs --drift` listed (`forge/scratch/drift-65.txt`, copied into this step at the pickup) is rewritten to the new tree or removed, in `docs/live/`; stable pages are not edited (their prose is round 67's crystallise, L8 a): each stable page whose prose is stale is named in a live page's Stable pages need.
   - The overhaul's live pages (`overhaul*.md`, `recipes-layout.md`) say what holds after the merge, each under the page cap; `docs/MAP.md` regenerated.
   - `heimdall docs --drift` lists nothing a live page has not taken up.
@@ -27,6 +38,7 @@ Design 07 P12, design 02 § Old Runs (G15 a), L4 a. Names are 00 § How a step i
 - **Seam:** `test_docs`.
 - **Blocked by:** P12a.
 - **Log:**
+  - 2026-12-22 done, `e1fb47e7`: three new live pages (`overhaul-moved`, `-running`, `-records`) and the overhaul's own rewritten to hold after the merge; `docs --drift` lists nothing; test_docs, copies, sizes, paths 801 passed; the readers', inventory's, flags' and templates' tests passed after 5 were brought up to the change. Found on the way: every Run's `status`, `show` and `points.json` said `1 at once`, whatever `[local] workers` was (the retired `parallelism` still read); dropped, with a test that failed first.
 
 <!-- round65-drift -->
 #### Round 65 input for P12b
@@ -126,6 +138,7 @@ example-sweep: framework/core/errand/config.py, framework/plots/plotdoc.py
 - **Files:** `.plans/design_plans/33_registry/` (main checkout).
 - **Blocked by:** P12b.
 - **Log:**
+  - 2026-12-22 written: [design 33](../../design_plans/33_registry/00_Plan.md), its gate R1–R7 open, all 29 refused flags homed. Its check, the developer reading it, waits for the round's report; nothing in this round waits on it.
 
 ### P12d · The base on this PC (S) · L4 a
 
@@ -136,5 +149,7 @@ example-sweep: framework/core/errand/config.py, framework/plots/plotdoc.py
 - **Files:** Himinbjorg's `base/` (L4 a's order), `recipes/config/`, `framework/bin/heimdall`, `framework/bin/run`.
 - **Blocked by:** P12c.
 - **Log:**
+  - 2026-12-22 dry solves, on copies: from conda-forge, the packages would move 45 of the base's (44 without pyarrow), so not that way. As PyPI wheels the lock gains 18 packages and moves none, about 80 MB. Rehearsed on a full copy of the base, then installed.
+  - 2026-12-22 `e1121a16`, `a660a472`, `8eb1a9c5` (and `fc970d6d` on `main`): installed here, `pixi.toml` and `pixi.lock` backed up as `*.bak-2026-12-22`. Every app's sha256 is unchanged, `pip check` is clean. Two packages installed by hand before, in no lock, changed version: mdit-py-plugins 0.7.0 → 0.8.0, platformdirs 4.15.1 → 4.16.0. `heimdall` runs on the base's Python; `tests/recipes`, `test_setup`, `test_isolation`: 300 passed, 1 skipped; `main`'s `test_stack_build.py`: 111 passed. The fast suite is the phase end's.
 
 **Phase end:** the fast suite; the slow suite once, alone; `lint-imports`; golden.

@@ -27,3 +27,11 @@
 - **2026-12-22 · P14a · `heimdall` finds the image's venv, not the shim.** So a shim installed before this round works as it is. An image whose own base has the packages does not look at the venv.
 - **2026-12-22 · P7d0 · The late commit is drilled on the emulation alone.** No cluster loses a node on demand, and Slurm's `scancel` ends the foreman whose late commit is wanted.
 - **2026-12-22 · P12's slow suite runs after P14b,** on the code both leave, so it is run once.
+- **2026-12-22 · P7d2 · A foreman Slurm ends hands its tasks back.** `SIGTERM` is a `scancel`, a preemption or the time limit: the Run goes on without that job, so its tasks are requeued at no try. It was taken for the Run's end, and left them `cancelled` for good.
+- **2026-12-22 · P7d2 · No pidfds before Linux 5.3.** `hpc` has 4.18 and `param` 3.10. There a thread waits on each process and closes a pipe, so the supervisor's loop is the same code on both.
+- **2026-12-22 · P7d2 · A size `sbatch` refuses for good is given up at once,** by Slurm's own words (`REFUSED`). A quota said at the submission (`QOSMaxCpuPerUserLimit`) means that one job is over it; one that only the user's other jobs keep out is accepted and waits.
+- **2026-12-22 · P7d2 · The drills override the site's `sync`, `stop_before`, `sizes`, `cores` and `spread`,** and each runs in folders of its own, all at once. On `param` (`--spread`) they run in turn.
+- **2026-12-22 · P7d3 · With `[slurm] spread` the overseer is submitted off the nodes that hold a job of ours.** Not asked for by the step; `param` ends a user's jobs on a node together, which would lose a Run.
+- **2026-12-22 · P7d3 · `param`'s packages came by `hpc`.** PyPI's file host did not answer from `param`, so the 16 wheels (78.87 MB) were fetched on `hpc`, copied over ssh, checked by sha256, and installed offline. `param`'s git (1.8) has no worktrees: `~/Github/Heimdall-3` there is a clone.
+- **2026-12-22 · P7d2 · The branch was pushed with `gh`'s login,** no git setting changed: this shell has no other.
+- **2026-12-22 · R1 · The workers' server is started first,** not the plan cached: planning a large Run would hold the launch up (I-294). An `inline` worker still shares the process with the planning thread.

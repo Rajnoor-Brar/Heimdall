@@ -153,3 +153,5 @@ example-sweep: framework/core/errand/config.py, framework/plots/plotdoc.py
   - 2026-12-22 `e1121a16`, `a660a472`, `8eb1a9c5` (and `fc970d6d` on `main`): installed here, `pixi.toml` and `pixi.lock` backed up as `*.bak-2026-12-22`. Every app's sha256 is unchanged, `pip check` is clean. Two packages installed by hand before, in no lock, changed version: mdit-py-plugins 0.7.0 → 0.8.0, platformdirs 4.15.1 → 4.16.0. `heimdall` runs on the base's Python; `tests/recipes`, `test_setup`, `test_isolation`: 300 passed, 1 skipped; `main`'s `test_stack_build.py`: 111 passed. The fast suite is the phase end's.
 
 **Phase end:** the fast suite; the slow suite once, alone; `lint-imports`; golden.
+
+- **Log:** 2026-12-22, at `6527e402`: slow 163 passed (23:39), golden 11 passed, `lint-imports` 3 contracts kept. The fast suite, in parts: 5,829 passed; its 2 failures and 3 errors fixed and run again.

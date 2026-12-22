@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-readers
 summary: the commands that read a Run or work on its records, what they read, and what changed from Heimdall 2's
-affects: runner, housekeeping, outputs, sites, verify
+affects: housekeeping, outputs, sites, verify
 ---
 
 # Reading and working on a Run

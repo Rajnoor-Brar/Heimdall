@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-decisions-65
 summary: the command and cutover decisions made in round 65
-affects: runner, verify
+affects: verify
 ---
 
 # Round 65 decisions

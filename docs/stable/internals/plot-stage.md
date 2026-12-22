@@ -18,7 +18,7 @@ A document's member may also name a `.root`, its histograms and graphs converted
 
 **One drawing of a Run at a time.** Every drawing and measuring (`heimdall plot`, `heimdall u-res stats`, a run's plot and stats stages) share `stages.on_document`, which takes the Run folder's drawing lock (`stages.drawing`): a kernel lock (`flock`) on `.drawing.lock` there, the errand folder's for `<A>/<E>/across`, once, around the plot and stats stages, never inside `plot.draw` (V314); the report stage builds after it is let go. A second drawing of the Run is refused at once, naming the holder by its `[N]` (`heimdall runs -w N follows it`) or its pid. The file holds one JSON line naming the last holder; the lock ends with its process. `--plan` and `heimdall u-res rank` take none.
 
-**Drawing as jobs.** `plot.listed` and `measure.listed` compute in this process and give each a `plot.Stage`: its passes of jobs (`framework/draw/graph.py`: a `py` job a page or view, a `cmd` job a typesetting, each naming what it `needs` and `writes`), its `then` (sheets, the sets' index).
+**Drawing as jobs.** `plot.listed` and `measure.listed` compute in this process and give each a `plot.Stage`: its passes of jobs (`framework/painter/draw/graph.py`: a `py` job a page or view, a `cmd` job a typesetting, each naming what it `needs` and `writes`), its `then` (sheets, the sets' index).
 
 `plot.run_stages` runs every stage's passes in one pool (`draw/pool.py`), at most `min(jobs, usable cores, [plot] workers)` at once, a worker replaced after `[plot] max_tasks_per_child` jobs; then each stage's finish and `then`. A job that raises fails alone and the jobs needing it are skipped; a worker that dies is made again and its jobs rerun one at a time.
 
@@ -67,4 +67,4 @@ A stop (the run's, or Ctrl-C) starts nothing more, gives running jobs `[plot] st
 
 ## The style
 
-A stack of TOML layers over `framework/plot/style/base.toml`, checked against it at plan time (`check_style`, with `BOUNDS` for values no drawing can use). A key the drawer cannot honour is an error, never silently dropped: v1's `LegendXPos` was parsed and ignored ([plots-style](../guide/plots-style.md)).
+A stack of TOML layers over `framework/schemas/style/base.toml`, checked against it at plan time (`check_style`, with `BOUNDS` for values no drawing can use). A key the drawer cannot honour is an error, never silently dropped: v1's `LegendXPos` was parsed and ignored ([plots-style](../guide/plots-style.md)).

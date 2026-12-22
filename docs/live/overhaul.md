@@ -1,7 +1,7 @@
 ---
 id: live-overhaul
 summary: Heimdall 3, the tree in framework/ and tests/: its staff, a launch from start to end, its settings; where each part is told
-affects: runner, layout, verify, base
+affects: verify, base
 ---
 
 # Heimdall 3

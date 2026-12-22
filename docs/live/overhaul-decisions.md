@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-decisions
 summary: the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since
-affects: runner, verify
+affects: verify
 ---
 
 # The overhaul's decisions, rounds 61 and 62

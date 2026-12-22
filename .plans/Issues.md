@@ -358,6 +358,9 @@ Round 66's P1e: a Run's `run/keys/` (the secrets its overseer and foremen know e
 ### I-322 `[logs]` is read from its defaults alone · P3 · open
 Design 31 03 lays `[logs]` in machine.toml, heimdall.toml and `[errand.logs]` over `schemas/defaults/logs.toml`; `core.logging.catalogue.defaults` reads that file and nothing over it. `--log-intensity` and `--log-packaging` work, and `[heimdall.run] log_intensity` sets them for a work dir; `flush_every`, `tool_tail` and the packaging levels' numbers cannot be set. **Done when:** machine.toml's `[logs]` is laid over the defaults, or the design drops it.
 
+### I-323 `[watch] columns` does nothing · P3 · open
+`machine.toml`'s `[watch] columns` is read by `paths.watch_settings`, which nothing calls: the grids of points it set went with Heimdall 2's view. **Done when:** the key is refused with a word on what replaced it (`[ui] density`), or it sets something.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

@@ -1,7 +1,7 @@
 ---
 id: live-recipes-layout
 summary: recipes/ reorganised (round 61 P11): the engine in recipes/engine/, the shared TOML in recipes/config/, each recipe in recipes/packages/<pkg>/recipe.toml
-affects: stack, recipe-format, fresh-machine, build-fixes-generators, cxx-kits, verify
+affects: stack, recipe-format, fresh-machine, build-fixes-generators, verify
 ---
 
 # recipes/, reorganised

@@ -8,7 +8,7 @@ code: framework/utilities/knowledge/knowledge.py, framework/core/cli/docs.py, fr
 
 - `knowledge.py` (low rank, so the CLI can use it) reads pages and frontmatter, and builds the map, the drift report and the site. It holds no text of its own.
 - `docs.py` (top rank, as it reads the CLI's parser) renders generated pages and writes them: `heimdall utils build --framework docs`.
-- `tests/runner/test_docs.py` holds the pages to [writing](../../rules/writing.md), and the generated pages to their sources.
+- `tests/test_docs.py` holds the pages to [writing](../../rules/writing.md), and the generated pages to their sources.
 
 | Output | From | Where | Committed |
 |---|---|---|---|

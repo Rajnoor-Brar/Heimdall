@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-old-runs
 summary: what of a work dir made before the overhaul the new tree refuses, and how each is changed
-affects: errand-file, scale, run-tree, runs-listing
+affects: errand-file, scale
 issue: I-300
 ---
 

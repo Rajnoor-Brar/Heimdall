@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-decisions-67
 summary: the decisions made in round 67 (the overseer's handover at its time limit, what a leaving foreman holds)
-affects: runner, slurm, watching
+affects: slurm, watching
 ---
 
 # Round 67 decisions

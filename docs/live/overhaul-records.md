@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-records
 summary: a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads
-affects: events, provenance, outputs, housekeeping, data-model, identity, run-tree, model, plot-stage, validation
+affects: outputs, housekeeping, model, validation
 ---
 
 # A Run's folder and records, after the overhaul

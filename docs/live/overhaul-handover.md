@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-handover
 summary: the overseer's own time limit on Slurm: it submits its script again and leaves, the next one goes on; what the readers say meanwhile
-affects: runner, slurm, watching
+affects: slurm, watching
 ---
 
 # The overseer hands over at its time limit

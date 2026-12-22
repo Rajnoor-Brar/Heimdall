@@ -6,7 +6,7 @@ code: framework/documents/model.py, framework/documents/build.py, framework/docu
 
 # The documents engine
 
-`framework/documents/` makes every document Heimdall writes: a set's [summary](../guide/plots-summary.md) and a [report](../guide/reports.md) are its presets. It has `stats/`'s standing: the standard library, jinja2, numpy, `stats` and `runner.errors` only (test_imports). A look is painted and text measured by `plot/figures/scale.py`'s `Scale`, since the engine may not import matplotlib. Every key: [documents keys](../../reference/documents.md).
+`framework/documents/` makes every document Heimdall writes: a set's [summary](../guide/plots-summary.md) and a [report](../guide/reports.md) are its presets. It has `stats/`'s standing: the standard library, jinja2, numpy, `stats` and `core.primitives.errors` only (test_imports). A look is painted and text measured by `painter/figures/scale.py`'s `Scale`, since the engine may not import matplotlib. Every key: [documents keys](../../reference/documents.md).
 
 ## A document is a tree
 

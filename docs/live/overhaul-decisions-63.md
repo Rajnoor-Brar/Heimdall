@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-decisions-63
 summary: the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), accepted by the developer
-affects: runner, verify
+affects: verify
 ---
 
 # The overhaul's decisions, round 63

@@ -45,6 +45,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/guide
 
+- [app](stable/guide/app.md): the app that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui] (4 KB)
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB) ⟵ live: live-overhaul-moved
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (11 KB) ⟵ live: live-overhaul-old-runs
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB) ⟵ live: live-overhaul-running
@@ -110,33 +111,33 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/internals
 
-- [build](stable/internals/build.md): make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB) ⟵ live: live-overhaul-moved
-- [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB) ⟵ live: live-overhaul-moved
+- [build](stable/internals/build.md): make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
+- [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB)
 - [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (4 KB) ⟵ live: live-overhaul-moved
-- [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB) ⟵ live: live-overhaul-moved, live-recipes-layout
-- [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB) ⟵ live: live-overhaul-records
-- [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (3 KB) ⟵ live: live-overhaul-moved
-- [documents](stable/internals/documents.md): the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js (9 KB) ⟵ live: live-overhaul-moved
-- [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB) ⟵ live: live-overhaul-moved
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (11 KB) ⟵ live: live-overhaul-records
-- [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB) ⟵ live: live-overhaul-moved
-- [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB) ⟵ live: live-overhaul-running
-- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (9 KB) ⟵ live: live-overhaul-records
-- [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (6 KB) ⟵ live: live-overhaul-moved, live-overhaul
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (11 KB) ⟵ live: live-overhaul-running
-- [plot-backends](stable/internals/plot-backends.md): how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures (4 KB) ⟵ live: live-overhaul-moved
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps (10 KB) ⟵ live: live-overhaul-moved, live-overhaul-records
-- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (9 KB) ⟵ live: live-overhaul-records
-- [run-control](stable/internals/run-control.md): a run's control: a worker manages its phases as child processes, relayed and carried; points.lock orders them; a lost run resumed; asks down; a Slurm stop clean first (6 KB) ⟵ live: live-overhaul-running
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB) ⟵ live: live-overhaul-running
-- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB) ⟵ live: live-overhaul-running
-- [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB) ⟵ live: live-overhaul-old-runs, live-overhaul-records
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions-66, live-overhaul-decisions-67, live-overhaul-decisions, live-overhaul-handover, live-overhaul-readers, live-overhaul-slurm, live-overhaul
-- [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB) ⟵ live: live-overhaul-old-runs
-- [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB) ⟵ live: live-overhaul-running
-- [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB) ⟵ live: live-overhaul-moved
-- [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (12 KB) ⟵ live: live-overhaul-moved
-- [views](stable/internals/views.md): the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal (4 KB) ⟵ live: live-overhaul-app, live-overhaul-running
+- [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB)
+- [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB)
+- [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (3 KB)
+- [documents](stable/internals/documents.md): the documents engine inside: one tree from TOML presets, blocks, recipes, layout, prose; the TeX project, latexmk, Heimdall's TeX Live; the web shell, heimdall.js (9 KB)
+- [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
+- [events](stable/internals/events.md): what a tool says and how it is read (the status pipe, filters.toml), and Heimdall's logs: records, codes, criticality, intensity, packaging, reading them (6 KB)
+- [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
+- [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
+- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (9 KB)
+- [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (6 KB)
+- [live-runs](stable/internals/live-runs.md): a launch and its staff: initiator, overseer, foremen, workers; the wire between them; what happens when one of them dies; the end (6 KB)
+- [plot-backends](stable/internals/plot-backends.md): how matplotlib draws every page from the engine's numbers and one style: its figures and layers, pads, sweeps, fits, the working twin; jobs, same bytes for the same page, failures (4 KB)
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps (10 KB)
+- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, configs, mark, identity.json (8 KB)
+- [run-control](stable/internals/run-control.md): what can be asked of a live Run and how: asks as files, what a stop, a kill and a pause do, who may ask, asking a Run whose overseer waits or is gone (2 KB)
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then launch, planning, which Run, scopes, one point, points at once, several configurations, merged points, where each check lives (10 KB)
+- [run-queue](stable/internals/run-queue.md): a Run's queue of tasks, work.db: the tasks of a Run, their states, which is handed out next, leases and fences, retries, spares, recovery; there is no queue of Runs (4 KB)
+- [run-tree](stable/internals/run-tree.md): a Run's folder: configs, points, live, logs, run; who writes each file and when; what may be deleted (4 KB)
+- [runner](stable/internals/runner.md): the code in framework/ by layer, what each package and module owns, what may import what, what a plugin may import (7 KB)
+- [runs-listing](stable/internals/runs-listing.md): how heimdall runs finds the Runs a machine knows, the state it gives each, and how a Run is named (2 KB)
+- [stages](stable/internals/stages.md): a Run's stages as tasks of one graph: their order, which a launch runs, what each waits for, what a points-only launch leaves (2 KB)
+- [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
+- [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (12 KB)
+- [views](stable/internals/views.md): how a Run is seen: the staff's .state files, the watcher that reads them, the app and the plain lines; who computes which number (3 KB)
 
 ## stable/design
 
@@ -181,7 +182,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-overhaul-moved](live/overhaul-moved.md): where the code, schemas, tools and tests a stable page names are now; the pages here hold but for those paths (3 KB)
 - [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (3 KB)
 - [live-overhaul-readers](live/overhaul-readers.md): the commands that read a Run or work on its records, what they read, and what changed from Heimdall 2's (3 KB)
-- [live-overhaul-records](live/overhaul-records.md): a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads (5 KB)
+- [live-overhaul-records](live/overhaul-records.md): a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads (4 KB)
 - [live-overhaul-running](live/overhaul-running.md): running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view (5 KB)
 - [live-overhaul-slurm](live/overhaul-slurm.md): a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image (11 KB)
 - [live-overhaul-spares](live/overhaul-spares.md): a point's spare shards wait until nothing else is ready, and step in for a shard that fails for good (1 KB)

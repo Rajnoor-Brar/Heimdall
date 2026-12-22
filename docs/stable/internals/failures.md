@@ -1,7 +1,7 @@
 ---
 id: failures
 summary: how a chain of processes fails and how each way is handled; attribution; exit codes
-code: framework/core/execution/point.py, framework/core/execution/sizing.py, src/Kit.hh, framework/heimdallkit.py
+code: framework/core/execution/supervisor.py, framework/core/execution/point.py, src/Kit.hh, framework/heimdallkit.py
 ---
 
 # Failures and exit codes
@@ -10,7 +10,8 @@ A FIFO chain fails in two ways a single process does not. Both are handled by co
 
 **Deadlock at open** ([L8](connections.md)):
 
-- Each tool runs in its own process group. The first nonzero exit is a failure; after 2 s the rest get SIGTERM, after 5 s more SIGKILL.
+- Each tool runs in its own process group. The first nonzero exit is a failure; 2 s later the rest get SIGTERM, and SIGKILL `[runs] kill_grace` seconds after that.
+- A tool the kernel killed for memory fails with cause `oom`, told by its cgroup's count; its supervisor's own kills are never blamed on memory.
 - A tool silent for `stall_after` seconds (no line, status message or heartbeat) fails as stalled; one past `timeout` as timed out.
 - FIFOs are fresh per point, per attempt.
 
@@ -18,7 +19,7 @@ A FIFO chain fails in two ways a single process does not. Both are handled by co
 
 **Attribution.** When several processes die together, the cause is the first to exit nonzero before the runner sent a signal. A SIGPIPE death is never the cause: its reader went away first.
 
-Stop and pause signals: [live-runs](live-runs.md).
+**Retried or not:** a point's own failure is final in its launch; one lost with its worker or node is requeued ([run-queue](run-queue.md)). Stopping and pausing: [run-control](run-control.md).
 
 ## Exit codes of our apps
 
@@ -39,9 +40,8 @@ One table, `Kit::Exit` in `src/Kit.hh`, and `heimdallkit.Exit`:
 
 | Code | Meaning |
 |---|---|
-| 0 | every point done or skipped |
-| 1 | a point, stage or page failed |
-| 2 | a config error before anything ran |
-| 6 | stopped or paused |
+| 0 | launched; with `--wait`, the verdict is `done` |
+| 1 | with `--wait`, any other verdict |
+| 2 | refused before anything ran |
 
 `heimdall utils check` exits 2 when any config is not well.

@@ -1,78 +1,72 @@
 ---
 id: runner
-summary: the runner's modules and ranks, what each owns, what plugins may import
-code: framework/runner/__init__.py, pyproject.toml, framework/core
+summary: the code in framework/ by layer, what each package and module owns, what may import what, what a plugin may import
+code: pyproject.toml, framework/core, framework/runner/__init__.py
 ---
 
-# The runner
+# The code, by layer
 
-One flat package, `framework/runner/`, a declared rank per module. A module imports only from its own rank or a lower one, with no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name; the table below is written to match it, and no test reads it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`.
+`framework/` holds one tree of packages. A layer imports only those below it, with no cycles: pyproject.toml's `[tool.importlinter]` contracts are the one table of ranks, checked by `tests/test_isolation.py` and by hand with `PYTHONPATH=framework ~/Himinbjorg/base/.pixi/envs/default/bin/lint-imports`. A name is imported from the module that owns it. A module is at most 800 lines, or opens "One job:" and names it.
 
-A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part. A file over 800 lines opens "One job:" and names it, or is in `LEFT` with its reason (`tests/runner/test_sizes.py`).
+From the top:
 
-| Rank | Module | Owns |
-|---|---|---|
-| 0 | `errors.py` | `HeimdallError(message, where, hint)`, `did_you_mean` |
-| 0 | `cards.py` | a tool's card as entries: parsed by its folder's `[card]` grammar, its sources merged, the final config written in its `[card] order` (`free`, `sequential`), the sidecar, YAML trees: [tool-contract](tool-contract.md) |
-| 0 | `paths.py` | the two roots: Heimdall (`heimdall_root`, where the code is) and the work dir (`work_root`: `$HEIMDALL_WORK` or the walk up to a `heimdall.toml`), `heimdall.toml` read (`work_meta`) |
-| 0 | `schema.py` | the errand file's schema, `framework/schema/run.toml`: each key's type, choices, bounds, default and doc; its `[tree]`, where each table sits, checked in one pass by `schema.walk`; the figure classes' rules (`framework/schema/figure_classes.toml`, `schema.figure_classes`) |
-| 0 | `hepfiles.py` | reading YODA text (1D and 2D objects, `/RAW` twins, counters; `.gz` too) and Rivet's data directories, once |
-| 0 | `formats.py` | the files plot reads, by their ending: YODA's as they are, the others converted |
-| 0 | `palettes.py`, `colormaps.py` | palettes.toml read once: the palettes, grid, report and terminal colours, each checked; the colour maps, one registry for every key that takes one: matplotlib's (generated, `make colormaps`), `colormaps.toml`'s, a style layer's own |
-| 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `provider.py`, the figures' plugins |
-| 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, its labels and the listing (`heimdall u-env image build` is the installer's: `recipes/engine/images.py`), the image a point runs in for provenance |
-| 0 | `fileio.py` | records' one writer and reader |
-| 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
-| 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
-| 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
-| 1 | `quantities.py` | the master TOML, fixed values and selectors, who consumes what (C7), provider checks (C10) |
-| 1 | `values.py`, `sweep.py`, `sweep_sets.py` | value specs and bundles (`values`); points from the `points` expression (V154), point names, pages (`split_axes`), a group's key, tag and labels at a point, `--points`; the page sets (`set_entries`, `set_batches`) |
-| 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → matplotlib's mathtext, TLatex → LaTeX for a label written in TLatex |
-| 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
-| 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |
-| 1 | `runs.py`, `runs_recorder.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer (`Recorder`) |
-| 1 | `progress.py` | a stage's steps and their counts: the `Reporter` the plot stage, its statistics and the report say through, each step a `step` event ([events](events.md)) |
-| 1 | `derived.py` | derived axes, `[plot.derived]`: a plot-time quantity cut from another's list values ([plots-sets](../guide/plots-sets.md)) |
-| 1 | `knowledge.py` | the docs as data: pages and frontmatter, the map, the drift report, the site |
-| 2 | `tools.py`, `tools_packages.py`, `tools_folders.py`, `tools_cards.py`, `tools_point.py`, `tools_argv.py`, `tools_check.py` | the tool folders ([tool-contract](tool-contract.md)) and their packages, a card's values, a point's plan (`PointPlan`, `plan_point`) and its folders, a step's argv, the cards checked |
-| 2 | `identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
-| 3 | `execute.py`, `execute_prelim.py`, `quorum.py`, `stopping.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
-| 3 | `launch.py` | a run's launch, `launches/<stamp>/launch.json`, local or on Slurm; an older `cluster/<stamp>/` read as it is; the `[runs]` keys: [run-tree](run-tree.md) |
-| 3 | `job_state.py` | a job's `jobs/<id>/state.json` in its launch, a listener of its bus, with its heartbeat: [run-tree](run-tree.md) |
-| 3 | `point_live.py` | a running point's `live.json`, written by a thread of its own, gone at its end: [run-tree](run-tree.md) |
-| 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
-| 3 | `record.py`, `record_snapshot.py` | seeds assigned, skip, `--why`, provenance, `points.json`; a Run's snapshot, given cards and marks |
-| 3 | `library.py`, `archive.py` | the points library: `records|results/<A>/library/<key16>/`, its key (the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, a run's lookups: [identity](identity.md); archives (V488) |
-| 3 | `jobqueue.py` | the job queue's rules: a queued run's worker waiting its turn (`wait_turn`), the asks another process writes to it (`ask`, their one writer): [run-queue](run-queue.md) |
-| 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
-| 3 | `results.py` | a run's results from Python, read from `points.json` |
-| 4 | `watch.py`, `watch_reducer.py` | the reducer of events (`State`), the live and plain views, `heimdall runs -w` |
-| 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `look.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the looks' vocabulary, the points' objects, the figure checks, the pages, the engine's numbers and mpl's drawing; `heimdall u-res overlay` on files |
-| 4 | `measure.py`, `measures.py`, `measure_job.py` | the stats stage: the store (V548), its job a point (`measure_job.py`), each stat set's tables, analyses, views and summary; it imports `plot`, `plot` never it |
-| 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
-| 4 | `statstable.py` | what of a stat set needs the runner: its stamp, ranking and sources, its tables written and read back (`read`), the analyses and views chosen, the points' labels and values |
-| 4 | `stats_pages.py` | a stat set's pages linked to each other, and its explorer written (V601, V602) |
-| 4 | `rankcmd.py` | `heimdall u-res rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
-| 4 | `post.py` | the pre, combined and post stages |
-| 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_fill.py` | `heimdall u-res report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, filled as a document (V600), and what a source lacks drawn for it (V211) |
-| 4 | `launch_read.py` | a launch read from its state files alone: jobs (lost), running points (stalled), the ended by verdict, the totals: [run-tree](run-tree.md) |
-| 4 | `cluster.py`, `cluster_probe.py`, `site.py` | `run --with slurm`: [slurm]'s layers, the Slurm scripts (pre, workers, finish, sync), the mix, `jobs.toml`, a submission's state and cancel, the probe (stdlib, paths, errors); the machine's role, a build job, a client's sites and twins, a site's clients |
-| 5 | `cli.py`, `cli_parse.py`, `groups.py`, `cli_plot.py`, `cli_runs.py`, `cluster_watch.py`, `cli_house.py` | `argparse`: the parser (binding no handler), its groups (V487), `RunRequest.of`, each command's handler by its name (`HANDLERS`: drawing, a job's, house), and printing; a run's handler hands its request to `session` |
-| 5 | `launch_view.py` | `runs -w` on a launch: a terminal's frame, piped the changes, one point's live.json and logs: [run-tree](run-tree.md) |
-| 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py`, `run_phases.py` | a run from a `RunRequest`: plan and refusals (`build_plans`), `run_command` (`run_one`), signals, its worker (`background`, `follow_worker`) and its phases as processes (`run_phases.manage`, [run-control](run-control.md)), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
-| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (the lock reads `house_status`; never imports `cli`) |
-| 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
-| 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
-| 5 | `diffcmd.py` | `heimdall u-rec diff`: two Runs of one Errand from their records, read only |
-| 5 | `house.py`, `house_render.py`, `house_explain.py`, `house_status.py`, `house_clean.py` | `ls`; the terminal's colours; `explain`; what a Run is and was (`status`, `runs`' listing, `show`, `log`, `mark`'s lines); `clean` |
-| 5 | `docs.py` | `heimdall utils build --framework docs`: the generated pages (`docs/reference/`, `docs/client/CONTEXT.md`, `docs/MAP.md`) from the schema, base.toml, settings.toml, the tool folders and the CLI |
-| 5 | `doctor.py` | `heimdall u-env stack doctor`: each installed package's recipe `[[verify]]` (through `recipes/engine/verify.py`), the scan for libraries no longer resolving, Heimdall's own rows |
-| 5 | `bifrost.py` | `bifrost` (also `heimdall bifrost`): the environment's packages, conda-forge's (`base_packages`) and PyPI's (`base_pypi`) |
-| 5 | `setup.py` | `heimdall utils setup` (a work dir from `framework/templates/work/`, never overwriting) and `heimdall u-env where`; the `[framework] expects` warning |
+| Layer | Holds |
+|---|---|
+| `core.cli` | every command of one parser tree, and what each does |
+| `core.ui` | the app, and the printers of plain text; never imports `core.cli`, which hands it the commands |
+| `core.watcher` | a Run read while it goes and after: [views](views.md) |
+| `reports`, `utilities` | the report; `archive`, `diff`, `fetched`, `knowledge`, `overlay`, `rank`, `reproduce`, `rewrite` |
+| `plots` | the plot stage, the plot document, the measurement store and the stat sets, the summary (`plots/summary/`): [plot-stage](plot-stage.md) |
+| `core.execution` | a launch's staff: [live-runs](live-runs.md) |
+| `core.offices`, `painter` | a machine's and a work dir's upkeep; the drawing engine and its figures, which read no plot TOML: [engine](engine.md) |
+| `core.tools` | a point planned, its identity, its records, the library, the task graph |
+| `core.errand` | the errand file: loaded, checked, its points and page sets |
+| `documents` | the documents engine: a tree, to TeX and to HTML: [documents](documents.md) |
+| `core.logging`, `stats` | the logstreams, progress and rates: [events](events.md); the metrics, means and ranking |
+| `core.primitives` | paths, files, formats, errors, labels, colours |
+
+`painter` and `stats` stand on the primitives alone. `framework/runner/` is no layer: it keeps `errors`, `formats` and `results` for notebooks and tool plugins (`from runner import results`), and nothing in the tree imports it.
+
+## `core`, module by module
+
+| Module | Owns |
+|---|---|
+| `primitives/paths.py` | the roots: Heimdall, Himinbjorg, the work dir; `heimdall.toml` and `machine.toml` read |
+| `primitives/errors.py` | `HeimdallError(message, where, hint)`, `did_you_mean` |
+| `primitives/fileio.py` | records' one writer and reader |
+| `primitives/home.py` | what of a Run never leaves the machine that ran it |
+| `primitives/spec.py` | `TaskSpec`, what a task is handed, and `Outcome`, what it hands back |
+| `primitives/values.py`, `labels.py`, `palettes.py`, `colormaps.py`, `hepfiles.py`, `formats.py` | value specs; labels and LaTeX; colours and maps; YODA text and Rivet's data; the files plot reads |
+| `primitives/plugins.py`, `image.py`, `pidfd.py`, `processes.py`, `textlog.py`, `render.py` | a folder's Python loaded by path; Apptainer images; a process waited on and told from a reused pid; a tool's text cleaned; the terminal's colours |
+| `logging/` | `stream`, `capture`, `catalogue`, `read`, `pack`, `ring`, `costs` (logs); `state` (`.state` snapshots); `progress`, `rate` |
+| `errand/config*.py`, `schema.py` | the errand file loaded, imported, checked against `schemas/run.toml`, and its model (`Errand`, `Configuration`, `Tool`, `Quantity`) |
+| `errand/quantities.py`, `sweep.py`, `sweep_sets.py`, `derived.py` | who consumes what; points and pages; page sets; derived axes |
+| `tools/tools*.py`, `cards.py` | the tool folders ([tool-contract](tool-contract.md)), a card written, a point's plan (`PointPlan`), a step's argv, the cards checked |
+| `tools/identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
+| `tools/planning.py`, `graph.py`, `quorum.py` | a Run planned; its plans as tasks; which shards a point merges |
+| `tools/record.py`, `record_snapshot.py`, `serials.py`, `library.py`, `old_runs.py` | skip and provenance; `configs/`; which Run a run goes into; the points library; a Heimdall 2 Run refused |
+| `tools/request.py`, `results.py`, `targets.py` | what `heimdall run` was asked; a Run's results from Python; a Run, point or tool named on the command line |
+| `execution/initiator.py`, `chain.py` | a launch written and started; `sweep_runs` as a chain |
+| `execution/overseer.py`, `workdb.py`, `order.py`, `quorum.py` | the overseer; `work.db`; which task is next; a point at its quorum ([run-queue](run-queue.md)) |
+| `execution/foreman.py`, `worker.py`, `point.py`, `supervisor.py`, `measures.py` | a foreman; a worker; a point as it runs it; a group of tools run to its end; what a beat says |
+| `execution/wire.py`, `keys.py` | the staff's messages; CurveZMQ on Slurm |
+| `execution/asks.py`, `settings.py`, `sizing.py` | asks ([run-control](run-control.md)); `[runs]`; how many workers a foreman has |
+| `execution/slurm.py`, `submitter.py` | the job scripts and Slurm's commands; what the overseer submits |
+| `offices/` | `setup`, `shell`, `workdirs`, `configs`, `clean`, `doctor`, `site`, `probe` |
+| `watcher/` | `find`, `view`, `logs`, `record`, `runs` |
+| `ui/` | `app`, `chrome`, `commands`, `child`, `given`, `about`, `formatting`, `settings`; the pages in `screens/`, their parts in `widgets/`, plain text in `printers/` |
+| `cli/parse.py`, `groups.py`, `INVENTORY.toml` | the parser tree, its groups, and every flag Heimdall 2 had: carried, renamed or refused |
+| `cli/run.py`, `runs.py`, `status.py`, `show.py`, `log.py`, `rec.py`, `lib.py`, `unify.py`, `drawing.py`, `commands.py` | the commands |
+| `cli/staff.py`, `stage.py`, `late.py` | a launch's own commands: the overseer and foremen as processes, an internal stage as one |
+| `cli/docs.py`, `completion.py`, `app.py`, `bifrost.py` | the generated pages; TAB; the app opened; `bifrost` |
+
+## A command
+
+`framework/bin/heimdall` runs the base's Python (or `$PY3`) on `core.cli`. `commands.py` parses with `parse.py` and calls the handler; an error before anything runs is one `HeimdallError` printed with its place and hint, exit 2. A `[heimdall]` or `[heimdall.<command>]` key of `heimdall.toml` is a flag's default.
 
 ## Plugins and dependencies
 
-- A tool plugin (`render.py`, `provider.py`) may import only `PLUGINS_MAY_IMPORT`, and never another plugin. The figures' plugins import nothing of the runner.
-- The runner is standard library plus `tomli_w`. Lazily: `yaml` (Sherpa's plugin), `uproot` (the Delphes count, `heimdall u-res overlay` on ROOT files), YODA's Python (the engine, figures), PIL (sheets). `rich` is optional.
+- A tool folder's plugin (`render.py`, `provider.py`) imports only what `runner.PLUGINS_MAY_IMPORT` names (`core.primitives.errors`, `core.tools.cards`, …), and never another plugin (`tests/test_imports.py`). The figures' plugins (`painter/figures/`) import nothing above `painter`.
+- **Heimdall's own Python packages** (ZeroMQ, msgspec, fastavro, apsw, Textual, …) are in the base, as wheels: [base](../setup/base.md). Loaded only where needed: `yaml`, `uproot`, YODA's Python, matplotlib.
 
 The C++ files and what each links: [cxx-kits](cxx-kits.md#the-files).

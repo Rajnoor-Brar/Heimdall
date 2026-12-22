@@ -6,7 +6,7 @@ code: framework/core, framework/standard/tools
 
 # The tool-folder contract
 
-Everything the runner knows about a kind of tool is in its folder; the core never names a tool, and a test fails if it does. Folders are found nearest first (`paths.tool_chains`): the work dir's `tools/<tool>/`, Himinbjorg's, then `framework/tools/<tool>/`. A nearer folder replaces a farther one whole, unless its `tool.toml` says `extends = "<tool>"`: then it is laid over, table by table, and its other files are the nearest that has them. `heimdall utils tools` lists them.
+Everything the runner knows about a kind of tool is in its folder; the core never names a tool, and a test fails if it does. Folders are found nearest first (`paths.tool_chains`): the work dir's `tools/<tool>/`, Himinbjorg's, then `framework/standard/tools/<tool>/`. A nearer folder replaces a farther one whole, unless its `tool.toml` says `extends = "<tool>"`: then it is laid over, table by table, and its other files are the nearest that has them. `heimdall utils tools` lists them.
 
 ```
 <tool>/
@@ -23,13 +23,14 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | Section | Key | Means |
 |---|---|---|
 | `[tool]` | `category` | for reading ([below](#categories)), but `merger`, which a `[shard]` handler must be |
-| | `executable` | a command on `PATH`, or `{apps}/…` for Heimdall's apps (must exist: "not built", `heimdall utils build --framework`) |
-| | `streamable` | may read its input from a FIFO (default false) |
-| | `status` | `standard`, `filters`, `none` (default none) |
+| | `executable` | a command on `PATH`, or `{apps}/…` for Heimdall's apps (built by `heimdall utils build --framework`) |
+| | `streamable` | may read its input from a FIFO |
+| | `status` | `standard`, `filters`, `none` (the default) |
+| | `doing` | its word in the views till it says one |
 | | `consumes_events` | its product's event count is checked against its input's producer sidecar |
 | | `produces_events` | an event generator: its identity is the seed basis, and its `[outputs] sidecar` is its sidecar |
 | | `config_file`, `config_always` | its table's `config` and consumed quantities go to `config/<tag>.toml`, its first argument (exec, module); `config_always`: even when empty (module) |
-| | `template` | `true`: `heimdall utils tools new <name> --from <it>` copies the folder (exec, module); any other is extended |
+| | `template` | `true`: `heimdall utils tools new <name> --from <it>` copies the folder; any other is extended |
 | | `packages` | the recipes whose installs it runs (`sherpa`: `["sherpa"]`; `pythia`: `["pythia8", "hepmc3"]`): `heimdall utils tools` shows how each is installed, a missing program names them with `bifrost -b`/`-c`, provenance records them (`tools_packages.package_states`; never identity, which the binary's sha256 is) |
 | | `core_weight` | a float ≥ 0, the share of its per-instance cores it keeps busy (Rivet 0.5, `yd2rt`, `merge`, `hadd` 0.25; else 1): scheduling only, in no identity or seed; a table's own `core_weight` wins |
 | `[card]` | `style` | `append` (the base cards and the point's settings merged into one final config, the last source winning), `render` (`render.py` writes the whole card), `none` (no card; values become flags or options) |
@@ -39,7 +40,7 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `footer` | lines after the values (placeholders `{output_name}`, `{tag}`, `{input}`); a line whose placeholders are all empty is left out |
 | | `seed`, `seed_parallel` | seed lines, after everything (`{seed}`; `{seeds}`, the block, only at threads > 1) |
 | | `seed_range` | `[lo, hi]`: the seeds the tool accepts (default `[1, 900_000_000]`, Pythia's); a point's seeds come from the intersection over its seeded steps |
-| | `order` | how the final config is written (`runner/cards.py`). `"free"` (pythia): settings commute, each written once: the `leading` keys first, then the others sorted by key, then each `group`'s lines as written; a key set twice in one card is refused at `--plan`, and a later source's value replaces an earlier one's. `"sequential"` (the default; herwig, delphes): a script, its base as written, then the point's lines sorted, the footer and the seed |
+| | `order` | how the final config is written (`core/tools/cards.py`). `"free"` (pythia): settings commute, each written once: the `leading` keys first, then the others sorted by key, then each `group`'s lines as written; a key set twice in one card is refused at `--plan`, and a later source's value replaces an earlier one's. `"sequential"` (the default; herwig, delphes): a script, its base as written, then the point's lines sorted, the footer and the seed |
 | | `leading`, `group`, `repeatable`, `owned`, `inert` | `leading`: keys written first (Pythia's tunes); `group`: a regex whose lines stay together in order (a particle's `^(\d+):`); `repeatable`: commands kept every time (`onIfMatch`); `owned`: keys the runner sets; `inert`: fnmatch patterns of keys that only show or count, kept in the card and left out of the identity's (`cards.inert`, the `append` style alone, never also `owned`); marked in the card sidecar |
 | | `drop`, `trailing`, `drop_inside_braces`, `directives` | how a base card's comments go: `drop` a full-line comment (a regex; default: a line starting with `comment`), `trailing` a comment after a value, `drop_inside_braces = false` keeps comment-looking lines inside `{ … }` (Tcl); `directives`, a regex with a name and a value group, reads what a comment tells the runner before it goes (Whizard's `# heimdall: …`) |
 | `[command]` | `argv` | the argv template; default `["{exe}"]` |
@@ -79,7 +80,7 @@ Every section and key is checked when folders load: an unknown one is an error. 
 
 ## `render.py`
 
-For a card that is a tree, a script or a launch file. Plain functions, importing only `PLUGINS_MAY_IMPORT`: `card(bases, overrides, context) -> str`; optionally `prepare_card(lines, bases, context) -> str` and `options(extra, targeted, context) -> dict`. The docstrings in `framework/tools/sherpa/render.py` and `rivet/render.py` are the examples.
+For a card that is a tree, a script or a launch file. Plain functions, importing only `PLUGINS_MAY_IMPORT`: `card(bases, overrides, context) -> str`; optionally `prepare_card(lines, bases, context) -> str` and `options(extra, targeted, context) -> dict`. The docstrings in `framework/standard/tools/sherpa/render.py` and `rivet/render.py` are the examples.
 
 A value reaches `render.py` through a plain `key` mapping, and the key means what the plugin says (a YAML path for Sherpa). Refuse a base card that sets what the plan owns: seeds, events, outputs, beams. Test with the runner's own `Override` (L26).
 

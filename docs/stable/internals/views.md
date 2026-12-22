@@ -1,20 +1,38 @@
 ---
 id: views
-summary: the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall runs -w and over a journal
-code: framework/core/ui/screens/watch.py, framework/core/watcher/view.py
+summary: how a Run is seen: the staff's .state files, the watcher that reads them, the app and the plain lines; who computes which number
+code: framework/core/logging/state.py, framework/core/watcher, framework/core/ui
 ---
 
-# The views
+# The watcher and the app
 
-The events they show: [events](events.md).
+Nothing listens on a socket. The staff writes what it knows into files, and every view reads those.
 
-One reducer (`watch_reducer.State`) and a renderer on its own thread, the same in the run, in `heimdall runs -w` and over a journal.
+## `.state`
 
-- **Live view** (`rich`, on a terminal; `LiveView.render`): it fits its frame to the console's height, read at each refresh. Top to bottom: the summary line (`running R · done D/T · failed F · E ev/s · ~<duration> left`, `State.summary`: a point skipped as complete counts as done, a stopped or held one as neither; the rate is the running tools' added; the time left, `State.eta`, the events left over each running point's fastest tool summed, absent without `run started`'s `point_events` or a rate); a blank line; the running points in full (a heading, a line per tool, `pythia   ·    13:43 · generating ━━╺━━ 26.1k/100.0k 90/s`: its name left-aligned in a box whose right edge meets the time column, its ETA in that column, then phase, bar, count and rate (the rate's column left out where no tool shown has one); a tool's last warning or error under its row, `↳ …`) while they all fit, else stacked, the longest-running first, without notes or blank lines, then `… and N more`, and only when not one fits so, a point a line (its heading and its slowest tool's row); under 4 rows for points (`LiveView.FEWEST`), none; a blank line and the keys, always last. A row is one line at any width, never wrapped (`LiveView._fit`, `_grid`): below a tool row's width its bar goes, then its rate, and what is left is cut with `…`; the summary and the keys are cut alike, so the frame is as tall as its rows. `rich.live.Live` crops what overflows, as a guard only. A heading is `point   34/2520 ·    38:05 · <name>`: the number padded to the total's digits, the time so far right-aligned in the column the tools' ETAs share (its hours once there are some), the name last. A rate is per second from 1/s, else per minute, else per hour (`watch_reducer.rate`: `18/min`, `4/h`); only no rate at all reads `0 ev/s`.
-- **What ended before the view began** comes as grids. `State.apply` takes a `snapshot` as one `("ended", groups)` item, and gathers a run's skips until its first point starts or it ends; `watch_reducer.groups_of` sorts them in `GROUPS`' order (complete, held, done, failed, stopped), each `── <n> point(s) <group> (<hint>)` (`--rerun to run them again`; a held one's holder; `heimdall log <A>/<E>/<R>/<point> says why`), then `watch_reducer.grid(names, columns, width)`: rows of `columns` names joined by ` | `, cut with `…` to the console's width in the live view (a cell never under 8: fewer columns first), uncut in the plain view and a log. `columns` is `machine.toml`'s `[watch] columns` (1 to 12, 5 by default: `paths.watch_settings`), the machine's alone, read once by each view; another `[watch]` key is refused, naming the one meant. A point ending while the view is on keeps its block; a live point after the grids is numbered on from them.
-- **Plain view** (`--plain`, or no terminal): progress every few seconds.
-- **A view never blocks the run.** All printing goes through one thread, so a terminal that stops reading stops the display, not the supervision (V32).
+The overseer writes `live/overseer.state`, each foreman `live/foremen/<who>.state`: msgpack snapshots, whole and renamed in, at most every `[runs] state_every` seconds and only when something changed, their `seq` one more each time. At the end they move to `logs/<attempt>/state/`, so an ended Run shows as it last was.
 
-Both print one block per finished point: a heading saying when it ended, then its results path; a failed block names the tool, its exit and the message.
+**Every number is made by the staff, with its `method`:** the text that says how it was made. Progress is `core.logging.progress`: a task's, a point's, a stage's and the Run's fraction, by the weights of the errand file. Rates and times left are `core.logging.rate`: a moving average that allows for uneven beats, and for the Run an estimate that says what it rests on (`fleet`, `tail`, `unknown`). `m` in the app shows them.
 
-A stage is a section of its own, `── plotting · <A>/<E>/<R>`, never counted among the points: a row a running step (its count, rate, its note under it), a finished step's row gone and its last line kept. The stage's end prints one block, `── plotting · <A>/<E>/<R> ── ok after 1min 12s at …` with its steps' last lines, live and plain alike; a stage that began no step closes saying nothing; a raise closes it `stopped` on Ctrl-C, else `FAILED`. A drawing that ends in a report is two stages, `plotting` closed before `reporting` begins (V350).
+## The watcher
+
+`core.watcher` turns the files into a view model, for the app and the plain lines alike.
+
+- `find` lists `live/`; the number of foremen and workers is whatever it finds. `view` makes `RunView`, `ForemanView`, `WorkerView`, `PointView` and `ToolView`. `logs` reads logs, `record` a Run's records, `runs` the Runs of the work dirs this machine knows.
+- It adds up and estimates nothing; a test looks for arithmetic on a state's field. Its one measurement is how long since it saw a file's `seq` move, by its own clock: past `lost_after`, `unheard <age>`. Another host's clock is never compared with its own.
+- A number nothing measured is not shown, never shown as 0.
+
+`heimdall runs -w --plain`, a pipe, and `run --wait` print what changed and the Run's line once a minute (`core/ui/printers/`).
+
+## The app
+
+`core.ui.app.HeimdallApp`, on Textual: a top bar, a rail of nine pages, a key bar. It reads files, writes asks, and does everything else by running the `heimdall` command whose line it shows, as a child process (`child.py`). Leaving it changes nothing of a Run. What a user sees: [the app](../guide/app.md).
+
+- **The commands are the parser's.** `core.cli.app` hands them over (`commands.py`), so a new command or flag is in the app with no line written there. A test holds every command to one page or to a reason to be left out, and each to an entry in `schemas/ui_commands.toml`, which says what it is for and what it touches.
+- **A form** (`given.py`, `widgets/form.py`, `widgets/slots.py`) keeps what each argument was given; the line is made of the fields that are filled.
+- **Blocking work is in threads** (`errand_facts.py`, `runs_facts.py`, `sites_facts.py`): a page keeps what it shows until the new is read.
+- **No flicker:** the same words change nothing, and the screen is laid out again only when something takes another size (`widgets/text.py`). Rates and counts always take six cells (`formatting.fixed`). `tests/core/ui/test_still.py` holds it.
+- **A long list** makes a line only when it is seen (`widgets/rows.py`).
+- **Its settings** are `machine.toml`'s `[ui]`; the app writes none.
+
+Its screens are held by snapshots compared by `tests/core/ui/snap.py`.

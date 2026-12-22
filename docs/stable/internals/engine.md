@@ -6,7 +6,7 @@ code: framework/painter/engine/__init__.py, framework/painter/engine/page.py, fr
 
 # The plot engine
 
-`framework/plot/engine/`, imported as `plot.engine`, computes a page's numbers as plain functions over numpy arrays: what Paint computed, ported number for number. Paint is gone; its rules are this code and `tests/golden/paint/`, Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`). It imports the standard library, numpy, yoda (in the loader), `runner.errors` and `runner.hepfiles`, never matplotlib or ROOT (`test_imports`).
+`framework/painter/engine/`, imported as `painter.engine`, computes a page's numbers as plain functions over numpy arrays: what Paint computed, ported number for number. Paint is gone; its rules are this code and `tests/golden/paint/`, Paint's frozen answers for 88 pages (`tests/painter/test_engine_*.py`). It imports the standard library, numpy, yoda (in the loader), `core.primitives.errors` and `core.primitives.hepfiles`, never matplotlib or ROOT (`test_imports`).
 
 `page.numbers(page, reader)` takes a page (its `document` and its `style`) and gives a frozen `PageNumbers`: the curves, data and bands as drawn, `x`, `y`, `span`, `largest`, `voided`, `data_bins`, `data_x`, `x_tool`, `y_tool`, `legend`, `ratios`, `statistics`, `warnings` (returned, never printed) and `method`, each choice by name. [matplotlib draws them](plot-backends.md).
 
@@ -44,7 +44,7 @@ This order is load-bearing.
 ## Who calls it
 
 - **The plot stage** (`plot._computed`, in-process, one `Reader` a drawing): `Page.computed` holds the numbers and `Page.ranges` their `to_ranges()`; the files above are written. A page the engine refuses is said failed and not drawn.
-- **The stats stage** (`runner/measure_job.py`, a job a point): `measure.measure` for each observable and lens. The engine's files are in the store's measurement key (`measures.CODE`) and the numbers' stamp, so a change to them measures again.
+- **The stats stage** (`plots/measure_job.py`, a job a point): `measure.measure` for each observable and lens. The engine's files are in the store's measurement key (`measures.CODE`) and the numbers' stamp, so a change to them measures again.
 - **`heimdall u-res overlay`**, the same way ([overlay](../guide/overlay.md)).
 
 The engine measures; `stats/` computes. A statistics row's totals (`area`, `area_err`, `ref_area`, `cmp_area`, `abs_area`, `chi2`, `ndf`) are the engine's; every metric, the five among the table's first columns too (`stats.table.REGISTRY_COLUMNS`), is the registry's, from the measured bins. The engine's ratio sums (`ratio_area`, `ratio_sum`, `ratio_width`) are written and read by no table.

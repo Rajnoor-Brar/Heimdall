@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-app
 summary: the watcher and the app: what it reads, how it shows numbers, its asks
-affects: runner, views, watching, verify
+affects: watching, verify
 ---
 
 # The watcher and the app

@@ -1,8 +1,9 @@
-# recipes/packages/madgraph.toml — the madgraph recipe (doc:recipe-format; doc:build-fixes says why).
+# recipes/packages/madgraph5.toml — the madgraph5 recipe (doc:recipe-format; doc:build-fixes says why).
 
-default = "3.8.1"   # Launchpad renames releases: set madgraph.url when it 404s
+default = "3.8.1"   # Launchpad renames releases: set madgraph5.url when it 404s
 url     = "https://launchpad.net/mg5amcnlo/3.0/{series}.x/+download/MG5_aMC_v{release}.tar.gz"
 kind    = "unpack"                                    # a Python/Fortran tree, pointed at the stack
+install = "madgraph"                                  # stack/madgraph, where every build of it so far is
 group   = "extra"
 needs   = ["lhapdf", "pythia8", "qcdloop"]
 # Its options (recipes/madgraph.py: a path not built here is left alone), then its loop libraries as the

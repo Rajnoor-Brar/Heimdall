@@ -5,7 +5,7 @@ note        = "DelphesMA5tune comes from inside MadAnalysis 5: `install delphesM
 
 [standard]
 core         = true
-madgraph     = true
+madgraph5    = true
 delphes      = true
 madanalysis5 = true
 contur       = true

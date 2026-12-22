@@ -72,8 +72,8 @@ def test_overrides_reach_the_tarball_and_the_arguments(bs, tmp_path):
     assert "-Dx11=OFF" in args and packages["root"]["extra"] == "-Da=1 -Db=2"
     k["names"] = ["a", "b"]
     assert bs.words(["-x", "{names}", "-y={names}"], k) == ["-x", "a", "b", "-y=a b"]   # a list's words
-    _, s, packages = bs.options([f"machine={tmp_path}", "madgraph.release=3.6.2", "--try"])    # not listed: tried
-    assert "/3.6.x/" in bs.tarball("madgraph", packages["madgraph"], bs.context(s))[1]   # {series}
+    _, s, packages = bs.options([f"machine={tmp_path}", "madgraph5.release=3.6.2", "--try"])    # not listed: tried
+    assert "/3.6.x/" in bs.tarball("madgraph5", packages["madgraph5"], bs.context(s))[1]   # {series}
 
 
 @pytest.mark.parametrize("arg", ["corez=3", "root.relase=1", "nope.release=1", "bogus", "cores=abc",
@@ -345,7 +345,7 @@ def test_every_stack_toml_library_is_a_recipe_or_the_systems(bs):
     recipes = bs.shipped()
     conda = {"toml": "tomlplusplus", "zstd": "zstd", "zlib": "zlib"}             # the base's
     base = {e for group in bs.read(bs.BASE_FILE)["base"]["libraries"].values() for e in group}
-    named = {"onnx": "onnxruntime"}
+    named = {"onnx": "onnxruntime", "madgraph": "madgraph5"}
     for entry in stack:
         if entry in conda:
             assert conda[entry] in base, entry
@@ -965,7 +965,7 @@ def test_from_conda_forge_takes_what_conda_forge_carries_ready_made(bs, tmp_path
         assert name in deps, name
     for name in ("root", "rivet", "pythia8", "herwig"):
         assert f"{name}: ready-made from conda-forge" in out.err and f"# == {name}" not in out.out, name
-    for name in ("madgraph", "whizard", "pdfsets"):                           # not on conda-forge: built here
+    for name in ("madgraph5", "whizard", "pdfsets"):                           # not on conda-forge: built here
         assert f"# == {name}" in out.out, name
     whizard = next(line for line in out.out.splitlines() if "./configure" in line and "/whizard " in line)
     env = prefix / "base" / ".pixi" / "envs" / "default"
@@ -989,7 +989,7 @@ def test_a_ready_made_package_brings_what_it_needs_ready_made_too(bs, tmp_path):
 
 
 def test_from_conda_forge_is_every_recipe_with_a_conda_package_but_one_given_its_own(bs, tmp_path):
-    _, s, packages = bs.options([f"machine={tmp_path}", "from=conda-forge", "madgraph.from=source", "root.from=source"])
+    _, s, packages = bs.options([f"machine={tmp_path}", "from=conda-forge", "madgraph5.from=source", "root.from=source"])
     assert packages["fastjet"]["from"] == "conda-forge" and packages["root"]["from"] == "source"
     assert "from" not in packages["whizard"]                                    # no conda package: built here
     with pytest.raises(SystemExit, match="from is 'source' or 'conda-forge', not 'brew'"):
@@ -1186,7 +1186,7 @@ def test_pinned_checksums_are_sha256s(bs):
 def test_madgraphs_loop_tools_apply_the_heptools_patch(monkeypatch, tmp_path):
     """Its offline installers made to build on macOS, by a patch: a rewrite read the tarball's ._*.sh forks as text."""
     mg = plugins.load(REPO / "recipes" / "madgraph.py", "madgraph")
-    assert mg.HEPTOOLS_PATCH == REPO / "recipes" / "packages" / "madgraph" / "heptools-installers.patch"
+    assert mg.HEPTOOLS_PATCH == REPO / "recipes" / "packages" / "madgraph5" / "heptools-installers.patch"
     text = mg.HEPTOOLS_PATCH.read_text(encoding="utf-8")
     assert {line.split()[1] for line in text.splitlines() if line.startswith("--- ")} == {
         f"HEPToolsInstallers/{f}" for f in ("installCOLLIER.sh", "installNinja.sh", "installOneLOop.sh",

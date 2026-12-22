@@ -7,4 +7,4 @@ core     = true
 herwig   = true
 sherpa   = true
 whizard  = true
-madgraph = true
+madgraph5 = true

@@ -1,11 +1,11 @@
 # recipes/packages/madgraph7.toml — the madgraph7 recipe (doc:recipe-format; doc:build-fixes says why).
 
-default = "1.0.0"   # MadGraph 7: another program than madgraph's MadGraph5_aMC@NLO, beside it (bin/madgraph, Python >= 3.12)
+default = "1.0.0"   # MadGraph 7: another program than madgraph5's MadGraph5_aMC@NLO, beside it (bin/madgraph, Python >= 3.12)
 url     = "https://github.com/MadGraphTeam/MadGraph7/releases/download/v{release}/MG7_v{release}.tar.gz"
 kind    = "unpack"                                    # a Python tree, pointed at the stack; no group: built by name only
 needs   = ["lhapdf", "pythia8"]
-# Its options, by madgraph's helper, which writes input/mg5_configuration.txt: here a link to the file MadGraph 7
-# reads (the helper's bytes are in madgraph's digest, so it is not changed for this). Then madspace, its phase-space
+# Its options, by madgraph5's helper, which writes input/mg5_configuration.txt: here a link to the file MadGraph 7
+# reads (the helper's bytes are in madgraph5's digest, so it is not changed for this). Then madspace, its phase-space
 # library, which a first launch would fetch: the wheel PyPI has of the same release (55 MB). Its loop libraries and
 # pyamplicol are left to its prompt (`install …`).
 post = [

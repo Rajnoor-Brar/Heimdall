@@ -63,4 +63,4 @@ On `overhaul`, in the worktree. Each fix: a test that fails first.
 - **The way back:** before the push, `git reset --keep heimdall-2-final`, on your word. After it, `git revert -m 1`; never a forced push. No work dir is touched until P1b.
 - **Check:** `heimdall doctor`; `heimdall runs`; the Demo's `jets single` in scratch ends `done`.
 - **Blocked by:** P0b, P1a.
-- **Log:**
+- **Log:** 2026-12-22, on the developer's "Merge and push". Tagged (`c099921f`), merged (`875e1574`, no conflict, the code P0b's byte for byte), golden 11 passed. **Not pushed:** the fast suite in four parts gave 5,947 passed and 14 failed. `test_costs`' archive case passes alone (timing beside load). The other 13 compare with Heimdall 2 in `main`'s checkout or on the branch `main`, which the merge replaced (`tests/support.py`'s `LEGACY_REPO`, `test_copies`' `main:<path>`): 7 in `test_readers_a`, 3 in `test_readers_b`, `test_worker`, `test_added_keys`, `test_copies`. That cause is read in the code and the output, not yet proven by a rerun. Proposed to the developer, unanswered: point them at a checkout of `heimdall-2-final`, rerun, push when all pass. Nothing after step 3 is done.

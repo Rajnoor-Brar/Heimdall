@@ -99,3 +99,4 @@ P3 and P4a write only docs and `.plans/`, so they may run in a session of their 
 - 2026-12-22: Q6 answered: the old Runs are left as they are; P1 is the errand files alone, P2b and P2c likewise.
 - 2026-12-22: ordered. P0a2 `b001b8ff`, P0a1 `246a0d48`, P0a3 `cfb40829`, on `overhaul`.
 - 2026-12-22: P0b: the review's findings fixed in `18059494`, the suites, golden and drills pass (P0's log). P1a done on a copy. Stopped at ⏸ P0c: the merge waits for the developer's word.
+- 2026-12-22: P0c merged on the developer's word, not pushed: 13 tests still look for Heimdall 2 where the merge replaced it (P0's log). Q8 is overtaken: round 68 is the app ([design 34](../../design_plans/34_app/00_Plan.md)), the queue round 69.

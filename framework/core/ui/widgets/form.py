@@ -1,20 +1,22 @@
-"""A command's form (round 68; design 34 § The command pages): its line, which is the truth, and chips and a field that
-edit it. All of it is made from the parser's own arguments (`core.ui.commands`), so no command has a form of its own."""
+"""A command's form (round 68; design 34 § The command pages): its line, which is the truth, and under it a field for each
+value and a chip for each flag (`core.ui.given`). A chosen flag stays lit, its field under the chips. All of it is made
+from the parser's own arguments (`core.ui.commands`), so no command has a form of its own."""
 
 from __future__ import annotations
-
-import shlex
 
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
-from textual.widgets import Input, Static
+from textual.widgets import Input
 
 from core.ui import commands
 from core.ui import formatting as fmt
 from core.ui.commands import Arg, Command, Line
+from core.ui.given import Given, name_of
 from core.ui.widgets.chips import Chip, Chips
+from core.ui.widgets.slots import Slot, Slots, label
+from core.ui.widgets.text import Text
 
 MORE = "more"
 #: A chip shows this much of its value.
@@ -33,37 +35,52 @@ class Form(Vertical):
             super().__init__()
             self.form, self.key = form, key
 
+    class Asked(Message):
+        """The chip of the positional `n` was pressed, on a page that has its own place to choose it."""
+        def __init__(self, form: "Form", n: int):
+            super().__init__()
+            self.form, self.n = form, n
+
     def __init__(self, command: Command, *, frequent: tuple[str, ...] = (), acts: tuple[Chip, ...] = (Chip("run", "RUN", tone="go"),),
-                 helped: bool = True, id: str | None = None):
+                 page: bool = False, id: str | None = None):
         super().__init__(id=id, classes="form card pad")
-        self.command, self.frequent, self.acts, self.helped = command, frequent, acts, helped
+        self.command, self.frequent, self.acts = command, frequent, acts
+        self.page = page                               # the page shows the command's help and chooses its words itself
         self.line = Line(command)
+        self.kept: dict[str, Given] = {}               # each command's fields, as they were left
         self.wrong = ""                                # why the text is no line of the command
         self.more = False
-        self.field: tuple[str, str] | None = None      # ('flag', '--points'), ('word', '0') or ('set', 'errand.events')
+        self.at: tuple[str, int] | None = None         # the field one is in, or was last
+        self.pointed: Arg | None = None                # the flag whose chip the cursor or the mouse is on
         self.note = ""                                 # the page's own words under the form, markup
 
     def compose(self) -> ComposeResult:
-        if self.helped:
-            yield Static(classes="help", markup=False)
+        if not self.page:
+            yield Text(classes="help", markup=False)
         with Horizontal(classes="lineRow"):
             yield Input(classes="line", compact=True, select_on_focus=False)
             yield Chips([("", list(self.acts))], classes="acts")
-        yield Chips(classes="args", apart=1)
-        with Horizontal(classes="fieldRow"):
-            yield Static(classes="fieldName", markup=False)
-            yield Input(classes="field", compact=True)
-        yield Chips(classes="choices")
-        yield Static(classes="said")
+        yield Slots(classes="slots given")
+        for kind, name in (("words", "errand"), ("takes", "options"), ("bare", "flags")):
+            with Horizontal(classes=f"group {kind}"):
+                yield Text(name, classes="groupName", markup=False)
+                yield Chips(classes=f"args {kind}")
+            if kind == "takes":
+                yield Slots(classes="slots flags")
+        yield Text(classes="said")
 
     def on_mount(self) -> None:
         self.set_line(self.line)
 
+    @property
+    def given(self) -> Given:
+        return self.kept.setdefault(self.command.name, Given(self.command))
+
     # ── the line ──
 
     def set_command(self, command: Command, text: str = "") -> None:
-        """Another command's form; `text`: its line as it was left."""
-        self.command, self.field, self.more, self.note = command, None, False, ""
+        """Another command's form, its fields as they were left; `text`: its line then."""
+        self.command, self.at, self.more, self.note, self.pointed = command, None, False, "", None
         self.line, self.wrong = Line(command), ""
         if text:
             self.read(text)
@@ -71,6 +88,11 @@ class Form(Vertical):
         self.draw()
 
     def set_line(self, line: Line, tell: bool = True) -> None:
+        """A line from elsewhere: into the fields."""
+        self.given.read(line)
+        self.take(line, tell)
+
+    def take(self, line: Line, tell: bool = True) -> None:
         self.line, self.wrong = line, ""
         self.write(commands.compose(line))
         self.draw()
@@ -91,6 +113,7 @@ class Form(Vertical):
     def read(self, text: str) -> None:
         try:
             self.line, self.wrong = commands.parse(self.command, text), ""
+            self.given.read(self.line)
         except ValueError as error:
             self.wrong = str(error)
 
@@ -107,51 +130,52 @@ class Form(Vertical):
         self.run_it(self.acts[-1].key)
 
     def run_it(self, key: str) -> None:
-        """Run the line as it reads, unless it is no line or lacks an argument."""
+        """Run the line as it reads, unless it is no line or a field that must be filled is not."""
         if self.wrong:
             return self.draw()
-        if (missing := self.line.missing()) is not None:
-            self.open_field("word", str(self.command.positionals.index(missing)))
-            self.query_one(".said", Static).update(f"[$error]it needs {_a(missing.tag)}[/]")
+        if (wanted := self.given.wants()) is not None:
+            arg, at = wanted
+            if self.page and not arg.flag:
+                self.post_message(self.Asked(self, self.command.positionals.index(arg)))
+            else:
+                self.enter((name_of(arg), at))
+            self.query_one(".said", Text).update(
+                f"[$error]{fmt.esc(arg.flag)} has no value: give it one, or press it again to leave it out[/]" if arg.flag else
+                f"[$error]it needs {_a(arg.tag)}[/]")
             return
         self.post_message(self.Ran(self, key))
 
-    # ── the chips ──
+    # ── the chips and the fields ──
 
     def draw(self) -> None:
-        if self.helped:
-            self.query_one(".help", Static).update(self.command.help)
-        words = [Chip(f"word:{n}", f"{arg.tag.lower()} {self._short(' '.join(self.words_of(n))) or ('?' if arg.required else '…')}",
-                      on=bool(self.words_of(n))) for n, arg in enumerate(self.command.positionals)]
-        shown = [a for a in self.command.options if self.more or not self.frequent or a.flag in self.frequent
-                 or self.line.has(a.flag)]
+        given, command = self.given, self.command
+        if not self.page:
+            self.query_one(".help", Text).update(command.help)
+        words = [Chip(f"word:{n}", f"{arg.tag.lower()} {self._short(' '.join(given.of(arg))) or ('?' if arg.required else '…')}",
+                      on=bool(given.of(arg)), tone="flag") for n, arg in enumerate(command.positionals)] if self.page else []
+        shown = [a for a in command.options if self.more or not self.frequent or a.flag in self.frequent or a.flag in given.lit]
         order = {flag: n for n, flag in enumerate(self.frequent)}
         shown.sort(key=lambda a: order.get(a.flag, len(order)))
-        flags = [Chip(f"flag:{a.flag}", self._label(a), on=self.line.has(a.flag)) for a in shown]
-        if self.frequent and len(self.frequent) < len(self.command.options):
-            flags.append(Chip(MORE, "less" if self.more else "more ▾", tone="quiet"))
-        self.query_one(".args", Chips).show(*[("", group) for group in (words, flags) if group])
-        self.query_one(".args").display = bool(words or flags)
-        self.query_one(".fieldRow").display = self.field is not None
-        self.query_one(".choices").display = bool(self.field and self.query_one(".choices", Chips).all)
+        lit = lambda a: a.flag in given.lit
+        groups = {"words": words, "takes": [Chip(f"flag:{a.flag}", f"{label(a)} =", on=lit(a), tone="flag") for a in shown if a.takes],
+                  "bare": [Chip(f"flag:{a.flag}", f"{'●' if lit(a) else '○'} {label(a)}", on=lit(a), tone="flag") for a in shown if not a.takes]}
+        if self.frequent and len(self.frequent) < len(command.options):
+            groups["bare" if groups["bare"] else "takes"].append(Chip(MORE, "less" if self.more else "more ▾", tone="quiet"))
+        for kind, chips in groups.items():
+            self.query_one(f".group.{kind}").display = bool(chips)
+            self.query_one(f".args.{kind}", Chips).show(("", chips))
+        self.query_one(".given", Slots).lay([] if self.page else list(command.positionals), given)
+        self.query_one(".flags", Slots).lay([a for a in shown if a.takes and a.flag in given.lit], given)
+        self.say()
+
+    def say(self) -> None:
+        """Why the line is none, else what the chip pointed at or the field one is in is for, else the page's note."""
         said = f"[$error]{fmt.esc(self.wrong)}[/]" if self.wrong else self.note
         if not self.wrong and self.line.unknown:
             said = f"[$warning]heimdall {self.command.name} has no {fmt.esc(' '.join(self.line.unknown))}[/]"
-        if self.field and not self.wrong:
-            said = self._about()
-        self.query_one(".said", Static).update(said)
-        self.query_one(".said").display = bool(said)
-
-    def words_of(self, n: int) -> list[str]:
-        """The words given for the positional `n` (the last takes what is left when it takes several)."""
-        arg = self.command.positionals[n]
-        return self.line.words[n:] if arg.many else self.line.words[n:n + 1]
-
-    def _label(self, arg: Arg) -> str:
-        name = "set" if arg.flag == "-D" else arg.flag.lstrip("-")
-        if not arg.takes or not self.line.has(arg.flag):
-            return name
-        return f"{name} {self._short(' '.join(self.line.values(arg.flag)))}"
+        elif not self.wrong and (arg := self.pointed or (self.asked() if self.has_focus_within else None)) is not None:
+            said = about(arg)
+        self.query_one(".said", Text).update(said)
 
     @staticmethod
     def _short(text: str) -> str:
@@ -161,6 +185,15 @@ class Form(Vertical):
     def _act(self, event: Chips.Pressed) -> None:
         event.stop()
         self.run_it(event.key)
+
+    @on(Chips.Pointed)
+    def _pointed(self, event: Chips.Pointed) -> None:
+        event.stop()
+        what, _, name = event.key.partition(":")
+        pointed = self.command.option(name) if what == "flag" else None
+        if pointed != self.pointed:
+            self.pointed = pointed
+            self.say()
 
     @on(Chips.Pressed, ".args")
     def _arg(self, event: Chips.Pressed) -> None:
@@ -172,110 +205,113 @@ class Form(Vertical):
             self.more = not self.more
             return self.draw()
         what, _, name = key.partition(":")
-        if what == "flag" and not self.command.option(name).takes:
-            return self.set_line(self.line.toggled(name))
-        if self.field == (what, name):
-            return self.close_field()
-        self.open_field(what, name)
+        if what == "word":
+            self.post_message(self.Asked(self, int(name)))
+            return
+        arg = self.command.option(name)
+        self.given.press(arg)
+        self.at = (name, 0) if arg.takes and name in self.given.lit else None
+        self.take(self.given.line(self.line))
+        if self.at:
+            self.enter(self.at)
 
-    # ── the field: one argument's value ──
+    def enter(self, key: tuple[str, int]) -> None:
+        """Into a field, once it is there."""
+        def there() -> None:
+            for slots in self.query(Slots):
+                if (slot := slots.slot(key)) is not None:
+                    slot.enter()
+        self.call_after_refresh(there)
 
-    def open_field(self, what: str, name: str, value: str | None = None) -> None:
-        self.field = (what, name)
-        given = value if value is not None else " ".join(self.words_of(int(name))) if what == "word" else \
-            shlex.join(self.line.values(name)) if self.command.option(name) and self.command.option(name).many \
-            else " ".join(self.line.values(name)) if what == "flag" else self.line.sets().get(name, "")
-        arg = self.asked()
-        choices = arg.choices if arg else ()
-        self.query_one(".choices", Chips).show(("", [Chip(c, c, on=c == given) for c in choices]))
-        self.query_one(".fieldName", Static).update(name if what == "set" else (arg.flag or arg.tag.lower()))
-        field = self.query_one(".field", Input)
-        with self.prevent(Input.Changed):
-            field.value = given
-        field.placeholder = "" if what == "set" else arg.default or arg.word
+    @on(Slot.Told)
+    def _told(self, event: Slot.Told) -> None:
+        event.stop()
+        arg, at = event.slot.arg, event.slot.at
+        if event.what == "here":
+            if (key := event.slot.key if at >= 0 else None) != self.at:
+                self.at = key
+                self.say()
+                self.post_message(self.Changed(self))
+            return
+        if event.what == "count":
+            self.given.count(arg, int(event.value))
+            if event.value == "1":
+                self.enter((name_of(arg), len(self.given.shown(arg)) - 1))
+            elif arg.flag and not self.given.shown(arg):
+                self.query_one(".args.takes").focus()
+        else:
+            self.given.put(arg, at, event.value)
+        self.take(self.given.line(self.line))
+
+    def set_key(self, key: str) -> None:
+        """A field for `-D key=…`: the one it has, else a new one."""
+        arg = self.command.option("-D")
+        if "-D" not in self.given.lit:
+            self.given.press(arg)
+        fields = self.given.fields["-D"]
+        at = next((n for n, v in enumerate(fields) if v.partition("=")[0].strip() == key), None)
+        if at is None:
+            at = next((n for n, v in enumerate(fields) if not v.strip()), len(fields))
+            fields[at:at + 1] = [f"{key}="]
+        self.at = ("-D", at)
         self.draw()
-        self.query_one(".choices").focus() if choices else field.focus()
-        self.post_message(self.Changed(self))
+        self.enter(self.at)
 
-    def asked(self) -> Arg | None:
-        """The argument whose value the field has."""
-        if self.field is None or self.field[0] == "set":
-            return None
-        return self.command.option(self.field[1]) if self.field[0] == "flag" else self.command.positionals[int(self.field[1])]
+    def key_down(self) -> None:
+        if isinstance(self.screen.focused, Input):     # chips move their own cursor
+            self.screen.focus_next()
 
-    def _about(self) -> str:
-        arg = self.asked()
-        about = arg.help if arg else "enter sets it with -D; empty takes it away"
-        return fmt.muted(about) if about else ""
-
-    def close_field(self) -> None:
-        self.field = None
-        self.draw()
-        self.query_one(".args").focus()
-        self.post_message(self.Changed(self))
-
-    def give(self, value: str) -> None:
-        """The field's value into the line."""
-        what, name = self.field
-        line = self.line.with_value(name, value) if what == "flag" else \
-            self.line.with_set(name, value or None) if what == "set" else \
-            self.line.with_words(int(name), commands.split(value)) if self.command.positionals[int(name)].many else \
-            self.line.with_word(int(name), value.strip())
-        self.field = None
-        self.set_line(line)
-        self.query_one(".args").focus()
-
-    @on(Input.Submitted, ".field")
-    def _given(self, event: Input.Submitted) -> None:
-        event.stop()
-        self.give(event.value)
-
-    @on(Input.Changed, ".field")
-    def _typing(self, event: Input.Changed) -> None:
-        event.stop()
-
-    @on(Chips.Pressed, ".choices")
-    def _chose(self, event: Chips.Pressed) -> None:
-        event.stop()
-        self.give("" if event.key in (self.line.values(self.field[1]) if self.field[0] == "flag" else []) else event.key)
+    def key_up(self) -> None:
+        if isinstance(self.screen.focused, Input):
+            self.screen.focus_previous()
 
     def key_escape(self) -> None:
-        if self.field is not None:
-            self.close_field()
+        if self.at is not None:
+            self.at = None
+            next(c for c in self.query(".args") if c.parent.display).focus()
+            self.say()
+            self.post_message(self.Changed(self))
         else:
             self.screen.set_focus(None)
 
     # ── what a picker fills ──
 
-    def target(self) -> Arg | None:
-        """The argument a picker serves: the field's, else the first missing, else the last with a kind."""
-        if (arg := self.asked()) is not None:
-            return arg
-        if (arg := self.line.missing()) is not None:
-            return arg
-        kinds = [a for a in self.command.positionals if a.kind or a.choices]
-        empty = [a for a in kinds if not self.words_of(self.command.positionals.index(a))]
-        return empty[0] if empty else kinds[-1] if kinds else None
+    def asked(self) -> Arg | None:
+        """The argument whose field one is in."""
+        if self.at is None:
+            return None
+        return self.command.option(self.at[0]) or next((a for a in self.command.positionals if a.dest == self.at[0]), None)
 
-    def given(self) -> set[str]:
+    def target(self) -> Arg | None:
+        """The argument a picker serves: the field's, else the first that is blank, else the last; of those that have
+        something to pick from. So the picker stays while one types in another field."""
+        if (arg := self.asked()) is not None and arg.kind:
+            return arg
+        kinds = [a for a in self.command.positionals if a.kind]
+        blank = [a for a in kinds if not self.given.of(a)]
+        return blank[0] if blank else kinds[-1] if kinds else None
+
+    def values(self) -> set[str]:
         arg = self.target()
-        if arg is None:
-            return set()
-        return set(self.line.values(arg.flag) if arg.flag else self.words_of(self.command.positionals.index(arg)))
+        return set(self.given.of(arg)) if arg is not None else set()
 
     def fill(self, value: str) -> None:
-        """The picker's choice into its argument; one of several is added, or taken away when given."""
+        """The picker's choice into its field."""
         arg = self.target()
         if arg is None:
             return
-        self.field = None
-        if arg.flag:
-            return self.set_line(self.line.with_value(arg.flag, value))
-        at = self.command.positionals.index(arg)
-        if arg.many:
-            words = self.words_of(at)
-            return self.set_line(self.line.with_words(at, [w for w in words if w != value] if value in words else [*words, value]))
-        self.set_line(self.line.with_word(at, value))
+        at = self.at[1] if self.at is not None and self.at[0] == name_of(arg) else None
+        after = self.given.pick(arg, at, value)
+        self.at = (name_of(arg), after) if after is not None else None
+        self.take(self.given.line(self.line))
+
+
+def about(arg: Arg) -> str:
+    """What an argument is for, as markup: its name, its own help, its default."""
+    name = f"[bold]{fmt.esc(arg.flag or arg.tag.lower())}[/]"
+    choices = f" One of {', '.join(arg.choices)}." if arg.choices else ""
+    default = f" By default {arg.default}." if arg.default and "default" not in arg.help else ""
+    return f"{name}  " + fmt.muted(f"{arg.help[:1].upper()}{arg.help[1:]}{'' if arg.help.endswith('.') or not arg.help else '.'}{choices}{default}")
 
 
 def _a(tag: str) -> str:

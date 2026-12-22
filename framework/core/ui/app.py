@@ -29,6 +29,7 @@ from core.ui.chrome import AskScreen, KeyBar, KeysScreen, PickScreen, PlanScreen
 from core.ui.commands import Command, Line
 from core.ui.runs_facts import Found, work_of
 from core.ui.screens.command import CommandPage
+from core.ui.screens.sites import SitesPage
 from core.ui.screens.run import RunPage
 from core.ui.screens.runs import RunsPage
 from core.ui.screens.watch import WatchPage
@@ -44,6 +45,8 @@ READS = ("show", "log", "status")
 #: What an ask that ends something does, said with the question.
 ENDS = {"stop": "What runs now finishes, nothing new starts.", "kill": "What runs now ends at once, unfinished.",
         "cancel": "It ends at once, unfinished."}
+#: The window's columns: under NARROW one panel at a time, from WIDE three; and the widest the frame gets for two and for three.
+NARROW, WIDE, FRAME, FRAME_WIDE = 110, 180, 150, 210
 #: What `core.execution.initiator.follow` says of a Run it launched.
 LAUNCHED = re.compile(r"(\S+/\S+/\S+): attempt (\d+) launched\b")
 
@@ -110,7 +113,7 @@ class HeimdallApp(App):
                 yield RunsPage()
                 yield WatchPage(self.first_record, lost_after=self.lost_after)
                 for page in commands.PAGES:
-                    yield CommandPage(page, self.known)
+                    yield (SitesPage if page == "sites" else CommandPage)(page, self.known)
         yield KeyBar()
 
     def on_mount(self) -> None:
@@ -145,10 +148,15 @@ class HeimdallApp(App):
         self.fit()
 
     def fit(self) -> None:
-        """The window's size as classes the style reads."""
+        """The window's size as classes the style reads: one panel beside the rail when narrow, two, three when wide. What
+        the panels do not need is left at the sides."""
         first = self.screen_stack[0]
-        first.set_class(self.size.width < 110, "narrow")
+        wide = self.size.width >= WIDE
+        first.set_class(self.size.width < NARROW, "narrow")
+        first.set_class(wide, "wide")
+        first.styles.padding = (0, max(0, self.size.width - (FRAME_WIDE if wide else FRAME)) // 2)
         first.set_class(self.size.height < 30, "short")
+        first.set_class(self.size.height < 40, "low")
         self.draw_frame()
         if self.watch_page.now is not None:
             self.watch_page.draw_head()

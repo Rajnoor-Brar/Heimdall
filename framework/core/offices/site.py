@@ -386,6 +386,14 @@ def _kept(name: str) -> Path:
     return himinbjorg() / "sites" / f"{name}.toml"
 
 
+def last_answer(name: str) -> dict:
+    """The profile the site last answered on and when ({} when it never did): `connect` keeps it."""
+    try:
+        return tomllib.loads(_kept(name).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
 def _said(done: subprocess.CompletedProcess) -> str:
     return ((done.stderr or done.stdout or "").strip().splitlines() or [f"exit {done.returncode}"])[-1][-200:]
 
@@ -396,10 +404,7 @@ def connect(s: Site, via: str | None = None, twin: bool = True, out=print) -> tu
     to name this work dir. The first connection asks for a password or a second factor when a terminal is there."""
     if via and via not in s.ssh:
         raise HeimdallError(f"--via {via}: [sites.{s.name}] ssh has no such profile", hint=f"its profiles: {', '.join(s.ssh)}")
-    try:
-        kept = tomllib.loads(_kept(s.name).read_text(encoding="utf-8")).get("profile")
-    except (OSError, tomllib.TOMLDecodeError):
-        kept = None
+    kept = last_answer(s.name).get("profile")
     order = [via] if via else [*([kept] if kept in s.ssh else []), *(p for p in s.ssh if p != kept)]
     probe = (f"git -C {_home(s.heimdall)} rev-parse HEAD 2>/dev/null || echo -; echo @@; "
              f"cat {_home(s.work)}/heimdall.toml 2>/dev/null; true")
@@ -502,10 +507,7 @@ def init(s: Site, via: str | None = None, out=print) -> None:
 
 def profiles(s: Site, out=print) -> int:
     """`heimdall utils sites`: each profile tried, how fast, which is kept."""
-    try:
-        kept = tomllib.loads(_kept(s.name).read_text(encoding="utf-8")).get("profile")
-    except (OSError, tomllib.TOMLDecodeError):
-        kept = None
+    kept = last_answer(s.name).get("profile")
     answered = 0
     for profile in s.ssh:
         start = time.monotonic()

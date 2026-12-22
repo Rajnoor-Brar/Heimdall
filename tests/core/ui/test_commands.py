@@ -49,29 +49,19 @@ def test_a_line_that_is_not_this_forms_says_so(known):
     assert c.parse(known["run"], "heimdall run Demo/jets --bogus").unknown == ["--bogus"]
 
 
-def test_options_are_set_changed_and_taken_away(known):
-    line = c.parse(known["run"], "heimdall run Demo/jets single --rerun")
-    line = line.with_value("--points", "p1").with_set("errand.events", "10").toggled("--rerun")
-    assert c.compose(line) == "heimdall run Demo/jets single --points p1 -D errand.events=10"
-    line = line.with_set("errand.events", "20").with_value("--points", "p2")
-    assert c.compose(line) == "heimdall run Demo/jets single --points p2 -D errand.events=20"
-    assert line.sets() == {"errand.events": "20"}
-    assert c.compose(line.with_set("errand.events", None).with_value("--points", "")) == "heimdall run Demo/jets single"
-    assert c.compose(line.without("-D", "--points").with_word(1, "")) == "heimdall run Demo/jets"
-    assert "--points=-x" in c.compose(line.with_value("--points", "-x"))
+def test_options_are_changed_and_taken_away(known):
+    line = c.parse(known["run"], "heimdall run Demo/jets single --points p1 --rerun")
+    assert c.compose(line.with_values("--points", ["p2"])) == "heimdall run Demo/jets single --points p2 --rerun"
+    assert c.compose(line.with_values("--points", [])) == "heimdall run Demo/jets single --rerun"
+    assert c.compose(line.without("--rerun", "--points").with_word(1, "")) == "heimdall run Demo/jets"
+    assert "--points=-x" in c.compose(line.with_values("--points", ["-x"]))
 
 
-def test_an_option_of_several_values_takes_the_words_typed(known):
+def test_an_option_of_several_values_is_written_as_the_cli_takes_it(known):
     run, rank = c.Line(known["run"], ["A/e"]), c.Line(known["rank"], ["A/E/R"])
-    assert c.compose(run.with_value("--keep", "cache logs")) == "heimdall run A/e --keep cache --keep logs"
-    assert c.compose(run.with_value("-D", "a=1 'b=x y'")) == "heimdall run A/e -D a=1 -D 'b=x y'"
-    assert c.compose(rank.with_value("--within", "q=1 w=2")) == "heimdall u-res rank A/E/R --within q=1 w=2"
-    assert c.compose(run.with_value("--points", "a b")) == "heimdall run A/e --points 'a b'"
-
-
-def test_a_missing_argument_is_named(known):
-    assert c.Line(known["diff"], ["A/E/R"]).missing().tag == "RUN"
-    assert c.Line(known["status"]).missing() is None
+    assert c.compose(run.with_values("--keep", ["cache", "logs"])) == "heimdall run A/e --keep cache --keep logs"
+    assert c.compose(run.with_values("-D", ["a=1", "b=x y"])) == "heimdall run A/e -D a=1 -D 'b=x y'"
+    assert c.compose(rank.with_values("--within", ["q=1", "w=2"])) == "heimdall u-res rank A/E/R --within q=1 w=2"
 
 
 @pytest.mark.parametrize("name, say, do", [

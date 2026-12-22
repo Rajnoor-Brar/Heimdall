@@ -12,14 +12,17 @@ from typing import Callable
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
-from textual.widgets import Log, Static
+from textual.containers import Vertical, VerticalScroll
+from textual.message import Message
+from textual.widgets import Log
 
 from core.ui import commands
 from core.ui import formatting as fmt
 from core.ui.child import Child
 from core.ui.commands import Line
 from core.ui.widgets.chips import Chip, Chips
+from core.ui.widgets.rows import Rows
+from core.ui.widgets.text import Text
 
 STOP = "stop"
 
@@ -38,15 +41,29 @@ class Said:
 class Output(Vertical):
     BINDINGS = [Binding("y", "copy", "copy")]
 
-    def __init__(self, *, id: str | None = None, empty: str = "what the command says appears here"):
+    class Started(Message):
+        """A line of the About was chosen to start from."""
+        def __init__(self, text: str):
+            super().__init__()
+            self.text = text
+
+    def __init__(self, *, id: str | None = None, empty: str = "what the command says appears here",
+                 about: Callable[[int], list[tuple[str, str | None]]] | None = None):
         super().__init__(id=id, classes="card output")
         self.empty = empty
+        self.about = about                             # the command's own words for a width, shown until it has run
+        self.view = "output" if about is None else "about"
         self.said = Said()
 
     def compose(self) -> ComposeResult:
-        yield Static("Output", classes="title", markup=False)
+        if self.about is None:
+            yield Text("Output", classes="title", markup=False)
+        else:
+            yield Chips(classes="views")
+            with VerticalScroll(classes="about", can_focus=False):
+                yield Rows()
         yield Log(classes="lines", max_lines=20000)
-        yield Static(classes="foot")
+        yield Text(classes="foot")
         yield Chips(classes="answers")
 
     def on_mount(self) -> None:
@@ -55,6 +72,8 @@ class Output(Vertical):
     def show(self, said: Said) -> None:
         """Another command's output, as it was left (it goes on being written while its command is at work)."""
         self.said = said
+        if self.about is not None:
+            self.view = "output" if said.lines else "about"
         log = self.query_one(Log)
         log.clear()
         log.write_lines([row for line in said.lines or [self.empty] for row in self.folded(line)])
@@ -62,11 +81,44 @@ class Output(Vertical):
 
     def draw(self) -> None:
         said, going = self.said, self.said.child is not None and self.said.child.going
-        self.query_one(".foot", Static).update("[$primary]at work …[/]" if going else said.foot)
+        shown = self.view == "output"
+        if self.about is not None:
+            self.query_one(".views", Chips).show(("", [Chip("about", "About", on=not shown, tone="quiet"), Chip("output", "Output", on=shown, tone="quiet")]))
+            self.query_one(".about").display = not shown
+            self.explain()
+        self.query_one(Log).display = shown
+        self.query_one(".foot", Text).update("[$primary]at work …[/]" if going else said.foot if shown else "")
+        self.query_one(".foot").display = shown or going
         chips = [Chip(STOP, "Stop it", tone="danger")] if going else \
             [Chip(str(n), label, tone="go" if n == 0 else "") for n, (label, _) in enumerate(said.answers)]
         self.query_one(".answers", Chips).show(("", chips))
-        self.query_one(".answers").display = bool(chips)
+        self.query_one(".answers").display = bool(chips) and (shown or going)
+
+    def explain(self) -> None:
+        """The command's About for the width there is."""
+        rows = self.query_one(Rows)
+        if self.about is not None and (width := rows.content_size.width or self.size.width - 8) > 0:
+            said = self.about(width - 1)               # off the scrollbar
+            rows.show([text for text, _ in said], [start for _, start in said])
+
+    def on_resize(self) -> None:
+        self.explain() if self.about is not None else None
+
+    def turn(self, view: str = "") -> None:
+        """The other of the two views, or the one named."""
+        if self.about is not None:
+            self.view = view or ("about" if self.view == "output" else "output")
+            self.draw()
+
+    @on(Chips.Pressed, ".views")
+    def _view(self, event: Chips.Pressed) -> None:
+        event.stop()
+        self.turn(event.key)
+
+    @on(Rows.Chosen)
+    def _start(self, event: Rows.Chosen) -> None:
+        event.stop()
+        self.post_message(self.Started(event.item))
 
     def folded(self, line: str) -> list[str]:
         """A sentence longer than the panel on several rows; a table's row stays one, and scrolls."""

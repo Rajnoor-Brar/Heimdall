@@ -7,7 +7,7 @@ from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Static
+
 
 from core.primitives import paths
 from core.ui import errand_facts
@@ -18,6 +18,7 @@ from core.ui.widgets.chips import Chip
 from core.ui.widgets.form import Form
 from core.ui.widgets.picker import Choice, Picker
 from core.ui.widgets.rows import Rows
+from core.ui.widgets.text import Text
 
 FREQUENT = ("-D", "--points", "--stages", "--with", "--rerun", "--keep", "--mark", "--intensity")
 #: Flags that make `run` say something and launch nothing.
@@ -97,16 +98,16 @@ class RunPage(Vertical):
         self.names: list[tuple[str, int, str]] = []
 
     def compose(self) -> ComposeResult:
-        yield Form(self.command, frequent=FREQUENT, acts=(Chip("plan", "Plan"), Chip("run", "RUN", tone="go")), helped=False)
+        yield Form(self.command, frequent=FREQUENT, acts=(Chip("plan", "Plan"), Chip("run", "RUN", tone="go")), page=True)
         with Horizontal(classes="halves"):
             yield Picker("Errands", id="errands", classes="left")
             with VerticalScroll(classes="right", can_focus=False):
                 with Vertical(id="configurations", classes="card"):
-                    yield Static("Configurations", classes="title", markup=False)
+                    yield Text("Configurations", classes="title", markup=False)
                     with VerticalScroll(classes="inside", can_focus=False):
                         yield Configurations()
                 with Vertical(id="options", classes="card"):
-                    yield Static("Options", classes="title", markup=False)
+                    yield Text("Options", classes="title", markup=False)
                     yield Options()
 
     @property
@@ -191,8 +192,8 @@ class RunPage(Vertical):
         self.form.draw()
 
     def draw_card(self, facts: ErrandFacts | None) -> None:
-        self.query_one("#configurations .title", Static).update(f"{facts.name} · {len(facts.configurations)}" if facts else "Configurations")
-        self.query_one("#options .title", Static).update(f"Options of {facts.chosen}" if facts and facts.chosen else "Options")
+        self.query_one("#configurations .title", Text).update(f"{facts.name} · {len(facts.configurations)}" if facts else "Configurations")
+        self.query_one("#options .title", Text).update(f"Options of {facts.chosen}" if facts and facts.chosen else "Options")
         self.query_one("#options").display = bool(facts and facts.settings)
         self.query_one(Configurations).draw(facts)
         self.query_one(Options).draw(facts)
@@ -219,10 +220,16 @@ class RunPage(Vertical):
             self.form.set_line(self.form.line.with_word(1, name))
         elif name == ANOTHER:
             self.app.pick("Which key?", [Choice(k, fmt.muted(doc), k) for k, doc in errand_facts.keys()],
-                          lambda key: self.form.open_field("set", key))
+                          self.form.set_key)
         else:
-            value = next((s.value for s in self.facts.settings if s.key == name), "")
-            self.form.open_field("set", name, value)
+            self.form.set_key(name)
+
+    @on(Form.Asked)
+    def _asked(self, event: Form.Asked) -> None:
+        """The errand's or the configuration's chip: to where it is chosen."""
+        event.stop()
+        self.show_card(event.n > 0)
+        (self.query_one(Configurations) if event.n else self.query_one(Picker).rows).focus()
 
     def show_card(self, on: bool) -> None:
         """Under 110 columns the card opens over the tree."""

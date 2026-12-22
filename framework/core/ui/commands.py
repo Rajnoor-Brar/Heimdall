@@ -49,6 +49,8 @@ class Arg:
     choices: tuple[str, ...] = ()
     kind: str | None = None
     default: str = ""
+    bare: bool = False                                 # a flag that may stand without its value
+    whole: bool = False                                # another command's own words, all in one field
 
     @property
     def tag(self) -> str:
@@ -76,7 +78,8 @@ def _arg(action: argparse.Action, kind: str | None) -> Arg:
                many=action.nargs in ("+", "*") or isinstance(action, argparse._AppendAction),
                required=not names and action.nargs not in ("?", "*"),
                choices=tuple(str(c) for c in action.choices or ()), kind=kind,
-               default="" if default in (None, False, [], "", 0) else str(default))
+               default="" if default in (None, False, [], "", 0) else str(default), bare=bool(names) and action.nargs == "?",
+               whole=action.dest == "rest")
 
 
 def tree(parser: argparse.ArgumentParser, *, kinds: dict, group_of: dict[str, str],
@@ -93,7 +96,7 @@ def tree(parser: argparse.ArgumentParser, *, kinds: dict, group_of: dict[str, st
         positionals = [arg for a, arg in found if not a.option_strings]
         if name in rest:
             positionals = [Arg("action", "", (), "what to do", "action", True, False, True, rest[name]),
-                           Arg("rest", "", (), "its own words", "words", True, True, False)]
+                           Arg("rest", "", (), "its own words", "words", True, True, False, whole=True)]
         out[name] = Command(name, (group_of[name], name) if name in group_of else (name,), helps.get(name) or "",
                             tuple(positionals), tuple(arg for a, arg in found if a.option_strings))
     return out
@@ -128,40 +131,15 @@ class Line:
         out.options.append((flag, []))
         return out
 
-    def with_value(self, flag: str, value: str) -> "Line":
-        """The option's value as typed (its place kept): several words are several values where it takes them, and
-        several options where it is repeated. '' takes it away."""
+    def with_values(self, flag: str, given: list[str]) -> "Line":
+        """The option's values (its place kept): several options where it is repeated. None takes it away."""
         out = self.copy()
         at = next((i for i, (f, _) in enumerate(out.options) if f == flag), len(out.options))
         out.options = [(f, v) for f, v in out.options if f != flag]
         arg = self.command.option(flag)
-        given = split(value) if arg is not None and arg.many else [value] if value.strip() else []
         put = [(flag, [one]) for one in given] if arg is not None and arg.dest in REPEATED else [(flag, given)] if given else []
         out.options[at:at] = put
         return out
-
-    def with_words(self, at: int, words: list[str]) -> "Line":
-        """The positional words from `at` on."""
-        out = self.copy()
-        out.words = out.words[:at] + words
-        return out
-
-    def with_set(self, key: str, value: str | None) -> "Line":
-        """`-D key=value`, in place of another of that key; None takes it away."""
-        out = self.copy()
-        kept, put = [], value is None
-        for flag, given in out.options:
-            if flag == "-D" and given and given[0].partition("=")[0].strip() == key:
-                if not put:
-                    kept.append((flag, [f"{key}={value}"]))
-                    put = True
-                continue
-            kept.append((flag, given))
-        out.options = kept if put else [*kept, ("-D", [f"{key}={value}"])]
-        return out
-
-    def sets(self) -> dict[str, str]:
-        return {k.strip(): v for k, _, v in (item.partition("=") for item in self.values("-D"))}
 
     def with_word(self, at: int, value: str) -> "Line":
         """The positional at `at`: a word replaced or added; '' takes it and those after it away."""
@@ -174,31 +152,19 @@ class Line:
             out.words.append(value)
         return out
 
-    def missing(self) -> Arg | None:
-        """The first required argument not given."""
-        needed = [a for a in self.command.positionals if a.required]
-        return needed[len(self.words)] if len(self.words) < len(needed) else None
-
     def argv(self) -> list[str]:
-        out = [*self.command.words, *self.words]
+        at = self.words.index("--") if "--" in self.words else len(self.words)
+        out = [*self.command.words, *self.words[:at]]
         for flag, given in self.options:
             if len(given) == 1 and given[0].startswith("-") and flag.startswith("--"):
                 out.append(f"{flag}={given[0]}")
             else:
                 out += [flag, *given]
-        return out + self.unknown
+        return out + self.unknown + self.words[at:]    # after `--` all is another command's
 
 
 #: Options given again for each value, never one option with several.
 REPEATED = ("overrides", "keep", "package")
-
-
-def split(text: str) -> list[str]:
-    """`text` as a shell's words; as spaces part it while a quote is open."""
-    try:
-        return shlex.split(text)
-    except ValueError:
-        return text.split()
 
 
 def compose(line: Line) -> str:
@@ -219,6 +185,10 @@ def parse(command: Command, text: str) -> Line:
     rest = words[len(command.words):]
     while rest:
         word = rest.pop(0)
+        after = command.positionals[len(line.words):][:1]
+        if word == "--" or (after and after[0].whole and command.name != "site"):
+            line.words += [word, *rest]
+            break
         if not word.startswith("-") or word == "-":
             line.words.append(word)
             continue

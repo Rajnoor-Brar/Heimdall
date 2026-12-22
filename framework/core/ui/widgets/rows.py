@@ -48,8 +48,11 @@ class Rows(Widget, can_focus=True):
 
     def show(self, lines: list[str], owners: list[Hashable | None] | None = None) -> None:
         """The lines, and whose each is. The cursor stays on its item while that is still there."""
+        owners = owners or [None] * len(lines)
+        if lines == self.lines and owners == self.owners:
+            return
         grown = len(lines) != len(self.lines)
-        self.lines, self.owners = lines, owners or [None] * len(lines)
+        self.lines, self.owners = lines, owners
         self.items = list(dict.fromkeys(o for o in self.owners if o is not None))
         if self.cursor not in self.items:
             self.cursor = self.first()

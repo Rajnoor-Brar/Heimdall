@@ -1,0 +1,245 @@
+# What the app says of a command beside its parser's own help (core.ui.about; round 68): what it is for, what it touches,
+# and lines to start from. An argument is described by its help in core/cli, never here.
+#   does    reads | writes | deletes | asks a site | runs
+#   use     when one wants it, and what to know first
+#   touches what it writes, deletes or contacts
+#   try     lines, each with why; {run} {errand} {assignment} {site} are the ones chosen in the app
+#   guide   its page in docs/stable/guide
+
+[plot]
+does = "writes"
+use = "Draw a finished Run's pages again after changing its style or its sets. Nothing is generated again."
+touches = "plots/ in the Run's results folder, or the folder --out names"
+try = [["{run} --plan", "which sets would be drawn, from which points"], ["{run} --redraw", "every stats drawing again"]]
+guide = "plots.md"
+
+[stats]
+does = "writes"
+use = "Measure a Run's points against the data without drawing a page. Sets whose inputs are unchanged are kept."
+touches = "the statistics tables in the Run's results folder"
+try = [["{run} --plan", "each set: kept or measured"], ["{run} --restat", "measure every set again"]]
+guide = "plots-statistics.md"
+
+[rank]
+does = "reads"
+use = "See which points describe the data best. It reads what stats measured, so a Run without statistics has no ranking."
+touches = "nothing"
+try = [["{run}", "the leaderboard, the marginals and the baseline"], ["{run} --detail", "each point's metric values too"], ["{run} --method", "how each number was made"]]
+guide = "rank.md"
+
+[report]
+does = "writes"
+use = "Put a Run's pages and numbers in one document. It is built only when asked for."
+touches = "reports/, laid out as results/ is, or the folder --output names"
+try = [["{run} --plan", "its sections and figures, nothing written"], ["{run}", "the default report"]]
+guide = "reports.md"
+
+[overlay]
+does = "writes"
+use = "Compare histograms of any files: a page for each object, a curve for each file. No errand is needed."
+touches = "results/plots/<first file>/, or the folder --output names"
+try = [["a.yoda b.yoda --ratio", "two files, with a ratio panel against the first"], ["a.yoda b.yoda --labels 'Tune A,Tune B' --objects '/MC_JETS/*'", "named curves, one analysis' objects"], ["a.yoda --ref ZEUS_2012_I1116258", "against Rivet's reference data"]]
+guide = "overlay.md"
+
+[show]
+does = "reads"
+use = "Read what a Run did: its identities, seeds, tools, cross section and products. Add /POINT, then /TOOL, to go deeper."
+touches = "nothing"
+try = [["{run}", "the Run"], ["{run} --log", "with its logs"]]
+guide = "outputs.md"
+
+[log]
+does = "reads"
+use = "Find out why something failed: the Run's own account, then a point's (/POINT), then a tool's log (/POINT/TOOL)."
+touches = "nothing"
+try = [["{run}", "the last launch's account"], ["{run} --run 1", "the launch before it"]]
+guide = "failures.md"
+
+[status]
+does = "reads"
+use = "See which points are complete, stale, failed or still to run, before running an errand again."
+touches = "nothing"
+try = [["{errand}", "one errand's points"], ["", "every errand of the work dir"]]
+guide = "housekeeping.md"
+
+[diff]
+does = "reads"
+use = "Find what changed between two Runs of one errand: the settings, then each point tool by tool."
+touches = "nothing"
+try = [["{run} ", "then the other Run, or only its folder's name"]]
+guide = "housekeeping.md"
+
+[mark]
+does = "writes"
+use = "Give a Run a name to know it by, or a label that a page across Runs can draw as @key."
+touches = "the mark and labels in the Run's record, and in its plot document"
+try = [["{run}", "the ones it has"], ["{run} good", "mark it 'good'"], ["{run} tune=monash", "a label"], ["{run} --clear", "take them away"]]
+guide = "plots-across.md"
+
+[reproduce]
+does = "runs"
+use = "Check that a finished point comes out the same. It stops and says what changed if the setup no longer matches."
+touches = ".cache/<assignment>/reproduce/ in the work dir; the point itself stays"
+guide = "housekeeping.md"
+
+[clean]
+does = "deletes"
+use = "Free the space of working folders no plan uses. It lists them first, never removes a result, and refuses while a Run is live."
+touches = "unused working folders and caches; with --records also the records no plan has"
+try = [["{errand} --plan", "what one errand's would be"], ["--plan", "the whole work dir's"]]
+guide = "housekeeping.md"
+
+[list]
+does = "reads"
+use = "See the points Runs share, and which Runs link each."
+touches = "nothing"
+try = [["{assignment}", "one assignment's"], ["", "every assignment's"]]
+guide = "housekeeping.md"
+
+[verify]
+does = "reads"
+use = "Check that the shared points are complete and that their links resolve. It reports and mends nothing."
+touches = "nothing"
+try = [["{assignment}", "one assignment's"]]
+guide = "housekeeping.md"
+
+[prune]
+does = "deletes"
+use = "Remove the shared points no Run links any more. The first press only lists them; Do it follows."
+touches = "library points without a link"
+try = [["{assignment}", "what would go"]]
+guide = "housekeeping.md"
+
+[adopt]
+does = "writes"
+use = "Share the complete points of a Run made without the library, so other Runs can use them."
+touches = "the library, and the Run's points, which become links into it"
+try = [["{run}", "what would be taken in"]]
+guide = "housekeeping.md"
+
+[archive]
+does = "deletes"
+use = "Pack a finished assignment into one file and clear it. The archive is read back before anything is removed."
+touches = "archives/, then the assignment's records, results and reports, unless --keep"
+try = [["{assignment} --plan", "what would be packed and cleared"], ["{assignment} --keep", "pack, and clear nothing"]]
+guide = "housekeeping.md"
+
+[reinstate]
+does = "writes"
+use = "Bring an archived assignment back. The work dir must hold nothing of it yet."
+touches = "the assignment's records, results and reports"
+guide = "housekeeping.md"
+
+[site]
+does = "asks a site"
+use = "Keep a copy of this work dir on a cluster, its twin, and work in it from here: init makes it, send brings it up to date, do runs a heimdall command there."
+touches = "the twin's configs/, modules/, tools/ and heimdall.toml. init and send write there; do does what its command does"
+try = [["do {site} -- runs --10", "the Runs there"], ["do {site} -- runs -w", "watch one there"], ["send {site}", "this work dir's files to the twin"], ["do {site} -- run {errand} --with slurm", "submit an errand there, once sent"]]
+guide = "sites.md"
+
+[retrieve]
+does = "asks a site"
+use = "Fetch Runs made on a site to look at them here. The size is said first; the logs stay there unless --logs."
+touches = "sites/<site>/ in this work dir. A Run there is read as <site>:A/E/R"
+try = [["{site} --plan", "how much there is to fetch"], ["{site} {assignment}", "one assignment's Runs"]]
+guide = "sites.md"
+
+[unify]
+does = "writes"
+use = "Make a fetched Run one of this work dir's own, under its errand's next number."
+touches = "records/, results/ and reports/ of the new Run; the fetched one stays"
+guide = "sites.md"
+
+[sites]
+does = "asks a site"
+use = "Try each way of reaching a site: which answers, and how fast. A site that asks for a password is reached first from its own Open button."
+touches = "nothing; with --probe one short Slurm job there"
+try = [["{site}", "this one"], ["", "every site"]]
+guide = "sites.md"
+
+[ls]
+does = "reads"
+use = "List the errands with their configurations; * is the one a plain run takes."
+touches = "nothing"
+try = [["{assignment}", "one assignment's"]]
+guide = "errand-file.md"
+
+[check]
+does = "reads"
+use = "Check errand files after editing them and before a long sweep: each is loaded and every configuration planned. Many configurations take minutes."
+touches = "nothing"
+try = [["{errand}", "one errand"]]
+guide = "errand-file.md"
+
+[explain]
+does = "reads"
+use = "Look up a key of an errand file: its type, its default and its meaning."
+touches = "nothing"
+try = [["errand.events", ""], ["cfgs.pdf.threads", ""], ["plot.axes.y.gutter", ""]]
+guide = "errand-file.md"
+
+[tools]
+does = "reads"
+use = "See which tools an errand's chain can name and where each comes from. With `new` it makes a tool folder."
+touches = "nothing; with new: tools/<name>/ in the work dir"
+try = [["", "every tool"], ["pythia", "one"]]
+guide = "programs.md"
+
+[build]
+does = "writes"
+use = "Compile the work dir's own programs and Rivet plugins after changing their source. A program that comes out different makes its points run again."
+touches = "build/ in the work dir; with --framework Heimdall's own apps"
+try = [["--plan", "what make would do"]]
+guide = "programs.md"
+
+[hepdata]
+does = "writes"
+use = "Fetch a measurement's tables to draw and rank against. It downloads from hepdata.net."
+touches = "datasets/hepdata/ and datasets.toml in the work dir"
+try = [["ins1116258 --list", "a saved record's tables, without the network"]]
+guide = "plots-data.md"
+
+[setup]
+does = "writes"
+use = "Make a new work dir, or bring an old one's framework files up to date. Your own files are never overwritten."
+touches = "the folder it is given"
+try = [["studies/new --example jets", "a new one, with a working errand"], [". --refresh", "this one's framework files, as a diff first"]]
+
+[recognise]
+does = "writes"
+use = "Tell this machine about a work dir, so that W here and `gjallarhorn <title>` find it."
+touches = "workdirs.toml in Himinbjorg"
+try = [["--list", "the ones it knows"], [".", "this one"]]
+
+[context]
+does = "reads"
+use = "Print what an AI assistant needs to know to work in a work dir."
+touches = "nothing"
+
+[where]
+does = "reads"
+use = "Check which Heimdall and which work dir a command uses."
+touches = "nothing"
+
+[stack]
+does = "reads"
+use = "See and check the physics programs Heimdall runs. build changes them: it takes the terminal, may take hours, and makes points run again."
+touches = "nothing; with build: stack/ in Himinbjorg"
+try = [["status", "each package, its release and state"], ["doctor --quick", "what the stack can do, checked"]]
+
+[image]
+does = "reads"
+use = "List the Apptainer images made of Heimdall, or build one for a site that has no checkout."
+touches = "nothing; with build: images/ in Himinbjorg"
+try = [["list", ""]]
+
+[bifrost]
+does = "writes"
+use = "Add a package to Heimdall's own Python, or take one out. It takes the terminal and asks before it switches: that can make points run again."
+touches = "the base environment and machine.toml in Himinbjorg"
+
+[docs]
+does = "writes"
+use = "Read all of Heimdall's documentation as one searchable page in the browser."
+touches = "one page in Himinbjorg's forge/"
+try = [["", "build it and open it"], ["--no-open", "only say where it is"]]

@@ -22,11 +22,16 @@ class Chip:
     key: str
     label: str
     on: bool = False
-    tone: str = ""                                     # '', 'go' (the page's main act), 'danger', 'quiet'
+    tone: str = ""                                     # '', 'go' (the page's main act), 'danger', 'quiet', 'flag', 'count'
 
 
-#: How a chip is drawn: (tone, on, under the cursor or the mouse) → its style. The first that fits.
 def _style(chip: Chip, lit: bool) -> str:
+    """How a chip is drawn; `lit`: under the cursor or the mouse. A flag that is on is blue and stays so, so one that is
+    only under the cursor has blue letters, no more."""
+    if chip.tone == "count":
+        return "bold $foreground"
+    if chip.tone == "flag" and (chip.on or lit):
+        return f"bold{' underline' if lit else ''} $surface on $primary" if chip.on else "bold $primary on $panel"
     if lit:
         return "bold $surface on $error" if chip.tone == "danger" else "bold $surface on $primary"
     if chip.tone == "go":
@@ -52,6 +57,16 @@ class Chips(Widget, can_focus=True):
         def control(self) -> "Chips":
             return self.chips
 
+    class Pointed(Message):
+        """The mouse, or with the focus the cursor, is on another chip ('' for none)."""
+        def __init__(self, chips: "Chips", key: str):
+            super().__init__()
+            self.chips, self.key = chips, key
+
+        @property
+        def control(self) -> "Chips":
+            return self.chips
+
     def __init__(self, groups: list[tuple[str, list[Chip]]] | None = None, *, margin: bool = False, apart: int = 0,
                  id: str | None = None, classes: str | None = None):
         super().__init__(id=id, classes=classes)
@@ -66,9 +81,14 @@ class Chips(Widget, can_focus=True):
     def show(self, *groups: tuple[str, list[Chip]]) -> None:
         if list(groups) == self.groups:
             return
+        before = self.shape() if self.is_mounted else None
         self.groups = list(groups)
         self.cursor = max(0, min(self.cursor, len(self.all) - 1))
-        self.refresh(layout=True)
+        self.refresh(layout=before is None or before != self.shape())
+
+    def shape(self) -> tuple:
+        """The room it takes: its rows, and how wide it is where that is its own."""
+        return len(self.plan(self.content_size.width or 80)), self.styles.is_auto_width and self.get_content_width(self.app.size, self.app.size)
 
     def plan(self, width: int) -> list[tuple[str | None, list[tuple[int, Chip]]]]:
         """The rows: (the margin's word, or None for a blank row; each chip with where it starts)."""
@@ -124,17 +144,22 @@ class Chips(Widget, can_focus=True):
         chip = self.under(event)
         if (key := chip.key if chip else None) != self.hover:
             self.hover = key
-            self.refresh()
+            self.point()
 
     def on_leave(self) -> None:
         self.hover = None
-        self.refresh()
+        self.point()
 
     def on_focus(self) -> None:
-        self.refresh()
+        self.point()
 
     def on_blur(self) -> None:
+        self.point()
+
+    def point(self) -> None:
         self.refresh()
+        here = self.all[self.cursor].key if self.has_focus and self.all else ""
+        self.post_message(self.Pointed(self, self.hover or here))
 
     def on_click(self, event: events.Click) -> None:
         if (chip := self.under(event)) is not None:
@@ -154,7 +179,7 @@ class Chips(Widget, can_focus=True):
 
     def action_step(self, by: int) -> None:
         self.cursor = max(0, min(len(self.all) - 1, self.cursor + by))
-        self.refresh()
+        self.point()
 
     def action_line(self, by: int) -> None:
         """To the row above or below, the nearest chip; past the last row, out of the widget."""
@@ -165,7 +190,7 @@ class Chips(Widget, can_focus=True):
         x = next(x for x, c in rows[here] if c.key == self.all[self.cursor].key)
         near = min(rows[here + by], key=lambda pair: abs(pair[0] - x))[1]
         self.cursor = [c.key for c in self.all].index(near.key)
-        self.refresh()
+        self.point()
 
     def leave(self, by: int) -> None:
         self.screen.focus_next() if by > 0 else self.screen.focus_previous()

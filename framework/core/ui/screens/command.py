@@ -13,7 +13,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 
 from core.primitives import paths
-from core.ui import commands, errand_facts
+from core.ui import about, commands, errand_facts, sites_facts
 from core.ui import formatting as fmt
 from core.ui.commands import Arg, Command, Line
 from core.ui.runs_facts import work_of
@@ -37,9 +37,9 @@ class Kept:
 
 
 class CommandPage(Vertical):
-    KEYS = (("tab", "next part"), ("↑↓", "choose"), ("/", "find"), ("x", "RUN"), ("e", "the line"), ("f", "output full"), ("y", "copy it"))
+    KEYS = (("tab", "next part"), ("↑↓", "choose"), ("/", "find"), ("x", "RUN"), ("e", "the line"), ("i", "about"), ("f", "full"), ("y", "copy"))
     BINDINGS = [Binding("x", "do", "RUN"), Binding("e", "line", "the line"), Binding("slash", "find", "find"),
-                Binding("y", "copy", "copy"), Binding("f", "full", "output full")]
+                Binding("y", "copy", "copy"), Binding("f", "full", "output full"), Binding("i", "about", "about")]
 
     def __init__(self, page: str, known: dict[str, Command]):
         super().__init__(id="p-" + page.replace(" ", "-"), classes="page command")
@@ -48,6 +48,7 @@ class CommandPage(Vertical):
         self.kept = {name: Kept() for name in self.known}
         self.current = next(iter(self.known))
         self.folder = ""                               # where a file is picked from, under the work dir
+        self.served_for: tuple | None = None           # what the list to pick from is about
 
     def compose(self) -> ComposeResult:
         yield Chips(self.tabs(), classes="chips tabs")
@@ -55,7 +56,24 @@ class CommandPage(Vertical):
             with Vertical(classes="left"):
                 yield Form(self.known[self.current], frequent=FREQUENT.get(self.current, ()))
                 yield Picker(classes="serve")
-            yield Output()
+            yield Output(about=self.about)
+
+    def about(self, width: int) -> list[tuple[str, str | None]]:
+        return about.lines(self.known[self.current], width, self.chosen())
+
+    def chosen(self) -> dict[str, str]:
+        """What a line to start from may be about: the Run chosen on the other pages, else the newest."""
+        chosen = self.app.selected or next(iter(self.app.found.entries if self.app.found else []), None)
+        run = chosen.aer if chosen is not None else ""
+        parts = run.split("/")
+        return {"run": run, "errand": "/".join(parts[:2]) if len(parts) > 2 else "", "assignment": parts[0]}
+
+    @on(Output.Started)
+    def _started(self, event: Output.Started) -> None:
+        event.stop()
+        self.form.set_line(commands.parse(self.known[self.current], event.text))
+        self.remove_class("carded", "full")
+        self.form.query_one(".acts").focus()
 
     def tabs(self) -> list[tuple[str, list[Chip]]]:
         return [("", [Chip(name, name, on=name == self.current, tone="quiet") for name in self.known])]
@@ -89,6 +107,11 @@ class CommandPage(Vertical):
         if run:
             self.form.run_it("run")
 
+    def action_about(self) -> None:
+        """What the command is for, or what it said."""
+        self.query_one(Output).turn()
+        self.set_class(True, "carded")
+
     def action_full(self) -> None:
         """The output over the whole page, and back."""
         self.toggle_class("full")
@@ -105,15 +128,18 @@ class CommandPage(Vertical):
     def serve(self) -> None:
         arg = self.form.target()
         picker = self.query_one(Picker)
-        picker.display = arg is not None and bool(arg.kind or arg.choices)
+        picker.display = arg is not None
+        self.set_class(picker.display, "serving")
         if not picker.display:
             return
-        title, given = f"Pick {_a(arg)}", self.form.given()
-        if arg.choices:
-            return picker.show(title, [Choice(c) for c in arg.choices], on=given)
+        title, given = f"Pick {_a(arg)}", self.form.values()
         if arg.kind in commands.RUN_KINDS:
+            self.served_for = None
             return self.serve_runs(picker, title, given)
-        picker.show(title, [], said="reading …")
+        about = (self.current, arg, self.folder, self.form.line.words[:1] if arg.kind == "fetched" else None)
+        if about != self.served_for:                   # the same thing read again changes nothing until it differs
+            self.served_for = about
+            picker.wait()
         self.run_worker(lambda: self._serve(arg, title, given), thread=True, group="serve", exclusive=True, exit_on_error=False)
 
     def serve_runs(self, picker: Picker, title: str, given: set[str]) -> None:
@@ -129,17 +155,21 @@ class CommandPage(Vertical):
         try:
             if arg.kind == "errand":
                 choices = [Choice(name, fmt.muted(str(n)) if not bad else "[$error]does not load[/]") for name, n, bad in errand_facts.errands()]
+            elif arg.kind == "fetched":
+                site = (self.form.line.words or [""])[0]
+                choices, said = [Choice(run) for run in sites_facts.fetched(site, paths.find_work())], f"nothing is fetched from {site or 'it'} yet: retrieve does"
             elif arg.kind in FILES:
                 title, choices = f"{title} · {self.folder or 'the work dir'}", self.files(arg)
+                given = {v.rpartition("/")[2] for v in given if v.rpartition("/")[0] == self.folder}
             else:
                 typed = self.form.line.words
                 found, _ = self.app.candidates(self.current, arg.kind, typed, "")
-                choices = [Choice(c, self.about(arg, c)) for c in found]
+                choices = [Choice(c, self.note_of(arg, c)) for c in found]
         except Exception as error:                     # a reader that breaks says so, and the field still takes a value
             said = str(error)
         self.app.call_from_thread(self.served, arg, title, choices, given, said)
 
-    def about(self, arg: Arg, value: str) -> str:
+    def note_of(self, arg: Arg, value: str) -> str:
         if arg.kind != "schema_key":
             return ""
         from core.errand import schema
@@ -163,7 +193,7 @@ class CommandPage(Vertical):
 
     def served(self, arg: Arg, title: str, choices: list[Choice], given: set[str], said: str) -> None:
         if self.is_mounted and self.form.target() == arg:
-            self.query_one(Picker).show(title, choices, on=given, tree=arg.kind in ("errand",), said=said)
+            self.query_one(Picker).show(title, choices, on=given, tree=arg.kind in ("errand", "fetched"), said=said)
 
     @on(Picker.Chosen)
     def _picked(self, event: Picker.Chosen) -> None:
@@ -178,9 +208,9 @@ class CommandPage(Vertical):
             if value.endswith("/") and value != "./":
                 self.folder = str(Path(self.folder) / value[:-1])
                 return self.serve()
-            value = str((paths.find_work() or Path.cwd()) / self.folder / value)
-            if arg.kind == "errand_file" and "/configs/" in value:
-                value = value.partition("/configs/")[2].removesuffix(".toml")
+            value = str(Path(self.folder) / value)     # from the work dir, where the command runs
+            if arg.kind == "errand_file" and value.startswith("configs/"):
+                value = value.removeprefix("configs/").removesuffix(".toml")
         self.form.fill(value)
 
     @on(Form.Changed)

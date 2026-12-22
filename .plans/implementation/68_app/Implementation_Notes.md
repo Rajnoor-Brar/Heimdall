@@ -10,4 +10,13 @@
 - **`W` is the work dir's key**, since `w` watches.
 - **Beside the app:** a slice with no loss no longer breaks `stats` and `plot` (`painter/figures/views.py`), and the tests' own build starts no more compilers than the memory holds (`tests/conftest.py`): one a core had taken the lab PC down.
 
+**After it was seen in a terminal (2026-12-22):**
+
+- **No tint behind a Run in Past;** arguments counted with `− N +`, a field each; options and flags apart, and lit ones stay with their fields.
+- **An About for each command,** and a card for each site. Neither is drawn from a guess: a line to start from is tried on the real parser by a test.
+- **The prototype's width rule:** a capped frame in the middle. The number of panels follows the window, one to three.
+- **The flicker** was the screen laid out anew at each refresh, lists emptied while they were read, and cards made anew when one joined. A test now counts the layouts of an idle refresh on eight pages: none.
+- **Textual's `escape` lets a `[` that is not closed through,** so a name cut short could end the app. `formatting.esc` is our own.
+- **`run --on SITE` is still refused** (design 33's R6) while the stable guide describes it. The Sites page offers `site do <site> -- run <A>/<E> --with slurm`.
+
 **Not done:** the words `GENERATING` and `ANALYSING` ([I-320](../../Issues.md)). A cluster's Run was seen only as a planted one.

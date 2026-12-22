@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from textual.widgets import Input
 
 from core.cli import app as cliapp
 from core.cli import parse
@@ -18,8 +19,10 @@ from core.ui.app import LAUNCHED, HeimdallApp
 from core.ui.chrome import KeysScreen, PlanScreen
 from core.ui.screens.run import Configurations, Options
 from core.ui.screens.runs import Entry
+from core.ui.widgets.chips import Chips
 from core.ui.widgets.output import Output
 from core.ui.widgets.picker import Picker
+from core.ui.widgets.slots import Slot
 from core.watcher import runs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watcher"))
@@ -238,3 +241,110 @@ def test_f_gives_the_output_the_whole_page(records):
         await pilot.pause()
         return page.query_one(".left").display, page.query_one(Output).region.width > before
     assert on(do, page="machine") == (False, True)
+
+
+def fields(page):
+    return [(s.label.strip(), s.value) for s in page.query(Slot) if not s.going]
+
+
+def test_overlay_has_a_field_a_file_and_a_count_over_them(records):
+    async def do(app, pilot):
+        app.open_command("overlay")
+        await rest(app, pilot)
+        page, out = app.base("#p-results"), []
+        out.append(fields(page))
+        count = page.query_one(".slots.given Chips", Chips)
+        await pilot.click(count, offset=(len(" −   2  "), 0))            # +
+        await rest(app, pilot)
+        await pilot.press(*"b.yoda")
+        await rest(app, pilot)
+        out.append(fields(page))
+        await pilot.click(page.query(Slot)[1].query_one(Input))
+        await rest(app, pilot)
+        await pilot.press(*"a.yoda", "enter")
+        out.append((page.form.text, app.focused is page.query(Slot)[2].query_one(Input)))
+        await pilot.click(count, offset=(1, 0))        # −: the blank one
+        await rest(app, pilot)
+        out.append(fields(page))
+        return out
+    first, more, typed, less = on(do)
+    assert first == [("files", "2"), ("1", ""), ("2", "")]
+    assert more == [("files", "3"), ("1", ""), ("2", ""), ("3", "b.yoda")]
+    assert typed == ("heimdall u-res overlay a.yoda b.yoda", True)
+    assert less == [("files", "2"), ("1", "a.yoda"), ("2", "b.yoda")]
+
+
+def test_a_file_picked_goes_into_the_field_one_is_in(records):
+    async def do(app, pilot):
+        app.open_command("overlay")
+        await rest(app, pilot)
+        page = app.base("#p-results")
+        await pilot.click(page.query(Slot)[2].query_one(Input))
+        await rest(app, pilot)
+        page.post_message(Picker.Chosen(page.query_one(Picker), "x.yoda"))
+        await rest(app, pilot)
+        second = fields(page)[1:]
+        page.post_message(Picker.Chosen(page.query_one(Picker), "y.yoda"))
+        await rest(app, pilot)
+        return second, page.form.text
+    assert on(do) == ([("1", ""), ("2", "x.yoda")], "heimdall u-res overlay y.yoda x.yoda")
+
+
+def test_a_flag_stays_lit_and_its_field_stays(records):
+    async def do(app, pilot):
+        app.open_command("overlay")
+        await rest(app, pilot)
+        page = app.base("#p-results")
+        lit = lambda: [c.label for c in page.query_one(".args.takes", Chips).all if c.on]
+        page.form.press("flag:--labels")
+        await rest(app, pilot)
+        page.form.press("flag:--ref")
+        await rest(app, pilot)
+        await pilot.press("2")
+        blank = lit(), fields(page)[3:], page.form.text
+        app.open_command("rank")
+        await rest(app, pilot)
+        app.open_command("overlay")
+        await rest(app, pilot)
+        back = lit(), fields(page)[3:]
+        page.form.press("flag:--ref")
+        await rest(app, pilot)
+        return blank, back, lit(), fields(page)[3:]
+    blank, back, *out = on(do)
+    assert blank == (["labels =", "ref ="], [("labels", ""), ("ref", "2")], "heimdall u-res overlay --ref 2")
+    assert back == blank[:2] and out == [["labels ="], [("labels", "")]]
+
+
+def test_a_lit_flag_without_a_value_is_asked_for_before_the_line_runs(records):
+    async def do(app, pilot):
+        ran = []
+        app.launch = ran.append
+        form = app.base("#p-run").form
+        form.press("flag:--points")
+        await rest(app, pilot)
+        form.run_it("run")
+        await rest(app, pilot)
+        return ran, form.at, str(form.query_one(".said").render())
+    ran, at, said = on(do)
+    assert not ran and at == ("--points", 0) and "--points has no value" in said
+
+
+def test_an_option_chosen_has_a_field_that_stays(records):
+    async def do(app, pilot):
+        await rest(app, pilot)
+        page = app.base("#p-run")
+        page.form.set_key("errand.threads")
+        await rest(app, pilot)
+        await pilot.press("4")
+        await rest(app, pilot)
+        page.form.set_key("errand.threads")
+        await rest(app, pilot)
+        return page.form.text, fields(page)
+    text, there = on(do)
+    assert text.endswith("-D errand.threads=4") and there == [("set", "1"), ("1", "errand.threads=4")]
+
+
+def test_the_chosen_run_has_no_colour_behind_it(records):
+    async def do(app, pilot):
+        return {str(e.styles.background) for e in app.query(Entry)}
+    assert len(on(do, page="runs")) == 1

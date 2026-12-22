@@ -9,12 +9,13 @@ from textual import events, on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Static
+
 
 from core.ui import formatting as fmt
 from core.ui import runs_facts
 from core.ui.runs_facts import Facts, Found
 from core.ui.widgets.chips import Chip, Chips
+from core.ui.widgets.text import Text
 
 LIMITS = {"5": (5, None), "10": (10, None), "20": (20, None), "50": (50, None), "week": (None, 7), "month": (None, 30)}
 STATES = ("all", "done", "failed", "stopped")
@@ -30,7 +31,7 @@ class Entry(Vertical, can_focus=True):
         self.facts = facts
 
     def compose(self) -> ComposeResult:
-        yield Static(classes="facts two")
+        yield Text(classes="facts two")
 
     def on_mount(self) -> None:
         self.draw()
@@ -39,10 +40,10 @@ class Entry(Vertical, can_focus=True):
         f = self.facts
         said = fmt.STATES.get(f.state, (f.state.upper(), ""))[0]
         name = (fmt.muted(f.title + ": ") if f.title else "") + f"[bold]{fmt.esc(f.entry.aer)}[/]"
-        self.query_one(".two", Static).update(fmt.row(f.margins[0], fmt.state(f.state) + " " * max(1, 9 - len(said)) + name)
+        self.query_one(".two", Text).update(fmt.row(f.margins[0], fmt.state(f.state) + " " * max(1, 9 - len(said)) + name)
                                               + "\n" + fmt.row(f.margins[1], f.line))
         if self.is_open:
-            self.query_one(".more", Static).update("\n".join([*(fmt.row(m, b) for m, b in f.more), fmt.row("", "")]))
+            self.query_one(".more", Text).update("\n".join([*(fmt.row(m, b) for m, b in f.more), fmt.row("", "")]))
             self.query_one(Chips).show(*[(word, [Chip(key, label, tone="danger" if key in ("ask:stop", "ask:kill") else "")
                                                  for key, label in acts]) for word, acts in f.acts])
 
@@ -53,7 +54,7 @@ class Entry(Vertical, can_focus=True):
     async def open(self) -> None:
         if not self.is_open:
             self.add_class("on")
-            await self.mount(Static(classes="facts more"), Chips(margin=True, apart=1, classes="does"))
+            await self.mount(Text(classes="facts more"), Chips(margin=True, apart=1, classes="does"))
             self.draw()
 
     async def close(self) -> None:
@@ -96,14 +97,15 @@ class RunsPage(VerticalScroll, can_focus=False):
         self.chosen: Path | None = None
 
     def compose(self) -> ComposeResult:
-        for key, title in (("current", "Current"), ("past", "Past")):
-            with Vertical(id=key, classes="card runs"):
-                with Horizontal(classes="titleRow"):
-                    yield Static(title, classes="title")
-                    if key == "past":
-                        yield Chips(self.filters(), id="filters", classes="filters")
-                yield Vertical(classes="entries")
-        yield Static(id="old")
+        with Vertical(classes="sides"):
+            for key, title in (("current", "Current"), ("past", "Past")):
+                with Vertical(id=key, classes="card runs"):
+                    with Horizontal(classes="titleRow"):
+                        yield Text(title, classes="title")
+                        if key == "past":
+                            yield Chips(self.filters(), id="filters", classes="filters")
+                    yield Vertical(classes="entries")
+        yield Text(id="old")
 
     def filters(self) -> list[tuple[str, list[Chip]]]:
         return [("", [Chip(k, f"latest {k}" if k.isdigit() else k, on=k == self.limit, tone="quiet") for k in LIMITS]
@@ -135,29 +137,39 @@ class RunsPage(VerticalScroll, can_focus=False):
             self.screen.set_focus(None)
         await self.fill("current", "Current", current, "nothing is running")
         await self.fill("past", "Past", past, "no Run has ended here yet" if self.state == "all" else f"no {self.state} Run")
-        self.query_one("#old", Static).update(fmt.muted(f"  {found.old} Heimdall 2 Run{'s' if found.old > 1 else ''} not listed: `heimdall runs` says how to bring them over") if found.old else "")
+        self.query_one("#old", Text).update(fmt.muted(f"  {found.old} Heimdall 2 Run{'s' if found.old > 1 else ''} not listed: `heimdall runs` says how to bring them over") if found.old else "")
         for entry in self.query(Entry):
             if entry.facts.entry.record == self.chosen:
                 await entry.open()
                 self.app.selected = entry.facts.entry
                 if held and self.screen.focused is None:
                     entry.focus()
+            elif entry.is_open:
+                await entry.close()
 
     async def fill(self, card: str, title: str, facts: list[Facts], nothing: str) -> None:
-        """A card's entries: drawn again where they are the same Runs, else made anew, the focus kept."""
+        """A card's entries: a Run that is there already keeps its entry, only what came is made and what went goes."""
         box = self.query_one(f"#{card} .entries")
-        self.query_one(f"#{card} .title", Static).update(f"{title} · {len(facts)}" if facts else title)
-        there = [e for e in box.children if isinstance(e, Entry)]
-        if there and [e.facts.entry.record for e in there] == [f.entry.record for f in facts]:
-            for entry, given in zip(there, facts):
-                entry.facts = given
+        self.query_one(f"#{card} .title", Text).update(f"{title} · {len(facts)}" if facts else title)
+        there = {e.facts.entry.record: e for e in box.children if isinstance(e, Entry)}
+        wanted = [f.entry.record for f in facts]
+        with self.app.batch_update():
+            if list(there) != wanted:
+                for child in list(box.children):
+                    if not isinstance(child, Entry) or child.facts.entry.record not in wanted:
+                        await child.remove()
+                for n, f in enumerate(facts):
+                    entry = there.get(f.entry.record)
+                    if entry is None:
+                        await box.mount(Entry(f), **({"before": n} if n < len(box.children) else {}))
+                    elif box.children[n] is not entry:
+                        box.move_child(entry, before=n)
+            if not facts and not box.children:
+                await box.mount(Text(fmt.row("", fmt.muted(nothing)), classes="entry first"))
+            for n, entry in enumerate(e for e in box.children if isinstance(e, Entry)):
+                entry.set_class(n == 0, "first")
+                entry.facts = facts[n]
                 entry.draw()
-            return
-        await box.remove_children()
-        entries = [Entry(f) for f in facts]
-        for entry in entries[:1]:
-            entry.add_class("first")
-        await box.mount_all(entries or [Static(fmt.row("", fmt.muted(nothing)), classes="entry first")])
 
     def select(self, record: Path) -> None:
         if record != self.chosen:

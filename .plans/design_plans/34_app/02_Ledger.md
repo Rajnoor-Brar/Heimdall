@@ -70,9 +70,9 @@ Every part a user of the prototype sees or uses. **Kept**: as it is. **Changed**
 | 42 | a form a command: heading, summary, line | kept, generated | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 43 | the REQUIRED tag; an error when empty | kept, tagged by what is wanted (RUN, ERRAND, FILE) | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 44 | the Runs tree, Pick | kept; `enter` picks; other trees for other arguments | U-E | `test_commands.py`, `test_pages.py` § a command |
-| 45 | flags with a field, flags as chips | kept | U-E | `test_commands.py`, `test_pages.py` § a command |
+| 45 | flags with a field, flags as chips | kept: options with a value and flags in a row each; a chosen one stays lit, its field with it | U-E | `test_given.py`, `test_pages.py` § a command |
 | 46 | stage chips | kept | U-E | `test_commands.py`, `test_pages.py` § a command |
-| 47 | arguments counted with `−` and `+` | changed: a pick adds a value, or takes it away | U-E | `test_commands.py`, `test_pages.py` § a command |
+| 47 | arguments counted with `−` and `+` | kept: `− N +` over a field each; a pick fills the field in hand | U-E | `test_given.py`, `test_pages.py` § a command |
 | 48 | the output card | changed: beside the form, streamed, with exit and time; full screen on `f` | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 49 | what was typed kept for each command | kept | U-E | `test_commands.py`, `test_pages.py` § a command |
 | 50 | (not in it) `ctrl+p`, find any command | added | U-E | `test_commands.py`, `test_pages.py` § a command |

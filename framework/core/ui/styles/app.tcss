@@ -38,15 +38,22 @@ Chips { height: auto; width: 1fr; }
 .lineRow { height: 1; margin-bottom: 1; }
 .lineRow .line { width: 1fr; text-style: bold; }
 .lineRow .acts { width: auto; margin-left: 2; }
-.args { margin-bottom: 0; }
-.fieldRow { height: 1; margin-top: 1; }
-.fieldName { width: auto; min-width: 12; margin-right: 2; color: $primary; text-style: bold; }
-.field { width: 1fr; background: $boost; }
-.choices { margin-top: 1; }
-.said { height: auto; margin-top: 1; }
+.group { height: auto; }
+.group.bare { margin-top: 1; }
+.group.words { margin-bottom: 1; }
+.groupName { width: 11; margin-right: 1; color: $muted; }
+.slots { height: auto; max-height: 9; }
+.slots.given { margin-bottom: 1; }
+.slots.flags { margin-top: 1; }
+.slot { height: auto; }
+.slotName { width: 11; margin-right: 1; color: $muted; text-wrap: nowrap; text-overflow: ellipsis; }
+.slot:focus-within .slotName { color: $primary; text-style: bold; }
+.slot Input { width: 1fr; background: $boost; }
+.slot Input:focus { background: $primary 12%; }
+.said { height: auto; min-height: 2; max-height: 4; margin-top: 1; }
 
 /* a list to pick from */
-.picker { height: 1fr; }
+.picker { height: 1fr; min-height: 8; }
 .picker .find { margin: 0 3 1 3; width: 1fr; background: $boost; }
 .picker .list { height: 1fr; padding: 0 3 1 3; }
 
@@ -64,15 +71,13 @@ Chips { height: auto; width: 1fr; }
 .short #configurations, .short #configurations .inside { height: auto; min-height: 0; }
 
 /* Runs */
-.titleRow { height: 3; }
+.titleRow { height: auto; min-height: 3; }
 .titleRow .title { width: auto; }
-.filters { padding: 1 3 0 3; }
+.filters { padding: 1 3 1 3; }
 .entries { height: auto; }
 .entry { height: auto; padding: 1 3; border-top: solid $panel; }
 .entry.first { border-top: none; padding: 0 3 1 3; }
-.entry.on { background: $primary 6%; }
 .entry.on.first { padding: 1 3; }
-.entry:focus { background: $primary 12%; }
 #old { padding: 0 1; }
 
 /* Watch */
@@ -82,7 +87,7 @@ Chips { height: auto; width: 1fr; }
 #v-foremen, #v-points, #v-log { height: 1fr; }
 
 /* the command pages */
-.command .left { width: 1fr; height: 1fr; margin-right: 1; }
+.command .left { width: 1fr; height: 1fr; margin-right: 1; overflow-y: auto; scrollbar-size-vertical: 1; }
 .command Output { width: 1fr; height: 1fr; margin-bottom: 0; }
 .command .serve { margin-bottom: 0; }
 .command.full .left { display: none; }
@@ -90,10 +95,33 @@ Chips { height: auto; width: 1fr; }
 .output .lines { height: 1fr; margin: 0 0 0 3; background: $surface; scrollbar-size-vertical: 1; scrollbar-size-horizontal: 1; overflow: auto auto; }
 .output .foot { height: auto; padding: 1 3 1 3; }
 .output .answers { padding: 0 3 1 3; }
+.output .views { padding: 1 3; }
+.output .about { height: 1fr; padding: 0 2 1 3; scrollbar-gutter: stable; }
+.command .form .help { display: none; }
+.narrow .command .form .help { display: block; }
 .narrow .command Output { display: none; }
 .narrow .command .left { margin-right: 0; }
 .narrow .command.carded Output, .narrow .command.full Output { display: block; }
 .narrow .command.carded .left { display: none; }
+
+/* a wide window: three panels where a page has them, or two of a kind side by side */
+.wide #p-run .halves > .left { width: 1fr; }
+.wide #p-run .halves > .right { width: 2fr; layout: horizontal; }
+.wide #configurations, .wide #options { width: 1fr; height: 1fr; margin-bottom: 0; }
+.wide #configurations { margin-right: 1; }
+.wide #options { overflow-y: auto; scrollbar-size-vertical: 1; }
+.wide .command.serving .left { width: 3fr; layout: horizontal; }
+.wide .command.serving .left Form { width: 2fr; margin-right: 1; }
+.wide .command.serving .left .serve { width: 1fr; }
+.wide .command.serving Output { width: 2fr; }
+.sides { height: auto; }
+#p-sites .tabs { margin-top: 1; }
+.short #p-sites .tabs { margin-top: 0; }
+.wide .sides { layout: horizontal; }
+.wide .sides > .runs { width: 1fr; }
+.wide .sides > #current { margin-right: 1; }
+.wide #v-foremen.many { layout: grid; grid-size: 2; grid-rows: auto; grid-gutter: 1 1; }
+.wide #v-foremen.many .foreman { margin: 0; }
 
 /* what opens over a page */
 Over { align: center middle; background: $background 70%; }
@@ -121,6 +149,20 @@ AskScreen { align: center bottom; background: $background 30%; }
 .narrow .output .lines { margin: 0 0 0 1; }
 .narrow .output .foot { padding: 0 1; }
 .narrow .output .answers { padding: 0 1; }
+.narrow .output .views { padding: 1 1; }
+.narrow .output .about { padding: 0 1; }
+.short .output .views { padding: 0 1; }
+.short .output .about { padding: 0 1; }
+
+/* Sites */
+#sites { height: auto; margin-bottom: 0; }
+.site { width: 1fr; height: auto; min-width: 44; max-width: 98; margin-right: 1; padding: 1 3; }
+.site.on { border: round $primary; }
+.site .facts { margin-bottom: 1; }
+.narrow .site { padding: 0 1; }
+.low .site { padding: 0 1; }
+.low .site .facts { max-height: 1; margin-bottom: 0; }
+#sites { scrollbar-size-horizontal: 1; }
 .short .pad, .short .foreman { padding: 0 1; }
 .short .title { padding: 0 1; height: 1; }
 .short .titleRow { height: auto; }
@@ -129,9 +171,9 @@ AskScreen { align: center bottom; background: $background 30%; }
 .short .chips { margin: 0 0 0 1; }
 .short .lineRow { margin-bottom: 0; }
 .short .form .help { margin-bottom: 0; }
-.short .fieldRow { margin-top: 0; }
-.short .choices { margin-top: 0; }
-.short .said { margin-top: 0; }
+.short .slots { max-height: 4; margin: 0; }
+.short .said { margin-top: 0; min-height: 1; max-height: 2; }
+.short .group { margin: 0; }
 .short .entry { padding: 0 1; }
 .short .entry.first, .short .entry.on.first { padding: 0 1; }
 .short .output .foot { padding: 0 1; }

@@ -14,7 +14,8 @@ from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.widgets import ContentSwitcher, Static
+from textual.content import Content
+from textual.widgets import ContentSwitcher
 
 from core.logging import catalogue
 from core.ui import formatting as fmt
@@ -22,11 +23,14 @@ from core.ui import runs_facts
 from core.ui.widgets.chips import Chip, Chips
 from core.ui.widgets.picker import Choice, Picker
 from core.ui.widgets.rows import RULE, Rows
+from core.ui.widgets.text import Text
 from core.watcher import find, logs, view
 from core.watcher.view import ForemanView, RunView, ToolView, WorkerView
 
 VIEWS = ("foremen", "points", "log")
 CRITS = catalogue.CRITICALITY[:4]
+#: The seconds a worker between two tasks keeps its place on its card.
+HOLD = 10.0
 TONES = {"done": "success", "failed": "error", "queued": "muted", "running": "primary"}
 
 
@@ -57,6 +61,8 @@ class ForemanCard(Rows):
         self.foreman, self.is_open = name, False
         self.now: ForemanView | None = None
         self.drawn_as: tuple = ()
+        self.held: dict[str, tuple[list[str], float]] = {}         # a worker's last lines, and when they were true
+        self.held_as: tuple = ()
 
     def lit(self, owner) -> bool:
         """The card's border says that it is chosen; a worker in it is lit."""
@@ -86,13 +92,17 @@ class ForemanCard(Rows):
             if t is not None and t.failed:
                 parts.append(f"[bold $error]{t.failed} failed {'try' if t.failed == 1 else 'tries'}[/]")
             line = fmt.muted(" · ").join(parts if ended else [*parts, fmt.muted(fmt.rate(f.rate))])
-            line += fmt.muted(f" · job {f.job}" if f.job and wide else "")
+            line += fmt.muted(f" · job {f.job}" if f.job and self.content_size.width >= 100 else "")
         lines = head + [fmt.row("" if f.pending is not None else f"{f.slots} worker{'s' if f.slots != 1 else ''}" if ended else f"{f.busy} of {f.slots} busy", line)]
         owners: list = [self.HEAD, self.HEAD]
         if self.is_open and not ended:
-            busy = [w for w in f.workers if w.task or w.state == "dead"]
-            for n, w in enumerate(busy):
-                made = self.worker(w, order, density, wide)
+            busy = []
+            for w in f.workers:
+                if made := self.hold(w, order, density, wide):
+                    busy.append(w)
+                else:
+                    continue
+                n = len(busy) - 1
                 gap = [] if density == "compact" and n else [RULE] if self.app.size.height < 30 else ["", RULE, ""]
                 lines += gap + made
                 owners += [None] * len(gap) + [w.worker] * len(made)
@@ -100,6 +110,23 @@ class ForemanCard(Rows):
                 lines += ["", RULE, "", fmt.row("idle", fmt.muted(f"{len(idle)} worker{'s' if len(idle) > 1 else ''}: {', '.join(idle[:6])}{' …' if len(idle) > 6 else ''}"))]
                 owners += [None] * 4
         self.show(lines, owners)
+
+    def hold(self, w: WorkerView, order: dict[str, int], density: str, wide: bool) -> list[str]:
+        """A worker's lines, as many as it had before; between two tasks its last ones for HOLD seconds, said to wait.
+        So a card keeps its shape while its workers go from task to task. [] for one that is idle."""
+        now = time.monotonic()
+        if self.held_as != (density, wide):
+            self.held, self.held_as = {}, (density, wide)
+        before, at = self.held.get(w.worker, ([], 0.0))
+        if w.task or w.state == "dead":
+            made = self.worker(w, order, density, wide)
+            made += [fmt.row("", "")] * (len(before) - len(made))
+            self.held[w.worker] = made, now
+            return made
+        if before and now - at < HOLD:
+            return [fmt.row("next task …", fmt.muted(Content.from_markup(before[0]).plain.partition("│ ")[2].strip())), *before[1:]]
+        self.held.pop(w.worker, None)
+        return []
 
     def worker(self, w: WorkerView, order: dict[str, int], density: str, wide: bool) -> list[str]:
         """A worker's task: its name and time, then a line a tool; one line in all when compact."""
@@ -166,7 +193,7 @@ class WatchPage(Vertical):
         self.methods = False
 
     def compose(self) -> ComposeResult:
-        yield Static(classes="card pad facts", id="head")
+        yield Text(classes="card pad facts", id="head")
         yield Chips(id="views", classes="chips")
         yield Chips(id="crits", classes="chips")
         with ContentSwitcher(id="view", initial="v-foremen"):
@@ -212,9 +239,11 @@ class WatchPage(Vertical):
         if not chosen:
             return self.offer()
         now = view.watch(self.record, self.reader, lost_after=self.lost_after)
+        if now is None and self.now is not None:
+            return                                     # its files change places as a launch ends or begins: what was read stays
         self.now = now
         if now is None:
-            self.query_one("#head", Static).update(f"[bold]{fmt.esc('/'.join(self.record.parts[-3:]))}[/]\n\n" + fmt.muted("no state written yet: its overseer is starting, or it never started"))
+            self.query_one("#head", Text).update(f"[bold]{fmt.esc('/'.join(self.record.parts[-3:]))}[/]\n\n" + fmt.muted("no state written yet: its overseer is starting, or it never started"))
             return
         since = self.lines[-1].ts_us + 1 if self.lines else None
         found, self.unread = logs.staff_logs(self.record, now.attempt, min_crit=self.min_crit, since=since)
@@ -248,7 +277,7 @@ class WatchPage(Vertical):
         line = "  ·  ".join(state)
         eta = "" if run.ended else f"ETA {fmt.eta(run.eta)}"
         if short:
-            self.query_one("#head", Static).update("\n".join([name, line, f"{fmt.strip(run.progress.value, 18)} {fmt.percent(run.progress)}  "
+            self.query_one("#head", Text).update("\n".join([name, line, f"{fmt.strip(run.progress.value, 18)} {fmt.percent(run.progress)}  "
                                                               + fmt.muted(f"{fmt.rate(run.rate)} · {eta or 'ended'}")]))
             return
         ended = fmt.when(str(run.end.get("at", ""))) if run.end else ""
@@ -260,7 +289,7 @@ class WatchPage(Vertical):
             out.append(fmt.muted("stages") + "   " + "   ".join(runs_facts.stage(s) for s in run.stages))
         if self.methods:
             out += ["", *(fmt.muted(f"{name}: {how or 'not given'}") for name, how in run.method.items())]
-        self.query_one("#head", Static).update("\n".join(out))
+        self.query_one("#head", Text).update("\n".join(out))
 
     def draw_views(self) -> None:
         run = self.now
@@ -277,12 +306,21 @@ class WatchPage(Vertical):
         cards = {c.foreman: c for c in box.query(ForemanCard)}
         order = {p.point: n for n, p in enumerate(run.points, 1)}
         names = [f.foreman for f in run.foremen]
+        box.set_class(len(names) > 1, "many")
         if list(cards) != names:
-            await box.remove_children()
-            cards = {n: ForemanCard(n) for n in names}
-            if len(names) == 1:
-                cards[names[0]].is_open = True
-            await box.mount_all(cards.values() if cards else [Static(fmt.muted("no foreman yet"), classes="card pad")])
+            with self.app.batch_update():
+                for child in list(box.children):
+                    if not isinstance(child, ForemanCard) or child.foreman not in names:
+                        await child.remove()
+                new = [ForemanCard(n) for n in names if n not in cards]
+                cards = {n: c for n, c in cards.items() if n in names} | {c.foreman: c for c in new}
+                await box.mount_all(new if cards else [Text(fmt.muted("no foreman yet"), classes="card pad")])
+                for at, name in enumerate(names):
+                    if box.children[at] is not cards[name]:
+                        box.move_child(cards[name], before=at)
+            if len(names) <= (2 if self.screen.has_class("wide") else 1):
+                for card in new:
+                    card.is_open = True
         for n, f in enumerate(run.foremen, 1):
             cards[f.foreman].draw(f, n, len(names), order, self.app.density, run.ended)
         if self.app.page == "watch" and self.app.focused is None and self.screen is self.app.screen:

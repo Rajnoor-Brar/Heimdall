@@ -10,20 +10,21 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Static
+
 
 from core.ui import formatting as fmt
 from core.ui.commands import RAIL
 from core.ui.widgets.chips import Chip, Chips
 from core.ui.widgets.output import Output
 from core.ui.widgets.picker import Choice, Picker
+from core.ui.widgets.text import Text
 
 
 def slug(page: str) -> str:
     return page.replace(" ", "-")
 
 
-class WorkName(Static):
+class WorkName(Text):
     """The work dir in front; a click changes it."""
     def on_click(self) -> None:
         self.app.action_workdir()
@@ -35,18 +36,18 @@ class TopBar(Horizontal):
         self.work, self.live, self.counts = "", 0, ""
 
     def compose(self) -> ComposeResult:
-        yield Static(id="name", markup=False)
+        yield Text(id="name", markup=False)
         yield WorkName(id="work")
 
     def draw(self) -> None:
         big = self.app.size.height >= 40
         self.set_class(big, "big")
-        self.query_one("#name", Static).update(fmt.BANNER if big else fmt.SMALL)
+        self.query_one("#name", Text).update(fmt.BANNER if big else fmt.SMALL)
         live = f"   [bold $primary]{self.live} live[/]" if self.live else ""
-        self.query_one("#work", Static).update(f"work dir [bold $foreground]{fmt.esc(self.work)}[/] ▾{live}\n{fmt.esc(self.counts)}")
+        self.query_one("#work", Text).update(f"work dir [bold $foreground]{fmt.esc(self.work)}[/] ▾{live}\n{fmt.esc(self.counts)}")
 
 
-class Nav(Static):
+class Nav(Text):
     def __init__(self, page: str):
         super().__init__(page, id=f"nav-{slug(page)}", classes="nav" + (" first" if page == "results" else ""))
         self.page = page
@@ -70,7 +71,7 @@ class Rail(Vertical):
             nav.update(f"{nav.page}{note}")
 
 
-class KeyBar(Static):
+class KeyBar(Text):
     """The keys of the page in front, then the app's; a click on one is its press."""
     APP = (("[ ]", "page"), ("ctrl+p", "any command"), ("t", "theme"), ("?", "keys"), ("q", "quit"))
     PRESSES = {"enter": "enter", "/": "slash", "?": "question_mark", "[ ]": "right_square_bracket", "+ −": "plus", "↑↓": "down"}
@@ -140,7 +141,7 @@ class AskScreen(Over):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="ask"):
-            yield Static(self.question, id="question", markup=False)
+            yield Text(self.question, id="question", markup=False)
             yield Chips([("", [Chip("yes", f"enter  {self.yes}", tone="danger"), Chip("no", "esc  no")])], id="answers")
 
     def on_mount(self) -> None:
@@ -166,12 +167,12 @@ class KeysScreen(Over):
 
     def compose(self) -> ComposeResult:
         with VerticalScroll(classes="card over"):
-            yield Static("Keys", classes="title")
+            yield Text("Keys", classes="title")
             lines = []
             for name, keys in self.groups:
                 lines += [fmt.row(name if n == 0 else "", f"[bold]{fmt.esc(f'{key:<8}')}[/] {word}") for n, (key, word) in enumerate(keys)]
                 lines.append(fmt.row("", ""))
-            yield Static("\n".join(lines[:-1]), classes="pad")
+            yield Text("\n".join(lines[:-1]), classes="pad")
 
 
 class PlanScreen(Over):

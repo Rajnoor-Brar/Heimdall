@@ -10,11 +10,16 @@ from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
 from textual.content import Content
 from textual.message import Message
-from textual.widgets import Input, Static
+from textual.widgets import Input
 
 from core.ui import formatting as fmt
 from core.ui import tree
 from core.ui.widgets.rows import Rows
+from core.ui.widgets.text import Text
+
+
+#: The seconds a read may take before the list says that it is being read.
+LATE = 0.4
 
 
 @dataclass(frozen=True)
@@ -44,9 +49,10 @@ class Picker(Vertical):
         self.on: set[str] = set()
         self.as_tree = False
         self.said = ""
+        self.stale = False                             # what it shows is of before: the new is being read
 
     def compose(self) -> ComposeResult:
-        yield Static(self.title_text, classes="title", markup=False)
+        yield Text(self.title_text, classes="title", markup=False)
         yield Input(placeholder="find", classes="find", compact=True)
         with VerticalScroll(classes="list", can_focus=False):
             yield Rows()
@@ -58,17 +64,26 @@ class Picker(Vertical):
     def show(self, title: str, choices: list[Choice], *, on: set[str] = frozenset(), tree: bool = False,
              said: str = "") -> None:
         """The choices; `on`: those given already; `said`: what to read when there is none."""
-        fresh = [c.value for c in choices] != [c.value for c in self.choices]
+        fresh, self.stale = [c.value for c in choices] != [c.value for c in self.choices], False
         self.title_text, self.choices, self.on, self.as_tree, self.said = title, choices, set(on), tree, said
         self.draw()
         if fresh and self.children and (given := next((c.value for c in choices if c.value in self.on), None)):
             self.rows.cursor = given
             self.call_after_refresh(self.rows.reveal, given)
 
+    def wait(self) -> None:
+        """Something else is being read for it: what it has stays until then, and is not taken for the new."""
+        self.stale = True
+        self.set_timer(LATE, self._late)
+
+    def _late(self) -> None:
+        if self.stale:
+            self.query_one(".title", Text).update(f"{self.title_text} · reading …")
+
     def draw(self) -> None:
         if not self.children:                          # shown before it was made: `on_mount` draws it
             return
-        self.query_one(".title", Static).update(self.title_text)
+        self.query_one(".title", Text).update(self.title_text)
         words = self.query_one(".find", Input).value.lower().split()
         found = [c for c in self.choices if all(w in f"{c.value} {c.label}".lower() for w in words)]
         if words:                                      # a name that begins so comes before one that only has it
@@ -119,7 +134,8 @@ class Picker(Vertical):
 
     def on_rows_chosen(self, event: Rows.Chosen) -> None:
         event.stop()
-        self.post_message(self.Chosen(self, event.item))
+        if not self.stale:
+            self.post_message(self.Chosen(self, event.item))
 
     def on_rows_moved(self, event: Rows.Moved) -> None:
         event.stop()

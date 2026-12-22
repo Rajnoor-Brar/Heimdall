@@ -9,7 +9,6 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 
-from textual.markup import escape as esc
 from textual.theme import Theme
 
 from core.logging.progress import Fraction
@@ -39,6 +38,13 @@ SPINNER = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 
 def load_themes(path: Path = THEMES) -> list[Theme]:
     return [Theme(**entry) for entry in tomllib.loads(path.read_text(encoding="utf-8"))["theme"]]
+
+
+def esc(text: str) -> str:
+    """`text` as markup that says it and nothing else. Textual's own `escape` leaves a `[` that is not closed, such as a
+    name cut short, and then the markup after it breaks; a last `\\` would take the bracket of the tag after it."""
+    text = str(text).replace("[", "\\[")
+    return text + "\u200b" if text.endswith("\\") else text
 
 
 def duration(seconds: float | None) -> str:

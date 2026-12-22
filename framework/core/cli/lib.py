@@ -128,11 +128,14 @@ def cmd_archive(args, line_reader=None) -> int:
               + (" · a copy, kept" if name in archive.KEPT else ""))
     print(f"  {planned.files} files, {paths.human_size(planned.size)} before compression"
           + (f"; {len(planned.skipped)} left out (records' logs/, .partial)" if planned.skipped else ""))
-    print("  then cleared: " + (", ".join(str(f) for f in planned.cleared) if not args.keep else "nothing (--keep)"))
+    print("  then cleared: " + (", ".join(str(f) for f in planned.cleared) + (", what was left out with them" if planned.skipped else "")
+                               if not args.keep else "nothing (--keep)"))
     if args.plan:
         return 0
     paths.check_free([planned.path.parent], f"the archive of {args.assignment}")
-    if not _ask("archive", f"pack {args.assignment}" + ("" if args.keep else " and clear what it packed"), args.yes, line_reader):
+    lost = f", and delete the {len(planned.skipped)} files left out" + ("" if args.with_logs else " (--with-logs packs the logs)")
+    if not _ask("archive", f"pack {args.assignment}" + ("" if args.keep else " and clear what it packed"
+                                                        + (lost if planned.skipped else "")), args.yes, line_reader):
         print("cancelled: nothing written")
         return 0
     manifest = archive.pack(planned, heimdall=record.git_state(paths.heimdall_root()).get("revision", ""))

@@ -133,11 +133,15 @@ def test_with_logs_takes_the_working_folders_and_keep_clears_nothing(works):
 def test_plan_writes_nothing_and_off_a_terminal_it_asks_for_yes(works, capsys):
     first, _ = works
     assert _archive(plan=True) == 0
-    assert not (first / "archives").exists() and "then cleared:" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert not (first / "archives").exists() and "then cleared:" in said and "what was left out with them" in said
     with pytest.raises(HeimdallError, match="not done"):
         _archive(yes=False)
+    asked = []
     assert lib.cmd_archive(Namespace(assignment="A", plan=False, with_logs=False, keep=False, yes=False),
-                                 line_reader=lambda prompt: "no") == 0
+                           line_reader=lambda prompt: asked.append(prompt) or "no") == 0
+    said = " ".join(asked) + capsys.readouterr().out
+    assert "files left out" in said and "--with-logs packs the logs" in said       # the logs go with the folder: said first
     assert not (first / "archives").exists() and (first / "records/A").is_dir()
 
 

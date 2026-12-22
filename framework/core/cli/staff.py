@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import signal
+from multiprocessing import forkserver
 from pathlib import Path
 
 from core.execution import settings as runs_settings
@@ -89,6 +90,11 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
         cores = cores or settle(local)
     boss = Overseer(record, attempt, desk=desk, beats=beats, settings=settings, level=intensity, packaging=packaging,
                     secure=slurm, advertise=str(merged.get("advertise", "")) if slurm else "")
+
+    if (workers or boss.settings["workers"]) == "process":
+        # before the overseer plans the Run again in a thread, which holds $HEIMDALL_CONFIGS at the Run's own configs/:
+        # every worker is forked from this server, and has the environment it was started in
+        forkserver.ensure_running()
 
     async def both() -> int:
         boss.start()

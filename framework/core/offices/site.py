@@ -17,7 +17,7 @@ real folder, X5), with `--partial`, no `--delete`, three tries 1, 4 and 16 minut
 record, last: a reader trusts only a Run that `sync.toml` names. Each client's outcome goes into the submission's
 `jobs.toml` (`synced`), which `heimdall runs <A>/<E>/<R>` prints. A failing sync never changes the Run's verdict.
 Copied as a split (round 65 P10d2): reading a fetched Run in place and `unify` are `utilities/fetched`'s (round 64);
-`run --on <site>` and its entries' refresh wrote today's run registry, and wait for G25's (round 66).
+`run --on <site>` and its entries' refresh wrote Heimdall 2's run registry, and wait for the new one.
 """
 
 from __future__ import annotations

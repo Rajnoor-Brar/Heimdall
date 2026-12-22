@@ -38,20 +38,20 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always); `journal`: every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per million events at one thread, for Pythia; `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
-| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `head` | whole number, 0 or more | `100` | — | A tool's digest keeps its first this many lines. |
+| `head` | whole number, 0 or more | `100` | — | A drawing's failure log keeps its first this many lines. |
 | `tail` | whole number, 0 or more | `200` | — | … and its last this many lines. |
-| `digests` | whole number, 0 or more | `9` | — | Earlier attempts of a point keeping their digests and cards (`history/<n>/`). |
-| `full` | whole number, 0 or more | `3` | — | Earlier attempts keeping their whole logs too. |
-| `worker_every` | whole number, 0 or more | `60` | — | Seconds between a detached run's progress lines. |
-| `runs` | whole number, 0 or more | `5` | — | Runs a Run's log keeps (`run.jsonl` and `log/`). |
-| `compact` | true or false | `true` | — | A clean run's log compacted to a line a point. |
+| `digests` | whole number, 0 or more | `9` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `full` | whole number, 0 or more | `3` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `worker_every` | whole number, 0 or more | `60` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `runs` | whole number, 0 or more | `5` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `compact` | true or false | `true` | — | Accepted, and read by nothing: every launch's logs are kept. |
 
 ### `[sites.<site>]`
 
@@ -73,26 +73,26 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always); `journal`: every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per million events at one thread, for Pythia; `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
-| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
+| `keep` | list of strings | `[]` | `logs`, `journal`, `work`, `cache` | What every run here keeps beyond `records/` and `results/`: `logs`: every tool's whole output, in the launch's logs (as --intensity verbose); `journal`: every record of the launch, in its logs (as --intensity traces); `work`: a finished point's whole working folder (scratch files, copies, what its tools left); `cache`: card checks, converted reference data, the plot stage's working files and skip markers. The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up. |
+| `with` | string | — | `direct`, `slurm` | How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere. |
 
 ### `[run] log`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `head` | whole number, 0 or more | `100` | — | A tool's digest keeps its first this many lines. |
+| `head` | whole number, 0 or more | `100` | — | A drawing's failure log keeps its first this many lines. |
 | `tail` | whole number, 0 or more | `200` | — | … and its last this many lines. |
-| `digests` | whole number, 0 or more | `9` | — | Earlier attempts of a point keeping their digests and cards (`history/<n>/`). |
-| `full` | whole number, 0 or more | `3` | — | Earlier attempts keeping their whole logs too. |
-| `worker_every` | whole number, 0 or more | `60` | — | Seconds between a detached run's progress lines. |
-| `runs` | whole number, 0 or more | `5` | — | Runs a Run's log keeps (`run.jsonl` and `log/`). |
-| `compact` | true or false | `true` | — | A clean run's log compacted to a line a point. |
+| `digests` | whole number, 0 or more | `9` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `full` | whole number, 0 or more | `3` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `worker_every` | whole number, 0 or more | `60` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `runs` | whole number, 0 or more | `5` | — | Accepted, and read by nothing: every launch's logs are kept. |
+| `compact` | true or false | `true` | — | Accepted, and read by nothing: every launch's logs are kept. |
 
 ### `[watch]`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `columns` | whole number | `5` | 1 to 12 | The names a row of a watch view's grid of points ended before the view began. The machine's alone. |
+| `columns` | whole number | `5` | 1 to 12 | Accepted, and read by nothing: the app lays its own tables. |
 
 ### `[disk]`
 

@@ -68,8 +68,8 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall]\njournal = true\n', "every event is in the Run's logstreams"),
     ('[heimdall.run]\nset = ["errand.events=1"]\n', "heimdall run has no such option"),
     ('[heimdall.run]\nplan = true\n', "a mode"),
-    ('[heimdall.run]\nforce = true\n', "a Slurm site's"),
-    ('[heimdall.run]\nvia = "slurm"\n', "G25's"),
+    ('[heimdall.run]\nforce = true\n', "not launched beside itself"),
+    ('[heimdall.run]\nvia = "slurm"\n', "not built yet"),
     ('[heimdall.watch]\nfile = "status.jsonl"\n', "no such command reads a config"),
     ('[heimdall.run]\npoints = "1"\n', "a selection"),
     ('[heimdall]\nsets = "totality"\n', "a selection"),
@@ -90,10 +90,10 @@ def test_the_study_s_own_settings_point_to_run(tmp_path):
 
 
 def test_queued_to_and_priority_are_refused_naming_g25(tmp_path):
-    """Once preferences of a run's queue (V486); the queue is G25's now (Q4 a)."""
+    """Once preferences of a run's queue (V486); the queue is not built yet."""
     base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
     for key in ("queued_to = 2", "priority = true"):
-        with pytest.raises(HeimdallError, match="G25's"):
+        with pytest.raises(HeimdallError, match="not built yet"):
             flagged(["run", written(tmp_path, base + f"[heimdall.run]\n{key}\n")])
 
 

@@ -50,7 +50,7 @@ class PlotChecks:
 
 def parser() -> argparse.ArgumentParser:
     out = argparse.ArgumentParser(prog="heimdall run", description="launch a Run on this machine")
-    out.add_argument("config", help="the errand, as today's heimdall names it")
+    out.add_argument("config", help="the errand, <A>/<E>, or a Run, <A>/<E>/<R>, as it ran")
     out.add_argument("configuration", nargs="?", help="its configuration (the errand's default when left out)")
     out.add_argument("-D", "--define", dest="overrides", action="append", default=[], metavar="KEY=VALUE",
                      help="override one value for this command (repeatable), in the file's own names: -D errand.events=100")
@@ -196,8 +196,8 @@ def scheduler_of(typed: str | None) -> str:
 
 
 def beside_live() -> list[dict]:
-    """A direct launch's Warning for each other direct Run live on this machine (Q4 a): until G25's local queue (round
-    66) nothing waits for another, so the two share the cores. Found as `runs` finds them; one line each on stderr."""
+    """A direct launch's Warning for each other direct Run live on this machine (Q4 a): until a local queue is
+    built, nothing waits for another, so the two share the cores. Found as `runs` finds them; one line each on stderr."""
     import socket
     from core.watcher import find, runs as found
     out = []
@@ -260,7 +260,6 @@ def show_config(errand, keys: list[str]) -> list[str]:
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "folder": configuration.folder,
                   "title": configuration.title, "description": configuration.description, "mark": configuration.mark,
                   "events": configuration.events, "threads": configuration.threads,
-                  "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                   "seed": configuration.seed,
                   "vary": configuration.vary, "plot_points": configuration.plot_points,
                   "combine": configuration.combine, "chain": configuration.chain, "pre": configuration.pre,

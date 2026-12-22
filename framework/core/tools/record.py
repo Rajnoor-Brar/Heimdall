@@ -657,7 +657,7 @@ def _last(plan: PointPlan) -> dict:
 
 
 def constants(plans: list[PointPlan], errand, configuration, machine: bool = True) -> dict:
-    """What every point of a run shares (V200, the user's ask): its events, threads, parallelism and seed rule;
+    """What every point of a run shares (V200, the user's ask): its events, threads and seed rule;
     its chain and stages; its fixed quantities; each tool (folder, executable, version, packages, analyses); the
     base cards and their sha256s; the data it is compared with; and (`machine`) the revisions, host, stack and
     image, and the points by state. In points.json, and in the run's `run started` event."""
@@ -665,7 +665,6 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
     from core.errand.sweep import label_of, tag_of
     seed_type, manual_seed = seed_parts(configuration.seed)
     out: dict = {"events": configuration.events, "threads": configuration.threads,
-                 "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                  "seeds": seed_type if seed_type != "manual" else ["manual", manual_seed],
                  "chain": configuration.chain,
                  "stages": {k: v for k, v in (("pre", configuration.pre), ("post", configuration.post),
@@ -716,7 +715,7 @@ def constants_lines(data: dict) -> list[str]:
     """A run's constants in two lines, as `heimdall status` heads its points with them (V200)."""
     seeds: Any = data.get("seeds")
     first = [f"{data.get('events', 0):,} events", f"{data.get('threads', 1)} thread(s)",
-             f"{data.get('parallelism', 1)} at once", f"seeds {seeds if isinstance(seeds, str) else ' '.join(map(str, seeds))}"]
+             f"seeds {seeds if isinstance(seeds, str) else ' '.join(map(str, seeds))}"]
     if fixed := data.get("fixed"):
         first.append("fixed " + ", ".join(f"{k} {v.get('tag')}" for k, v in fixed.items()))
     tools = [f"{tag} ({t.get('tool')}{' ' + t['version'] if t.get('version') else ''})" for tag, t in data.get("tools", {}).items()]

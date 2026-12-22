@@ -15,8 +15,10 @@ import pytest
 from core.execution import sizing
 from core.execution import worker
 from core.tools import identity
+from core.tools import record
 from core.tools import tools_point
 from core.primitives.errors import HeimdallError
+from core.ui.printers import house
 
 from helpers import parse, plan, raw
 
@@ -27,6 +29,18 @@ def test_parallelism_is_read_from_run_and_the_configuration(scratch):
     assert parse(raw(local__workers=4, errand__cfgs__one__local={"workers": 2}), scratch).pick(None).local["workers"] == 2
     with pytest.raises(HeimdallError, match="parallelism is now"):
         parse(raw(errand__parallelism=4), scratch)
+
+
+def test_no_record_says_how_many_run_at_once(scratch):
+    """The workers are a launch's, by machine.toml and the job: a Run's constants, which once said 1 whatever they
+    were, name no number, and neither do the lines `heimdall status` and `show` print of them."""
+    errand, configuration, p = plan(raw(local__workers=4), scratch)
+    said = record.constants([p], errand, configuration, machine=False)
+    assert "parallelism" not in said and said["events"] == configuration.events
+    assert "at once" not in "\n".join(record.constants_lines(said))
+    assert "parallelism" not in "\n".join(house.show_lines({"view": "run", "record": "A/e/01_x", "mark": "", "labels": {},
+        "errand": "A/e", "configuration": "x", "config_file": "", "events": 5, "threads": 1, "seeds": "identity",
+        "points": {}, "results": "", "records": ""}))
 
 
 def test_parallelism_changes_neither_identity_nor_seeds(scratch):

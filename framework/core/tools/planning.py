@@ -240,19 +240,17 @@ def _fresh(configuration) -> str:
 
 
 def refusals(request, planned: Planned) -> None:
-    """What refuses a launch of `planned` before anything is written: a sweep of runs (G25, round 66's queue); the one
+    """What refuses a launch of `planned` before anything is written: a sweep of runs (`run` makes a chain of it, one launch a configuration); the one
     stage --stages names (pre or post) when the configuration has not that stage, a pre stage its points need, a set
     serial's promise (refuse_overwrites).
-    Today's `session_plan.refusals` but its --restat and --redraw (refused until round 66) and --here beside a
-    live submission (a Slurm site's, round 66)."""
+    Today's `session_plan.refusals` but its --restat, --redraw and --here beside a live submission."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
     old_runs.refuse(tools_point.run_folders(errand, configuration).record)      # a set serial may name one
     keys = errand.runs(request.configuration)
     if len(keys) > 1:                                        # today's sweep of runs (V38): never one of them quietly
         raise HeimdallError(f"[errand] runs {len(keys)} configurations in turn: {', '.join(keys)}",
                             where=f"{errand.path}: [errand].sweep_runs",
-                            hint=f"name one, e.g. heimdall run {request.config} {keys[0]}: a Run is one configuration, "
-                                 "and running several in turn is round 66's queue (G25)")
+                            hint=f"name one, e.g. heimdall run {request.config} {keys[0]}: a Run is one configuration")
     stages = stages_of(request, configuration)
     if configuration.library == "fill_only":
         stages = stages & {"pre", "points"}

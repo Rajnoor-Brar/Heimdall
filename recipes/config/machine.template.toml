@@ -37,16 +37,12 @@
 
 # [run]                           # what every heimdall run here keeps beyond records/ and results/ (with a
 # keep = ["logs"]                 # work dir's heimdall.toml [run] keep, and --keep): logs, journal, work, cache
-# with = "slurm"                  # how heimdall run runs its points here: slurm or direct (--with, --here win)
+# with = "slurm"                  # how heimdall run runs its points here: slurm or direct (--with wins)
 
-# [watch]                         # how heimdall runs -w reads on this machine's terminal
-# columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)
-
-# [runs]                          # a run's state files on this machine's filesystems (slower ones: larger)
-# live_every    = 5               # seconds: a running point's live.json rewritten
-# heartbeat     = 10              # seconds: a job's state.json rewritten when nothing else changed
-# lost_after    = 180             # seconds: a job silent this long is asked after (kill -0, squeue)
-# stalled_after = 6               # intervals: a point's live.json this old while its job lives is stalled
+# [runs]                          # a launch's staff on this machine's filesystems (slower ones: larger)
+# state_every   = 2.0             # seconds: a live Run's state files rewritten when they changed
+# publish_every = 10.0            # seconds: its work.db published when it changed
+# lost_after    = 60.0            # seconds: a foreman or worker unheard this long is lost
 
 # [disk]                          # the free space a run or a drawing needs on each filesystem it writes
 # free_gb = 1                     # in GB (records/, results/, the runs registry); 0 turns the floor off

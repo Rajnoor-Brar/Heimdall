@@ -1,16 +1,16 @@
 ---
 id: live-overhaul-slurm
-summary: the new staff on Slurm (round 63 P7): the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman and walltime
-affects: runner, verify
+summary: a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image
+affects: runner, slurm, example-slurm, cluster, sites, images, example-image, updates, verify
 ---
 
-# The overhaul on Slurm, while it is built
+# On Slurm and on a site
 
-What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what holds for the new tree as a whole. Nothing here has run on a cluster yet: Slurm's commands are emulated on one PC (`tests/fake_slurm.py`: `sbatch`, `squeue`, `sacct`, `scancel` with `--signal`, `scontrol requeue`). The drills (round 64 P7d1) are `tests/drills/run.sh <site>|emulated [drill …]`: stop and continue a foreman past its lease, `scancel` one, requeue the overseer's job, a point's two shards at once, a watcher killed and started again, a second overseer job held by `singleton`. Each is a Run of `Demo/jets single` of its own serial, and adds a line to `forge/drills/report.md`. Each passes on the emulated Slurm (`tests/integration/test_drills_emulated.py`, slow). They run on `hpc` in round 66's last phase.
+What a launch does on Slurm. The rest of Heimdall 3: [overhaul](overhaul.md). Nothing here has run on a cluster yet: Slurm's commands are emulated on one PC (`tests/fake_slurm.py`: `sbatch`, `squeue`, `sacct`, `scancel` with `--signal`, `scontrol requeue`). The drills (round 64 P7d1) are `tests/drills/run.sh <site>|emulated [drill …]`: stop and continue a foreman past its lease, `scancel` one, requeue the overseer's job, a point's two shards at once, a watcher killed and started again, a second overseer job held by `singleton`. Each is a Run of `Demo/jets single` of its own serial, and adds a line to `forge/drills/report.md`. Each passes on the emulated Slurm (`tests/integration/test_drills_emulated.py`, slow). They run on `hpc` in round 66's last phase.
 
 **Now holds:**
-- `framework/bin/heimdall run <config> [configuration] --with slurm` makes a Slurm launch. The merged `[slurm]` is checked as today's is, and `time` is required. `[slurm] image` is refused: the new staff run natively until round 66 (L7). A task needing more cores than every `[slurm] sizes` entry is refused at planning, naming the task, its cores and the sizes.
-- `core.execution.slurm` writes the launch's scripts into the Run's `run/` folder, whole at each launch. It keeps today's sizing rules, copied from `runner/cluster.py` (`settings`, `job_settings`, `directives`, `max_jobs`, `mix`, `spread`, `seconds`). The scripts are:
+- `framework/bin/heimdall run <config> [configuration] --with slurm` makes a Slurm launch. `time` is required in the merged `[slurm]`. `[slurm] image` is refused: the staff run natively. A task needing more cores than every `[slurm] sizes` entry is refused at planning, naming the task, its cores and the sizes.
+- `core.execution.slurm` writes the launch's scripts into the Run's `run/` folder, whole at each launch. Its sizing rules are [slurm](../stable/guide/slurm.md)'s (`settings`, `job_settings`, `directives`, `max_jobs`, `mix`, `spread`, `seconds`). The scripts are:
   - `overseer.sbatch`: `--job-name=heimdall-<run uuid8>`, `--dependency=singleton` and `--requeue`, with `[slurm.overseer]` over `[slurm]`;
   - `foreman.<size>.sbatch`: one per `[slurm] sizes` entry, running `staff foreman <AER> --job $SLURM_JOB_ID --cores <size> --slots <its workers>`, plus `--signal=B:USR1@<stop_before>` when `stop_before` is set;
   - `stage.<stage>.sbatch`: sized by `[slurm.pre]` or `[slurm.finish]`.
@@ -18,7 +18,7 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
 - Step 7 `sbatch`es the overseer's script and appends `{"kind": "submitted", "overseer": {"job": …}}` to `attempts.jsonl`. A failed `sbatch` appends an `end` line `failed` with the failure `slurm.submit` and Slurm's words.
 - The overseer submits through a `Submitter` (`core.execution.submitter`), from its turn. `sbatch` and `sacct` run in a thread, and their answers are read in the next turn.
   - Foremen are submitted once `pre` is done, as many as `mix` gives for the work left, capped by `max_jobs`.
-  - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds; today's code sizes it to the gap itself.
+  - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds.
   - A stage foreman is submitted for a run-level task that does not fit `f00`.
   - Each job is a `staff` row, `submitted` with its job id. A foreman says `--who fNN`, given as its script's argument.
   - A failed `sbatch` is tried again after 1, 4 and 16 minutes. After that it is a Failure `slurm.submit`, and no more foremen of that size are submitted. The staff row keeps the submission message separately from its path and hint, so a long record path cannot displace Slurm's reason.
@@ -39,8 +39,13 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
 - **A stage's own job** that ends before its task is done is replaced at most `replace` times, then its task fails, with a Failure `slurm.no_stage`.
 - **At the Run's end** every job not started is cancelled, one whose `sbatch` is still under way included.
 - **Walltime:** a foreman acts on `SIGUSR1`, or when `SLURM_JOB_END_TIME` minus now is below `stop_before`. A running task whose estimated time fits what is left runs on. Any other running task is cancelled and requeued, which costs no try. The workers then drain, and the foreman ends 0, logging `foreman.walltime`.
-- `core.offices.probe` (today's `cluster_probe.py`, copied) adds three rows: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.
+- `core.offices.probe` has three rows more: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.
 
 - Sync is carried as a run-level task on a separate stage foreman, using `[slurm.sync_job]`. It waits for earlier stages to end even when they fail; its own failure is reported without changing the Run’s verdict. Never sent, by `sync`, `retrieve` or `unify` (`paths.stays_home`): the Run's CURVE keys (`run/keys/`), `live/` but `work.db`, and `logs/` but `logs/attempts.jsonl` (`retrieve --logs` fetches the rest). `sync` sends that file with the final marker, with this attempt's `end` line, the points' verdict, `by = "sync"`: `runs`, `log`, `show`, `status` and `unify` read the copy as an ended Run. The overseer publishes `work.db` before it hands the sync out. Per-client outcomes live in `logs/<attempt>/sync.toml`.
 
-**Stable pages need:** at the merge, the runner's Slurm page is rewritten for these scripts and the Submitter.
+- **On a site** ([sites](../stable/guide/sites.md)): `site init|send|do` and `retrieve` as that page says; `run --on` is refused. `heimdall site do <site> -- run <A>/<E> --with slurm` submits there, `site do <site> -- runs -w <AER>` follows it.
+- **Images** and their shim are as [images](../stable/setup/images.md) says, but for `[slurm] image`, which is refused. No launch from inside an image has been submitted to Slurm yet.
+
+**No longer holds:** a pre job, an array of workers and a finish job; `run --as-configured` as a job's command; `launches/<stamp>/`, `jobs.toml`, `forced`; `--here`, `--force` beside a live submission (a second launch of a live Run is refused); `runs --sync` by hand; `[slurm] image`.
+
+**Stable pages need:** `slurm` from § Workers on, `example-slurm` (submitting, following, stopping, the Runs' names), `cluster` § The submission's rules and the probe's three rows, `sites` (`--on`), `images`, `example-image` and `updates` where they submit from an image.

@@ -43,6 +43,12 @@ def today(root: Path, *args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
 
 
+def less_parallelism(lines: list[str]) -> list[str]:
+    """Heimdall 2's lines without how many points ran at once: `parallelism` is retired, and a launch's workers are not
+    the Run's, so ours name no number."""
+    return [line.replace(" · parallelism 1", "").replace(" · 1 at once", "") for line in lines]
+
+
 @pytest.fixture(scope="module")
 def runs(tmp_path_factory):
     """(our root, today's root): the same study run once by each, kept for the module's tests."""
@@ -71,7 +77,7 @@ def said(done: subprocess.CompletedProcess, root: Path) -> list[str]:
 
 def test_show_a_run_says_todays_lines_then_its_tries(runs):
     mine, theirs = runs
-    a, b = said(ours(mine, "show", aer(mine)), mine), said(today(theirs, "show", aer(theirs)), theirs)
+    a, b = said(ours(mine, "show", aer(mine)), mine), less_parallelism(said(today(theirs, "show", aer(theirs)), theirs))
     assert a[:len(b)] == b
     assert a[len(b):] == ["  tries (requeues): point 1 (0)"]
 
@@ -100,7 +106,7 @@ def test_show_a_tool_says_todays_lines_up_to_its_log(runs):
 def test_status_says_todays_lines(runs):
     mine, theirs = runs
     a, b = (said(ours(mine, "status", "Demo/jets", "single", *EVENTS), mine),
-            said(today(theirs, "status", "Demo/jets", "single", *EVENTS), theirs))
+            less_parallelism(said(today(theirs, "status", "Demo/jets", "single", *EVENTS), theirs)))
     assert a == b and any(" complete " in line for line in a)
 
 
@@ -148,7 +154,7 @@ def test_a_sharded_point_has_todays_attempts_its_shards_tries_after(sharded):
     """A sharded point's attempts are its merge's, as today's; its shards' tries are what the new records hold more
     (`show` said `3 attempt(s)` for a clean point of two shards)."""
     mine, theirs = sharded
-    a, b = said(ours(mine, "show", aer(mine)), mine), said(today(theirs, "show", aer(theirs)), theirs)
+    a, b = said(ours(mine, "show", aer(mine)), mine), less_parallelism(said(today(theirs, "show", aer(theirs)), theirs))
     assert a[:len(b)] == b and a[len(b):] == ["  tries (requeues): point 3 (0)"]
     head = lambda lines: lines[:lines.index("")] if "" in lines else lines          # noqa: E731  (the log tails differ)
     a = said(ours(mine, "show", f"{aer(mine)}/point"), mine)

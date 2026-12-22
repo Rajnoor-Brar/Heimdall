@@ -432,7 +432,7 @@ UNFLAGGED = {"overrides", "worker", "configured", "as_configured", "serial_seen"
 
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
 #: Round 65 (V697): `intensity` and `packaging`, how a Run logs, take the place of today's `journal` and `logs`;
-#: `queued_to` and `priority` are G25's (INVENTORY.toml).
+#: `queued_to` and `priority` are the local queue's (INVENTORY.toml).
 PREFERENCES = ("rerun", "wait", "detach", "plain", "keep", "intensity", "packaging")
 
 

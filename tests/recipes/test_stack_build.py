@@ -177,7 +177,8 @@ def test_the_templates_examples_are_the_tables_the_build_reads(bs, tmp_path):
     assert all(line.startswith("#") for line in template.splitlines() if line.strip())
     examples = template.split("\n\n", 1)[1]                          # after the header
     text = "\n".join(line[2:] if line.startswith("# ") else line for line in examples.splitlines())
-    assert list(tomllib.loads(text)) == list(bs.MACHINE_TABLES)
+    # [watch] is still accepted, for the files that have it, and read by nothing: no example
+    assert list(tomllib.loads(text)) == [t for t in bs.MACHINE_TABLES if t != "watch"]
     (tmp_path / "machine.toml").write_text(text, encoding="utf-8")
     _, s, packages = bs.options([f"machine={tmp_path}"])
     assert s["cores"] == 20 and packages["root"]["extra"][-1] == "-Dcuda=ON"

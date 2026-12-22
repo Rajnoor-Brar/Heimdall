@@ -291,8 +291,6 @@ class Configuration:
     shard_events: int = 0                               # … and their size, 0 when events ÷ shards sizes them
     spares: int = 0                                     # … and its spare shards (V596): the first `shards` complete merged
     shard_note: str = ""                                # what --plan says of the split: shards set aside
-    parallelism: int = 1                                # points run at once (V36); never in an identity
-    parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's
     threads_auto: bool = False                          # threads was 0 (every core of the machine that plans), inherited
                                                         # or a used `threads` quantity's value: refused on a cluster (D8)
     title: str = ""                                     # the `run NN - <title> -` header of a sweep
@@ -370,12 +368,10 @@ class Errand:
         wanted = name or self.configuration
         if wanted in self.families:
             raise HeimdallError(f"'{wanted}' is several configurations, one per event count: {', '.join(self.families[wanted])}",
-                           where=f"{self.path}", hint=f"name one, e.g. {self.families[wanted][0]}: a Run is one configuration, and running "
-                                f"several in turn is round 66's queue (G25)")
+                           where=f"{self.path}", hint=f"name one, e.g. {self.families[wanted][0]}: a Run is one configuration")
         if wanted is None:
             raise HeimdallError("[errand] runs every configuration (sweep_runs) and names none", where=f"{self.path}: [errand]",
-                           hint=f"name one: configurations {', '.join(self.configurations)}; a Run is one configuration, "
-                                f"and running several in turn is round 66's queue (G25)")
+                           hint=f"name one: configurations {', '.join(self.configurations)}; a Run is one configuration")
         if wanted not in self.configurations:
             raise HeimdallError(f"no configuration '{wanted}'", where=f"{self.path}: [errand]",
                            hint=did_you_mean(wanted, self.configurations)

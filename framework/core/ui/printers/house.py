@@ -74,7 +74,7 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
                 "labels": {k: v for k, v in labels.items() if k != "mark" and v},
                 "errand": table.get("run"), "configuration": table.get("configuration"), "config_file": unportable(str(table["config_file"])) if table.get("config_file") else None,
                 "events": consts.get("events"), "threads": consts.get("threads"), "seeds": consts.get("seeds"),
-                "parallelism": consts.get("parallelism"), "points": found,
+                "points": found,
                 "results": str(results_root() / Path(rel)), "records": str(record)}
     entry = next((e for e in table.get("points") or [] if e.get("name") == point), {})
     rows, unread = recorded.attempts(record, point), 0
@@ -126,7 +126,7 @@ def show_lines(data: dict) -> list[str]:
         out.append(f"  errand {data['errand'] or '–'} · configuration {data['configuration'] or '–'}"
                    + (f" · {data['config_file']}" if data["config_file"] else ""))
         out.append(f"  events {data['events'] if data['events'] is not None else '–'} · threads {data['threads'] if data['threads'] is not None else '–'}"
-                   f" · seeds {data['seeds'] or '–'} · parallelism {data['parallelism'] if data['parallelism'] is not None else '–'}")
+                   f" · seeds {data['seeds'] or '–'}")
         counts = ", ".join(f"{n} {s}" for s in STATES if (n := sum(1 for p in data["points"].values() if p["state"] == s)))
         out.append(f"  {len(data['points'])} point(s)" + (f": {counts}" if counts else ""))
         width = max([8] + [len(n) for n in data["points"]])

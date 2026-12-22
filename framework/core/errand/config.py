@@ -542,7 +542,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         title=table.get("title", key),
         seed=inherited("seed"),
         description=inherited("description", ""), events=int(events),
-        threads=_resolved_threads(int(inherited("threads"))), parallelism=1, parallelism_auto=False,
+        threads=_resolved_threads(int(inherited("threads"))),
         threads_auto=int(inherited("threads")) == 0 or (
             "threads" in shared.quantities and ("threads" in swept or "threads" in static_values
                                                  or any("threads" in getattr(e, "names", ()) for e in vary))

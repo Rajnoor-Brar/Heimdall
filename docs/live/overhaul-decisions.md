@@ -4,7 +4,7 @@ summary: the overhaul's decisions made by its rounds' implementers (rounds 61-62
 affects: runner, verify
 ---
 
-# The overhaul's decisions, while it is built
+# The overhaul's decisions, rounds 61 and 62
 
 What each round's implementer decided off its plan, numbered as the decisions are. [overhaul](overhaul.md) says what now holds; `recipes/`' own (V623) is in [recipes-layout](recipes-layout.md).
 

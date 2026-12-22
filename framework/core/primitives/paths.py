@@ -96,18 +96,17 @@ def heimdall_root() -> Path:
 WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log", "with")}
 #: `[run] with`: how `heimdall run` runs its points when no --with or --here says (design 19 D10).
 WITH = ("direct", "slurm")
-#: What a point's logs keep (V201), `[run] log` in heimdall.toml or machine.toml (the work dir's over the machine's):
-#: a digest's first and last lines, the earlier attempts kept with their digests and cards and with their whole
-#: logs, and a detached worker's progress line every so many seconds.
+#: `[run] log` in heimdall.toml or machine.toml (the work dir's over the machine's): `head` and `tail`, the first and
+#: last lines a drawing's failure log keeps. The rest were Heimdall 2's logs': read by nothing, still accepted.
 LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 60, "runs": 5, "compact": True}
 #: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
-WATCH_DEFAULTS = {"columns": 5}#: The free space a run or a drawing needs on each filesystem it writes, in GB (V443); `0` turns the floor off.
+WATCH_DEFAULTS = {"columns": 5}
+#: The free space a run or a drawing needs on each filesystem it writes, in GB (V443); `0` turns the floor off.
 DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
-#: and configs, each tool's digest (V201), and the prepare caches.
-KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always)",
-              "journal": "every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per "
-                         "million events at one thread, for Pythia",
+#: and configs, its launches' logs, and the prepare caches.
+KEEP_WORDS = {"logs": "every tool's whole output, in the launch's logs (as --intensity verbose)",
+              "journal": "every record of the launch, in its logs (as --intensity traces)",
               "work": "a finished point's whole working folder (scratch files, copies, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
 WORK_TABLES = ("slurm", "sites", "local")

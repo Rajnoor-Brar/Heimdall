@@ -187,19 +187,16 @@ def runs_keys() -> list[tuple[str, object, str]]:
 def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
     from core.offices import site
     from core.primitives.paths import DISK_DEFAULTS, KEEP_WORDS, LOG_DEFAULTS, WATCH_DEFAULTS, WITH
-    log = {"head": "a tool's digest keeps its first this many lines", "tail": "… and its last this many lines",
-           "digests": "earlier attempts of a point keeping their digests and cards (`history/<n>/`)",
-           "full": "earlier attempts keeping their whole logs too",
-           "worker_every": "seconds between a detached run's progress lines",
-           "runs": "runs a Run's log keeps (`run.jsonl` and `log/`)",
-           "compact": "a clean run's log compacted to a line a point"}
+    unread = "accepted, and read by nothing: every launch's logs are kept"
+    log = {"head": "a drawing's failure log keeps its first this many lines", "tail": "… and its last this many lines",
+           **dict.fromkeys(("digests", "full", "worker_every", "runs", "compact"), unread)}
     keep = ", ".join(f"`{w}`" for w in KEEP_WORDS)
     run = lambda file: [
         (file, "[run]", "keep", "list of strings", "`[]`", keep,
          "What every run here keeps beyond `records/` and `results/`: " + "; ".join(f"`{w}`: {m}" for w, m in KEEP_WORDS.items())
          + ". The words of `machine.toml`, of `heimdall.toml` and of `heimdall run --keep` add up."),
         (file, "[run]", "with", "string", "—", ", ".join(f"`{w}`" for w in WITH),
-         "How `heimdall run` runs its points when neither `--with` nor `--here` says: the work dir's over the machine's; "
+         "How `heimdall run` runs its points when `--with` does not say: the work dir's over the machine's; "
          "unset, Slurm on a login node (a `machine.toml` with `[slurm]`), direct elsewhere."),
         *((file, "[run] log", k, "true or false" if isinstance(v, bool) else "whole number, 0 or more", f"`{_value(v)}`", "—",
            f"{log[k][0].upper()}{log[k][1:]}.") for k, v in LOG_DEFAULTS.items())]
@@ -216,7 +213,7 @@ def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
         ("machine.toml", "[install]", "from", "string", "—", "`source`, `conda-forge`", "`conda-forge`: what exists ready-made is taken from there."),
         *run("machine.toml"),
         *(("machine.toml", "[watch]", k, "whole number", f"`{v}`", "1 to 12",
-           "The names a row of a watch view's grid of points ended before the view began. The machine's alone.") for k, v in WATCH_DEFAULTS.items()),
+           "Accepted, and read by nothing: the app lays its own tables.") for k, v in WATCH_DEFAULTS.items()),
         *(("machine.toml", "[disk]", k, "number", f"`{v}`", "0 or more; `0` off",
            "GB a run or a drawing needs free on each filesystem it writes (`records/`, `results/`, the runs registry), else refused before writing.")
           for k, v in DISK_DEFAULTS.items()),

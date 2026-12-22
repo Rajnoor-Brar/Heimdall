@@ -1,5 +1,5 @@
 """`[errand].sweep_runs` (V38, V79): the configurations a file runs in turn, read and checked, in no identity. A Run
-is one configuration: a launch of a sweep is refused naming round 66's queue (G25), never one of it quietly; a named
+is one configuration: a launch of a sweep is refused naming the one configuration a Run is, never one of it quietly; a named
 configuration is a Run of its own. `[errand] notify = "desktop"` (V76) is the overseer's note at a direct Run's end."""
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def test_a_launch_of_a_sweep_is_refused_naming_the_queue_and_a_named_one_is_a_ru
     planned = session_plan.build_plans(request, "a")
     with pytest.raises(HeimdallError) as refused:
         session_plan.refusals(request, planned)
-    assert "runs 3 configurations in turn: a, b, d" in refused.value.render() and "G25" in refused.value.render()
+    assert "runs 3 configurations in turn: a, b, d" in refused.value.render() and "a Run is one configuration" in refused.value.render()
     named = RunRequest(config=str(sweep_file), configuration="c")
     session_plan.refusals(named, session_plan.build_plans(named, "c"))          # one named: a Run of its own
 

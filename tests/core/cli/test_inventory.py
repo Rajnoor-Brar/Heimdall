@@ -98,7 +98,7 @@ def _heimdall3(*args: str) -> subprocess.CompletedProcess:
 def test_a_refusal_through_heimdall3_exits_2_with_its_line():
     done = _heimdall3("run", "jets", "--queue")
     assert done.returncode == 2, done.stderr
-    assert "heimdall run --queue: G25's" in done.stderr
+    assert "heimdall run --queue: the machine's run registry and local queue are not built yet" in done.stderr
 
 
 def test_help_lists_every_command_of_the_tree():

@@ -1,6 +1,6 @@
 """The drawing commands (rank 5): `heimdall plot`, `stats`, `report`, `rank`, `overlay` and `check`, and the plot
 documents they name. Round 65 P10d3: today's `cli_plot`, drawn in this process alone; its drawing as a job of its own
-(`--detach`, a terminal's) was an entry of the run registry, G25's (INVENTORY.toml), and `diff` is `u-rec`'s."""
+(`--detach`, a terminal's) was an entry of the run registry, not built yet (INVENTORY.toml), and `diff` is `u-rec`'s."""
 
 from __future__ import annotations
 

@@ -15,7 +15,7 @@ plan and run a configuration
 
 | Argument | Meaning |
 |---|---|
-| `config` | the errand, as today's heimdall names it |
+| `config` | the errand, <A>/<E>, or a Run, <A>/<E>/<R>, as it ran |
 | `[configuration]` | its configuration (the errand's default when left out) |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--points POINTS` | the points to run |

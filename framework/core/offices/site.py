@@ -41,7 +41,8 @@ from core.offices.probe import sbatch_options
 from core.errand.config_check import check_cluster
 from core.primitives.errors import HeimdallError
 from core.primitives.fileio import write_atomic
-from core.primitives.paths import cache_root, MACHINE_VAR, heimdall_root, himinbjorg, home_filters, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
+from core.primitives.home import home_filters
+from core.primitives.paths import cache_root, MACHINE_VAR, heimdall_root, himinbjorg, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
 from core.tools.record import git_state
 
 ROLE_VAR = "HEIMDALL_ROLE"
@@ -228,7 +229,7 @@ def _send(stage: Path, target: str, filters: list[str], waits, sleep, out) -> st
 
 
 def sync(run: Path, *, attempt: int, end, out=print, waits=WAITS, sleep=time.sleep) -> int:
-    """A Slurm Run sent to its clients, but what `paths.stays_home` keeps; each outcome in its attempt's logs. Last go
+    """A Slurm Run sent to its clients, but what `home.stays_home` keeps; each outcome in its attempt's logs. Last go
     the sync marker and the Run's account, `logs/attempts.jsonl`, with this attempt's end line, `end()`, asked once the
     Run is known to sync: it ends here only after this task, and its readers there go by that line."""
     setting = run / "run" / "slurm.json"
@@ -539,7 +540,7 @@ def retrieve(s: Site, target: str, via: str | None = None, library: bool = False
              yes: bool = False, out=print) -> int:
     """`heimdall retrieve <site> [A[/E[/R]]]` into sites/<site>/, laid out as a work dir and never edited: a Run the
     site pushed to this machine's inbox (newer than the last fetch) first, then the twin's, links copied as files (--copy-links: under -R a library link is inside the tree, X5's --copy-unsafe-links would keep it)
-    unless --library, without what `paths.stays_home` keeps (its logs too, unless --logs); sites/<site>/sync.toml says what was fetched, when, from which
+    unless --library, without what `home.stays_home` keeps (its logs too, unless --logs); sites/<site>/sync.toml says what was fetched, when, from which
     revision."""
     dest = work_root() / "sites" / s.name
     work = work_meta(work_root())["name"]

@@ -10,7 +10,7 @@ import pytest
 
 from core.cli import stage
 from core.offices import site
-from core.primitives import paths
+from core.primitives import home, paths
 from core.primitives.errors import HeimdallError
 from graphs import made, point, task
 
@@ -109,11 +109,11 @@ def test_unknown_sync_client_is_refused_before_submission(sync_run):
 @pytest.mark.parametrize("logs", [False, True])
 def test_a_retrieve_leaves_home_what_a_sync_does(sync_run, scratch, logs):
     run, work = sync_run
-    subprocess.run([RSYNC, "-aR", "--copy-links", *paths.home_filters("/records/*/*/*", logs=logs), "./records/", f"{scratch}/got/"],
+    subprocess.run([RSYNC, "-aR", "--copy-links", *home.home_filters("/records/*/*/*", logs=logs), "./records/", f"{scratch}/got/"],
                    cwd=work, check=True)
     got = scratch / "got/records/A/E/R"
     names = {p.relative_to(got).as_posix() for p in got.rglob("*") if p.is_file()}
     assert names == {"live/work.db", "logs/attempts.jsonl", "points/p/.complete", "run/slurm.json"} | (
         {"logs/private.log"} if logs else set())
     every = {p.relative_to(run).as_posix() for p in run.rglob("*") if p.is_file()}
-    assert {n for n in every if not paths.stays_home(n, logs=logs)} == {n for n in names if not n.startswith("points/")}
+    assert {n for n in every if not home.stays_home(n, logs=logs)} == {n for n in names if not n.startswith("points/")}

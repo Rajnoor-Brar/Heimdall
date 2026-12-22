@@ -209,15 +209,15 @@ class Overseer:
     def _slurm(self) -> None:
         """A Slurm launch (P7a): f00 takes the run's own tasks alone; foremen and stage foremen are submitted by a
         `Submitter` over `run/slurm.json` and `meta.workers`, a predecessor's jobs adopted from `staff`."""
-        from core.execution import slurm
+        from core.execution import slurm, submitter
         merged = json.loads((self.record / "run" / "slurm.json").read_text(encoding="utf-8"))
-        self.submitter = slurm.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)))
+        self.submitter = submitter.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)))
         self.submitter.adopt(self.conn.execute(
             "SELECT staff, kind, size, job FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND staff != 'f00' "
             "AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall())
         self.submitter.adopt_closed(s for (s,) in self.conn.execute(
             "SELECT DISTINCT size FROM staff WHERE launch = ? AND kind = 'foreman' AND state = 'gone' AND reason LIKE ?",
-            (self.attempt, f"retired: {slurm.NO_NODE}%")))
+            (self.attempt, f"retired: {submitter.NO_NODE}%")))
         self.places = ("overseer",)
 
     def _refused(self, address: str) -> None:
@@ -813,7 +813,7 @@ class Overseer:
                 self.submitter.ask(who)
 
     def slurm_said(self, job, state: str, reason: str) -> None:
-        """Slurm's answer about `job` (a `slurm.Job`), in the overseer's turn. Ended: the foreman is `lost` (an Error
+        """Slurm's answer about `job` (a `submitter.Job`), in the overseer's turn. Ended: the foreman is `lost` (an Error
         `foreman.lost`), each task it held goes back to `ready` (cause `lost`, no try; a suspect one with fence + 1), and a replacement
         is counted; one retired before it started is `gone` (a Notice `foreman.retired`), and counts nothing. Running but unheard past `lost_after`: `scancel`led first; its tasks wait for Slurm's word that it
         ended."""

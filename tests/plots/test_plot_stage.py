@@ -1695,6 +1695,7 @@ def test_the_runs_together_by_their_marks(stage):
 
     def drawn() -> dict[str, str]:
         doc, kept, members = plotdoc.load(target)
+        shutil.rmtree(members[0].folders.pages, ignore_errors=True)           # .cache/ keeps an older drawing's documents
         assert plot.draw(doc, kept, members, lambda line: None) == 0          # the drawing's documents: no stats stage
         pages = members[0].folders.pages
         return {str(p.relative_to(pages)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(pages.rglob("*.toml"))}
@@ -1713,7 +1714,9 @@ def test_the_runs_together_by_their_marks(stage):
     plotdoc.write_mark(second, None)
     unmarked = {k: v for k, v in doc.plot.items() if k != "draw"}    # an across document draws every set again
     plotdoc.write_chosen(target, {**unmarked, "sets": shown.plot["across"]}, {})
-    assert drawn() == never                                  # nothing left of the marked pages either
+    assert drawn() == never
+    plots = plotdoc.load(target)[2][0].folders.plots / "plain"
+    assert (plots / "em_10").is_dir() and not (plots / "em_10_unmarked").exists()      # none of the marked pages is left
 
 
 

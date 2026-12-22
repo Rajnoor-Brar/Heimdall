@@ -16,7 +16,7 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
   - `stage.<stage>.sbatch`: sized by `[slurm.pre]` or `[slurm.finish]`.
   `run/slurm.json` holds the merged `[slurm]` the overseer reads.
 - Step 7 `sbatch`es the overseer's script and appends `{"kind": "submitted", "overseer": {"job": …}}` to `attempts.jsonl`. A failed `sbatch` appends an `end` line `failed` with the failure `slurm.submit` and Slurm's words.
-- The overseer submits through a `Submitter`, from its turn. `sbatch` and `sacct` run in a thread, and their answers are read in the next turn.
+- The overseer submits through a `Submitter` (`core.execution.submitter`), from its turn. `sbatch` and `sacct` run in a thread, and their answers are read in the next turn.
   - Foremen are submitted once `pre` is done, as many as `mix` gives for the work left, capped by `max_jobs`.
   - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds; today's code sizes it to the gap itself.
   - A stage foreman is submitted for a run-level task that does not fit `f00`.

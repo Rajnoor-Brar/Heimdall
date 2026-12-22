@@ -16,7 +16,7 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.primitives import paths
+from core.primitives import home, paths
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, reports_root, results_root, work_root
 
@@ -69,10 +69,10 @@ def _ended(record: Path) -> bool:
 
 
 def _kept_home(run: Path):
-    """What a fetch from before `paths.stays_home` may hold is not copied on; the logs it has are."""
+    """What a fetch from before `home.stays_home` may hold is not copied on; the logs it has are."""
     def ignore(folder: str, names: list[str]) -> list[str]:
         at = Path(folder).relative_to(run)
-        return [n for n in names if paths.stays_home((at / n).as_posix(), logs=True)]
+        return [n for n in names if home.stays_home((at / n).as_posix(), logs=True)]
     return ignore
 
 

@@ -29,7 +29,7 @@ SETTINGS = {
                         stage_cpus={}),
     "two-sizes": dict(merged={"time": "04:00:00", "partition": "day", "account": "gen", "sizes": [4, 8],
                               "max_jobs": {"8": 2, "4": 3}, "stop_before": "30m", "setup": ["module load gcc"],
-                              "overseer": {"cpus": 2, "time": "1-00:00:00"}, "pre": {"cpus": 4},
+                              "overseer": {"cpus": 2, "time": "1-00:00:00", "stop_before": "10m"}, "pre": {"cpus": 4},
                               "finish": {"time": "01:00:00"}},
                       workers={4: 3, 8: 6}, overseer_cpus=2, stage_cpus={"pre": 4, "post": 2}),
     "spread": dict(merged={"time": "02:00:00", "sizes": [8], "spread": True, "cores": 32}, workers={8: 5},
@@ -83,7 +83,7 @@ def test_the_overseer_is_a_singleton_that_slurm_requeues(scratch):
                  "#SBATCH --cpus-per-task=2", "#SBATCH --time=1-00:00:00"):
         assert line in text.splitlines(), line
     assert " staff overseer Demo/jets/single --attempt 3 " in text
-    assert "--signal" not in text                                      # walltime is a foreman's alone
+    assert "#SBATCH --signal=B:USR1@600" in text                       # its own stop_before, not the foremen's 30m
 
 
 def test_a_foreman_has_its_size_its_workers_and_the_walltime_signal(scratch):

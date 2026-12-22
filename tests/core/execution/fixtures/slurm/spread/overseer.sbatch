@@ -8,6 +8,7 @@
 #SBATCH --time=02:00:00
 #SBATCH --dependency=singleton
 #SBATCH --requeue
+#SBATCH --signal=B:USR1@300
 
 export HIMINBJORG=<HIMINBJORG>
 source <HEIMDALL>/gjallarhorn.sh

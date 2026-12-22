@@ -67,6 +67,16 @@ def queued(record: Path) -> bool | None:
     return processes.alive(int(begin["chain_pid"]), str(begin.get("chain_started", "")))
 
 
+def awaited(record: Path) -> str | None:
+    """The job of the overseer a Run waits for: the last one handed over at its time limit, and the next has not started."""
+    path = Path(record) / LIVE / OVERSEER
+    try:
+        state = statemod.read(path, statemod.OverseerState)
+    except (OSError, ValueError):
+        return None
+    return state.successor if state.phase == "handed over" else None
+
+
 @dataclass
 class Staff:
     """Where a Run's `.state` files are: `live/` while it runs (`ended` False), its attempt's `state/` once ended."""

@@ -10,6 +10,8 @@ points' records. Each drill has its own serial, so its own Run.
     watcher        `runs -w --plain` killed and started again: it reads the same Run
     singleton      a second overseer job of the Run: Slurm holds it until the first has ended, then it finds nothing
     oversize       a foreman size larger than any node: Slurm refuses it, the smaller size does the work
+    successor      a Run several times as long as its jobs' time limit: each overseer hands over to the next, no task
+                   done twice, no try spent
     late           (emulated alone) a foreman stopped past `lost_after` on a node Slurm has given up on, then let go on:
                    its commit is denied, and the task is done once, by another foreman's worker
 
@@ -48,7 +50,8 @@ SLURM = ["-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.ma
 RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lease": 4.0,
         "lost_after": 60.0, "kill_grace": 2.0}
 #: Each drill's serial: its own Run.
-SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26, "late": 27, "oversize": 28}
+SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26, "late": 27, "oversize": 28,
+           "successor": 29}
 #: What needs the emulation: no cluster loses a node on demand.
 EMULATED = ("late",)
 WAIT = 900.0
@@ -298,6 +301,26 @@ def oversize(advertise=None) -> Seen:
                 f"{sum(r[0] == 6 for r in rows)}; {said}", passed, d.aer)
 
 
+def successor(advertise=None) -> Seen:
+    """One foreman at a time, so the Run is long. A cluster's time limits are whole minutes, its signal up to one early."""
+    limit, before = (30, 15) if "FAKE_SLURM" in os.environ else (240, 90)
+    d = Drill("successor", ("-D", f"cfgs.{KEY}.shards=12", "-D", "errand.events=5000", "-D", "slurm.max_jobs=1",
+                            "-D", f'slurm.time="00:{limit // 60:02d}:{limit % 60:02d}"', "-D", f'slurm.stop_before="{before}s"',
+                            "-D", f'slurm.overseer.stop_before="{before}s"'), advertise=advertise)
+    began = time.monotonic()
+    d.launch()
+    code, tail = d.ended()
+    took = time.monotonic() - began
+    once, said = d.done_once()
+    jobs = [str(l["overseer"]["job"]) for l in d.lines() if l.get("kind") == "submitted" and (l.get("overseer") or {}).get("job")]
+    tries, requeues = (d.rows("SELECT max(tries), sum(requeues) FROM tasks") or [("?", "?")])[0]
+    attempts = sum(l.get("kind") == "begin" for l in d.lines())
+    passed = code == 0 and d.verdict() == "done" and once and len(set(jobs)) >= 2 and tries == 0 and attempts == 1
+    return Seen(d.name, f"a Run of {took:.0f} s whose jobs, the overseer's too, may take {limit} s",
+                f"exit {code}, verdict {d.verdict()}; overseers {len(jobs)} ({', '.join(jobs)}) in {attempts} attempt; {said}; "
+                f"tries spent {tries}, requeues {requeues}", passed, d.aer)
+
+
 def late(advertise=None) -> Seen:
     """Slurm is asked about a job at most once a minute, so this one takes about three."""
     from core.logging import read
@@ -331,7 +354,7 @@ def late(advertise=None) -> Seen:
 
 
 DRILLS = {"stop_cont": stop_cont, "scancel": scancel, "requeue": requeue, "shards": shards, "watcher": watcher,
-          "singleton": singleton, "oversize": oversize, "late": late}
+          "singleton": singleton, "oversize": oversize, "successor": successor, "late": late}
 
 
 def run(site: str, names: list[str], report: Path, advertise: str | None = None) -> list[Seen]:

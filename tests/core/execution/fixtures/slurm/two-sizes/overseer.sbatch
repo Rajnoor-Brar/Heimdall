@@ -10,6 +10,7 @@
 #SBATCH --account=gen
 #SBATCH --dependency=singleton
 #SBATCH --requeue
+#SBATCH --signal=B:USR1@600
 
 module load gcc
 export HIMINBJORG=<HIMINBJORG>

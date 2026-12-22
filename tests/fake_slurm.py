@@ -16,6 +16,7 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
   (`STOP`, then `CONT`: a node that froze and came back).
 - `scontrol requeue ID` (round 64 P7d1): the job's session killed, then the same job started again from its script, in
   the environment it was submitted with (kept in its record, as Slurm keeps it), as Slurm requeues a `--requeue` job.
+- `scontrol update JobId=ID Dependency=…`: what a pending job waits for (`squeue -o %E` shows it).
 - `scancel --state=PENDING ID`: only while the job has not started.
 - `hold(state, match, after, reason)`: a job whose script's name starts with `match` stays pending with `reason`, but the
   first `after` of them.
@@ -215,8 +216,8 @@ def run_job(job: str) -> int:
     """The job's own process (its group's leader): singleton, then the script; its end recorded."""
     data = _read(job)
     found = data["directives"]
-    dependencies = found.get("dependency", "").split(",")
     while True:
+        dependencies = _read(job)["directives"].get("dependency", "").split(",")     # `scontrol update` may move it
         if (held := _held(job)) is not None:
             _update(job, reason=held)
             time.sleep(0.1)
@@ -285,7 +286,7 @@ def _jobs() -> list[str]:
 
 
 def squeue(argv: list[str]) -> int:
-    fmt, wanted, name = "%i %T %j %r", None, None
+    fmt, wanted, name, only = "%i %T %j %r", None, None, None
     i = 0
     while i < len(argv):
         if argv[i] == "-o":
@@ -294,6 +295,8 @@ def squeue(argv: list[str]) -> int:
             wanted, i = argv[i + 1].split(","), i + 2
         elif argv[i] == "--name":
             name, i = argv[i + 1], i + 2
+        elif argv[i] == "-t":
+            only, i = {"PD": "PENDING", "R": "RUNNING"}[argv[i + 1]], i + 2
         elif argv[i].startswith("--name="):
             name, i = argv[i].split("=", 1)[1], i + 1
         else:
@@ -301,10 +304,12 @@ def squeue(argv: list[str]) -> int:
     for job in _jobs():
         data = _read(job)
         state, reason = state_of(job)
-        if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") != name):
+        if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") != name) or (
+                only and state != only):
             continue
+        waits = ",".join(f"{d}(unfulfilled)" for d in data["directives"].get("dependency", "").split(",") if d)
         line = fmt.replace("%i", job).replace("%T", state).replace("%j", data.get("name", "")).replace(
-            "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace("%S", "N/A").replace(
+            "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace("%S", "N/A").replace("%E", waits).replace(
             "%M", f"{int(time.time() - data.get('started', time.time()))}")
         print(line)
     return 0
@@ -367,9 +372,18 @@ def scancel(argv: list[str]) -> int:
 
 
 def scontrol(argv: list[str]) -> int:
-    """`scontrol requeue ID`: the job's session killed and the job started again, its id kept."""
+    """`scontrol requeue ID`: the job's session killed and the job started again, its id kept. `scontrol update JobId=ID
+    Dependency=…`: a pending job's."""
+    if argv[:1] == ["update"]:
+        given = dict(a.split("=", 1) for a in argv[1:])
+        data = _read(given["JobId"])
+        if not data or data.get("started"):
+            print("slurm_update error: Job is no longer pending execution", file=sys.stderr)
+            return 1
+        _update(given["JobId"], directives={**data["directives"], "dependency": given["Dependency"]})
+        return 0
     if argv[:1] != ["requeue"] or len(argv) < 2:
-        print("scontrol: this emulation knows requeue alone", file=sys.stderr)
+        print("scontrol: this emulation knows requeue and update alone", file=sys.stderr)
         return 1
     for job in argv[1:]:
         data = _read(job)

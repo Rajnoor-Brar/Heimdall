@@ -115,6 +115,21 @@ crit = 2
 text = "sbatch of {job} failed (try {tries}); tried again in {after_s} s: {stderr}"
 args = ["job", "tries", "after_s", "stderr"]
 
+[codes."overseer.handing_over"]
+crit = 1
+text = "the overseer's job ends in {left_s} s: the Run goes to a job like it"
+args = ["left_s"]
+
+[codes."overseer.handed_over"]
+crit = 1
+text = "the Run waits for its next overseer, job {job}"
+args = ["job"]
+
+[codes."foreman.ended_away"]
+crit = 1
+text = "{staff} ended while the Run had no overseer: {slurm}; {tasks} task(s) requeued"
+args = ["slurm", "tasks"]
+
 [codes."foreman.retired"]
 crit = 1
 text = "{staff} retired before it started: {why}"
@@ -161,6 +176,16 @@ args = ["tries", "max_tries", "cause"]
 crit = 2
 text = "{staff} unheard for {age_s} s"
 args = ["age_s"]
+
+[codes."overseer.handover_retry"]
+crit = 2
+text = "Slurm did not take the next overseer's job (try {tries}), tried again in {after_s} s: {stderr}"
+args = ["tries", "after_s", "stderr"]
+
+[codes."overseer.follow_on"]
+crit = 2
+text = "a job that waits for this Run may start before the Run ends: {why}"
+args = ["why"]
 
 [codes."overseer.unheard"]
 crit = 2
@@ -235,6 +260,11 @@ args = ["tool", "count", "line"]
 crit = 4
 text = "{staff} stops: the overseer unheard for {age_s} s"
 args = ["age_s"]
+
+[codes."overseer.no_successor"]
+crit = 4
+text = "the overseer's time is out and Slurm took no job to follow it ({tries} tries): {stderr}; heimdall run again goes on"
+args = ["tries", "stderr"]
 
 [codes."overseer.workdb_corrupt"]
 crit = 4

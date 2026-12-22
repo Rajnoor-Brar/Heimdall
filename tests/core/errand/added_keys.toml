@@ -7,6 +7,10 @@ path = "slurm_overseer.cpus"
 step = "P0c"
 
 [[added]]
+path = "slurm_overseer.stop_before"
+step = "67 P0a1"
+
+[[added]]
 path = "tree.slurm.overseer"
 step = "P0c"
 

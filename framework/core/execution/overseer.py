@@ -16,6 +16,8 @@ process that owns a Run's `work.db` while a launch runs.
   its holder sends a `Commit`, `Failed`, `Cancelled` or `Requeue` with its live fence; it is requeued when its foreman
   says `Hello` without it.
 - `work.db` is published every `publish_every` when it changed, and at the end.
+- **Handover** (a Slurm launch): at SIGUSR1, or `[slurm.overseer] stop_before` its job's end, its own script is submitted
+  again and it leaves; the successor starts as a requeued overseer does (`Overseer.hand_over`).
 
 Its records go to `logs/<attempt>/staff/overseer.<seq>.avro`. The end, asks and `.state` are P6c's; the foremen
 it hosts (`f00`) are P6b's."""
@@ -27,6 +29,7 @@ import contextlib
 import fcntl
 import json
 import os
+import queue
 import shutil
 import socket
 import threading
@@ -54,7 +57,9 @@ LOCK, ENDPOINT = "overseer.lock", "endpoint"
 STATE, FOREMEN = "overseer.state", "foremen"
 ALERTS = 20                                        # the last records ≥ Warning kept in the state (02, [ui] alerts)
 OUT = ("failed", "spared", "cancelled")
-PLANNING_MS = 100                                  # a turn at least this often while the manifest is planned
+PLANNING_MS = 100                                  # a turn at least this often while the manifest is planned, or a handover
+HANDOVER_RETRY = 15.0                              # a successor's refused `sbatch` tried again after these seconds
+HANDOVER_SPARE = 10.0                              # the last seconds of the job, kept for leaving
 
 
 def rundir(run: str) -> Path:
@@ -77,6 +82,18 @@ class Parked:
     ident: bytes
     sender: str
     since: int
+
+
+@dataclass
+class Handover:
+    """The successor's submission: by when it must be in, its `sbatch` in its thread, the job once Slurm took it."""
+    until: float                                       # monotonic
+    answers: queue.SimpleQueue
+    busy: bool = False
+    next_at: float = 0.0
+    tries: int = 0
+    job: str = ""
+    said: str = ""                                     # Slurm's words at the last refusal
 
 
 class Overseer:
@@ -127,6 +144,11 @@ class Overseer:
         self.kinds: dict[str, str] = {}               # a foreman's kind: 'foreman' or 'stage'
         self.secure, self.advertise = secure, advertise   # a Slurm launch's TCP binds, CURVE and ZAP (P7b)
         self.gate = None
+        self.stop_before = 0                           # Slurm: seconds before its job's end it hands over; 0: never
+        self.warned = False                            # SIGUSR1 came
+        self.handover: Handover | None = None
+        self.successor: str | None = None              # its job, once handed over
+        self.on_handover: Callable[[], None] = lambda: None    # f00 told to leave
 
     # ── start ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -184,8 +206,10 @@ class Overseer:
             self.conn.execute("""INSERT INTO staff(staff, launch, kind, seq, host, pid, state, began)
                                  VALUES ('overseer', ?, 'overseer', ?, ?, ?, 'up', ?)
                                  ON CONFLICT(launch, staff) DO UPDATE SET seq = excluded.seq, host = excluded.host,
-                                   pid = excluded.pid, state = 'up', began = excluded.began""",
+                                   pid = excluded.pid, state = 'up', ended = NULL""",
                               (self.attempt, self.seq, socket.gethostname(), os.getpid(), self.now()))
+            self.began_ms = self.conn.execute("SELECT began FROM staff WHERE launch = ? AND staff = 'overseer'",
+                                              (self.attempt,)).fetchone()[0]     # the attempt's first overseer's
         self.desk = wire.socket(self.context, zmq.ROUTER)
         self.beats = wire.socket(self.context, zmq.PULL)
         if self.secure:                                # CURVE server, only the Run's client key admitted (P7b)
@@ -217,6 +241,17 @@ class Overseer:
         `Submitter` over `run/slurm.json` and `meta.workers`, a predecessor's jobs adopted from `staff`."""
         from core.execution import slurm, submitter
         merged = json.loads((self.record / "run" / "slurm.json").read_text(encoding="utf-8"))
+        self.stop_before = slurm.overseer_stop_before(merged)
+        asked = json.loads(workdb.meta(self.conn).get("asked_jobs", "null"))      # a predecessor's `foremen` ask
+        if asked and asked[0] == self.attempt:
+            merged["max_jobs"] = asked[1]
+        with workdb.transaction(self.conn):
+            # an sbatch its predecessor had not heard back from; and nobody could be heard while there was no overseer
+            self.conn.execute("UPDATE staff SET state = 'gone', ended = ?, reason = 'never submitted' WHERE launch = ? "
+                              "AND kind IN ('foreman','stage') AND state = 'submitted' AND job IS NULL",
+                              (self.now(), self.attempt))
+            self.conn.execute("UPDATE staff SET last_heard = ? WHERE launch = ? AND kind IN ('foreman','stage') "
+                              "AND state IN ('up','draining')", (self.now(), self.attempt))
         self.submitter = submitter.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)))
         self.submitter.adopt(self.conn.execute(
             "SELECT staff, kind, size, job FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND staff != 'f00' "
@@ -307,9 +342,13 @@ class Overseer:
         try:
             while not self.stopped:
                 await self._round(poller, self._timeout_ms())
-                if self.finished():
+                done = self.finished()
+                if self.handover is not None and (done or self.stopping):
+                    await self._keep(poller)
+                if done:
                     await self.end(poller)
                     return
+                self.hand_over()
         finally:
             if not self.ended:
                 self.publish(force=True)
@@ -352,7 +391,7 @@ class Overseer:
         due.append(now + int(max(float(self.settings["publish_every"]) - (time.monotonic() - self.published_at), 0)
                               * 1000))
         due.append(now + int(max(float(self.settings["state_every"]) - (time.monotonic() - self.state_at), 0) * 1000))
-        if self.planning is not None:
+        if self.planning is not None or self.handover is not None:
             due.append(now + PLANNING_MS)
         return max(min(due) - now, 0) + 1
 
@@ -619,7 +658,7 @@ class Overseer:
         self._step_in()
         waiting, self.parked = self.parked, []
         for want in waiting:
-            if self.paused or self.stopping:
+            if self.paused or self.stopping or self.handover is not None:
                 self.parked.append(want)
                 continue
             foreman = _foreman_of(want.sender)
@@ -737,7 +776,10 @@ class Overseer:
 
     def _ready_all(self) -> None:
         """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through,
-        the manifest written first, as a post tool reads it: what is blocked still waits for its thread."""
+        the manifest written first, as a post tool reads it: what is blocked still waits for its thread. In a handover,
+        the successor's to do."""
+        if self.handover is not None:
+            return
         if not self.manifest_written and not self.conn.execute(
                 "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
                 "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]:
@@ -782,13 +824,16 @@ class Overseer:
             self.apply_asks()
             if self.submitter is not None and self.planning is None and self.phase != "draining":
                 self.submitter.tend(self)
-                self._ask_slurm()
+                if self.handover is None:
+                    self._ask_slurm()
         self.flush()
         self.write_state()
         self.state_at = time.monotonic()
 
     def apply_asks(self) -> None:
         for ask in asks.waiting(self.record):
+            if self.handover is not None and ask.verb not in ("stop", "kill"):
+                continue                               # the successor's: what it asks for would end with this job
             now = self.now()
             if ask.uid != self.uid:
                 result, where = f"refused: owned by uid {ask.uid}, not this Run's {self.uid}", asks.REFUSED
@@ -843,6 +888,7 @@ class Overseer:
         if jobs < 0:
             return "refused: foremen takes a number of jobs, 0 or more"
         self.submitter.merged["max_jobs"] = jobs
+        workdb.set_meta(self.conn, asked_jobs=[self.attempt, jobs])
         return f"foremen: at most {jobs} foreman job(s) from now" if jobs else "foremen: no limit from now"
 
     # ── Slurm's word on a foreman (P7c; 01 § Leases) ─────────────────────────────────────────────────────────
@@ -877,6 +923,13 @@ class Overseer:
             self.conn.execute("UPDATE staff SET state = 'gone', ended = ?, reason = ? WHERE launch = ? AND staff = ?",
                               (self.now(), f"retired: {job.retiring}"[:200], self.attempt, job.who))
             self.log.log(1, "foreman.retired", observed_by=job.who, why=job.retiring)
+            return
+        unanswered = job.adopted and job.who not in self.idents and (row[0] != "submitted" or state != "CANCELLED")
+        if state in slurm.ENDED and unanswered:
+            requeued = self._requeue_held(job.who, "requeued")     # it had no overseer to say Bye to: no loss
+            self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = ?",
+                              (self.now(), self.attempt, job.who))
+            self.log.log(1, "foreman.ended_away", observed_by=job.who, tasks=requeued, slurm=f"{state} {reason}".strip())
             return
         if state in slurm.ENDED:
             requeued = self._requeue_held(job.who, "lost")
@@ -1000,7 +1053,7 @@ class Overseer:
         return statemod.OverseerState(
             run=self.run, aer=meta.get("aer", ""), attempt=self.attempt, host=socket.gethostname(), pid=os.getpid(),
             scheduler=self.scheduler, job=os.environ.get("SLURM_JOB_ID") if self.scheduler == "slurm" else None,
-            phase=self.phase, verdict=self.verdict, began_ms=self.began_ms,
+            phase=self.phase, successor=self.successor, verdict=self.verdict, began_ms=self.began_ms,
             elapsed_s=round((self.now() - self.began_ms) / 1000, 1), publish_ms=self.publish_ms,
             id_widths=json.loads(meta.get("id_widths", "{}")), stages=stages,
             totals=statemod.Totals(points=_count([r.state for r in point_rows if r.in_launch], points=True),
@@ -1011,6 +1064,112 @@ class Overseer:
             progress=run_progress(fractions, weights) if fractions else Fraction(value=0.0, method="no stage"),
             rate=fleet, eta=run_eta(left, fleet, etas, foremen=len(foremen), later=later, now_ms=self.now()),
             foremen=foremen, points=point_rows, alerts=list(self.alerts), asks=list(self.asked))
+
+    # ── the handover at its job's time limit (round 67 P0a1) ──────────────────────────────────────────────────
+
+    def walltime(self) -> None:
+        """SIGUSR1: `stop_before` is left of its job."""
+        self.warned = True
+
+    def hand_over(self) -> None:
+        """One turn of the handover, begun `stop_before` the end of its job, unless a stop or a pause is asked. Nothing more
+        is given out or submitted; `f00` leaves, its tasks back at no try; `run/overseer.sbatch` is submitted again, which
+        `--dependency=singleton` holds until this job ends, a refused one again each `HANDOVER_RETRY`; then `work.db` is
+        published and `serve` returns. The foremen go on, and join the successor by `live/endpoint`."""
+        if self.scheduler != "slurm" or self.stopping or self.stopped:
+            return
+        if self.handover is None:
+            if self.paused or not self._near_end():
+                return
+            left = _time_left()
+            left = left if left is not None else float(self.stop_before)
+            self.handover = Handover(until=time.monotonic() + left - min(HANDOVER_SPARE, left / 4),
+                                     answers=queue.SimpleQueue())
+            self.phase = "handing over"
+            self.log.log(1, "overseer.handing_over", left_s=round(left))
+            self.on_handover()
+        self._handover_said()
+        now, one = time.monotonic(), self.handover
+        if one.job:
+            if now >= one.until or not (one.busy or self.submitter.busy() or self._f00_there()):
+                self._handed(one.job)
+            return
+        if now >= one.until:
+            self.phase = "no successor"
+            self.log.log(4, "overseer.no_successor", tries=one.tries, stderr=one.said[-300:] or "sbatch did not answer")
+            self.write_state()
+            self.stopped = True
+        elif not one.busy and now >= one.next_at and self.planning is None:    # a job takes this environment: `_plan`
+            one.busy, one.tries = True, one.tries + 1
+            threading.Thread(target=self._submit_successor, args=(one,), daemon=True, name="slurm-successor").start()
+
+    def _near_end(self) -> bool:
+        left = _time_left() if self.stop_before else None
+        return self.warned or left is not None and left < self.stop_before
+
+    def _f00_there(self) -> bool:
+        """Until its `Bye`: its workers' last requests are answered, and nothing it held is left."""
+        return self.conn.execute("SELECT 1 FROM staff WHERE launch = ? AND staff = 'f00' AND state IN ('up','draining')",
+                                 (self.attempt,)).fetchone() is not None
+
+    def _submit_successor(self, one: Handover) -> None:
+        """In its thread: the same script, off the nodes the launch's own `sbatch` was kept off; then what waited for this
+        job made to wait for the new one."""
+        from core.execution import slurm
+        try:
+            job = slurm.sbatch(self.record / slurm.RUN / "overseer.sbatch", options=slurm.apart(self.submitter.merged))
+        except Exception as error:                     # of any kind: nobody else hears a thread's
+            one.answers.put(("refused", str(getattr(error, "message", None) or error)))
+            return
+        one.answers.put(("submitted", job))
+        said = []
+        if mine := os.environ.get("SLURM_JOB_ID"):
+            with contextlib.suppress(Exception):
+                said = slurm.follow_on(mine, job)
+        one.answers.put(("followed", "; ".join(said)))
+
+    def _handover_said(self) -> None:
+        """What the successor's thread answered."""
+        one = self.handover
+        while True:
+            try:
+                kind, value = one.answers.get_nowait()
+            except queue.Empty:
+                return
+            if kind == "submitted":
+                one.job = value
+                if self.stopping:                      # to be cancelled: never said as the Run's overseer
+                    continue
+                fileio.append_line(self.record / LOGS / "attempts.jsonl", {
+                    "format": 1, "kind": "submitted", "attempt": self.attempt, "at": fileio.iso(),
+                    "overseer": {"job": value, "host": socket.gethostname()}, "by": "overseer"}, lock=True)
+                continue
+            one.busy = False
+            if kind == "refused":
+                one.said, one.next_at = value, time.monotonic() + HANDOVER_RETRY
+                self.log.log(2, "overseer.handover_retry", tries=one.tries, after_s=HANDOVER_RETRY, stderr=value[-300:])
+            elif value:
+                self.log.log(2, "overseer.follow_on", why=value[-300:])
+
+    async def _keep(self, poller) -> None:
+        """A stop asked in the handover, or its last task done: the Run ends here, and no successor starts."""
+        from core.execution import slurm
+        while self.handover.busy:
+            await self._round(poller, PLANNING_MS)
+            self._handover_said()
+        job, self.handover, self.phase = self.handover.job, None, "running"
+        if job:
+            await asyncio.to_thread(slurm.scancel, job)
+
+    def _handed(self, job: str) -> None:
+        self.log.log(1, "overseer.handed_over", job=job)
+        with workdb.transaction(self.conn):
+            self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = 'overseer'",
+                              (self.now(), self.attempt))
+        self.publish(force=True)
+        self.phase, self.successor = "handed over", job
+        self.write_state()
+        self.stopped = True
 
     # ── the end (01) ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -1103,15 +1262,20 @@ class Overseer:
         self.stopped = True
 
     def keep_states(self) -> None:
-        """`live/`'s `.state` files into `logs/<attempt>/state/`, laid out as in `live/` (the overseer's, `foremen/`):
-        the Run's last view (06 § The end). At the end, and again by `staff` once f00 has ended."""
-        live, kept = self.record / LIVE, self.record / LOGS / f"{self.attempt:03d}" / "state"
-        (kept / FOREMEN).mkdir(parents=True, exist_ok=True)
-        if (live / STATE).exists():
-            os.replace(live / STATE, kept / STATE)
-        for state in sorted((live / FOREMEN).glob("*.state")):
-            os.replace(state, kept / FOREMEN / state.name)
-        shutil.rmtree(live / FOREMEN, ignore_errors=True)
+        keep_states(self.record, self.attempt)
+
+
+def keep_states(record: Path, attempt: int) -> None:
+    """`live/`'s `.state` files into `logs/<attempt>/state/`, laid out as in `live/` (the overseer's, `foremen/`): the
+    Run's last view (06 § The end). At the end, again by `staff` once f00 has ended, and by `runs -s` for a Run that
+    waits for its overseer."""
+    live, kept = Path(record) / LIVE, Path(record) / LOGS / f"{attempt:03d}" / "state"
+    (kept / FOREMEN).mkdir(parents=True, exist_ok=True)
+    if (live / STATE).exists():
+        os.replace(live / STATE, kept / STATE)
+    for state in sorted((live / FOREMEN).glob("*.state")):
+        os.replace(state, kept / FOREMEN / state.name)
+    shutil.rmtree(live / FOREMEN, ignore_errors=True)
 
 
 class _Alerting:
@@ -1175,6 +1339,11 @@ def notify(errand, verdict: str) -> bool:
     except OSError:
         return False
     return True
+
+
+def _time_left() -> float | None:
+    from core.execution.foreman import time_left
+    return time_left()
 
 
 def _stage_defaults() -> dict:

@@ -497,7 +497,7 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
     seq = None
     while True:
         verdict = _ended(made)
-        if verdict is None and overseer_gone(process):
+        if verdict is None and overseer_gone(process, made):
             verdict = _ended(made) or "lost"
         path = live / "overseer.state" if verdict is None else (
             made.record / LOGS / f"{made.attempt:03d}" / "state" / "overseer.state")
@@ -514,10 +514,16 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
         sleep(every)
 
 
-def overseer_gone(process: "subprocess.Popen | str") -> bool:
-    """Whether the overseer is gone: its process exited, or Slurm says its job ended."""
+def overseer_gone(process: "subprocess.Popen | str", made: Run | None = None) -> bool:
+    """Whether the overseer is gone: its process exited, or Slurm says its job ended; with `made`, the job of the
+    attempt's last overseer, to which the one launched may have handed over."""
     if isinstance(process, str):
         from core.execution import slurm as slurmmod
+        if made is not None:
+            jobs = [str(line["overseer"]["job"]) for line in attempts(made.record / LOGS / ATTEMPTS)
+                    if line.get("kind") == "submitted" and line.get("attempt") == made.attempt
+                    and (line.get("overseer") or {}).get("job")]
+            process = jobs[-1] if jobs else process
         state, _ = slurmmod.sacct(process)
         return state in slurmmod.ENDED
     return process.poll() is not None
@@ -537,4 +543,5 @@ def state_line(state) -> str:
     counts += f", {tasks.failed} failed" if tasks.failed else ""
     eta = (f"ETA {duration(state.eta.seconds)} ({state.eta.method})" if state.eta.seconds is not None else
            f"ETA unknown ({state.eta.method})")
-    return f"  {state.phase} · {counts} · {described(state.progress)} · {eta}"
+    phase = f"waits for its overseer (job {state.successor})" if state.phase == "handed over" else state.phase
+    return f"  {phase} · {counts} · {described(state.progress)} · {eta}"

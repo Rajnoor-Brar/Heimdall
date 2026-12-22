@@ -85,10 +85,10 @@ def test_the_machines_defaults_lie_under_the_work_dirs(inside):
     machine.mkdir()
     (machine / "machine.toml").write_text('[slurm]\naccount = "site"\npartition = "all"\nsetup = ["module load x"]\n',
                                           encoding="utf-8")
-    inside.heimdall_toml('[work]\nname = "t"\n[slurm]\npartition = "short"\ntime = "00:05:00"\n')
+    inside.heimdall_toml('[work]\nname = "t"\n[slurm]\npartition = "short"\ntime = "00:06:00"\n')
     inside.config(cluster_lines="cpus = 2")
     merged = cluster.settings(plans().configuration)
-    assert merged == {"account": "site", "partition": "short", "setup": ["module load x"], "time": "00:05:00", "cpus": 2}
+    assert merged == {"account": "site", "partition": "short", "setup": ["module load x"], "time": "00:06:00", "cpus": 2}
     (machine / "machine.toml").write_text('[slurm]\nacount = "site"\n', encoding="utf-8")
     with pytest.raises(HeimdallError) as caught:
         cluster.settings(plans().configuration)

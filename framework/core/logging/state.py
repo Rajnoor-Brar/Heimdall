@@ -124,7 +124,9 @@ class OverseerState(msgspec.Struct, kw_only=True):
     host: str = ""
     pid: int = 0
     job: str | None = None
-    phase: str = "starting"                         # starting | pre | running | draining | ended
+    phase: str = "starting"                         # starting | running | draining | ended | handing over | handed over
+                                                    # | no successor (its time out, and Slurm took no other)
+    successor: str | None = None                    # handed over: the job of the overseer the Run waits for
     verdict: str | None = None
     began_ms: int = 0
     elapsed_s: float = 0.0

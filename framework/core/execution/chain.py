@@ -125,8 +125,8 @@ def stop_unstarted(made: list[initiator.Run], cause: str) -> None:
         print(f"chain: stopped ({cause}); not started: {', '.join(run.aer for run in left)}", file=sys.stderr, flush=True)
 
 
-def finish_pending(record: Path, attempt: int, cause: str = "") -> None:
-    """Close a launch whose overseer never started: its queued turn or job cancelled, or its chain stopped."""
+def finish_pending(record: Path, attempt: int, cause: str = "", by: str = "chain") -> None:
+    """Close a launch that has no overseer: its queued turn or job cancelled, or its chain stopped."""
     conn = workdb.open_db(record / "live" / "work.db")
     try:
         conn.execute("UPDATE launches SET ended = ?, verdict = 'stopped' WHERE launch = ?",
@@ -137,7 +137,7 @@ def finish_pending(record: Path, attempt: int, cause: str = "") -> None:
         conn.close()
     fileio.append_line(record / "logs" / initiator.ATTEMPTS,
                        {"format": 1, "kind": "end", "attempt": attempt, "at": fileio.iso(),
-                        "verdict": "stopped", "by": "chain", **({"cause": cause} if cause else {})}, lock=True)
+                        "verdict": "stopped", "by": by, **({"cause": cause} if cause else {})}, lock=True)
 
 
 def execute(made: list[initiator.Run], *, runs: dict, workers: str | None) -> int:

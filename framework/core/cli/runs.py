@@ -100,6 +100,37 @@ def scancel(jobs: list[str]) -> list[str]:
     return said
 
 
+def end_waiting(entry, job: str, asked_at, console: Console, seconds: float = 30.0) -> int | None:
+    """`runs -s` and `-ss` of a Run that waits for its next overseer: that job cancelled while it is pending, then the
+    foremen's, and the Run ended here. None: it has started, and reads the ask itself."""
+    import time
+
+    from core.execution import chain, slurm
+    from core.execution.overseer import keep_states
+    slurm.scancel(job, pending=True)
+    until = time.monotonic() + seconds
+    while (state := slurm.sacct(job)[0]) not in slurm.ENDED:
+        if state and state != "PENDING":
+            console.print(f"{entry.aer}: its overseer, job {job}, has started: it reads the ask", markup=False)
+            return None
+        if time.monotonic() > until:
+            console.print(f"{entry.aer}: Slurm still has job {job} pending: the ask waits for it", markup=False)
+            return 1
+        time.sleep(0.5)
+    if find.awaited(entry.record) != job:              # it started, and was cancelled then
+        return None
+    overseers = {str(line["overseer"].get("job")) for line in find.attempts(entry.record) if line.get("overseer")}
+    failed = scancel([other for other in jobs_of(entry.record) if other not in overseers])
+    (entry.record / "live" / "endpoint").unlink(missing_ok=True)       # no foreman writes its state after this
+    keep_states(entry.record, entry.attempt)
+    chain.finish_pending(entry.record, entry.attempt, by="runs")
+    _filed(entry.record, asked_at)
+    for line in failed:
+        console.print(line, markup=False)
+    console.print(f"{entry.aer}: stopped before its next overseer, job {job}, started", markup=False)
+    return 1 if failed else 0
+
+
 def print_logs(entry, task: str, min_crit: int, console: Console) -> int:
     """A task's tools' logs in the Run's last attempt, as the app's log screen shows them; 1 when it has none."""
     from core.watcher import logs
@@ -135,6 +166,9 @@ def main(argv: list[str]) -> int:
             _filed(entry.record, path)
             console.print(f"{entry.aer}: its chain is gone; ended, never started", markup=False)
             return 0
+        if verb in ("stop", "kill") and (job := find.awaited(entry.record)):
+            if (code := end_waiting(entry, job, path, console)) is not None:
+                return code
         if verb == "stop":
             from core.execution import slurm
             queued = [job for job in jobs_of(entry.record) if slurm.sacct(job)[0] == "PENDING"]

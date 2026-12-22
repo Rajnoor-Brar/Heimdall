@@ -138,7 +138,7 @@ def main(argv: list[str]) -> int:
     if given.wait:
         from core.ui.printers import plain
         verdict = plain.follow(made.record, attempt=made.attempt, lost_after=float(merged["lost_after"]),
-                               gone=lambda: initiator.overseer_gone(process))
+                               gone=lambda: initiator.overseer_gone(process, made))
         if not isinstance(process, str):
             process.wait(float(merged["lost_after"]) + 60)   # its staff gone before we are
         return 0 if verdict == "done" else 1
@@ -355,7 +355,7 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
     if options.get("wait"):
         from core.ui.printers import plain
         verdicts = [(run.aer, plain.follow(run.record, attempt=run.attempt, lost_after=lost_after,
-                                           gone=lambda job=job: initiator.overseer_gone(job))) for run, job in submitted]
+                                           gone=lambda run=run, job=job: initiator.overseer_gone(job, run))) for run, job in submitted]
         print("chain: " + "; ".join(f"{aer} {verdict}" for aer, verdict in verdicts))
         return 0 if all(verdict == "done" for _, verdict in verdicts) else 1
     return 0

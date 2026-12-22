@@ -108,7 +108,7 @@ def test_a_pending_slurm_configuration_is_cancelled_before_its_job_starts(sweep_
     script.chmod(0o755)
     state = Path(env["FAKE_SLURM"])
     try:
-        assert main(command(sweep_file(str(script)), "--with", "slurm", "-D", 'slurm.time="00:01:00"',
+        assert main(command(sweep_file(str(script)), "--with", "slurm", "-D", 'slurm.time="00:06:00"',
                             "-D", "slurm.sizes=[1]", "-D", 'slurm.advertise="127.0.0.1"')) == 0
         entries = endings()
         queued, lines = next((e, lines) for e, lines in entries if e.aer.endswith("_b") or e.aer.endswith("/b"))
@@ -219,7 +219,7 @@ def test_a_refused_sbatch_ends_the_runs_after_it(sweep_file, scratch, monkeypatc
         return job
     monkeypatch.setattr(slurm, "sbatch", limited)
     try:
-        assert main(command(sweep_file("/bin/true", names=("a", "b", "c")), "--with", "slurm", "-D", 'slurm.time="00:01:00"', "-D", "slurm.sizes=[1]",
+        assert main(command(sweep_file("/bin/true", names=("a", "b", "c")), "--with", "slurm", "-D", 'slurm.time="00:06:00"', "-D", "slurm.sizes=[1]",
                             "-D", 'slurm.advertise="127.0.0.1"')) == 2
         assert "QOSMaxSubmitJobPerUserLimit" in capsys.readouterr().err
         assert of("b").state == "failed" and last("b")["failure"]["code"] == "slurm.submit"
@@ -245,6 +245,6 @@ def test_waiting_on_slurm_follows_the_attempts_it_submitted(sweep_file, monkeypa
     jobs, followed = iter(("71", "72")), []
     monkeypatch.setattr(slurm, "sbatch", lambda *a, **k: next(jobs))
     monkeypatch.setattr(plain, "follow", lambda record, **k: followed.append((record.name, k["attempt"])) or "done")
-    assert main(command(sweep_file("/bin/true"), "--with", "slurm", "--wait", "-D", 'slurm.time="00:01:00"',
+    assert main(command(sweep_file("/bin/true"), "--with", "slurm", "--wait", "-D", 'slurm.time="00:06:00"',
                         "-D", "slurm.sizes=[1]")) == 0
     assert len(followed) == 2 and {attempt for _, attempt in followed} == {1}

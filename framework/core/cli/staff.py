@@ -66,7 +66,8 @@ def binds(merged: dict | None, folder: Path) -> tuple[str, str]:
 
 
 def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None, cores: int | None) -> int:
-    """The overseer and `f00` until the run's end; 0 when it ended `done`, else 1."""
+    """The overseer and `f00` until the run's end, or its job's (handed over); 0 when it ended `done` or handed over,
+    else 1."""
     conn = workdb.read_only(record / "live" / "work.db")
     try:
         meta = workdb.meta(conn)
@@ -100,6 +101,9 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, boss.stop)
+        if slurm:                                        # its job's time is nearly out: the Run handed over
+            loop.add_signal_handler(signal.SIGUSR1, boss.walltime)
+            boss.on_handover = f00.leave
         foreman = asyncio.ensure_future(f00.serve(run=boss.run))
         try:
             await boss.serve()
@@ -115,7 +119,10 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
             if boss.ended:                               # the working copy and the sockets' folder go with the run
                 boss.keep_states()                       # a last write of f00's after the overseer's end
                 shutil.rmtree(folder, ignore_errors=True)
-        return 0 if boss.verdict == "done" else 1
+            elif boss.successor:                         # a foreman on this node keeps its sockets there
+                for left in folder.glob("work.db*"):
+                    left.unlink(missing_ok=True)
+        return 0 if boss.verdict == "done" or boss.successor else 1
 
     return _run(both())
 

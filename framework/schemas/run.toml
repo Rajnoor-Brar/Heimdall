@@ -2140,6 +2140,15 @@ notes = """\
   run-level task (`pre`, `post`, a stage) on the rest when the task's cores are at most `cpus - 1`. A task \
   that needs more, or every one at `cpus = 1`, runs on a stage foreman of its own"""
 
+[slurm_overseer.stop_before]
+type    = "str"
+default = "5m"
+doc     = "this long before its job's time limit the overseer hands the Run over to a job like it (\"10m\", \"90s\"; \"0\": never)"
+notes = """\
+  `--signal=B:USR1@<seconds>` in `run/overseer.sbatch`: the overseer gives out no more, takes back what its `f00` holds \
+  (no try spent), submits the same script again and ends; the next one goes on where it stopped, the foremen's tasks \
+  running meanwhile. It must be below the overseer's own `time`. `"0"`: the Run ends lost at that limit"""
+
 # ── the tree: where each table of a file is, and what checks it ──────────────────────────────────
 # [tree.<file>]: a table's dotted path in that file → { table = <schema table> } (checked by it: an unknown key,
 # a type, a bound), or { tree = <tree> } (that tree's tables mounted here, its "" at this path), or
@@ -2210,7 +2219,7 @@ notes = """\
 "finish"       = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "build"        = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "sync_job"     = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
-"overseer"     = { table = "slurm_overseer" }
+"overseer"     = { table = "slurm_overseer", also = { table = "slurm", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "sbatch"] } }
 
 [tree.report]
 ""             = { table = "report" }

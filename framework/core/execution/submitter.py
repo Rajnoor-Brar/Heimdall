@@ -90,6 +90,7 @@ class Job:
     retiring: str = ""                                 # why it was asked to go before it started; until Slurm says so
     leaving: bool = False                              # to be cancelled once its sbatch has answered
     moving: bool = False                               # a pinned job: sinfo asked for another node
+    adopted: bool = False                              # a predecessor's, until it is seen to have left
 
 
 class Submitter:
@@ -160,9 +161,9 @@ class Submitter:
             found = []
         self.answers.put(("moved", job.who, next(((n, s) for n, s in found if n not in ours), None), ""))
 
-    def _place(self, left: int) -> None:
+    def _place(self, left: int, cores: int) -> None:
         try:
-            placed, _ = spread(self.merged, left, self._usable())
+            placed, _ = spread({**self.merged, "cores": cores}, left, self._usable())
             self.answers.put(("placed", "", placed, ""))
         except (HeimdallError, OSError, subprocess.TimeoutExpired) as error:      # asked again in a minute
             self.answers.put(("placed", "", [], str(error)))
@@ -174,7 +175,7 @@ class Submitter:
     def tend(self, ov) -> None:
         """One turn's submissions; `ov`: the overseer (its connection, log, numbering). Inside its transaction."""
         self._answers(ov)
-        if ov.stopping or ov.ended:
+        if ov.stopping or ov.ended or ov.handover is not None:
             return
         now = self.clock()
         self._ask_queue(ov)
@@ -308,6 +309,9 @@ class Submitter:
             self.closed.clear()
             self.placed = None
         alive = [r[1] for r in alive_rows]
+        for who, job in self.jobs.items():             # its node is in no `placed` of ours: placed again
+            if job.adopted and job.kind == "foreman" and who not in {r[0] for r in alive_rows}:
+                job.adopted, self.placed = False, None
         if not alive and not held and self.workers and set(self.workers) <= self.given_up:
             self._no_foremen(ov)
             return
@@ -315,9 +319,13 @@ class Submitter:
             if self.placed is not None and not alive and self.clock() - self.placed_at >= ASK_EVERY:
                 self.placed = None                     # no node had room, or none has now: sinfo asked again
             if self.placed is None:
-                if not self.placing:
+                budget = int(self.merged.get("cores") or 0)     # what the foremen alive hold is spent already
+                work, cores = left + held - self._holds(alive), budget - sum(alive)
+                if work <= 0 or budget and cores <= 0:
+                    self.placed, self.placed_at = [], self.clock()
+                elif not self.placing:
                     self.placing = True
-                    threading.Thread(target=self._place, args=(left + held,), daemon=True, name="slurm-place").start()
+                    threading.Thread(target=self._place, args=(work, max(cores, 0)), daemon=True, name="slurm-place").start()
                 return
             sent = {self.jobs[who].node for who, _, _ in alive_rows if who in self.jobs}
             for node, size in self.placed:
@@ -470,11 +478,15 @@ class Submitter:
             self.why[size] = f"lost {self.lost[size]} times"
             ov.log.log(4, "slurm.replace", size=size, lost=self.lost[size], replace=self.replace)
 
+    def busy(self) -> bool:
+        """Whether an `sbatch` is under way, whose job id only this overseer will hear."""
+        return any(job.busy for job in self.jobs.values())
+
     def adopt(self, rows) -> None:
         """A successor overseer's: the jobs its predecessor submitted, from `staff` (`who, kind, size, job`)."""
         for who, kind, size, job in rows:
             if who not in self.jobs and job:
-                self.jobs[who] = Job(who=who, kind=kind, size=int(size or 0), job=job)
+                self.jobs[who] = Job(who=who, kind=kind, size=int(size or 0), job=job, adopted=True)
 
     def adopt_closed(self, sizes) -> None:
         """The sizes a predecessor retired by the timeout: closed until no foreman is up."""

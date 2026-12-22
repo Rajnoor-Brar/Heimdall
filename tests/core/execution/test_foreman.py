@@ -237,6 +237,46 @@ def test_a_task_handed_back_is_not_given_to_the_foreman_that_leaves(scratch, mon
     assert conn.execute("SELECT state FROM staff WHERE staff = 'f01'").fetchone() == ("gone",)
 
 
+def test_a_task_handed_back_while_there_is_no_overseer_is_requeued_by_the_next(scratch):
+    """Round 67 P0a1's drill: the `Requeue` was lost with the overseer, and the `Cancelled` its worker says, which the
+    next overseer does hear, left the shard cancelled and its merge waiting for ever: the worker still held the task,
+    slow to let go, as the foreman said Hello."""
+    made(scratch, [sh("slow", "trap '' TERM; for i in $(seq 300); do sleep 0.1; done")], []).close()
+
+    def overseen():
+        overseer = Overseer(scratch, 1, **endpoints(scratch), workdir=scratch / "work", settings=FAST,
+                            complete=lambda spec: None)
+        overseer.start()
+        return overseer, asyncio.ensure_future(overseer.serve())
+
+    async def go():
+        overseer, serving = overseen()
+        foreman = Foreman(scratch, cores=1, workers="process", settings=FAST, rundir=scratch, slots=1)
+        events = Events(foreman)
+        running = asyncio.ensure_future(foreman.serve())
+        try:
+            await events.wait(up(wire.Started), "the task started", timeout=60)
+            await asyncio.sleep(0.3)
+            overseer.stop()
+            await asyncio.wait_for(serving, 30)
+            overseer.close()
+            foreman.leave()
+            overseer, serving = overseen()
+            await events.wait(up(wire.Cancelled), "the task cancelled")
+            assert foreman.seq == 2 and foreman.welcome.keep == ["slow"]      # Hello came first
+            assert await asyncio.wait_for(running, 60) == 0
+            await asyncio.sleep(0.3)
+        finally:
+            running.cancel()
+            overseer.stop()
+            await asyncio.wait_for(serving, 30)
+            overseer.close()
+
+    asyncio.run(go())
+    conn = workdb.read_only(scratch / "live" / "work.db")
+    assert conn.execute("SELECT state, tries, requeues FROM tasks").fetchone() == ("ready", 0, 1)
+
+
 def test_a_slot_that_is_committing_is_let_finish(scratch):
     """`leave` between a worker's `Commit` and its `Committed`: the point is done, not made again."""
     made(scratch, [sh("a", "exit 0")], []).close()

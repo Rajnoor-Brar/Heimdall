@@ -189,6 +189,7 @@ def watch(record: Path, reader: find.Reader, *, lost_after: float = 60.0) -> Run
     overseer, age = reader.read(found.overseer, statemod.OverseerState)
     if overseer is None:
         return None
+    awaited = overseer.successor if overseer.phase == "handed over" and not found.ended else None
     files = {path.stem: path for path in found.foremen}
     states = {name: reader.read(path, statemod.ForemanState) for name, path in files.items()}
     reader.forget({found.overseer, *files.values()})
@@ -198,11 +199,12 @@ def watch(record: Path, reader: find.Reader, *, lost_after: float = 60.0) -> Run
                                  lost_after, n) for n in names)
     return RunView(
         record=Path(record), run=overseer.run, aer=overseer.aer, attempt=overseer.attempt,
-        scheduler=overseer.scheduler, host=overseer.host, job=overseer.job, phase=overseer.phase,
+        scheduler=overseer.scheduler, host=overseer.host, job=overseer.job,
+        phase=f"waits for its overseer (job {awaited})" if awaited else overseer.phase,
         verdict=overseer.verdict, ended=found.ended,
         end=find.end_line(record, overseer.attempt) if found.ended else None, elapsed_s=overseer.elapsed_s,
         progress=overseer.progress, rate=overseer.rate, eta=overseer.eta, stages=tuple(overseer.stages),
         totals=overseer.totals, slurm=overseer.slurm, foremen=foremen,
         points=tuple(point_view(p) for p in overseer.points), alerts=tuple(overseer.alerts), asks=tuple(overseer.asks),
-        seen_age_s=age, unheard="" if found.ended else unheard(age, lost_after), seq=overseer.seq,
+        seen_age_s=age, unheard="" if found.ended or awaited else unheard(age, lost_after), seq=overseer.seq,
         method={"progress": overseer.progress.method, "rate": overseer.rate.method, "eta": overseer.eta.method})

@@ -6,7 +6,8 @@ Today's `runner/cluster.py` keeps the rules a job is sized by; they are copied h
 `spread` (one foreman a node, by `sinfo`), `seconds`, and the walltime signal `--signal=B:USR1@<stop_before>`. The scripts are new:
 
 - `run/overseer.sbatch`: `--job-name=heimdall-<run uuid8>`, `--dependency=singleton`, `--requeue`, `[slurm.overseer]
-  cpus`, its own resource keys over `[slurm]`'s, running `heimdall staff overseer <AER> --attempt N`;
+  cpus`, its own resource keys over `[slurm]`'s, `--signal=B:USR1@<its stop_before>`, running `heimdall staff overseer
+  <AER> --attempt N`; the overseer submits it again at that signal (`Overseer.hand_over`);
 - `run/foreman.<size>.sbatch`: a foreman job of a `[slurm] sizes` entry, running `heimdall staff foreman <AER> --job
   $SLURM_JOB_ID --cores <size> --slots <its workers> "$@"` (the overseer gives `--who fNN` as the script's argument);
 - `run/stage.<stage>.sbatch`: a stage foreman by `[slurm.pre]` or `[slurm.finish]`, for a run-level task that does
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 from dataclasses import dataclass, field
@@ -26,7 +28,7 @@ from pathlib import Path
 
 from core.errand import schema
 from core.errand.config_check import check_cluster
-from core.offices.probe import sbatch_options
+from core.offices.probe import sbatch_options, slurm_seconds
 from core.primitives.errors import HeimdallError
 from core.primitives.image import images_dir
 from core.primitives.paths import (IMAGE_ROOT_VAR, MACHINE_VAR, STACK_VAR, heimdall_root, himinbjorg, host_run,
@@ -75,6 +77,7 @@ def settings(configuration) -> dict:
         refuse_other_image(merged["image"])
     from core.offices import site
     site.checked(merged.get("sync", []))
+    check_handover(merged)
     return merged
 
 
@@ -223,6 +226,22 @@ def seconds(text: str, key: str = "stop_before") -> int:
     return int(number) * (unit or 1)
 
 
+def overseer_stop_before(merged: dict) -> int:
+    """`[slurm.overseer] stop_before` in seconds; 0: no handover. Never the foremen's (`[slurm] stop_before`)."""
+    given = (merged.get("overseer") or {}).get("stop_before", schema.default("slurm_overseer", "stop_before"))
+    return seconds(given, "overseer.stop_before") if str(given).strip() else 0
+
+
+def check_handover(merged: dict) -> None:
+    """The overseer hands over `stop_before` its end: refused when its job is no longer than that."""
+    before, time = overseer_stop_before(merged), job_settings(merged, "overseer").get("time")
+    if before and time and before >= slurm_seconds(time, "[slurm.overseer] time"):
+        raise HeimdallError(f"[slurm.overseer] stop_before is {before} s, and its job's time limit {time}: it would hand the "
+                            "Run over as it starts", where="[slurm.overseer] stop_before",
+                            hint='a longer [slurm.overseer] time, a shorter stop_before ("1m"), or "0": no handover, for '
+                                 "a Run sure to end within that time")
+
+
 def retire_after(merged: dict) -> int:
     """`[slurm] retire_after` in seconds; 0: never."""
     return seconds(merged.get("retire_after", schema.default("slurm", "retire_after")), "retire_after")
@@ -297,8 +316,10 @@ def write_scripts(record: Path, aer: str, run: str, attempt: int, merged: dict, 
     made = Scripts(folder / "overseer.sbatch")
     _put(folder / "slurm.json", json.dumps(merged, sort_keys=True, indent=1) + "\n")   # the overseer's [slurm]
     command = [q(entry()), "staff", "overseer", q(aer), "--attempt", str(attempt), "--runs", q(over)]
+    before = overseer_stop_before(merged)
+    warned = [f"--signal=B:USR1@{before}"] if before else []
     text = script(directives(keys, name=name, log=logs / "overseer-%j.std", cpus=overseer_cpus)
-                  + ["--dependency=singleton", "--requeue"], keys, command, title=f"{title}: overseer")
+                  + ["--dependency=singleton", "--requeue", *warned], keys, command, title=f"{title}: overseer")
     _put(made.overseer, text)
     keys = job_settings(merged, "points")
     signal = [f"--signal=B:USR1@{seconds(merged['stop_before'])}"] if merged.get("stop_before") else []
@@ -382,6 +403,32 @@ def squeue(jobs: list[str]) -> dict[str, tuple[str, str, str]]:
         return {}
     rows = [line.strip().split("|") for line in done.stdout.splitlines()]
     return {row[0]: (row[1], row[2], row[3]) for row in rows if len(row) == 4}
+
+
+def follow_on(job: str, successor: str) -> list[str]:
+    """Each pending job of ours that waits for `job` made to wait for `successor` in its place: a sweep's next Run, when
+    this one's overseer hands over. What failed, a line each."""
+    try:
+        done = _run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-t", "PD", "-o", "%i|%E"])
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return [f"squeue: {error}"]
+    if done.returncode != 0:
+        return [f"squeue: {(done.stderr or done.stdout).strip()[-200:]}"]
+    failed = []
+    for line in done.stdout.splitlines():
+        waiting, _, waits = line.strip().partition("|")
+        waits = re.sub(r"\([^)]*\)", "", waits)        # `afterany:77(unfulfilled)`
+        moved = re.sub(rf"(?<=:){re.escape(job)}(?=[:,?+]|$)", successor, waits)
+        if moved == waits:
+            continue
+        try:
+            done_ = _run(["scontrol", "update", f"JobId={waiting}", f"Dependency={moved}"])
+            said = "" if done_.returncode == 0 else (done_.stderr or done_.stdout).strip()[-200:] or f"exit {done_.returncode}"
+        except (OSError, subprocess.TimeoutExpired) as error:
+            said = str(error)
+        if said:
+            failed.append(f"job {waiting}: {said}")
+    return failed
 
 
 def scancel(job: str, *, pending: bool = False) -> None:

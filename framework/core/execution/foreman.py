@@ -119,6 +119,7 @@ class Slot:
     ended: bool = False                            # said Bye, or its slot closed
     closed: bool = False
     committing: bool = False                       # its Commit went up: what ends the task is on its way
+    returned: tuple[str, int] | None = None        # the task handed back as the foreman leaves, until its worker lets go
 
 
 def start_server() -> None:
@@ -251,6 +252,7 @@ class Foreman:
                 await asyncio.sleep(float(self.settings["beat_max"]))
             self.endpoint, self.seq = found, found.get("seq")
             self.run = found["run"]
+            self.lost_since = time.monotonic()         # until it answers: the endpoint may be a gone overseer's
         self._connect()
         welcome = await self._hello()
         self._welcomed(welcome)
@@ -454,6 +456,11 @@ class Foreman:
                 self._release(slot)
             elif isinstance(body, wire.Commit):
                 slot.committing = True
+            if isinstance(body, wire.Cancelled) and slot.returned == (body.task, body.fence):
+                # handed back, not cancelled: said again, since an overseer gone meanwhile never heard the first
+                body = wire.Requeue(task=body.task, fence=body.fence, cause="requeued")
+                slot.sender = slot.sender or wire.Sender(self.run, slot.who)
+                data = slot.sender.wrap(body)
             slot.outstanding, slot.asked, slot.sent_at = data, body, time.monotonic()
             if self.joined:
                 await self.up.send(data)
@@ -576,6 +583,7 @@ class Foreman:
                 eta = task_eta(measures.done(beat) or 0, min(totals) if totals else None, self.rates[name].rate()).seconds
             if eta is not None and eta < left:
                 continue                               # it fits: it runs on
+            slot.returned = slot.task
             self._send_up(wire.Requeue(task=name, fence=fence, cause="requeued"))
             self._down(slot, wire.Cancel(task=name, fence=fence, why=why))
             requeued += 1
@@ -672,7 +680,11 @@ class Foreman:
             if self.given_up is None:
                 found = read_endpoint(self.record)
                 if found is not None and found.get("seq") != self.seq:
-                    await self._rejoin(found)
+                    try:
+                        await self._rejoin(found)
+                    except _Orphaned:                  # that one never answered either
+                        await self._orphan()
+                        return
                     unheard_said = False
                     continue
                 if found is not None and found.get("host") == socket.gethostname():
@@ -684,14 +696,17 @@ class Foreman:
                     self.log.log(2, "overseer.unheard", age_s=round(now - self.heard, 1))
                     unheard_said = True
             if self._orphaned():
-                self.log.log(4, "foreman.orphaned", age_s=round(now - self.lost_since, 1))
-                self.code, self.ending = ORPHANED, True
-                for slot in self.slots:
-                    if not slot.ended:
-                        self._down(slot, wire.Quit())
-                await self._ended_or(float(self.settings["kill_grace"]))
-                self._done.set()
+                await self._orphan()
                 return
+
+    async def _orphan(self) -> None:
+        self.log.log(4, "foreman.orphaned", age_s=round(time.monotonic() - self.lost_since, 1))
+        self.code, self.ending = ORPHANED, True
+        for slot in self.slots:
+            if not slot.ended:
+                self._down(slot, wire.Quit())
+        await self._ended_or(float(self.settings["kill_grace"]))
+        self._done.set()
 
     async def _ended_or(self, seconds: float) -> None:
         end = time.monotonic() + seconds
@@ -701,6 +716,7 @@ class Foreman:
     async def _rejoin(self, found: dict) -> None:
         """A new overseer: `Hello` again with the running tasks, then every request held without a reply."""
         self.joined = False
+        self.lost_since = self.lost_since or time.monotonic()      # until it answers
         self.endpoint, self.seq = found, found.get("seq")
         reader = self._loops["_from_up"]
         reader.cancel()

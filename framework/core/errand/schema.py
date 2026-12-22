@@ -264,10 +264,12 @@ def tree(name: str) -> dict[tuple[str, ...], dict]:
 
 def known_keys(entry: dict) -> dict[str, dict]:
     """The keys a tree entry's table takes: its schema table's (a figure's page keys alone with `page`, those of
-    `only`), then base.toml's look keys at its `look`."""
+    `only`), then those of a second table (`also`, an entry like it), then base.toml's look keys at its `look`."""
     out = keys(entry["table"], page=bool(entry.get("page"))) if "table" in entry else {}
     if entry.get("only"):
         out = {k: v for k, v in out.items() if k in entry["only"]}
+    if "also" in entry:
+        out = known_keys(entry["also"]) | out
     return out | (look_keys(entry["look"]) if "look" in entry else {})
 
 

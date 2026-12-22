@@ -81,3 +81,4 @@ P3 writes only docs, so it may run in a session of its own beside P2.
 
 - 2026-12-21: outlined with round 66's plan.
 - 2026-12-22: the errand files' `parallelism` added (I-300). Written in full but for what waits on round 66; Q1–Q5 asked and answered.
+- 2026-12-22, the developer at round 66's end: the Run that the rewrite leaves until `--accept` names it is left out. A "more or less clean slate" was meant; trouble with the library or an existing Run is "no big deal". The pickup proposes from this what P1 may drop, and whether a Run that does not verify is left out instead of stopping the round (§ Stops stands until then).

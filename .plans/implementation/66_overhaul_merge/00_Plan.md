@@ -145,6 +145,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 - 2026-12-22: P12d `8eb1a9c5` (`fc970d6d` on `main`): the base has Heimdall's packages, 18 wheels gained and none of its own moved; no app's hash changed. P12's fast suite is running; P14a's test is written. Next: P12's phase end, then P14a.
 - 2026-12-22: P14a, P14b, P7d0 built; P7d2: all seven drills pass on `hpc`. P7d3 **open**: `scancel` and `requeue` pass on `param`, `shards` got one foreman. The review's R1–R4 fixed.
 - 2026-12-22, **the round's end, ⏸ P13**: `main` merged into `overhaul` (`2da718e2`). Fast suite there, in four parts: 5,880 passed, 6 skipped, 4 failed. One was a defect of P14a's records, fixed `ba4f5ddc` and its group run again; two are timings that passed on a quieter machine; one is the golden's place, 11 passed there. Not run whole again after that fix, which changes a test's list alone. Slow suite at `ba4f5ddc`, alone: 172 passed (31:47). `lint-imports`: 3 contracts kept. Next: the review by another session, of the diff since `6527e402`; then the merge, on the developer's word.
+- 2026-12-22, the developer: `shards` on `param` waived, P7d3 closed; the Run needing `--accept` left out; design 33's gate all (a). Left: the review, then the merge on their word.
 
 ## The ledger
 

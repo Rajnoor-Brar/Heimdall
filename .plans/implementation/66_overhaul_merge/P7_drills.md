@@ -27,6 +27,8 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 
 ### P7d3 · On `param` (S) · Q1 a
 
+**Closed 2026-12-22 on the developer's word:** `shards` unproven on `param` does not block the merge.
+
 - **Acceptance:** as P7d2, inside `lab.sif` through the relay (P14a): the worktree and the image venv on `param`'s disk, the shim pointed at the worktree by `HEIMDALL_DEV` for the drills alone (your `~/bin/heimdall` untouched), a short set (a foreman killed, the overseer killed, two shards at once) on `param`'s Slurm; every drill passes.
 - **Check:** the drills' report.
 - **Blocked by:** P7d2.

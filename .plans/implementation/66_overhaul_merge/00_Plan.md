@@ -1,6 +1,6 @@
 # Round 66 · The gaps closed, migration, the drills, the merge (design 31, round 6)
 
-Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../../design_plans/31_overhaul/07_Phases.md) P12, P13), round 61's L3–L9, round 64's Q6, round 65's gate and findings, and the issues homed here (I-289, I-294 to I-303, I-305). It builds on `overhaul` at round 65's end (the switch made: `framework/` is the new tree), in `~/Github/Heimdall-3`:
+Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../../design_plans/31_overhaul/07_Phases.md) P12, P13), round 61's L3–L9, round 64's Q6, round 65's gate and findings, and the issues homed here (I-289, I-294 to I-303, I-305, I-306). It builds on `overhaul` at round 65's end (the switch made: `framework/` is the new tree), in `~/Github/Heimdall-3`:
 - round 65's review defects (a foreman that can miss a message first), the name clash's message (I-289), and the small open ends;
 - what the switch left refused that a study uses daily: `run --keep|--restat|--redraw`, `sweep_runs` (I-297), `heimdall stage sync`;
 - old Runs: the rewrite script, dry on copies (P12a); the live docs (P12b); G25's plan (P12c); the base on this PC (L4);
@@ -12,7 +12,7 @@ If Q0 is answered (a), what follows the merge (your work dirs rewritten, the clu
 
 **Status: stage 3 authorised 2026-12-22; Q0–Q4 all (a).** The developer explicitly accepts carrying round 65's unfinished final slow suite and absent independent review as recorded risks. Bounded, strategic verification replaces repeated full-suite cycles; unresolved failures are logged. Stop at P13 before independent review and merge.
 
-**2026-12-22, later: both risks are gone, and P0b–P1c reviewed.** Round 65 was reviewed and closed ([Notes](../../Notes.md)), and the slow suite passed. The review also read P0b to P1c: P0a1, P0a2 and P1d to P1h are new, P12a is written again, and **Q5–Q8 are answered** (Q5–Q7 each (a), Q8 a timeout): no question is open. The next step is P0a1.
+**2026-12-22, later: both risks are gone, and P0b–P1c reviewed.** Round 65 was reviewed and closed ([Notes](../../Notes.md)), and the slow suite passed. The review also read P0b to P1c: P0a1, P0a2 and P1d to P1i are new, P12a is written again, and **Q5–Q8 are answered** (Q5–Q7 each (a), Q8 a timeout): no question is open. The next step is P0a1.
 
 Phase files: [P0 defects and loose ends](P0_fixes.md), [P1 what the switch left refused](P1_gaps.md), [P12 migration, docs, base](P12_migration.md), [P14 the image](P14_image.md), [P7 the drills](P7_drills.md), [P13 review and merge](P13_merge.md).
 
@@ -78,13 +78,13 @@ Before P0, the implementing session reads round 65's close (Notes, Issues, its d
 | Phase | Steps | Verified when | Blocked by | Size |
 |---|---|---|---|---|
 | P0 defects, loose ends | P0a1 a foreman never misses a message · P0a2 stale text · P0b the name clash (I-289) · P0c the `.tmp` sweep (I-298) | each a test, failing first | the pickup | S, S, S, S |
-| P1 what the switch refused | P1a `run --keep`, `--restat`, `--redraw` · P1b `sweep_runs` (Q2) · P1c `stage sync` · P1d the chain ends what it began · P1e a synced Run · P1f P1's failures · P1g spares go last · P1h a foreman without a node | today's behaviour, tested as today's tests did; the fast suite green | P0 | S, M, S, M, S, S, M, M |
+| P1 what the switch refused | P1a `run --keep`, `--restat`, `--redraw` · P1b `sweep_runs` (Q2) · P1c `stage sync` · P1d the chain ends what it began · P1e a synced Run · P1f P1's failures · P1g spares go last · P1h a foreman without a node · P1i a report only of a whole Run | today's behaviour, tested as today's tests did; the fast suite green | P0 | S, M, S, M, S, S, M, M, S |
 | P12 migration, docs, base | P12a the rewrite script and the refusal · P12b the live docs · P12c G25's plan · P12d the base on this PC (L4) | the dry run on copies maps every Run, identities equal; `--drift` empty; `pixi` lock only gains | P1 | M, M, S, S |
 | P14 the image (Q1 a) | P14a the relay and the venv · P14b a run inside an image, emulated | the emulated image run ends `done` | P12d | M, S |
 | P7 the drills | P7d0 two drills that prove their event (I-295) · P7d2 on `hpc` · P7d3 on `param` | every drill passes on each real Slurm | P14 | S, S, S |
 | ⏸ P13 | the review, then the merge, tag and push (L6) | the review's verdict; both suites at the merge commit | all | S |
 
-**Order:** pickup → P0b → P0c → P1a → P1b → P1c (these built) → P0a1 → P0a2 → P1d → P1e → P1f → P1g → P1h → P12a → P12b → P12c → P12d → P14a → P14b → P7d0 → P7d2 → P7d3 → ⏸ P13.
+**Order:** pickup → P0b → P0c → P1a → P1b → P1c (these built) → P0a1 → P0a2 → P1d → P1e → P1f → P1g → P1h → P1i → P12a → P12b → P12c → P12d → P14a → P14b → P7d0 → P7d2 → P7d3 → ⏸ P13.
 
 ## How a step is done
 
@@ -146,6 +146,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 | I-302 · I-303 | the chain · a synced Run | P1d · P1e |
 | the developer, 2026-12-22; I-261's lazy spares | spares last, stepping in | P1g |
 | the developer, 2026-12-22; I-305 | a foreman that gets no node | P1h |
+| the developer, 2026-12-22; I-306 | a report of part of a Run | P1i |
 | I-289 | the name clash's message | P0b |
 | I-298 | the publish's `.tmp` (A32) | P0c |
 | I-294 | the overseer plans in its turn | P12a |

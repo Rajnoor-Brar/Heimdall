@@ -329,6 +329,9 @@ Round 66's P1c, seen in its own slow test's output: `run/keys/*.key_secret` reac
 ### I-305 A foreman job that ends before it starts is never noticed · P2 · open
 Read in the code (`overhaul` `49fe9ce1`), not run: `overseer._ask_slurm` asks Slurm about no job in `submitted`, and `Submitter._foremen` counts it as alive. One cancelled while pending is not replaced; alone, the Run waits for ever. **Done when:** round 66's P1h.
 
+### I-306 A launch of some points builds the Run's report · P2 · open
+Read in the code (`overhaul` `7e094092`), not run: `core/cli/stage.py`'s `late_stage` calls `late.on_document` without `narrowed`, so a launch with `--points` whose stages hold `report` builds it from whatever points are finished; `main` skips it, saying so. V685 did not name the change. **Done when:** round 66's P1i.
+
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided

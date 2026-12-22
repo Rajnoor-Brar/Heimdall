@@ -126,6 +126,19 @@ The developer's request, 2026-12-22: work is handed out as workers ask, so no ta
 - **Blocked by:** P1g.
 - **Log:**
 
-**Phase end:** at P1h's commit, the fast suite once; `lint-imports` with `PYTHONPATH=framework`; golden. The slow suite passed at `49fe9ce1` and runs next at P12's end; P1d's, P1e's, P1g's and P1h's named slow tests run in their steps.
+### P1i · A report only of a whole Run (S) · I-306
+
+The developer's rule, 2026-12-22, at V685's acceptance: pages are drawn from every finished point, whatever `--points` a launch had; the report waits for the whole Run.
+
+- **Acceptance:**
+  - The report stage builds when every point of the Run is finished (complete by its record; a merged point by its merge), whichever launches ran them, so a `--points` launch that finishes the Run builds it.
+  - Otherwise it is skipped, never failed: `report: skipped, 2 of 8 points are not finished: <names>` (the first few, then `and N more`).
+  - `heimdall plot … --sets|--points` narrows the drawing and skips the report as today; a failed page too. A report asked for by its own command is built from what there is, as today.
+- **Check:** `$T tests/integration/test_report_draw.py tests/plots/test_plot.py tests/core/cli`, with cases through `late_stage`: some points unfinished; the last ones finished by a `--points` launch.
+- **Files:** `framework/core/cli/stage.py`, `framework/core/cli/late.py`, `docs/live/overhaul-decisions-64.md` (V685's line), tests.
+- **Blocked by:** none.
+- **Log:**
+
+**Phase end:** at P1i's commit, the fast suite once; `lint-imports` with `PYTHONPATH=framework`; golden. The slow suite passed at `49fe9ce1` and runs next at P12's end; P1d's, P1e's, P1g's and P1h's named slow tests run in their steps.
 
 - 2026-12-22: full root fast followed by full root slow started detached at `49fe9ce1`, each alone/light/capped; launcher PID 2969880. Logs `/tmp/heimdall-r66-p1-{fast,slow,gates}.log`, exit files alongside. No repeat cycle planned; preserve failures and record findings. Imports 3 kept/0 broken; golden included in the 15-check entry gate. Code stays at this commit until the phase gates finish.

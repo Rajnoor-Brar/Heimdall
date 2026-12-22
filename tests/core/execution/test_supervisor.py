@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import select
 import shutil
 import signal
 import subprocess
@@ -23,8 +24,36 @@ from core.execution import supervisor
 from core.execution.supervisor import Group, Tool
 from core.logging.capture import Capture
 from core.logging.stream import Stream
+from core.primitives import pidfd
 
 PY = sys.executable
+
+
+OLD = """
+import ctypes, os, signal
+from core.primitives import pidfd
+class Old:
+    def syscall(self, number, *args):
+        ctypes.set_errno(38)
+        return -1
+pidfd._libc = Old()
+for module, name in ((os, "pidfd_open"), (signal, "pidfd_send_signal")):
+    if hasattr(module, name):
+        delattr(module, name)
+"""
+
+
+@pytest.fixture(autouse=True, params=["pidfd", "an older kernel"])
+def kernel(request, monkeypatch):
+    """Every case twice: as this kernel is, and as one before Linux 5.3 is (Enterprise Linux 7 and 8, so most
+    clusters), whose `pidfd_open` answers ENOSYS. The code a harness's own process runs first is returned."""
+    if request.param == "pidfd":
+        return ""
+    for module, name in ((os, "pidfd_open"), (signal, "pidfd_send_signal")):
+        monkeypatch.delattr(module, name, raising=False)
+    monkeypatch.setattr(pidfd, "_libc", pidfd._libc)            # put back after the case
+    exec(OLD, {})
+    return OLD
 
 
 def _run(group: Group) -> supervisor.Ended:
@@ -135,20 +164,20 @@ print(json.dumps({"ok": ended.ok, "cause": ended.cause, "message": ended.message
 """
 
 
-def _harness(script: str, cwd: Path, prefix: list[str] = ()) -> dict:
+def _harness(script: str, cwd: Path, kernel: str, prefix: list[str] = ()) -> dict:
     env = {**os.environ, "PYTHONPATH": str(REPO / "framework")}
-    done = subprocess.run([*prefix, PY, "-c", HARNESS, script, str(cwd)], capture_output=True, text=True, env=env,
+    done = subprocess.run([*prefix, PY, "-c", kernel + HARNESS, script, str(cwd)], capture_output=True, text=True, env=env,
                           timeout=60)
     assert done.returncode == 0, done.stderr[-2000:]
     return json.loads(done.stdout.splitlines()[-1])
 
 
-def test_a_grandchild_that_left_its_group_is_killed_and_reaped(scratch):
+def test_a_grandchild_that_left_its_group_is_killed_and_reaped(scratch, kernel):
     """The tool starts a grandchild in a session of its own and exits 0; the task's end kills it, and the worker, its
     subreaper, reaps it (no zombie is left)."""
     script = "setsid sh -c 'echo $$ > grandchild; exec sleep 600' < /dev/null > /dev/null 2>&1 & " \
              "while [ ! -s grandchild ]; do sleep 0.01; done"
-    ended = _harness(script, scratch)
+    ended = _harness(script, scratch, kernel)
     assert ended["ok"], ended
     pid = int((scratch / "grandchild").read_text())
     assert _gone(pid), Path(f"/proc/{pid}/status").read_text()
@@ -165,12 +194,12 @@ def _scope() -> list[str] | None:
     return prefix
 
 
-def test_the_oom_killer_gives_cause_oom(scratch):
+def test_the_oom_killer_gives_cause_oom(scratch, kernel):
     prefix = _scope()
     if prefix is None:
         pytest.skip("no delegated cgroup v2: systemd-run --user --scope -p MemoryMax cannot run here (A15)")
     hog = f"exec {PY} -c 'x = b\"x\" * (1 << 30); print(len(x))'"
-    ended = _harness(hog, scratch, prefix)
+    ended = _harness(hog, scratch, kernel, prefix)
     assert (ended["ok"], ended["cause"], ended["oom"]) == (False, "oom", True), ended
     assert ended["exit"] == -signal.SIGKILL
 
@@ -184,11 +213,11 @@ def _left(pid: int) -> bool:
     return state != "Z"
 
 
-def test_a_tool_dies_with_its_worker(scratch):
+def test_a_tool_dies_with_its_worker(scratch, kernel):
     """The worker (here the harness, its subreaper) killed by SIGKILL mid-group: the kernel kills its tool
     (`PR_SET_PDEATHSIG`, round 64 P0a), which once lived on, reparented, for ever."""
     env = {**os.environ, "PYTHONPATH": str(REPO / "framework")}
-    worker = subprocess.Popen([PY, "-c", HARNESS, "echo $$ > tool; exec sleep 600", str(scratch)], env=env,
+    worker = subprocess.Popen([PY, "-c", kernel + HARNESS, "echo $$ > tool; exec sleep 600", str(scratch)], env=env,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pidfile = scratch / "tool"
     try:
@@ -210,3 +239,28 @@ def test_a_tool_dies_with_its_worker(scratch):
                 os.kill(int(pidfile.read_text()), signal.SIGKILL)
             except ProcessLookupError:
                 pass
+
+
+def test_a_process_that_is_no_child_of_ours_is_waited_on_too(scratch):
+    """The sweep's: a grandchild whose parent still lives. Its file descriptor is readable at its end, not before."""
+    parent = subprocess.Popen(["/bin/sh", "-c", "sleep 600 & echo $! > left; wait; sleep 600"], cwd=scratch)
+    try:
+        end = time.monotonic() + 10
+        while not ((scratch / "left").exists() and (scratch / "left").read_text().strip()):
+            assert time.monotonic() < end
+            time.sleep(0.01)
+        fd = pidfd.open(int((scratch / "left").read_text()))
+        assert select.select([fd], [], [], 0.3)[0] == []
+        pidfd.send(fd, signal.SIGKILL)
+        assert select.select([fd], [], [], 5)[0] == [fd]
+        os.close(fd)
+    finally:
+        parent.kill()
+        parent.wait()
+
+
+def test_a_process_that_is_gone_has_no_descriptor():
+    gone = subprocess.Popen(["/bin/true"])
+    gone.wait()
+    with pytest.raises(ProcessLookupError):
+        pidfd.open(gone.pid)

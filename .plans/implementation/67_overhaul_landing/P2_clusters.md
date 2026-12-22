@@ -14,7 +14,11 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
 - **The way back:** the checkout at `heimdall-2-final`; the two pixi files restored, `pixi install`.
 - **Check:** the commands' output, in this log.
 - **Blocked by:** P1b.
-- **Log:**
+- **Log:** 2026-12-22:
+  - `squeue` empty. The 15 untracked files (every one word for word in git's history) and an empty `.git/index.lock` of 17 December, no git running, moved to `~/Himinbjorg/forge/hpc-untracked-2026-12-22/`. `main` pulled, `273667c9` → `7e56cd5f`, fast-forward.
+  - Backed up: the two pixi files (`*.bak-2026-12-22`), and `stack/` of what is rebuilt, `apps/`, `machine.toml` (`~/Himinbjorg/forge/backups/stack-2026-12-22/`, 1.5 GB).
+  - The base, solved on a copy first: only wheels added, no conda package moved; then for real, 239 packages, Python 3.12.16. So no venv is needed there. `stack doctor --quick` clean, the apps' hashes as before.
+  - **The build** (Pythia 8.319, MadGraph 7, what depends on them) went in as job 194034 with `hpc`'s own releases named on the command line (FastJet 3.5.3, fjcontrib 1.105, ROOT 6.42.00, YODA 2.1.5, HDF5 2.3.0, MadAnalysis 1.11.3, Geant4 11.4.3): the recipes' defaults are older, and a plain `stack build` there would have built the older ones over them.
 
 ### ⏸ P2b · `hpc`'s work dirs (S)
 

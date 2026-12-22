@@ -241,7 +241,7 @@ From the concurrency audit's "not read" (round 45's Postponed): threads inside t
 From round 46's Postponed (design 19's "later, on evidence", design 22 gate 1 item 8): the generic dealer (copies fed by a producer other than Pythia; overlaps I-98); node-local scratch (cluster audit A6); the finish job notifying (A8, overlaps I-144); cost estimates that stop a point that cannot finish (I-145); sizes chosen by the queue (Q8b's (b)); `sbatch --test-only` sizing; quota estimates in `--plan`; Docker (QI5); HTCondor and PBS (I-105); `-n <cores> -c 1` with `srun` steps if `spread`'s race is seen to cost. **Done when:** each is built on a measured need, or dropped.
 
 ### I-261 Spare shards: the library and lazy spares · P3 · idea
-From round 54's Postponed: a stopped spare's library entry is left incomplete, so another Run asking for that shard runs it again (a partial entry must never be read as a sample); lazy spares (started only when a shard fails, stalls or outlasts the others), set aside for a fan-out at once (design 27). Also the local `heimdall runs` counting spares among shards (round 54's P5 note). **Done when:** designed, if a measured Run asks for it.
+From round 54's Postponed: a stopped spare's library entry is left incomplete, so another Run asking for that shard runs it again (a partial entry must never be read as a sample); lazy spares (started only when a shard fails, stalls or outlasts the others), set aside for a fan-out at once (design 27). Also the local `heimdall runs` counting spares among shards (round 54's P5 note). Lazy spares are round 66's P1g since 2026-12-22 (the developer's request). **Done when:** P1g built; the rest designed, if a measured Run asks for it.
 
 ### I-262 `test_spares`' cross-process spare timed out once in the slow suite · P3 · open
 From round 54 (I3, P6): `test_worker_a_shard_another_process_merged_without_stops_as_a_spare` raised `TimeoutExpired` at `test_spares.py:316` (run A not ended within `SPARE_POLL + 60` s of run B's merge); alone it passed 6 of 6, and it passed in the slow suites since. A shared basetemp wiped by another session's pytest is one cause it could be. **Done when:** it passes in three whole slow suites, or the cause is found.
@@ -285,16 +285,7 @@ Sherpa and Herwig have `produces_events = true` and no `threads` mapping (only `
 ### I-288 A tool's lines nearer the view · P3 · idea
 The developer's note in round 63: a log line per worker row, or a tool's lines bubbled to the staff's log, if useful. **Done when:** weighed once the drills show a failure whose cause the staff log did not show.
 
-### I-289 A name clash says which names, not why · P2 · open
-The developer's report, 2026-12-20: two values of a swept quantity with the same tag stop the plan with `these points would share a directory: <every clashing name>` (C11, `core/errand/sweep.py:111-114`, today's `runner/sweep.py` the same), a long list that says only that equal names are equal. A point's name joins each varied, not silent quantity's tag (`sweep.points`); a tag is the quantity's `tags[i]`, else its value cleaned to `[A-Za-z0-9.+-]` (`values.tag_of`), so two values clash when their `tags` repeat or when their cleaned values are equal (`"a b"` and `"a-b"`); nothing checks a quantity's tags are distinct (`config_check`). Read from the code, not run. **Wanted:** the error names the cause: each quantity whose chosen values share a tag, the values and the tag (`ss: values 2 (1.0) and 3 (1) both tag as "1"`), and how many points share how many names, with one example; the hint says to give that quantity distinct `tags`. When no single quantity repeats (tags of two quantities joining alike), the first three names and "… and N more". A message only: no identity, seed or name changes. **Done when:** round 66 builds it, on the new tree (the old tree is retired at the merge).
-
 ## From round 64 (closed 2026-12-21)
-
-### I-290 A sharded point's attempts are its shards' and merge's tries · P2 · open
-Round 64's review, a probe on `overhaul` `c2e2dc63`: `Demo/jets single` at `-D cfgs.single.shards=2`, run by each tree. `env/heimdall3 show AER` says `point complete 3 attempt(s)` where `main`'s says `1 attempt(s)`; `show AER/point` lists attempts 1 to 3 where `main` lists 1; `log AER/point` says `point: 3 attempt(s) recorded`. `core/watcher/record.py:27-39` takes every try of the point's `points` and `combine` tasks, so a clean sharded point reads as one tried three times, against round 64's A24 (today's lines first). The shards' tries belong in the line after today's (`tries (requeues)`). **Done when:** a sharded point's attempts are counted as `main` counts them, a `test_readers_a` case on a sharded Run (round 65's P0).
-
-### I-291 `u-rec clean --yes` refuses a `.partial` in a point's folder · P2 · open
-Round 64's review, a probe: a `left.partial` file in `records/<A>/<E>/<R>/points/point/` of a done Run; `env/heimdall3 u-rec clean Demo/jets --yes` (no `--records`) said `1 record folders to remove: not deleted` and removed nothing. Round 64 moved the `.partial` scan from `logs/` to `points/` (`core/offices/clean.py`), as a point's `{out}` is now its record folder, but `core/cli/rec.py:172` (today's `cli_house.py:205`) still counts any target under `points/` as a precious record folder, a file included, asked for on a terminal only. **Done when:** a `.partial` leftover goes with `--yes`, a record folder is still asked for, a test each (round 65's P0).
 
 ### I-292 The Demo's reproduction verdict varies, on `main` too · P3 · open
 Round 64's P10b: `u-rec reproduce` of `Demo/jets single`'s point said `jets.root: differs`, `jets.yoda: differs` once and `the same values` on another Run of the same setup, on `main` and on the new tree alike. Likely the point dealing its events to ten Rivets (`copies = 10`): which Rivet gets which event is a race. `test_readers_b` compares which products are compared, not the verdicts. It questions V77's promise for a dealt point. **Done when:** the cause is named (a probe with `copies = 1`), and V77 says what it promises a dealt point.
@@ -304,19 +295,39 @@ Round 64's runs, each passing alone and in the review's suites (`c2e2dc63`):
 - `tests3/core/execution/test_foreman.py::test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try` (`waited 30.0 s for the requeued task committed by the respawned worker`);
 - `tests/runner/test_launch.py::test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches` (three runs in one second; the newest folder's account held no point `c`);
 - `tests/integration/test_plot_stage.py::test_the_runs_together_by_their_marks` (three page TOMLs' sha256 differ).
-The old two retire with today's tree at round 65's switch, or are ported by its ledger. **Done when:** the `tests3` one waits on the event, not a fixed 30 s, and each passes 10 times under load.
+The old two retire with today's tree at round 65's switch, or are ported by its ledger. The `tests3` one is `tests/core/execution/test_foreman.py` now; it passed in both of 2026-12-22's full runs. **Done when:** the `tests3` one waits on the event, not a fixed 30 s, and each passes 10 times under load.
 
 ### I-294 The overseer plans the Run again inside its turn, for `points.json` · P3 · open
-Round 64's V688: `Overseer.write_manifest` (`core/execution/overseer.py`) calls `worker.planned_run` synchronously, in the overseer's turn, once the points are through and at the end; a worker runs the same call in a thread (`worker.py:351`). On the Demo it is short; on a study of hundreds of points the overseer hears no beat while it plans. Read from the code, not measured on a large study. **Done when:** timed on a copy of a large study's Run (round 66's M-runs), and moved to a thread if it is more than a beat.
+Round 64's V688: `Overseer.write_manifest` (`core/execution/overseer.py`) calls `worker.planned_run` synchronously, in the overseer's turn, once the points are through and at the end; a worker runs the same call in a thread (`worker.py:351`). On the Demo it is short; on a study of hundreds of points the overseer hears no beat while it plans. Read from the code, not measured on a large study. Round 66 tried on a copy of a Run of 2,592 points: its old snapshot is refused first (`parallelism`). **Done when:** timed there once round 66's P12a has rewritten the copy, and moved to a thread if it is more than a beat.
 
 ### I-295 Two drills pass without the event they are named for · P3 · open
 Round 64's review, from the slow suite's drill reports: `shards` passes whether the two shards overlapped or not (they did, this time: `w_02_01`, `w_01_01`); `stop_cont` stops a foreman for 10 s, within `lost_after`, so its task is never handed elsewhere and no fenced commit is tried (`its tries not done: 0`), as design 01's suspect rule says. **Done when:** `shards` fails unless the shards overlapped, and a drill stops a foreman past `lost_after` and sees its late commit denied, before round 66's `hpc` phase.
 
 ### I-296 Round 64's postponed items · P2 · open
-Homed in rounds 65 and 66, listed so none is lost:
-- round 65: the 44 plot tests that drive today's CLI (`cli_plot`, `cli`, `stages`, `report`'s CLI, `house_*`, `rankcmd`, `runs_recorder`), from `main`'s `tests/` (`test_plot_stage.py`, `test_plot.py`, `test_plot_inputs.py`, `test_shards_views.py`, `test_draw_stamps.py`, `test_look.py`, `test_plot_logs.py`, `test_stat_sets.py`, `test_statstable.py`, `stats/test_chain.py`), with P0d's marks fix; `retrieve` and `site init|send|do` with the offices; `runs --clean`'s part of `house_clean`; `parallelism` refused;
-- round 66: the registry and local queue's plan (G25); `heimdall stage sync`; the drills on `hpc` (P7d2), the whole port's last phase.
-**Done when:** each built in its round.
+Round 65 built its share. Left, each in round 66: G25's plan (P12c); the drills on `hpc` (P7d2). `heimdall stage sync` is built (P1c), its defects I-303. **Done when:** each built in its round.
+
+## From round 65 (closed 2026-12-22)
+
+### I-299 A foreman can miss a message and wait 30 minutes · P1 · open
+Round 65's review, on `overhaul` `49fe9ce1` (round 62's code). `core/execution/foreman.py` waits on `self.up` and `self.desk` in coroutines and sends on second handles of the same sockets (`:373`, `:401`, `:491`, `:505`); such a send swallows ZeroMQ's one signal of a message that has just landed, so the message is never read, nor any after it. Proven on the real `Foreman`, both sockets. It fits round 65's one launch that hung (`46764b7a`): a merge leased and never started, the foreman orphaned after 1801.5 s with its overseer alive. **Done when:** round 66's P0a1.
+
+### I-300 Errand files that still say `parallelism` · P1 · open
+Round 65's switch refuses the key (`[local] workers`; `[slurm] sizes` for a Slurm job's cores). 21 of the 74 TOMLs in a real work dir's `configs/` hold it, and no step changed them: after the merge each is refused. The script changes them (round 66's Q5 a). **Done when:** the files plan on the merged tree (round 66's P12a, round 67's rewrite).
+
+### I-301 Text that names paths the switch removed · P3 · open
+`framework/plot/…`, `framework/schema/…`, `framework/tools/…` in the CLI's help, `explain`, a hint and the schemas' docs; an empty tracked file `=` at the root. **Done when:** round 66's P0a2.
+
+### I-302 A chain of configurations leaves Runs begun for ever · P2 · open
+Round 66's P1b, proven by probes: after Ctrl-C or `kill -9` of the chain, or a refused `sbatch`, the Runs it never reached stay `lost?`, and `runs -s` says a dead chain will skip them; a sweep never says it runs beside a live Run (V701). **Done when:** round 66's P1d.
+
+### I-303 A synced Run carries its secret keys, and `runs` does not find it · P1 · open
+Round 66's P1c, seen in its own slow test's output: `run/keys/*.key_secret` reach the client, with `live/`'s going-Run files; without `logs/attempts.jsonl`, `runs` and `log` do not read the copy. **Done when:** round 66's P1e (its Q6).
+
+### I-304 The tests' own lint · P3 · open
+35 Ruff diagnostics in `tests/`, each there before the switch; `framework/` is clean. **Done when:** fixed, or the rules that do not suit tests turned off in `pyproject.toml`.
+
+### I-305 A foreman job that ends before it starts is never noticed · P2 · open
+Read in the code (`overhaul` `49fe9ce1`), not run: `overseer._ask_slurm` asks Slurm about no job in `submitted`, and `Submitter._foremen` counts it as alive. One cancelled while pending is not replaced; alone, the Run waits for ever. **Done when:** round 66's P1h.
 
 ## Packages
 

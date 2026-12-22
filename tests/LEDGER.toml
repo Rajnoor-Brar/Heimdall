@@ -305,7 +305,7 @@ test_the_plot_stage_alone_is_a_look_by_the_flag_or_the_key = "retired: design 31
 test_a_dry_run_configures_and_writes_no_config_and_no_entry = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
 test_a_refused_submission_writes_no_config_and_no_entry = "retired: G25: no registry entry until round 66's P12c; a Slurm Run is read from work.db like a direct one (design 31 · 02)"
 test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured = "carried: tests/integration/test_slurm_emulated.py::test_the_demo_on_emulated_slurm_to_todays_products"
-test_the_image_script_is_kept_for_when_planning_runs_inside_it = "retired: L7: [slurm] image is refused until round 66; the staff run natively (core/execution/slurm.py)"
+test_the_image_script_is_kept_for_when_planning_runs_inside_it = "carried: tests/core/execution/test_slurm_image.py::test_every_job_of_a_launch_starts_by_the_shim"
 
 ["tests/runner/test_lifecycle.py"]
 held = "the work dir's lifecycle (V157): a point's records apart from its working folder and the caches, the point lock, reserved names, portable records"
@@ -409,8 +409,8 @@ test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus = "retired: de
 held = "Apptainer images: launch in an image, the shim's binds and relay, a submission inside an image, build by revision"
 ported = "tests/core/primitives/test_image_run.py"
 [ "tests/runner/test_image.py".cases ]
-test_shim_relay_runs_slurms_commands_on_the_host_and_nothing_else = "retired: L7: [slurm] image is refused until round 66; the staff run natively, so no job goes through the shim (core/execution/slurm.py)"
-test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim = "retired: L7, as above"
+test_shim_relay_runs_slurms_commands_on_the_host_and_nothing_else = "carried: tests/core/execution/test_slurm_image.py::test_the_staffs_slurm_commands_run_on_the_host"
+test_submit_inside_an_image_sbatch_on_the_host_and_jobs_through_the_shim = "carried: tests/integration/test_slurm_image_emulated.py::test_the_demo_launched_from_inside_an_image_equals_a_direct_run"
 
 ["tests/integration/test_post.py"]
 held = "the post stage over every point's products and points.json, skipped for an unchanged identity; the pre stage's product as every point's input; plotmerge"

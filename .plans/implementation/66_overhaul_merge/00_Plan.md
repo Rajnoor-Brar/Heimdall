@@ -140,6 +140,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 - 2026-12-22: P1d `06b222db`, a chain ends what it began. P1e `30bdb401`, a synced Run without its keys, read as ended. Next: P1f.
 - 2026-12-22: P1f `4e1447bd`, P1's own five failures. P1g `ff52da10`, spares last and stepping in; `work.db` is schema 2, and design 31's DDL with it. Next: P1h.
 - 2026-12-22: P1h `5fd3be90`, a foreman without a node is retired. P1i `2a1f9414`, the report waits for the whole Run. P1's fast suite is running at `d5496dd8`. Next: P12a.
+- 2026-12-22: P1 ended, `bc0a85b9`: 5,750 passed, its 2 failures fixed. P12a `67b35e54`, `73424e46`: old Runs refused by name and rewritten by `records_v3.py`, tried whole on copies of both work dirs; the overseer plans in a thread. No real work dir written. Next: P12b.
 
 ## The ledger
 

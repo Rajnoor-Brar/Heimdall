@@ -10,7 +10,7 @@ Stage 3, from [design 31](../../design_plans/31_overhaul/00_Plan.md) ([07](../..
 
 If Q0 is answered (a), what follows the merge (your work dirs rewritten, the clusters pulled and installed, the crystallise, the clean-up) is round 67's, [outlined](../67_overhaul_landing/00_Plan.md).
 
-**Status: written 2026-12-21 while round 65 ends (the developer's word); its gate (Q0–Q4) open. Nothing built.** At its pickup it is re-verified against round 65's close (§ The pickup), then runs on the developer's order.
+**Status: stage 3 authorised 2026-12-22; Q0–Q4 all (a).** The developer explicitly accepts carrying round 65's unfinished final slow suite and absent independent review as recorded risks. Bounded, strategic verification replaces repeated full-suite cycles; unresolved failures are logged. Stop at P13 before independent review and merge.
 
 Phase files: [P0 defects and loose ends](P0_fixes.md), [P1 what the switch left refused](P1_gaps.md), [P12 migration, docs, base](P12_migration.md), [P14 the image](P14_image.md), [P7 the drills](P7_drills.md), [P13 review and merge](P13_merge.md).
 
@@ -18,7 +18,7 @@ Phase files: [P0 defects and loose ends](P0_fixes.md), [P1 what the switch left 
 
 **Binding.** Round 61's (RQ4 a autonomy, RQ5 a a fresh review before the next round; L1, L2; L3–L9 each (a)), round 64's (Q6: the `hpc` drills the port's last phase), round 65's (Q1–Q4 (a): the ledger; `venv3` as the switched tree's Python until L4; the stable pages' `code:` lists rewritten, prose later; what lacks G25 refused naming its plan). From design 31: D1–D7 and the invariants. No identity or seed changes; nothing rebuilt; no work dir written but copies in scratch (L5's real rewrite is round 67's); nothing pushed but L3's branch and, at P13, L6's `main` and tag; light and memory-capped; at most 5k events.
 
-**Open (asked 2026-12-21).** A "yes" accepts each (a).
+**Answered 2026-12-22: all recommended choices, (a).** The options below preserve the gate's record.
 
 - **Q0 · Split at the merge.** Before the merge: about round 64's size. After it, writing your real work dirs and both clusters' installs, each risky on its own.
   - (a) **Recommended.** Round 66 ends at the merge (P13). Round 67, "the landing", holds L5's real rewrite, the clusters' pulls and installs, L8's crystallise and L9's clean-up, with its own review.
@@ -112,6 +112,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 ## Progress
 
 - 2026-12-21: written while round 65 ends; Q0–Q4 open.
+- 2026-12-22: stage-3 pickup at main `e07ea67e`, overhaul `63a9abc0`; code worktree clean. Developer accepts carrying round 65's missing gates and answers Q0–Q4 all (a). P0a has no review defects to repair; missing review remains a risk. Bounded testing explicitly authorised; no repeated full-suite cycles to chase perfection.
 
 ## The ledger
 

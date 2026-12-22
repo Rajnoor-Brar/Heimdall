@@ -7,6 +7,7 @@ Names are 00 § How a step is done's.
 Filled at the pickup, each defect a step: its probe a test failing first, then the fix.
 
 - **Log:**
+  - 2026-12-22: pickup completed at `63a9abc0`. No round-65 review exists; the developer explicitly authorises proceeding with its missing gates recorded as risks. No inherited review defects invented or speculative fixes made. P0b proceeds.
 
 ### P0b · A name clash names its cause (S) · I-289
 

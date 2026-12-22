@@ -34,6 +34,12 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
 - **Check:** as P1.
 - **Blocked by:** P2a.
 - **Log:**
+  2026-12-23, `hpc`. The developer: the study's work dir only; the demo's is left as it is.
+  - **Its errand files** were word for word what this PC last sent, so this PC's converted ones went over by `heimdall site send`, nothing lost; nothing committed there. A copy of the old ones: `~/Himinbjorg/forge/backups/configs-2026-12-22/workdir.tgz`. Its 16 old Runs, and the demo's 6, are not touched; `heimdall runs` names the converter for them.
+  - Checked one by one, 38 files: the verdicts are this PC's. 18 do not load, each for a reason of its own that is the developer's to settle; one more is refused only once planned (a value its quantity does not define). One plans for over 40 minutes (I-324): its verdict is below if it came.
+  - No key of `machine.toml` or `heimdall.toml` is refused.
+  - **The sync:** a new Demo Run, sent and launched from this PC (`site send`, `site do hpc -- run`), ran there, came back into the inbox by itself and was taken in by `retrieve`: `done`, plots with it.
+  - The drills' worktree and `venv3` removed; the reports kept in `~/Himinbjorg/forge/backups/drills-66/`.
 
 ### ⏸ P2c · `param` (M)
 
@@ -48,3 +54,6 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
 - **Check:** as P2a.
 - **Blocked by:** P2b.
 - **Log:**
+  2026-12-22/23, `param`. The developer's later word: a new image, with Pythia 8.319, Rivet 4.1.5 and MadGraph 7.
+  - `squeue` empty; pulled, `f9bad7b` → `7e56cd5`; the shim and `machine.toml` copied to `~/Himinbjorg/forge/backups/configs-2026-12-22/`; the study's errand files sent as on `hpc`; the drills' clone removed after a look (clean, in `main`), its report kept.
+  - **The image** took six tries, each stopped by its own checks: no `rsync` for Pythia's `make install`; conda-forge's ROOT brings Pythia 8.312 into the base, and 8.319's `main164`, Python module and data each found the other's. Fixed in the recipe, the engine and `rules.mk` (`toolkits.md`).

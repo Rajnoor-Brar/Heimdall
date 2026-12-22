@@ -6,6 +6,9 @@ summary: why a run is shown and followed as it is: views, the event stream, the 
 # Decisions: watching a run
 
 The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
+
+**These are Heimdall 2's.** Its registry, workers that follow a job, queues, event stream and live view went with Heimdall 3; why what replaced them is as it is: [staff](staff.md), [app](app.md). V32, V265 and V399 still hold.
+
 - **V26** One block per finished point in the views. Refined by V156.
 - **V32** A view never blocks the run: a terminal that stops reading loses the display, never the supervision.
 - **V72** One event stream: every view is a listener, and runtime state stays off disk.

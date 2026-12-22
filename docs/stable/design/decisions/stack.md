@@ -42,3 +42,5 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V517** In a Slurm job the build's idle CPUs are the job's affinity, at most `$SLURM_CPUS_PER_TASK`, with no load subtracted: the load average is the node's, and other users' jobs made it 1 of 8. Outside Slurm V192 holds.
 - **V613** One installer: `./install.sh` finds a Python and runs `recipes/engine/install.py`, which asks, saves the answers into `machine.toml`, then becomes the engine (`os.execv`) with the answers as its words. Gave up: a bootstrap and a build script a platform.
 - **V614** An image's build lives in `recipes/engine/images.py`, not the framework: the installer runs on Python 3.9, before any stack, and the framework needs 3.11's `tomllib`.
+- **V623** The recipes are a folder each, their patches beside them; the scripts a recipe runs stay where they were, since a package's digest hashes their paths.
+- **V624**, **V719** Heimdall's own Python packages are PyPI wheels at tested versions: conda-forge's would have moved 45 of the base's. Where a base may not change, a venv of the same list serves.

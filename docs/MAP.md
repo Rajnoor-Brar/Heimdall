@@ -145,20 +145,23 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/design/decisions
 
-- [decisions-architecture](stable/design/decisions/architecture.md): why Heimdall is shaped as it is: processes, one flat runner, no libraries, where things live (6 KB)
+- [decisions-app](stable/design/decisions/app.md): why the app and the watcher are as they are: numbers written by the staff, pages by what you work on, commands as lines, layout, colour, keys (3 KB)
+- [decisions-architecture](stable/design/decisions/architecture.md): why Heimdall is shaped as it is: processes, one flat runner, no libraries, where things live (7 KB)
 - [decisions-chain](stable/design/decisions/chain.md): why tools connect and run as they do: FIFOs, stages, shards, context files, tool folders (3 KB)
-- [decisions-cluster](stable/design/decisions/cluster.md): why Heimdall runs on a Slurm cluster and on other sites as it does: a machine's role, submissions and workers, the probe, sync to a client, twins, the image route (7 KB)
+- [decisions-cluster](stable/design/decisions/cluster.md): why Heimdall runs on a Slurm cluster and on other sites as it does: a machine's role, submissions and workers, the probe, sync to a client, twins, the image route (9 KB)
 - [decisions-drawing](stable/design/decisions/drawing.md): why pages are drawn as they are: the backends there were, Paint and its retirement, one drawer and one style, the engine's port (11 KB)
 - [decisions-errand-file](stable/design/decisions/errand-file.md): why an errand file is read as it is: forms, imports, vars, defaults, paths (9 KB)
 - [decisions-identity](stable/design/decisions/identity.md): why identity, seeds and skipping work as they do (5 KB)
+- [decisions-launch](stable/design/decisions/launch.md): why the commands work as they do: one command tree, a launch's options, the late stages, the commands that read and change records, old Runs (3 KB)
 - [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (11 KB)
 - [decisions-quantities](stable/design/decisions/quantities.md): why sweeps, quantities and points work as they do (2 KB)
 - [decisions-reports](stable/design/decisions/reports.md): why heimdall u-res report and the documents engine work as they do: one tree, two renderers, latexmk, the one shell (4 KB)
 - [decisions-run](stable/design/decisions/run.md): why a run plans and records as it does: records, logs, serials, stages, the command line (12 KB)
 - [decisions-stack](stable/design/decisions/stack.md): why the stack is built as it is: recipes, toolkits, the conda base, Himinbjorg, images, the cluster (4 KB)
+- [decisions-staff](stable/design/decisions/staff.md): why a Run is worked on as it is: the task graph, work.db, overseer, foremen and workers, their wire, asks, spares, chains (6 KB)
 - [decisions-stat-sets](stable/design/decisions/stat-sets.md): why statistics are measured once and drawn as views: the stamps, stat sets apart from plot sets, the ensemble, the ranking chain, analyses, forms and views (8 KB)
 - [decisions-statistics](stable/design/decisions/statistics.md): why the statistics and the ranking work as they do: what is measured, the summary, the loss, gates, marginals, the method record (11 KB)
-- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (10 KB)
+- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (11 KB)
 
 ## stable/design
 

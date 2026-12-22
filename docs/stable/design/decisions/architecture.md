@@ -45,3 +45,11 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V571** `$HIMINBJORG` names Himinbjorg (design 19 D6), replacing V247; `$HEIMDALL_MACHINE` was read for a release. Superseded by V621.
 - **V620** The names dated 2027-01-01 (`[cluster]`, a tool table's `shards`, `[shard] merge`, `pre`/`post`, bare moved commands, `heimdall cluster`) are refused now, each naming its new spelling, never ignored; `forge/rewrites/old_names.py` rewrites a work dir (design 30). Gave up: a support period.
 - **V621** `$HEIMDALL_MACHINE` set with `$HIMINBJORG` unset is refused by every loader and `paths.himinbjorg()`, and no loader exports it: read, it would name a root the old name never meant (design 30). Supersedes V571's release. Gave up: guessing the root.
+- **V625**, **V626** Heimdall 3 was built beside Heimdall 2, its modules copied until the switch, a test naming a source that had changed. `framework/runner/` stays as a shim for notebooks and tool folders: `errors`, `formats`, `results`.
+- **V641** A tool's outcome keeps the shape Heimdall 2's had, so provenance written by either reads alike.
+- **V682** What draws and reads no plot TOML is `painter/`, the rest `plots/`. **V683** `reports/` stands above both.
+- **V691** The results API stays in the core, so a notebook needs no drawing code.
+- **V702** Commands run on the base's Python or `$PY3`; one without its packages is refused, naming the command that makes it.
+- **V634** The recorded plans are compared, identities and seeds with them, whenever the apps' digest is the one recorded. **V640** Products are compared by their raw sums exactly and by every other number within 1e-6: which Rivet copy gets an event follows the timing.
+- **V680** Tests run under a memory cap: a runaway one ends itself, not the machine.
+- **V694**, **V695** The drills break real Runs, on a cluster or on an emulated Slurm, in the repository like any test.

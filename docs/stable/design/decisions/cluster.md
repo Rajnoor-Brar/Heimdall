@@ -21,7 +21,7 @@ summary: why Heimdall runs on a Slurm cluster and on other sites as it does: a m
 - **V576** A Slurm submission is one registry entry, ended by its finish job with a verdict and the markers' counts, cancelled by `heimdall runs -s`; its kind stays `cluster` (V570), shown `on Slurm`. Gave up: each job writing the entry.
 - **V577** `[slurm] sync` names the clients, `[slurm.sync_job]` the job's resources: one key cannot be both. Links go as files (`--copy-links`), as a staging tree puts a library link's target inside it. Gave up: one key for both; `--copy-unsafe-links`, which leaves broken links on the client.
 - **V578** A site updates its Heimdall by `git pull --ff-only` from the pushed repository: the site holds no edit of its own. Gave up: a `site update` that rsyncs `.git` from the lab PC.
-- **V579** `run --on`'s escape from a twin's edit is `--overwrite-twin`: `run --overwrite` already answers a Run's question, and is passed on to the twin as typed. `site send` keeps `--overwrite`, as design 19 P4 named it. Gave up: one `--overwrite` for both.
+- **V579** (went with Heimdall 3) `run --on`'s escape from a twin's edit is `--overwrite-twin`: `run --overwrite` already answers a Run's question, and is passed on to the twin as typed. `site send` keeps `--overwrite`, as design 19 P4 named it. Gave up: one `--overwrite` for both.
 - **V580** `retrieve` fetches links as files (`--copy-links`): rooted at the twin, a pooled point's library link is inside the transfer, and `--copy-unsafe-links` would keep it a broken link here. `--library` keeps links and fetches the library. Gave up: `--copy-unsafe-links`.
 - **V581** The twin's own views go through one pass-through, `heimdall site do <site> -- <command>`, with a terminal, rather than `--on` on each of `status`, `log` and `runs`. A dropped master ends the command with its reconnect line (19 P4's "not yet specified"). Gave up: a site flag on every view.
 - **V582** The sites code is in `site.py`, its handlers in `cli_house.py`. Datasets outside a work dir are not sent: no work dir reads one, and a site run needing one fails naming the path. Gave up: `sites.py` and `cli_sites.py`.
@@ -32,3 +32,22 @@ summary: why Heimdall runs on a Slurm cluster and on other sites as it does: a m
 - **V588** (V619 since) A Slurm worker keeps its events in a file of its own beside its Slurm log, the Run's `run.jsonl` the finish job's: one file cannot hold jobs running at once without a lock across nodes, and a file a job is what a watch follows. Gave up: one `run.jsonl` for a submission.
 - **V591** An image host runs a checkout over the image (`--dev`), not a new image per change: the apps are unchanged while the runner moves, and a 4 GB copy per change is gone; records name the checkout's revision, read on the host. Gave up: an image rebuilt per change; git in the image.
 - **V618** A first `runs -s` on a Slurm launch is an ask each job heeds within a heartbeat, its points ended cleanly; a second, or `--force`, `scancel`s (design 29). An ask and its signal count once. Gave up: `scancel` first, Slurm's signals over the run's clean stop.
+
+**Heimdall 3: an overseer's job and its foremen**, in place of a submission's pre, worker and finish jobs (V510, V575, V576, V588, V618)
+
+- **V669** The overseer names a foreman when it submits it, so its job and its row are one from the start; every script is written at the launch.
+- **V670** A foreman learns of its time limit by `SIGUSR1`, `stop_before` it.
+- **V675** `kill` reads the job ids from the Run's records, so a dead overseer cannot block it.
+- **V711** A sync's failure is not the Run's; a synced copy holds no key.
+- **V713** A foreman job is given up when those up hold enough workers, when it waited past `retire_after` while another is up, or when Slurm says it can never start (the developer's).
+- **V720** `[slurm] image` holds only inside the image it names: identities are of its binaries. Replaced V668.
+- **V721** A foreman Slurm ends hands its tasks back at no try.
+- **V723** A size `sbatch` refuses for good is given up at once; a limit that other jobs fill is waited for.
+- **V725** With `spread` the overseer keeps off the nodes that hold a job of yours: one cluster ends a user's jobs on a node together.
+- **V732** When that cannot be told, it is said, and the launch goes on.
+- **V733** The foremen are kept as many as they were, `sinfo` asked again once a minute.
+- **V726** At its time limit the overseer submits its own script again and leaves (the developer's).
+- **V727** Five minutes before, by default, so a `time` not two minutes longer is refused.
+- **V728** A paused Run is not handed over, as the pause lives in the overseer.
+- **V729** A foreman that ended meanwhile is `gone`, not `lost`.
+- **V730** What waits for the overseer's job is made to wait for the next one's.

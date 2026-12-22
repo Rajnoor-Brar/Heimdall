@@ -62,6 +62,7 @@ def planned_run(record: Path):
     from core.execution.initiator import configs_digest
     folder = record / "configs"
     with _PLANNING:
+        paths.ask_keep(runs_settings.run_options(record).get("keep", []))
         key = (str(record), configs_digest(folder))
         if key not in _PLANNED:
             snap = record_snapshot.read_snapshot(record)

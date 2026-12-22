@@ -67,6 +67,7 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
     saying how to draw it (today's `stages.say_not_drawn`)."""
     from core.cli import late
     from core.execution.worker import planned_run
+    from core.execution.settings import run_options
     from plots import progress
     os.environ[late.RUN_VAR] = aer
     planned = planned_run(records_root() / aer)
@@ -83,7 +84,9 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
               f"{tools_point.run_dir(planned.errand, planned.configuration)} draws it", flush=True)
         status(k="progress", done=1, total=1)
         return 0
-    bad = late.on_document(*found, say, {stage})
+    options = run_options(records_root() / aer)
+    bad = late.on_document(*found, say, {stage}, force=bool(options.get("restat")),
+                           redraw=bool(options.get("redraw")))
     if stage == "plot":
         bad += late.draw_compares([found], say)
         across, written = late.plotdoc.write_across(planned.errand) if planned.errand.name is not None else (None, False)

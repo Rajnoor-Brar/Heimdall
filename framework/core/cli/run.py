@@ -55,6 +55,10 @@ def parser() -> argparse.ArgumentParser:
                      help="override one value for this command (repeatable), in the file's own names: -D errand.events=100")
     out.add_argument("--points", help="the points to run")
     out.add_argument("--stages", default=STAGES, help=f"the stages to run (default {STAGES})")
+    from core.cli.parse import add_keep
+    add_keep(out)
+    out.add_argument("--restat", action="store_true", help="measure every stats set again")
+    out.add_argument("--redraw", action="store_true", help="draw every stats drawing again")
     out.add_argument("--rerun", action="store_true", help="run again what is complete")
     out.add_argument("--intensity", type=_intensity, default=2, metavar="0-5|NAME",
                      help="the logs' level, 0–5 or its name (silence, emergencies, standard, debug, verbose, traces)")
@@ -94,6 +98,7 @@ def main(argv: list[str]) -> int:
     merged = settings.runs(runs)                     # refuses an unknown key before anything is written
     request = RunRequest(config=given.config, configuration=given.configuration, overrides=tuple(given.overrides),
                          points=given.points, stages=given.stages, rerun=given.rerun, wait=given.wait, mark=given.mark,
+                         keep=tuple(word.strip() for item in given.keep for word in item.split(",") if word.strip()), restat=given.restat, redraw=given.redraw,
                          card=given.card, show_config=given.show_config, overwrite=given.overwrite,
                          new_serial=given.new_serial, argv=tuple(argv))
     if given.show_config:

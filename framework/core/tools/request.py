@@ -21,6 +21,7 @@ class RunRequest:
     why: bool = False
     show_config: bool = False
     card: str | None = None
+    keep: tuple[str, ...] = ()
     restat: bool = False
     redraw: bool = False                            # --redraw: every stats drawing drawn again (V546)
     wait: bool = False
@@ -53,9 +54,11 @@ class RunRequest:
         """The request a parsed command line makes: each field its option's value, an option the command does not
         declare (cluster's parser has no --why) its default."""
         given = {f.name: getattr(args, f.name) for f in fields(cls) if getattr(args, f.name, None) is not None}
-        for name in ("overrides", "argv"):
+        for name in ("overrides", "argv", "keep"):
             if name in given:
                 given[name] = tuple(given[name])
+        if "keep" in given:
+            given["keep"] = tuple(word.strip() for item in given["keep"] for word in item.split(",") if word.strip())
         if "from_file" in given:
             given["from_file"] = frozenset(given["from_file"])
         if getattr(args, "rerun_since", None):      # a resumed --rerun job: the points it ran since are kept

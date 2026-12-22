@@ -14,7 +14,7 @@ affects: runner, verify, scale, example-scale, tools-sherpa
 - **Refused until G25** (the run registry and the local queue, round 66's P12c): `run --queue|--queued-to|--priority|--on|--via|--overwrite-twin`; `runs`' list, queue and clean flags; `plot|stats --detach`.
 - **Refused for other reasons:**
   - A Slurm site's (round 66): `run --force`, `runs --sync`.
-  - Until round 66 (I-297): `run --keep|--restat|--redraw`. After a run, `heimdall u-res stats --restat` and `heimdall plot --redraw` do it.
+  - `run --keep|--restat|--redraw` are carried. The launch stores these options in `work.db`; workers and late-stage subprocesses read them. `--keep logs` retains verbose tool output; `--keep journal` retains all event records in the new logstreams.
   - Retired: `run --journal`, `runs --file`; the logstreams hold every event.
 - **Renamed:**
 

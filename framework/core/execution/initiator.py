@@ -83,6 +83,13 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     if not planned.every:
         raise HeimdallError(f"{request.config} {key}: no point to run")
     planning.refusals(request, planned)                # before anything is written (today's session_plan.refusals)
+    paths.ask_keep(request.keep)
+    kept = sorted(paths.keep())
+    if "logs" in kept:
+        intensity = max(intensity, 4)                 # whole tool output, as --intensity verbose
+    if "journal" in kept:
+        intensity = max(intensity, 5)                 # all event records in the attempt's logstreams
+    options = {"keep": kept, "restat": request.restat, "redraw": request.redraw}
     stages = planning.stages_of(request, planned.configuration)
     if scheduler == "slurm" and slurm is None:
         from core.execution import slurm as slurmmod
@@ -115,7 +122,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     widths = id_widths(slurm, [t.cores for t in built.tasks], workers=staffing["most"])
     made = write_workdb(run / LIVE, built, aer=aer, scheduler=scheduler, argv=argv, intensity=intensity,
                         packaging=packaging, began=began, widths=widths, since=seen,
-                        weights=planned.configuration.stage_weights, staffing=staffing)
+                        weights=planned.configuration.stage_weights, staffing=staffing, options=options)
     hook("workdb")
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
@@ -182,7 +189,7 @@ def write_configs(planned, run: Path) -> Path:
 
 def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str], intensity: int, packaging: str,
                  began: int, widths: dict, since: "Seen | None" = None, weights: dict | None = None,
-                 staffing: dict | None = None) -> Run:
+                 staffing: dict | None = None, options: dict | None = None) -> Run:
     """`live/work.db`: written to `work.db.new` (a copy of the last launch's, when there is one, its history kept) in
     one transaction, then renamed in. Refused while the last launch may be live: `check_live` again, against what
     step 1's check saw (`since`), so a launch begun between the two refuses too."""
@@ -214,6 +221,7 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
             if staffing is not None:                   # a foreman's workers and how (P0d), [local]'s cpus and nice
                 workdb.set_meta(conn, workers=staffing["workers"], workers_how=staffing["how"],
                                 local=staffing["local"], notices=staffing["notices"])
+            workdb.set_meta(conn, run_options=options or {})
             numbers = workdb.add_graph(conn, built, attempt, encode)
         conn.execute("PRAGMA journal_mode=DELETE")     # one whole file, no -wal beside it: what readers open
         conn.close()

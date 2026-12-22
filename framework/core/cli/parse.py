@@ -79,8 +79,8 @@ DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in p
                         "(comma-separated)")
 
 
-#: The words each command's --keep takes: style is plot's own (run's --keep is refused: INVENTORY.toml).
-KEEPS = {"plot": ("cache", "style"), "stats": ("cache",)}
+#: The words each command's --keep takes: style is plot's own.
+KEEPS = {"run": tuple(paths.KEEP_WORDS), "plot": ("cache", "style"), "stats": ("cache",)}
 
 
 KEEP_HELP = ("also keep (comma-separated): " + "; ".join(f"{', '.join(words)} on {command}" for command, words in KEEPS.items())

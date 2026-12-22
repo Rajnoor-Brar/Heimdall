@@ -106,8 +106,7 @@ def test_keep_is_one_flag_whose_words_are_each_commands_own_and_plain_is_global(
     from core.primitives.errors import HeimdallError
     assert cli_plot.kept_words(cli_parse.parse(["plot", "A/E/R", "--keep", "cache,style"])) == {"cache", "style"}
     assert cli_parse.parse(["run", "X", "--plain"]).plain and cli_parse.parse(["runs", "--plain"]).plain
-    with pytest.raises(HeimdallError, match="until round 66"):            # run's keep: V697
-        cli_parse.parse(["run", "X", "--keep", "logs"])
+    assert cli_parse.parse(["run", "X", "--keep", "logs"]).keep == ["logs"]
     with pytest.raises(HeimdallError, match="--keep style is plot's"):
         cli._ask_keep(cli_parse.parse(["u-res", "stats", "A/E/R", "--keep", "style"]))
     cli._ask_keep(cli_parse.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep

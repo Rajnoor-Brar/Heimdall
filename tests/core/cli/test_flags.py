@@ -38,8 +38,8 @@ def flagged(argv: list[str]):
 def test_a_file_gives_the_command_its_preferences_and_the_command_line_wins(tmp_path):
     path = written(tmp_path, FILE.format(extra=""))
     args, given = flagged(["run", path])
-    assert (args.rerun, args.wait) == (True, True) and not hasattr(args, "keep")     # keep is plot's (V697)
-    assert given == ["--plain", "--rerun", "--wait"]
+    assert (args.rerun, args.wait, args.keep) == (True, True, ["cache"])
+    assert given == ["--plain", "--keep cache", "--rerun", "--wait"]
     args, given = flagged(["plot", path])
     assert args.keep == ["cache"] and given == ["--plain", "--keep cache"] and not hasattr(args, "rerun")
     args, given = flagged(["plot", path, "--keep", "style"])
@@ -66,7 +66,6 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.runs]\nplain = true\n', "no such command reads a config"),
     ('[heimdall]\nrerun = "yes"\n', "is a switch: true or false"),
     ('[heimdall]\njournal = true\n', "every event is in the Run's logstreams"),
-    ('[heimdall.run]\nkeep = ["work"]\n', "until round 66"),
     ('[heimdall.run]\nset = ["errand.events=1"]\n', "heimdall run has no such option"),
     ('[heimdall.run]\nplan = true\n', "a mode"),
     ('[heimdall.run]\nforce = true\n', "a Slurm site's"),

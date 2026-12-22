@@ -68,3 +68,17 @@ def runs(over: dict | None = None) -> dict:
     machine = _checked(_machine(), base, f"{paths.machine_file()}: [runs]", retire=True)
     given = _checked(dict(over or {}), base, "[runs] (this launch's)", retire=False)
     return {**base, **machine, **given}
+
+
+def run_options(record: Path) -> dict:
+    """The current launch's keep and late-stage flags, shared by its separate staff and stage processes."""
+    import json
+    from core.execution import workdb
+    with_path = record / "live" / "work.db"
+    if not with_path.is_file():
+        return {}
+    conn = workdb.read_only(with_path)
+    try:
+        return json.loads(workdb.meta(conn).get("run_options", "{}"))
+    finally:
+        conn.close()

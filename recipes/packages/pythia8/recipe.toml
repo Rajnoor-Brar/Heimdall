@@ -24,8 +24,6 @@ extra = ["--with-gzip={base}"]
 sha256 = "85dce1e623f91499b2973e3f939bf760b0f745ad4f4eb1bd0fbce2074e2e8f5c"
 
 [releases."8319"]
-status = "new"
-why    = "not yet built on the lab PC (its 8318 is); it corrects DIS matrix elements, so ep results move"
 sha256 = "3e5fa8f71d423210de62f6c308a00080fa3a710e5f5dc2f6807294bacff3b04d"
 
 [[verify]]

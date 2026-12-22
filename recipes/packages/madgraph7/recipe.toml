@@ -18,8 +18,6 @@ post = [
 ]
 
 [releases."1.0.0"]
-status = "new"
-why    = "listed, not yet built"
 sha256 = "7224e75acd71e0672a70c2fd98c89b5e4d8deae0130b6b20fc1c4d7fbb1161f0"
 
 [[verify]]

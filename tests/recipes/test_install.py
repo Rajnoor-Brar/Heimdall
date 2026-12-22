@@ -298,23 +298,25 @@ class Script:
         return self.answers.pop(0)
 
 
-def test_a_first_install_asks_where_what_and_how_then_saves_and_runs_the_dry_run(install, scratch, capsys):
-    ran = []
+def test_a_first_install_asks_where_what_and_how_then_saves_and_runs_the_dry_run(install, scratch, capsys, monkeypatch):
+    ran, real = [], install.releases_of
+    monkeypatch.setattr(install, "releases_of", lambda name, packages: [        # a release no build has proven, said
+        (release, "new" if (name, release) == ("rivet", "4.1.4") else status) for release, status in real(name, packages)])
     script = Script("", str(scratch / "Himinbjorg"),                # native; a path ending Himinbjorg: its parent
-                    "", "t", "rivt", "rivet", "n", "root=6.42", "rivet=4.1", "4", "2", "OFF", "d")
+                    "", "t", "rivt", "rivet", "n", "root=6.42", "rivet=4.1.4", "4", "2", "OFF", "d")
     assert install.main([f"machine={scratch / 'old' / 'Himinbjorg'}"], ask=script, run=ran.append) == 0
     out = capsys.readouterr().out
     machine = scratch / "Himinbjorg"
     assert f"that is Himinbjorg itself: put in {scratch}" in out and "no recipe 'rivt'; did you mean rivet" in out
-    assert "root is not in this run" in out and "rivet 4.1.5 is new" in out
+    assert "root is not in this run" in out and "rivet 4.1.4 is new" in out
     assert "needed by those, added:" in out and "what will happen" in out and "(needed)" in out
     [words] = ran
     assert words[0] == f"machine={machine}" and "packages=rivet" in words and words[-1] == "--dry-run"
-    assert {"cores=4", "root_cores=2", "graphics=OFF", "rivet.release=4.1.5"} <= set(words)
+    assert {"cores=4", "root_cores=2", "graphics=OFF", "rivet.release=4.1.4"} <= set(words)
     data = install.bs.read(machine / "machine.toml")
     assert data["install"] == {"toolkit": "", "tools": ["rivet"], "from": "source"}
     assert data["settings"]["cores"] == 4 and data["settings"]["graphics"] == "OFF"
-    assert data["packages"]["rivet"]["release"] == "4.1.5"
+    assert data["packages"]["rivet"]["release"] == "4.1.4"
     assert (machine / "machine.toml").read_text(encoding="utf-8").startswith("# machine.toml")   # the template's
 
 

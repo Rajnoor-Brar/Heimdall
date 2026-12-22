@@ -22,7 +22,7 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
   - Heimdall's programs rebuilt on a compute node once Pythia was in: `App_Pythia` `f4a598b0…`, `App_PythiaCheck` `9cd3f5e4…`, `App_yd2rt` unchanged.
   - **The Demo's `jets single`** through Slurm, in scratch: `done`, 5,000 events, one 20-core job (it needs 17: `[slurm] sizes` of 8 and 2 refuse it, with the reason). Its first launch had the errand's own 1,000,000 events; stopped.
   - **The drill `successor`** passes: a Run of 491 s under four overseers of 240 s, nothing done twice, no try spent. Each successor was submitted 2 to 4 s before the one it follows ended, and waited 0, 4, 3 and 4 s, on a quiet cluster (I-307's proof; a full queue is not proven).
-  - **The build ended** after 2 h: Pythia 8.319 (15 min), Delphes, MadAnalysis 1.11.3, MadGraph5 (41), MadGraph 7 (13), Whizard (38), each one's checks ok. `stack doctor` on a compute node: ok 82, missing 7, failed 0. Missing are TeX and some PDF sets, `MSHT20qed_lo` among them, which were never installed there.
+  - **The build ended** after 2 h: Pythia 8.319 (15 min), Delphes, MadAnalysis 1.11.3, MadGraph5 (41), MadGraph 7 (13), Whizard (38), each one's checks ok. The words that keep this machine's own versions are in `~/Himinbjorg/forge/backups/configs-2026-12-22/stack-build-words`: a plain `stack build` there would take ROOT and FastJet back. `stack doctor` on a compute node: ok 82, missing 7, failed 0. Missing are TeX and some PDF sets, `MSHT20qed_lo` among them, which were never installed there.
   - MadGraph 7: 1,000 e+e- → mu+mu- events at 91.2 GeV, 2.022 nb; this PC gave 2.02.
   - The checkout is at `37590d0c`.
 
@@ -39,7 +39,7 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
 - **Log:**
   2026-12-23, `hpc`. The developer: the study's work dir only; the demo's is left as it is.
   - **Its errand files** were word for word what this PC last sent, so this PC's converted ones went over by `heimdall site send`, nothing lost; nothing committed there. A copy of the old ones: `~/Himinbjorg/forge/backups/configs-2026-12-22/workdir.tgz`. Its 16 old Runs, and the demo's 6, are not touched; `heimdall runs` names the converter for them.
-  - Checked one by one, 38 files: the verdicts are this PC's. 18 do not load, each for a reason of its own that is the developer's to settle; one more is refused only once planned (a value its quantity does not define). One plans for over 40 minutes (I-324): its verdict is below if it came.
+  - Checked one by one, 38 files: the verdicts are this PC's. 18 do not load, each for a reason of its own that is the developer's to settle; one more is refused only once planned (a value its quantity does not define). The largest, 60 configurations and 15,556 points, loads, and took an hour and 10 GB to plan (I-324).
   - No key of `machine.toml` or `heimdall.toml` is refused.
   - **The sync:** a new Demo Run, sent and launched from this PC (`site send`, `site do hpc -- run`), ran there, came back into the inbox by itself and was taken in by `retrieve`: `done`, plots with it.
   - The drills' worktree and `venv3` removed; the reports kept in `~/Himinbjorg/forge/backups/drills-66/`.
@@ -60,3 +60,6 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
   2026-12-22/23, `param`. The developer's later word: a new image, with Pythia 8.319, Rivet 4.1.5 and MadGraph 7.
   - `squeue` empty; pulled, `f9bad7b` → `7e56cd5`; the shim and `machine.toml` copied to `~/Himinbjorg/forge/backups/configs-2026-12-22/`; the study's errand files sent as on `hpc`; the drills' clone removed after a look (clean, in `main`), its report kept.
   - **The image** took six tries, each stopped by its own checks: no `rsync` for Pythia's `make install`; conda-forge's ROOT brings Pythia 8.312 into the base, and 8.319's `main164`, Python module and data each found the other's. Fixed in the recipe, the engine and `rules.mk` (`toolkits.md`).
+  - 2026-12-23, the image built, 13 packages checked, 4.98 GB, at `37590d0c`; the doctor: ok 65, missing 10 (no TeX; three FastJet contribs, which the old image lacks too), failed 0. The apps, Whizard and the Python module use 8.319.
+  - Copied to `param` beside the old one, checksums equal; the checkout pulled to `37590d0`. Through a trial shim in a scratch folder, the Demo's 5,000 events and its merge ended within a minute through Slurm.
+  - **Open:** that Run's sync job was still running after 4 minutes when this PC lost `param` (port 4422 times out; `hpc` reaches it), so its end, its plots and the sync are not checked, and `~/bin/heimdall` is still the old image's. `param-via-hpc`, the second way `machine.toml` names, is in no `~/.ssh/config` here.

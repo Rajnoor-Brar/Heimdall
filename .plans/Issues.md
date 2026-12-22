@@ -19,7 +19,6 @@ Work dir 2's Lambda card (its copy of the Decay fixture's card) sets `HeavyIon:S
 ### I-136 The scoring, read by the developer · P1 · decision
 Built 2026-11-07 and never read by the developer. Yours: read one real Run's `statistics/<set>/summary.pdf`; accept or reject each rule the implementer chose alone, defaults first: weights precedence (figure `weight` > first glob > 1), data pages beating curve-measured pages in a mixed table, an Errand's row over only the pages every Run has; then the opt-in ones (`mad`'s floor at 10 % of the good-to-bad span, `median` floored at \|good\|, `promethee` q = 0.1 and p = 1.0, `topsis` as 1 − closeness, `fisher`'s p capped at 1e-300, no renormalisation of a merged file, marginals over (cell, point) scores). Also: `[figure].weight` is checked but the summary never reads it (read it, or refuse the key); keep or drop the `<metric>:crossed` table and `statistics.csv`'s `area` column. **Done when:** each rule is a decision note or an issue, and the summary is read. In part answered by the Grand Ranking (2026-11-11, its record in `git show 85ce241:.plans/Notes.md`): figure weights read, the crossed table opt-in, marginals redesigned. To read: B1–B4 rescored into `~/Himinbjorg/forge/scratch/grand-ranking/after/<B>/` (each `summary.pdf`, `.html`), a report of B1 and B4 in `report/out/report.pdf`; the comparison with each Run's old summary in that record.
 
-
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
 Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). Since round 13 the fast suite from the root holds it (I-164's answer), and it has not failed since: round 13 (P5.3) ran it 5 times in its file and 5 times with `tests/runner`, then the root suite twice, and its review once more, all passing. It failed again on 2026-12-02, in the whole suite at rounds 27–35's ends and at `7edb13d`, and once alone in its file: `assert drawn() == never`, differing hashes for the same page documents, so a page document's bytes vary between two drawings of the same Runs. **Done when:** the two dicts are diffed and the cause fixed.
 Round 49 saw it fail in the whole fast suite at `6392aef` and pass in its file (two page documents' hashes differ: `plain/em_10_unmarked/d01-x01-y01.toml`, `by_mark/ep/d01-x01-y01.toml`); it passed in the suites at `1c884bdf` and `1c866840`.
@@ -30,7 +29,6 @@ Round 61 saw it fail in the fast suite on `main` at `4107eb93`, then pass in the
 
 ### I-159 Retune the thresholds on real studies · P3 · decision
 V254's thresholds were kept by the Grand Ranking. On B1–B4 every ordinary point is past bad on χ²/ndf and tilt; `poisson_dev` owns 20–41 % of an ordinary point's squared loss and `tilt` 26–31 %; `pull_autocorr` 0.2–1.1 % and `log_ratio_roughness` 3.2–5.5 %, so neither of those needs a retune. `log_dev_shrunk`'s τ is nearly mute against data with 10–20 % errors (2–5 %). **Yours:** the target a threshold is tuned to (a true curve's percentile, a study's spread). **Done when:** decided, and the registry's `why` says the target.
-
 
 ### I-180 Work dir 2's conflicts · P3 · held
 Work dir 2 (a git repository, `workdirs.toml`'s second since 2026-11-29) had uncommitted changes in its `Makefile` and three configurations when round 03 rewrote it; three files stay unreadable (round 03's P1 log, git `b0459bc`). One configuration, restored in round 09 from its backup, keeps its old non-look keys and fails `heimdall check`. One of its files the points grammar's rewrite (2026-11-30) left by hand, holding `vary` or `exclude`. **Done when:** the developer resolves the conflicts in their own git, then `forge/rewrites/03/rewrite.py --files …`, round 04's and `forge/rewrites/09/rewrite.py --files …` are run on those files alone.
@@ -126,7 +124,6 @@ Tested by a driver and 22 tests, not in a terminal on a real work dir, nor under
 
 ### I-160 Command forms in the agent's context · P3 · open
 `heimdall context` lists each command by its help sentence, with no arguments (the retired ones are gone since round 03). Wanted, and set aside by the developer on 2026-11-13: each live command in its minimal working form and most likely use; the dry form first for one that writes or costs (`run … --plan`, `clean --plan`). A form written by hand drifts, so the forms should sit beside `cli.parser()` with a test that parses each. Two arguments have no help text (`help [command]`, `image [action]`). After the run-reference rule, which changes `watch` and `stop`. The design and the drafted forms: the audit's file 08, in git at the close's parent (`.plans/Audit/08_Context_Command_Forms.md`). **Done when:** every live command has a form in `heimdall context`, a test parses every form, and `CONTEXT.md` stays under 16 KB.
-
 
 ### I-166 A worker can run two versions of the code · P2 · open
 `cli.py` imports `report` (and others) inside the functions that use them, so a long run's worker loads them from the checkout as it is when it gets there. On 2026-11-15 a run started before `7cedbfc` finished its 96 points and failed at its plot: `AttributeError: module 'runner.plotdoc' has no attribute 'unpreset'`, its `plotdoc` the old one and its `report` the new. The points were safe; a redraw fixed it. A mixed version could decide wrongly too, not only crash. **Done when:** a worker uses one version from start to end: it imports at start every module its stages use, or it refuses a stage when its checkout's commit moved, naming the command that redoes it. With I-167, which wants the opposite for short commands. Alike (review B, unproven): `schema.spec`, `figure_classes`, `style_keys`, `look_keys`, `tree` and `quantities.shipped_vocabulary` are cached for a process, so a long-lived one (a queue's waiter, `runs -w`) does not see a checkout's schema change.
@@ -296,41 +293,64 @@ Round 64's runs, each passing alone and in the review's suites (`c2e2dc63`):
 - `tests/runner/test_launch.py::test_a_run_s_account_is_its_job_s_and_its_runs_are_its_launches` (three runs in one second; the newest folder's account held no point `c`);
 - `tests/integration/test_plot_stage.py::test_the_runs_together_by_their_marks` (three page TOMLs' sha256 differ).
 The old two retire with today's tree at round 65's switch, or are ported by its ledger. The `tests3` one is `tests/core/execution/test_foreman.py` now; it passed in both of 2026-12-22's full runs. **Done when:** the `tests3` one waits on the event, not a fixed 30 s, and each passes 10 times under load.
-
-### I-294 The overseer plans the Run again inside its turn, for `points.json` · P3 · open
-Round 64's V688: `Overseer.write_manifest` (`core/execution/overseer.py`) calls `worker.planned_run` synchronously, in the overseer's turn, once the points are through and at the end; a worker runs the same call in a thread (`worker.py:351`). On the Demo it is short; on a study of hundreds of points the overseer hears no beat while it plans. Read from the code, not measured on a large study. Round 66 tried on a copy of a Run of 2,592 points: its old snapshot is refused first (`parallelism`). **Done when:** timed there once round 66's P12a has rewritten the copy, and moved to a thread if it is more than a beat.
-
-### I-295 Two drills pass without the event they are named for · P3 · open
-Round 64's review, from the slow suite's drill reports: `shards` passes whether the two shards overlapped or not (they did, this time: `w_02_01`, `w_01_01`); `stop_cont` stops a foreman for 10 s, within `lost_after`, so its task is never handed elsewhere and no fenced commit is tried (`its tries not done: 0`), as design 01's suspect rule says. **Done when:** `shards` fails unless the shards overlapped, and a drill stops a foreman past `lost_after` and sees its late commit denied, before round 66's `hpc` phase.
-
-### I-296 Round 64's postponed items · P2 · open
-Round 65 built its share. Left, each in round 66: G25's plan (P12c); the drills on `hpc` (P7d2). `heimdall stage sync` is built (P1c), its defects I-303. **Done when:** each built in its round.
+Round 66 adds, tests alone:
+- `test_foreman.py`'s fixture point fails after another file has started the workers' server, whose environment it keeps; the suite's own order passes.
+- `tests/core/logging/test_costs.py::test_each_level_within_a_factor_of_two` compares times with recorded ones and fails on a loaded machine (`archive` in the builder's run, `throughput` in the review's).
+- `tests/golden`'s `test_every_configuration_plans_as_it_did` passes only in the forge `forge/scratch/v3`: a post identity it compares holds the forge's path.
 
 ## From round 65 (closed 2026-12-22)
 
-### I-299 A foreman can miss a message and wait 30 minutes · P1 · open
-Round 65's review, on `overhaul` `49fe9ce1` (round 62's code). `core/execution/foreman.py` waits on `self.up` and `self.desk` in coroutines and sends on second handles of the same sockets (`:373`, `:401`, `:491`, `:505`); such a send swallows ZeroMQ's one signal of a message that has just landed, so the message is never read, nor any after it. Proven on the real `Foreman`, both sockets. It fits round 65's one launch that hung (`46764b7a`): a merge leased and never started, the foreman orphaned after 1801.5 s with its overseer alive. **Done when:** round 66's P0a1.
-
 ### I-300 Errand files that still say `parallelism` · P1 · open
-Round 65's switch refuses the key (`[local] workers`; `[slurm] sizes` for a Slurm job's cores). 21 of the 74 TOMLs in a real work dir's `configs/` hold it, and no step changed them: after the merge each is refused. The script changes them (round 66's Q5 a). **Done when:** the files plan on the merged tree (round 66's P12a, round 67's rewrite).
-
-### I-301 Text that names paths the switch removed · P3 · open
-`framework/plot/…`, `framework/schema/…`, `framework/tools/…` in the CLI's help, `explain`, a hint and the schemas' docs; an empty tracked file `=` at the root. **Done when:** round 66's P0a2.
-
-### I-302 A chain of configurations leaves Runs begun for ever · P2 · open
-Round 66's P1b, proven by probes: after Ctrl-C or `kill -9` of the chain, or a refused `sbatch`, the Runs it never reached stay `lost?`, and `runs -s` says a dead chain will skip them; a sweep never says it runs beside a live Run (V701). **Done when:** round 66's P1d.
-
-### I-303 A synced Run carries its secret keys, and `runs` does not find it · P1 · open
-Round 66's P1c, seen in its own slow test's output: `run/keys/*.key_secret` reach the client, with `live/`'s going-Run files; without `logs/attempts.jsonl`, `runs` and `log` do not read the copy. **Done when:** round 66's P1e (its Q6).
+Round 65's switch refuses the key (`[local] workers`; `[slurm] sizes` for a Slurm job's cores). 21 of the 74 TOMLs in a real work dir's `configs/` hold it, and no step changed them: after the merge each is refused. The script changes them (round 66's Q5 a). The script is built and tried on a copy: 21 files changed, none left (round 66's P12a). On `hpc` 22 files hold the key, on `param` 20 (read 2026-12-22). **Done when:** each work dir's files plan on the merged tree (round 67's P1, P2b, P2c).
 
 ### I-304 The tests' own lint · P3 · open
 35 Ruff diagnostics in `tests/`, each there before the switch; `framework/` is clean. **Done when:** fixed, or the rules that do not suit tests turned off in `pyproject.toml`.
 
-### I-305 A foreman job that ends before it starts is never noticed · P2 · open
-Read in the code (`overhaul` `49fe9ce1`), not run: `overseer._ask_slurm` asks Slurm about no job in `submitted`, and `Submitter._foremen` counts it as alive. One cancelled while pending is not replaced; alone, the Run waits for ever. **Done when:** round 66's P1h.
+## From round 66 (closed 2026-12-22)
 
-### I-306 A launch of some points builds the Run's report · P2 · open
-Read in the code (`overhaul` `7e094092`), not run: `core/cli/stage.py`'s `late_stage` calls `late.on_document` without `narrowed`, so a launch with `--points` whose stages hold `report` builds it from whatever points are finished; `main` skips it, saying so. V685 did not name the change. **Done when:** round 66's P1i.
+The first four are round 67's P0a, before the merge.
+
+### I-307 A Slurm Run ends when its overseer's own job reaches its time limit · P1 · open
+Design 31's G24 (a), your answer of 2026-12-19, says the overseer submits its successor at its warning. **It was never built, and no round said so.** The review of round 66, on `overhaul` `d6744777`:
+- `run/overseer.sbatch` has no `--signal`; at `SIGTERM` the overseer only stops (`core/cli/staff.py:101`). `--requeue` does not help: Slurm requeues a job after a node's failure or a preemption, never after `TIMEOUT`.
+- `[slurm.overseer]` takes `cpus` alone (`time` is refused as an unknown key), so the overseer has the same limit as each foreman, and it starts first.
+- **Proof**, on the emulated Slurm, `[slurm] time` 35 s and a longer Run: the first foreman handed its task back and was replaced; the overseer's job then ended `TIMEOUT`; no job followed it; `run --wait` exited 1 (`its overseer is gone with no end written: lost`); the second foreman ran on with nobody to report to, until `orphan_after` (30 min by default).
+
+So a Run longer than one job's time limit cannot finish by itself. `heimdall run` again takes it up where it was; finished points are kept. **Done when:** at its warning the overseer hands over to a successor that finishes the Run, on the emulation and once on `hpc`; `[slurm.overseer]` takes a job's own keys, `time` among them.
+
+### I-308 A task handed back can go to the foreman that is leaving, and be stranded · P1 · open
+The review of round 66, on the real `Overseer` and `Foreman`. `Foreman._hand_back` (`core/execution/foreman.py:555`), used at the walltime and at `SIGTERM`, requeues each task and then drains its workers; the overseer, not told that the foreman is leaving, gives the task to that foreman's idle worker, whose `Want` waits.
+- **In 28 of 28 ends** the task came straight back and was returned a second time: one requeue wasted of `[runs] requeues` (5).
+- **When that worker answers its drain late** (stopped 50 ms or 500 ms by the probe), it says `Bye` with the task in its slot, and the foreman's `Bye` handling (`foreman.py:436`) does not requeue it: 5 of 9 such ends left the task leased by a foreman that is `gone`. `_ask_slurm` (`overseer.py:835`) asks only about foremen `submitted`, `up` or `draining`, so the Run waits for ever. Never seen without the forced delay.
+
+The walltime has had this since round 63; round 66's `SIGTERM` handling made it easier to meet. **Done when:** the overseer gives nothing to a foreman that is leaving; a `Bye`, a worker's or a foreman's, requeues what its slots still hold; a test stops the idle worker as its foreman leaves.
+
+### I-309 With `[slurm] spread`, a `squeue` that is missing or hangs ends the launch in a traceback · P2 · open
+The review of round 66, by a probe: `slurm.apart` (`core/execution/slurm.py:166`, called by `initiator.submit`) lets `FileNotFoundError` and `TimeoutExpired` (60 s) through, so no overseer is submitted; before `58de24ad` the launch went on. `param`'s setting is `spread`. Read, not run: when every node of the partition holds a job of yours, `--exclude` names them all, which `sbatch` likely refuses; a `-x` in `[slurm] sbatch` is not merged with it. **Done when:** no answer means no exclusion, said by a Warning; an exclusion that would leave no node is dropped, said too; the user's own exclusions are kept.
+
+### I-310 A foreman leaving hands back a task that is being committed · P3 · open
+Read in the review of round 66, not run: `_hand_back` requeues a slot in phase `commit`, `_on_Requeue` accepts `committing`, and the `Committed` that follows is ignored, so a finished point is made again. The window is a commit's length. **Done when:** a slot that is committing is let finish.
+
+### I-311 Log codes nobody writes, a disk that fills during a Run among them · P2 · open
+The review of round 66 looked for each of the 58 codes of `framework/schemas/logs.toml` in the code: 14 are never written. Most are design 31's failure table (01 § Failure modes, 03):
+- `disk.low`, `disk.near_floor`: the free space is looked at when a launch starts and never again; the design stops giving tasks below `[disk] free_gb`.
+- `merge.count_mismatch`: the count is compared, and a merge that differs fails (`core/execution/point.py:414`), but not under this code.
+- `overseer.died`, `foreman.died`, `staff.unhandled`: a staff process's own crash is in no logstream, only in its `.std` file; a successor does not say that its predecessor died.
+- `foreman.unheard`, `tool.no_count`, `beat.throttled`, `ask.capped`, `launch.shares_cores`, `key.newer_passed`, `settings.renamed`, `stage.done`: not said.
+
+`heimdall runs --rebuild` (design 02 § Recovery) is not built either. **Done when:** each code is written where the design says, or removed with its reason; a test refuses a code nothing writes.
+
+### I-312 With `[slurm] spread`, two ways a node can still take the overseer with it · P3 · open
+Round 66's P7d3, on `param`, which ends a user's jobs on a node together: Slurm may requeue the overseer onto its own foreman's node (seen; that drill passed), and a later job of yours may land on the overseer's node. **Done when:** weighed against `sbatch --exclusive=user` or a comment in `sites`; a Run lost so is taken up by `heimdall run` again.
+
+### I-313 The `shards` drill cannot tell a full partition from a fault · P3 · open
+Round 66's P7d3: on `param` its Run was right, but got one foreman, so its two shards never overlapped and the drill says FAIL. You accepted that as no blocker. The overseer's log does not keep what `sinfo` answered. **Done when:** the overseer logs the answer it placed foremen by, and the drill says `no room` for it.
+
+### I-314 A cancelled foreman's relay folder stays on the node's `/tmp` · P3 · open
+Round 66's P7d3, on `param`: its log ends in `rm: cannot remove '/tmp/heimdall-relay.…': Device or resource busy`. Harmless. **Done when:** removed once nothing holds it, or the line is not printed.
+
+### I-315 `heimdall u-lib archive` packs a Run's keys · P3 · open
+Round 66's P1e: a Run's `run/keys/` (the secrets its overseer and foremen know each other by, 0600) stay out of `sync`, `retrieve` and `unify`, but `utilities/archive` leaves out only `logs/` and `*.partial`. Read in the code, not run. A key is worth nothing once its Run has ended. **Done when:** `run/keys/` is never packed, with a test.
 
 ## Packages
 

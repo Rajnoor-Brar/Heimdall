@@ -129,6 +129,8 @@ The developer's request, 2026-12-22: work is handed out as workers ask, so no ta
 - **Files:** `framework/core/execution/slurm.py`, `overseer.py`, `framework/schemas/run.toml`, the notice in `core/logging/catalogue.py`, the readers' foreman line, `docs/live/overhaul-slurm.md`, `tests/fake_slurm.py` (a held job, its reason, `scancel --state`), tests. P14a's relay carries the same `squeue` and `scancel`; P7d2 gains a drill: a foreman asked for more than the partition gives.
 - **Blocked by:** P1g.
 - **Log:**
+  - 2026-12-22: done, `5fd3be90`. RED: 26 failed on the old code (one case, waiting left alone, passed there as it should). `test_retire.py` 28 passed; submitter, faults, scripts, overseer, asks passed; watcher, ui, errand, logging passed after the foreman table was kept 80 columns wide; slow: `test_retire_emulated.py` (not needed, and by the timeout) with `test_spares_emulated.py` 10 of 10 repeats, `test_slurm_emulated.py` and `test_drills_emulated.py` 9 passed; golden 11; docs 779; imports 3 kept.
+  - Found on the way, fixed there: a stage's lost job was never submitted again, and counted as a foreman's size; a job whose `sbatch` was under way at the Run's end was never cancelled; the emulated Slurm gave two jobs one number, and could lose a job's pid.
 
 ### P1i · A report only of a whole Run (S) · I-306
 
@@ -142,6 +144,7 @@ The developer's rule, 2026-12-22, at V685's acceptance: pages are drawn from eve
 - **Files:** `framework/core/cli/stage.py`, `framework/core/cli/late.py`, `docs/live/overhaul-decisions-64.md` (V685's line), tests.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-12-22: done, `2a1f9414`. RED: 2 failed on the old code. `test_report_draw.py` 6 passed (slow ones included); `tests/core/cli`, `test_plot.py` and docs 1272 passed, 1 failed: P1e's, `stage sync` read `work.db` before it refused a Run without Slurm settings. Fixed in `d5496dd8`, its tests pass.
 
 **Phase end:** at P1i's commit, the fast suite once; `lint-imports` with `PYTHONPATH=framework`; golden. The slow suite passed at `49fe9ce1` and runs next at P12's end; P1d's, P1e's, P1g's and P1h's named slow tests run in their steps.
 

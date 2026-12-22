@@ -139,6 +139,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 - 2026-12-22, building again: P0a1 `651c9c0c`, a foreman hears every message; the hang is a test that failed every time and passes. P0a2 `8911f076`, no stale path left, held by a test. The developer: test efficiently, nothing unrelated to the change. Next: P1d.
 - 2026-12-22: P1d `06b222db`, a chain ends what it began. P1e `30bdb401`, a synced Run without its keys, read as ended. Next: P1f.
 - 2026-12-22: P1f `4e1447bd`, P1's own five failures. P1g `ff52da10`, spares last and stepping in; `work.db` is schema 2, and design 31's DDL with it. Next: P1h.
+- 2026-12-22: P1h `5fd3be90`, a foreman without a node is retired. P1i `2a1f9414`, the report waits for the whole Run. P1's fast suite is running at `d5496dd8`. Next: P12a.
 
 ## The ledger
 

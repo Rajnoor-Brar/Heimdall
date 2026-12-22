@@ -280,11 +280,14 @@ def _requeued(row: dict) -> dict:
 
 # ── publishing (02 § Publishing, R2) ────────────────────────────────────────────────────────────────────────
 
-def discard_unpublished(live: Path) -> None:
+def discard_unpublished(live: Path) -> list[Path]:
     """An interrupted VACUUM's files, never the published database. Called only with the overseer lock held."""
+    removed = []
     for path in live.glob("work.db.*.tmp*"):
         if re.fullmatch(r"work\.db\.\d+\.tmp(?:-journal)?", path.name):
             path.unlink(missing_ok=True)
+            removed.append(path)
+    return removed
 
 
 class Publisher:

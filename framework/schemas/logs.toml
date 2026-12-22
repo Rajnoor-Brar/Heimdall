@@ -277,3 +277,8 @@ args = ["aer"]
 crit = 5
 text = "{staff} stopped on an unhandled {error}"
 args = ["error"]
+
+[codes."run.leftover_removed"]
+crit = 0
+text = "removed interrupted publish {path}"
+args = ["path"]

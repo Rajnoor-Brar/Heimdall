@@ -131,7 +131,7 @@ class Overseer:
             os.close(self._lock_fd)
             self._lock_fd = None
             raise HeimdallError(f"another overseer holds {live / LOCK}", hint="heimdall runs -s <AER>") from None
-        workdb.discard_unpublished(live)                # a killed predecessor may have left VACUUM files
+        discarded = workdb.discard_unpublished(live)                # a killed predecessor may have left VACUUM files
         for partial in live.glob(f"{STATE}.*.tmp"):
             if partial.name[len(STATE) + 1:-4].isdigit():
                 partial.unlink(missing_ok=True)         # the lock excludes a predecessor still writing its snapshot
@@ -152,6 +152,8 @@ class Overseer:
                                     packaging=self.packaging,
                                     metadata={"run": self.run, "attempt": self.attempt, "host": socket.gethostname(),
                                               "pid": os.getpid(), "seq": self.seq}), self.alerts, self.now)
+        for partial in discarded:
+            self.log.log(0, "run.leftover_removed", path=str(partial))
         self.began_ms = self.now()
         for key in runs_settings.retired():            # today's [runs] keys, which mean nothing here (A14)
             self.log.log(1, "settings.retired", key=f"[runs] {key}", where=str(runs_settings.paths.machine_file()))

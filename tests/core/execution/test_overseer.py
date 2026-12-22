@@ -39,11 +39,11 @@ class Clock:
 class Staff:
     """An overseer and its fake clients, one context; every call one turn."""
 
-    def __init__(self, record, *, complete=None, **settings):
+    def __init__(self, record, *, complete=None, level=2, **settings):
         self.record, self.clock = record, Clock()
         self.ctx = zmq.asyncio.Context()
         self.ov = Overseer(record, 1, desk="inproc://desk", beats="inproc://beats", context=self.ctx,
-                           settings=settings, workdir=record / "work", complete=complete or (lambda spec: None),
+                           settings=settings, level=level, workdir=record / "work", complete=complete or (lambda spec: None),
                            clock=self.clock)
         self.ov.start()
         self.clients: dict[str, tuple] = {}
@@ -442,13 +442,18 @@ def test_a_successor_discards_only_interrupted_database_publishes(scratch):
     kept = [live / name for name in ("work.db.notes.tmp", "work.db.123.tmp.saved")]
     for path in stale + kept:
         path.write_bytes(b"unpublished")
-    staff = Staff(scratch)
+    staff = Staff(scratch, level=5)
     try:
         assert not [p.name for p in stale if p.exists()]
         assert all(p.read_bytes() == b"unpublished" for p in kept)
         assert workdb.meta(workdb.read_only(live / "work.db"))["run"] == RUN
     finally:
         staff.close()
+    from core.logging import read
+    rows = [row for file in (scratch / "logs").rglob("*.avro") for row in read.records(file)
+            if row["code"] == "run.leftover_removed"]
+    assert {row["args"]["path"] for row in rows} == {str(p) for p in stale}
+    assert all(row["crit"] == 0 for row in rows)
 
 
 def test_a_successor_discards_only_interrupted_overseer_snapshots(scratch):

@@ -1101,12 +1101,15 @@ def test_the_base_keeps_what_it_holds_whatever_the_run_s_set(bs, tmp_path):
 
 
 def test_pypi_packages_are_pixi_s_pypi_dependencies(bs, tmp_path):
+    """recipes/config/base.toml's own (every machine's), then the machine's `base_pypi`, whose spec wins."""
     import tomllib
-    (order, _), packages, c = planned(bs, tmp_path, "base_pypi=iminuit 'pyhf >=0.7'")
-    manifest = tomllib.loads(bs.manifest_text(order, packages, c))
-    assert manifest["pypi-dependencies"] == {"iminuit": "*", "pyhf": ">=0.7"}
     (order, _), packages, c = planned(bs, tmp_path)
-    assert "pypi-dependencies" not in tomllib.loads(bs.manifest_text(order, packages, c))
+    shipped = tomllib.loads(bs.manifest_text(order, packages, c))["pypi-dependencies"]
+    assert {"pyzmq", "textual", "backports.zstd", "pyarrow"} <= set(shipped)
+    assert all(spec.startswith("==") for spec in shipped.values()), "as tested: never a newer one by itself"
+    (order, _), packages, c = planned(bs, tmp_path, "base_pypi=iminuit 'pyhf >=0.7' 'pyarrow >=20'")
+    given = tomllib.loads(bs.manifest_text(order, packages, c))["pypi-dependencies"]
+    assert given == {**shipped, "iminuit": "*", "pyhf": ">=0.7", "pyarrow": ">=20"}
 
 
 def test_the_machine_s_recipes_are_as_standard_s(bs, tmp_path, capsys):

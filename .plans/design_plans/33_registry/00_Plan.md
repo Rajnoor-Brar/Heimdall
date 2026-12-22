@@ -1,8 +1,6 @@
 # Design 33: the machine's launches, and the queue for its cores
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: design 31's G25, answered (a): the run registry "kept in concept, rewritten small", and a local queue of launches that waits on the cores an overseer holds. **Status: written 2026-12-22 (round 66, P12c); its gate, R1–R7, is unanswered. Nothing is built.** Built after round 67, on the developer's order.
-
-A "yes" accepts each (a).
+Stage 2 of [work](../../../docs/rules/work.md). Source: design 31's G25, answered (a): the run registry "kept in concept, rewritten small", and a local queue of launches that waits on the cores an overseer holds. **Status: written 2026-12-22 (round 66, P12c); its gate, R1–R7, answered the same day, all (a). Nothing is built.** Built after round 67, on the developer's order.
 
 ## Context (read from `overhaul` at `e1fb47e7`, and measured)
 
@@ -31,6 +29,8 @@ A "yes" accepts each (a).
 **What the user sees.** `heimdall runs` lists waiting launches with their place and what they wait for; the app's Runs tab shows the same. `runs -s` on a waiting one ends it unrun, as it does for a chain's.
 
 ## The gate
+
+**Answered 2026-12-22:** R1 (a) · R2 (a) · R3 (a) · R4 (a) · R5 (a) · R6 (a) · R7 (a).
 
 - **R1 · When a launch waits.**
   - (a) **Recommended.** Only when asked: `run --queue`, or `[local] queue = true` in `machine.toml` or a work dir (default `false`, in `run.toml`). Without it a launch starts at once, beside others, with today's Warning.
@@ -99,4 +99,4 @@ A "yes" accepts each (a).
 
 ## Progress
 
-Not started. Gate open: R1–R7.
+Not started. The gate is answered (2026-12-22). Next: an implementation round, after round 67, on the developer's order.

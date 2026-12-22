@@ -27,6 +27,7 @@ order = [
   "madanalysis5",
   "qcdloop",
   "madgraph",
+  "madgraph7",
   "whizard",
   "onnxruntime",
   "geant4",

@@ -38,4 +38,4 @@ The script is `framework/utilities/rewrite/records_v3.py`, on the base's Python.
 - **The way back:** `git revert` of that commit.
 - **Check:** the script's report (21 files expected) and the plan's output, in this log.
 - **Blocked by:** P0c.
-- **Log:**
+- **Log:** 2026-12-22, on the developer's word ("Convert them"). Nothing live there. Their three edited files committed by path, untracked files left; the dry run as on the copy (21 files, the same 15 that do not plan), then the real one, a commit of its own: `parallelism` and nothing else, but a last newline in three. A numbered errand plans with a new number, nothing run. Neither commit is pushed. `records/` and `results/` were not written by it; the developer's own launch, a minute later, was the first there. Three errands have a `[slurm]` table: `[slurm] sizes` sets their jobs' cores now.

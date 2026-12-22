@@ -22,6 +22,8 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 - **Blocked by:** P7d0.
 - **Log:**
   - 2026-12-22: read-only preliminary check succeeds: `hpc` answers with unchanged known host key; Slurm **23.11.1**, **3.0 TB** free under the home filesystem. No branch pushed, worktree/venv created, remote files changed or jobs submitted. Actual drills remain after the completed build phases.
+  - 2026-12-22 `48efb581`…`2dc97e7b`, `hpc` (Slurm 23.11.1, Linux 4.18): `overhaul` pushed, a worktree at `~/Github/Heimdall-3`, `venv3` 78.89 MB. **All seven drills pass**: `stop_cont`, `requeue`, `shards` (the two overlapped, on two nodes), `watcher`, `singleton` at `32fbfd61`; `oversize` (P1h's), `scancel` and `requeue` again at `2dc97e7b`. `machine.toml`, `recipes.toml`, `workdirs.toml`, the base's manifest and lock, the apps and the checkout there have the hashes they had.
+  - It took three rounds and 38 jobs, not about ten: each of at most 6 CPUs and 30 minutes, at most 5k events. The first two found what no emulation had (Implementation_Issues, "What the clusters found").
 
 ### P7d3 · On `param` (S) · Q1 a
 
@@ -29,3 +31,5 @@ Round 64's P7d (its drills, `forge/drills/run.sh`, `tests3/integration/test_dril
 - **Check:** the drills' report.
 - **Blocked by:** P7d2.
 - **Log:**
+  - 2026-12-22 `a753c161`, `param` (Slurm 20.11, Linux 3.10), inside `lab.sif` through the relay, a foreman a node (`--spread`): **`scancel` and `requeue` pass; `shards` is not proven, open.** Its Run was right (`done`, one merge, nothing done twice), but it had one foreman, so both shards ran on `w_01_01` one after the other. The overseer sends a foreman only to a node with idle CPUs and no other job of ours; this drill needs three such nodes, and at 14:20 the partition had one (`cn011`, 8 CPUs). What `sinfo` said at the launch itself is not kept. The overlap is proven on `hpc`. To try again when the partition is emptier: `SHIM=~/bin/heimdall tests/drills/run.sh param shards --spread --wait 7200`, from `~/Github/Heimdall-3` there.
+  - `~/bin/heimdall`, `machine.toml` and `workdirs.toml` there have the hashes they had, `lab.sif`, `base/` and `stack/` their sizes and times; no job left.

@@ -28,12 +28,15 @@ CXXFLAGS ?= -O2
 CXX_STD  := $(or $(shell cat $(HEIMDALL_INSTALL)/.stamps/cxx_std 2>/dev/null),17)
 # -pthread: the conda base's glibc (2.28) keeps threads in libpthread, which nothing else links (App_Pythia's
 # std::thread: "undefined reference to pthread_join", 2026-10-15); harmless where glibc has them in libc.
-BASE      = -std=c++$(CXX_STD) $(CXXFLAGS) -pthread -I $(HEIMDALL)/src $(ON_BASE)
+BASE      = -std=c++$(CXX_STD) $(CXXFLAGS) -pthread -I $(HEIMDALL)/src $(OWN_PYTHIA)$(ON_BASE)
 # A stack built on a conda base (doc:base): CXX is its compiler (base/activate.sh), and what is built
 # here finds the base's libraries (its libstdc++ first) by rpath, never through LD_LIBRARY_PATH. ($(comma):
 # a bare comma would end $(if)'s argument.)
 comma    := ,
 ON_BASE   = $(if $(HEIMDALL_BASE),-isystem$(HEIMDALL_BASE)/include -L$(HEIMDALL_BASE)/lib -Wl$(comma)-rpath$(comma)$(HEIMDALL_BASE)/lib)
+# conda-forge's ROOT and Delphes bring conda-forge's Pythia into the base: a stack that built its own links that one.
+# Empty where the base has none, so the command line, and with it the binary, is as it was.
+OWN_PYTHIA = $(if $(wildcard $(HEIMDALL_BASE)/lib/libpythia8.*),$(if $(wildcard $(HEIMDALL_INSTALL)/pythia8/lib/libpythia8.*),-L$(HEIMDALL_INSTALL)/pythia8/lib -Wl$(comma)-rpath$(comma)$(HEIMDALL_INSTALL)/pythia8/lib ))
 # The standard again after a library's flags, which may name their own (conda-forge's pythia8-config says
 # -std=c++11): the last -std wins, and it is the stack's.
 STD_LAST  = -std=c++$(CXX_STD)

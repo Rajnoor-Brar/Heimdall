@@ -61,6 +61,6 @@ A recipe with `from = "conda-forge"` is installed into the base, not built. Read
 
 What differs: FastJet without the SISCone patch, so `rivet_threads > 1` is refused; fjcontrib without its separate libraries; ROOT built for C++20 or 23 only, so a ready-made ROOT sets the stack's `cxx_std` to 20 (one set to another standard by a layer is refused); Pythia 8.312; Sherpa 3.0.0 without Rivet's interface.
 
-Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.
+Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. One pair is let by: conda-forge's ROOT and Delphes bring its Pythia 8.312 into the base, and with `pythia8.from=source` the stack's own is linked before it, by the packages built here and by your programs. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.
 
 Recipes with `status = "new"` are unproven, and their first failure is yours to judge.

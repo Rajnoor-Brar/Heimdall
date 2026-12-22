@@ -1294,3 +1294,14 @@ def test_the_dry_run_tries_pixi_install_as_often(bs, tmp_path, capsys):
     script = capsys.readouterr().out
     assert subprocess.run(["bash", "-n"], input=script, text=True, encoding="utf-8").returncode == 0
     assert "for try in $(seq 4); do " in script and "sleep $(( 10 * 2 ** (try - 1) )); done" in script
+
+
+def test_what_the_base_also_holds_is_linked_from_its_own_folder_first(bs):
+    """conda-forge's ROOT needs its own Pythia, so the base has one beside the stack's (2026-12-23: main164 took it)."""
+    run = {"sources": "/f/src", "forge": "/f", "inst": "/s", "venv": "/b", "cxxflags": "-O2", "conda_meta": {}}
+    pythia = {"release": "8319", "conda": "pythia8"}
+    assert bs.scope("pythia8", pythia, run)["cxxflags"] == "-O2"                       # one Pythia: as it was
+    both = {**run, "conda_meta": {"pythia8": "8.312-py312_107"}}
+    assert bs.scope("pythia8", pythia, both)["cxxflags"] == "-L/s/pythia8/lib -O2"
+    assert bs.scope("pythia8", {**pythia, "from": "conda-forge"}, both)["cxxflags"] == "-O2"      # that one is it
+    assert bs.scope("lhapdf", {"release": "6.5.6"}, both)["cxxflags"] == "-O2"

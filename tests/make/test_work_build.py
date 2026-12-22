@@ -45,3 +45,22 @@ def test_a_work_dir_builds_its_module_program_with_the_copied_rules(scratch, thr
     built = _make(work, "all")
     assert built.returncode == 0, built.stdout[-2000:] + built.stderr[-2000:]
     assert os.access(work / "build" / "P" / "T.exe", os.X_OK)
+
+
+@pytest.mark.parametrize("second", [False, True])
+def test_the_stacks_pythia_comes_before_the_bases(tmp_path, second):
+    """A base with conda-forge's Pythia in it: the stack's own folder is first on the line; without one, not named."""
+    base, stack = tmp_path / "base", tmp_path / "stack"
+    for folder in (stack / "pythia8" / "lib", base / "lib"):
+        folder.mkdir(parents=True)
+    (stack / "pythia8" / "lib" / "libpythia8.so").touch()
+    if second:
+        (base / "lib" / "libpythia8.so").touch()
+    rules = (REPO / "framework" / "make" / "rules.mk").read_text(encoding="utf-8")
+    lines = [line for line in rules.splitlines() if line.split(" ")[0] in ("BASE", "ON_BASE", "OWN_PYTHIA", "comma")]
+    assert len(lines) == 4
+    (tmp_path / "Makefile").write_text("\n".join([*lines, "all:", "\t@echo '$(BASE)'"]) + "\n", encoding="utf-8")
+    said = subprocess.run(["make", "-s", f"HEIMDALL_BASE={base}", f"HEIMDALL_INSTALL={stack}"], cwd=tmp_path, text=True,
+                          capture_output=True, check=True).stdout.split()
+    folders = [word for word in said if word.startswith("-L")]
+    assert folders == [*([f"-L{stack}/pythia8/lib"] if second else []), f"-L{base}/lib"]

@@ -826,9 +826,13 @@ def ready_made(p: dict) -> bool:
 def scope(name: str, p: dict, c: dict) -> dict:
     """A package's own placeholders on top of the run's."""
     release = str(p.get("release", ""))
-    return {**c, "release": release, "series": release.rpartition(".")[0] or release,
-            "src": f"{c['sources']}/{name}", "build": f"{c['forge']}/build/{name}",
-            "install": c["venv"] if ready_made(p) else f"{c['inst']}/{p.get('install', name)}"}
+    own = {"release": release, "series": release.rpartition(".")[0] or release,
+           "src": f"{c['sources']}/{name}", "build": f"{c['forge']}/build/{name}",
+           "install": c["venv"] if ready_made(p) else f"{c['inst']}/{p.get('install', name)}"}
+    # Built here while the base holds conda-forge's too (its ROOT and Delphes need its Pythia): this one is linked
+    if not ready_made(p) and p.get("conda") and conda_name(p) in c.get("conda_meta", {}):
+        own["cxxflags"] = f"-L{own['install']}/lib {c.get('cxxflags', '')}".strip()
+    return {**c, **own}
 
 
 def expand(text: str, k: dict) -> str:

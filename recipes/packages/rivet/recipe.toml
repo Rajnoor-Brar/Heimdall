@@ -1,6 +1,6 @@
 # recipes/packages/rivet/recipe.toml — the rivet recipe (doc:recipe-format; doc:build-fixes says why).
 
-default = "4.1.4"
+default = "4.1.5"
 url     = "https://cedar-tools.web.cern.ch/downloads/Rivet-{release}.tar.gz"      # HepForge stops at 4.1.3
 kind    = "autotools"
 conda   = "rivet"

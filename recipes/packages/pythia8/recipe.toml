@@ -1,6 +1,6 @@
 # recipes/packages/pythia8/recipe.toml — the pythia8 recipe (doc:recipe-format; doc:build-fixes says why).
 
-default = "8318"
+default = "8319"
 url     = "https://pythia.org/releases/pythia83/pythia{release}.tgz"     # /download/ is gone (404) since 2026
 kind    = "autotools"
 conda   = "pythia8"

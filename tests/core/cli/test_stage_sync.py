@@ -93,7 +93,7 @@ def test_sync_failure_retries_without_changing_the_run(sync_run, monkeypatch):
     run, _ = sync_run
     slept = []
     monkeypatch.setattr(site, "_rsync", lambda *args: subprocess.CompletedProcess(args, 255, "", "Connection refused"))
-    assert site.sync(run, attempt=1, end={"kind": "end"}, sleep=slept.append) == 1
+    assert site.sync(run, attempt=1, end=lambda: {"kind": "end"}, sleep=slept.append) == 1
     assert slept == list(site.WAITS)
     saved = tomllib.loads((run / "logs/001/sync.toml").read_text(encoding="utf-8"))
     assert saved["synced"]["lab"].startswith("failed: Connection refused")

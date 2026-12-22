@@ -47,7 +47,7 @@ def main(argv: list[str]) -> int:
         from core.offices import site
         status(k="progress", done=0, total=1)
         run = records_root() / given.aer
-        code = site.sync(run, attempt=given.attempt, end=sync_end(run, given.attempt))
+        code = site.sync(run, attempt=given.attempt, end=lambda: sync_end(run, given.attempt))
         status(k="progress", done=1, total=1)
         return code
     if given.stage != "pack":

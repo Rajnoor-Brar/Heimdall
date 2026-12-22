@@ -227,10 +227,10 @@ def _send(stage: Path, target: str, filters: list[str], waits, sleep, out) -> st
     return said
 
 
-def sync(run: Path, *, attempt: int, end: dict, out=print, waits=WAITS, sleep=time.sleep) -> int:
+def sync(run: Path, *, attempt: int, end, out=print, waits=WAITS, sleep=time.sleep) -> int:
     """A Slurm Run sent to its clients, but what `paths.stays_home` keeps; each outcome in its attempt's logs. Last go
-    the sync marker and the Run's account, `logs/attempts.jsonl`, with `end`, this attempt's end line: the Run ends
-    here only after this task, and its readers there go by that line."""
+    the sync marker and the Run's account, `logs/attempts.jsonl`, with this attempt's end line, `end()`, asked once the
+    Run is known to sync: it ends here only after this task, and its readers there go by that line."""
     setting = run / "run" / "slurm.json"
     if not setting.is_file():
         raise HeimdallError("sync needs its Slurm settings", where=str(setting),
@@ -245,7 +245,7 @@ def sync(run: Path, *, attempt: int, end: dict, out=print, waits=WAITS, sleep=ti
     work = work_meta(work_root())["name"]
     known = clients()
     revision = git_state(heimdall_root()).get("revision", "")
-    synced = {}
+    synced, ended = {}, end()
     temporary = cache_root() / "sync"
     temporary.mkdir(parents=True, exist_ok=True)
     for name in names:
@@ -268,7 +268,7 @@ def sync(run: Path, *, attempt: int, end: dict, out=print, waits=WAITS, sleep=ti
                 account = run / "logs" / "attempts.jsonl"
                 lines = account.read_text(encoding="utf-8").splitlines() if account.is_file() else []
                 write_atomic(note / site / work / "records" / rel / "logs" / account.name,
-                             "".join(line + "\n" for line in [*lines, json.dumps(end)]))
+                             "".join(line + "\n" for line in [*lines, json.dumps(ended)]))
                 write_atomic(note / site / work / "records" / rel / SYNC_FILE, tomli_w.dumps({
                     "site": site, "work": work, "run": str(rel), "stamp": f"{attempt:03d}",
                     "time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "heimdall": revision}))

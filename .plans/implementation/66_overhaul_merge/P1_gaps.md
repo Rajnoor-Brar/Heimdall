@@ -59,6 +59,7 @@ Round 65's review read P1b and probed it (scratch roots, `49fe9ce1`). `run.sweep
 - **Seam:** a real chain process signalled; the emulated `sbatch` refusing its second call.
 - **Blocked by:** P0a2.
 - **Log:**
+  - 2026-12-22: done, `06b222db`. RED on the old code: 5 errors, 2 failures and one hang (stopped). `chain.ending` ends each Run never started, on Ctrl-C, SIGTERM, SIGHUP, a refused `sbatch` or an exception; `core/primitives/processes.py` says whether a chain lives, by boot and start time (`chain_started`). A waiting Run reads `queued` in `runs`, one whose chain died `stopped (chain gone)`. `test_sweep_runs.py` 13 passed; runs, watch, scan, initiator, imports, sizes 45; the slow one 1; `test_docs.py` 775; imports 3 kept.
 
 ### P1e · A synced Run keeps its keys at home and can be read (S) · I-303, Q6
 
@@ -72,6 +73,7 @@ Round 65's review read P1b and probed it (scratch roots, `49fe9ce1`). `run.sweep
 - **Files:** `framework/core/offices/site.py`, `utilities/fetched/fetched.py`, tests.
 - **Blocked by:** P1d.
 - **Log:**
+  - 2026-12-22: done, `30bdb401`. One rule, `paths.stays_home`, with its rsync filters, for `sync`, `retrieve` and `unify`; a test holds that both say the same. `stage sync` makes the `end` line from `work.db`; the overseer publishes that before it hands a sync out. RED seen for `unify` and the publish; for `sync` and `retrieve` the fixture itself was wrong on the old code (errors), so their RED was not seen. `test_stage_sync.py` and `tests/utilities` 77 passed; `test_overseer.py` passed; the slow one 1 passed, its copy read by `runs`, `log`, `show`, `status` and `unify`; `test_docs.py` 775; imports 3 kept.
 
 ### P1f · P1's own failures (S)
 

@@ -16,7 +16,7 @@ import os
 
 import pytest
 
-from graphs import task, point
+from graphs import sharded, task, point
 from slurm_support import Staffed, calls, ran, slurm_run, stub_sbatch
 
 
@@ -40,6 +40,23 @@ def test_foremen_are_submitted_once_pre_is_done_by_the_mix(scratch, monkeypatch)
         assert made == sorted(f"--parsable {scratch / 'run' / 'foreman.4.sbatch'} --who {w}" for w in ("f01", "f02"))
         s.ov.tend()
         assert len(calls(scratch)) == 2                                # max_jobs = 2: no third
+    ran(go, staff)
+
+
+def test_a_waiting_spare_asks_for_no_foreman(scratch, monkeypatch):
+    """Two needed shards, their merge and two spares, a worker a job: three jobs, not five; a spare that steps in is
+    work as the others."""
+    stub_sbatch(scratch, monkeypatch)
+    shards, pc = sharded("pc", 4, 2)
+    slurm_run(scratch, shards, [pc], merged={"max_jobs": 9}, workers={1: 1})
+    staff = Staffed(scratch)
+
+    async def go(s):
+        await s.until(lambda: len(s.rows()) == 3 and all(r[4] for r in s.rows()))
+        s.ov.tend()
+        assert len(s.rows()) == 3
+        s.ov.conn.execute("UPDATE tasks SET spare = 0 WHERE name = 'pc/shards/s3'")
+        await s.until(lambda: len(s.rows()) == 4)
     ran(go, staff)
 
 

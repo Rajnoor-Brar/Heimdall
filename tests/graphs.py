@@ -14,14 +14,14 @@ RUN = "00000000-0000-4000-8000-0000000000a1"
 
 def task(name: str, *, stage: str = "points", point: str | None = None, shard: str | None = None, cost: float = 1.0,
          priority: int = 0, cores: int = 1, needs: list[str] | None = None, max_tries: int = 2,
-         max_requeues: int = 3, place: str = "foremen", argv: list[str] | None = None) -> Task:
+         max_requeues: int = 3, place: str = "foremen", argv: list[str] | None = None, spare: bool = False) -> Task:
     kind = "internal" if stage in ("stats", "plot", "report", "pack", "sync") else "chain"
     point = point if point is not None else (name.split("/")[0] if stage in ("points", "combine") else None)
     return Task(name=name, stage=stage, kind=kind, place=place, point=point, shard=shard, cores=cores, events=10,
                 cost=cost, priority=priority, max_tries=max_tries, max_requeues=max_requeues,
                 spec=TaskSpec(kind=kind, name=name, stage=stage, point=point, shard=shard, cores=cores,
                               argv=list(argv or [])),
-                needs=list(needs or []))
+                needs=list(needs or []), **({"spare": True} if spare else {}))
 
 
 def sh(name: str, script: str, **kw) -> Task:
@@ -36,8 +36,9 @@ def point(name: str, *, shards: int = 1, quorum: int = 1) -> PointRow:
 
 
 def sharded(name: str, shards: int, quorum: int, *, cost: float = 1.0) -> tuple[list[Task], PointRow]:
-    """A point of `shards` shards, `quorum` of them needed, and its merge."""
-    tasks = [task(f"{name}/shards/s{i}", point=name, shard=f"s{i}", cost=cost) for i in range(1, shards + 1)]
+    """A point of `shards` shards, `quorum` of them needed and the rest its spares, and its merge."""
+    tasks = [task(f"{name}/shards/s{i}", point=name, shard=f"s{i}", cost=cost, spare=i > quorum)
+             for i in range(1, shards + 1)]
     tasks.append(task(f"{name}/merge", stage="combine", point=name, priority=1, needs=[t.name for t in tasks]))
     return tasks, point(name, shards=shards, quorum=quorum)
 

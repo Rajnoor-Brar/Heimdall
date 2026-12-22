@@ -86,3 +86,7 @@ def method(name: str, given) -> str:
     """'<name>: <its method>' for the `m` key."""
     said = getattr(given, "method", "") if given is not None else ""
     return f"{name}: {said or 'not given'}"
+
+
+def spares(n: int) -> str:
+    return f"{n} spare{'s' if n != 1 else ''}"

@@ -12,12 +12,15 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from core.execution import order
 from core.primitives import paths
 from core.primitives.errors import HeimdallError, did_you_mean
 
 DEFAULTS = Path(__file__).resolve().parents[2] / "schemas" / "defaults" / "runs.toml"
 #: today's `[runs]` keys the new staff do not read (round 62, A14)
 RETIRED = ("live_every", "heartbeat", "stalled_after")
+#: the keys that take one of a few words
+CHOICES = {"order": tuple(order.ORDERS), "spares": order.SPARES}
 
 
 def defaults() -> dict:
@@ -53,6 +56,9 @@ def _checked(given: dict, base: dict, where: str, *, retire: bool) -> dict:
             good = isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
             if isinstance(default, int) and not isinstance(default, bool):
                 good = good and isinstance(value, int)
+        if good and value not in (choices := CHOICES.get(key, (value,))):
+            raise HeimdallError(f"{where}: {key} is one of {', '.join(choices)}; got {value!r}", where=where,
+                                hint=did_you_mean(value, choices))
         if not good:
             kind = "a string" if isinstance(default, str) else "a whole number, 0 or more" if isinstance(default, int) \
                 else "a number, 0 or more"

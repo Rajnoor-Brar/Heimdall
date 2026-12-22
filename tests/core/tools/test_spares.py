@@ -148,7 +148,7 @@ def test_plan_text_says_the_quorum_and_marks_the_spares(scratch, capsys):
     errand, conf, plans = spared(scratch)
     print_plan(errand, conf, plans)
     out = capsys.readouterr().out
-    assert "12 events, 5 shards (append shard), 3 of them merged: the first 3 complete of 5 (2 spare)" in out
+    assert "12 events, 5 shards (append shard), 3 of them merged: the first 3 complete of 5 (2 spares, waiting)" in out
     assert "  shard shard4" in out and "(spare: library " in out.split("  shard shard4", 1)[1].split("\n", 1)[0]
     assert "spare" not in out.split("  shard shard3", 1)[1].split("\n", 1)[0]
 
@@ -343,4 +343,30 @@ def test_status_counts_the_spares_within_the_shards(scratch, monkeypatch):
     from core.ui.printers import house as house_status
     _, _, plans = spared(scratch)
     monkeypatch.setattr(house_status, "state_of", lambda s: ("complete", ""))
-    assert house_status.shards_said(plans) == "; 1 points (5 shards, 2 spare): 5 shards done"
+    assert house_status.shards_said(plans) == "; 1 points (5 shards, 2 spares): 5 shards done"
+
+
+@pytest.mark.parametrize("states, said", [
+    (["to run"] * 5, "2 spares, waiting"),
+    (["failed", "running", "to run", "to run", "to run"], "2 spares, 1 waiting"),     # one steps in for the failed
+    (["failed", "failed", "running", "running", "running"], "2 spares"),
+])
+def test_status_says_how_many_spares_wait(scratch, monkeypatch, states, said):
+    from core.ui.printers import house as house_status
+    _, _, plans = spared(scratch)
+    by_name = {s.point.name: state for s, state in zip(plans[0].shards, states)}
+    monkeypatch.setattr(house_status, "state_of", lambda s: (by_name[s.point.name], ""))
+    assert f"(5 shards, {said})" in house_status.shards_said(plans)
+
+
+def test_the_graph_marks_the_shards_past_the_quorum(scratch):
+    from types import SimpleNamespace
+    from core.tools import graph
+    _, conf, plans = spared(scratch)
+    planned = SimpleNamespace(configuration=conf, plans=plans, every=plans, pre=None, post=None)
+
+    def marked(done=()):
+        built = graph.build(planned, ("points",), aer="A/E/R", done=lambda p: p in done)
+        return [t.shard for t in built.tasks if t.spare], len(built.tasks)
+    assert marked() == (["shard4", "shard5"], 6)
+    assert marked([plans[0].shards[4]]) == (["shard3", "shard4"], 5)      # one complete: two of the four are needed

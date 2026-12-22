@@ -1,5 +1,5 @@
 PRAGMA application_id = 0x48454D33;              -- 'HEM3'
-PRAGMA user_version   = 1;                       -- the schema's format; a newer one is refused
+PRAGMA user_version   = 2;                       -- the schema's format; a newer one is refused
 
 CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
@@ -48,6 +48,8 @@ CREATE TABLE tasks (
                                                  -- 'overseer': f00; 'stage': a stage foreman (Q3)
   priority    INTEGER NOT NULL DEFAULT 0,        -- higher first, before cost; a merge 1, so a point closes early
   not_before  INTEGER,                           -- epoch ms, the overseer's clock: Busy's wait (R5)
+  spare       INTEGER NOT NULL DEFAULT 0 CHECK (spare IN (0, 1)),
+                                                 -- 1: a shard past its point's quorum, until it steps in (quorum.step_in)
   state       TEXT    NOT NULL CHECK (state IN
                 ('blocked','ready','leased','running','committing','done',
                  'failed','spared','cancelled','suspect')),
@@ -68,6 +70,7 @@ CREATE TABLE tasks (
 ) STRICT;
 CREATE INDEX tasks_ready ON tasks(place, priority DESC, cost DESC) WHERE state = 'ready';
 CREATE INDEX tasks_point ON tasks(point, state);
+CREATE INDEX tasks_spare ON tasks(point) WHERE spare = 1;
 CREATE INDEX tasks_held  ON tasks(holder) WHERE holder IS NOT NULL;
 
 CREATE TABLE deps (

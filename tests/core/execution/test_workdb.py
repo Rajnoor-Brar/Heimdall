@@ -40,6 +40,7 @@ BAD = [
     ("points", {"shards_done": 2}, "shards_done"),
     ("points", {"state": "running"}, "state"),
     ("tasks", {"stage": "draw"}, "stage"),
+    ("tasks", {"spare": 2}, "spare"),
     ("tasks", {"kind": "python"}, "kind"),
     ("tasks", {"cores": 0}, "cores"),
     ("tasks", {"events": -1}, "events"),
@@ -103,11 +104,24 @@ def test_pragmas_and_header(scratch):
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert conn.execute("PRAGMA application_id").fetchone()[0] == 0x48454D33
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == workdb.USER_VERSION == 2
+
+
+def test_a_work_db_from_before_spares_waited_is_taken_up(scratch):
+    """Schema 1 had no `tasks.spare`: opened to be written, it gains the column, every task a needed one."""
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    conn.execute("DROP INDEX tasks_spare")
+    conn.execute("ALTER TABLE tasks DROP COLUMN spare")
+    conn.execute("PRAGMA user_version = 1")
+    conn.close()
+    workdb.read_only(scratch / "work.db").close()                       # a reader takes it as it is
+    conn = workdb.open_db(scratch / "work.db")
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert "spare" in [r[1] for r in conn.execute("PRAGMA table_info(tasks)")]
 
 
 def test_a_newer_schema_is_refused(scratch):
-    workdb.open_db(scratch / "work.db", create=True).execute("PRAGMA user_version = 2")
+    workdb.open_db(scratch / "work.db", create=True).execute("PRAGMA user_version = 3")
     with pytest.raises(HeimdallError, match="newer Heimdall"):
         workdb.open_db(scratch / "work.db")
 

@@ -23,7 +23,7 @@ from core.primitives.errors import HeimdallError
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 APPLICATION_ID = 0x48454D33                       # 'HEM3'
-USER_VERSION = 1
+USER_VERSION = 2
 PRAGMAS = ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "busy_timeout=0")
 
 #: A task holds a worker's lease in these states (02's CHECKs on `holder` and `lease_until`).
@@ -59,6 +59,11 @@ def open_db(path: Path, *, create: bool = False) -> apsw.Connection:
         with transaction(conn):
             conn.execute(SCHEMA.read_text(encoding="utf-8"))
     check(conn, path)
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 1:          # from before spares waited (tasks.spare)
+        with transaction(conn):
+            conn.execute("ALTER TABLE tasks ADD COLUMN spare INTEGER NOT NULL DEFAULT 0 CHECK (spare IN (0, 1))")
+            conn.execute("CREATE INDEX tasks_spare ON tasks(point) WHERE spare = 1")
+            conn.execute("PRAGMA user_version = 2")
     return conn
 
 
@@ -137,12 +142,12 @@ def add_graph(conn: apsw.Connection, graph, launch: int, encode) -> dict[str, in
         for task in graph.tasks:
             found = conn.execute("SELECT task, state FROM tasks WHERE name = ?", (task.name,)).fetchone()
             values = (task.stage, task.kind, task.point, task.shard, launch, task.cores, task.events, task.cost,
-                      task.place, task.priority, task.max_tries, task.max_requeues, encode(task.spec))
+                      task.place, task.priority, task.max_tries, task.max_requeues, encode(task.spec), int(task.spare))
             if found is None:
                 numbers[task.name] = conn.execute(
                     """INSERT INTO tasks(stage, kind, point, shard, launch, cores, events, cost, place, priority,
-                                         max_tries, max_requeues, spec, name, state)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'blocked') RETURNING task""",
+                                         max_tries, max_requeues, spec, spare, name, state)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'blocked') RETURNING task""",
                     (*values, task.name)).fetchone()[0]
                 continue
             number, state = found
@@ -150,7 +155,8 @@ def add_graph(conn: apsw.Connection, graph, launch: int, encode) -> dict[str, in
                 raise HeimdallError(f"task {task.name} is held by a worker ({state}): a launch of this Run is still live",
                                     hint="heimdall runs -s <AER>")
             conn.execute("""UPDATE tasks SET stage=?, kind=?, point=?, shard=?, launch=?, cores=?, events=?, cost=?,
-                            place=?, priority=?, max_tries=?, max_requeues=?, spec=? WHERE task=?""", (*values, number))
+                            place=?, priority=?, max_tries=?, max_requeues=?, spec=?, spare=? WHERE task=?""",
+                         (*values, number))
             numbers[task.name] = number
         for task in graph.tasks:
             conn.execute("DELETE FROM deps WHERE task = ?", (numbers[task.name],))

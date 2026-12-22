@@ -7,7 +7,8 @@ pre and post stages), `quorum` (a point with spares), `configure` and `request`.
 - a plain point: `<point>`, stage `points`;
 - a merged point's shard: `<point>/shards/<tag>`, stage `points`, and its merges and what runs once: `<point>/merge`,
   stage `combine`, priority 1 (so a point closes early: G19), needing every shard task. With spares the overseer
-  readies the merge at its quorum (02 § Recovery 4) and spares the rest; the graph records the quorum on the point;
+  readies the merge at its quorum (02 § Recovery 4) and spares the rest; the graph records the quorum on the point
+  and marks the shards past it (`spare`);
 - the run-level stages: `pre` and `post` (chain tasks of their tools), then `stats`, `plot` and `report`, internal
   tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it. A Run of points and post
   with none of them (and not `library = "fill_only"`) has `document`, stage `plot`: its plot document written and how
@@ -54,6 +55,7 @@ class Task:
     max_requeues: int
     spec: TaskSpec
     needs: list[str] = field(default_factory=list)
+    spare: bool = False                            # a shard past its point's quorum: it waits (core.execution.quorum)
 
 
 @dataclass
@@ -123,6 +125,9 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
                 continue
             shards = [_point_task(s, "points", f"{plan.point.name}/shards/{_tag(s)}", _tag(s), before, limits,
                                   point=plan.point.name, conf=conf) for s in plan.shards if not done(s)]
+            if plan.quorum:                        # those past what the quorum still needs wait as spares
+                for spare in shards[max(plan.quorum - (len(plan.shards) - len(shards)), 0):]:
+                    spare.spare = True
             merge = _point_task(plan, "combine", f"{plan.point.name}/merge", None, [s.name for s in shards], limits,
                                 priority=MERGE_PRIORITY, conf=conf)
             if not shards:                         # the quorum complete: the merge alone, ready at once

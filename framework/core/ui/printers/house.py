@@ -20,6 +20,7 @@ from core.tools import tools_point
 from core.tools.record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from core.tools.record_snapshot import read_labels, run_mark
 from core.tools.targets import log_target  # noqa: F401  (show and log read it here)
+from core.ui import formatting as fmt
 from core.watcher import record as recorded
 
 
@@ -217,9 +218,18 @@ def shards_said(points: list) -> str:
     shards = [s for plan in points for s in getattr(plan, "shards", None) or ()]
     if not shards:
         return ""
-    done = sum(state_of(s)[0] == "complete" for s in shards)
-    spares = sum(len(plan.shards) - plan.quorum for plan in points if getattr(plan, "quorum", 0))      # V596
-    return f"; {len(points)} points ({len(shards)} shards{f', {spares} spare' if spares else ''}): {done} shards done"
+    states = {id(s): state_of(s)[0] for s in shards}
+    done = sum(state == "complete" for state in states.values())
+    spares = waiting = 0
+    for plan in points:
+        if quorum := getattr(plan, "quorum", 0):       # V596
+            spares += len(plan.shards) - quorum
+            mine = [states[id(s)] for s in plan.shards]
+            needed = max(quorum - mine.count("complete") - mine.count("running"), 0)     # still to start
+            waiting += max(mine.count("to run") - needed, 0) if mine.count("complete") < quorum else 0
+    said = f", {fmt.spares(spares)}" if spares else ""
+    said += (", waiting" if waiting == spares else f", {waiting} waiting") if waiting else ""
+    return f"; {len(points)} points ({len(shards)} shards{said}): {done} shards done"
 
 
 def _stage_rows(stages: list, found: list) -> list[dict]:

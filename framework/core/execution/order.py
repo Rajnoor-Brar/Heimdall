@@ -3,7 +3,10 @@
 `finish_points` (the default): of the ready tasks whose `not_before` has passed, a
 merge first (priority), then the tasks of the point with the most shards done (it closes sooner), then by expected
 cost, largest first (it shortens the tail); the task's number last, so the choice is the same every time.
-`longest_first`: by cost alone. `file`: the sweep's order, the task's number."""
+`longest_first`: by cost alone. `file`: the sweep's order, the task's number.
+
+A spare that has not stepped in (`tasks.spare`; `quorum.step_in`) goes last under each, when no other task is ready;
+with `[runs] spares = "on_failure"`, never."""
 
 from __future__ import annotations
 
@@ -14,10 +17,12 @@ ORDERS = {
     "longest_first": "t.cost DESC, t.task",
     "file": "t.task",
 }
+#: `[runs] spares`: when a spare that has not stepped in is handed out.
+SPARES = ("last", "on_failure")
 
 
 def pick(conn: apsw.Connection, now: int, *, order: str = "finish_points",
-         places: tuple[str, ...] = ("overseer", "foremen", "stage")) -> int | None:
+         places: tuple[str, ...] = ("overseer", "foremen", "stage"), spares: str = "last") -> int | None:
     """The next task for a free worker, by `order` (P0d: a worker runs one task, whatever its cores); None when none
     is ready."""
     if order not in ORDERS:
@@ -25,8 +30,8 @@ def pick(conn: apsw.Connection, now: int, *, order: str = "finish_points",
     marks = ", ".join("?" * len(places))
     row = conn.execute(f"""SELECT t.task FROM tasks t LEFT JOIN points p ON p.point = t.point
                            WHERE t.state = 'ready' AND (t.not_before IS NULL OR t.not_before <= ?)
-                             AND t.place IN ({marks})
-                           ORDER BY {ORDERS[order]} LIMIT 1""", (now, *places)).fetchone()
+                             AND t.place IN ({marks}) AND (t.spare = 0 OR ?)
+                           ORDER BY t.spare, {ORDERS[order]} LIMIT 1""", (now, *places, spares == "last")).fetchone()
     return row[0] if row else None
 
 

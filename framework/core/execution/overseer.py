@@ -103,6 +103,7 @@ class Overseer:
         self.uid = os.getuid() if uid is None else uid    # the one owner whose asks are applied
         self.phase, self.verdict = "starting", None
         self.publish_first = False
+        self.fell: set[str] = set()                    # the points a shard's try ended in, not done: their spares counted again
         self.stopping: str | None = None               # "stop" or "kill" once asked
         self.paused = False
         self.ended = False
@@ -283,6 +284,8 @@ class Overseer:
             if self.conn.execute("SELECT count(*) FROM tasks WHERE point = ? AND stage = 'combine'",
                                  (point,)).fetchone()[0]:
                 self._quorum(point)
+        self.fell.update(p for (p,) in self.conn.execute("SELECT DISTINCT point FROM tasks WHERE spare = 1"))
+        self._step_in()
         self._ready_all()
 
     # ── the loop ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -573,7 +576,15 @@ class Overseer:
                                              (self.now(),)).fetchall():
             workdb.transition(self.conn, task, "suspect", fence)
 
+    def _step_in(self) -> None:
+        """Each point a shard was lost in: its spares step in, as `quorum.step_in` counts; before anything is handed out."""
+        fell, self.fell = self.fell, set()
+        for point in sorted(fell):
+            for spare, lost in quorum.step_in(self.conn, point):
+                self.log.log(1, "shard.stepped_in", task=spare, point=point, failed=lost)
+
     def _serve_parked(self) -> None:
+        self._step_in()
         waiting, self.parked = self.parked, []
         for want in waiting:
             if self.paused or self.stopping:
@@ -581,7 +592,8 @@ class Overseer:
                 continue
             foreman = _foreman_of(want.sender)
             places = self.places if foreman == "f00" else ("stage",) if self._kind(foreman) == "stage" else ("foremen",)
-            task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places)
+            task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places,
+                              spares=self.settings["spares"])
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
             elif not self._pending():
@@ -598,9 +610,11 @@ class Overseer:
         return self.kinds[who]
 
     def _pending(self) -> bool:
-        """Whether any task may yet be handed out: one blocked, ready or held."""
-        return bool(self.conn.execute("SELECT count(*) FROM tasks WHERE state IN "
-                                      "('blocked','ready','leased','running','committing','suspect')").fetchone()[0])
+        """Whether any task may yet be handed out: one blocked, ready or held; under `[runs] spares = "on_failure"` not a
+        spare that waits."""
+        return bool(self.conn.execute("""SELECT count(*) FROM tasks WHERE state IN ('leased','running','committing','suspect')
+                                           OR (state IN ('blocked','ready') AND (spare = 0 OR ?))""",
+                                      (self.settings["spares"] == "last",)).fetchone()[0])
 
     def _lease(self, task: int, holder: str) -> wire.Assign:
         name, fence, blob, stage = self.conn.execute("SELECT name, fence, spec, stage FROM tasks WHERE task = ?",
@@ -617,6 +631,9 @@ class Overseer:
                                outcome = coalesce(?, outcome) WHERE task = ? AND fence = ?""",
                           (self.now(), verdict, cause, outcome.blamed if outcome else None,
                            encode(outcome) if outcome else None, task, fence))
+        if verdict != "done" and not self.stopping:
+            self.fell.update(p for (p,) in self.conn.execute(
+                "SELECT point FROM tasks WHERE task = ? AND shard IS NOT NULL AND stage = 'points'", (task,)))
 
     # ── what a task's end does to the rest ───────────────────────────────────────────────────────────────────
 
@@ -693,7 +710,7 @@ class Overseer:
                                             AND state IN ('failed','cancelled'))
                    FROM points WHERE point = ?""", (point,)).fetchone()
             if shards - lost >= quorum_:
-                return                                  # its spares may yet make the quorum
+                return                                  # its spares may yet make the quorum (_step_in)
         if point is not None:
             self.conn.execute("UPDATE points SET state = 'failed' WHERE point = ?", (point,))
             self.log.log(3, "point.failed", task=row["name"], point=point, cause=cause)
@@ -860,10 +877,11 @@ class Overseer:
         meta = workdb.meta(self.conn)
         weights = json.loads(meta.get("stage_weights") or "{}") or _stage_defaults()
         beats = {b.task: b for beat, _ in self.heard.values() for b in beat.workers if b.task}
-        rows = self.conn.execute("""SELECT name, stage, point, shard, state, events, holder, spec FROM tasks
+        rows = self.conn.execute("""SELECT name, stage, point, shard, state, events, holder, spec,
+                                           spare = 1 AND state IN ('blocked','ready') FROM tasks
                                     ORDER BY task""").fetchall()
         progress: dict[str, Fraction] = {}
-        for name, stage, point, shard, state, events, holder, blob in rows:
+        for name, stage, point, shard, state, events, holder, blob, _ in rows:
             if state == "done":
                 progress[name] = Fraction(value=1.0, method="done")
             elif state in workdb.HELD and name in beats:
@@ -899,13 +917,14 @@ class Overseer:
                 events=statemod.Events(done=int(events * fraction.value), total=events),
                 shards=statemod.Shards(done=sum(r[4] == "done" for r in mine), quorum=needed, total=shards,
                                        running=sum(r[4] in workdb.HELD for r in mine),
-                                       spared=sum(r[4] == "spared" for r in mine)),
+                                       spared=sum(r[4] == "spared" for r in mine),
+                                       waiting=sum(r[8] for r in mine)),
                 holder=holder, in_launch=not outside))
         running = {r[0]: self.rates[r[0]].rate() for r in rows if r[0] in self.rates and r[4] in workdb.HELD}
         fleet = summed(list(running.values()), what="running tasks")
         etas = {name: task_eta(measures.done(beats[name]) or 0, _total(beats[name]), rate)
                 for name, rate in running.items() if name in beats}
-        left = sum(r[5] * (1 - progress[r[0]].value) for r in rows if r[1] == "points" and r[4] not in OUT)
+        left = sum(r[5] * (1 - progress[r[0]].value) for r in rows if r[1] == "points" and r[4] not in OUT and not r[8])
         later = tuple(s for s in ("combine", "post", "stats", "plot") if s in fractions and fractions[s].value == 0)
         foremen = []
         for who, job, host, slots, state in self.conn.execute(

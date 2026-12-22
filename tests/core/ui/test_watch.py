@@ -51,6 +51,16 @@ def _points(n: int, moved: int | None = None) -> tuple:
     return tuple(rows)
 
 
+def test_an_open_points_waiting_spares_are_said_as_its_state(monkeypatch):
+    shown = []
+    monkeypatch.setattr(PointTable, "set_rows", lambda self, rows, muted: shown.extend(rows) or len(rows))
+    for state, waiting in (("open", 2), ("open", 1), ("open", 0), ("merging", 2)):
+        PointTable().show((point_view(statemod.PointRow(
+            point="p", state=state, progress=Fraction(value=0.0, method="test"), events=statemod.Events(total=40),
+            shards=statemod.Shards(quorum=3, total=5, waiting=waiting))),))
+    assert [row[1] for row in shown] == ["2 spares, waiting", "1 spare, waiting", "open", "merging"]
+
+
 def test_two_thousand_points_scroll_and_one_change_redraws_one_line(scratch):
     record = copy("direct", scratch)
 

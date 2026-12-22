@@ -62,6 +62,8 @@ def test_a_retired_key_gives_its_notice_and_changes_nothing(scratch, machine):
     ("[runs]\nleese = 30.0\n", ["no 'leese'", "did you mean 'lease'"]),
     ("[runs]\nlease = \"long\"\n", ["lease must be a number"]),
     ("[runs]\nrespawn = 1.5\n", ["respawn must be a whole number"]),
+    ("[runs]\nspares = \"first\"\n", ["spares", "last, on_failure"]),
+    ("[runs]\norder = \"fastest\"\n", ["order", "finish_points, longest_first, file"]),
 ])
 def test_a_wrong_key_is_refused(machine, text, words):
     machine(text)

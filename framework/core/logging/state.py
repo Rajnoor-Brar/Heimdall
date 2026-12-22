@@ -55,6 +55,7 @@ class Shards(msgspec.Struct, kw_only=True):
     total: int = 1
     running: int = 0
     spared: int = 0
+    waiting: int = 0                                # its spares that have not stepped in, not started
 
 
 class PointRow(msgspec.Struct, kw_only=True):

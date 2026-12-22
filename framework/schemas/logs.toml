@@ -45,6 +45,11 @@ crit = 1
 text = "{task} spared: its point's quorum is met"
 args = []
 
+[codes."shard.stepped_in"]
+crit = 1
+text = "{task} steps in for {failed}: its point's quorum needs it"
+args = ["failed"]
+
 [codes."tool.no_count"]
 crit = 1
 text = "{tool} gives no count: shown as a spinner"

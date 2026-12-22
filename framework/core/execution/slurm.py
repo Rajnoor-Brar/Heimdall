@@ -440,9 +440,10 @@ class Submitter:
                            "('done','spared','cancelled','failed')").fetchone()[0]
         if pre:
             return                                     # foremen once pre is done (01)
-        left = conn.execute("SELECT count(*) FROM tasks WHERE place = 'foremen' AND state IN "
+        # a spare that has not stepped in asks for no foreman and keeps none, whether it waits or runs
+        left = conn.execute("SELECT count(*) FROM tasks WHERE place = 'foremen' AND spare = 0 AND state IN "
                             "('ready','blocked','suspect')").fetchone()[0]
-        held = conn.execute("SELECT count(*) FROM tasks WHERE place = 'foremen' AND state IN "
+        held = conn.execute("SELECT count(*) FROM tasks WHERE place = 'foremen' AND spare = 0 AND state IN "
                             "('leased','running','committing')").fetchone()[0]
         if not left and not held:
             return                                     # nothing once no work for foremen remains

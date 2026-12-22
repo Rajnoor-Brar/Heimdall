@@ -59,7 +59,8 @@ class PointTable(LineTable):
                           Column("eta", 8, True), Column("holder", 11)], id="point-table")
 
     def show(self, points: tuple[PointView, ...]) -> int:
-        rows = [(p.point, p.state, fmt.percent(p.progress) if p.in_launch else "",
+        rows = [(p.point, f"{fmt.spares(p.shards.waiting)}, waiting" if p.state == "open" and p.shards.waiting else p.state,
+                 fmt.percent(p.progress) if p.in_launch else "",
                  f"{fmt.count(p.events.done)}/{fmt.count(p.events.total)}" if p.in_launch else "",
                  f"{p.shards.done}/{p.shards.quorum}" if p.in_launch and p.shards.total > 1 else "",
                  fmt.rate(p.rate) if p.in_launch else "", fmt.duration(p.eta_s) if p.in_launch else "",

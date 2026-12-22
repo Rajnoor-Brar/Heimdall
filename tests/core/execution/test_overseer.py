@@ -306,6 +306,87 @@ def test_a_shard_failed_for_good_fails_its_point_only_below_quorum(scratch):
 
 # ── leases and Recovery ────────────────────────────────────────────────────────────────────────────────────
 
+def notices(record, code: str) -> list[dict]:
+    from core.logging import read
+    (stream,) = (record / "logs" / "001" / "staff").glob("overseer.*.avro")
+    return [r["args"] for r in read.records(stream) if r["code"] == code]
+
+
+async def fails(s, who: str, assign, times: int = 1):
+    await s.say(who, wire.Started(task=assign.task, fence=assign.fence))
+    await s.say(who, wire.Failed(task=assign.task, fence=assign.fence, outcome=FAILED))
+
+
+@pytest.mark.parametrize("spares", ["last", "on_failure"])
+def test_a_spare_steps_in_for_a_shard_failed_for_good(scratch, spares):
+    """Two needed shards and two spares, beside another point: a retry steps none in, a failure for good one, which
+    then goes in the order's place of a needed shard; the other waits."""
+    shards, pc = sharded("pc", 4, 2, cost=5.0)
+    staff = staffed(scratch, [*shards, task("pz")], [pc, point("pz")], spares=spares, order="longest_first", level=4)
+
+    async def go(s):
+        spare = lambda n: s.ov.conn.execute("SELECT spare FROM tasks WHERE name = ?", (f"pc/shards/s{n}",)).fetchone()[0]
+        first, second = await s.say("w_01_001", wire.Want()), await s.say("w_01_002", wire.Want())
+        assert (first.task, second.task) == ("pc/shards/s1", "pc/shards/s2")
+        await fails(s, "w_01_001", first)                                 # a retry is no failure
+        assert (spare(3), spare(4)) == (1, 1)
+        again = await s.say("w_01_001", wire.Want())
+        assert again.task == "pc/shards/s1"
+        await fails(s, "w_01_001", again)                                 # its tries spent
+        assert (spare(3), spare(4)) == (0, 1)
+        third = await s.say("w_01_001", wire.Want())
+        assert third.task == "pc/shards/s3"                               # before pz, which costs less
+        assert (await s.say("w_01_003", wire.Want())).task == "pz"
+        await s.say("w_01_004", wire.Want(), reply=False)
+        if spares == "last":
+            assert (await s.hear("w_01_004")).task == "pc/shards/s4"
+        else:
+            assert await s.quiet("w_01_004")
+        await s.run_task("w_01_002", second)
+        await s.run_task("w_01_001", third)
+        assert row(s.ov.conn, "pc/merge")["state"] in ("ready", "leased")
+        if spares == "on_failure":
+            assert row(s.ov.conn, "pc/shards/s4")["state"] == "spared"
+    ran(go, staff)
+    (said,) = notices(scratch, "shard.stepped_in")
+    assert said["failed"] == "pc/shards/s1"
+
+
+def test_a_spare_already_started_counts_and_steps_in_when_it_is_sent_back(scratch):
+    shards, pc = sharded("pc", 4, 2)
+    staff = staffed(scratch, shards, [pc])
+
+    async def go(s):
+        spare = lambda: [n for (n,) in s.ov.conn.execute("SELECT shard FROM tasks WHERE spare = 1 ORDER BY task")]
+        held = [await s.say(f"w_01_00{i}", wire.Want()) for i in (1, 2, 3)]
+        assert held[2].task == "pc/shards/s3"                             # a spare, by a worker with nothing else to do
+        await fails(s, "w_01_001", held[0])
+        await fails(s, "w_01_001", await s.say("w_01_001", wire.Want()))
+        assert spare() == ["s3", "s4"]                                    # s2 and s3 going: the quorum may still come
+        await s.say("w_01_003", wire.Requeue(task=held[2].task, fence=held[2].fence, cause="worker"))
+        assert spare() == ["s4"]                                          # s3 is needed now
+    ran(go, staff)
+
+
+def test_a_new_overseer_counts_the_failed_shards_and_steps_spares_in(scratch):
+    shards, pc = sharded("pc", 4, 2)
+    staff = staffed(scratch, shards, [pc], plant=lambda conn: conn.execute(
+        "UPDATE tasks SET state = 'failed' WHERE name IN ('pc/shards/s1', 'pc/shards/s2')"))
+    try:
+        assert staff.ov.conn.execute("SELECT count(*) FROM tasks WHERE spare = 1").fetchone()[0] == 0
+    finally:
+        staff.close()
+
+
+def test_the_state_counts_the_spares_that_wait(scratch):
+    shards, pc = sharded("pc", 4, 2)
+    staff = staffed(scratch, shards, [pc])
+    try:
+        assert staff.ov.snapshot().points[0].shards.waiting == 2
+    finally:
+        staff.close()
+
+
 def test_an_expired_lease_is_suspect_and_a_beat_keeps_it(scratch):
     staff = staffed(scratch, [task("pa")], [point("pa")], lease=120.0)
 

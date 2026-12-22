@@ -31,12 +31,32 @@ def _graph(scratch):
 
 
 @pytest.mark.parametrize("kind, want", [
-    ("finish_points", ["pc/shards/s2", "pc/shards/s3", "pb", "pa"]),
-    ("longest_first", ["pb", "pc/shards/s2", "pc/shards/s3", "pa"]),
+    ("finish_points", ["pc/shards/s2", "pb", "pa", "pc/shards/s3"]),
+    ("longest_first", ["pb", "pc/shards/s2", "pa", "pc/shards/s3"]),
     ("file", ["pa", "pb", "pc/shards/s2", "pc/shards/s3"]),
 ])
 def test_each_order(scratch, kind, want):
     assert _order(_graph(scratch), kind) == want
+
+
+@pytest.mark.parametrize("kind", ["finish_points", "longest_first", "file"])
+def test_a_waiting_spare_goes_when_nothing_else_is_ready(scratch, kind):
+    """Two points of two shards and two spares: B's needed shards go before A's spares, under each order."""
+    (a, pa), (b, pb) = sharded("A", 4, 2), sharded("B", 4, 2)
+    conn = made(scratch, [*a, *b], [pa, pb])
+    needed = [f"{p}/shards/s{i}" for p in "AB" for i in (1, 2)]
+    assert _order(conn, kind) == needed + [f"{p}/shards/s{i}" for p in "AB" for i in (3, 4)]
+
+
+def test_under_on_failure_a_waiting_spare_is_never_handed_out(scratch):
+    a, pa = sharded("A", 4, 2)
+    conn = made(scratch, a, [pa])
+    picked = []
+    while (task_ := order.pick(conn, 0, spares="on_failure")) is not None:
+        name, fence = conn.execute("SELECT name, fence FROM tasks WHERE task = ?", (task_,)).fetchone()
+        workdb.transition(conn, task_, "leased", fence, holder="w_01_001", lease_until=1)
+        picked.append(name)
+    assert picked == ["A/shards/s1", "A/shards/s2"]
 
 
 def test_a_merge_goes_first(scratch):

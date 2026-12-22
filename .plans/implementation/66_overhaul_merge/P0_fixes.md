@@ -18,6 +18,7 @@ The review ran on 2026-12-22, after the pickup, so these two steps are **the nex
 - **Files:** `framework/core/execution/foreman.py`, `tests/core/execution/test_foreman.py`.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-12-22: done, `651c9c0c`. The two new tests (the real reading loops on bare peers, a 20 ms block, then the send) failed 3 times of 3 on the old code (`[] == ['Cancel']`, `['Pause'] == ['Pause', 'Cancelled']`), and pass. `_rearm` after every send on `_up_now` and `_desk_now`. The other shadows: `_beats_now` is a PUSH, which nothing reads; the overseer's `_desk` and `_beats` are used inside a turn alone, and its next `poll` reads the events first. Named check: foreman 8, overseer with isolation and shadow root 29, shards 7 passed; the pooled-shard case 20 of 20; golden 11 passed.
 
 #### P0a2 · What the switch left stale (S) · I-301
 

@@ -149,5 +149,7 @@ example-sweep: framework/core/errand/config.py, framework/plots/plotdoc.py
 - **Files:** Himinbjorg's `base/` (L4 a's order), `recipes/config/`, `framework/bin/heimdall`, `framework/bin/run`.
 - **Blocked by:** P12c.
 - **Log:**
+  - 2026-12-22 dry solves, on copies: from conda-forge, the packages would move 45 of the base's (44 without pyarrow), so not that way. As PyPI wheels the lock gains 18 packages and moves none, about 80 MB. Rehearsed on a full copy of the base, then installed.
+  - 2026-12-22 `e1121a16`, `a660a472`, `8eb1a9c5` (and `fc970d6d` on `main`): installed here, `pixi.toml` and `pixi.lock` backed up as `*.bak-2026-12-22`. Every app's sha256 is unchanged, `pip check` is clean. Two packages installed by hand before, in no lock, changed version: mdit-py-plugins 0.7.0 → 0.8.0, platformdirs 4.15.1 → 4.16.0. `heimdall` runs on the base's Python; `tests/recipes`, `test_setup`, `test_isolation`: 300 passed, 1 skipped; `main`'s `test_stack_build.py`: 111 passed. The fast suite is the phase end's.
 
 **Phase end:** the fast suite; the slow suite once, alone; `lint-imports`; golden.

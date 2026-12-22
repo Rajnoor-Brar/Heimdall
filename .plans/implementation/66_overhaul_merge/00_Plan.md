@@ -142,6 +142,7 @@ As round 65's: a failure outside the step is an Implementation_Issues entry and 
 - 2026-12-22: P1h `5fd3be90`, a foreman without a node is retired. P1i `2a1f9414`, the report waits for the whole Run. P1's fast suite is running at `d5496dd8`. Next: P12a.
 - 2026-12-22: P1 ended, `bc0a85b9`: 5,750 passed, its 2 failures fixed. P12a `67b35e54`, `73424e46`: old Runs refused by name and rewritten by `records_v3.py`, tried whole on copies of both work dirs; the overseer plans in a thread. No real work dir written. Next: P12b.
 - 2026-12-22: P12b `e1fb47e7`, the live docs, and a wrong number gone from every Run's `status`, `show` and `points.json`. P12c: [design 33](../../design_plans/33_registry/00_Plan.md) written, R1–R7 for the developer after this round. Next: P12d.
+- 2026-12-22: P12d `8eb1a9c5` (`fc970d6d` on `main`): the base has Heimdall's packages, 18 wheels gained and none of its own moved; no app's hash changed. P12's fast suite is running; P14a's test is written. Next: P12's phase end, then P14a.
 
 ## The ledger
 

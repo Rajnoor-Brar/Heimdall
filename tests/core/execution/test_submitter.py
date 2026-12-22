@@ -152,8 +152,12 @@ def test_step_7_submits_the_overseer_and_says_so(work_built, monkeypatch, scratc
     job = initiator.start(run)
     assert job == "1000"
     assert calls(scratch) == [f"--parsable {run.record / 'run' / 'overseer.sbatch'}"]
+    run.slurm = {**run.slurm, "spread": True}
+    (scratch / "bin" / "squeue").write_text("#!/bin/sh\necho n7\n", encoding="utf-8")
+    initiator.start(run)
+    assert calls(scratch)[1] == f"--parsable --exclude=n7 {run.record / 'run' / 'overseer.sbatch'}"
     last = _lines(run)[-1]
-    assert last["kind"] == "submitted" and last["overseer"]["job"] == "1000"
+    assert last["kind"] == "submitted" and last["overseer"]["job"] == "1001"
     assert (run.record / "run" / f"foreman.{SIZE}.sbatch").is_file()
 
 

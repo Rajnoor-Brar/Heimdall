@@ -18,7 +18,7 @@ What a launch does on Slurm. The rest of Heimdall 3: [overhaul](overhaul.md). No
 - Step 7 `sbatch`es the overseer's script and appends `{"kind": "submitted", "overseer": {"job": …}}` to `attempts.jsonl`. A failed `sbatch` appends an `end` line `failed` with the failure `slurm.submit` and Slurm's words.
 - The overseer submits through a `Submitter` (`core.execution.submitter`), from its turn. `sbatch` and `sacct` run in a thread, and their answers are read in the next turn.
   - Foremen are submitted once `pre` is done, as many as `mix` gives for the work left, capped by `max_jobs`.
-  - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds.
+  - With `[slurm] spread`, one foreman goes to each node `sinfo` shows idle, with `--nodelist`. Its size is the largest `sizes` entry the node's gap holds. The overseer's job is submitted with `--exclude` of the nodes that hold a job of yours: a site that cleans a user's jobs on a node together (`param`) kills it with the first that ends. A job of yours that comes to its node later, from outside Heimdall, still can.
   - A stage foreman is submitted for a run-level task that does not fit `f00`.
   - Each job is a `staff` row, `submitted` with its job id. A foreman says `--who fNN`, given as its script's argument.
   - A failed `sbatch` is tried again after 1, 4 and 16 minutes; one refused because the job can never start as asked (too many CPUs, too long, no such partition) is not. Then it is a Failure `slurm.submit`, and no more foremen of that size are submitted. The staff row keeps the submission message separately from its path and hint, so a long record path cannot displace Slurm's reason.

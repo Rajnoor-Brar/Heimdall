@@ -465,8 +465,8 @@ def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None
     scripts = slurmmod.write_scripts(made.record, made.aer, made.uuid, made.attempt, made.slurm or {}, made.workers,
                                      overseer_cpus=made.overseer_cpus, stage_cpus=made.stage_cpus, runs=runs)
     try:
-        job = slurmmod.sbatch(scripts.overseer, options=(f"--dependency=singleton,afterany:{dependency}",)
-                             if dependency else ())
+        after = (f"--dependency=singleton,afterany:{dependency}",) if dependency else ()
+        job = slurmmod.sbatch(scripts.overseer, options=(*after, *slurmmod.apart(made.slurm or {})))
     except HeimdallError as error:
         fileio.append_line(made.record / LOGS / ATTEMPTS, {
             "format": 1, "kind": "end", "attempt": made.attempt, "at": fileio.iso(), "verdict": "failed",

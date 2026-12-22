@@ -18,6 +18,7 @@ from core.execution import slurm
 from core.primitives import paths
 from core.primitives.errors import HeimdallError
 from graphs import task
+from slurm_support import stub
 
 FIXTURES = Path(__file__).parent / "fixtures" / "slurm"
 RUN_ID = "0f1e2d3c-4b5a-4968-8776-655443322110"
@@ -125,6 +126,17 @@ def test_stop_before_in_seconds(text, seconds):
 def test_stop_before_that_is_no_duration_is_refused():
     with pytest.raises(HeimdallError, match="no duration"):
         slurm.seconds("soon")
+
+
+@pytest.mark.parametrize("merged, options", [
+    ({"spread": True}, ("--exclude=n2,n4,n5",)),
+    ({"spread": True, "sbatch": ["--exclude=n7,n2", "--mem=1G"]}, ("--exclude=n2,n4,n5,n7",)),   # one --exclude counts
+    ({}, ())])
+def test_with_spread_the_overseer_too_keeps_off_the_nodes_of_our_jobs(scratch, monkeypatch, merged, options):
+    """A site that cleans a user's jobs on a node together, as one ends, would end the Run with it."""
+    stub(scratch, monkeypatch, "squeue", "echo n2; echo 'n[4-5]'; echo")
+    stub(scratch, monkeypatch, "scontrol", "echo n4; echo n5")                   # show hostnames n[4-5]
+    assert slurm.apart(merged) == options
 
 
 def test_spread_places_one_foreman_a_node_by_its_gap(scratch, monkeypatch):

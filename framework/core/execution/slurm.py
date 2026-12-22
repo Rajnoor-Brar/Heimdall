@@ -157,6 +157,24 @@ def _hostnames(listed: str) -> list[str]:
     return done.stdout.split() if done.returncode == 0 else []
 
 
+def _ours() -> set[str]:
+    """The nodes that hold a job of ours (squeue)."""
+    ours = _run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"])
+    return {name for line in ours.stdout.split() for name in _hostnames(line)}
+
+
+def apart(merged: dict) -> tuple[str, ...]:
+    """The overseer's `sbatch` option with `[slurm] spread`: off the nodes that hold a job of ours, since a site that
+    cleans a user's jobs on a node together would end it with the first that ends. `sbatch` reads one `--exclude`, so
+    `[slurm] sbatch`'s own is in it."""
+    if not merged.get("spread"):
+        return ()
+    given = [node for option in merged.get("sbatch", []) if option.startswith("--exclude=")
+             for node in _hostnames(option.partition("=")[2])]
+    nodes = sorted(_ours() | set(given))
+    return (f"--exclude={','.join(nodes)}",) if nodes else ()
+
+
 def spread(merged: dict, left: int, workers: dict[int, int]) -> tuple[list[tuple[str, int]], list[str]]:
     """One foreman a node ([slurm] spread): each node's idle CPUs on the partition (sinfo), the nodes holding a job of
     ours left out (squeue), a foreman a node of the largest `sizes` entry its gap holds, largest gaps first, until
@@ -167,8 +185,7 @@ def spread(merged: dict, left: int, workers: dict[int, int]) -> tuple[list[tuple
     done = _run(["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", partition] if partition else []))
     if done.returncode != 0:
         raise HeimdallError(f"sinfo failed: {(done.stderr or done.stdout).strip()[-300:]}", where="[slurm] spread")
-    ours = _run(["squeue", "-h", "-u", os.environ.get("USER", ""), "-o", "%N"])
-    taken = {name for line in ours.stdout.split() for name in _hostnames(line)}
+    taken = _ours()
     gaps: dict[str, int] = {}
     for line in done.stdout.splitlines():
         parts = line.split()

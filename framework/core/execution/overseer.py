@@ -900,15 +900,16 @@ class Overseer:
     # ── Slurm's word on a foreman (P7c; 01 § Leases) ─────────────────────────────────────────────────────────
 
     def _ask_slurm(self) -> None:
-        """Slurm asked about each foreman job that holds a suspect task, or that is unheard past `lost_after` (at most
-        once a minute a job, in a thread: `Submitter.ask`)."""
+        """Slurm asked about each foreman job that holds a suspect task, that is unheard past `lost_after`, or that was
+        leaving under the last overseer and has not joined this one: its `Bye` found nobody, and there will be no other
+        (at most once a minute a job, in a thread: `Submitter.ask`)."""
         lost_after = int(float(self.settings["lost_after"]) * 1000)
         whose = {_foreman_of(h) for (h,) in self.conn.execute("SELECT holder FROM tasks WHERE state = 'suspect'")}
         for who, heard, state in self.conn.execute(
                 "SELECT staff, last_heard, state FROM staff WHERE launch = ? AND kind IN ('foreman','stage') "
                 "AND staff != 'f00' AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall():
             unheard = state != "submitted" and (heard is None or self.now() - heard > lost_after)
-            if who in whose or unheard:
+            if who in whose or unheard or state == "draining" and who not in self.idents:
                 self.submitter.ask(who)
 
     def slurm_said(self, job, state: str, reason: str) -> None:

@@ -36,6 +36,8 @@ from graphs import point, row, sh, task
 from slurm_support import Staffed, calls, logged, ran, slurm_run, stub, stub_sbatch
 from test_slurm_faults import Peers as Wired
 
+pytestmark = pytest.mark.usefixtures("fork_server")        # a foreman in this process, its workers forked
+
 SETTINGS = {"lease": 30.0, "lost_after": 600.0, "state_every": 0.05, "beat_max": 0.05, "kill_grace": 2.0,
             "beat_min": 0.02, "publish_every": 0.0}
 
@@ -290,6 +292,19 @@ def test_a_foreman_that_ended_while_there_was_no_overseer_is_no_loss(scratch, mo
         s.clock.t += 700_000                                                  # past lost_after, never heard here
         await s.until(lambda: any("foreman.4" in c for c in calls(scratch)))    # another in its place, `replace` 0
         assert s.ov.submitter.lost == {} and not s.ov.submitter.given_up
+        assert s.ov.conn.execute("SELECT state FROM staff WHERE staff = 'f01'").fetchone() == ("gone",)
+    ran(go, staff)
+    assert "foreman.ended_away" in codes(staff) and "foreman.lost" not in codes(staff)
+
+
+def test_a_foreman_that_was_leaving_is_asked_about_at_once(scratch, monkeypatch):
+    """It said it leaves and its `Bye` met no overseer: waiting `lost_after` for it to be heard would be waiting for nothing."""
+    staff = plant(scratch, monkeypatch, [task("pa")], foreman="draining", merged={"replace": 0})
+    (scratch / "sacct.state").write_text("COMPLETED|0:0|None\n", encoding="utf-8")
+
+    async def go(s):
+        s.clock.t += 2_000                                                    # far from lost_after
+        await s.until(lambda: any("foreman.4" in c for c in calls(scratch)))
         assert s.ov.conn.execute("SELECT state FROM staff WHERE staff = 'f01'").fetchone() == ("gone",)
     ran(go, staff)
     assert "foreman.ended_away" in codes(staff) and "foreman.lost" not in codes(staff)

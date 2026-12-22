@@ -11,12 +11,11 @@ import json
 import os
 import shutil
 import signal
-from multiprocessing import forkserver
 from pathlib import Path
 
 from core.execution import settings as runs_settings
 from core.execution import workdb
-from core.execution.foreman import Foreman
+from core.execution.foreman import Foreman, start_server
 from core.execution.overseer import Overseer, rundir
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, usable_cores
@@ -92,9 +91,7 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
                     secure=slurm, advertise=str(merged.get("advertise", "")) if slurm else "")
 
     if (workers or boss.settings["workers"]) == "process":
-        # before the overseer plans the Run again in a thread, which holds $HEIMDALL_CONFIGS at the Run's own configs/:
-        # every worker is forked from this server, and has the environment it was started in
-        forkserver.ensure_running()
+        start_server()                                 # before the overseer plans the Run again, in a thread
 
     async def both() -> int:
         boss.start()

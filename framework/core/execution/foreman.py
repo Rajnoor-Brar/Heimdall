@@ -119,6 +119,14 @@ class Slot:
     closed: bool = False
 
 
+def start_server() -> None:
+    """The server every process worker is forked from, with the environment it is started in. Its first worker would
+    start it; an overseer does so before it plans the Run again in a thread, which holds $HEIMDALL_CONFIGS at the Run's
+    own configs/ for the whole process."""
+    from multiprocessing import forkserver
+    forkserver.ensure_running()
+
+
 def _worker_process(who: str, desk: str, beats: str, run: str, record: str, cores: int, level: int, packaging: str,
                     settings: dict, part: int, foreman_pid: int) -> None:
     """A process worker's body, started by `forkserver`; it quits when its foreman's process is gone."""

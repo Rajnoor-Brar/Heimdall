@@ -260,6 +260,9 @@ Design 31 03 lays `[logs]` in machine.toml, heimdall.toml and `[errand.logs]` ov
 ### I-324 Planning a large sweep looks the tool folders up anew for every point · P3 · open
 `heimdall utils check` of an errand of several thousand points takes over a minute (about 5 ms a point; profiled 2026-12-23: 7,488 points in 38 s under the profiler). `paths.tool_chains` was called 74,906 times, ten a point: `_tool_chains` is cached, but its key, `tool_roots()`, resolves this file's path and searches for the work dir each time, 8 of the 38 s. Drawing the command lines (`tools_argv._render`, 17 s with those calls in it) and a card's identity lines (5 s) are the rest. **Done when:** the roots are found once per command, the time per point is measured before and after, and `tests/fixtures/plans.json` holds.
 
+### I-325 `archive` deletes the logs it leaves out · P2 · needs your word
+`heimdall u-lib archive A` leaves the Runs' `logs/` out of the file unless `--with-logs`, then clears the whole of `records/<A>/`, those logs too. Until 2026-12-23 it asked only to "clear what it packed"; it now says how many files it left out and deletes. A real study's logs went this way on 2026-12-22. **Done when:** decided: pack the logs by default (recommended: `--no-logs` leaves them out), leave them where they are, or as now.
+
 ## Packages
 
 ### I-52 `env/` into `shell/` · P3 · open

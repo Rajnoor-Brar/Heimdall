@@ -114,6 +114,17 @@ def the_live_himinbjorg_is_left_alone():
 
 
 _made: list[subprocess.CompletedProcess] = []
+#: What one of ROOT's or Rivet's compilers takes at its most, in GB (docs/rules/invariants.md § Machine).
+COMPILER_GB = 3
+
+
+def _jobs() -> int:
+    """How many compilers at once: no more than the cores this may use, nor than the memory free now holds. One a
+    core, they once took the whole machine down."""
+    cores = len(os.sched_getaffinity(0))
+    free = next((int(line.split()[1]) for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()
+                 if line.startswith("MemAvailable:")), 0) / 1024 ** 2
+    return max(1, min(cores, int(free // COMPILER_GB)))
 
 
 def _make_work() -> subprocess.CompletedProcess | None:
@@ -121,8 +132,7 @@ def _make_work() -> subprocess.CompletedProcess | None:
     if not os.environ.get("HEIMDALL_INSTALL") or not shutil.which("rivet-build"):
         return None
     if not _made:
-        _made.append(subprocess.run(["make", "-C", str(WORK), "--no-print-directory", "-j", str(os.cpu_count() or 1),
-                                     "all"], capture_output=True, text=True, encoding="utf-8"))
+        _made.append(subprocess.run(["make", "-C", str(WORK), "--no-print-directory", "-j", str(_jobs()), "all"], capture_output=True, text=True, encoding="utf-8"))
     return _made[0]
 
 

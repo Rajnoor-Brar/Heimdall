@@ -73,5 +73,29 @@ executable = "/bin/true"
     assert len(jobs) == 1 and jobs[0]["directives"]["time"] == "00:03:00"
     sent = list(inbox.glob(f"*/*/records/{record.relative_to(paths.records_root())}/sync.toml"))
     assert len(sent) == 1
-    assert not (sent[0].parent / "logs").exists()
-    assert list((sent[0].parent / "points").rglob(".complete"))
+    copy = sent[0].parent
+    assert list((copy / "points").rglob(".complete"))
+    assert not (copy / "run/keys").exists() and [p.name for p in (copy / "live").iterdir()] == ["work.db"]
+    assert [p.name for p in (copy / "logs").iterdir()] == ["attempts.jsonl"]
+    aer = record.relative_to(paths.records_root()).as_posix()
+    # the client: a work dir that fetched it (sites/hpc/), read in place by each command, then unified
+    client = scratch / "home"
+    shutil.copytree(WORK, client, symlinks=True)
+    shutil.copytree(copy.parents[3], client / "sites/hpc")
+    (client / "sites/hpc/sync.toml").write_text('site = "hpc"\n', encoding="utf-8")
+    there = {k: v for k, v in full.items() if not k.startswith("HEIMDALL_") or k in ("HEIMDALL_MACHINE", "HEIMDALL_INSTALL",
+             "HEIMDALL_APPS", "HEIMDALL_FORGE")} | {"HEIMDALL_WORK": str(client), "HEIMDALL_WORKDIRS": str(scratch / "none.toml")}
+
+    def ask(*argv, **env):
+        said = subprocess.run([str(REPO / "framework/bin/heimdall"), *argv], cwd=client, env={**there, **env},
+                              capture_output=True, text=True, encoding="utf-8", timeout=60)
+        assert said.returncode == 0, (argv, said.stdout + said.stderr)
+        return said.stdout
+    listed = json.loads(ask("runs", "--json", HEIMDALL_RECORDS=str(client / "sites/hpc/records")))
+    assert [(e["run"], e["state"]) for e in listed if e["run"] == aer] == [(aer, "done")]
+    assert "by=sync" in ask("log", f"hpc:{aer}")
+    for reader in ("show", "status"):
+        assert "[running]" not in ask(reader, f"hpc:{aer}")
+    ask("unify", "hpc", aer, "--as", "Demo/sync/09_single")
+    assert not (client / "records/Demo/sync/09_single/run/keys").exists()
+    assert json.loads(ask("runs", "--json"))[0]["state"] == "done"

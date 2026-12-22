@@ -68,6 +68,14 @@ def _ended(record: Path) -> bool:
     return any(line.get("kind") == "end" and line.get("attempt") == last for line in lines)
 
 
+def _kept_home(run: Path):
+    """What a fetch from before `paths.stays_home` may hold is not copied on; the logs it has are."""
+    def ignore(folder: str, names: list[str]) -> list[str]:
+        at = Path(folder).relative_to(run)
+        return [n for n in names if paths.stays_home((at / n).as_posix(), logs=True)]
+    return ignore
+
+
 def unify(name: str, run: str, as_: str | None = None, out=print) -> Path:
     """`heimdall unify <site> A/E/R [--as A/E/R]`: a fetched Run copied into this work dir's records/, results/ and
     reports/ under the next free number (or the one named), links copied as files; `unified.toml` beside its record
@@ -105,7 +113,8 @@ def unify(name: str, run: str, as_: str | None = None, out=print) -> Path:
             raise HeimdallError(f"{new} already holds a Run", where=str(root / new), hint="--as names a free one")
     for kind, root in (("records", records_root()), ("results", results_root()), ("reports", reports_root())):
         if (source / kind / run).is_dir():
-            shutil.copytree(source / kind / run, root / new, symlinks=False, dirs_exist_ok=True)
+            shutil.copytree(source / kind / run, root / new, symlinks=False, dirs_exist_ok=True,
+                            ignore=_kept_home(source / kind / run) if kind == "records" else None)
             if new != run:
                 for path in (root / new).rglob("*"):
                     if path.suffix in (".toml", ".json", ".yaml") and path.is_file():

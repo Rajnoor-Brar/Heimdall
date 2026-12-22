@@ -46,7 +46,8 @@ def main(argv: list[str]) -> int:
     if given.stage == "sync":
         from core.offices import site
         status(k="progress", done=0, total=1)
-        code = site.sync(records_root() / given.aer, attempt=given.attempt)
+        run = records_root() / given.aer
+        code = site.sync(run, attempt=given.attempt, end=sync_end(run, given.attempt))
         status(k="progress", done=1, total=1)
         return code
     if given.stage != "pack":
@@ -60,6 +61,18 @@ def main(argv: list[str]) -> int:
     print(f"{given.point}: {done.rows} rows from {done.sources} file(s)"
           + (f", {len(done.mismatched)} mismatched: the .avro kept" if done.mismatched else ""))
     return 1 if done.mismatched else 0
+
+
+def sync_end(run, attempt: int) -> dict:
+    """The attempt's end line as a synced copy holds it: its points' verdict, as the overseer's own will say."""
+    from core.execution import workdb
+    from core.primitives import fileio
+    conn = workdb.read_only(run / "live" / "work.db")
+    try:
+        return {"format": 1, "kind": "end", "attempt": attempt, "at": fileio.iso(), "verdict": workdb.verdict(conn),
+                "points": workdb.counted(conn), "by": "sync"}
+    finally:
+        conn.close()
 
 
 def late_stage(stage: str, aer: str, *, document: bool = False) -> int:

@@ -102,6 +102,7 @@ class Overseer:
         self._lock_fd: int | None = None
         self.uid = os.getuid() if uid is None else uid    # the one owner whose asks are applied
         self.phase, self.verdict = "starting", None
+        self.publish_first = False
         self.stopping: str | None = None               # "stop" or "kill" once asked
         self.paused = False
         self.ended = False
@@ -357,7 +358,11 @@ class Overseer:
             self._serve_parked()
 
     def flush(self) -> None:
-        """The replies and down messages queued, sent after their turn's commit (a ROUTER's send never waits)."""
+        """The replies and down messages queued, sent after their turn's commit (a ROUTER's send never waits); the
+        working copy published first when a sync was handed out, which sends `live/work.db`."""
+        if self.publish_first:
+            self.publish_first = False
+            self.publish(force=True)
         sent, self.outbox = self.outbox, []
         for ident, body, to in sent:
             self._desk.send_multipart([ident, self.sender.wrap(body, to=to)], zmq.NOBLOCK)
@@ -598,7 +603,9 @@ class Overseer:
                                       "('blocked','ready','leased','running','committing','suspect')").fetchone()[0])
 
     def _lease(self, task: int, holder: str) -> wire.Assign:
-        name, fence, blob = self.conn.execute("SELECT name, fence, spec FROM tasks WHERE task = ?", (task,)).fetchone()
+        name, fence, blob, stage = self.conn.execute("SELECT name, fence, spec, stage FROM tasks WHERE task = ?",
+                                                     (task,)).fetchone()
+        self.publish_first = self.publish_first or stage == "sync"
         now = self.now()
         workdb.transition(self.conn, task, "leased", fence, holder=holder, lease_until=now + self._lease_ms(), now=now)
         self.conn.execute("INSERT INTO tries(task, fence, launch, holder, host, began) VALUES (?, ?, ?, ?, ?, ?)",
@@ -987,10 +994,7 @@ class Overseer:
             await poller.poll(timeout=100)
             self.turn()
             self.flush()
-        failed = self.conn.execute(                   # a shard its point's spares covered fails nothing (V596)
-            """SELECT count(*) FROM tasks WHERE state = 'failed' AND stage != 'sync' AND NOT (shard IS NOT NULL AND stage = 'points'
-               AND (SELECT state FROM points WHERE points.point = tasks.point) = 'complete')""").fetchone()[0]
-        self.verdict = "stopped" if self.stopping else "failed" if failed else "done"
+        self.verdict = "stopped" if self.stopping else workdb.verdict(self.conn)
         now = self.now()
         with workdb.transaction(self.conn):
             self.conn.execute("UPDATE launches SET ended = ?, verdict = ? WHERE launch = ?",
@@ -1003,11 +1007,10 @@ class Overseer:
             notify(self.errand, self.verdict)
         self.write_state()
         self.publish(force=True)
-        points = dict(self.conn.execute("SELECT state, count(*) FROM points GROUP BY state").fetchall())
         logs = self.record / LOGS
         fileio.append_line(logs / "attempts.jsonl", {
             "format": 1, "kind": "end", "attempt": self.attempt, "at": fileio.iso(), "verdict": self.verdict,
-            "points": {"complete": points.get("complete", 0), "failed": points.get("failed", 0)},
+            "points": workdb.counted(self.conn),
             "elapsed_s": round((now - self.began_ms) / 1000, 1), "by": "overseer"}, lock=True)
         live, kept = self.record / LIVE, logs / f"{self.attempt:03d}"
         (live / ENDPOINT).unlink(missing_ok=True)

@@ -484,6 +484,24 @@ def test_sync_is_readied_after_a_failed_need_instead_of_failed_upstream(scratch)
         staff.close()
 
 
+def test_the_working_copy_is_published_before_a_sync_is_handed_out(scratch):
+    staff = staffed(scratch, [task("pa"), task("sync", stage="sync", needs=["pa"], place="stage")], [point("pa")])
+    try:
+        ov = staff.ov
+        ov.publish(force=True)
+        done = ov._task("pa")
+        workdb.transition(ov.conn, done["task"], "done", done["fence"], cause=workdb.FOUND)
+        sync = ov._task("sync")
+        workdb.transition(ov.conn, sync["task"], "ready", sync["fence"])
+        ov._lease(sync["task"], "w_01_001")
+        ov.flush()
+        conn = workdb.read_only(scratch / "live" / "work.db")
+        assert dict(conn.execute("SELECT name, state FROM tasks")) == {"pa": "done", "sync": "leased"}
+        conn.close()
+    finally:
+        staff.close()
+
+
 def test_a_failed_sync_does_not_change_the_runs_verdict(scratch):
     staff = staffed(scratch, [task("sync", stage="sync", place="stage")], [])
     sync = staff.ov._task("sync")

@@ -321,6 +321,21 @@ class Publisher:
         return (time.perf_counter() - began) * 1000
 
 
+def verdict(conn: apsw.Connection) -> str:
+    """What the Run's tasks come to: `failed` when one failed for good, but a sync (a client away), and a shard whose
+    point its spares covered (V596); else `done`."""
+    failed = conn.execute(
+        """SELECT count(*) FROM tasks WHERE state = 'failed' AND stage != 'sync' AND NOT (shard IS NOT NULL AND stage = 'points'
+           AND (SELECT state FROM points WHERE points.point = tasks.point) = 'complete')""").fetchone()[0]
+    return "failed" if failed else "done"
+
+
+def counted(conn: apsw.Connection) -> dict[str, int]:
+    """An `end` line's `points`."""
+    points = dict(conn.execute("SELECT state, count(*) FROM points GROUP BY state").fetchall())
+    return {"complete": points.get("complete", 0), "failed": points.get("failed", 0)}
+
+
 def publish(conn: apsw.Connection, live: Path) -> float | None:
     """What 02 calls `workdb.publish(conn, live_dir)`: a Publisher kept a connection and folder, so "changed since the
     last publish" is the connection's own."""

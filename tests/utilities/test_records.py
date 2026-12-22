@@ -208,6 +208,15 @@ def test_unify_copies_the_run_under_the_next_number_and_its_work_db_names_it(cli
     assert fetched.unify("hpc", f"P/c/{RUN}", "P/c/07_three", out=lambda line: None).name == "07_three"
 
 
+def test_unify_copies_no_key_nor_live_state_of_an_older_fetch(client):
+    for name in ("run/keys/server.key_secret", "live/endpoint", "logs/001/staff/overseer.std"):
+        (client.run / name).parent.mkdir(parents=True, exist_ok=True)
+        (client.run / name).write_text("x", encoding="utf-8")
+    made = fetched.unify("hpc", f"P/c/{RUN}", out=lambda line: None)
+    assert not (made / "run" / "keys").exists() and [p.name for p in (made / "live").iterdir()] == ["work.db"]
+    assert (made / "logs/001/staff/overseer.std").is_file()                      # logs it fetched are kept
+
+
 def test_unify_refuses_a_run_never_fetched_or_going_when_fetched(client):
     with pytest.raises(HeimdallError, match="is no fetched Run"):
         fetched.unify("hpc", "P/c/09_x")

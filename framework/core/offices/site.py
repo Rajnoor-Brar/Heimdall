@@ -41,7 +41,7 @@ from core.offices.probe import sbatch_options
 from core.errand.config_check import check_cluster
 from core.primitives.errors import HeimdallError
 from core.primitives.fileio import write_atomic
-from core.primitives.paths import cache_root, MACHINE_VAR, heimdall_root, himinbjorg, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
+from core.primitives.paths import cache_root, MACHINE_VAR, heimdall_root, himinbjorg, home_filters, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
 from core.tools.record import git_state
 
 ROLE_VAR = "HEIMDALL_ROLE"
@@ -207,19 +207,19 @@ def site_name(client: dict) -> str:
     return client.get("site") or socket.gethostname().split(".")[0]
 
 
-def _rsync(source: Path, target: str, excludes: list[str]) -> subprocess.CompletedProcess:
-    argv = ["rsync", "-a", "--copy-links", "--partial", "-e", SSH, *(f"--exclude={e}" for e in excludes), f"{source}/", target]
+def _rsync(source: Path, target: str, filters: list[str]) -> subprocess.CompletedProcess:
+    argv = ["rsync", "-a", "--copy-links", "--partial", "-e", SSH, *filters, f"{source}/", target]
     return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
-def _send(stage: Path, target: str, excludes: list[str], waits, sleep, out) -> str:
+def _send(stage: Path, target: str, filters: list[str], waits, sleep, out) -> str:
     """One tree sent, tried again after each wait: "" when it arrived, else the last error."""
     said = ""
     for attempt, wait in enumerate((0, *waits)):
         if wait:
             out(f"  rsync failed ({said}); again in {wait // 60 or wait} {'min' if wait >= 60 else 's'}")
             sleep(wait)
-        done = _rsync(stage, target, excludes)
+        done = _rsync(stage, target, filters)
         if done.returncode == 0:
             return ""
         said = (done.stderr or done.stdout).strip().splitlines()[-1:] or [f"exit {done.returncode}"]
@@ -227,8 +227,10 @@ def _send(stage: Path, target: str, excludes: list[str], waits, sleep, out) -> s
     return said
 
 
-def sync(run: Path, *, attempt: int, out=print, waits=WAITS, sleep=time.sleep) -> int:
-    """A Slurm Run sent to its clients, the final sync marker last; each outcome in its attempt's logs."""
+def sync(run: Path, *, attempt: int, end: dict, out=print, waits=WAITS, sleep=time.sleep) -> int:
+    """A Slurm Run sent to its clients, but what `paths.stays_home` keeps; each outcome in its attempt's logs. Last go
+    the sync marker and the Run's account, `logs/attempts.jsonl`, with `end`, this attempt's end line: the Run ends
+    here only after this task, and its readers there go by that line."""
     setting = run / "run" / "slurm.json"
     if not setting.is_file():
         raise HeimdallError("sync needs its Slurm settings", where=str(setting),
@@ -258,10 +260,15 @@ def sync(run: Path, *, attempt: int, out=print, waits=WAITS, sleep=time.sleep) -
                     (top / kind / rel).parent.mkdir(parents=True, exist_ok=True)
                     (top / kind / rel).symlink_to(root / rel)       # sent as what it names (--copy-links)
             out(f"sync {rel} → {name} ({target}{site}/{work}/)")
-            failed = _send(stage, target, [f"/{site}/{work}/records/{rel}/logs/"], waits, sleep, out)
-            if not failed:                                          # sync.toml last, alone
+            at = f"/{site}/{work}/records/{rel}"
+            failed = _send(stage, target, [f"--exclude={at}/logs/", *home_filters(at)], waits, sleep, out)
+            if not failed:                                          # last: its account, and the marker
                 note = Path(tmp) / "note"
-                (note / site / work / "records" / rel).mkdir(parents=True)
+                (note / site / work / "records" / rel / "logs").mkdir(parents=True)
+                account = run / "logs" / "attempts.jsonl"
+                lines = account.read_text(encoding="utf-8").splitlines() if account.is_file() else []
+                write_atomic(note / site / work / "records" / rel / "logs" / account.name,
+                             "".join(line + "\n" for line in [*lines, json.dumps(end)]))
                 write_atomic(note / site / work / "records" / rel / SYNC_FILE, tomli_w.dumps({
                     "site": site, "work": work, "run": str(rel), "stamp": f"{attempt:03d}",
                     "time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "heimdall": revision}))
@@ -532,7 +539,7 @@ def retrieve(s: Site, target: str, via: str | None = None, library: bool = False
              yes: bool = False, out=print) -> int:
     """`heimdall retrieve <site> [A[/E[/R]]]` into sites/<site>/, laid out as a work dir and never edited: a Run the
     site pushed to this machine's inbox (newer than the last fetch) first, then the twin's, links copied as files (--copy-links: under -R a library link is inside the tree, X5's --copy-unsafe-links would keep it)
-    unless --library, without logs/ unless --logs; sites/<site>/sync.toml says what was fetched, when, from which
+    unless --library, without what `paths.stays_home` keeps (its logs too, unless --logs); sites/<site>/sync.toml says what was fetched, when, from which
     revision."""
     dest = work_root() / "sites" / s.name
     work = work_meta(work_root())["name"]
@@ -567,7 +574,7 @@ def retrieve(s: Site, target: str, via: str | None = None, library: bool = False
         sources = [f"{profile}:{_rsync_path(s.work)}/./{kind}/{rel}" if kind != "library" else f"{profile}:{_rsync_path(s.work)}/./library"
                    for kind in kinds]
         argv = ["rsync", "-aR", "--ignore-missing-args", "-e", ssh, *([] if library else ["--copy-links"]),
-                *([] if logs else ["--exclude=/records/*/*/*/logs/"]), *sources, f"{dest}/"]
+                *home_filters("/records/*/*/*", logs=logs), *sources, f"{dest}/"]
         size = _size(argv)
         out(f"{s.name}:{rel or 'everything'}: {size / 1e9:.2f} GB")
         if plan:

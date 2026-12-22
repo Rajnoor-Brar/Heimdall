@@ -108,7 +108,7 @@ Only on the developer's explicit order.
 3. Move decision notes into their area files.
 4. For each page `--drift` names, check it against the code it describes.
 5. Delete the live docs, keeping `live/README.md`. Set `commit` in `stable/CRYSTAL.toml` to the commit crystallised against.
-6. Regenerate, run the docs tests, commit as one. Report what merged, what was dropped and why.
+6. Regenerate, run the docs tests, commit: as one, or a commit a folder of pages when many change, the live docs deleted in the last. Report what merged, what was dropped and why.
 
 ## Auditing
 

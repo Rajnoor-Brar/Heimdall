@@ -14,7 +14,7 @@ heimdall run ─ writes configs/, live/work.db ─ starts ─▶ overseer (+ f00
                                        foreman f01 … fNN ─┘  └─ workers w_01_001 … ─ tools
 ```
 
-The queue and its rules: [run-queue](run-queue.md). Files: [run-tree](run-tree.md). What a user asks of a live Run: [run-control](run-control.md). Slurm's part: [slurm](../guide/slurm.md).
+The queue and its rules: [run-queue](run-queue.md). Files: [run-tree](run-tree.md). What a user asks of a live Run: [run-control](run-control.md). Slurm's part: [slurm-staff](slurm-staff.md).
 
 ## The initiator
 

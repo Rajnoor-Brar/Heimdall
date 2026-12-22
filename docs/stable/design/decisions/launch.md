@@ -12,6 +12,7 @@ What holds: [run flow](../../internals/run-flow.md), [everyday](../../start/ever
 - **V664** A `-D` into `[file]` goes into the file as written, since it decides what is imported; every other goes over the merged errand.
 - **V673** `--plan` says how many workers there would be, and how that was chosen.
 - **V696** Each old command and flag was accounted for: carried, renamed or refused with its new name.
+- **V697** The log's levels replaced the old logging flags; a key a file still holds by an old name is refused with its line.
 - **V698** A launch carries its mark, definitions, cards and serial; launching a record reads its snapshot.
 - **V677**, **V657** The overseer's state names its scheduler and job; a launch's hidden `--runs` sets the staff's beats for a test.
 - **V699** One parser tree gives help, completion, preferences, refusals and the app's forms. A Run is asked one thing at a time.

@@ -35,7 +35,7 @@ workers = 4                      # 4 points at a time; "auto", the default: as m
 cores   = "0-19"                 # the CPUs this Run may use; 0, the default: every one
 ```
 
-Every point gets exactly its one-at-a-time result, and `[local]` reruns nothing. It stands in the errand file, a configuration's (`[cfgs.<name>.local]`), the work dir's `heimdall.toml` or `machine.toml`, the nearest winning; on Slurm a job's size says how many run ([slurm](slurm.md)). Each point keeps its own folder. `--plan` prints the estimate, a `cores:` line naming each table's terms when several points run, and warns past the machine.
+Every point gets exactly its one-at-a-time result, and `[local]` reruns nothing. (`parallelism`, its old name, is refused.) It stands in the errand file, a configuration's (`[cfgs.<name>.local]`), the work dir's `heimdall.toml` or `machine.toml`, the nearest winning; on Slurm a job's size says how many run ([slurm](slurm.md)). Each point keeps its own folder. `--plan` prints the estimate, a `cores:` line naming each table's terms when several points run, and warns past the machine.
 
 **The cores a point needs** are its busiest group's: per table, ⌈P × instances × per-instance cores × `core_weight`⌉ at P points at once, summed. `core_weight` (a tool folder's `[tool] core_weight`, a table's over it) is the share of its cores a tool keeps busy: Rivet 0.5, `yd2rt`, `merge` and `hadd` 0.25, every other 1. So Pythia (1 thread) and Rivet at P = 2 need 2 + 1 = 3 cores. `"auto"` is the largest P whose need fits `cores` (a `taskset` narrows them); `threads = 0` is still every core of the machine, as it is in each identity. A tool's `cores = 0` counts none. `core_weight` is in no identity.
 

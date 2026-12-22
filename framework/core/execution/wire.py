@@ -79,6 +79,11 @@ class Bye(Message):
     reason: str
 
 
+class Leaving(Message):
+    """A foreman's word that it leaves, before it hands anything back: the overseer gives it nothing from here on."""
+    why: str = ""
+
+
 class Requeue(Message):
     """A foreman's word that a task's try ended by the staff (its worker died: cause `worker`), costing no try (R4)."""
     task: str
@@ -177,7 +182,7 @@ class ForemanBeat(Message):
     workers: list[WorkerBeat] = []
 
 
-Body = (Hello | Want | Started | Busy | Commit | Committed | Failed | Cancelled | Bye | Requeue | Welcome | Assign
+Body = (Hello | Want | Started | Busy | Commit | Committed | Failed | Cancelled | Bye | Leaving | Requeue | Welcome | Assign
         | NoWork | Ack | CommitOk | CommitDenied | Cancel | Drain | Pause | Resume | Quit | WorkerBeat | ForemanBeat)
 
 UNASKED = (Cancel, Drain, Pause, Resume, Quit)

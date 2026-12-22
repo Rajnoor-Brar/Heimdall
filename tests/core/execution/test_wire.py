@@ -18,7 +18,7 @@ EVERY = [
     wire.Want(), wire.Started(task="t", fence=1), wire.Busy(task="t", fence=1, key="ab12"),
     wire.Commit(task="t", fence=1, outcome=DONE), wire.Committed(task="t", fence=1),
     wire.Failed(task="t", fence=1, outcome=Outcome(verdict="failed", cause="oom")), wire.Cancelled(task="t", fence=1),
-    wire.Bye(reason="drained"), wire.Requeue(task="t", fence=2),
+    wire.Bye(reason="drained"), wire.Leaving(why="walltime"), wire.Requeue(task="t", fence=2),
     wire.Welcome(who="f03", settings={"lease": 120.0}, keep=["a"], abandon=["b"]),
     wire.Assign(task="t", fence=2, spec=SPEC, attempt=3), wire.NoWork(retry_after_s=5.0), wire.Ack(),
     wire.CommitOk(task="t", fence=1), wire.CommitDenied(task="t", fence=1, why="stale"),

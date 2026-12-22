@@ -189,6 +189,88 @@ def test_a_worker_killed_mid_task_is_respawned_and_its_task_requeued_at_no_try(s
     assert [type(b).__name__ for d, w, b in events.seen if d == "up"].count("Started") == 2
 
 
+# ── leaving (round 67 P0a2) ─────────────────────────────────────────────────────────────────────────────────
+
+async def _leaving(scratch, ends: str, monkeypatch) -> tuple[Foreman, Events]:
+    """A foreman of two process workers, one running the only task, the other idle and stopped (`SIGSTOP`) as the
+    foreman leaves, by Slurm's SIGTERM or by its walltime; it is let go on once the task was handed back."""
+    monkeypatch.setenv("SLURM_JOB_END_TIME", str(int(time.time()) + 3600))
+    overseer = Overseer(scratch, 1, **endpoints(scratch), workdir=scratch / "work", settings=FAST,
+                        complete=lambda spec: None)
+    overseer.start()
+    serving = asyncio.ensure_future(overseer.serve())
+    foreman = Foreman(scratch, cores=2, workers="process", settings=FAST, rundir=scratch, stop_before=60.0, slots=2)
+    events = Events(foreman)
+    running = asyncio.ensure_future(foreman.serve())
+    try:
+        await events.wait(up(wire.Started), "the task started", timeout=60)
+        await events.wait(up(wire.Want), "both workers asked", n=2, timeout=60)
+        idle = next(s for s in foreman.slots if s.task is None)
+        await asyncio.sleep(0.3)                       # its Want is the overseer's by now
+        os.kill(idle.process.pid, signal.SIGSTOP)
+        try:
+            if ends == "SIGTERM":
+                foreman.leave()
+            else:
+                monkeypatch.setenv("SLURM_JOB_END_TIME", str(int(time.time()) + 30))
+            await events.wait(up(wire.Cancelled), "the task cancelled")
+            await asyncio.sleep(0.5)
+        finally:
+            os.kill(idle.process.pid, signal.SIGCONT)
+        assert await asyncio.wait_for(running, 60) == 0
+        await asyncio.sleep(0.3)
+    finally:
+        running.cancel()
+        overseer.stop()
+        await asyncio.wait_for(serving, 30)
+        overseer.close()
+    return foreman, events
+
+
+@pytest.mark.parametrize("ends", ["SIGTERM", "walltime"])
+def test_a_task_handed_back_is_not_given_to_the_foreman_that_leaves(scratch, monkeypatch, ends):
+    made(scratch, [sh("slow", 'case "$*" in *"--fence 1") exec sleep 30;; esac; exit 0')], []).close()
+    foreman, events = asyncio.run(_leaving(scratch, ends, monkeypatch))
+    conn = workdb.read_only(scratch / "live" / "work.db")
+    assert conn.execute("SELECT state, tries, requeues, fence FROM tasks").fetchone() == ("ready", 0, 1, 1)
+    assert conn.execute("SELECT count(*) FROM tries").fetchone() == (1,)
+    assert conn.execute("SELECT state FROM staff WHERE staff = 'f01'").fetchone() == ("gone",)
+
+
+def test_a_slot_that_is_committing_is_let_finish(scratch):
+    """`leave` between a worker's `Commit` and its `Committed`: the point is done, not made again."""
+    made(scratch, [sh("a", "exit 0")], []).close()
+
+    async def go():
+        overseer = Overseer(scratch, 1, **endpoints(scratch), workdir=scratch / "work", settings=FAST,
+                            complete=lambda spec: None)
+        overseer.start()
+        serving = asyncio.ensure_future(overseer.serve())
+        foreman = Foreman(scratch, cores=1, workers="inline", settings=FAST, rundir=scratch)
+        events = Events(foreman)
+
+        def committing(direction, who, body) -> bool:
+            if direction == "up" and isinstance(body, wire.Commit):
+                asyncio.get_running_loop().call_soon(foreman.leave)
+                return True
+            return False
+        events.hooks.append(committing)
+        running = asyncio.ensure_future(foreman.serve())
+        try:
+            assert await asyncio.wait_for(running, 60) == 0
+            await asyncio.sleep(0.3)
+        finally:
+            running.cancel()
+            overseer.stop()
+            await asyncio.wait_for(serving, 30)
+            overseer.close()
+        assert not events.count(lambda d, w, b: d == "down" and isinstance(b, wire.Cancel))
+
+    asyncio.run(go())
+    conn = workdb.read_only(scratch / "live" / "work.db")
+    assert conn.execute("SELECT state, requeues FROM tasks").fetchone() == ("done", 0)
+
+
 class _gone:
     def __enter__(self):
         return self

@@ -19,7 +19,8 @@ the overseer, between the overseer and its workers. Slurm's parts (walltime, `sa
 
 - **Walltime** (Slurm, round 63 P7c; F3): on `SIGUSR1` (`--signal=B:USR1@<stop_before>`), or when
   `SLURM_JOB_END_TIME − now < stop_before`, it wants no more. A running task whose ETA fits the time left runs on; one
-  that does not is cancelled here and sent back with `Requeue` (cause `requeued`, no try). Then its workers drain,
+  that does not is cancelled here and sent back with `Requeue` (cause `requeued`, no try), after a `Leaving`, so the
+  overseer gives none of it back here; one that is committing is let finish. Then its workers drain,
   and it says `Bye` and exits 0.
 
 - **Writes** `live/foremen/<who>.state` (02's `ForemanState`) each `state_every` when it moved, and once more as it
@@ -117,6 +118,7 @@ class Slot:
     sender: wire.Sender | None = None              # its Wants, said up by the foreman
     ended: bool = False                            # said Bye, or its slot closed
     closed: bool = False
+    committing: bool = False                       # its Commit went up: what ends the task is on its way
 
 
 def start_server() -> None:
@@ -171,6 +173,7 @@ class Foreman:
         self.stage, self.stop_before = stage, stop_before
         self.secure = secure
         self.walltime_said = False
+        self.leaving = ""                              # why it leaves, once it does
         self.settings = {**runs_settings.runs(), **(settings or {})}
         self.kind = workers or self.settings["workers"]
         if self.kind not in ("process", "inline"):
@@ -387,6 +390,7 @@ class Foreman:
         if slot.task is not None:
             self._send_up(wire.Requeue(task=slot.task[0], fence=slot.task[1], cause="worker"))
         slot.task, slot.outstanding, slot.asked, slot.beat = None, None, None, None
+        slot.committing = False
         self._unwant(slot)
         if self.joined:                                # its Want, if the overseer holds one, dropped
             self._now_up(wire.Sender(self.run, slot.who).wrap(wire.Bye(reason="died")))
@@ -434,9 +438,9 @@ class Foreman:
                 continue
             body = envelope.body
             self._notify("up", slot.who, body)
-            if isinstance(body, wire.Bye):
+            if isinstance(body, wire.Bye):             # a task still in its slot is requeued by the overseer
                 slot.ended = True
-                slot.outstanding = slot.asked = None
+                slot.task = slot.outstanding = slot.asked = None
                 self._unwant(slot)
                 if self.joined:
                     await self.up.send(data)               # the overseer drops a Want it holds for this worker
@@ -448,6 +452,8 @@ class Foreman:
                 continue
             if isinstance(body, (wire.Committed, wire.Failed, wire.Cancelled, wire.Busy)):
                 self._release(slot)
+            elif isinstance(body, wire.Commit):
+                slot.committing = True
             slot.outstanding, slot.asked, slot.sent_at = data, body, time.monotonic()
             if self.joined:
                 await self.up.send(data)
@@ -522,7 +528,7 @@ class Foreman:
 
     def _release(self, slot: Slot) -> None:
         """Its task ended: the worker is free."""
-        slot.task = None
+        slot.task, slot.committing = None, False
         self._ask()
 
     def _down(self, slot: Slot, body: wire.Message, data: bytes | None = None) -> None:
@@ -554,11 +560,13 @@ class Foreman:
             self.log.log(2, "foreman.told_to_go", observed_by=self.who, requeued=requeued)
 
     def _hand_back(self, left: float, why: str) -> int:
-        """No more work: each task that does not fit `left` seconds cancelled and requeued, the workers drained."""
-        self.walltime_said, self.ending = True, True
+        """No more work, which the overseer hears first; each task that does not fit `left` seconds cancelled and
+        requeued, but one that is committing; the workers drained."""
+        self.walltime_said, self.ending, self.leaving = True, True, why
+        self._send_up(wire.Leaving(why=why))
         requeued = 0
         for slot in self.slots:
-            if slot.task is None or slot.ended:
+            if slot.task is None or slot.ended or slot.committing:
                 continue
             name, fence = slot.task
             beat = slot.beat if slot.beat is not None and slot.beat.task == name else None
@@ -702,6 +710,8 @@ class Foreman:
         welcome = await self._hello()
         self._welcomed(welcome)
         self._loops["_from_up"] = asyncio.ensure_future(self._from_up())
+        if self.leaving:                               # its Hello made it one that works
+            self._send_up(wire.Leaving(why=self.leaving))
         for slot in self.slots:
             if slot.outstanding is not None:
                 slot.sent_at = time.monotonic()

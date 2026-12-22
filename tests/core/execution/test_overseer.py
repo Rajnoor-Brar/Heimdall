@@ -690,3 +690,37 @@ def test_a_manifest_that_cannot_be_planned_is_said_and_stops_nothing(scratch, mo
     ran(go, staff)
     (said,) = notices(scratch, "run.manifest_unwritten")
     assert said["why"] == "no such card"
+
+
+# ── a foreman that leaves (round 67 P0a2) ────────────────────────────────────────────────────────────────────
+
+def test_a_foreman_that_is_leaving_is_given_nothing(scratch):
+    """Its idle worker's `Want` waits when it says it leaves: the task it hands back is another foreman's, or waits."""
+    async def go(s):
+        await s.say("f01", wire.Hello(who="f01", slots=2))
+        await s.say("f02", wire.Hello(who="f02", slots=1))
+        held = await s.say("w_01_001", wire.Want())
+        await s.say("w_01_002", wire.Want(), reply=False)              # idle: parked
+        await s.say("f01", wire.Leaving(why="walltime"), reply=False)
+        assert s.ov.conn.execute("SELECT state FROM staff WHERE staff = 'f01'").fetchone() == ("draining",)
+        await s.say("f01", wire.Requeue(task="a", fence=held.fence, cause="requeued"))
+        assert await s.quiet("w_01_002")
+        await s.say("w_01_002", wire.Want(), reply=False)              # one that was on its way
+        assert await s.quiet("w_01_002")
+        assert row(s.ov.conn, "a")["state"] == "ready"
+        again = await s.say("w_02_001", wire.Want())
+        assert (again.task, again.fence) == ("a", 2)
+        assert s.ov.conn.execute("SELECT requeues, tries FROM tasks").fetchone() == (1, 0)
+    ran(go, staffed(scratch, [task("a")], [point("a")]))
+
+
+@pytest.mark.parametrize("who", ["w_01_001", "f01"])
+def test_a_bye_requeues_what_its_slots_still_hold(scratch, who):
+    async def go(s):
+        await s.say("f01", wire.Hello(who="f01", slots=1))
+        await s.say("w_01_001", wire.Want())
+        await s.say(who, wire.Bye(reason="drained"), reply=False)
+        assert row(s.ov.conn, "a")["state"] == "ready"
+        assert s.ov.conn.execute("SELECT requeues, tries FROM tasks").fetchone() == (1, 0)
+        assert s.ov.conn.execute("SELECT verdict, cause FROM tries").fetchone() == ("requeued", "requeued")
+    ran(go, staffed(scratch, [task("a")], [point("a")]))

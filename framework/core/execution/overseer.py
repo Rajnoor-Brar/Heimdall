@@ -468,8 +468,20 @@ class Overseer:
 
     def _on_Want(self, body: wire.Want, sender: str, ident: bytes):
         self.parked = [p for p in self.parked if p.sender != sender]        # a repeat replaces the first
-        self.parked.append(Parked(ident, sender, self.now()))
+        if not self._is_leaving(_foreman_of(sender)):
+            self.parked.append(Parked(ident, sender, self.now()))
         return None                                    # served by `_serve_parked`, in this turn or a later one
+
+    def _is_leaving(self, who: str) -> bool:
+        return self.conn.execute("SELECT 1 FROM staff WHERE launch = ? AND staff = ? AND state = 'draining'",
+                                 (self.attempt, who)).fetchone() is not None
+
+    def _on_Leaving(self, body: wire.Leaving, sender: str, ident: bytes):
+        """A foreman leaves: its workers' Wants are dropped, so what it hands back next is another's."""
+        self.conn.execute("UPDATE staff SET state = 'draining' WHERE launch = ? AND staff = ? AND state = 'up'",
+                          (self.attempt, sender))
+        self.parked = [p for p in self.parked if _foreman_of(p.sender) != sender]
+        return None
 
     def _on_Started(self, body: wire.Started, sender: str, ident: bytes):
         row = self._task(body.task)
@@ -557,7 +569,10 @@ class Overseer:
         return wire.Ack()
 
     def _on_Bye(self, body: wire.Bye, sender: str, ident: bytes):
-        self.parked = [p for p in self.parked if p.sender != sender]
+        """A worker or a foreman has left: a task it, or a foreman's worker, still holds goes back, at no try (one given to
+        a worker as it left)."""
+        self.parked = [p for p in self.parked if sender not in (p.sender, _foreman_of(p.sender))]
+        self._requeue_held(sender, "requeued")
         self.conn.execute("UPDATE staff SET state = 'gone', ended = ? WHERE launch = ? AND staff = ?",
                           (self.now(), self.attempt, sender))
         return None
@@ -864,7 +879,7 @@ class Overseer:
             self.log.log(1, "foreman.retired", observed_by=job.who, why=job.retiring)
             return
         if state in slurm.ENDED:
-            requeued = self._requeue_lost(job.who)
+            requeued = self._requeue_held(job.who, "lost")
             self.conn.execute("UPDATE staff SET state = 'lost', ended = ? WHERE launch = ? AND staff = ?",
                               (self.now(), self.attempt, job.who))
             self.log.log(3, "foreman.lost", observed_by=job.who, host=row[1] or "?", tasks=requeued, last_line="",
@@ -878,19 +893,20 @@ class Overseer:
         if row[0] != "submitted" and (row[2] is None or self.now() - row[2] > lost_after):
             self.submitter.cancel(job.who)            # its tasks wait for Slurm's word that it ended
 
-    def _requeue_lost(self, who: str) -> int:
-        """Each task `who`'s workers held, back to `ready`: a staff requeue (cause `lost`), costing no try."""
+    def _requeue_held(self, who: str, cause: str) -> int:
+        """Each task `who` (a worker) or its workers (a foreman) held, back to `ready`: a staff requeue (cause `lost` or
+        `requeued`), costing no try."""
         count = 0
         for task, name, fence, state, holder in self.conn.execute(
                 "SELECT task, name, fence, state, holder FROM tasks WHERE state IN "
                 "('leased','running','committing','suspect')").fetchall():
-            if _foreman_of(holder) != who:
+            if who not in (holder, _foreman_of(holder)):
                 continue
-            self._end_try(task, fence, "requeued", "lost")
+            self._end_try(task, fence, "requeued", cause)
             if state == "suspect":
                 reached = workdb.transition(self.conn, task, "ready", fence)
             else:
-                reached = workdb.transition(self.conn, task, "ready", fence, cause="lost")
+                reached = workdb.transition(self.conn, task, "ready", fence, cause=cause)
             if reached == "failed":
                 self._failed_requeues(task, name)
             count += 1
@@ -904,8 +920,8 @@ class Overseer:
         self._failed(row, "requeues")
 
     def _to_foremen(self, body: wire.Message) -> None:
-        for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state = 'up'",
-                                        (self.attempt,)).fetchall():
+        for (who,) in self.conn.execute("SELECT staff FROM staff WHERE launch = ? AND kind IN ('foreman','stage') "
+                                        "AND state IN ('up','draining')", (self.attempt,)).fetchall():
             if (ident := self.idents.get(who)) is not None:
                 self.outbox.append((ident, body, who))
 
@@ -1051,8 +1067,8 @@ class Overseer:
         self.flush()
         deadline = time.monotonic() + float(self.settings["lost_after"])
         while time.monotonic() < deadline and (self.conn.execute(
-                "SELECT count(*) FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state = 'up'",
-                (self.attempt,)).fetchone()[0] or self.submitter is not None and self.submitter.leaving(self)):
+                "SELECT count(*) FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND state IN "
+                "('up','draining')", (self.attempt,)).fetchone()[0] or self.submitter is not None and self.submitter.leaving(self)):
             await poller.poll(timeout=100)
             self.turn()
             self.flush()

@@ -18,6 +18,7 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
 - `scancel --state=PENDING ID`: only while the job has not started.
 - `hold(state, match, after, reason)`: a job whose script's name starts with `match` stays pending with `reason`, but the
   first `after` of them.
+- `<state>/largest` holding n: a job of more CPUs is refused, as where the site checks its limits at the submission.
 - `cut_off(state, job)`: its node no longer answers Slurm. `scancel` then records the job `CANCELLED` and reaches none of
   its processes, which go on (a lost node, back on the network later).
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
@@ -181,13 +182,17 @@ def sbatch(argv: list[str]) -> int:
         fails.write_text(str(int(fails.read_text()) - 1))
         print("sbatch: error: QOSMaxSubmitJobPerUserLimit", file=sys.stderr)
         return 1
+    found = {**_directives(script), **options}
+    largest = _state() / "largest"
+    if largest.exists() and int(found.get("cpus-per-task", 1)) > int(largest.read_text()):
+        print("sbatch: error: Batch job submission failed: Requested node configuration is not available", file=sys.stderr)
+        return 1
     with open(_state() / "next", "a+", encoding="utf-8") as counter:      # locked: two sbatches at once, two numbers
         fcntl.flock(counter, fcntl.LOCK_EX)
         counter.seek(0)
         job = counter.read().strip() or "1000"
         counter.truncate(0)
         counter.write(str(int(job) + 1))
-    found = {**_directives(script), **options}
     _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
                  "directives": found, "submitted": time.time(), "env": dict(os.environ)})
     _start(job)

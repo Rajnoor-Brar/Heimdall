@@ -9,6 +9,7 @@ points' records. Each drill has its own serial, so its own Run.
     shards         a point of two shards, seen on at once (their tries overlap in time): one merge
     watcher        `runs -w --plain` killed and started again: it reads the same Run
     singleton      a second overseer job of the Run: Slurm holds it until the first has ended, then it finds nothing
+    oversize       a foreman size larger than any node: Slurm refuses it, the smaller size does the work
     late           (emulated alone) a foreman stopped past `lost_after` on a node Slurm has given up on, then let go on:
                    its commit is denied, and the task is done once, by another foreman's worker
 
@@ -32,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "framework"))
+os.environ.setdefault("PY3", sys.executable)              # what a job's framework/bin/heimdall runs
 
 from core.execution import workdb  # noqa: E402
 from core.primitives import paths  # noqa: E402
@@ -39,12 +41,14 @@ from core.primitives import paths  # noqa: E402
 CONFIG, KEY = "Demo/jets", "single"
 #: One thread: the Demo's point asks 6 cores (pythia and its Rivets), so a foreman of 6 holds one point.
 EVENTS = ("-D", "errand.events=2000", "-D", "errand.threads=1")
-SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.max_jobs=2")
+#: A site's own [slurm] is under these: what it copies elsewhere, how it places and when it stops are not a drill's.
+SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.max_jobs=2", "-D", "slurm.sync=[]",
+         "-D", 'slurm.stop_before="2m"', "-D", "slurm.spread=false", "-D", "slurm.cores=0")
 #: Short beats and a short lease, so a stopped foreman is past its lease in seconds and not yet lost.
 RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lease": 4.0,
         "lost_after": 60.0, "kill_grace": 2.0}
 #: Each drill's serial: its own Run.
-SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26, "late": 27}
+SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26, "late": 27, "oversize": 28}
 #: What needs the emulation: no cluster loses a node on demand.
 EMULATED = ("late",)
 WAIT = 900.0
@@ -75,13 +79,13 @@ class Drill:
     def launch(self) -> None:
         argv = [str(REPO / "framework" / "bin" / "heimdall"), "run", CONFIG, KEY, *EVENTS, *SLURM, "-D",
                 f"cfgs.{KEY}.serial={self.serial}", *self.extra, "--with", "slurm", "--wait", "--runs", json.dumps(self.runs)]
-        self.process = subprocess.Popen(argv, env=dict(os.environ, PY3=sys.executable), stdout=subprocess.PIPE,
+        self.process = subprocess.Popen(argv, env=dict(os.environ), stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
 
-    def ended(self, timeout: float = WAIT) -> tuple[int, str]:
+    def ended(self) -> tuple[int, str]:
         """The launch's exit and its output's tail."""
         try:
-            out, _ = self.process.communicate(timeout=timeout)
+            out, _ = self.process.communicate(timeout=WAIT)
         except subprocess.TimeoutExpired:
             self.process.kill()
             out, _ = self.process.communicate()
@@ -119,9 +123,9 @@ class Drill:
         ends = [l for l in self.lines() if l.get("kind") == "end"]
         return ends[-1].get("verdict") if ends else None
 
-    def busy_foreman(self, seconds: float = 300) -> tuple[str, str] | None:
+    def busy_foreman(self) -> tuple[str, str] | None:
         """(a foreman, its job) holding a running task, once one does (a holder is a worker, `w_<foreman>_<n>`)."""
-        end = time.monotonic() + seconds
+        end = time.monotonic() + WAIT
         while time.monotonic() < end:
             if self.process.poll() is not None:
                 return None
@@ -143,9 +147,8 @@ class Drill:
 
 
 def _slurm(*argv: str) -> subprocess.CompletedProcess:
-    """A Slurm command, in the environment a launch has (`PY3`: the Python a job's `framework/bin/heimdall` runs)."""
-    return subprocess.run(list(argv), env=dict(os.environ, PY3=sys.executable), capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+    """A Slurm command, in the environment a launch has; inside an image, on the host."""
+    return paths.host_run(list(argv))
 
 
 def _state(job: str) -> str:
@@ -233,11 +236,11 @@ def shards(advertise=None) -> Seen:
 def watcher(advertise=None) -> Seen:
     d = Drill("watcher", advertise=advertise)
     d.launch()
-    end = time.monotonic() + 120
+    end = time.monotonic() + WAIT
     while not (d.record / "logs" / "attempts.jsonl").is_file() and time.monotonic() < end:
         time.sleep(0.3)
     argv = [str(REPO / "framework" / "bin" / "heimdall"), "runs", d.aer, "-w", "--plain"]
-    env = dict(os.environ, PY3=sys.executable)
+    env = dict(os.environ)
     first = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              encoding="utf-8", errors="replace", start_new_session=True)
     head = [first.stdout.readline() for _ in range(2)]
@@ -257,7 +260,7 @@ def watcher(advertise=None) -> Seen:
 def singleton(advertise=None) -> Seen:
     d = Drill("singleton", advertise=advertise)
     d.launch()
-    end = time.monotonic() + 120
+    end = time.monotonic() + WAIT
     while d.overseer_job() is None and time.monotonic() < end and d.process.poll() is None:
         time.sleep(0.3)
     script = d.record / "run" / "overseer.sbatch"
@@ -265,7 +268,7 @@ def singleton(advertise=None) -> Seen:
     second = sent.stdout.strip().split(";")[0]
     held = _state(second) if second else ""
     code, tail = d.ended()
-    end = time.monotonic() + 300
+    end = time.monotonic() + WAIT
     while second and _state(second) in ("PENDING", "RUNNING") and time.monotonic() < end:
         time.sleep(1)
     after = _state(second) if second else ""
@@ -274,6 +277,25 @@ def singleton(advertise=None) -> Seen:
     return Seen(d.name, f"a second overseer job ({second or 'not submitted'}) of the Run while the first ran",
                 f"it was {held or '?'}; the first's run exit {code}; then it was {after or '?'}, tasks not done "
                 f"{left[0][0] if left else '?'}", passed, d.aer)
+
+
+def oversize(advertise=None) -> Seen:
+    d = Drill("oversize", ("-D", "slurm.sizes=[1024, 6]"), advertise=advertise)
+    if "FAKE_SLURM" in os.environ:
+        (Path(os.environ["FAKE_SLURM"]) / "largest").write_text("64", encoding="utf-8")
+    began = time.monotonic()
+    d.launch()
+    code, tail = d.ended()
+    took = time.monotonic() - began
+    once, said = d.done_once()
+    rows = d.rows("SELECT size, state, reason FROM staff WHERE kind = 'foreman' AND staff != 'f00' ORDER BY staff")
+    refused = [r for r in rows if r[0] == 1024]
+    passed = (code == 0 and d.verdict() == "done" and once and len(refused) == 1 and refused[0][1] in ("failed", "gone")
+              and any(r[0] == 6 for r in rows))
+    return Seen(d.name, "foremen of 1024 and 6 CPUs allowed, the larger one asked for first",
+                f"exit {code}, verdict {d.verdict()} in {took:.0f} s; the larger: "
+                f"{f'{refused[0][1]}, {(refused[0][2] or str())[-90:]}' if refused else 'never asked for'}; foremen of 6: "
+                f"{sum(r[0] == 6 for r in rows)}; {said}", passed, d.aer)
 
 
 def late(advertise=None) -> Seen:
@@ -309,7 +331,7 @@ def late(advertise=None) -> Seen:
 
 
 DRILLS = {"stop_cont": stop_cont, "scancel": scancel, "requeue": requeue, "shards": shards, "watcher": watcher,
-          "singleton": singleton, "late": late}
+          "singleton": singleton, "oversize": oversize, "late": late}
 
 
 def run(site: str, names: list[str], report: Path, advertise: str | None = None) -> list[Seen]:
@@ -333,13 +355,17 @@ def run(site: str, names: list[str], report: Path, advertise: str | None = None)
 
 
 def main(argv: list[str] | None = None) -> int:
+    global WAIT
     given = argparse.ArgumentParser(prog="drills.py", description=__doc__.split("\n\n")[0])
     given.add_argument("site", help="the site's name, for the report (emulated: this PC's fake Slurm)")
     given.add_argument("drills", nargs="*", help=f"which: {', '.join(DRILLS)} (default: all; on a cluster, all but "
                        f"{', '.join(EMULATED)})")
     given.add_argument("--report", default=str(REPO / "forge" / "drills" / "report.md"))
+    given.add_argument("--wait", type=float, default=WAIT, help="the longest a drill's Run may take, its time in Slurm's "
+                                                                "queue included, in seconds (default: %(default)g)")
     given.add_argument("--advertise", help="the overseer's address for its foremen ([slurm] advertise)")
     args = given.parse_args(argv)
+    WAIT = args.wait
     names = args.drills or [n for n in DRILLS if args.site == "emulated" or n not in EMULATED]
     found = run(args.site, names, Path(args.report), args.advertise)
     return 0 if all(s.passed for s in found) else 1

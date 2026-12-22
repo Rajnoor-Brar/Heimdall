@@ -197,7 +197,7 @@ def coerce(text: str, like):
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
 #: [slurm] is heimdall run --with slurm's (framework/runner/cluster.py).
 LAYER_TABLES = ("settings", "env", "packages")
-MACHINE_TABLES = (*LAYER_TABLES, "install", "slurm", "run", "watch", "runs", "disk", "clients", "sites")  # [install]: the installer's
+MACHINE_TABLES = (*LAYER_TABLES, "install", "slurm", "run", "watch", "runs", "ui", "disk", "clients", "sites")  # [install]: the installer's
                                                                                           # answers; from [slurm] on: heimdall's
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].
 ORIGINS: dict[str, list[str]] = {}

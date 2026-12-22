@@ -37,7 +37,8 @@ def logged(scratch: Path, name: str) -> list[str]:
 
 def stub_sbatch(scratch: Path, monkeypatch) -> Path:
     """`sbatch` first on PATH: its argv a line of `<scratch>/sbatch.log`, its job id 1000 + the lines before; it fails
-    while `<scratch>/sbatch.fail` holds a count above 0, counting it down."""
+    while `<scratch>/sbatch.fail` holds a count above 0, counting it down, and refuses for good, in Slurm's words, each
+    script `<scratch>/sbatch.refuse` names on a line `<script>|<words>`."""
     bin_ = scratch / "bin"
     bin_.mkdir(exist_ok=True)
     log, fail = scratch / "sbatch.log", scratch / "sbatch.fail"
@@ -49,6 +50,9 @@ if [ -s {fail} ] && [ "$(cat {fail})" -gt 0 ]; then
   echo "sbatch: error: QOSMaxSubmitJobPerUserLimit" >&2
   exit 1
 fi
+while IFS='|' read -r script words; do
+  case "$*" in *"$script"*) echo "sbatch: error: Batch job submission failed: $words" >&2; exit 1 ;; esac
+done < <(cat {scratch / 'sbatch.refuse'} 2>/dev/null)
 n=$(cat {log} 2>/dev/null | wc -l)
 echo "$*" >> {log}
 echo $(( 1000 + n ))

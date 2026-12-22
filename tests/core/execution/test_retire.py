@@ -194,6 +194,23 @@ def test_a_job_that_can_never_start_gives_its_size_up_for_a_smaller_one(scratch,
     ran(go, staff)
 
 
+@pytest.mark.parametrize("words", ["Requested node configuration is not available",
+                                   "Requested time limit is invalid (missing or exceeds some limit)"])
+def test_a_size_sbatch_itself_refuses_for_good_gives_way_at_once(scratch, monkeypatch, words):
+    """Slurm may refuse at the submission what it would else hold pending (EnforcePartLimits): no try after 1, 4 and 16
+    minutes, in which the smaller size would wait."""
+    stub_sbatch(scratch, monkeypatch)
+    (scratch / "sbatch.refuse").write_text(f"foreman.8.sbatch|{words}\n", encoding="utf-8")
+    slurm_run(scratch, *plain(1), merged={"max_jobs": 2}, workers={8: 2, 4: 1})
+
+    async def go(s):
+        await s.until(lambda: logged(scratch, "sbatch"))              # the clock is not moved on
+        assert "foreman.4.sbatch" in logged(scratch, "sbatch")[0]
+        assert states(s)["f01"] == "failed" and s.ov.submitter.given_up == {8}
+        assert words in s.ov.conn.execute("SELECT reason FROM staff WHERE staff = 'f01'").fetchone()[0]
+    ran(go, Staffed(scratch))
+
+
 def test_no_size_that_can_start_ends_the_run_saying_why(scratch, monkeypatch):
     staff, said = planted(scratch, monkeypatch, *plain(1), [("f01", 4, "5001", "submitted", 1)])
     said.queue(j5001=("PENDING", "BadConstraints"))

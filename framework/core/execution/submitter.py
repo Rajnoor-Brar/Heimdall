@@ -53,6 +53,12 @@ CANNOT_START = {
     "QOSMinMemory": "its memory is under the QOS's least",
     "QOSMinNode": "its nodes are under the QOS's least",
 }
+#: What `sbatch` says of a job that can never start, where the site checks it at the submission (`EnforcePartLimits`):
+#: tried again it is refused again. A user's own limit ("Job violates accounting/QOS policy") may clear: not here.
+REFUSED = ("Requested node configuration is not available", "Requested time limit is invalid",
+           "Invalid partition name specified", "Invalid qos specification",
+           "Invalid account or account/partition combination", "More processors requested than permitted",
+           "CPU count per node can not be satisfied", "Memory specification can not be satisfied")
 #: The reasons of a pinned job (`[slurm] spread`) whose node is taken or away: another node may have room.
 TAKEN = ("Resources", "Priority", "ReqNodeNotAvail", "NodeDown", "PartitionNodeLimit")
 #: A foreman retired by the timeout says this first: its size waits while another foreman is up.
@@ -87,7 +93,7 @@ class Submitter:
     """The overseer's submissions on Slurm (01): foremen once `pre` is done, `n = min(max_jobs, ⌈ready work ÷ a job's
     workers⌉)` by the mix; a stage foreman a stage whose run-level task does not fit `f00`; nothing once no work for
     foremen remains. A failed `sbatch` is tried again at 1, 4 and 16 minutes (`RETRIES`), then a Failure
-    `slurm.submit` of that size. A lost foreman is replaced at most `[slurm] replace` times a size, then a Failure
+    `slurm.submit` of that size; at once when Slurm's words say it never can (`REFUSED`). A lost foreman is replaced at most `[slurm] replace` times a size, then a Failure
     `slurm.replace`. Once every size is given up and no foreman is alive or submitted, the foremen's work still
     waiting fails (cause `slurm`, at no try) with a Failure `slurm.no_foremen`, so the run ends `failed`; a relaunch
     takes it again (round 64 P0b). Slurm's commands run in a thread; `tend` reads their answers, in the overseer's
@@ -399,7 +405,7 @@ class Submitter:
                 ov.log.log(1, "slurm.submitted", observed_by=who, job=value, what=label)
             elif kind == "refused":
                 job.busy = False
-                if job.tries > len(RETRIES):
+                if job.tries > len(RETRIES) or any(words in said for words in REFUSED):
                     if job.kind == "foreman":
                         self.given_up.add(job.size)
                         self.why[job.size] = f"sbatch failed: {said[-120:]}"

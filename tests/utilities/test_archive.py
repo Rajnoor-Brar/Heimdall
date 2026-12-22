@@ -43,6 +43,9 @@ def _fill(work: Path) -> None:
     (run / "logs/attempts.jsonl").write_text('{"format": 1, "kind": "begin", "attempt": 1}\n', encoding="utf-8")
     (run / "live").mkdir()
     (run / "live/work.db").write_bytes(b"db")
+    (run / "run/keys").mkdir(parents=True)
+    (run / "run/keys/client.key_secret").write_text("secret", encoding="utf-8")
+    (run / "run/slurm.json").write_text("{}", encoding="utf-8")
     (work / "results/A/E/R").mkdir(parents=True)
     (work / "results/A/E/R/page.pdf").write_bytes(os.urandom(5000))
     (work / "results/A/E/R/page.pdf.partial").write_bytes(b"half")
@@ -111,7 +114,7 @@ def test_an_archive_clears_what_it_packed_and_reinstates_whole_into_another_work
     assert not any("/logs/001/" in e["path"] or e["path"].endswith(".partial") for e in manifest["files"])
     assert any(e["path"] == "records/A/E/R/logs/attempts.jsonl" for e in manifest["files"])   # the Run's account stays
     assert _reinstate(packed, into=str(second)) == 0
-    wanted = {k: v for k, v in before.items() if "/logs/001/" not in k and not k.endswith(".partial")}
+    wanted = {k: v for k, v in before.items() if "/logs/001/" not in k and "/keys/" not in k and not k.endswith(".partial")}
     assert _files(second) == wanted
     assert (second / "records/A/E/R/points/p2/provenance.json").read_text(encoding="utf-8") == '{"p": 2}'   # links resolve
     assert (second / "results/A/E/p2/out.yoda").is_file()
@@ -122,6 +125,8 @@ def test_with_logs_takes_the_working_folders_and_keep_clears_nothing(works):
     assert _archive(with_logs=True, keep=True) == 0
     (packed,) = (first / "archives").glob("A-*.tar.gz")
     assert any("/logs/001/points/p1/gen.1.avro" in e["path"] for e in archive.read_manifest(packed)["files"])
+    assert not any("/run/keys/" in e["path"] for e in archive.read_manifest(packed)["files"])      # a Run's secrets, never
+    assert any(e["path"] == "records/A/E/R/run/slurm.json" for e in archive.read_manifest(packed)["files"])
     assert (first / "records/A/E/R/logs/001/points/p1/gen.1.avro").is_file() and (first / ".cache/A").is_dir()
 
 

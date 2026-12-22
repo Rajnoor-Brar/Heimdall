@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.primitives import paths
+from core.primitives import home, paths
 from core.primitives.errors import HeimdallError
 
 #: The folders an archive takes, each with its root's variable: in their order in the file.
@@ -29,9 +29,6 @@ ROOTS = (("records", paths.RECORDS_VAR), ("results", paths.RESULTS_VAR), ("repor
          ("configs", paths.CONFIGS_VAR), ("modules", None))
 #: The ones an archive copies and never clears (V488): the user's own.
 KEPT = ("configs", "modules")
-#: Where a Run's logstreams are (records/<A>/<E>/<R>/logs/): out unless --with-logs, but its account (round 64 P10b).
-LOGS = "logs"
-ACCOUNT = "attempts.jsonl"
 MANIFEST = "MANIFEST.json"
 FOLDER = "archives"
 VERSION = 1
@@ -84,10 +81,9 @@ class Plan:
 
 
 def _skip(rel: Path, name: str, with_logs: bool) -> bool:
-    """A Run's logstreams (logs/<attempt>/, logs/plot/) are left out unless --with-logs, but its account,
-    logs/attempts.jsonl, which `runs` lists it by (round 64 P10b); never a `.partial` leftover."""
-    account = rel.name == ACCOUNT and rel.parent.name == LOGS
-    return (name == "records" and not with_logs and LOGS in rel.parts[:-1] and not account) or rel.name.endswith(".partial")
+    """What stays home of a Run (`home.stays_home`: its keys, its live state, its logs unless --with-logs, but not its
+    account, logs/attempts.jsonl, which `runs` lists it by), and any `.partial` leftover. `rel` is `<E>/<R>/…`."""
+    return (name == "records" and home.stays_home("/".join(rel.parts[2:]), logs=with_logs)) or rel.name.endswith(".partial")
 
 
 def _walk(folder: Path):

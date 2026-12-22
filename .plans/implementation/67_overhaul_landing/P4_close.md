@@ -10,7 +10,7 @@
   - `implementation/00_Index.md`'s unwritten rounds 14 to 20: each row's issues as they then stand; a round with none left is dropped.
 - **Check:** a count in Notes: open before, closed, corrected, left; `$T tests/test_docs.py`.
 - **Blocked by:** P3g, so that a page an issue cites is the page as it is.
-- **Log:**
+- **Log:** 2026-12-22: 146 open before, 43 closed, 18 corrected, 103 left (82 issues, 21 ideas), I-321 to I-323 among them ([Notes](../../Notes.md)).
 
 ### P4b · Clean-up (S) · L9 a
 

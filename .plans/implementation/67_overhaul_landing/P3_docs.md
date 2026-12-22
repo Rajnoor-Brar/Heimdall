@@ -24,3 +24,7 @@ L8 a, by `docs/rules/work.md` § Crystallising. Your order for it is L8 a.
 **Order:** P3a first, as the smallest, so its time says what the rest takes; then P3d, which the guide links to; then the others. **Blocked by:** P0c.
 
 **Log:**
+- 2026-12-22, all in one day, `test_docs.py` after each: P3a `7ab8b60e`; P3d `a5541025`, paths `b8235d35`; P3b, P3c `c2226368`; P3f and P3e `c2bbe2ea`; P3g `addb9606` (the decisions), `6f18adb3` (the live pages gone).
+- New pages: `guide/app`, `internals/slurm-staff`, `design/decisions/{staff,launch,app}`. The app's own decisions are V734 to V747.
+- Checked against the code by search and by the tests that hold every command, key and link; not every sentence was run. What was found wrong on the way: I-321, I-322, I-323.
+- `docs/rules/work.md` § Crystallising allows a commit a folder.

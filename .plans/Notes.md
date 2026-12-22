@@ -110,6 +110,50 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
   - two 3.12-only f-strings rewritten to parse on 3.11; `record._folders` a `cast`; `runs.alive` None for a missing pid; `make check` runs pytest on the dev venv's Python.
 - **Rounds 01–04 (2026-11-30):** V457, the folder's name built in `config_model.name_of`. (V462 accepted 2026-12-01.)
 
+## The open issues against Heimdall 3 (2026-12-22, round 67's P4a)
+
+120 issues and 26 ideas were open. Each was read against the new tree, by search and by reading, no code changed: 38 issues and 5 ideas closed, 18 corrected, the other 64 left as they stand. A path in one of those may be Heimdall 2's. Closed, with what was looked at:
+
+  - I-29: the names listed are gone.
+  - I-50: the framework is `core/`'s subpackages and their neighbours, ranks held by import-linter.
+  - I-51: only tool folders, painters' backends and the like load as plugins (`core/primitives/plugins.py`).
+  - I-85: an image runs on a cluster since round 66.
+  - I-132: `env/complete.bash` rebuilds the words from `COMP_LINE`.
+  - I-139: `house_status`, `complete.py` are gone.
+  - I-154: `rank.runs_of` leaves vetoed points out of the best (`utilities/rank/rank.py:234`).
+  - I-172: `no Run <aer>`, with the nearest (`core/cli/drawing.py`).
+  - I-187: `--plan` writes nothing on Slurm either, `report --init --plan` is refused; `test_plan_writes_nothing.py`, `test_read_only_root.py`.
+  - I-189: a compare figure is drawn by the last configuration of a sweep (`plots/plot.py`, `draw_compares`).
+  - I-190: the live view is gone.
+  - I-193: none of the forms named is in `framework/`.
+  - I-194: `tag` is refused, as a file and as a label (`record_snapshot.OLD_MARK`).
+  - I-207: the six tests pass (the fast suite of 2026-12-22).
+  - I-210: a `reports/<A>/` that holds files is refused too (`core/cli/lib.py`).
+  - I-219: `extending` names `plot_pages.pages`.
+  - I-223: the old install is moved aside (`build_stack.ASIDE`).
+  - I-225: the probe asks its own five minutes.
+  - I-226: `base_tries`.
+  - I-231: `runner` rewritten: 6.8 KB.
+  - I-233: the base holds both since its solve of 2026-12-22.
+  - I-235: the registry and its lock are gone.
+  - I-244: both functions are gone.
+  - I-245: rounds 64 and 66 ran the drills, `sizes` and `spread` on two real clusters.
+  - I-248: the test went with the registry.
+  - I-250: crystallised.
+  - I-251: `tools/rt2yd.md` is there.
+  - I-252: `setup.user_agent`.
+  - I-257: `usable_cores` takes the smaller.
+  - I-262: the test went; the staff own the spares (`test_quorum`, `test_overseer`).
+  - I-266: crystallised.
+  - I-267: no run writes `run.jsonl`.
+  - I-268: the launch's frame is gone; the app's Watch reads any launch.
+  - I-269: both tests went with the queue and the registry.
+  - I-307: round 67 P0a: `overseer._hand_over`, the drill `successor`.
+  - I-308: round 67 P0a: `Leaving`.
+  - I-309: round 67 P0a: `slurm.apart`.
+  - I-310: round 67 P0a.
+  - Ideas: I-140 (asks are files in `live/asks/`); I-141 (no registry to wait on); I-143 (no queues); I-173 (no queues); I-176 (no queues).
+
 ## Rounds
 
 ### Issues triage, 2026-12-13 (every open issue checked against the code at `1fdd9630`)

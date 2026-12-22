@@ -109,9 +109,11 @@ def first_difference(kept, now, at: str = "") -> str:
 
 def without_build(summary):
     """A summary without what hashes the work's build: every identity and seed (and the shards' names in a tree,
-    which hold none). What is compared when the build differs from the recorded one."""
+    which hold none), and the post stage's `parts`, which hold its points' identities. What is compared when the build
+    differs from the recorded one."""
     if isinstance(summary, dict):
-        return {k: without_build(v) for k, v in summary.items() if k not in ("identity", "seed")}
+        return {k: without_build({n: w for n, w in v.items() if n != "parts"} if k == "post" and v else v)
+                for k, v in summary.items() if k not in ("identity", "seed")}
     if isinstance(summary, list):
         return [without_build(v) for v in summary]
     return summary

@@ -74,6 +74,8 @@ def test_a_point_as_a_process_equals_todays_run(scratch, today):
     for provenance in (mine, want):
         source = provenance["git"].pop("heimdall")
         assert len(source["revision"]) == 40 and isinstance(source["dirty"], bool)
+        for tool in provenance["tools"]:           # each checkout's own word on its recipes; the versions are compared
+            tool.pop("packages", None)
     assert mine == want
     # its tools' logs, one file a try
     folder = run.record / "logs" / f"{run.attempt:03d}" / "points" / spec.point

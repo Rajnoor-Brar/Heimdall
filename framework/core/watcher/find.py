@@ -10,12 +10,14 @@ since the writer may be on another host."""
 from __future__ import annotations
 
 import json
+import socket
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 from core.logging import state as statemod
+from core.primitives import processes
 
 LIVE, LOGS = "live", "logs"
 OVERSEER, FOREMEN, ENDPOINT = "overseer.state", "foremen", "endpoint"
@@ -48,6 +50,21 @@ def end_line(record: Path, attempt: int) -> dict | None:
     """An attempt's `end` line, once it has one."""
     return next((line for line in reversed(attempts(record))
                  if line.get("kind") == "end" and line.get("attempt") == attempt), None)
+
+
+CHAIN_GONE = "chain gone"
+
+
+def queued(record: Path) -> bool | None:
+    """A chain's Run (`sweep_runs`) begun and neither submitted nor ended: True while its chain lives, False once that
+    process is gone and nothing will start it. None: no such Run, or a chain on another host."""
+    lines = attempts(record)
+    begin = next((line for line in reversed(lines) if line.get("kind") == "begin"), None)
+    if begin is None or not begin.get("chain_pid") or begin.get("host") != socket.gethostname():
+        return None
+    if any(line.get("attempt") == begin.get("attempt") and line.get("kind") in ("submitted", "end") for line in lines):
+        return None
+    return processes.alive(int(begin["chain_pid"]), str(begin.get("chain_started", "")))
 
 
 @dataclass

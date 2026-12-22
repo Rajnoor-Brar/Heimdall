@@ -333,23 +333,30 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
     if scheduler == "direct" and options.get("detach"):
         return chain.detach(requests, {**options, "detach": False})
     runs = options.get("runs", {})
-    made = []
-    for request in requests:
-        run = initiator.initiate(request, request.configuration, argv=["run", *request.argv], scheduler=scheduler,
-                                 intensity=options["intensity"], packaging=options["packaging"], checks=PlotChecks,
-                                 lost_after=float(settings.runs(runs)["lost_after"]),
-                                 chain_pid=os.getpid() if scheduler == "direct" else None)
-        give_mark(request, run.record)
-        made.append(run)
-    if scheduler == "direct":
-        return chain.execute(made, runs=runs, workers=options.get("workers"))
-    previous, submitted = None, []
-    for run in made:
-        previous = initiator.submit(run, runs=runs, dependency=previous)
-        submitted.append((run, previous))
-        initiator.follow(run, previous, wait=False)
+    lost_after = float(settings.runs(runs)["lost_after"])
+    beside = beside_live() if scheduler == "direct" else None      # before the chain's own Runs begin
+    made: list = []
+    submitted = []
+    with chain.ending(made):
+        for request in requests:
+            run = initiator.initiate(request, request.configuration, argv=["run", *request.argv], scheduler=scheduler,
+                                     intensity=options["intensity"], packaging=options["packaging"], checks=PlotChecks,
+                                     lost_after=lost_after, notices=None if made else beside, chain_pid=os.getpid())
+            made.append(run)
+            give_mark(request, run.record)
+        if scheduler == "direct":
+            return chain.execute(made, runs=runs, workers=options.get("workers"))
+        previous = None
+        for run in made:
+            if chain.stopped(run):                     # asked while the ones before it were submitted
+                continue
+            previous = initiator.submit(run, runs=runs, dependency=previous)
+            submitted.append((run, previous))
+            initiator.follow(run, previous, wait=False)
     if options.get("wait"):
-        verdicts = [(run.aer, initiator.follow(run, job, wait=True)) for run, job in submitted]
+        from core.ui.printers import plain
+        verdicts = [(run.aer, plain.follow(run.record, attempt=run.attempt, lost_after=lost_after,
+                                           gone=lambda job=job: initiator.overseer_gone(job))) for run, job in submitted]
         print("chain: " + "; ".join(f"{aer} {verdict}" for aer, verdict in verdicts))
         return 0 if all(verdict == "done" for _, verdict in verdicts) else 1
     return 0

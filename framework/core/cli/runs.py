@@ -24,6 +24,7 @@ from core.execution import asks, settings, workdb
 from core.logging import catalogue
 from core.primitives.errors import HeimdallError
 from core.ui.printers import plain
+from core.watcher import find
 from core.watcher import runs as found
 
 
@@ -67,7 +68,6 @@ def asked(given) -> tuple[str, dict] | None:
 
 def jobs_of(record) -> list[str]:
     """Every Slurm job the published `live/work.db`'s `staff` names, its overseer's too (02 § Asks)."""
-    from core.watcher import find
     jobs = []
     last = find.last_attempt(record)
     for line in find.attempts(record):                 # the overseer's job: its submitted line
@@ -126,8 +126,14 @@ def main(argv: list[str]) -> int:
         path = asks.write(entry.record, verb, args)
         console.print(f"{entry.aer}: asked {verb}" + (f" {args}" if args else "") + f" ({path.name})", markup=False)
         from core.execution import chain
-        if verb in ("stop", "kill") and chain.pending(entry.record):
+        waiting = find.queued(entry.record) if verb in ("stop", "kill") else None
+        if waiting:
             console.print(f"{entry.aer}: queued chain will skip it", markup=False)
+        elif waiting is False:                         # its chain is gone: nothing reads an ask, so it is ended here
+            chain.finish_pending(entry.record, entry.attempt, find.CHAIN_GONE)
+            _filed(entry.record, path)
+            console.print(f"{entry.aer}: its chain is gone; ended, never started", markup=False)
+            return 0
         if verb == "stop":
             from core.execution import slurm
             queued = [job for job in jobs_of(entry.record) if slurm.sacct(job)[0] == "PENDING"]
@@ -137,9 +143,7 @@ def main(argv: list[str]) -> int:
                     console.print(line, markup=False)
                 if not failed:
                     chain.finish_pending(entry.record, entry.attempt)
-                    for pending_ask in asks.waiting(entry.record):
-                        if pending_ask.path == path:
-                            asks.file_away(pending_ask, asks.DONE)
+                    _filed(entry.record, path)
                     console.print(f"{entry.aer}: cancelled queued Slurm job; skipped before its turn", markup=False)
                 return 1 if failed else 0
         if verb == "kill":
@@ -169,7 +173,7 @@ def main(argv: list[str]) -> int:
     entries = listed(found.scan(), given.limit, given.days)
     if given.json:
         import json
-        print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at,
+        print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at, **({"cause": e.cause} if e.cause else {}),
                            **({"mark": mark_of(e)} if mark_of(e) else {})} for e in entries], indent=1))
         return 0
     if not entries:
@@ -177,8 +181,16 @@ def main(argv: list[str]) -> int:
     named = [e.aer + (f" [{mark_of(e)}]" if mark_of(e) else "") for e in entries]
     width = max((len(n) for n in named), default=3)
     for e, name in zip(entries, named):
-        console.print(f"{name:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}", markup=False)
+        console.print(f"{name:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}" + (f"  ({e.cause})" if e.cause else ""),
+                      markup=False)
     return 0
+
+
+def _filed(record, path) -> None:
+    """The ask just written, done here and not by an overseer."""
+    for ask in asks.waiting(record):
+        if ask.path == path:
+            asks.file_away(ask, asks.DONE)
 
 
 def mark_of(entry) -> str | None:

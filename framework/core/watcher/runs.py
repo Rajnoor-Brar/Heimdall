@@ -22,8 +22,10 @@ class RunEntry:
     record: Path
     records: Path                                     # the records/ it is under
     attempt: int
-    state: str                                        # its end's verdict, or 'live', or 'lost?' (begun, no end, no staff)
+    state: str                                        # its end's verdict, or 'live', 'queued' or 'stopped' (a chain's
+                                                      # Run before its turn: `find.queued`), or 'lost?' (begun, no staff)
     at: str                                           # its last line's time
+    cause: str = ""                                   # why it stopped, when its end or its chain says
 
     @property
     def live(self) -> bool:
@@ -61,9 +63,11 @@ def entry(record: Path, records: Path) -> RunEntry | None:
     attempt = max(l["attempt"] for l in begun)
     end = find.end_line(record, attempt)
     live = (record / "live" / "endpoint").exists() or (record / "live" / "overseer.state").exists()
-    state = end.get("verdict", "ended") if end else ("live" if live else "lost?")
+    state, cause = (end.get("verdict", "ended"), str(end.get("cause", ""))) if end else ("live" if live else "lost?", "")
+    if state == "lost?" and (waiting := find.queued(record)) is not None:
+        state, cause = ("queued", "") if waiting else ("stopped", find.CHAIN_GONE)
     return RunEntry(aer=record.relative_to(records).as_posix(), record=record, records=records, attempt=attempt,
-                    state=state, at=str(lines[-1].get("at", "")))
+                    state=state, at=str(lines[-1].get("at", "")), cause=cause)
 
 
 def scan() -> list[RunEntry]:

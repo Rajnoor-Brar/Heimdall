@@ -39,7 +39,7 @@ from core.logging.progress import described
 from core.logging.rate import duration
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError
-from core.primitives import paths
+from core.primitives import paths, processes
 from core.primitives.paths import heimdall_root, records_root, results_root
 from core.primitives.spec import encode
 from core.tools import graph as graphmod, library, planning, record, record_snapshot, tools_point
@@ -373,7 +373,7 @@ def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: i
         "heimdall": {"commit": heimdall.get("revision", ""), "dirty": bool(heimdall.get("dirty"))},
         "work": {"commit": here.get("revision", ""), "dirty": bool(here.get("dirty"))},
         "host": socket.gethostname(), "user": getpass.getuser(),
-        **({"chain_pid": chain_pid} if chain_pid is not None else {}),
+        **({"chain_pid": chain_pid, "chain_started": processes.started(chain_pid)} if chain_pid is not None else {}),
         "tasks": {"enqueued": enqueued, "skipped_complete": skipped}, "configs_sha256": configs_digest(run / CONFIGS),
     }, lock=True)
 

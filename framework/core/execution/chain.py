@@ -2,14 +2,21 @@
 
 All configurations are checked before a chain is made. Its pending Runs already have an attempt, so `runs -s`
 can leave a stop ask before their overseers start. A failed Run does not prevent the next Run from starting.
+
+A chain that stops early ends every Run it began and never started (`ending`): Ctrl-C, SIGTERM, a closed terminal, a
+refused `sbatch`, any error. The Run that is going is left going, and so are the jobs already submitted. A chain
+killed outright ends nothing: its pid and start time in each `begin` line let the readers see it is gone
+(`watcher.find.queued`).
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
-import socket
+import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from dataclasses import asdict
@@ -60,8 +67,66 @@ def stopped(made: initiator.Run) -> bool:
     return True
 
 
-def finish_pending(record: Path, attempt: int) -> None:
-    """Close a launch whose overseer never started, after its queued turn/job is cancelled."""
+class Ended(SystemExit):
+    """A signal that ends the chain, raised where the chain is."""
+
+    def __init__(self, sent: int):
+        super().__init__(128 + sent)
+        self.sent = signal.Signals(sent).name
+
+
+@contextlib.contextmanager
+def ending(made: list[initiator.Run]):
+    """While a chain begins its Runs and starts them in turn (`made` grows as they begin): should it stop before the
+    last, each Run it never started is ended `stopped`, by the chain, with the cause."""
+    before = {}
+
+    def raised(sent, frame):
+        raise Ended(sent)
+
+    if threading.current_thread() is threading.main_thread():
+        for sent in (signal.SIGTERM, signal.SIGHUP):
+            if signal.getsignal(sent) is signal.SIG_DFL:   # a nohup's ignored SIGHUP stays ignored
+                before[sent] = signal.signal(sent, raised)
+    try:
+        yield
+    except BaseException as error:
+        cause = ("interrupted" if isinstance(error, KeyboardInterrupt) else error.sent if isinstance(error, Ended)
+                 else str(error).splitlines()[0] if str(error) else type(error).__name__)
+        with _undisturbed():
+            stop_unstarted(made, cause)
+        raise
+    finally:
+        for sent, handler in before.items():
+            signal.signal(sent, handler)
+
+
+@contextlib.contextmanager
+def _undisturbed():
+    """A second Ctrl-C does not leave half the Runs without an end."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    kept = {sent: signal.signal(sent, signal.SIG_IGN) for sent in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for sent, handler in kept.items():
+            signal.signal(sent, handler)
+
+
+def stop_unstarted(made: list[initiator.Run], cause: str) -> None:
+    left = [run for run in made if not any(
+        line.get("attempt") == run.attempt and line.get("kind") in ("submitted", "end")
+        for line in initiator.attempts(run.record / "logs" / initiator.ATTEMPTS))]
+    for run in left:
+        finish_pending(run.record, run.attempt, cause)
+    if left:
+        print(f"chain: stopped ({cause}); not started: {', '.join(run.aer for run in left)}", file=sys.stderr, flush=True)
+
+
+def finish_pending(record: Path, attempt: int, cause: str = "") -> None:
+    """Close a launch whose overseer never started: its queued turn or job cancelled, or its chain stopped."""
     conn = workdb.open_db(record / "live" / "work.db")
     try:
         conn.execute("UPDATE launches SET ended = ?, verdict = 'stopped' WHERE launch = ?",
@@ -72,7 +137,7 @@ def finish_pending(record: Path, attempt: int) -> None:
         conn.close()
     fileio.append_line(record / "logs" / initiator.ATTEMPTS,
                        {"format": 1, "kind": "end", "attempt": attempt, "at": fileio.iso(),
-                        "verdict": "stopped", "by": "chain"}, lock=True)
+                        "verdict": "stopped", "by": "chain", **({"cause": cause} if cause else {})}, lock=True)
 
 
 def execute(made: list[initiator.Run], *, runs: dict, workers: str | None) -> int:
@@ -89,13 +154,3 @@ def execute(made: list[initiator.Run], *, runs: dict, workers: str | None) -> in
     print("chain: " + "; ".join(f"{aer} {verdict}" for aer, verdict in verdicts), flush=True)
     return 0 if all(verdict == "done" for _, verdict in verdicts) else 1
 
-
-def pending(record: Path) -> bool:
-    """A direct chain's queued Run: begun by its chain, with no submitted overseer or end yet."""
-    lines = initiator.attempts(record / "logs" / initiator.ATTEMPTS)
-    begins = [line for line in lines if line.get("kind") == "begin"]
-    if not begins or not begins[-1].get("chain_pid"):
-        return False
-    begin = begins[-1]
-    return begin.get("host") == socket.gethostname() and not any(
-        line.get("attempt") == begin["attempt"] and line.get("kind") in ("submitted", "end") for line in lines)

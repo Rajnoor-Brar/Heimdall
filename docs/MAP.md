@@ -169,7 +169,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## live
 
 - [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
-- [live-overhaul-app](live/overhaul-app.md): the watcher and the app: what it reads, how it shows numbers, its asks (5 KB)
+- [live-overhaul-app](live/overhaul-app.md): the watcher and the app: what it reads, how it shows numbers, its asks (7 KB)
 - [live-overhaul-cli](live/overhaul-cli.md): the command line: its one tree, the carried, renamed and refused flags, how a launch starts, and what ships beside it (8 KB)
 - [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), accepted by the developer (4 KB)
 - [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), accepted by the developer (5 KB)

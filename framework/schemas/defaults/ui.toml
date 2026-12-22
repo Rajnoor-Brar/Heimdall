@@ -1,0 +1,7 @@
+# [ui]'s defaults (design 34, U5): how the app opens and looks, read under machine.toml's own [ui]. The app writes none.
+
+[ui]
+open    = "auto"      # the page `heimdall` opens on: runs, run, or auto (Runs when one is live, else Run)
+theme   = "light"     # light or dark; `t` changes it for the session
+density = "normal"    # how much Watch shows a point: compact, normal or full; `+` and `-` change it for the session
+refresh = 1.0         # s: Watch and the live Runs are read again this often

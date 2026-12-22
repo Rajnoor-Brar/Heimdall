@@ -1,0 +1,137 @@
+/* The app's one style (round 68; design 34, its layout approved 2026-12-22): cards on a quiet ground, a blank row and
+   three columns inside each, colour from the theme alone (schemas/style/ui_themes.toml). */
+Screen { background: $background; color: $foreground; }
+VerticalScroll { scrollbar-size-vertical: 1; }
+Input { border: none; height: 1; padding: 0; background: $surface; }
+Input:focus { border: none; background: $boost; }
+
+/* the frame */
+#top { height: 2; padding: 0 2; }
+#top.big { height: 7; padding: 1 2; }
+#name { width: 1fr; }
+#work { width: auto; text-align: right; color: $muted; }
+#work:hover { color: $primary; }
+#body { height: 1fr; }
+#rail { width: 15; padding: 1 0 0 2; }
+.nav { height: 1; color: $muted; }
+.nav:hover { color: $foreground; }
+.nav.on { color: $primary; text-style: bold; }
+.nav.first { margin-top: 1; }
+#pages { width: 1fr; height: 1fr; padding: 0 2 0 1; }
+.page { height: 1fr; }
+#keys { height: 1; padding: 0 2; color: $muted; text-wrap: nowrap; text-overflow: ellipsis; }
+
+/* cards */
+.card { height: auto; background: $surface; border: round $panel; margin-bottom: 1; }
+.pad { padding: 1 3; }
+.title { padding: 1 3; text-style: bold; height: 3; }
+.facts { height: auto; text-wrap: nowrap; text-overflow: ellipsis; }
+.chips { height: auto; margin: 0 0 1 1; }
+.halves { height: 1fr; }
+Rows { height: auto; width: 1fr; text-wrap: nowrap; text-overflow: ellipsis; }
+Rows > .rows--on { background: $primary 12%; }
+Chips { height: auto; width: 1fr; }
+
+/* a form */
+.form { width: 1fr; }
+.form .help { height: auto; margin-bottom: 1; color: $muted; }
+.lineRow { height: 1; margin-bottom: 1; }
+.lineRow .line { width: 1fr; text-style: bold; }
+.lineRow .acts { width: auto; margin-left: 2; }
+.args { margin-bottom: 0; }
+.fieldRow { height: 1; margin-top: 1; }
+.fieldName { width: auto; min-width: 12; margin-right: 2; color: $primary; text-style: bold; }
+.field { width: 1fr; background: $boost; }
+.choices { margin-top: 1; }
+.said { height: auto; margin-top: 1; }
+
+/* a list to pick from */
+.picker { height: 1fr; }
+.picker .find { margin: 0 3 1 3; width: 1fr; background: $boost; }
+.picker .list { height: 1fr; padding: 0 3 1 3; }
+
+/* Run */
+#p-run .halves > * { width: 1fr; height: 1fr; margin-bottom: 0; }
+#p-run .halves > .left { margin-right: 1; }
+#configurations { height: 1fr; min-height: 9; }
+#options { margin-bottom: 0; }
+#p-run .right Rows { padding: 0 3 1 3; }
+#configurations .inside { height: 1fr; }
+.narrow #p-run .right { display: none; }
+.narrow #p-run .halves > .left { margin-right: 0; }
+.narrow #p-run.carded .right { display: block; }
+.narrow #p-run.carded .left { display: none; }
+.short #configurations, .short #configurations .inside { height: auto; min-height: 0; }
+
+/* Runs */
+.titleRow { height: 3; }
+.titleRow .title { width: auto; }
+.filters { padding: 1 3 0 3; }
+.entries { height: auto; }
+.entry { height: auto; padding: 1 3; border-top: solid $panel; }
+.entry.first { border-top: none; padding: 0 3 1 3; }
+.entry.on { background: $primary 6%; }
+.entry.on.first { padding: 1 3; }
+.entry:focus { background: $primary 12%; }
+#old { padding: 0 1; }
+
+/* Watch */
+.foreman { padding: 1 3; }
+.foreman:focus { border: round $primary; }
+#view { height: 1fr; }
+#v-foremen, #v-points, #v-log { height: 1fr; }
+
+/* the command pages */
+.command .left { width: 1fr; height: 1fr; margin-right: 1; }
+.command Output { width: 1fr; height: 1fr; margin-bottom: 0; }
+.command .serve { margin-bottom: 0; }
+.command.full .left { display: none; }
+.output { height: 1fr; }
+.output .lines { height: 1fr; margin: 0 0 0 3; background: $surface; scrollbar-size-vertical: 1; scrollbar-size-horizontal: 1; overflow: auto auto; }
+.output .foot { height: auto; padding: 1 3 1 3; }
+.output .answers { padding: 0 3 1 3; }
+.narrow .command Output { display: none; }
+.narrow .command .left { margin-right: 0; }
+.narrow .command.carded Output, .narrow .command.full Output { display: block; }
+.narrow .command.carded .left { display: none; }
+
+/* what opens over a page */
+Over { align: center middle; background: $background 70%; }
+.over { width: 90%; max-width: 130; height: 85%; margin: 0; }
+.plan { background: $background; padding: 1 2 0 2; }
+AskScreen { align: center bottom; background: $background 30%; }
+#ask { height: 4; padding: 1 2; background: $surface; border-top: solid $error; }
+#question { width: auto; margin-right: 3; text-style: bold; }
+#answers { width: 1fr; }
+
+/* a task's logs */
+#task-logs-title { height: 3; padding: 1 3; text-style: bold; }
+#task-logs-scroll { padding: 0 3; background: $surface; }
+
+/* a narrow or a short window: less air, nothing cut away */
+.narrow .pad, .narrow .foreman { padding: 1 1; }
+.narrow .title { padding: 1 1; }
+.narrow .entry { padding: 1 1; }
+.narrow .entry.first { padding: 0 1 1 1; }
+.narrow .entry.on.first { padding: 1 1; }
+.narrow .filters { padding: 1 1 0 1; }
+.narrow .picker .list { padding: 0 1; }
+.narrow .picker .find { margin: 0 1; }
+.narrow #p-run .right Rows { padding: 0 1; }
+.narrow .output .lines { margin: 0 0 0 1; }
+.narrow .output .foot { padding: 0 1; }
+.narrow .output .answers { padding: 0 1; }
+.short .pad, .short .foreman { padding: 0 1; }
+.short .title { padding: 0 1; height: 1; }
+.short .titleRow { height: auto; }
+.short .filters { padding: 0 1; }
+.short .card { margin-bottom: 0; }
+.short .chips { margin: 0 0 0 1; }
+.short .lineRow { margin-bottom: 0; }
+.short .form .help { margin-bottom: 0; }
+.short .fieldRow { margin-top: 0; }
+.short .choices { margin-top: 0; }
+.short .said { margin-top: 0; }
+.short .entry { padding: 0 1; }
+.short .entry.first, .short .entry.on.first { padding: 0 1; }
+.short .output .foot { padding: 0 1; }

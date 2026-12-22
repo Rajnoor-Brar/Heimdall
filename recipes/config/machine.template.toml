@@ -44,6 +44,12 @@
 # publish_every = 10.0            # seconds: its work.db published when it changed
 # lost_after    = 60.0            # seconds: a foreman or worker unheard this long is lost
 
+# [ui]                            # how the app opens and looks (`heimdall` with nothing after it)
+# open    = "auto"                # the page it opens on: runs, run, or auto (Runs when one is live, else Run)
+# theme   = "light"               # or dark
+# density = "normal"              # what Watch shows of a point: compact, normal or full
+# refresh = 1.0                   # seconds: Watch and the live Runs are read again this often
+
 # [disk]                          # the free space a run or a drawing needs on each filesystem it writes
 # free_gb = 1                     # in GB (records/, results/, the runs registry); 0 turns the floor off
 

@@ -1,12 +1,15 @@
-"""How the app writes a number (round 63 P9b; carried from the prototype's `heimdall_ui/formatting.py`): durations,
-counts, rates, the spinner, the banner; themes from `schemas/style/ui_themes.toml`. A number the staff did not give
-(None) is written `—`, never 0."""
+"""How the app writes a number, a time, a state and a row (round 63 P9b, round 68; carried from the prototype's
+`heimdall_ui/formatting.py`); themes from `schemas/style/ui_themes.toml`. A number the staff did not give (None) is
+written `—`, never 0. What a file or a person named goes into markup through `esc`."""
 
 from __future__ import annotations
 
+import time
 import tomllib
+from datetime import datetime
 from pathlib import Path
 
+from textual.markup import escape as esc
 from textual.theme import Theme
 
 from core.logging.progress import Fraction
@@ -15,8 +18,22 @@ from core.logging.rate import Eta, Rate
 SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
 THEMES = SCHEMAS / "style" / "ui_themes.toml"
 STYLES = Path(__file__).resolve().parent / "styles"
-TCSS = [STYLES / f"{name}.tcss" for name in ("base", "watch", "runs", "run", "commands")]
+TCSS = [STYLES / "app.tcss"]
 NONE = "—"
+BANNER = ("██  ██ █████ ████ ██▄  ▄██ ████▄  ▄████▄ ██    ██   \n"
+          "██▄▄██ ██▄▄   ██  ██▀██▀██ ██  ██ ██  ██ ██    ██   \n"
+          "██▀▀██ ██▀▀   ██  ██ ▀▀ ██ ██  ██ ██████ ██    ██   \n"
+          "██  ██ █████ ████ ██    ██ ████▀  ██  ██ █████ █████")
+SMALL = ("█▄█ █▀▀ ▀█▀ █▄ ▄█ █▀▄ ▄▀▄ █   █  \n"
+         "█ █ ██▄ ▄█▄ █ ▀ █ █▄▀ █▀█ █▄▄ █▄▄")
+#: The margin's width, right-aligned against its rule (the prototype's `render_margin_line`).
+MARGIN = 21
+#: A state → its word and its colour in the theme. A state not here is its own word, uncoloured.
+STATES = {"live": ("RUNNING", "primary"), "running": ("RUNNING", "primary"), "starting": ("STARTING", "primary"),
+          "pending": ("PENDING", "warning"), "paused": ("PAUSED", "warning"), "draining": ("ENDING", "warning"),
+          "waiting": ("WAITING", "warning"), "queued": ("QUEUED", "muted"), "stopping": ("STOPPING", "warning"),
+          "done": ("DONE", "success"), "failed": ("FAILED", "error"), "stopped": ("STOPPED", "warning"),
+          "lost?": ("LOST?", "error"), "lost": ("LOST", "error"), "gone": ("GONE", "muted")}
 SPINNER = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 
 
@@ -44,6 +61,75 @@ def count(value: float | None) -> str:
     if n >= 1_000:
         return f"{n / 1_000:.1f}k"
     return f"{int(round(n))}"
+
+
+def spoken(seconds: float | None) -> str:
+    """40 s, 6 min 41 s, 1 h 18 min."""
+    if seconds is None:
+        return NONE
+    whole = max(0, int(seconds))
+    if whole < 60:
+        return f"{whole} s"
+    if whole < 3600:
+        return f"{whole // 60} min {whole % 60} s"
+    return f"{whole // 3600} h {whole % 3600 // 60} min"
+
+
+def when(stamp: str, now: datetime | None = None) -> str:
+    """A record's time in this machine's: today 10:28, yesterday 21:11, 12-16 13:52, 2025-12-16."""
+    try:
+        at = datetime.fromisoformat(stamp).astimezone()
+    except ValueError:
+        return stamp
+    here = now or datetime.now().astimezone()
+    days = (here.date() - at.date()).days
+    if days in (0, 1):
+        return f"{('today', 'yesterday')[days]} {at:%H:%M}"
+    return f"{at:%m-%d %H:%M}" if at.year == here.year else f"{at:%Y-%m-%d}"
+
+
+def when_short(stamp: str) -> str:
+    """10:28 today, 12-21 before: beside a name in a list."""
+    said = when(stamp)
+    return said.removeprefix("today ") if said.startswith("today") else datetime.fromisoformat(stamp).astimezone().strftime("%m-%d") \
+        if said != stamp else said
+
+
+def clock(ms: float) -> str:
+    return time.strftime("%H:%M:%S", time.localtime(ms / 1000))
+
+
+def state(word: str) -> str:
+    """A state as markup: its word, bold, in its colour."""
+    said, tone = STATES.get(word.lower(), (word.upper(), "foreground"))
+    return f"[bold ${tone}]{esc(said)}[/]"
+
+
+def state_note(word: str, stamp: str) -> str:
+    """A Run's state and when, beside its name in a list."""
+    said = STATES.get(word.lower(), (word.upper(), ""))[0]
+    return f"{state(word)}{' ' * max(1, 9 - len(said))}{muted(when_short(stamp))}"
+
+
+def state_dot(word: str) -> str:
+    """… where its name leaves no room for the word: a dot in its colour."""
+    return f"[${STATES.get(word.lower(), ('', 'foreground'))[1]}]●[/]"
+
+
+def muted(text: str) -> str:
+    return f"[$muted]{esc(text)}[/]"
+
+
+def row(margin: str, body: str, bold: bool = False, width: int = MARGIN) -> str:
+    """The prototype's row: a right-aligned margin (plain text), a rule, the body (markup)."""
+    margin = margin if len(margin) <= width else margin[:width - 1] + "…"
+    return f"[{'bold ' if bold else ''}$muted]{esc(f'{margin:>{width}}')}[/] [$panel]│[/] {body}"
+
+
+def strip(value: float, width: int, tone: str = "primary") -> str:
+    """A thin bar as markup, `value` from 0 to 1."""
+    full = round(max(0.0, min(1.0, value)) * width)
+    return f"[${tone}]{'━' * full}[/][$panel]{'━' * (width - full)}[/]"
 
 
 def rate(given: Rate | None) -> str:

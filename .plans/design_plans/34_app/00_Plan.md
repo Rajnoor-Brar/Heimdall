@@ -1,6 +1,6 @@
 # Design 34: the app, from the prototype
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's words of 2026-12-22 ("the prototype had much more app like ui", "`heimdall` wasn't meant to be just a fancy run list", "Plan it next", then: analyse the prototype thoroughly, adjust its layout and organisation where today's features or Heimdall's design ask for it, polish it where it is too rough). It replaces [design 31's 06](../31_overhaul/06_UI.md) for the app; 06 still owns the watcher. **Status: written 2026-12-22; its gate, U1–U6, is open. Nothing is built.** Built after round 67, before [design 33](../33_registry/00_Plan.md).
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's words of 2026-12-22 ("the prototype had much more app like ui", "`heimdall` wasn't meant to be just a fancy run list", "Plan it next", then: analyse the prototype thoroughly, adjust its layout and organisation where today's features or Heimdall's design ask for it, polish it where it is too rough). It replaces [design 31's 06](../31_overhaul/06_UI.md) for the app; 06 still owns the watcher. **Status: approved 2026-12-22; U1–U6 answered, all (a). Building: [round 68](../../implementation/68_app/00_Plan.md).** Built after round 67, before [design 33](../33_registry/00_Plan.md).
 
 | File | Holds |
 |---|---|
@@ -80,7 +80,7 @@ HEIMDALL                                         work dir  study ▾   3 live
 ## The gate
 
 - **U1 · The rail.**
-  - (a) **Recommended.** By what you work on, ten entries as above; the other commands are chips on their page, and `ctrl+p` goes to any. All ten show at 80×24.
+  - (a) **Recommended.** By what you work on, nine entries as above; the other commands are chips on their page, and `ctrl+p` goes to any. All nine show at 80×24.
   - (b) The prototype's: every command its own entry, scrolling.
 - **U2 · What `heimdall` opens on.**
   - (a) **Recommended.** Runs when one is live, otherwise Run. A key, `[ui] open`, fixes it.
@@ -137,6 +137,7 @@ HEIMDALL                                         work dir  study ▾   3 live
 - 2026-12-22, the developer: the app is planned next ("Plan it next"), ahead of design 33.
 - 2026-12-22, the developer, on the first drawings: what is Runs' third panel for → it goes, a Run opens in place; Watch's foremen take the prototype's job cards; too congested → padding in the panels and groups set apart ("Room to breathe"), Watch one view at a time.
 - 2026-12-22, the developer, on the redrawn pages and the preview: "Layout is right". The layout of [01](01_Pages.md) is settled; U1–U6 are not answered by it.
+- 2026-12-22, the developer: "seems right, make it, refinement will come as i see it myself in terminal". U1–U6 all (a); built through without the two stops.
 
 ## Progress
 

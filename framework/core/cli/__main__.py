@@ -18,8 +18,8 @@ INTERNAL = {"staff": "core.cli.staff", "stage": "core.cli.stage"}
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv and sys.stdin.isatty() and sys.stdout.isatty():
-        from core.ui.app import open_app
-        return open_app("runs")
+        from core.cli.app import open_app
+        return open_app()
     if argv[:1] and argv[0] in INTERNAL:
         try:
             return importlib.import_module(INTERNAL[argv[0]]).main(argv[1:])

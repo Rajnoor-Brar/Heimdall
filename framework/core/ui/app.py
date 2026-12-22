@@ -1,105 +1,399 @@
-"""The app (round 63 P9b, P9c; design 31 · 06; carried from the prototype's `PrototypeApp`): its tabs in one
-`ContentSwitcher`, its themes (`schemas/style/ui_themes.toml`), its keys. It reads files and writes asks; it never
-opens a socket. `d`, `q` or Ctrl-C leaves it, and nothing of a Run changes."""
+"""The app (round 68; design 34, from the prototype): one frame round nine pages. It reads files, writes asks, and does
+everything else by the command whose line it shows (`core.ui.child`). It opens no socket, and leaving it changes nothing
+of a Run. `core.cli.app` opens it and gives it the commands, which stand above it."""
 
 from __future__ import annotations
 
+import os
+import re
+import shlex
+import subprocess
+from functools import partial
 from pathlib import Path
+from typing import Callable
 
-from textual.app import App, ComposeResult
+from textual import events
+from textual.app import App, ComposeResult, SuspendNotSupported
 from textual.binding import Binding
-from textual.widgets import ContentSwitcher
+from textual.command import DiscoveryHit, Hit, Hits, Provider
+from textual.containers import Horizontal
+from textual.widgets import ContentSwitcher, Input
 
+from core.execution import asks
+from core.primitives import paths
+from core.primitives.errors import HeimdallError
+from core.ui import commands, runs_facts, settings
 from core.ui import formatting as fmt
-from core.ui.screens.watch import WatchView
+from core.ui.child import ROOTS, Child, environment, heimdall
+from core.ui.chrome import AskScreen, KeyBar, KeysScreen, PickScreen, PlanScreen, Rail, TopBar, slug
+from core.ui.commands import Command, Line
+from core.ui.runs_facts import Found, work_of
+from core.ui.screens.command import CommandPage
+from core.ui.screens.run import RunPage
+from core.ui.screens.runs import RunsPage
+from core.ui.screens.watch import WatchPage
+from core.ui.widgets.output import Output
+from core.ui.widgets.picker import Choice
+from core.watcher import find
+from core.watcher.runs import RunEntry
+
+#: The Runs are looked for again every so many refreshes: a scan of every work dir costs more than one Run's files.
+SCAN_EVERY = 5
+#: Commands that only read: a Run's button runs them at once.
+READS = ("show", "log", "status")
+#: What an ask that ends something does, said with the question.
+ENDS = {"stop": "What runs now finishes, nothing new starts.", "kill": "What runs now ends at once, unfinished.",
+        "cancel": "It ends at once, unfinished."}
+#: What `core.execution.initiator.follow` says of a Run it launched.
+LAUNCHED = re.compile(r"(\S+/\S+/\S+): attempt (\d+) launched\b")
+
+
+class Anything(Provider):
+    """ctrl+p: every command with its help, the pages, the live Runs."""
+    def every(self) -> list[tuple[str, str, Callable]]:
+        app = self.app
+        out = [(f"{' '.join(c.words)}", c.help, partial(app.open_command, name)) for name, c in app.known.items()
+               if name not in commands.LEFT_OUT]
+        out += [(f"{page} (page)", "", partial(app.go, page)) for page in commands.RAIL]
+        out += [(f"watch {e.aer}", "a live Run", partial(app.act, e, "watch")) for e in (app.found.live if app.found else [])]
+        return out
+
+    async def discover(self) -> Hits:
+        for name, about, then in self.every():
+            yield DiscoveryHit(name, then, help=about)
+
+    async def search(self, query: str) -> Hits:
+        matcher = self.matcher(query)
+        for name, about, then in self.every():
+            score = max(matcher.match(name), 0.6 * matcher.match(about) if about else 0)
+            if score > 0:
+                yield Hit(score, matcher.highlight(name), then, help=about)
 
 
 class HeimdallApp(App):
     CSS_PATH = fmt.TCSS
     TITLE = "Heimdall"
-
+    AUTO_FOCUS = ""
+    COMMANDS = {Anything}
     BINDINGS = [
-        Binding("q", "quit", "Quit"),
-        Binding("d", "quit", "Detach"),
-        Binding("ctrl+c", "quit", "Detach", priority=True),
-        Binding("t", "toggle_theme", "Theme"),
-        Binding("m", "methods", "Methods"),
-        Binding("l", "toggle_log", "Log"),
-        Binding("s", "ask('stop')", "Stop"),
-        Binding("p", "ask('pause')", "Pause"),
-        Binding("r", "ask('resume')", "Resume"),
-        Binding("k", "ask('kill')", "Kill"),
-        Binding("c", "ask('cancel')", "Cancel task"),
-        Binding("[", "tab(-1)", "Prev tab"),
-        Binding("]", "tab(1)", "Next tab"),
+        Binding("q,d", "quit", "quit"), Binding("ctrl+c", "quit", "quit", priority=True, show=False),
+        Binding("t", "theme", "theme"), Binding("question_mark", "keys", "keys"), Binding("W", "workdir", "work dir"),
+        Binding("left_square_bracket", "page(-1)", show=False), Binding("right_square_bracket", "page(1)", show=False),
+        Binding("plus,equals_sign", "density(1)", show=False), Binding("minus", "density(-1)", show=False),
     ]
 
-    def __init__(self, *, tab: str = "watch", record: Path | None = None, refresh: float = 1.0,
-                 lost_after: float = 60.0, live: bool = True, views: list | None = None):
+    def __init__(self, known: dict[str, Command], *, page: str | None = None, record: Path | None = None,
+                 candidates: Callable = lambda *_: ([], "plain"), given: dict | None = None, live: bool = True,
+                 lost_after: float = 60.0):
         super().__init__()
         for theme in fmt.load_themes():
             self.register_theme(theme)
-        self.theme = "rajnoor-light"
-        self.first = tab
-        self.watch_view = WatchView(record, refresh=refresh, lost_after=lost_after, live=live)
-        if views is None:                              # the other tabs (P9c), each a widget with an id view-<tab>
-            from core.ui.screens.command import CommandView
-            from core.ui.screens.run import RunView
-            from core.ui.screens.runs import RunsView
-            views = [RunsView(live=live), RunView(), CommandView()]
-        self.extra = list(views)
+        self.given = given or settings.defaults()
+        self.theme = f"rajnoor-{self.given['theme']}"
+        self.density = self.given["density"]
+        self.known, self.candidates, self.live = known, candidates, live
+        self.page = page or "run"
+        self.first_record, self.lost_after = record, lost_after
+        self.found: Found | None = None
+        self.selected: RunEntry | None = None
+        self.asked: set[Path] = set()                  # the Runs a stop was asked of, from here
+        self.reader = find.Reader()                    # the live Runs' states, between two looks
+        self.ticks = 0
+        self.go_to: Path | None = None                 # the work dir to begin again in, once left
 
     def compose(self) -> ComposeResult:
-        with ContentSwitcher(id="page-switcher", initial=f"view-{self.first}"):
-            yield from self.extra
-            yield self.watch_view
+        yield TopBar()
+        with Horizontal(id="body"):
+            yield Rail()
+            with ContentSwitcher(id="pages", initial=f"p-{slug(self.page)}"):
+                yield RunPage(self.known["run"])
+                yield RunsPage()
+                yield WatchPage(self.first_record, lost_after=self.lost_after)
+                for page in commands.PAGES:
+                    yield CommandPage(page, self.known)
+        yield KeyBar()
 
-    def tabs(self) -> list[str]:
-        return [w.id for w in self.query_one(ContentSwitcher).children if w.id]
+    def on_mount(self) -> None:
+        self.fit()
+        self.look()
+        self.run_worker(self.watch_page.tick(), group="tick")
+        self.call_after_refresh(self.go, self.page)
+        if self.live:
+            self.set_interval(float(self.given["refresh"]), self.tick)
 
-    def action_tab(self, by: int) -> None:
-        switcher = self.query_one(ContentSwitcher)
-        names = self.tabs()
-        here = names.index(switcher.current) if switcher.current in names else 0
-        switcher.current = names[(here + by) % len(names)]
+    # ── the frame ──
 
-    def show_tab(self, tab: str) -> None:
-        self.query_one(ContentSwitcher).current = f"view-{tab}"
+    @property
+    def watch_page(self) -> WatchPage:
+        return self.screen_stack[0].query_one(WatchPage)
 
-    def watch_run(self, record: Path) -> None:
-        """Watch `record` (from the Runs tab)."""
-        self.watch_view.watch_record(record)
-        self.show_tab("watch")
-
-    def _on_watch(self) -> bool:
-        return self.query_one(ContentSwitcher).current == "view-watch"
-
-    def action_ask(self, verb: str) -> None:
-        if self._on_watch():
-            self.notify(self.watch_view.ask(verb))
-
-    def action_methods(self) -> None:
-        if self._on_watch():
-            self.watch_view.toggle_methods()
-
-    def action_toggle_log(self) -> None:
-        """`l`: a focused worker or point row's task logs (round 64 P0c), else the staff log folded."""
-        if not self._on_watch():
+    async def on_key(self, event: events.Key) -> None:
+        """A page's keys also while nothing in it has the focus: right after a launch, or once what had it is gone."""
+        if self.focused is not None or self.screen is not self.screen_stack[0]:
             return
-        task = self.watch_view.selected_logs()
-        if task is not None and self.watch_view.run is not None:
-            from core.ui.screens.logs import TaskLogScreen
-            self.push_screen(TaskLogScreen(self.watch_view.record, self.watch_view.run.attempt, task))
-            return
-        self.watch_view.toggle_log()
+        page = self.base(f"#p-{slug(self.page)}")
+        for binding in Binding.make_bindings(page.BINDINGS):
+            if binding.key == event.key:
+                event.stop()
+                await self.run_action(binding.action, page)
+                return
 
-    def action_toggle_theme(self) -> None:
+    def base(self, kind):
+        return self.screen_stack[0].query_one(kind)
+
+    def on_resize(self) -> None:
+        self.fit()
+
+    def fit(self) -> None:
+        """The window's size as classes the style reads."""
+        first = self.screen_stack[0]
+        first.set_class(self.size.width < 110, "narrow")
+        first.set_class(self.size.height < 30, "short")
+        self.draw_frame()
+        if self.watch_page.now is not None:
+            self.watch_page.draw_head()
+
+    def draw_frame(self) -> None:
+        live = self.found.live if self.found else []
+        top, work = self.base(TopBar), paths.find_work()
+        top.work = runs_facts.titles().get(work, work.name) if work else "none"
+        top.live = len(live)
+        errands = self.base(RunPage).names
+        top.counts = f"{len({n.split('/')[0] for n, *_ in errands})} assignments · {len(errands)} errands" if errands else ""
+        top.draw()
+        self.base(Rail).draw(self.page, len(live), any(e.record == self.watch_page.record for e in live))
+        page = self.base(f"#p-{slug(self.page)}")
+        self.base(KeyBar).draw(page.KEYS)
+
+    def go(self, page: str) -> None:
+        self.page = page
+        self.base(ContentSwitcher).current = f"p-{slug(page)}"
+        self.draw_frame()
+        front = self.base(f"#p-{slug(page)}")
+        if page == "watch" and front.record is None and self.selected is not None and self.selected.live:
+            self.run_worker(self._watch(self.selected.record), group="tick")
+        elif page == "watch":
+            self.run_worker(front.tick(), group="tick")
+        front.enter()
+
+    def action_page(self, by: int) -> None:
+        self.go(commands.RAIL[(commands.RAIL.index(self.page) + by) % len(commands.RAIL)])
+
+    def action_theme(self) -> None:
         self.theme = "rajnoor-dark" if self.theme == "rajnoor-light" else "rajnoor-light"
 
+    def action_density(self, by: int) -> None:
+        if self.page == "watch":
+            at = settings.DENSITIES.index(self.density) + by
+            self.density = settings.DENSITIES[max(0, min(len(settings.DENSITIES) - 1, at))]
+            self.run_worker(self.watch_page.tick(), group="tick")
 
-def open_app(tab: str = "runs", record: Path | None = None) -> int:
-    """The app on `tab` (Runs, or Watch for `record`), until it is left; 0."""
-    from core.execution import settings
-    runs = settings.runs()
-    HeimdallApp(tab=tab, record=record, lost_after=float(runs["lost_after"])).run()
-    return 0
+    def action_keys(self) -> None:
+        page = self.base(f"#p-{slug(self.page)}")
+        mine = (*page.KEYS, *((("k", "kill, once asked to stop"), ("f o g", "foremen, points, log")) if self.page == "watch" else ()))
+        self.push_screen(KeysScreen([(self.page, mine), ("everywhere", (
+            ("[ ]", "the page before, the next"), ("ctrl+p", "any command, by a part of its name"), ("tab", "the next part of the page"),
+            ("esc", "out of a field, back"), ("W", "another work dir"), ("t", "light or dark"), ("q", "quit: no Run is stopped")))]))
+
+    def pick(self, title: str, choices: list[Choice], then: Callable[[str], None], said: str = "") -> None:
+        self.push_screen(PickScreen(title, choices, then, said))
+
+    def confirm(self, question: str, yes: str, then: Callable[[], None]) -> None:
+        self.push_screen(AskScreen(question, yes, then))
+
+    async def action_quit(self) -> None:
+        """Leaves; a command still at work is asked about first, since it would end with the app."""
+        going = [o for screen in self.screen_stack for o in screen.query(Output) if o.going]
+        if not going:
+            return self.exit()
+        if isinstance(self.screen, AskScreen):
+            return self.leave_with(going)
+        self.confirm(f"`{shlex.join(going[0].said.child.argv)[:60]}` is still at work: end it?", "end it and quit", partial(self.leave_with, going))
+
+    def leave_with(self, going: list[Output]) -> None:
+        for output in going:
+            output.said.child.end()
+        self.exit()
+
+    # ── the Runs ──
+
+    def tick(self) -> None:
+        self.ticks += 1
+        if self.page == "watch" and self.watch_page.record is not None:
+            self.run_worker(self.watch_page.tick(), group="tick", exclusive=True)
+        if self.ticks % SCAN_EVERY == 0 or (self.page == "runs" and self.found and self.found.live):
+            self.look()
+
+    def look(self) -> None:
+        """The Runs this machine knows, read beside the page."""
+        self.run_worker(self._look, thread=True, group="look", exclusive=True, exit_on_error=False)
+
+    def _look(self) -> None:
+        try:
+            found = runs_facts.look(self.reader, asked=self.asked, **self.base(RunsPage).asked_for())
+        except (HeimdallError, OSError) as error:
+            self.call_from_thread(self.notify, str(error), severity="error")
+            return
+        self.call_from_thread(self.have_looked, found)
+
+    async def have_looked(self, found: Found) -> None:
+        first, self.found = self.found is None, found
+        await self.base(RunsPage).show(found)
+        self.draw_frame()
+        if self.watch_page.record is None:
+            await self.watch_page.tick()
+        for page in self.screen_stack[0].query(CommandPage):
+            if page.display and page.id == f"p-{slug(self.page)}":
+                page.serve()
+        if first and self.page in ("runs", "watch"):
+            self.base(f"#p-{self.page}").enter()
+
+    async def _watch(self, record: Path) -> None:
+        await self.watch_page.watch_record(record)
+        self.watch_page.enter()
+        self.draw_frame()
+
+    def act(self, entry: RunEntry, key: str) -> None:
+        """A Run's button: watch it, ask it something, or a command about it."""
+        self.selected, self.base(RunsPage).chosen = entry, entry.record
+        if key == "watch":
+            self.page = "watch"
+            self.base(ContentSwitcher).current = "p-watch"
+            self.run_worker(self._watch(entry.record), group="tick")
+        elif key.startswith("ask:"):
+            self.ask(entry.record, entry.aer, key.partition(":")[2])
+        elif key == "run":
+            if work_of(entry) not in (None, paths.find_work()):
+                return self.notify(f"it is of another work dir: go there first (W), then run {entry.aer}", severity="warning")
+            self.go("run")
+            self.base(RunPage).give(Line(self.known["run"], [entry.aer]))
+        else:
+            self.open_command(key, [entry.aer], work_of(entry), run=key in READS)
+
+    def open_command(self, name: str, words: list[str] | None = None, work: Path | None = None, run: bool = False) -> None:
+        if name in ("run", "runs"):
+            return self.go(name)
+        page = next(p for p, names in commands.PAGES.items() if name in names)
+        front = self.base(f"#p-{slug(page)}")
+        if words is None and not front.kept[name].text or words is not None or front.current != name:
+            front.open(name, words, work, run)
+        self.go(page)
+
+    # ── asks ──
+
+    def ask(self, record: Path, aer: str, verb: str, args: dict | None = None) -> None:
+        """An ask of a live Run: what ends something is asked about first."""
+        what = f"cancel {args['task']} of {aer}?" if args else f"{verb} {aer}?"
+        if verb == "kill" and record not in self.asked and not self._stopping(record):
+            return self.notify("stop it first (s): kill is for a Run that does not stop", severity="warning")
+        if verb in ("stop", "kill", "cancel"):
+            return self.confirm(f"{what[0].upper()}{what[1:]}  {ENDS[verb]}", verb, partial(self.send, record, aer, verb, args))
+        self.send(record, aer, verb, args)
+
+    def _stopping(self, record: Path) -> bool:
+        return any(f.entry.record == record and f.state == "stopping" for f in (self.found.facts if self.found else []))
+
+    def send(self, record: Path, aer: str, verb: str, args: dict | None = None) -> None:
+        """The ask as a file where a staff reads it; else, and a kill, by the command, which also ends Slurm's jobs."""
+        if verb == "stop":
+            self.asked.add(record)
+        if verb != "kill" and (record / "live" / "endpoint").exists() and find.awaited(record) is None:
+            path = asks.write(record, verb, args)
+            self.notify(f"asked {verb}: {path.name}")
+            return self.look()
+        flags = {"stop": ["-s"], "kill": ["-s", "--force"], "pause": ["-p"], "resume": ["-r"], "cancel": ["-c", (args or {}).get("task", "")]}[verb]
+        self.run_worker(self._send(["runs", *flags, aer], record), group="asks", exit_on_error=False)
+
+    async def _send(self, argv: list[str], record: Path) -> None:
+        """`heimdall runs …` in the Run's own work dir, which alone it looks in: another may have a Run of that name."""
+        child = Child(argv, record.parents[3])
+        code = await child.run(lambda line: None, env={"HEIMDALL_WORKDIRS": os.devnull})
+        self.notify(child.said()[-600:] or f"heimdall {' '.join(argv)}: exit {code}", severity="information" if code == 0 else "error")
+        self.look()
+
+    # ── the Run page's commands ──
+
+    def say_plan(self, line: Line) -> None:
+        says = [f for f in ("--plan", "--why", "--show-config") if line.has(f)]
+        def start(output: Output, tab: str) -> None:
+            bare = line.without("--plan", "--why", "--show-config")
+            output.carry_out(bare.toggled(tab) if tab else line, paths.find_work())
+        self.push_screen(PlanScreen(start, "" if line.has("--card") else says[0] if says else "--plan"))
+
+    def launch(self, line: Line) -> None:
+        """`heimdall run … --detach`, its words shown; begun, it is watched."""
+        bare = line if line.has("--wait") or line.has("--detach") else line.toggled("--detach")
+
+        def start(output: Output, _: str) -> None:
+            output.carry_out(bare, paths.find_work(), done=self.launched)
+        self.push_screen(PlanScreen(start))
+
+    def launched(self, child: Child) -> None:
+        """The Run the command says it launched, by name and attempt; another begun meanwhile is not taken for it."""
+        if child.code == 0:
+            self.run_worker(partial(self._launched, child.lines), thread=True, group="launched", exit_on_error=False)
+
+    def _launched(self, lines: list[str]) -> None:
+        said = next((m.groups() for m in map(LAUNCHED.match, lines) if m), None)
+        if said is None:
+            return
+        record = paths.records_root().resolve() / said[0]
+        entry = next((e for e in runs_facts.look(self.reader, detailed=False).entries
+                      if e.record == record and e.attempt == int(said[1])), None)
+        if entry is not None:
+            self.call_from_thread(self.watch_new, entry)
+
+    def watch_new(self, entry: RunEntry) -> None:
+        if isinstance(self.screen, PlanScreen):
+            self.pop_screen()
+        self.act(entry, "watch")
+        self.look()
+
+    def step_aside(self, line: Line, work: Path | None) -> None:
+        """A command that talks has the terminal to itself; the app waits, then comes back."""
+        try:
+            with self.suspend():
+                print(f"\n$ {commands.compose(line)}\n", flush=True)
+                code = subprocess.run(heimdall(line.argv()), cwd=work or Path.cwd(),
+                                      env={k: v for k, v in environment(work).items() if k not in ("COLUMNS", "NO_COLOR")}).returncode
+                input(f"\nexit {code}: enter goes back to the app ")
+        except SuspendNotSupported:
+            self.notify(f"this terminal cannot be lent: run it yourself: {commands.compose(line)}", severity="warning")
+        except (EOFError, KeyboardInterrupt):
+            pass
+        self.refresh(layout=True)
+
+    # ── the work dir ──
+
+    def action_workdir(self) -> None:
+        here = paths.find_work()
+        choices = [Choice(str(path), fmt.muted(str(path)) + ("  [$primary]here[/]" if path == here else ""), title)
+                   for path, title in runs_facts.titles().items() if (path / paths.MARKER_FILE).is_file()]
+        self.pick("Which work dir?", choices, self.change_work, "none is registered: heimdall utils recognise adds one")
+
+    def change_work(self, path: str) -> None:
+        if Path(path) != paths.find_work():
+            self.go_to = Path(path)
+            self.exit()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+
+
+def open_app(page: str | None = None, record: Path | None = None, *, known: dict[str, Command], candidates: Callable) -> int:
+    """The app on `page`, until it is left. None: as `[ui] open` says. Another work dir chosen in it begins it again there."""
+    from core.execution import settings as run_settings
+    given = settings.ui()
+    paths.find_work()                                  # a $HEIMDALL_WORK that is none is said before the screen is taken
+    if page is None:
+        page = given["open"] if given["open"] != "auto" else \
+            "runs" if runs_facts.look(find.Reader(), detailed=False).live else "run"
+    app = HeimdallApp(known, page=page, record=record, candidates=candidates, given=given,
+                      lost_after=float(run_settings.runs()["lost_after"]))
+    app.run()
+    if app.go_to is not None:
+        env = {k: v for k, v in os.environ.items() if k not in ROOTS} | {paths.WORK_VAR: str(app.go_to)}
+        again = heimdall([])
+        os.chdir(app.go_to)
+        os.execve(again[0], again, env)
+    return app.return_code or 0

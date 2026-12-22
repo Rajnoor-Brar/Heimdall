@@ -1,0 +1,13 @@
+# Round 68 · What was decided while building
+
+- **A launch is watched by the name its command prints**, never as "the newest Run": two apps at once had one watch, and stop, the other's Run.
+- **The foreman counts** its finished tasks and failed tries, and gives each tool a rate and a time left. The cards were approved with these numbers, and no staff wrote them. A card says `finished` and `failed try`: a try that fails may be made again, and a failed point is the header's to say.
+- **A page's keys work with nothing in focus**, as right after a launch.
+- **A Run that ends stays the chosen one.** Taking its entry from Current gave the focus, and so the choice, to its neighbour; the next command was about the wrong Run.
+- **The settings card names the `-D` key that wins**, by where the value comes from. `-D errand.events` under a configuration with its own `events` changes nothing, and the card says so.
+- **The stop question says that what runs now finishes**, and Watch then says that `k` ends it.
+- **An ended Run's foremen** show their workers and what they finished, not `GONE`.
+- **`W` is the work dir's key**, since `w` watches.
+- **Beside the app:** a slice with no loss no longer breaks `stats` and `plot` (`painter/figures/views.py`), and the tests' own build starts no more compilers than the memory holds (`tests/conftest.py`): one a core had taken the lab PC down.
+
+**Not done:** the words `GENERATING` and `ANALYSING` ([I-320](../../Issues.md)). A cluster's Run was seen only as a planted one.

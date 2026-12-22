@@ -174,18 +174,27 @@ def _unprovenanced(comment: str) -> str:
 def runs_keys() -> list[tuple[str, object, str]]:
     """[runs]' keys (the staff's, design 31): each its default and its line, read from `schemas/defaults/runs.toml`'s
     own comments, where each key has its one owner (round 65 P10d3)."""
-    import re
     from core.execution import settings
-    defaults = settings.defaults()
-    said = {}
-    for line in settings.DEFAULTS.read_text(encoding="utf-8").splitlines():
-        if (m := re.match(r"^(\w+)\s*=\s*[^#]*#\s*(.*)$", line)) and m[1] in defaults:
-            said[m[1]] = m[2].strip()
+    defaults, said = settings.defaults(), _said(settings.DEFAULTS)
     return [(k, v, said.get(k, "")) for k, v in defaults.items()]
+
+
+def ui_keys() -> list[tuple[str, object, str]]:
+    """[ui]'s keys (the app's): each its default and its line, as `runs_keys` reads `[runs]`'."""
+    from core.ui import settings
+    said = _said(settings.DEFAULTS)
+    return [(k, v, said.get(k, "")) for k, v in settings.defaults().items()]
+
+
+def _said(path) -> dict[str, str]:
+    """Each key's own comment in a defaults file."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {m[1]: m[2].strip() for line in lines if (m := re.match(r"^(\w+)\s*=\s*[^#]*#\s*(.*)$", line))}
 
 
 def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
     from core.offices import site
+    from core.ui import settings as ui_settings
     from core.primitives.paths import DISK_DEFAULTS, KEEP_WORDS, LOG_DEFAULTS, WATCH_DEFAULTS, WITH
     unread = "accepted, and read by nothing: every launch's logs are kept"
     log = {"head": "a drawing's failure log keeps its first this many lines", "tail": "… and its last this many lines",
@@ -220,6 +229,9 @@ def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
         *(("machine.toml", "[runs]", k, "string" if isinstance(v, str) else "whole number" if isinstance(v, int)
            else "number", f"`{v!r}`" if isinstance(v, str) else f"`{v}`", "—", meaning)
           for k, v, meaning in runs_keys()),
+        *(("machine.toml", "[ui]", k, "string" if isinstance(v, str) else "number", f"`{v!r}`" if isinstance(v, str) else f"`{v}`",
+           ", ".join(f"`{w}`" for w in ui_settings.CHOICES[k]) if k in ui_settings.CHOICES else "0.2 or more", meaning)
+          for k, v, meaning in ui_keys()),
         *(("machine.toml", "[clients.<client>]", k, "string", "**required**" if k != "site" else "the host's short name", "—", m)
           for k, m in [("ssh", "A `Host` of `~/.ssh/config` reaching the client, its key locked to `rrsync -wo` there."),
                        ("inbox", "The folder a finished Run is pushed to, under that key's root."),
@@ -241,21 +253,21 @@ def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
 def files_page() -> str:
     """docs/reference/files.md: heimdall.toml's and machine.toml's tables and keys, defaults from the code."""
     out = _head("files", "every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins",
-                "framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, recipes/config/machine.template.toml")
+                "framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, framework/core/ui/settings.py, recipes/config/machine.template.toml")
     out += ["# heimdall.toml and machine.toml", "",
             "Generated from the code that reads them; change it there.", "",
             "| File | Where | Says | Starts from |", "|---|---|---|---|",
             "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |",
             "| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |", "",
             "**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); "
-            "`[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, "
+            "`[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[ui]`, "
             "`[sites]`, `[clients]` and `[install]` are the machine's alone.", "",
             "**Tables kept elsewhere.** `[slurm]` (either file; an errand file's `[slurm]` lies over them, a configuration's over that) "
             "has every key of [settings-cluster](settings/cluster.md); in `machine.toml` it also makes the machine a login node, and "
             "`[slurm.build]` gives a stack build's job its own keys. `machine.toml`'s `[settings]`, `[env]` and `[packages.<name>]` are "
             "the stack build's: [settings-stack](settings/stack.md).", "",
             "**Mistakes.** `heimdall.toml` refuses any table or key not below, naming the known ones, and a value of the wrong "
-            "kind. In `machine.toml`, `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[run] log` refuse a key they do not "
+            "kind. In `machine.toml`, `[watch]`, `[disk]`, `[runs]`, `[ui]`, `[sites]`, `[clients]` and `[run] log` refuse a key they do not "
             "know; a table no part of Heimdall reads, or a key of `[run]` other than `keep`, `log` and `with`, is silently unread.", ""]
     for file in ("heimdall.toml", "machine.toml"):
         out += [f"## `{file}`", ""]

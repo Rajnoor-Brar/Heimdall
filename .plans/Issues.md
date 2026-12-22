@@ -355,14 +355,11 @@ Round 66's P1e: a Run's `run/keys/` (the secrets its overseer and foremen know e
 ### I-316 An overseer's job only a little longer than `stop_before` can be ended as it starts · P3 · open
 Round 67's review (P0b): Slurm may send `--signal` up to 60 s early. With `time = "00:06:00"` and `[slurm.overseer] stop_before` at its `"5m"`, SIGUSR1 can reach the job's shell before Python handles it, and end the job. Read in the code, Slurm's timing from its manual, not run. **Done when:** planning refuses a `time` less than two minutes above `stop_before`, or the script holds the signal until Python runs, with a test.
 
-### I-317 The app is not the prototype it was to be built from · P1 · open
-Round 63 left out the prototype's frame, errand card, Run picker and command forms, and its log said done (V679 names the frame alone). [Design 34](design_plans/34_app/00_Plan.md) plans it, part by part. With it: tables take the terminal's colours, not the theme's; `s` and `k` stop and kill at one key; the Runs tab does not say how many Heimdall 2 Runs it leaves out; `[ui] refresh` is read by nothing. **Done when:** design 34's ledger is answered line by line and you have used it (⏸ U2).
-
-### I-318 The app's Run tab offers no errand · P1 · open
-`core/ui/screens/run.py`'s `errands()` looks in `<work>/errands/`; errand files are in `configs/`. On a copy of a real study's work dir it offered 0 of 34. Its test composes a line from a given name and never opens the list. **Done when:** it reads `offices.configs.config_names`, a test choosing an errand of the fixture work from the list. Design 34's U-B replaces the tab; this is worth its one commit only if that is far off.
-
 ### I-319 A Run that ended well logs `worker.died (exit 0)` · P2 · open
 A direct Run of round 67's P1a ended `done`, 2 of 2 points; the app showed ten lines `f00 died (exit 0)`, at criticality Crash, and nine of the eleven workers in view `dead`. Likely, not proven: `Foreman._died` sees the process gone before its `Bye` is read (`slot.ended` still false). The line also names the foreman, not the worker. **Done when:** a worker that said `Bye` is never logged as died, with a test that delays the `Bye`; the line names the worker.
+
+### I-320 A tool's row says RUNNING, not what the tool does · P3 · open
+Design 34's Watch was approved with the prototype's words, `GENERATING` and `ANALYSING`. No tool declares what it is, and the staff write none (`ToolRow.phase` is always empty), so the app says `RUNNING`. **Done when:** a tool's `tool.toml` names its word, the foreman writes it, and the app shows it.
 
 ## Packages
 

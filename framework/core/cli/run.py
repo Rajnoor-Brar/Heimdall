@@ -143,7 +143,7 @@ def main(argv: list[str]) -> int:
             process.wait(float(merged["lost_after"]) + 60)   # its staff gone before we are
         return 0 if verdict == "done" else 1
     if not given.detach and sys.stdin.isatty() and sys.stdout.isatty():
-        from core.ui.app import open_app
+        from core.cli.app import open_app
         return open_app("watch", made.record)
     return 0
 

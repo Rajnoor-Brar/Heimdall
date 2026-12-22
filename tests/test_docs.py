@@ -201,10 +201,12 @@ def test_the_files_page_holds_every_key_the_code_reads():
     from core.execution import settings as run_settings
     from core.primitives import paths
     from core.offices import site
+    from core.ui import settings as ui_settings
     rows = {(table, key) for _, table, key, *_ in docs._file_keys()}
     read = ({(f"[{t}]", k) for t, keys in paths.WORK_KEYS.items() for k in keys if (t, k) != ("run", "log")}
             | {("[run] log", k) for k in paths.LOG_DEFAULTS} | {("[watch]", k) for k in paths.WATCH_DEFAULTS}
             | {("[disk]", k) for k in paths.DISK_DEFAULTS} | {("[runs]", k) for k in run_settings.defaults()}
+            | {("[ui]", k) for k in ui_settings.defaults()}
             | {("[clients.<client>]", k) for k in site.CLIENT_KEYS} | {("[sites]", k) for k in site.SITES_OWN}
             | {("[sites.<site>]", k) for k in (*site.SITE_KEYS, "work")})
     assert read <= rows, sorted(read - rows)

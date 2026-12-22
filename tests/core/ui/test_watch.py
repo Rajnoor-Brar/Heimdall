@@ -1,10 +1,10 @@
-"""The Watch tab (round 63 P9b; design 31 · 06), under Textual's `run_test` over P9a's recorded fixtures
+"""The Watch page (round 68; design 34 § Watch), under `run_test` over the watcher's recorded Runs
 (`tests/core/watcher/recorded.py`), its refresh stopped (`live=False`): a test ticks it.
 
-- snapshots of each fixture at 120×40 and 80×24 (our own helper, Q1 a);
-- a view of 2,000 points scrolls with no `DataTable`, and a change of one row redraws only that row;
-- `s`, `p`, `r`, `k` and `c` write asks into `live/asks/`; the app opens no socket;
-- `m` shows the methods; `d` leaves and nothing of the Run changes."""
+- each recorded Run as its snapshot, wide and at 80×24;
+- the keys write asks, and what ends something asks first; with nothing in focus they work as well;
+- the app opens no socket, and leaving it changes nothing of the Run;
+- a foreman's numbers are those it wrote; a Run of 2,000 points draws only the lines in view."""
 
 from __future__ import annotations
 
@@ -15,169 +15,216 @@ import sys
 from pathlib import Path
 
 import pytest
-from textual.widgets import DataTable
 
-from core.logging.progress import Fraction
+from core.cli import app as cliapp
+from core.cli import parse
 from core.logging import state as statemod
+from core.logging.progress import Fraction
+from core.ui import formatting as fmt
+from core.ui import settings
 from core.ui.app import HeimdallApp
-from core.ui.widgets.tables import PointTable
+from core.ui.chrome import AskScreen
+from core.ui.screens.logs import TaskLogScreen
+from core.ui.screens.watch import ForemanCard
+from core.ui.widgets.rows import Rows
 from core.watcher.view import point_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watcher"))
-from recorded import CASES, copy  # noqa: E402
+from recorded import CASES, copy, plant_task_logs  # noqa: E402
 from snap import color_mode, compare, svg_of  # noqa: E402,F401  (pytest fixture)
 
 
+@pytest.fixture(autouse=True)
+def alone(monkeypatch):
+    """No Run but the one given, no errand beside it, and times that do not depend on today or the machine's zone."""
+    monkeypatch.setattr("core.ui.runs_facts.runs.scan", lambda *a, **k: [])
+    monkeypatch.setattr("core.ui.runs_facts.runs.records_folders", lambda *a, **k: [])
+    monkeypatch.setattr("core.ui.errand_facts.errands", lambda: [])
+    monkeypatch.setattr(fmt, "when", lambda stamp, now=None: "then")
+    monkeypatch.setattr(fmt, "clock", lambda ms: "12:00:00")
+
+
 def app_on(record: Path) -> HeimdallApp:
-    return HeimdallApp(tab="watch", record=record, live=False)
+    return HeimdallApp(cliapp.commands_of(parse.parser()), page="watch", record=record, given=settings.defaults(), live=False)
 
 
-@pytest.mark.parametrize("size", [(120, 40), (80, 24)])
+def on(record: Path, do, size=(150, 46)):
+    async def go():
+        app = app_on(record)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return await do(app, pilot)
+    return asyncio.run(go())
+
+
+@pytest.mark.parametrize("size", [(150, 46), (80, 24)])
 @pytest.mark.parametrize("case", CASES)
-def test_the_watch_tab_as_its_snapshot(case, size, scratch):
-    record = copy(case, scratch)
-    svg = asyncio.run(svg_of(app_on(record), size))
+def test_a_run_as_its_snapshot(case, size, scratch, monkeypatch):
+    monkeypatch.setattr("core.primitives.paths.find_work", lambda *a, **k: None)
+    record = copy(case, scratch / "Demo" / "jets")
+
+    async def settled(pilot):
+        await pilot.app.workers.wait_for_complete()
+        await pilot.pause()
+    svg = asyncio.run(svg_of(app_on(record), size, before=settled))
     compare(f"watch-{case}-{size[0]}x{size[1]}", svg.replace(str(scratch), "<SCRATCH>"))
 
 
-def _points(n: int, moved: int | None = None) -> tuple:
-    rows = []
-    for i in range(n):
-        value = 0.5 if i == moved else 0.25
-        rows.append(point_view(statemod.PointRow(point=f"p{i:04d}", state="running",
-                                                 progress=Fraction(value=value, method="test"),
-                                                 events=statemod.Events(done=10, total=40),
-                                                 shards=statemod.Shards())))
-    return tuple(rows)
+def asks_of(record: Path) -> list[str]:
+    return [p.name.split("-", 1)[1] for p in sorted((record / "live" / "asks").glob("*.ask"))]
 
 
-def test_an_open_points_waiting_spares_are_said_as_its_state(monkeypatch):
-    shown = []
-    monkeypatch.setattr(PointTable, "set_rows", lambda self, rows, muted: shown.extend(rows) or len(rows))
-    for state, waiting in (("open", 2), ("open", 1), ("open", 0), ("merging", 2)):
-        PointTable().show((point_view(statemod.PointRow(
-            point="p", state=state, progress=Fraction(value=0.0, method="test"), events=statemod.Events(total=40),
-            shards=statemod.Shards(quorum=3, total=5, waiting=waiting))),))
-    assert [row[1] for row in shown] == ["2 spares, waiting", "1 spare, waiting", "open", "merging"]
-
-
-def test_two_thousand_points_scroll_and_one_change_redraws_one_line(scratch):
-    record = copy("direct", scratch)
-
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            table = app.query_one(PointTable)
-            assert not app.query(DataTable)
-            table.show(_points(2000))
-            await pilot.pause()
-            table.scroll_to(y=1500, animate=False)
-            await pilot.pause()
-            assert table.scroll_offset.y == 1500
-            table.rendered = 0
-            changed = table.show(_points(2000, moved=1502))
-            await pilot.pause()
-            assert changed == 1
-            assert table.rendered == 1                          # that row's line alone
-    asyncio.run(go())
-
-
-def _tree(record: Path) -> dict[str, str]:
-    return {str(p.relative_to(record)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(record.rglob("*")) if p.is_file() and "asks" not in p.parts}
-
-
-@pytest.mark.parametrize("key, verb", [("s", "stop"), ("p", "pause"), ("r", "resume"), ("k", "kill")])
-def test_an_ask_key_writes_its_ask(key, verb, scratch, monkeypatch):
+@pytest.mark.parametrize("focus", [True, False], ids=["focus", "no-focus"])
+@pytest.mark.parametrize("key, verb, asked", [("s", "stop", True), ("p", "pause", False), ("r", "resume", False)])
+def test_an_ask_key_writes_its_ask(key, verb, asked, focus, scratch, monkeypatch):
     record = copy("direct", scratch)
     opened = []
     monkeypatch.setattr(socket.socket, "connect", lambda self, *a: opened.append(a))
 
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            await pilot.press(key)
+    async def do(app, pilot):
+        if not focus:                                  # as right after a launch, before the foremen's cards are there
+            app.set_focus(None)
+        await pilot.press(key)
+        await pilot.pause()
+        assert isinstance(app.screen, AskScreen) == asked
+        if asked:
+            assert asks_of(record) == [] and "What runs now finishes" in app.screen.question
+            await pilot.press("enter")
             await pilot.pause()
-    asyncio.run(go())
-    written = sorted((record / "live" / "asks").glob("*.ask"))
-    assert [p.name.split("-", 1)[1] for p in written] == [f"{verb}.ask"]
-    assert opened == []
+    on(record, do)
+    assert asks_of(record) == [f"{verb}.ask"] and opened == []
 
 
-def test_cancel_asks_for_the_selected_workers_task(scratch):
+def test_a_question_left_with_escape_asks_nothing(scratch):
     record = copy("direct", scratch)
 
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            await pilot.press("c")
-            await pilot.pause()
-    asyncio.run(go())
+    async def do(app, pilot):
+        await pilot.press("s", "escape")
+        await pilot.pause()
+        assert not isinstance(app.screen, AskScreen)
+    on(record, do)
+    assert asks_of(record) == []
+
+
+def test_kill_only_after_stop(scratch):
+    record = copy("direct", scratch)
+
+    async def do(app, pilot):
+        await pilot.press("k")
+        await pilot.pause()
+        return isinstance(app.screen, AskScreen)
+    assert on(record, do) is False and asks_of(record) == []
+
+
+def test_cancel_is_of_the_worker_under_the_cursor(scratch):
+    record = copy("direct", scratch)
+
+    async def do(app, pilot):
+        await pilot.press("c")                         # on the foreman's head: no task there
+        await pilot.pause()
+        assert not isinstance(app.screen, AskScreen)
+        await pilot.press("down", "c")
+        await pilot.pause()
+        assert "pa" in app.screen.question
+        await pilot.press("enter")
+        await pilot.pause()
+    on(record, do)
     (written,) = (record / "live" / "asks").glob("*-cancel.ask")
     assert 'task = "pa"' in written.read_text(encoding="utf-8")
 
 
-def test_methods_show_and_detach_changes_nothing(scratch):
+def _tree(record: Path) -> dict[str, str]:
+    return {str(p.relative_to(record)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(record.rglob("*")) if p.is_file()}
+
+
+def test_looking_and_leaving_changes_nothing(scratch):
     record = copy("direct", scratch)
     before = _tree(record)
 
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            await pilot.press("m")
-            await pilot.pause()
-            text = str(app.query_one("#summary-methods").render())
-            assert "progress:" in text and "rate:" in text
-            await pilot.press("d")
-            await pilot.pause()
-        return app.return_code
-    asyncio.run(go())
+    async def do(app, pilot):
+        await pilot.press("m", "o", "g", "f", "enter", "plus", "minus", "t", "q")
+        await pilot.pause()
+    on(record, do)
     assert _tree(record) == before
 
 
-def test_l_on_a_worker_row_opens_its_tasks_logs_and_escape_goes_back(scratch):
-    """Round 64 P0c: `l` on a focused worker (or point) row opens the log screen of that row's task: each tool's
-    records at the chosen criticality and above, and its `.log`; `escape` goes back to Watch."""
-    from recorded import plant_task_logs
-    from core.ui.screens.logs import TaskLogScreen
-    from core.ui.widgets.tables import WorkerTable
+def test_methods_are_shown(scratch):
+    async def do(app, pilot):
+        await pilot.press("m")
+        await pilot.pause()
+        return str(app.query_one("#head").render())
+    said = on(copy("direct", scratch), do)
+    assert "progress:" in said and "rate:" in said
+
+
+def test_a_workers_logs_open_and_escape_goes_back(scratch):
     record = copy("direct", scratch)
     plant_task_logs(record)
 
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            app.set_focus(app.query_one(WorkerTable))
-            await pilot.press("l")
-            await pilot.pause()
-            assert isinstance(app.screen, TaskLogScreen)
-            svg = app.export_screenshot(title=app.TITLE)
-            text = app.screen.text()
-            await pilot.press("+")
-            await pilot.pause()
-            warned = app.screen.text()
-            await pilot.press("escape")
-            await pilot.pause()
-            assert not isinstance(app.screen, TaskLogScreen)
-            return svg, text, warned
-    svg, text, warned = asyncio.run(go())
-    assert "pythia: PYTHIA Process Initialization" not in text            # a tool line is its own line, unprefixed
-    assert " PYTHIA Process Initialization" in text and "Event 1000 of 2000" in text
-    assert "pythia warned (3x): PDF out of range" in text
-    assert "Rivet.AnalysisHandler: Using analysis ZEUS_2010_I875006" in text
+    async def do(app, pilot):
+        await pilot.press("down", "l")
+        await pilot.pause()
+        assert isinstance(app.screen, TaskLogScreen)
+        text = app.screen.text()
+        await pilot.press("+")
+        await pilot.pause()
+        warned = app.screen.text()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert not isinstance(app.screen, TaskLogScreen)
+        return text, warned
+    text, warned = on(record, do)
+    assert "PYTHIA Process Initialization" in text and "pythia warned (3x): PDF out of range" in text
     assert "Event 1000" not in warned and "PDF out of range" in warned
-    compare("watch-task-logs-120x40", svg.replace(str(scratch), "<SCRATCH>"))
 
 
-def test_l_with_no_row_focused_folds_the_staff_log(scratch):
-    from core.ui.widgets.log_panel import LogPanel
-    record = copy("direct", scratch)
+def test_logs_with_no_worker_chosen_are_the_staffs(scratch):
+    async def do(app, pilot):
+        await pilot.press("l")
+        await pilot.pause()
+        return app.watch_page.current
+    assert on(copy("direct", scratch), do) == "log"
 
-    async def go():
-        app = app_on(record)
-        async with app.run_test(size=(120, 40)) as pilot:
-            app.set_focus(None)
-            await pilot.press("l")
-            await pilot.pause()
-            return app.query_one(LogPanel).collapsed
-    assert asyncio.run(go())
+
+def test_an_ended_runs_foremen_are_not_said_to_be_gone(scratch):
+    async def do(app, pilot):
+        return "\n".join(card.text() for card in app.query(ForemanCard))
+    said = on(copy("finished", scratch), do)
+    assert said and "GONE" not in said and "busy" not in said and "finished" in said
+
+
+def _points(n: int) -> tuple:
+    return tuple(point_view(statemod.PointRow(point=f"p{i:04d}", state="open", holder="w", progress=Fraction(value=0.25, method="test"),
+                                              events=statemod.Events(done=10, total=40), shards=statemod.Shards())) for i in range(n))
+
+
+def test_two_thousand_points_draw_only_the_lines_in_view(scratch):
+    from dataclasses import replace
+
+    async def do(app, pilot):
+        page = app.watch_page
+        await pilot.press("o")
+        page.now = replace(page.now, points=_points(2000))
+        await page.draw_points()
+        await pilot.pause()
+        rows = page.query_one("#points", Rows)
+        rows._made.clear()
+        await pilot.press("end")
+        await pilot.pause()
+        assert rows.cursor == "p1999" and rows.parent.scroll_offset.y > 1500
+        return len(rows._made)
+    assert 0 < on(copy("direct", scratch), do) < 150
+
+
+@pytest.mark.parametrize("waiting, said", [(2, "2 spares, waiting"), (1, "1 spare, waiting"), (0, "")])
+def test_an_open_points_waiting_spares_are_said(waiting, said, scratch):
+    row = point_view(statemod.PointRow(point="p", state="open", progress=Fraction(value=0.0, method="test"), events=statemod.Events(total=40),
+                                       shards=statemod.Shards(quorum=3, total=5, waiting=waiting)))
+
+    async def do(app, pilot):
+        return app.watch_page.point(row, "waiting")
+    line = on(copy("direct", scratch), do)
+    assert said in line and ("spare" in line) == bool(waiting)

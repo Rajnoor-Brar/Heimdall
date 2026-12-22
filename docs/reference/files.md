@@ -1,7 +1,7 @@
 ---
 id: files
 summary: every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins
-code: framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, recipes/config/machine.template.toml
+code: framework/core/primitives/paths.py, framework/core/offices/site.py, framework/core/execution/settings.py, framework/core/ui/settings.py, recipes/config/machine.template.toml
 generated: true
 ---
 
@@ -14,11 +14,11 @@ Generated from the code that reads them; change it there.
 | `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |
 | `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |
 
-**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.
+**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[ui]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.
 
 **Tables kept elsewhere.** `[slurm]` (either file; an errand file's `[slurm]` lies over them, a configuration's over that) has every key of [settings-cluster](settings/cluster.md); in `machine.toml` it also makes the machine a login node, and `[slurm.build]` gives a stack build's job its own keys. `machine.toml`'s `[settings]`, `[env]` and `[packages.<name>]` are the stack build's: [settings-stack](settings/stack.md).
 
-**Mistakes.** `heimdall.toml` refuses any table or key not below, naming the known ones, and a value of the wrong kind. In `machine.toml`, `[watch]`, `[disk]`, `[runs]`, `[sites]`, `[clients]` and `[run] log` refuse a key they do not know; a table no part of Heimdall reads, or a key of `[run]` other than `keep`, `log` and `with`, is silently unread.
+**Mistakes.** `heimdall.toml` refuses any table or key not below, naming the known ones, and a value of the wrong kind. In `machine.toml`, `[watch]`, `[disk]`, `[runs]`, `[ui]`, `[sites]`, `[clients]` and `[run] log` refuse a key they do not know; a table no part of Heimdall reads, or a key of `[run]` other than `keep`, `log` and `with`, is silently unread.
 
 ## `heimdall.toml`
 
@@ -120,6 +120,15 @@ Generated from the code that reads them; change it there.
 | `orphan_after` | number | `1800.0` | — | s: a foreman unheard by any overseer this long quits its workers and exits 3 (01) |
 | `state_every` | number | `2.0` | — | s: .state files written this often when their seq moved (02, 04) |
 | `requeues` | whole number | `5` | — | a task requeued by the staff more often than this fails, cause requeues (R4, P7c) |
+
+### `[ui]`
+
+| Key | Type | Default | Acceptable | Effect |
+|---|---|---|---|---|
+| `open` | string | `'auto'` | `auto`, `run`, `runs` | the page `heimdall` opens on: runs, run, or auto (Runs when one is live, else Run) |
+| `theme` | string | `'light'` | `light`, `dark` | light or dark; `t` changes it for the session |
+| `density` | string | `'normal'` | `compact`, `normal`, `full` | how much Watch shows a point: compact, normal or full; `+` and `-` change it for the session |
+| `refresh` | number | `1.0` | 0.2 or more | s: Watch and the live Runs are read again this often |
 
 ### `[clients.<client>]`
 

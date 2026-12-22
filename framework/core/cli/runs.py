@@ -219,7 +219,7 @@ def main(argv: list[str]) -> int:
         if given.plain or not sys.stdout.isatty():
             verdict = plain.follow(entry.record, console=console, lost_after=lost_after)
             return 0 if verdict in (None, "done") else 1
-        from core.ui.app import open_app
+        from core.cli.app import open_app
         return open_app("watch", entry.record)
     if given.aer:
         entry = found.resolve(given.aer)

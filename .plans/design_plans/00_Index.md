@@ -16,4 +16,4 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 31 the overhaul (staff, records, logstreams, watcher and app, the framework's tree) | [31_overhaul/](31_overhaul/00_Plan.md) | approved 2026-12-19 | 61–65 ([index](../implementation/00_Index.md#design-31s-rounds-the-overhaul)) |
 | 32 threads per tool, declared by the tool's folder | [32_threads/](32_threads/00_Plan.md) | written 2026-12-20, shelved the same day (T1–T4 unanswered) | none until taken up |
 | 33 the machine's launches, and the queue for its cores | [33_registry/](33_registry/00_Plan.md) | written 2026-12-22 (round 66 P12c); R1–R7 answered, all (a); not built | after 34 |
-| 34 the app, from the prototype | [34_app/](34_app/00_Plan.md) | written 2026-12-22 on the developer's word ("Plan it next"); U1–U6 open; not built | after 67 |
+| 34 the app, from the prototype | [34_app/](34_app/00_Plan.md) | approved 2026-12-22, U1–U6 (a); built as round 68 | after 67 |

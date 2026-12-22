@@ -1,84 +1,261 @@
-"""The Run tab (round 63 P9c; carried from the prototype's `run_view.py` and `aer_view.py`): a `heimdall run`
-composed (its errand, configuration, `-D` keys, `--with`, `--points`), shown as the command it is, and launched
-detached; then Watch opens on its Run. The AER picker lists the errands under this work dir's `errands/`."""
+"""The Run page (round 68; design 34 · 01 § Run): the line, the errands as a tree, and the chosen errand's card with its
+configurations and settings. Each edits the line, and the line typed moves them."""
 
 from __future__ import annotations
 
-import shlex
-
+from textual import on
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Input, Select, Static
+from textual.binding import Binding
+from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.widgets import Static
 
 from core.primitives import paths
+from core.ui import errand_facts
+from core.ui import formatting as fmt
+from core.ui.commands import Command, Line
+from core.ui.errand_facts import ErrandFacts
+from core.ui.widgets.chips import Chip
+from core.ui.widgets.form import Form
+from core.ui.widgets.picker import Choice, Picker
+from core.ui.widgets.rows import Rows
+
+FREQUENT = ("-D", "--points", "--stages", "--with", "--rerun", "--keep", "--mark", "--intensity")
+#: Flags that make `run` say something and launch nothing.
+SAYS = ("--plan", "--why", "--show-config", "--card")
+ANOTHER = "+"
 
 
-def errands() -> list[str]:
-    """The errands of this work dir, as `heimdall run` names them (`<assignment>/<errand>`)."""
-    root = paths.find_work()
-    if root is None or not (root / "errands").is_dir():
-        return []
-    return sorted(p.relative_to(root / "errands").with_suffix("").as_posix()
-                  for p in (root / "errands").rglob("*.toml") if not p.name.startswith("_"))
+class Configurations(Rows):
+    """An errand's configurations, the chosen one with its points."""
+    def draw(self, facts: ErrandFacts | None) -> None:
+        given = facts.configurations if facts else []
+        lines, owners = [], []
+        room = self.parent.size.height
+        if 3 * len(given) > max(room, 9):              # a line each, when two and a blank would hide most of them
+            wide = min(24, max(len(key) for key, *_ in given))
+            for key, about, plain in given:
+                on = key == facts.chosen
+                name = f"[bold $primary]● {fmt.esc(f'{key:<{wide}}')}[/]" if on else f"○ {fmt.esc(f'{key:<{wide}}')}"
+                lines.append(f"{name}  " + fmt.muted((f"{_points(facts)} · " if on else "") + about))
+                owners.append(key)
+            given = []
+        for n, (key, about, plain) in enumerate(given):
+            on = key == facts.chosen
+            if n:
+                lines.append("")
+                owners.append(None)
+            lines.append(f"[bold $primary]● {fmt.esc(key)}[/]   {fmt.muted(_points(facts))}" if on else
+                         f"○ {fmt.esc(key)}" + (fmt.muted("   what a plain run runs") if plain else ""))
+            owners.append(key)
+            if about:
+                lines.append("  " + fmt.muted(about))
+                owners.append(key)
+        self.show(lines or [fmt.muted("choose an errand")], owners or None)
+        if facts and facts.chosen in self.items and not self.has_focus:
+            self.cursor = facts.chosen
+
+    def on_resize(self) -> None:
+        self.draw(self.screen.query_one(RunPage).facts)
+
+    def leave(self, by: int) -> None:
+        if by > 0:
+            self.screen.query_one(Options).focus()
 
 
-def command(errand: str, configuration: str, sets: list[str], scheduler: str, points: str) -> list[str]:
-    """The composed command's words (after `heimdall`)."""
-    words = ["run", errand] + ([configuration] if configuration else [])
-    for item in sets:
-        words += ["-D", item]
-    if points:
-        words += ["--points", points]
-    if scheduler != "direct":
-        words += ["--with", scheduler]
-    return words + ["--detach"]
+class Options(Rows):
+    """The chosen configuration's settings; an item is the key `-D` sets."""
+    def draw(self, facts: ErrandFacts | None) -> None:
+        lines, owners = [], []
+        given = facts.settings if facts else []
+        wide = max([len(s.value) for s in given if len(s.value) <= 24], default=0)
+        for s in given:
+            value = f"[bold $primary]{fmt.esc(s.value)}[/]" if s.origin == "-D" else fmt.esc(s.value)
+            where = f"the file: {s.files}" if s.files else "" if s.origin == "-D" else s.origin
+            lines.append(f"{fmt.muted(f'{s.name:<9}')} {value}{' ' * max(1, wide - len(s.value) + 2)}{fmt.muted(where)}")
+            owners.append(s.key)
+        self.show([*lines, fmt.muted("+ another key …")] if lines else [""], [*owners, ANOTHER] if lines else None)
+
+    def leave(self, by: int) -> None:
+        if by < 0:
+            self.screen.query_one(Configurations).focus()
 
 
-class RunView(Vertical):
-    def __init__(self):
-        super().__init__(id="view-run")
+def _points(facts: ErrandFacts) -> str:
+    n = len(facts.points)
+    return f"{n if n == facts.every else f'{n} of {facts.every}'} point{'' if facts.every == 1 else 's'}"
+
+
+class RunPage(Vertical):
+    KEYS = (("↑↓", "choose"), ("enter", "take it"), ("/", "find"), ("p", "plan"), ("r", "RUN"), ("e", "the line"))
+    BINDINGS = [Binding("p", "do('plan')", "plan"), Binding("r", "do('run')", "RUN"), Binding("e", "line", "the line"),
+                Binding("slash", "find", "find")]
+
+    def __init__(self, command: Command):
+        super().__init__(id="p-run", classes="page")
+        self.command = command
+        self.facts: ErrandFacts | None = None
+        self.names: list[tuple[str, int, str]] = []
 
     def compose(self) -> ComposeResult:
-        found = errands()
-        yield Static("compose a run", id="run-title", markup=False)
-        yield Select([(e, e) for e in found], prompt="errand (the AER picker)", id="run-errand", allow_blank=True)
-        yield Input(placeholder="configuration (the errand's default when empty)", id="run-configuration")
-        yield Input(placeholder="-D keys, space separated: errand.events=2000 …", id="run-sets")
-        yield Input(placeholder="--points (all when empty)", id="run-points")
-        yield Select([("direct", "direct"), ("slurm", "slurm")], value="direct", id="run-with", allow_blank=False)
-        yield Static("", id="run-command", markup=False)
-        with Horizontal(id="run-actions"):
-            yield Button("launch", id="run-launch")
+        yield Form(self.command, frequent=FREQUENT, acts=(Chip("plan", "Plan"), Chip("run", "RUN", tone="go")), helped=False)
+        with Horizontal(classes="halves"):
+            yield Picker("Errands", id="errands", classes="left")
+            with VerticalScroll(classes="right", can_focus=False):
+                with Vertical(id="configurations", classes="card"):
+                    yield Static("Configurations", classes="title", markup=False)
+                    with VerticalScroll(classes="inside", can_focus=False):
+                        yield Configurations()
+                with Vertical(id="options", classes="card"):
+                    yield Static("Options", classes="title", markup=False)
+                    yield Options()
 
-    def words(self) -> list[str] | None:
-        errand = self.query_one("#run-errand", Select).value
-        if not isinstance(errand, str):
-            return None
-        return command(errand, self.query_one("#run-configuration", Input).value.strip(),
-                       shlex.split(self.query_one("#run-sets", Input).value),
-                       str(self.query_one("#run-with", Select).value),
-                       self.query_one("#run-points", Input).value.strip())
+    @property
+    def form(self) -> Form:
+        return self.query_one(Form)
 
-    def on_input_changed(self, event) -> None:
-        self._said()
+    def on_mount(self) -> None:
+        self.draw_card(None)
+        self.load()
 
-    def on_select_changed(self, event) -> None:
-        self._said()
+    # ── the errands ──
 
-    def _said(self) -> None:
-        words = self.words()
-        self.query_one("#run-command", Static).update("heimdall " + shlex.join(words) if words else "pick an errand")
-
-    async def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id != "run-launch":
+    def load(self) -> None:
+        if paths.find_work() is None:
+            self.query_one(Picker).show("Errands", [], said="this folder is in no work dir\npress W to go to one, or `heimdall utils setup <dir>` makes one")
             return
+        self.query_one(Picker).show("Errands", [], said="reading configs/ …")
+        self.run_worker(self._load, thread=True, group="errands", exclusive=True, exit_on_error=False)
+
+    def _load(self) -> None:
+        try:
+            names, wrong = errand_facts.errands(), ""
+        except Exception as error:                     # said on the page: a file that breaks the reader is the user's to see
+            names, wrong = [], str(error)
+        self.app.call_from_thread(self.loaded, names, wrong)
+
+    def loaded(self, names: list[tuple[str, int, str]], wrong: str = "") -> None:
+        self.names = names
+        self.draw_errands(wrong)
+        self.app.draw_frame()
+        if names and not self.form.line.words:
+            name = next((n for n, _, bad in names if not bad), names[0][0])
+            self.query_one(Picker).rows.cursor = name
+            self.choose(name)
+
+    def draw_errands(self, wrong: str = "") -> None:
+        notes = {name: f"[$error]does not load[/]" if bad else fmt.muted(str(n)) for name, n, bad in self.names}
+        chosen = self.form.line.words[0].removesuffix(".toml").removeprefix("configs/") if self.form.line.words else ""
+        self.query_one(Picker).show(f"Errands · {len(self.names)}" if self.names else "Errands",
+                                    [Choice(name, notes[name]) for name, *_ in self.names], on={chosen}, tree=True,
+                                    said=wrong or "no errand file in configs/")
+
+    @on(Picker.Chosen, "#errands")
+    def _errand(self, event: Picker.Chosen) -> None:
         event.stop()
-        words = self.words()
-        if words is None:
-            self.app.notify("pick an errand first")
+        self.choose(event.value)
+        if self.screen.has_class("narrow"):
+            self.show_card(True)
+        self.query_one(Configurations).focus(scroll_visible=False)
+
+    def choose(self, name: str) -> None:
+        """An errand: its name on the line. What was said of another (its configuration, `-D`, `--points`) goes."""
+        line = self.form.line
+        if line.words[:1] != [name]:
+            line = line.without("-D", "--points")
+            line.words = [name]
+        self.form.set_line(line)
+
+    # ── the card ──
+
+    def read(self) -> None:
+        """The line's errand as its `-D` leave it, read beside the page."""
+        line = self.form.line
+        if not line.words or self.form.wrong:
             return
-        view = self.app.query_one("#view-cmd")
-        self.app.show_tab("cmd")
-        code = await view.run_command(shlex.join(words))
-        if code == 0:
-            self.app.show_tab("runs")
+        points = next(iter(line.values("--points")), None)
+        self.run_worker(lambda: self._read(line, points), thread=True, group="errand", exclusive=True, exit_on_error=False)
+
+    def _read(self, line: Line, points: str | None) -> None:
+        try:
+            facts = errand_facts.read(line.words[0], line.words[1] if len(line.words) > 1 else None, line.values("-D"), points)
+        except Exception as error:
+            facts = ErrandFacts(line.words[0], said=str(error))
+        self.app.call_from_thread(self.have_read, line, facts)
+
+    def have_read(self, line: Line, facts: ErrandFacts) -> None:
+        if line.words[:2] != self.form.line.words[:2]:
+            return                                     # another was chosen meanwhile
+        self.facts = facts
+        self.draw_card(facts)
+        self.form.note = f"[$error]{fmt.esc(facts.said)}[/]" if facts.said else self.points_said(facts)
+        self.form.draw()
+
+    def draw_card(self, facts: ErrandFacts | None) -> None:
+        self.query_one("#configurations .title", Static).update(f"{facts.name} · {len(facts.configurations)}" if facts else "Configurations")
+        self.query_one("#options .title", Static).update(f"Options of {facts.chosen}" if facts and facts.chosen else "Options")
+        self.query_one("#options").display = bool(facts and facts.settings)
+        self.query_one(Configurations).draw(facts)
+        self.query_one(Options).draw(facts)
+
+    @staticmethod
+    def points_said(facts: ErrandFacts) -> str:
+        if not facts.points:
+            return ""
+        names = facts.points if len(facts.points) <= 3 else [*facts.points[:2], "…", facts.points[-1]]
+        return fmt.muted(f"{facts.chosen} · {_points(facts)}: {', '.join(names).replace(', …,', ' …')}")
+
+    @on(Form.Changed)
+    def _changed(self, event: Form.Changed) -> None:
+        event.stop()
+        if self.names:
+            self.draw_errands()
+        self.read()
+
+    @on(Rows.Chosen)
+    def _chosen(self, event: Rows.Chosen) -> None:
+        event.stop()
+        name = event.item
+        if isinstance(event.rows, Configurations):
+            self.form.set_line(self.form.line.with_word(1, name))
+        elif name == ANOTHER:
+            self.app.pick("Which key?", [Choice(k, fmt.muted(doc), k) for k, doc in errand_facts.keys()],
+                          lambda key: self.form.open_field("set", key))
+        else:
+            value = next((s.value for s in self.facts.settings if s.key == name), "")
+            self.form.open_field("set", name, value)
+
+    def show_card(self, on: bool) -> None:
+        """Under 110 columns the card opens over the tree."""
+        self.set_class(on, "carded")
+
+    def key_escape(self) -> None:
+        if self.has_class("carded"):
+            self.show_card(False)
+            self.query_one(Picker).rows.focus()
+
+    # ── running ──
+
+    def action_do(self, key: str) -> None:
+        self.form.run_it(key)
+
+    def action_line(self) -> None:
+        self.form.query_one(".line").focus()
+
+    def action_find(self) -> None:
+        self.show_card(False)
+        self.query_one(Picker).action_find()
+
+    @on(Form.Ran)
+    def _ran(self, event: Form.Ran) -> None:
+        event.stop()
+        line = self.form.line
+        if event.key == "plan" or any(line.has(f) for f in SAYS):
+            return self.app.say_plan(line)
+        self.app.launch(line)
+
+    def enter(self) -> None:
+        self.query_one(Picker).rows.focus(scroll_visible=False)
+
+    def give(self, line: Line) -> None:
+        """A line from another page (Run again)."""
+        self.form.set_line(line)

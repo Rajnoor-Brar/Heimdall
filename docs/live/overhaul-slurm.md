@@ -32,4 +32,6 @@ What a launch of the new staff does on Slurm. [overhaul](overhaul.md) says what 
 - **Walltime:** a foreman acts on `SIGUSR1`, or when `SLURM_JOB_END_TIME` minus now is below `stop_before`. A running task whose estimated time fits what is left runs on. Any other running task is cancelled and requeued, which costs no try. The workers then drain, and the foreman ends 0, logging `foreman.walltime`.
 - `core.offices.probe` (today's `cluster_probe.py`, copied) adds three rows: `curve` on each side, `sbatch --test-only` from the node, and a TCP connection from the node to the login side's listener.
 
+- Sync is carried as a run-level task on a separate stage foreman, using `[slurm.sync_job]`. It waits for earlier stages to end even when they fail; its own failure is reported without changing the Run’s verdict. The old rsync argv and final-marker ordering remain; per-client outcomes live in `logs/<attempt>/sync.toml`.
+
 **Stable pages need:** at the merge, the runner's Slurm page is rewritten for these scripts and the Submitter.

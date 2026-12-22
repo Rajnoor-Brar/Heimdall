@@ -80,12 +80,16 @@ def settings(configuration) -> dict:
     if merged.get("image"):                            # a key this staff cannot honour yet: an error, never ignored
         raise HeimdallError("[slurm] image: the staff run natively until round 66", where="[slurm] image",
                             hint="leave [slurm] image out; a Run in an image comes with round 66")
+    from core.offices import site
+    site.checked(merged.get("sync", []))
     return merged
 
 
 def job_settings(merged: dict, job: str) -> dict:
     """One job's keys: the run's, then its own [slurm.pre], [slurm.finish] or [slurm.overseer]."""
     out = {k: v for k, v in merged.items() if k not in ("pre", "finish", "sync", "sync_job", "overseer")}
+    if job == "sync_job":
+        return {**out, "time": "00:30:00", **merged.get(job, {})}
     return {**out, **merged.get(job, {})} if job in ("pre", "finish", "overseer") else out
 
 
@@ -268,7 +272,7 @@ def write_scripts(record: Path, aer: str, run: str, attempt: int, merged: dict, 
                           + signal, keys, [*command, '"$@"'], title=f"{title}: a foreman of {size} CPUs"))
         made.foremen[size] = path
     for stage, cpus in sorted(stage_cpus.items()):
-        job = "pre" if stage == "pre" else "finish"
+        job = "sync_job" if stage == "sync" else "pre" if stage == "pre" else "finish"
         keys = job_settings(merged, job)
         cpus = int((merged.get(job) or {}).get("cpus") or cpus)
         path = folder / f"stage.{stage}.sbatch"

@@ -470,3 +470,25 @@ def test_a_successor_discards_only_interrupted_overseer_snapshots(scratch):
         assert all(p.read_bytes() == b"unfinished snapshot" for p in kept)
     finally:
         staff.close()
+
+
+def test_sync_is_readied_after_a_failed_need_instead_of_failed_upstream(scratch):
+    staff = staffed(scratch, [task("pa"), task("sync", stage="sync", needs=["pa"], place="stage")], [point("pa")])
+    try:
+        before = staff.ov._task("pa")
+        workdb.transition(staff.ov.conn, before["task"], "failed", before["fence"], cause="upstream")
+        staff.ov._failed(staff.ov._task("pa"), "upstream")
+        staff.ov._ready_all()
+        assert row(staff.ov.conn, "sync")["state"] == "ready"
+    finally:
+        staff.close()
+
+
+def test_a_failed_sync_does_not_change_the_runs_verdict(scratch):
+    staff = staffed(scratch, [task("sync", stage="sync", place="stage")], [])
+    sync = staff.ov._task("sync")
+    workdb.transition(staff.ov.conn, sync["task"], "failed", sync["fence"], cause="upstream")
+    async def finish(s):
+        await s.ov.end(zmq.asyncio.Poller())
+        assert s.ov.verdict == "done"
+    ran(finish, staff)

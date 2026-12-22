@@ -23,6 +23,7 @@ Copied as a split (round 65 P10d2): reading a fetched Run in place and `unify` a
 from __future__ import annotations
 
 import os
+import json
 import shlex
 import socket
 import subprocess
@@ -40,7 +41,7 @@ from core.offices.probe import sbatch_options
 from core.errand.config_check import check_cluster
 from core.primitives.errors import HeimdallError
 from core.primitives.fileio import write_atomic
-from core.primitives.paths import MACHINE_VAR, heimdall_root, himinbjorg, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
+from core.primitives.paths import cache_root, MACHINE_VAR, heimdall_root, himinbjorg, machine_file, machine_settings, records_root, reports_root, results_root, work_meta, work_root
 from core.tools.record import git_state
 
 ROLE_VAR = "HEIMDALL_ROLE"
@@ -226,26 +227,30 @@ def _send(stage: Path, target: str, excludes: list[str], waits, sleep, out) -> s
     return said
 
 
-def sync(folder: Path, out=print, waits=WAITS, sleep=time.sleep) -> int:
-    """`heimdall runs --sync`: a submission's Run (`folder`, its cluster/<stamp>/) sent to each client its `jobs.toml` names. 0 when
-    every client has it, else 1; the outcomes kept in `jobs.toml`'s `synced`."""
-    record_file = folder / RECORD
-    record = tomllib.loads(record_file.read_text(encoding="utf-8"))
+def sync(run: Path, *, attempt: int, out=print, waits=WAITS, sleep=time.sleep) -> int:
+    """A Slurm Run sent to its clients, the final sync marker last; each outcome in its attempt's logs."""
+    setting = run / "run" / "slurm.json"
+    if not setting.is_file():
+        raise HeimdallError("sync needs its Slurm settings", where=str(setting),
+                            hint='launch the Run with [slurm] sync = ["<client>"]')
+    record = json.loads(setting.read_text(encoding="utf-8"))
+    record_file = run / "logs" / f"{attempt:03d}" / SYNC_FILE
     names = checked(record.get("sync") or [])
     if not names:
-        raise HeimdallError(f"the submission {folder.name} syncs to no client", where=str(record_file),
+        raise HeimdallError(f"the Run {run.name} syncs to no client", where=str(record_file),
                             hint='[slurm] sync = ["<client>"] in heimdall.toml, then submit again')
-    run = folder.parent.parent
     rel = run.relative_to(records_root())
     work = work_meta(work_root())["name"]
     known = clients()
     revision = git_state(heimdall_root()).get("revision", "")
-    synced = dict(record.get("synced") or {})
+    synced = {}
+    temporary = cache_root() / "sync"
+    temporary.mkdir(parents=True, exist_ok=True)
     for name in names:
         client = known[name]
         site = site_name(client)
         target = f"{client['ssh']}:{client['inbox'].rstrip('/')}/"
-        with tempfile.TemporaryDirectory(prefix="heimdall-sync-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="heimdall-sync-", dir=temporary) as tmp:
             stage = Path(tmp) / "run"
             top = stage / site / work
             for kind, root in (("records", records_root()), ("results", results_root()), ("reports", reports_root())):
@@ -258,13 +263,12 @@ def sync(folder: Path, out=print, waits=WAITS, sleep=time.sleep) -> int:
                 note = Path(tmp) / "note"
                 (note / site / work / "records" / rel).mkdir(parents=True)
                 write_atomic(note / site / work / "records" / rel / SYNC_FILE, tomli_w.dumps({
-                    "site": site, "work": work, "run": str(rel), "stamp": folder.name,
+                    "site": site, "work": work, "run": str(rel), "stamp": f"{attempt:03d}",
                     "time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "heimdall": revision}))
                 failed = _send(note, target, [], waits, sleep, out)
         synced[name] = "done" if not failed else f"failed: {failed}"
         out(f"  {name}: {synced[name]}")
-    record["synced"] = synced
-    write_atomic(record_file, tomli_w.dumps(record))
+    write_atomic(record_file, tomli_w.dumps({"synced": synced}))
     return 0 if all(v == "done" for v in synced.values()) else 1
 
 

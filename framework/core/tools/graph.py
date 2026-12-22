@@ -82,7 +82,7 @@ class Graph:
 
 
 def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_cpus: int | None = None,
-          max_tries: int = 1, max_requeues: int = 5) -> Graph:
+          max_tries: int = 1, max_requeues: int = 5, sync: bool = False) -> Graph:
     """The graph of `planned` (core.tools.planning.Planned) for `stages` (the request's). `aer`: the Run's
     `<A>/<E>/<R>`, for an internal task's argv. `overseer_cpus`: `[slurm.overseer] cpus` on a Slurm launch, None on a
     direct one (every run-level task in f00's slots). On Slurm a run-level task is placed on the overseer when its
@@ -138,6 +138,9 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
     if {"points", "post"} <= set(stages) and not set(stages) & {"stats", "plot", "report"} \
             and getattr(conf, "library", False) != "fill_only":
         run_level("plot", name="document", more=("--document",))
+    if sync:
+        run_level("sync")
+        tasks[-1].place = "stage"                  # sync always has its own Slurm job
     return Graph(tasks, rows)
 
 

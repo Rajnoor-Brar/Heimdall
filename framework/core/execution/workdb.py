@@ -202,8 +202,9 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
             merge = row["stage"] == "combine" and row["point"] is not None
             waiting = conn.execute("""SELECT count(*) FROM deps JOIN tasks t ON t.task = deps.needs
                                       WHERE deps.task = ? AND t.state != 'done'
-                                        AND NOT (? AND t.stage = 'points' AND t.point IS ?)""",
-                                   (task, merge, row["point"])).fetchone()[0]
+                                        AND NOT (? AND t.stage = 'points' AND t.point IS ?)
+                                        AND NOT (? AND t.state IN ('failed','cancelled','spared'))""",
+                                   (task, merge, row["point"], row["stage"] == "sync")).fetchone()[0]
             if waiting:
                 refuse(f"{waiting} of its needs not done")
             if merge:

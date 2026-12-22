@@ -148,3 +148,12 @@ def test_a_specs_progress_weights_are_the_configurations(work_built):
     assert graph.group_weight(first, {"pythia": 3}) == 3.0
     assert graph.group_weight(msgspec.structs.replace(first, flash_fast=True), {}) == 0.0
     assert graph.task_weights({"prep": 1, "compute": 2, "wrap": 1}) == graph.Weights(prep=0.25, compute=0.5, wrap=0.25)
+
+
+def test_sync_is_a_separate_stage_after_all_late_stages(work_built):
+    planned, _ = _graph(CONFIGURATIONS[0])
+    built = graph.build(planned, {"points", "stats", "plot", "report"}, aer="Demo/E/R", sync=True)
+    sync = built.by_name()["sync"]
+    assert sync.kind == "internal" and sync.place == "stage"
+    assert {"stats", "plot", "report"} <= set(sync.needs)
+    assert sync.spec.argv == ["heimdall", "stage", "sync", "Demo/E/R"]

@@ -51,3 +51,14 @@ def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder
         assert held["pid"] == os.getpid() and "since" in held
         with late.drawing(run / "plot.toml"):                                   # within one drawing: the same one
             pass
+
+
+def test_the_sync_job_has_its_own_resources(tmp_path):
+    from core.execution import slurm
+    scripts = slurm.write_scripts(tmp_path, "A/E/R", "run-uuid", 1,
+                                  {"time": "01:00:00", "sync_job": {"cpus": 4, "time": "00:12:00"}}, {},
+                                  overseer_cpus=2, stage_cpus={"sync": 1})
+    script = scripts.stages["sync"].read_text(encoding="utf-8")
+    assert "#SBATCH --cpus-per-task=4" in script
+    assert "#SBATCH --time=00:12:00" in script
+    assert "--stage sync" in script

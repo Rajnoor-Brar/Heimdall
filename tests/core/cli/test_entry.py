@@ -45,9 +45,9 @@ def test_a_launch_with_wait_runs_the_fixture_work_to_done(capsys):
     assert not (Path(base) / f"heimdall-{run}").exists()                 # its rundir gone with it
 
 
-def test_stage_refuses_sync_until_round_66(capsys):
+def test_sync_refuses_a_run_without_slurm_settings(capsys):
     assert main(["stage", "sync", "A/E/R", "--attempt", "1"]) == 1
-    assert "sync stage is a Slurm site's, and moves into the new tree in round 66" in capsys.readouterr().err
+    assert "sync needs its Slurm settings" in capsys.readouterr().err
 
 
 @pytest.mark.usefixtures("trees")

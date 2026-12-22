@@ -110,7 +110,8 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     rerun = request.rerun or False
     overseer = overseer_cpus(slurm) if slurm is not None else None
     built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
-                           overseer_cpus=overseer, max_requeues=int(runs_settings.runs()["requeues"]))
+                           overseer_cpus=overseer, max_requeues=int(runs_settings.runs()["requeues"]),
+                           sync=bool(slurm and slurm.get("sync")))
     staffing = workers_of(planned, slurm)
     staffing["notices"] = [*staffing["notices"], *(notices or [])]
     if slurm is not None:                              # Q2 a: a task no foreman job can hold, refused before writing

@@ -3,7 +3,7 @@ internal task's one subprocess, its progress said through the status pipe (`HEIM
 says it. `pack` packs a point's logs; `stats`, `plot` and `report` (round 64 P10s) run today's stages over the Run planned
 again from its configs/ (`worker.planned_run`), through `late.py`: the Run's plot document written, then its sets
 measured, its pages and compare figures drawn, or its report built; `plot --document` (a Run with none of them) writes
-the document alone and says how to draw it. `sync` is the Slurm site's, and waits for round 66."""
+the document alone and says how to draw it. `sync` sends the Run to its Slurm site's clients, as a separate stage job."""
 
 from __future__ import annotations
 
@@ -16,8 +16,7 @@ from core.logging import pack
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root
 
-STAGES = ("pack", "stats", "plot", "report")
-LATER = ("sync",)
+STAGES = ("pack", "stats", "plot", "report", "sync")
 
 
 def status(**message) -> None:
@@ -42,11 +41,14 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--packaging", default="archive")
     parser.add_argument("--document", action="store_true", help="plot: the Run's plot document alone, nothing drawn")
     given = parser.parse_args(argv)
-    if given.stage in LATER:
-        raise HeimdallError(f"heimdall stage {given.stage}: the {given.stage} stage is a Slurm site's, and moves into the "
-                            "new tree in round 66", hint="run it with today's heimdall")
     if given.stage not in STAGES:
         raise HeimdallError(f"heimdall stage: no stage {given.stage!r}", hint=f"one of {', '.join(STAGES)}")
+    if given.stage == "sync":
+        from core.offices import site
+        status(k="progress", done=0, total=1)
+        code = site.sync(records_root() / given.aer, attempt=given.attempt)
+        status(k="progress", done=1, total=1)
+        return code
     if given.stage != "pack":
         return late_stage(given.stage, given.aer, document=given.document)
     if not given.point:

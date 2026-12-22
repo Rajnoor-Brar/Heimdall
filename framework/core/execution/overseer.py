@@ -695,7 +695,7 @@ class Overseer:
             need = failing.pop()
             for task, name, fence in self.conn.execute(
                     """SELECT t.task, t.name, t.fence FROM deps JOIN tasks t ON t.task = deps.task
-                       WHERE deps.needs = ? AND t.state IN ('blocked','ready')""", (need,)).fetchall():
+                       WHERE deps.needs = ? AND t.state IN ('blocked','ready') AND t.stage != 'sync'""", (need,)).fetchall():
                 workdb.transition(self.conn, task, "failed", fence, cause="upstream")
                 failing.append(task)
 
@@ -988,7 +988,7 @@ class Overseer:
             self.turn()
             self.flush()
         failed = self.conn.execute(                   # a shard its point's spares covered fails nothing (V596)
-            """SELECT count(*) FROM tasks WHERE state = 'failed' AND NOT (shard IS NOT NULL AND stage = 'points'
+            """SELECT count(*) FROM tasks WHERE state = 'failed' AND stage != 'sync' AND NOT (shard IS NOT NULL AND stage = 'points'
                AND (SELECT state FROM points WHERE points.point = tasks.point) = 'complete')""").fetchone()[0]
         self.verdict = "stopped" if self.stopping else "failed" if failed else "done"
         now = self.now()

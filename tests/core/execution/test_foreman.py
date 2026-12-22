@@ -18,12 +18,14 @@ import os
 import signal
 import subprocess
 import sys
+import time
 
 import pytest
+import zmq
 
 from conftest import REPO
 from core.execution import wire, workdb
-from core.execution.foreman import Foreman, Throttle
+from core.execution.foreman import Foreman, Slot, Throttle
 from core.execution.overseer import Overseer
 from fake_foreman import launch, spec_of
 from graphs import made, point, sh
@@ -261,6 +263,63 @@ def test_an_overseer_killed_and_started_again_keeps_the_running_task_and_takes_i
     assert [p.name for p in (kept / "foremen").iterdir()] == ["f01.state"]
     ends = [json.loads(line) for line in (scratch / "logs" / "attempts.jsonl").read_text().splitlines()]
     assert [(e["kind"], e["verdict"], e["by"]) for e in ends] == [("end", "done", "overseer")]
+
+
+# ── a message that lands just before a send ────────────────────────────────────────────────────────────────
+
+async def _heard_after_a_send(scratch, *, down: bool) -> list:
+    """A foreman's own reading loop on bare peers. A message lands while the loop runs another callback, then the
+    foreman sends on that socket: what its reading loop then hears within a second."""
+    foreman = Foreman(scratch, who="f01", workers="inline", settings=FAST, up=(f"ipc://{scratch}/o.desk",
+                                                                                f"ipc://{scratch}/o.beats"))
+    foreman.run, foreman.attempt = "r", 1
+    context, heard = foreman.context, []
+    overseer = wire.socket(context, zmq.ROUTER)
+    overseer.bind(f"ipc://{scratch}/o.desk")
+    foreman._connect()
+    foreman._welcomed(wire.Welcome(who="f01", settings={}, keep=[], abandon=[]))
+    foreman._bind()
+    foreman.slots = [Slot(1, "w_01_001", task=("a", 1))]
+    worker = wire.socket(context, zmq.DEALER, identity="w_01_001")
+    worker.connect(foreman.desk_at)
+    foreman.watchers.append(lambda direction, who, body: heard.append(type(body).__name__))
+    said = wire.Sender("r", "w_01_001")
+    reading = asyncio.ensure_future(foreman._from_workers() if down else foreman._from_up())
+    try:
+        foreman._up_now.send(foreman.sender.wrap(wire.Bye(reason="known")))      # the ROUTER learns its peer
+        ident, _ = await asyncio.wait_for(overseer.recv_multipart(), 5)
+        await worker.send(said.wrap(wire.Started(task="a", fence=1)))            # and the desk its worker
+        if down:
+            async with asyncio.timeout(5):
+                while not heard:
+                    await asyncio.sleep(0.01)
+        await asyncio.sleep(0.1)                                                 # the loop idle, both waiting
+        heard.clear()
+        if down:
+            zmq.Socket.shadow(worker.underlying).send(said.wrap(wire.Cancelled(task="a", fence=1)))
+        else:
+            zmq.Socket.shadow(overseer.underlying).send_multipart(
+                [ident, wire.Sender("r", "o").wrap(wire.Cancel(task="a", fence=1), to="w_01_001")])
+        time.sleep(0.02)                                                         # it lands; the loop has not turned
+        if down:
+            foreman._down(foreman.slots[0], wire.Pause())
+        else:
+            foreman._send_up(wire.Requeue(task="b", fence=1, cause="worker"))
+        await asyncio.sleep(1.0)
+        return heard
+    finally:
+        reading.cancel()
+        await asyncio.gather(reading, return_exceptions=True)
+        for sock in (overseer, worker, foreman.up, foreman.up_beats, foreman.desk, foreman.beats):
+            sock.close()
+
+
+def test_a_message_that_lands_just_before_a_send_up_is_heard(scratch):
+    assert asyncio.run(_heard_after_a_send(scratch, down=False)) == ["Cancel"]
+
+
+def test_a_message_that_lands_just_before_a_send_down_is_heard(scratch):
+    assert asyncio.run(_heard_after_a_send(scratch, down=True)) == ["Pause", "Cancelled"]
 
 
 # ── beats ──────────────────────────────────────────────────────────────────────────────────────────────────

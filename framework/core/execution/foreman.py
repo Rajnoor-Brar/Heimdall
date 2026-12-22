@@ -370,7 +370,7 @@ class Foreman:
         slot.task, slot.outstanding, slot.asked, slot.beat = None, None, None, None
         self._unwant(slot)
         if self.joined:                                # its Want, if the overseer holds one, dropped
-            self._up_now.send(wire.Sender(self.run, slot.who).wrap(wire.Bye(reason="died")), zmq.NOBLOCK)
+            self._now_up(wire.Sender(self.run, slot.who).wrap(wire.Bye(reason="died")))
         self._ask()
         if self.ending or slot.respawns >= int(self.settings["respawn"]):
             slot.closed = slot.ended = True
@@ -398,7 +398,13 @@ class Foreman:
 
     def _send_up(self, body: wire.Message) -> None:
         if self.joined:
-            self._up_now.send(self.sender.wrap(body), zmq.NOBLOCK)
+            self._now_up(self.sender.wrap(body))
+
+    def _now_up(self, data: bytes) -> None:
+        try:
+            self._up_now.send(data, zmq.NOBLOCK)
+        finally:
+            _rearm(self.up)
 
     async def _from_workers(self) -> None:
         while True:
@@ -488,7 +494,7 @@ class Foreman:
             return
         self.asking = slot
         slot.sender = slot.sender or wire.Sender(self.run, slot.who)
-        self._up_now.send(slot.sender.wrap(wire.Want()), zmq.NOBLOCK)
+        self._now_up(slot.sender.wrap(wire.Want()))
 
     def _unwant(self, slot: Slot) -> None:
         slot.wanting = False
@@ -502,7 +508,10 @@ class Foreman:
 
     def _down(self, slot: Slot, body: wire.Message, data: bytes | None = None) -> None:
         self._notify("down", slot.who, body)
-        self._desk_now.send_multipart([slot.who.encode(), data or self.sender.wrap(body, to=slot.who)], zmq.NOBLOCK)
+        try:
+            self._desk_now.send_multipart([slot.who.encode(), data or self.sender.wrap(body, to=slot.who)], zmq.NOBLOCK)
+        finally:
+            _rearm(self.desk)
 
     def walltime(self) -> None:
         """The job's time is nearly out (F3): no more work; a task whose ETA does not fit the time left is cancelled
@@ -665,6 +674,13 @@ class Foreman:
                 await self.up.send(slot.outstanding)
         self.asking = None
         self._ask()
+
+
+def _rearm(sock: zmq.asyncio.Socket) -> None:
+    """After a send on a second handle of `sock`: ZeroMQ signals a new message once, on the socket's descriptor, and
+    any call on the socket reads that signal, so a message that landed just before the send would never wake the
+    coroutine that waits on `sock` (I-299). Reading the events through pyzmq's own handle schedules what is left."""
+    sock.get(zmq.EVENTS)
 
 
 def time_left() -> float | None:

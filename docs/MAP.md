@@ -40,7 +40,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## stable/start
 
 - [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (6 KB) ⟵ live: live-overhaul-cli, live-overhaul-running
-- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB) ⟵ live: live-overhaul-running
+- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a Run behaves on a terminal (4 KB)
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB) ⟵ live: live-overhaul-moved, live-overhaul-records
 
 ## stable/guide
@@ -169,7 +169,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## live
 
 - [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
-- [live-overhaul-app](live/overhaul-app.md): the watcher and the app: what it reads, how it shows numbers, its asks (9 KB)
+- [live-overhaul-app](live/overhaul-app.md): the watcher and the app: what it reads, how it shows numbers, its asks (10 KB)
 - [live-overhaul-cli](live/overhaul-cli.md): the command line: its one tree, the carried, renamed and refused flags, how a launch starts, and what ships beside it (8 KB)
 - [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), accepted by the developer (4 KB)
 - [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), accepted by the developer (5 KB)
@@ -182,7 +182,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (3 KB)
 - [live-overhaul-readers](live/overhaul-readers.md): the commands that read a Run or work on its records, what they read, and what changed from Heimdall 2's (3 KB)
 - [live-overhaul-records](live/overhaul-records.md): a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads (5 KB)
-- [live-overhaul-running](live/overhaul-running.md): running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view (6 KB)
+- [live-overhaul-running](live/overhaul-running.md): running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view (5 KB)
 - [live-overhaul-slurm](live/overhaul-slurm.md): a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image (11 KB)
 - [live-overhaul-spares](live/overhaul-spares.md): a point's spare shards wait until nothing else is ready, and step in for a shard that fails for good (1 KB)
 - [live-overhaul](live/overhaul.md): Heimdall 3, the tree in framework/ and tests/: its staff, a launch from start to end, its settings; where each part is told (11 KB)
@@ -190,10 +190,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/examples
 
-- [example-image](stable/examples/image.md): an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it (6 KB) ⟵ live: live-overhaul-slurm
+- [example-image](stable/examples/image.md): an Apptainer image of Heimdall and its stack, start to end: making it, running in it here, putting it on a cluster with its shim, driving that site, updating it (6 KB)
 - [example-looks](stable/examples/looks.md): pages for a paper or a talk: the house look for every study, a style file for one errand, one Run restyled alone, stats' own look, and checking what a page will look like (5 KB) ⟵ live: live-overhaul-moved
 - [example-plot-any-files](stable/examples/plot-any-files.md): pages from YODA or ROOT files Heimdall did not make: one command with overlay, or a hand-written plot.toml in any folder, with labels, data, a ratio, sets and statistics (6 KB) ⟵ live: live-overhaul-moved
 - [example-rank](stable/examples/rank.md): which point fits the data best: what is measured, the leaderboard and its record, weighting observables, marginals and a baseline, a report to hand round (6 KB) ⟵ live: live-overhaul-moved
-- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB) ⟵ live: live-overhaul-cli
-- [example-slurm](stable/examples/slurm.md): a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home (8 KB) ⟵ live: live-overhaul-slurm
-- [example-sweep](stable/examples/sweep.md): a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get (8 KB) ⟵ live: live-overhaul-moved, live-overhaul-running
+- [example-scale](stable/examples/scale.md): a sweep at ten million events a point: Rivet copies, points at once, a point cut into shards with a spare, seeds merged as replicas; what each costs and changes (7 KB)
+- [example-slurm](stable/examples/slurm.md): a study on a Slurm cluster with a native stack, start to end: machine and work dir settings, the probe, the dry run, submitting, following, stopping, results home (8 KB)
+- [example-sweep](stable/examples/sweep.md): a whole parameter sweep against data, from an empty work dir to pages, numbers and a leaderboard: the file, the commands, what you get (8 KB)

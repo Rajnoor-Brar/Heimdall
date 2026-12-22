@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-moved
 summary: where the code, schemas, tools and tests a stable page names are now; the pages here hold but for those paths
-affects: base, build, build-fixes, build-fixes-generators, build-fixes-mac, caches, chains, connections, cxx-kits, docs-system, documents, engine, environment, example-looks, example-plot-any-files, example-rank, example-sweep, extending, layout, metrics, model, overlay, paths, platforms, plot-backends, plots-across, plots-curves, plots-data, plots-figures, plots-statistics, plots-style, plots-summary, plot-stage, programs, rank, ranking, reports, testing, tool-contract, toolkits, tools-delphes, tools-exec, tools-hadd, tools-herwig, tools-madgraph, tools-merge, tools-module, tools-overview, tools-plotmerge, tools-pythia, tools-rivet, tools-rt2yd, tools-whizard, tools-yd2rt
+affects: base, build, build-fixes, build-fixes-generators, build-fixes-mac, caches, chains, connections, cxx-kits, docs-system, documents, engine, environment, example-looks, example-plot-any-files, example-rank, extending, layout, metrics, model, overlay, paths, platforms, plot-backends, plots-across, plots-curves, plots-data, plots-figures, plots-statistics, plots-style, plots-summary, plot-stage, programs, rank, ranking, reports, testing, tool-contract, toolkits, tools-delphes, tools-exec, tools-hadd, tools-herwig, tools-madgraph, tools-merge, tools-module, tools-overview, tools-plotmerge, tools-pythia, tools-rivet, tools-rt2yd, tools-whizard, tools-yd2rt
 ---
 
 # Where things moved

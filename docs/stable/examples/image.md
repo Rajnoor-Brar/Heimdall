@@ -82,7 +82,8 @@ heimdall = "~/bin/heimdall"            # with route = "image": the shim
 ```
 
 ```bash
-heimdall run Demo/big --on hpc         # send the work dir's configs, then submit there
+heimdall site send hpc                 # send the work dir's configs, modules and tools
+heimdall site do hpc -- run Demo/big --with slurm     # submit there
 heimdall retrieve hpc Demo/big         # bring the Run home
 ```
 

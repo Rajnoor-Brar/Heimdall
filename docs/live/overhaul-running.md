@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-running
 summary: running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view
-affects: run-queue, live-runs, run-flow, run-control, stages, views, watching, first-run, failures, guide-failures, everyday, sweeps, example-sweep
+affects: run-queue, live-runs, run-flow, run-control, stages, views, watching, failures, guide-failures, everyday, sweeps
 ---
 
 # Running and watching, after the overhaul
@@ -51,5 +51,5 @@ An ask is a file in the Run's `live/asks/`, applied by the overseer within `[run
 - `run-queue`, `live-runs`, `run-control`, `views`: rewritten whole, from this page and the overseer's, foreman's and watcher's.
 - `run-flow`: its first section (configure, commit, worker), § Points at once, § Several runs and § On a cluster; `configs/` for `config/`. The planning steps, scopes, one point and combine stand.
 - `stages`: stages as tasks; § Around the walk but for the plot document's rule.
-- `watching`, `first-run`, `everyday`, `sweeps`, `example-sweep`: the table and keys above for jobs, pause, resume, `--again` and the queue; `sweep_runs` as a chain; `parallelism` as `[local] workers`.
+- `watching`, `everyday`, `sweeps`: the table and keys above for jobs, pause, resume, `--again` and the queue; `sweep_runs` as a chain; `parallelism` as `[local] workers`.
 - `failures`, `guide-failures`: the grace after SIGTERM, cause `oom`, exit codes of `run` (0, 1 with `--wait`, 2), where the logs are, `--log-intensity verbose` for `--logs`, no `--journal`.

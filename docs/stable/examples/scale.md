@@ -15,7 +15,7 @@ The [sweep](sweep.md) again, now big enough to matter: each point gets 10M event
 | Lever | Where | What it does | Changes the events? |
 |---|---|---|---|
 | `copies = K` | a tool table | K processes of one tool share a point's events (Rivet is single-threaded, so it is the usual bottleneck) | no; the point reruns once, since its commands changed |
-| `parallelism` | `[errand]` or a configuration | several points (or shards) at once | no; nothing reruns |
+| `workers` | `[local]`; on Slurm, `[slurm] sizes` | several points (or shards) at once | no; nothing reruns |
 | `shards`, `shard_events`, `spares` | `[errand]` or a configuration | each point cut into shards, each its own seed and its own job, merged at the end | yes: other seeds |
 | `combine = { q = "append" }` | a configuration | a quantity's values (seeds, say) merged into one point | yes |
 
@@ -31,8 +31,10 @@ assignment    = "Demo"
 configuration = "pt0"
 events        = 10_000_000
 threads       = 4                          # each Pythia's threads
-parallelism   = "auto"                     # as many points or shards at once as the cores allow
 chain         = [["pythia", "rivet"]]
+
+[local]
+workers = "auto"                           # as many points or shards at once as [local] cores allows
 
 [cfgs.pt0]
 description  = "Four pT0Ref values, 10M events each, cut into 2M-event shards"
@@ -82,7 +84,7 @@ heimdall run Demo/big --plan
 prints each point with its shards, one line each with its events, seed and library key, then each merge's argv:
 
 ```
-point 1 pt19   identity cb40bb5c1229   10,000,000 events, 6 shards (append shard), 5 of them merged: the first 5 complete of 6 (1 spare)
+point 1 pt19   identity cb40bb5c1229   10,000,000 events, 6 shards (append shard), 5 of them merged: the first 5 complete of 6 (1 spare, waiting)
   shard shard1            2,000,000 events   seed 31970962   (library 46cf99e0c2444486, to run)
   …
   shard shard6            2,000,000 events   seed 229235978   (spare: library 4ef8412a5b99b7da, to run)
@@ -94,20 +96,20 @@ point 1 pt19   identity cb40bb5c1229   10,000,000 events, 6 shards (append shard
 ## Running and following
 
 ```bash
-heimdall run Demo/big                    # here, every core it may use (taskset narrows them)
+heimdall run Demo/big                    # here, on [local] cores (taskset narrows them)
 heimdall status Demo/big                 # each point: complete, running, failed; shards counted ("6 shards, 1 spare")
-heimdall runs -w                         # the live view: every point and shard
+heimdall runs -w                         # the app: each foreman, point, shard and tool
 heimdall run Demo/big --with slurm       # the same points as Slurm jobs: [slurm](slurm.md)
 ```
 
 - **Stopping is safe.** `heimdall runs -s` stops a run cleanly; the next `heimdall run Demo/big` skips each complete shard and runs the rest.
-- **Each shard is a point of its own**, `<point>/shards/<tag>`, with its records, seed, lock and library entry. Whoever completes a point's last shard merges it; `merge.json` beside its provenance holds each shard's count and cross section.
+- **Each shard is a task of its own**, `<point>/shards/<tag>`, with its records, seed and library entry. The merge is a task too, ready when enough shards are complete; `merge.json` beside its provenance holds each shard's count and cross section.
 - **On the pages** the merged point is one curve. A set can draw a single shard as `<point>/<shard>` ([plots-sets](../guide/plots-sets.md)).
 - **How far one seed wanders:** a second configuration with the same points and no `combine` gets the same seeds and draws each as its own curve.
 
 ## Choosing the numbers
 
-- **Cores.** A point needs its busiest group's cores: per tool, instances × cores × `core_weight` (Rivet counts half a core, mergers a quarter). Pythia with 4 threads and 3 Rivets is 4 + 1.5, rounded up. `--plan` warns when a choice goes past the machine; `parallelism = "auto"` picks the largest that fits.
+- **Cores.** A point needs its busiest group's cores: per tool, instances × cores × `core_weight` (Rivet counts half a core, mergers a quarter). Pythia with 4 threads and 3 Rivets is 4 + 1.5, rounded up. `--plan` warns when a choice goes past the machine; `[local] workers = "auto"` picks the largest that fits.
 - **Copies before shards.** If Pythia is waiting for Rivet, more copies speed every point up without changing its events. Shards change the seeds, so their points are other events.
 - **Shard size.** Aim for shards that each finish well inside a Slurm job's time limit, so a stopped or lost job loses one shard, not a point.
 - **Storage.** `--plan`'s first line says the records' size. Each shard keeps its own records; `[run] keep` and `--keep` keep more ([files](../../reference/files.md)).

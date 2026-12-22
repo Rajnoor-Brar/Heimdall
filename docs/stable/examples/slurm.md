@@ -31,7 +31,7 @@ setup      = ["module load gcc/13"]                       # lines a job runs bef
 time = "12:00:00"                                         # a stack build submitted from here
 ```
 
-A `[slurm]` table in `machine.toml` makes `heimdall run` submit by default here; `--here` keeps a run on the login node. Every key of these tables: [files](../../reference/files.md), [cluster settings](../../reference/settings/cluster.md).
+A `[slurm]` table in `machine.toml` makes `heimdall run` submit by default here; `--with direct` keeps a Run on the login node. Every key of these tables: [files](../../reference/files.md), [cluster settings](../../reference/settings/cluster.md).
 
 Then check that a node sees what the login node sees:
 
@@ -57,7 +57,7 @@ heimdall utils setup /scratch/me/jets && cd /scratch/me/jets
 qos = "normal"
 
 [run]
-with = "slurm"                           # here too on a machine without [slurm]: --with direct or --here overrides
+with = "slurm"                           # here too on a machine without [slurm]: --with direct overrides
 ```
 
 ## The study's own settings
@@ -67,14 +67,14 @@ Add a `[slurm]` table to the errand file of [scale](scale.md):
 ```toml
 # configs/Demo/big.toml, beside [errand], [cfgs.*], [tools.*]
 [slurm]
-time        = "04:00:00"                 # each worker's limit: required in some layer
+time        = "04:00:00"                 # each job's limit: required in some layer
 memory      = "8G"
-sizes       = [8, 4]                     # workers of 8 CPUs, then of 4
-max_jobs    = { 8 = 4 }                  # at most four 8-CPU workers
-stop_before = 600                        # Slurm warns a worker this long before its time; it ends its shards cleanly
+sizes       = [16, 8]                    # foreman jobs of 16 CPUs, then of 8: a shard here needs 6
+max_jobs    = { 16 = 4 }                 # at most four 16-CPU foremen
+stop_before = "10m"                      # this long before its limit a foreman takes no more shards
 
 [slurm.finish]
-time = "00:30:00"                        # the finish job: merges, post tools, pages, statistics
+time = "00:30:00"                        # a job for a late stage too large for the overseer's: pages, statistics
 ```
 
 The layers, last winning: `machine.toml`, `heimdall.toml`, the errand file, a configuration's `slurm = { … }`, then `-D slurm.time=…`.
@@ -82,26 +82,26 @@ The layers, last winning: `machine.toml`, `heimdall.toml`, the errand file, a co
 ## Submitting
 
 ```bash
-heimdall run Demo/big --with slurm --plan     # each script, the sbatch lines and the mix; writes nothing
-heimdall run Demo/big --with slurm            # submit: a pre job, an array of workers, a finish job
+heimdall run Demo/big --with slurm --plan     # the points and shards, and what would run; writes and submits nothing
+heimdall run Demo/big --with slurm            # submit: the overseer's job, which submits its foremen
 ```
 
-The dry run prints every script in full, headed `── workers-8.sbatch (not written) ──`; its last line is the ordinary `heimdall run <Run> --as-configured --stages points` the job runs, which you can also type by hand. A worker runs as many shards at once as fit its CPUs and takes the next shard when one ends, so 24 shards need no 24 jobs.
+One small job, the **overseer**, holds the list of tasks. It submits **foreman** jobs of your `sizes`, as many as the work left needs, and each runs as many shards at once as fit its CPUs, taking the next when one ends: 24 shards need no 24 jobs. An overseer whose own time runs out hands the Run to a job like itself. How it all behaves: [slurm](../guide/slurm.md).
 
-Refused at the dry run as at the submission: `threads = 0` (it would put the login node's core count in every identity), a second submission while the first still has jobs queued or running (`--force` overrides, recorded), and a run-only option such as `--detach`.
+Refused before anything is submitted: `threads = 0` (it would put the login node's core count in every identity), a point that needs more cores than the largest of `sizes`, a missing `time`, and a second launch of a Run that is still live.
 
 ## Following and stopping
 
 ```bash
-heimdall runs                            # one entry: "on Slurm · 0/4 (23/24 shards)"
-heimdall runs Demo/big/01_pt0            # each point, job and worker; progress, events/s and ETA
-heimdall runs -w                         # follow the jobs live; Ctrl-C leaves them running
-heimdall runs -w Demo/big/01_pt0/pt19    # follow one point and its tools' logs
-heimdall runs -s                         # ask every job to end its points cleanly; a second -s scancels
-heimdall log Demo/big/01_pt0             # every job's account, in the order they began
+heimdall runs                            # the Runs, one line each: its state and points
+heimdall runs Demo/big/01_pt0            # its foremen, points, events/s and ETA
+heimdall runs -w Demo/big/01_pt0         # the app, on that Run; leaving it leaves the jobs going
+heimdall runs -l Demo/big/01_pt0 pt19    # a point's tools' logs
+heimdall runs -s Demo/big/01_pt0         # stop: running shards end, none starts; -ss cancels them
+heimdall log Demo/big/01_pt0             # the Run's own account, launch by launch
 ```
 
-A stopped or timed-out submission loses only its running shards. Submit again and complete shards are skipped. Everything a submission wrote is under `records/Demo/big/01_pt0/launches/<stamp>/`: its scripts, Slurm logs, `launch.json` and `jobs.toml` ([slurm](../guide/slurm.md#a-submission)).
+A stopped or lost job loses only its running shards. `heimdall run Demo/big/01_pt0` goes on from there, and complete shards are skipped. The launch's scripts are in `records/Demo/big/01_pt0/run/`, its logs in `logs/<launch>/`.
 
 ## Getting the results home
 
@@ -124,14 +124,15 @@ work = "/scratch/me/jets"
 
 ```bash
 heimdall site init hpc                   # make the twin there
-heimdall run Demo/big --on hpc           # send configs/, modules/, tools/, heimdall.toml, then submit there
+heimdall site send hpc                   # send configs/, modules/, tools/ and heimdall.toml
+heimdall site do hpc -- run Demo/big --with slurm    # submit there
 heimdall site do hpc -- runs -w          # follow it from here
 heimdall retrieve hpc Demo/big           # fetch records and results into sites/hpc/, read in place as hpc:Demo/big/01_pt0
 heimdall plot hpc:Demo/big/01_pt0 -o ~/talk/pages    # draw it here, with this machine's look
 heimdall unify hpc Demo/big/01_pt0       # or copy it into this work dir's records, under its next number
 ```
 
-**Pushed, when the finish job ends:** `[slurm] sync = ["lab"]` in the errand file, and in the cluster's `machine.toml`:
+**Pushed, when the Run ends:** `[slurm] sync = ["lab"]` in the errand file, and in the cluster's `machine.toml`:
 
 ```toml
 [clients.lab]
@@ -143,7 +144,7 @@ A sync job sends the Run (without its logs) into the workstation's inbox, three 
 
 ## When it goes wrong
 
-- **A job failed:** `heimdall runs Demo/big/01_pt0` names it with its log's last line; `heimdall log Demo/big/01_pt0/launches/<job>` prints its Slurm log.
-- **No TeX on the nodes:** the finish job makes `summary.html` and no `summary.pdf`, and its stats line says why ([plots-summary](../guide/plots-summary.md)).
+- **A point failed:** `heimdall log Demo/big/01_pt0/pt19` says why, with its tools' last lines. A job that was lost is replaced by itself; when none can start, the Run ends `failed` with Slurm's reason.
+- **No TeX on the nodes:** the statistics stage makes `summary.html` and no `summary.pdf`, and its stats line says why ([plots-summary](../guide/plots-summary.md)).
 - **A node without DNS or a different clock:** the probe sees one node only. Leave a bad node out with `[slurm] sbatch = ["--exclude=<node>"]`.
 - **Another batch system** (HTCondor, PBS): not yet. Run `heimdall run` inside one allocation with a fixed `threads`; never `threads = $SLURM_CPUS_PER_TASK`, since `threads` is in every identity.

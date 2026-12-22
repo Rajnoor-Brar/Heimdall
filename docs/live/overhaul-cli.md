@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-cli
 summary: the command line: its one tree, the carried, renamed and refused flags, how a launch starts, and what ships beside it
-affects: runner, everyday, verify, scale, example-scale, tools-sherpa
+affects: runner, everyday, verify, scale, tools-sherpa
 ---
 
 # The command line
@@ -50,4 +50,4 @@ affects: runner, everyday, verify, scale, example-scale, tools-sherpa
 - Bash completion reads the same parser: retired flags and their values are not offered, while supported flags, choices and paths still complete through the shell function.
 - **`runner`** keeps only `errors`, `formats` and `results`; tool plugins import `core`. `parallelism` is refused, naming `[local] workers` and `[slurm] sizes`.
 
-**Stable pages need:** `scale`, `example-scale` and `tools-sherpa` write `[local] workers` (or `[slurm] sizes`) for `parallelism`, which is refused; `everyday`'s § The commands' shape, the flags renamed and refused here.
+**Stable pages need:** `scale` and `tools-sherpa` write `[local] workers` (or `[slurm] sizes`) for `parallelism`, which is refused; `everyday`'s § The commands' shape, the flags renamed and refused here.

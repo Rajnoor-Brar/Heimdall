@@ -103,7 +103,7 @@ heimdall run Demo/mpi pt0_isr            # the other configuration
 heimdall run Demo/mpi -D errand.events=2000   # a quick look: -D sets any key for this run only
 ```
 
-On a terminal the run is a job of its own, followed live; Ctrl-C leaves it running, `heimdall runs` lists it, `heimdall runs -w` follows it again, `heimdall runs -s` stops it cleanly ([watching](../guide/watching.md)).
+On a terminal the app opens on the Run, and leaving it leaves the Run going. `heimdall runs` lists it, `heimdall runs -w` follows it again, `heimdall runs -s <Run>` stops it cleanly ([watching](../guide/watching.md)).
 
 A second `heimdall run Demo/mpi` skips every complete point: a point's **identity** is a hash of everything that shapes its events (cards, binaries, seed, events), and a complete point with the same identity is never run again. Change a value and only that point reruns; change only `[plot]` and nothing reruns ([identity](../internals/identity.md)).
 
@@ -117,7 +117,7 @@ results/Demo/mpi/01_pt0/                 a Run: one configuration's points
   plots/index.html                       every page, to browse
   statistics/summary.html, summary.pdf   how well each point fits the data, and why
   statistics/explorer.html               the same numbers, to filter and sort
-records/Demo/mpi/01_pt0/                 how it was made: cards, logs, provenance, seeds
+records/Demo/mpi/01_pt0/                 how it was made: configs, cards, provenance, seeds, logs
 ```
 
 `01` is the Run's serial: a later run with changed inputs asks before it writes into a Run holding other points ([paths](../guide/paths.md)).
@@ -138,7 +138,7 @@ How a point's loss is made (metrics, categories, weights, gates): [ranking](../g
 | only some values this once | `heimdall run Demo/mpi --points pt19,pt25` |
 | a different fixed value for one configuration | `[cfgs.pt0_isr] fixed = { pt0ref = "pt25" }` |
 | a Rivet analysis option as a quantity | `to = { "rivet/ZEUS_2012_I1116258" = "<OPTION>" }` (declared in its `.info`) |
-| several configurations in one command | `[errand] sweep_runs = ["pt0", "pt0_isr"]` |
+| several configurations in one command, one Run after another | `[errand] sweep_runs = ["pt0", "pt0_isr"]` |
 | more events, faster | [scale](scale.md) |
 | on a cluster | [slurm](slurm.md) |
 | the same pages with another look | [looks](looks.md) |
@@ -147,4 +147,4 @@ How a point's loss is made (metrics, categories, weights, gates): [ranking](../g
 
 - **`All analyses were incompatible with the first event's beams`**: the card's beams or energies are not the analysis's. Rivet checks both; ZEUS wants e⁺p at 27.5 × 920 GeV.
 - **`unknown key 'formats'` … `belongs in [plot.output]`**: a look or output key in the wrong table. The hint names the right one.
-- **A point failed:** `heimdall log Demo/mpi/01_pt0/pt22` shows its tools' digests; running `heimdall run Demo/mpi` again runs it, since a failed point is not complete. Every common refusal: [failures](../guide/failures.md).
+- **A point failed:** `heimdall log Demo/mpi/01_pt0/pt22` shows its tools' last lines; running `heimdall run Demo/mpi` again runs it, since a failed point is not complete. Every common refusal: [failures](../guide/failures.md).

@@ -19,7 +19,6 @@ from core.errand import schema
 from core.tools import tools_folders
 from utilities.knowledge import explain as house_explain
 from core.primitives.paths import configs_root
-from core.primitives.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -129,15 +128,7 @@ def test_every_toml_block_parses_and_a_whole_errand_loads(page, scratch):
             path = configs_root() / "Demo" / "_example.toml"   # beside the fixture's files it imports and the cards it names
             path.write_text(block, encoding="utf-8")
             try:
-                if page.id == "example-scale":
-                    # Stable prose stays frozen until crystallisation; its live overlay names this refusal.
-                    overlay = BY_ID["live-overhaul-cli"]
-                    assert page.id in overlay.listed("affects") and "parallelism" in overlay.body
-                    assert "parallelism" in errand
-                    with pytest.raises(HeimdallError, match="parallelism is now"):
-                        config.load(str(path))
-                else:
-                    config.load(str(path))
+                config.load(str(path))
             finally:
                 path.unlink()
 

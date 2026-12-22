@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-slurm
 summary: a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image
-affects: runner, slurm, example-slurm, cluster, sites, images, example-image, updates, verify
+affects: runner, slurm, cluster, sites, images, updates, verify
 ---
 
 # On Slurm and on a site
@@ -49,4 +49,4 @@ What a launch does on Slurm. The rest of Heimdall 3: [overhaul](overhaul.md). Th
 
 **No longer holds:** a pre job, an array of workers and a finish job; `run --as-configured` as a job's command; `launches/<stamp>/`, `jobs.toml`, `forced`; `--here`, `--force` beside a live submission (a second launch of a live Run is refused); `runs --sync` by hand; `[slurm] image` from outside the image it names.
 
-**Stable pages need:** `slurm` from § Workers on, `example-slurm` (submitting, following, stopping, the Runs' names), `cluster` § The submission's rules and the probe's three rows, `sites` (`--on`), `images`, `example-image` and `updates` where they submit from an image.
+**Stable pages need:** `slurm` from § Workers on, `cluster` § The submission's rules and the probe's three rows, `sites` (`--on`), `images` and `updates` where they submit from an image.

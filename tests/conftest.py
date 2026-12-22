@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -64,6 +65,9 @@ OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")
 def pytest_configure(config):
     if not config.option.basetemp:
         config.option.basetemp = str(SCRATCH / "pytest")
+    # a session started in the background inherits SIGINT ignored, and Python then raises no KeyboardInterrupt
+    if signal.getsignal(signal.SIGINT) == signal.SIG_IGN:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
 
 
 def _hashes(tops) -> dict[str, str]:

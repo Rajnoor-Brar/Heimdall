@@ -48,7 +48,7 @@ def tree(scratch, monkeypatch):
 
 # ── the walk: commands, options and choices ─────────────────────────────────────────────────────
 
-def test_commands_and_options_come_from_the_parser():
+def test_commands_and_options_come_from_the_parser(tree):
     assert ask("run", "--sh") == (["--show-config"], "plain")
     assert ask("--plain", "r")[0] == ["refresh", "retrieve", "run", "runs"]                       # no hidden alias (V487)
     assert "--plain" in ask("--")[0] and "status" in ask("s")[0] and "stats" not in ask("s")[0] and "deck" not in ask("d")[0]

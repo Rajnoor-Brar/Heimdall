@@ -54,6 +54,7 @@ KINDS = {
 #: Arguments of free text or of a number: nothing completes them.
 FREE = {
     ("run", "card"), ("run", "points"), ("run", "overrides"), ("run", "mark"), ("run", "stages"), ("run", "runs"),
+    ("run", "keep"),
     ("runs", "task"), ("runs", "cancel"), ("runs", "jobs"),
     ("plot", "draw_sets"), ("plot", "points"), ("plot", "keep"), ("plot", "stages"),
     ("stats", "draw_sets"), ("stats", "stages"), ("report", "stages"),

@@ -64,6 +64,7 @@ HEIMDALL                                         work dir  study ▾   3 live
 - **One selected Run** is carried between pages: chosen on Runs, it is what Watch, Results and Records open on.
 - **The key bar** names the keys of the page in front, and each is clickable. Letters act only when no text field has the focus. `?` lists them all.
 - **Sizes:** 80×24 must be fully usable. Under 110 columns a page's two halves become one, its second reached by a chip or `enter`. The large banner shows from 40 rows up.
+- **Room to breathe:** every panel has a blank row above and below its content and three columns at each side; a blank row parts one group from the next, a line parts one Run or point from the next, and what belongs together shares the margin column (21 wide, right-aligned, a thin rule), as in the prototype. One panel does one thing; two side by side only where one fills the other (Run, the command pages). Under 30 rows the blank rows inside a header go first.
 - **Colour** comes only from the two themes, tables included, and every state is a word as well as a colour.
 
 ## How a command runs from the app
@@ -104,8 +105,8 @@ HEIMDALL                                         work dir  study ▾   3 live
 | U-A | the frame: header, rail, key bar, sizes, themes in tables, `[ui]`, work dir switch; the picture tool | every page's frame at 80×24, 110×30, 150×46 and 190×50, both themes | M |
 | U-B | Run: tree, errand card, options, the line, Plan, Run | an errand of the fixture work is planned and launched from the page, by keys alone and by mouse alone | M |
 | ⏸ U1 | **you use the frame and Run** in your own work dir, the prototype beside it | your word | |
-| U-C | Runs: current, past, the Run's card, its actions | each action's line is the CLI's; a Run in another work dir is acted on there | M |
-| U-D | Watch: header, stages, foreman cards, points, log | 256 workers opened refresh within 100 ms; the four recorded cases drawn | M |
+| U-C | Runs: current, past, a Run opening in place, its actions | each action's line is the CLI's; a Run in another work dir is acted on there | M |
+| U-D | Watch: header, stages, and its three views: foreman cards, points, log | 256 workers opened refresh within 100 ms; the four recorded cases drawn | M |
 | U-E | the six command pages, generated forms, pickers, output, `ctrl+p` | every command of the parser is on one page or in the list of those left out | L |
 | ⏸ U2 | **you use all of it** on a live Run | your word, and every ledger line answered | |
 
@@ -134,7 +135,8 @@ HEIMDALL                                         work dir  study ▾   3 live
 ## Decision log
 
 - 2026-12-22, the developer: the app is planned next ("Plan it next"), ahead of design 33.
+- 2026-12-22, the developer, on the first drawings: what is Runs' third panel for → it goes, a Run opens in place; Watch's foremen take the prototype's job cards; too congested → padding in the panels and groups set apart ("Room to breathe"), Watch one view at a time.
 
 ## Progress
 
-Written 2026-12-22. Next: the gate's answers, then an implementation round, on the developer's order, after round 67.
+Written 2026-12-22; Runs and Watch redrawn the same day from the developer's comments, with a preview to click through (made-up data, in the forge's scratch, not in git). Next: the gate's answers, then an implementation round, on the developer's order, after round 67.

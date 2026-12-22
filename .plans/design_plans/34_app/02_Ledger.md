@@ -43,10 +43,10 @@ Every part a user of the prototype sees or uses. **Kept**: as it is. **Changed**
 | 25 | Watch, Pause, Resume, Stop | kept; Stop asks first; on the selected card | U-C | |
 | 26 | Cancel on a queued one | changed: Stop, which is what ends one | U-C | |
 | 27 | Dispatch, Prioritise, the queue's place, slots | later: design 33's R3 and R4; slots are retired there | 33 | |
-| 28 | History, a card a Run | changed: a line a Run and one card beside it, so ten fit where three did | U-C | |
+| 28 | History, a card a Run | changed: two lines a Run in the one card; only the selected one shows its attempts and actions | U-C | |
 | 29 | Again, Inspect | kept: Run again, Record; and the results' commands | U-C | |
 | 30 | Delete, Forget | dropped (U6): no command does either | | |
-| 31 | the attempts of a Run | kept, in its card | U-C | |
+| 31 | the attempts of a Run | kept, when it is open | U-C | |
 | 32 | filters `--5`, `--10`, `--week` | kept, all of the CLI's, and by state | U-C | |
 | 33 | `--plots` | dropped: a drawing is not a launch any more (design 33) | | |
 | 34 | cards that fold | kept | U-C | |
@@ -56,12 +56,12 @@ Every part a user of the prototype sees or uses. **Kept**: as it is. **Changed**
 | # | Part | Here | Phase | Built |
 |---|---|---|---|---|
 | 35 | the header: state, points, failures, times, events, rate | kept, with the Run's stages under it | U-D | |
-| 36 | the log panel, folding | kept: the staff's log, folded while empty; what the initiator said is its first lines at `info` | U-D | |
-| 37 | job cards, folding | changed: foreman cards | U-D | |
-| 38 | point sections with number, time and label | changed: a worker with its point | U-D | |
-| 39 | stage rows: bar or spinner, phase, rate, counts, time left | changed: a tool's row, the same parts, drawn by line | U-D | |
+| 36 | the log panel, folding | changed: the staff's log, a view of its own behind a chip that counts warnings; what the initiator said is its first lines at `info` | U-D | |
+| 37 | job cards, folding, their margin and rule | kept, a foreman's | U-D | |
+| 38 | point sections with number, time and label | kept; its worker is shown in `full` | U-D | |
+| 39 | stage rows: bar or spinner, phase, rate, counts, time left | kept, a tool's; drawn by line | U-D | |
 | 40 | state tones: done, active, analysing, idle | kept | U-D | |
-| 41 | (not in it) the points waiting, failed and done | added: the points card | U-D | |
+| 41 | (not in it) the points waiting, failed and done | added: the points view | U-D | |
 
 ## Commands (`command_view.py`, `aer_view.py`, `command_shared.py`)
 

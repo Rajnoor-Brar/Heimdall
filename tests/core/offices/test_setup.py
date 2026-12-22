@@ -227,6 +227,13 @@ def test_heimdall_refresh_reloads_the_shell_in_place():
     assert str(REPO) in out.stdout.split("\n")[5]
 
 
+@NEEDS_ENV
+def test_a_job_scripts_own_options_are_no_title():
+    """`source` without arguments hands on the script's: a Slurm job's are `--who f01`."""
+    out = shell(f'set -- --who f01; source {REPO}/gjallarhorn.sh >/dev/null; echo "rc=$?"; pwd')
+    assert (out.stdout.split(), out.stderr) == (["rc=0", os.getcwd()], "")
+
+
 @pytest.mark.parametrize("verb", ["refresh", "quit", "cd"])
 def test_the_shell_verbs_without_the_shell_function_say_to_source_setup(verb):
     out = shell(f"{HEIMDALL} {verb}")

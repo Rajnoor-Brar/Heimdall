@@ -40,7 +40,7 @@ class TopBar(Horizontal):
         yield WorkName(id="work")
 
     def draw(self) -> None:
-        big = self.app.size.height >= 40
+        big = self.app.size.height >= 40 and self.app.size.width >= 100
         self.set_class(big, "big")
         self.query_one("#name", Text).update(fmt.BANNER if big else fmt.SMALL)
         live = f"   [bold $primary]{self.live} live[/]" if self.live else ""

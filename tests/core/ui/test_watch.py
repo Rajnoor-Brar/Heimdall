@@ -15,19 +15,21 @@ import sys
 from pathlib import Path
 
 import pytest
+from textual.content import Content
 
 from core.cli import app as cliapp
 from core.cli import parse
 from core.logging import state as statemod
 from core.logging.progress import Fraction
+from core.logging.rate import Rate
 from core.ui import formatting as fmt
 from core.ui import settings
 from core.ui.app import HeimdallApp
 from core.ui.chrome import AskScreen
 from core.ui.screens.logs import TaskLogScreen
-from core.ui.screens.watch import ForemanCard
+from core.ui.screens.watch import ForemanCard, tool_rows
 from core.ui.widgets.rows import Rows
-from core.watcher.view import point_view
+from core.watcher.view import ToolView, point_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watcher"))
 from recorded import CASES, copy, plant_task_logs  # noqa: E402
@@ -228,3 +230,22 @@ def test_an_open_points_waiting_spares_are_said(waiting, said, scratch):
         return app.watch_page.point(row, "waiting")
     line = on(copy("direct", scratch), do)
     assert said in line and ("spare" in line) == bool(waiting)
+
+
+@pytest.mark.parametrize("value, whole, said", [(48, False, "48.0"), (812.34, False, "812.3"), (380, True, "380"), (999.96, False, "1.0k"),
+                                                (12_652, False, "12.7k"), (123_400, True, "123.4k"), (999_960, True, "1.0M"),
+                                                (10_000_000, True, "10.0M"), (2_500_000_000, True, "2.5B"), (None, True, "—")])
+def test_a_number_takes_six_cells_whatever_its_size(value, whole, said):
+    assert fmt.fixed(value, whole) == f"{said:>6}"
+
+
+def test_a_tasks_tools_stand_in_columns_as_wide_as_their_own_states():
+    def rows(*states):
+        tools = tuple(ToolView(tag=tag, group=0, phase=state, state="running", count=n, total=10_000_000, rate=Rate(value=r, unit="ev/s", method=""),
+                               eta_s=60.0, spinner=False) for tag, state, n, r in zip(("pythia", "rivet.10"), states, (380, 4_100_000), (48, 12_700)))
+        return [Content.from_markup(line).plain for line in tool_rows(tools, True, False, 23, 100)]
+    first, second = rows("generating", "analysing")
+    assert first.index("ev/s") == second.index("ev/s") and first.index("10.0M") == second.index("10.0M")
+    assert first.partition("│ ")[2].startswith("pythia    GENERATING    48.0 ev/s") and "ETA 01:00" in first.partition("│")[0]
+    assert rows("running", "prep")[0].index("ev/s") == first.index("ev/s") - 3
+    assert max(map(len, rows("generating", "analysing"))) <= 100

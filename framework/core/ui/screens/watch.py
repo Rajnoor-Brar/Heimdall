@@ -34,22 +34,47 @@ HOLD = 10.0
 TONES = {"done": "success", "failed": "error", "queued": "muted", "running": "primary"}
 
 
-def tool_rows(t: ToolView, wide: bool, full: bool) -> str:
-    """rivet · 01:16:51 │ ANALYSING    800 /s  6.31M ━━━━━━━━ 10.00M"""
-    word = (t.phase or t.state if t.state == "running" else t.state).upper()
-    tone = TONES.get(t.state, "primary")
-    margin = f"{t.tag} · {fmt.duration(t.eta_s)}" if t.eta_s is not None and t.state == "running" else t.tag
-    body = f"[bold ${tone}]{fmt.esc(f'{word[:12]:<12}')}[/] "
-    drawn = fmt.strip(t.count / t.total, 20 if wide else 10, tone) if t.total and t.count is not None else ""
-    if not wide and t.count is not None:
-        return fmt.row(margin, body + (drawn or fmt.count(t.count)) + f" {fmt.muted(fmt.rate(t.rate))}")
-    body += fmt.muted(f"{fmt.rate(t.rate):>9}") + f" {fmt.count(t.count):>8} "
-    body += f"{drawn} {fmt.muted(fmt.count(t.total))}" if drawn else fmt.muted("no total" if t.state == "running" else "")
-    if t.count is None:
-        body = f"[bold ${tone}]{fmt.esc(f'{word[:12]:<12}')}[/] " + fmt.muted("nothing counted yet" if t.state == "running" else "")
-    if full and t.rate is not None and t.rate.method:
-        body += "   " + fmt.muted(t.rate.method)
-    return fmt.row(margin, body)
+def word_of(t: ToolView) -> str:
+    return (t.phase or t.state if t.state == "running" else t.state).upper()
+
+
+def times(elapsed: float | None, eta: float | None, wide: bool) -> str:
+    """The margin of a task or a tool: how long it has run, how long it still needs."""
+    said = [] if elapsed is None else [fmt.duration(elapsed)]
+    if eta is not None and (wide or not said):
+        said.append(f"ETA {fmt.duration(eta)}")
+    return " / ".join(said)
+
+
+def tool_rows(tools: tuple[ToolView, ...], wide: bool, full: bool, margin: int, width: int = 0) -> list[str]:
+    """ETA 01:16:51 │ rivet   ANALYSING     800.0 ev/s    6.3M ━━━━━━━━  10.0M
+
+    The numbers have a width of their own; the names and the states have the widest of this task's tools, and the
+    bar what is left of `width`."""
+    names = min(max((len(t.tag) for t in tools), default=0), 16 if wide else 9)
+    states = max((len(word_of(t)) for t in tools), default=0)
+    units = max((len(t.rate.unit or "/s") for t in tools if t.rate is not None and t.rate.value is not None), default=4)
+    left = width - margin - 3 - names - states - units - 27             # the numbers, and what stands between
+    size = max(6, min(20, left)) if width and wide else 20 if wide else 6
+    out = []
+    for t in tools:
+        tone = TONES.get(t.state, "primary")
+        name = t.tag if len(t.tag) <= names else t.tag[:names - 1] + "…"
+        body = f"{fmt.esc(f'{name:<{names}}')}  [bold ${tone}]{fmt.esc(f'{word_of(t):<{states}}')}[/]"
+        if t.count is None:
+            body += "  " + fmt.muted("nothing counted yet" if t.state == "running" else "")
+        else:
+            body += "  " + fmt.muted(fmt.rate_fixed(t.rate, units))
+            drawn = fmt.strip(t.count / t.total, size, tone) if t.total else ""
+            if wide:
+                body += f"  {fmt.fixed(t.count, whole=True)} "
+                body += f"{drawn} {fmt.muted(fmt.fixed(t.total, whole=True))}" if drawn else fmt.muted("no total" if t.state == "running" else "")
+            else:
+                body += " " + (drawn or fmt.fixed(t.count, whole=True))
+        if full and t.rate is not None and t.rate.method:
+            body += "   " + fmt.muted(t.rate.method)
+        out.append(fmt.row(times(None, t.eta_s if t.state == "running" else None, wide), body, width=margin))
+    return out
 
 
 class ForemanCard(Rows):
@@ -64,6 +89,18 @@ class ForemanCard(Rows):
         self.held: dict[str, tuple[list[str], float]] = {}         # a worker's last lines, and when they were true
         self.held_as: tuple = ()
 
+    @property
+    def wide(self) -> bool:
+        return self.content_size.width >= 80 or not self.content_size.width
+
+    @property
+    def margin(self) -> int:
+        """Room for `01:00:42 / ETA 01:10:00`; on a narrow card for one of them."""
+        return 23 if self.wide else 15
+
+    def row(self, margin: str, body: str, bold: bool = False) -> str:
+        return fmt.row(margin, body, bold, self.margin)
+
     def lit(self, owner) -> bool:
         """The card's border says that it is chosen; a worker in it is lit."""
         return owner != self.HEAD and super().lit(owner)
@@ -74,26 +111,26 @@ class ForemanCard(Rows):
 
     def draw(self, f: ForemanView, at: int, of: int, order: dict[str, int], density: str, ended: bool = False) -> None:
         self.now, self.drawn_as = f, (f, at, of, order, density, ended)
-        wide = self.content_size.width >= 80 or not self.content_size.width
+        wide = self.wide
         mark = ("▾ " if self.is_open else "▸ ") if f.workers and not ended else "  "
         digits = max(2, len(str(of)))
         said = "" if ended or f.state in ("up", "working") and f.pending is None else f"   {fmt.state('pending')}" if f.pending is not None \
             else f"   {fmt.state(f.state)}"
         said += f"   [bold $error]{f.unheard}[/]" if f.unheard else ""
         where = f.host or "not started"
-        head = [fmt.row(f"{mark}foreman {at:0{digits}}/{of:0{digits}}", f"[bold]{fmt.esc(where)}[/]{said}", True)]
+        head = [self.row(f"{mark}foreman {at:0{digits}}/{of:0{digits}}", f"[bold]{fmt.esc(where)}[/]{said}", True)]
         if f.pending is not None:
             line = fmt.muted(f"waiting {view.waited(f.waited_s) if f.waited_s is not None else ''} for a node"
                              + (f" ({f.pending})" if f.pending else ""))
         else:
             t = f.totals
-            parts = [] if t is None else [f"finished {t.done}"] if ended else [f"running {t.running}", f"finished {t.done}"]
+            parts = [] if t is None else [f"finished {t.done}"] if ended or not wide else [f"running {t.running}", f"finished {t.done}"]
             parts = [fmt.muted(p) for p in parts]
-            if t is not None and t.failed:
-                parts.append(f"[bold $error]{t.failed} failed {'try' if t.failed == 1 else 'tries'}[/]")
-            line = fmt.muted(" · ").join(parts if ended else [*parts, fmt.muted(fmt.rate(f.rate))])
+            if t is not None:                          # tries: the staff may make one again
+                parts.append(f"[bold $error]failed {t.failed}[/]" if t.failed else fmt.muted("failed 0"))
+            line = fmt.muted(" · ").join(parts if ended else [*parts, fmt.muted(fmt.rate_fixed(f.rate).rstrip())])
             line += fmt.muted(f" · job {f.job}" if f.job and self.content_size.width >= 100 else "")
-        lines = head + [fmt.row("" if f.pending is not None else f"{f.slots} worker{'s' if f.slots != 1 else ''}" if ended else f"{f.busy} of {f.slots} busy", line)]
+        lines = head + [self.row("" if f.pending is not None else f"{f.slots} worker{'s' if f.slots != 1 else ''}" if ended else f"{f.busy} of {f.slots} busy", line)]
         owners: list = [self.HEAD, self.HEAD]
         if self.is_open and not ended:
             busy = []
@@ -107,7 +144,7 @@ class ForemanCard(Rows):
                 lines += gap + made
                 owners += [None] * len(gap) + [w.worker] * len(made)
             if idle := [w.worker for w in f.workers if w not in busy]:
-                lines += ["", RULE, "", fmt.row("idle", fmt.muted(f"{len(idle)} worker{'s' if len(idle) > 1 else ''}: {', '.join(idle[:6])}{' …' if len(idle) > 6 else ''}"))]
+                lines += ["", RULE, "", self.row("idle", fmt.muted(f"{len(idle)} worker{'s' if len(idle) > 1 else ''}: {', '.join(idle[:6])}{' …' if len(idle) > 6 else ''}"))]
                 owners += [None] * 4
         self.show(lines, owners)
 
@@ -120,34 +157,35 @@ class ForemanCard(Rows):
         before, at = self.held.get(w.worker, ([], 0.0))
         if w.task or w.state == "dead":
             made = self.worker(w, order, density, wide)
-            made += [fmt.row("", "")] * (len(before) - len(made))
+            made += [self.row("", "")] * (len(before) - len(made))
             self.held[w.worker] = made, now
             return made
         if before and now - at < HOLD:
-            return [fmt.row("next task …", fmt.muted(Content.from_markup(before[0]).plain.partition("│ ")[2].strip())), *before[1:]]
+            return [self.row("next task …", fmt.muted(Content.from_markup(before[0]).plain.partition("│ ")[2].strip())), *before[1:]]
         self.held.pop(w.worker, None)
         return []
 
     def worker(self, w: WorkerView, order: dict[str, int], density: str, wide: bool) -> list[str]:
-        """A worker's task: its name and time, then a line a tool; one line in all when compact."""
+        """A worker's task: its time, its place and its name, then a line a tool; one line in all when compact."""
         if w.state == "dead" and not w.task:
-            return [fmt.row(w.worker, f"{fmt.state('lost')} its process is gone")]
+            return [self.row(w.worker, f"{fmt.state('lost')} its process is gone")]
         name, _, part = (w.point or w.task or "").partition("/shards/")
-        what = f"point {order[name]}/{len(order)}" if name in order else "stage"
-        took = f" · {fmt.duration(w.elapsed_s)}"
+        digits = max(2, len(str(len(order))))
+        what = f"point {order[name]:0{digits}}/{len(order):0{digits}}" if name in order else "stage"
+        took = times(w.elapsed_s, w.eta.seconds if w.eta is not None else None, wide)
         shard = fmt.muted(f"  shard {w.shard or part}") if w.shard or part else ""
         if density == "compact":
-            size = 26 if wide else 18
+            size = 26 if wide else 10
             shown = name if len(name) <= size else "…" + name[1 - size:]
             drawn = f"{fmt.strip(w.progress.value, 20 if wide else 8)} {fmt.percent(w.progress):>4}" if w.progress else fmt.muted(w.state)
-            return [fmt.row(what + took, f"{fmt.esc(f'{shown:<{size}}')} {drawn}" + (f"  {fmt.muted(fmt.rate(w.rate))}" if wide else ""))]
+            return [self.row(took, f"{fmt.muted(what)}  {fmt.esc(f'{shown:<{size}}')} {drawn}" + (f"  {fmt.muted(fmt.rate_fixed(w.rate))}" if wide else ""))]
         full = density == "full"
         more = fmt.muted(f"   {w.worker} · {w.state}" + (f" · {w.rss_mb:,.0f} MB" if w.rss_mb is not None else "")
-                         + (f" · {fmt.percent(w.progress)}, ETA {fmt.eta(w.eta)}" if w.progress else "")) if full else ""
-        out = [fmt.row(what + took, f"[bold]{fmt.esc(name)}[/]{shard}{more}", True)]
-        out += [tool_rows(t, wide, full) for t in w.tools] or [fmt.row(w.state, fmt.muted("no tool started yet"))]
+                         + (f" · {fmt.percent(w.progress)}" if w.progress else "")) if full else ""
+        out = [self.row(took, f"[bold]{what}[/]  [bold]{fmt.esc(name)}[/]{shard}{more}", True)]
+        out += tool_rows(w.tools, wide, full, self.margin, self.content_size.width) or [self.row("", fmt.muted(f"{w.state} · no tool started yet"))]
         if full and w.progress and w.progress.method:
-            out.append(fmt.row("", fmt.muted(f"progress: {w.progress.method}")))
+            out.append(self.row("", fmt.muted(f"progress: {w.progress.method}")))
         return out
 
     def leave(self, by: int) -> None:
@@ -277,14 +315,14 @@ class WatchPage(Vertical):
         line = "  ·  ".join(state)
         eta = "" if run.ended else f"ETA {fmt.eta(run.eta)}"
         if short:
-            self.query_one("#head", Text).update("\n".join([name, line, f"{fmt.strip(run.progress.value, 18)} {fmt.percent(run.progress)}  "
-                                                              + fmt.muted(f"{fmt.rate(run.rate)} · {eta or 'ended'}")]))
+            self.query_one("#head", Text).update("\n".join([name, line, f"{fmt.strip(run.progress.value, 18)} {fmt.percent(run.progress):>4}  "
+                                                              + fmt.muted(f"{fmt.rate_fixed(run.rate)} · {eta or 'ended'}")]))
             return
         ended = fmt.when(str(run.end.get("at", ""))) if run.end else ""
         times = "  ·  ".join(w for w in (f"ended {ended}" if ended else "", f"elapsed {fmt.duration(run.elapsed_s)}", eta) if w)
         out = [name, "", line, fmt.muted(times), "",
-               f"events {fmt.count(events.done)}/{fmt.count(events.total)}  {fmt.strip(run.progress.value, 32 if width >= 110 else 14)} "
-               f"{fmt.percent(run.progress)}  {fmt.rate(run.rate)}"]
+               f"events {fmt.fixed(events.done, whole=True)} / {fmt.fixed(events.total, whole=True).strip()}  {fmt.strip(run.progress.value, 32 if width >= 110 else 14)} "
+               f"{fmt.percent(run.progress):>4}  {fmt.rate_fixed(run.rate)}".rstrip()]
         if run.stages:
             out.append(fmt.muted("stages") + "   " + "   ".join(runs_facts.stage(s) for s in run.stages))
         if self.methods:
@@ -349,9 +387,9 @@ class WatchPage(Vertical):
             f"{p.point if len(p.point) <= 20 else '…' + p.point[-19:]:<20}"
         said = fmt.esc(name) + " "
         if word == "running" and p.progress.value:
-            said += f"{fmt.strip(p.progress.value, 14)} {fmt.percent(p.progress):>4}  " + fmt.muted(fmt.rate(p.rate) if p.rate else "")
+            said += f"{fmt.strip(p.progress.value, 14)} {fmt.percent(p.progress):>4}  " + fmt.muted(fmt.rate_fixed(p.rate) if p.rate else "")
         elif p.in_launch and p.events.total:
-            said += fmt.muted(f"{fmt.count(p.events.done)}/{fmt.count(p.events.total)} events")
+            said += fmt.muted(f"{fmt.fixed(p.events.done, whole=True)} / {fmt.fixed(p.events.total, whole=True).strip()} events")
         if p.shards.total > 1:
             said += fmt.muted(f"  shards {p.shards.done}/{p.shards.quorum}")
         if p.shards.waiting and word == "waiting":

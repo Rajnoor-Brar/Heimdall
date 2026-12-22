@@ -71,6 +71,24 @@ def count(value: float | None) -> str:
     return f"{int(round(n))}"
 
 
+def fixed(value: float | None, whole: bool = False) -> str:
+    """A number in six cells whatever its size: 48.0, 812.3, 12.7k, 123.4k, 10.0M, 1.2B; `whole`: 380 under a thousand."""
+    if value is None:
+        return f"{NONE:>6}"
+    n, unit = max(0.0, float(value)), ""
+    for unit in ("", "k", "M", "B"):
+        if round(n, 1) < 1000 or unit == "B":
+            break
+        n /= 1000
+    return f"{f'{n:.0f}' if whole and not unit else f'{n:.1f}{unit}':>6}"
+
+
+def rate_fixed(given: Rate | None, unit: int = 4) -> str:
+    """A rate in a width of its own: six cells for the number, `unit` for what it counts a second."""
+    known = given is not None and given.value is not None
+    return f"{fixed(given.value if known else None)} {(given.unit or '/s') if known else '':<{unit}}"
+
+
 def spoken(seconds: float | None) -> str:
     """40 s, 6 min 41 s, 1 h 18 min."""
     if seconds is None:

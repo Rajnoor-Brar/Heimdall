@@ -58,7 +58,7 @@ Every part a user of the prototype sees or uses. **Kept**: as it is. **Changed**
 | 35 | the header: state, points, failures, times, events, rate | kept, with the Run's stages under it | U-D | `test_watch.py`, its snapshots, a real Run |
 | 36 | the log panel, folding | changed: the staff's log, a view of its own behind a chip that counts warnings; what the initiator said is its first lines at `info` | U-D | `test_watch.py`, its snapshots, a real Run |
 | 37 | job cards, folding, their margin and rule | kept, a foreman's | U-D | `test_watch.py`, its snapshots, a real Run |
-| 38 | point sections with number, time and label | kept; its worker is shown in `full` | U-D | `test_watch.py`, its snapshots, a real Run |
+| 38 | point sections with number, time and label | kept, the times at the left and the number at the right (the developer's word); its worker is shown in `full` | U-D | `test_watch.py`, its snapshots, a real Run |
 | 39 | stage rows: bar or spinner, phase, rate, counts, time left | kept, a tool's; drawn by line. Its word is `RUNNING`: no tool says that it generates or analyses (I-320) | U-D | `test_watch.py`, its snapshots, a real Run |
 | 40 | state tones: done, active, analysing, idle | kept | U-D | `test_watch.py`, its snapshots, a real Run |
 | 41 | (not in it) the points waiting, failed and done | added: the points view | U-D | `test_watch.py`, its snapshots, a real Run |

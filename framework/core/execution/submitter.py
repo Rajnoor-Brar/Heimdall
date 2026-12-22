@@ -124,6 +124,7 @@ class Submitter:
         self.placed: list[tuple[str, int]] | None = None   # spread: the nodes sinfo gave, until a foreman is lost
         self.placing = False
         self.placed_at = float("-inf")
+        self.fleet = 0                                 # spread: the cores the foremen have held at most, to be kept up
         self.cancels: list[threading.Thread] = []
         self.closed: set[int] = set()                  # sizes retired by `retire_after`, while another foreman is up
         self.why: dict[int, str] = {}                  # why a size was given up
@@ -161,9 +162,9 @@ class Submitter:
             found = []
         self.answers.put(("moved", job.who, next(((n, s) for n, s in found if n not in ours), None), ""))
 
-    def _place(self, left: int, cores: int) -> None:
+    def _place(self, left: int, cores: int, sent: frozenset[str]) -> None:
         try:
-            placed, _ = spread({**self.merged, "cores": cores}, left, self._usable())
+            placed, _ = spread({**self.merged, "cores": cores}, left, self._usable(), sent)
             self.answers.put(("placed", "", placed, ""))
         except (HeimdallError, OSError, subprocess.TimeoutExpired) as error:      # asked again in a minute
             self.answers.put(("placed", "", [], str(error)))
@@ -253,6 +254,7 @@ class Submitter:
         job.retiring = why
         if self.placed is not None:
             self.placed = [p for p in self.placed if p[0] != job.node]
+            self.fleet = max(self.fleet - job.size, 0)       # let go on purpose: not to be made up for
         self._thread(self._leave, job)
 
     def _waiting(self, rows) -> list[Job]:
@@ -308,26 +310,29 @@ class Submitter:
         elif self.closed:                              # the last one up has ended with work left: open again
             self.closed.clear()
             self.placed = None
-        alive = [r[1] for r in alive_rows]
+        alive = [r[1] or 0 for r in alive_rows]        # no size: it joined an overseer that had lost its row
         for who, job in self.jobs.items():             # its node is in no `placed` of ours: placed again
-            if job.adopted and job.kind == "foreman" and who not in {r[0] for r in alive_rows}:
+            if not self.placing and job.adopted and job.kind == "foreman" and who not in {r[0] for r in alive_rows}:
                 job.adopted, self.placed = False, None
         if not alive and not held and self.workers and set(self.workers) <= self.given_up:
             self._no_foremen(ov)
             return
         if self.spread:
-            if self.placed is not None and not alive and self.clock() - self.placed_at >= ASK_EVERY:
-                self.placed = None                     # no node had room, or none has now: sinfo asked again
+            sent = {self.jobs[who].node for who, _, _ in alive_rows if who in self.jobs}
+            coming = sum(size for node, size in self.placed or () if node not in sent and size in self._usable())
+            self.fleet = max(self.fleet, sum(alive))
+            if (self.placed is not None and sum(alive) + coming < max(self.fleet, 1)
+                    and self.clock() - self.placed_at >= ASK_EVERY):
+                self.placed = None                     # no node had room, or fewer than hold the fleet: sinfo asked again
             if self.placed is None:
                 budget = int(self.merged.get("cores") or 0)     # what the foremen alive hold is spent already
                 work, cores = left + held - self._holds(alive), budget - sum(alive)
                 if work <= 0 or budget and cores <= 0:
-                    self.placed, self.placed_at = [], self.clock()
+                    self.placed, self.placed_at = self._held(ov), self.clock()
                 elif not self.placing:
                     self.placing = True
-                    threading.Thread(target=self._place, args=(work, max(cores, 0)), daemon=True, name="slurm-place").start()
+                    threading.Thread(target=self._place, args=(work, max(cores, 0), frozenset(sent)), daemon=True, name="slurm-place").start()
                 return
-            sent = {self.jobs[who].node for who, _, _ in alive_rows if who in self.jobs}
             for node, size in self.placed:
                 if node not in sent and size in self._usable():
                     self._new(ov, "foreman", size, node=node)
@@ -396,7 +401,9 @@ class Submitter:
             except queue.Empty:
                 return
             if kind == "placed":
-                self.placing, self.placed, self.placed_at = False, value, self.clock()
+                held = self._held(ov)                  # sinfo's answer leaves our own nodes out: kept beside it
+                new = [p for p in value if p[0] not in {node for node, _ in held}]
+                self.placing, self.placed, self.placed_at = False, [*held, *new], self.clock()
                 if said:
                     ov.log.log(4, "slurm.submit", observed_by="overseer", job="spread", stderr=said[-300:])
                 continue
@@ -467,6 +474,11 @@ class Submitter:
             if job.leaving and job.job:
                 self.cancel(job.who)
         return any(j.leaving and j.busy for j in self.jobs.values()) or any(t.is_alive() for t in self.cancels)
+
+    def _held(self, ov) -> list[tuple[str, int]]:
+        """The nodes our foremen alive were sent to: one that ends has another sent there."""
+        return [(job.node, job.size) for job in self.jobs.values()
+                if job.node and job.kind == "foreman" and not job.retiring and self._alive(ov, job.who)]
 
     def lost_one(self, ov, size: int) -> None:
         """A foreman of `size` lost: replaced by the next tend, at most `replace` times a size."""

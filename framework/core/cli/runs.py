@@ -69,12 +69,15 @@ def asked(given) -> tuple[str, dict] | None:
 
 
 def jobs_of(record) -> list[str]:
-    """Every Slurm job the published `live/work.db`'s `staff` names, its overseer's too (02 § Asks)."""
+    """Every Slurm job the published `live/work.db`'s `staff` names, its overseer's too (02 § Asks); an overseer that
+    handed over and has ended is left out, since `scancel` fails on a job Slurm has forgotten."""
+    from core.execution import slurm
     jobs = []
     last = find.last_attempt(record)
     for line in find.attempts(record):                 # the overseer's job: its submitted line
         if line.get("kind") == "submitted" and line.get("attempt") == last and (line.get("overseer") or {}).get("job"):
             jobs.append(str(line["overseer"]["job"]))
+    jobs = [job for job in jobs[:-1] if slurm.sacct(job)[0] not in slurm.ENDED] + jobs[-1:]
     path = record / "live" / "work.db"
     if path.is_file():
         conn = workdb.read_only(path)
@@ -84,6 +87,21 @@ def jobs_of(record) -> list[str]:
         finally:
             conn.close()
     return list(dict.fromkeys(jobs))
+
+
+def unrecorded(record) -> list[str]:
+    """The Run's overseer jobs Slurm has by their name: a successor whose `sbatch` never answered is in no file."""
+    from core.execution import slurm
+    path = record / "live" / "work.db"
+    if not path.is_file():
+        return []
+    conn = workdb.read_only(path)
+    try:
+        meta = workdb.meta(conn)
+        slurmed = conn.execute("SELECT 1 FROM launches WHERE scheduler = 'slurm'").fetchone()
+    finally:
+        conn.close()
+    return slurm.overseers(meta["run"]) if slurmed and meta.get("run") else []
 
 
 def scancel(jobs: list[str]) -> list[str]:
@@ -184,6 +202,8 @@ def main(argv: list[str]) -> int:
         if verb == "kill":
             jobs = jobs_of(entry.record)
             failed = scancel(jobs)
+            if more := [job for job in unrecorded(entry.record) if job not in jobs]:
+                jobs, failed = [*jobs, *more], [*failed, *scancel(more)]
             if jobs:
                 console.print(f"{entry.aer}: scancel {' '.join(jobs)}", markup=False)
             for line in failed:

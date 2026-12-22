@@ -16,7 +16,7 @@ from pathlib import Path
 from core.execution import settings as runs_settings
 from core.execution import workdb
 from core.execution.foreman import Foreman, start_server
-from core.execution.overseer import Overseer, rundir
+from core.execution.overseer import Overseer, keep_states, rundir
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, usable_cores
 
@@ -79,6 +79,13 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
         conn.close()
     if found is None:
         raise HeimdallError(f"{record}: no launch {attempt} in its work.db")
+    from core.watcher import find
+    if find.end_line(record, attempt) is not None:      # ended: by `runs -s`, or by an overseer Slurm then requeued
+        print(f"{record}: launch {attempt} has ended: nothing to oversee")
+        (record / "live" / "endpoint").unlink(missing_ok=True)
+        if (record / "live" / "overseer.state").exists():
+            keep_states(record, attempt)
+        return 0
     intensity, packaging, scheduler = found
     folder = rundir(run)
     slurm = scheduler == "slurm"

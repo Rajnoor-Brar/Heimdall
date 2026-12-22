@@ -15,6 +15,7 @@ affects: runner, slurm, watching
 - V729 · A foreman that ended while its Run had no overseer is `gone`, not `lost`, and does not count against `replace`: it had nobody to say `Bye` to. One cancelled while it was pending is lost as before.
 - V730 · What waits for the overseer's job in Slurm (a sweep's next Run) is made to wait for its successor's.
 - V731 · A foreman that waits for a first answer longer than `[runs] orphan_after` ends, as one that lost its overseer does.
-- V732 · With `[slurm] spread`, an unanswered `squeue` or jobs of ours on every node of the partition exclude no node and are said: a launch is not refused for it, and never waits on nodes it cannot get ([overhaul-slurm](overhaul-slurm.md)).
+- V732 · With `[slurm] spread`, an unanswered `squeue` or jobs of ours on every node of the partition that is up exclude no node and are said: a launch is not refused for it (a node a `constraint` rules out is still counted as one it may use) ([overhaul-slurm](overhaul-slurm.md)).
+- V733 · With `[slurm] spread` the foremen are kept as many as they were: when they hold fewer cores than at their most and work is left, `sinfo` is asked again, once a minute at most.
 
 **Stable pages need:** these decisions in the pages that own them.

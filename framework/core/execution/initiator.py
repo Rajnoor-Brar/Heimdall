@@ -517,17 +517,16 @@ def follow(made: Run, process: "subprocess.Popen | str", *, wait: bool, say: Cal
 
 
 def overseer_gone(process: "subprocess.Popen | str", made: Run | None = None) -> bool:
-    """Whether the overseer is gone: its process exited, or Slurm says its job ended; with `made`, the job of the
-    attempt's last overseer, to which the one launched may have handed over."""
+    """Whether the overseer is gone: its process exited, or Slurm says its job ended; with `made`, every job of the
+    attempt's overseers: the one launched may have handed over, or taken its successor back and gone on."""
     if isinstance(process, str):
         from core.execution import slurm as slurmmod
         if made is not None:
             jobs = [str(line["overseer"]["job"]) for line in attempts(made.record / LOGS / ATTEMPTS)
                     if line.get("kind") == "submitted" and line.get("attempt") == made.attempt
                     and (line.get("overseer") or {}).get("job")]
-            process = jobs[-1] if jobs else process
-        state, _ = slurmmod.sacct(process)
-        return state in slurmmod.ENDED
+            return all(slurmmod.sacct(job)[0] in slurmmod.ENDED for job in reversed(jobs or [process]))
+        return slurmmod.sacct(process)[0] in slurmmod.ENDED
     return process.poll() is not None
 
 

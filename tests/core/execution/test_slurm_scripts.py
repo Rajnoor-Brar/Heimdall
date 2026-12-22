@@ -136,7 +136,7 @@ def test_with_spread_the_overseer_too_keeps_off_the_nodes_of_our_jobs(scratch, m
     """A site that cleans a user's jobs on a node together, as one ends, would end the Run with it."""
     stub(scratch, monkeypatch, "squeue", "echo n2; echo 'n[4-5]'; echo")
     stub(scratch, monkeypatch, "scontrol", "echo n4; echo n5")                   # show hostnames n[4-5]
-    stub(scratch, monkeypatch, "sinfo", "echo n1; echo n2; echo n4; echo n5; echo n7")
+    stub(scratch, monkeypatch, "sinfo", "for n in 1 2 4 5 7; do echo n$n idle day*; done")
     assert slurm.apart(merged) == (options, [])
 
 

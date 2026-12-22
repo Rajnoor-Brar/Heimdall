@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import socket
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,6 +76,37 @@ def awaited(record: Path) -> str | None:
     except (OSError, ValueError):
         return None
     return state.successor if state.phase == "handed over" else None
+
+
+_ended: dict[str, tuple[float, str]] = {}               # a job: when Slurm was asked, and the state it ended in ("": not)
+_asking: set[str] = set()
+ASK_EVERY = 60.0
+
+
+def awaited_ended(job: str, *, wait: bool) -> str:
+    """The state the awaited overseer's job ended in, "" while Slurm does not say it has: it was cancelled, or failed
+    before it began. Slurm is asked once a minute at most, in a thread unless `wait`: a screen never waits for it."""
+    at, state = _ended.get(job, (float("-inf"), ""))
+    if state or time.monotonic() - at < ASK_EVERY or job in _asking:
+        return state
+
+    def ask() -> None:
+        from core.execution import slurm
+        try:
+            said = slurm.sacct(job)[0]
+            _ended[job] = time.monotonic(), said if said in slurm.ENDED else ""
+        finally:
+            _asking.discard(job)
+    _asking.add(job)
+    if wait:
+        ask()
+    else:
+        threading.Thread(target=ask, daemon=True, name=f"sacct-{job}").start()
+    return _ended.get(job, (0.0, ""))[1]
+
+
+def forget_ended() -> None:
+    _ended.clear()
 
 
 @dataclass

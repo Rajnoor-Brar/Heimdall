@@ -20,7 +20,7 @@ SPREAD = {"spread": True}
 def site(scratch, monkeypatch):
     """n1 … n4 in the partition, our jobs on n2 and n3."""
     stub(scratch, monkeypatch, "squeue", "echo n2; echo n3")
-    stub(scratch, monkeypatch, "sinfo", "echo n1; echo n2; echo n3; echo n4")
+    stub(scratch, monkeypatch, "sinfo", "for n in 1 2 3 4; do echo n$n idle day*; done")
     stub(scratch, monkeypatch, "scontrol", "echo n8; echo n9")                 # show hostnames n[8-9]
     return scratch
 
@@ -71,10 +71,18 @@ def test_an_exclusion_read_from_a_file_is_left_alone(site):
 @pytest.mark.parametrize("nodes, sbatch", [("n2 n3", []), ("n2 n3 n7", ["-x n7"])])
 def test_every_node_of_the_partition_is_never_excluded(site, monkeypatch, nodes, sbatch):
     """The job could never start. The user's own exclusion is in the script, and stays."""
-    stub(site, monkeypatch, "sinfo", f"printf '%s\\n' {nodes}")
+    stub(site, monkeypatch, "sinfo", f"printf '%s mix day*\\n' {nodes}")
     options, said = slurm.apart({**SPREAD, "partition": "day", "sbatch": sbatch})
     assert options == () and "every node" in said[0]
-    assert (site / "sinfo.log").read_text(encoding="utf-8").split() == ["-N", "-h", "-o", "%N", "-p", "day"]
+    assert (site / "sinfo.log").read_text(encoding="utf-8").split() == ["-N", "-h", "-o", "%N", "%t", "%P", "-p", "day"]
+
+
+@pytest.mark.parametrize("line", ["n4 drain day*", "n4 down* day*", "n4 idle night"])
+def test_a_node_it_cannot_get_is_no_node_left(site, monkeypatch, line):
+    """Down or drained, or of another partition than the default one it goes to."""
+    stub(site, monkeypatch, "sinfo", f"echo 'n2 mix day*'; echo 'n3 alloc day*'; echo '{line}'")
+    options, said = slurm.apart(SPREAD)
+    assert options == () and "every node" in said[0]
 
 
 def test_sinfo_without_an_answer_keeps_the_exclusion(site, monkeypatch):

@@ -203,23 +203,28 @@ def apart(merged: dict) -> tuple[tuple[str, ...], list[str]]:
     if not ours:
         return (), []
     theirs = {name for value in given for name in _hostnames(value) or [value]}
-    if (every := _nodes(with_partition(keys).get("partition"))) and every <= ours | theirs:
+    every = _nodes(with_partition(keys).get("partition"))
+    if every is not None and every <= ours | theirs:
         return (), ["your jobs are on every node it may use: the overseer shares one with them"]
     return (f"--exclude={','.join(sorted(ours | theirs))}",), []
 
 
-def _nodes(partition: str | None) -> set[str]:
-    """Every node of the partition (the default one's and all others', without one); none when sinfo does not answer."""
+def _nodes(partition: str | None) -> set[str] | None:
+    """The nodes of the partition (without one, the default's, which sinfo marks `*`) that run jobs, not down or
+    drained; None when sinfo does not answer."""
     try:
-        done = _run(["sinfo", "-N", "-h", "-o", "%N", *(["-p", partition] if partition else [])])
+        done = _run(["sinfo", "-N", "-h", "-o", "%N %t %P", *(["-p", partition] if partition else [])])
     except (OSError, subprocess.SubprocessError):
-        return set()
-    return set(done.stdout.split()) if done.returncode == 0 else set()
+        return None
+    rows = [line.split() for line in done.stdout.splitlines()]
+    return {row[0] for row in rows if len(row) == 3 and (partition or row[2].endswith("*"))
+            and not row[1].endswith("*") and row[1].startswith(("idle", "mix", "alloc", "comp"))
+            } if done.returncode == 0 else None
 
 
-def spread(merged: dict, left: int, workers: dict[int, int]) -> tuple[list[tuple[str, int]], list[str]]:
+def spread(merged: dict, left: int, workers: dict[int, int], sent: frozenset[str] = frozenset()) -> tuple[list[tuple[str, int]], list[str]]:
     """One foreman a node ([slurm] spread): each node's idle CPUs on the partition (sinfo), the nodes holding a job of
-    ours left out (squeue), a foreman a node of the largest `sizes` entry its gap holds, largest gaps first, until
+    ours left out (squeue; `sent`: those a job still pending was sent to), a foreman a node of the largest `sizes` entry its gap holds, largest gaps first, until
     `cores` or the tasks to run. Today's gap is any size; here it is a `sizes` entry, so every foreman has its script
     written. ([(node, size)], the lines that say how.)"""
     sizes = sorted(workers)
@@ -227,7 +232,7 @@ def spread(merged: dict, left: int, workers: dict[int, int]) -> tuple[list[tuple
     done = _run(["sinfo", "-N", "-h", "-o", "%N %C %t"] + (["-p", partition] if partition else []))
     if done.returncode != 0:
         raise HeimdallError(f"sinfo failed: {(done.stderr or done.stdout).strip()[-300:]}", where="[slurm] spread")
-    taken = _ours()
+    taken = _ours() | sent
     gaps: dict[str, int] = {}
     for line in done.stdout.splitlines():
         parts = line.split()
@@ -468,6 +473,16 @@ def follow_on(job: str, successor: str) -> list[str]:
         if said:
             failed.append(f"job {waiting}: {said}")
     return failed
+
+
+def overseers(run: str, *, pending: bool = False) -> list[str]:
+    """The overseer jobs of this Run that Slurm has (`pending`: not started yet), by their name; none when it does not
+    answer. One may be there that no `sbatch` of ours told of: it took the job and its answer was lost."""
+    try:
+        done = _run(["squeue", "-h", "--name", f"heimdall-{run[:8]}", *(["-t", "PD"] if pending else []), "-o", "%i"])
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return done.stdout.split() if done.returncode == 0 else []
 
 
 def scancel(job: str, *, pending: bool = False) -> None:

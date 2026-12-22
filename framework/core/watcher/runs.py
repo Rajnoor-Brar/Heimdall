@@ -67,8 +67,10 @@ def entry(record: Path, records: Path) -> RunEntry | None:
     live = (record / "live" / "endpoint").exists() or (record / "live" / "overseer.state").exists()
     state, cause = (end.get("verdict", "ended"), str(end.get("cause", ""))) if end else ("live" if live else "lost?", "")
     if state == "live" and (job := find.awaited(record)):
-        state, cause = "waiting", f"for its overseer: job {job}"
-    if state == "lost?" and (waiting := find.queued(record)) is not None:
+        gone = find.awaited_ended(job, wait=True)
+        state, cause = ("lost?", f"its next overseer, job {job}, ended {gone}") if gone else (
+            "waiting", f"for its overseer: job {job}")
+    if state == "lost?" and not cause and (waiting := find.queued(record)) is not None:
         state, cause = ("queued", "") if waiting else ("stopped", find.CHAIN_GONE)
     return RunEntry(aer=record.relative_to(records).as_posix(), record=record, records=records, attempt=attempt,
                     state=state, at=str(lines[-1].get("at", "")), cause=cause)

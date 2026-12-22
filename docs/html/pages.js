@@ -12845,7 +12845,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [live-overhaul-decisions-66](live/overhaul-decisions-66.md): the decisions made in round 66 (chains, sync, spares, foremen given up, migration, the base, the image, the clusters) (4 KB)",
 "- [live-overhaul-decisions-67](live/overhaul-decisions-67.md): the decisions made in round 67 (the overseer's handover at its time limit, what a leaving foreman holds) (2 KB)",
 "- [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)",
-"- [live-overhaul-handover](live/overhaul-handover.md): the overseer's own time limit on Slurm: it submits its script again and leaves, the next one goes on; what the readers say meanwhile (2 KB)",
+"- [live-overhaul-handover](live/overhaul-handover.md): the overseer's own time limit on Slurm: it submits its script again and leaves, the next one goes on; what the readers say meanwhile (3 KB)",
 "- [live-overhaul-moved](live/overhaul-moved.md): where the code, schemas, tools and tests a stable page names are now; the pages here hold but for those paths (3 KB)",
 "- [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (3 KB)",
 "- [live-overhaul-readers](live/overhaul-readers.md): the commands that read a Run or work on its records, what they read, and what changed from Heimdall 2's (3 KB)",

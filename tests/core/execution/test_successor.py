@@ -343,6 +343,132 @@ def test_the_most_foremen_asked_for_holds_in_the_next_overseer(scratch, monkeypa
     second.close()
 
 
+def test_an_overseer_of_a_run_that_has_ended_starts_nothing(scratch, monkeypatch):
+    """A successor nobody knew of (its sbatch timed out, yet Slurm took it), after `runs -s` ended the Run."""
+    from core.cli import staff as staffcli
+    plant(scratch, monkeypatch, [task("pa")], foreman="up").close()
+    fileio.append_line(scratch / "logs" / "attempts.jsonl", {"kind": "end", "attempt": 1, "verdict": "stopped"})
+    before = len(find.attempts(scratch))
+    assert (scratch / "live" / "endpoint").exists()
+    monkeypatch.setattr(staffcli, "Overseer", None)                # none is made
+    assert staffcli.overseer(scratch, 1, settings=SETTINGS, workers="inline", cores=1) == 0
+    assert len(find.attempts(scratch)) == before and not calls(scratch)
+    assert not (scratch / "live" / "endpoint").exists()
+
+
+@pytest.mark.parametrize("how", ["accepted, though it failed", "there already, for a requeued overseer"])
+def test_a_successor_slurm_has_already_is_taken_not_a_second_submitted(scratch, monkeypatch, how):
+    staff = plant(scratch, monkeypatch, [task("pa")])
+    if how.startswith("there"):
+        stub(scratch, monkeypatch, "squeue", 'case "$*" in *--name*) echo 77; echo 900;; esac')
+    else:
+        stub(scratch, monkeypatch, "sbatch", f"echo 900 > {scratch / 'taken'}; echo 'Socket timed out' >&2; exit 1")
+        stub(scratch, monkeypatch, "squeue", f'case "$*" in *--name*) cat {scratch / "taken"} 2>/dev/null;; esac; true')
+    staff.ov.walltime()
+    asyncio.run(served(staff))
+    staff.close()
+    assert submitted(scratch) == ["77", "900"]
+    assert len(logged(scratch, "sbatch")) == (0 if how.startswith("there") else 1)
+
+
+def test_a_refusal_is_tried_again_without_the_exclusion(scratch, monkeypatch):
+    staff = plant(scratch, monkeypatch, [task("pa")], merged={"replace": 3, "spread": True})
+    stub(scratch, monkeypatch, "squeue", 'case "$*" in *%N*) echo n1;; esac')
+    stub(scratch, monkeypatch, "sinfo", "printf 'n1 mix day*\\nn2 idle day*\\n'")
+    stub(scratch, monkeypatch, "sbatch", 'case "$*" in *--exclude*) echo "not available" >&2; exit 1;; esac; echo 900')
+    staff.ov.walltime()
+    asyncio.run(served(staff))
+    staff.close()
+    assert submitted(scratch) == ["77", "900"]
+    assert ["--exclude=n1" in line for line in logged(scratch, "sbatch")] == [True, False]
+    assert "not available" in find.attempts(scratch)[-1]["not_apart"]
+
+
+def test_a_time_left_already_past_still_submits(scratch, monkeypatch):
+    """The job's limit was raised after it started: SLURM_JOB_END_TIME is still the first."""
+    staff = plant(scratch, monkeypatch, [task("pa")])
+    monkeypatch.setenv("SLURM_JOB_END_TIME", str(int(time.time()) - 60))
+    asyncio.run(served(staff))
+    staff.close()
+    assert len(submitted(scratch)) == 2
+
+
+def test_what_was_moved_to_a_successor_taken_back_waits_for_this_one_again(scratch, monkeypatch):
+    staff = plant(scratch, monkeypatch, [task("pa")], foreman=None)
+    moved = []
+    monkeypatch.setattr(slurm, "follow_on", lambda job, successor: moved.append((job, successor)) or [])
+
+    async def go(s):
+        s.ov.walltime()
+        await s.until(lambda: s.ov.hand_over() or s.ov.handover.job and not s.ov.handover.busy)
+        s.ov.stopping = True
+        await s.ov._keep(_Idle(s))
+    ran(go, staff)
+    job = moved[0][1]
+    assert moved == [("77", job), (job, "77")]
+
+
+class _Idle:
+    def __init__(self, staff):
+        self.staff = staff
+
+    async def poll(self, timeout=0):
+        await asyncio.sleep(0.01)
+
+
+@pytest.mark.parametrize("leave", ["one by one", "together, as sinfo is asked", "lost"])
+def test_with_spread_the_foremen_stay_as_many_after_a_handover(scratch, monkeypatch, leave):
+    """Three adopted, then each that ends is followed by another, its own successors too."""
+    staff = plant(scratch, monkeypatch, [task(f"p{i}") for i in range(60)], foreman="up",
+                  merged={"replace": 99, "spread": True, "cores": 12})
+    for who, job in (("f02", "5002"), ("f03", "5003")):
+        staff.ov.conn.execute("INSERT INTO staff(staff, launch, kind, size, state, submitted, job, slots, last_heard) "
+                              "VALUES (?, 1, 'foreman', 4, 'up', 0, ?, 2, 0)", (who, job))
+    staff.ov.publish(force=True)
+    staff.close()
+    stub(scratch, monkeypatch, "sinfo", "sleep 0.1; " + "; ".join(f'echo "n{i} 0/8/0/8 idle"' for i in range(1, 9)))
+    second = again(scratch)
+
+    def alive(s):
+        return [who for (who,) in s.ov.conn.execute("SELECT staff FROM staff WHERE kind = 'foreman' AND staff != 'f00' "
+                                                    "AND state IN ('submitted','up') ORDER BY CAST(substr(staff, 2) AS INT)")]
+
+    def passes(s):                                     # sinfo is asked once a minute at most
+        s.mono.t += 5
+        return True
+
+    def goes(s, who):
+        size = s.ov.submitter.jobs[who].size
+        s.ov.conn.execute("UPDATE staff SET state = 'gone' WHERE staff = ?", (who,))
+        if leave == "lost":
+            s.ov.submitter.lost_one(s.ov, size)
+
+    async def go(s):
+        await s.until(lambda: s.ov.submitter.placed is not None)
+        for _ in range(7):
+            who = alive(s)[0]
+            goes(s, who)
+            if leave.startswith("together"):
+                s.ov.tend()
+                goes(s, alive(s)[0])
+            await s.until(lambda: passes(s) and len(alive(s)) == 3 and not s.ov.submitter.placing)
+            for _ in range(3):
+                s.ov.tend()
+            assert len(alive(s)) == 3
+    ran(go, second)
+
+
+def test_a_foreman_without_a_size_counts_none(scratch, monkeypatch):
+    """One that joined a requeued overseer whose work.db had not its row."""
+    staff = plant(scratch, monkeypatch, [task("pa")], foreman="up", merged={"replace": 3, "spread": True, "cores": 4})
+    stub(scratch, monkeypatch, "sinfo", 'echo "n1 0/8/0/8 idle"')
+    staff.ov.conn.execute("UPDATE staff SET size = NULL WHERE staff = 'f01'")
+
+    async def go(s):
+        await s.until(lambda: s.ov.submitter.placed is not None)
+    ran(go, staff)
+
+
 # ── the readers, until it starts ───────────────────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -385,6 +511,27 @@ def test_wait_follows_the_successor(between):
     made = initiator.Run(aer="A/E/R", record=between, uuid="u", attempt=1)
     assert initiator.overseer_gone("77") is True
     assert initiator.overseer_gone("77", made) is False
+
+
+@pytest.mark.parametrize("first, gone", [("RUNNING", False), ("COMPLETED", True)])
+def test_the_overseer_is_gone_once_each_of_the_attempts_has_ended(between, monkeypatch, first, gone):
+    """The successor was taken back, and the first ends the Run itself."""
+    made = initiator.Run(aer="A/E/R", record=between, uuid="u", attempt=1, scheduler="slurm")
+    monkeypatch.setattr(slurm, "sacct", lambda job: (first if job == "77" else "CANCELLED", ""))
+    assert initiator.overseer_gone("77", made) is gone
+
+
+def test_the_readers_say_the_next_overseer_ended(between, scratch, capsys, monkeypatch):
+    """It was cancelled by hand, or failed before it began: nothing is to be waited for."""
+    monkeypatch.setattr(slurm, "sacct", lambda job: ("CANCELLED", ""))
+    find.forget_ended()
+    entry = runs.entry(between, between.parents[2])
+    assert entry.state == "lost?" and "ended CANCELLED" in entry.cause
+    until = time.monotonic() + 5
+    reader = find.Reader()
+    while "ended" not in (seen := view.watch(between, reader)).phase and time.monotonic() < until:
+        time.sleep(0.05)
+    assert "ended CANCELLED" in seen.phase
 
 
 def test_runs_s_ends_it(between, capsys):

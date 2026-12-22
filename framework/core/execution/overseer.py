@@ -95,6 +95,7 @@ class Handover:
     job: str = ""
     said: str = ""                                     # Slurm's words at the last refusal
     not_apart: str = ""                                # why `slurm.apart` kept it off no node
+    beside: str = ""                                   # why it is tried without that exclusion
 
 
 class Overseer:
@@ -1087,7 +1088,7 @@ class Overseer:
             if self.paused or not self._near_end():
                 return
             left = _time_left()
-            left = left if left is not None else float(self.stop_before)
+            left = left if left is not None and left > 0 else float(self.stop_before)    # past: its limit was raised
             self.handover = Handover(until=time.monotonic() + left - min(HANDOVER_SPARE, left / 4),
                                      answers=queue.SimpleQueue())
             self.phase = "handing over"
@@ -1118,19 +1119,29 @@ class Overseer:
                                  (self.attempt,)).fetchone() is not None
 
     def _submit_successor(self, one: Handover) -> None:
-        """In its thread: the same script, off the nodes the launch's own `sbatch` was kept off; then what waited for this
-        job made to wait for the new one."""
+        """In its thread: the same script, off the nodes the launch's own `sbatch` was kept off, unless that was refused;
+        then what waited for this job made to wait for the new one. A successor Slurm has already is the one: an `sbatch`
+        that failed may have been taken, and this overseer may be one Slurm requeued beside its successor."""
         from core.execution import slurm
+        off, why, mine = (), [one.beside] if one.beside else [], os.environ.get("SLURM_JOB_ID")
         try:
-            off, why = slurm.apart(self.submitter.merged)
-            job = slurm.sbatch(self.record / slurm.RUN / "overseer.sbatch", options=off)
+            there = [job for job in slurm.overseers(self.run, pending=True) if job != mine]
+            if there:
+                job = there[-1]
+            else:
+                if not one.beside:
+                    off, why = slurm.apart(self.submitter.merged)
+                job = slurm.sbatch(self.record / slurm.RUN / "overseer.sbatch", options=off)
         except Exception as error:                     # of any kind: nobody else hears a thread's
-            one.answers.put(("refused", str(getattr(error, "message", None) or error)))
+            said = str(getattr(error, "message", None) or error)
+            if off:
+                one.beside = f"refused off the nodes of your other jobs ({said[-200:]}): the overseer may share one"
+            one.answers.put(("refused", said))
             return
         one.not_apart = "; ".join(why)                 # before the answer that has it read
         one.answers.put(("submitted", job))
         said = []
-        if mine := os.environ.get("SLURM_JOB_ID"):
+        if mine:
             with contextlib.suppress(Exception):
                 said = slurm.follow_on(mine, job)
         one.answers.put(("followed", "; ".join(said)))
@@ -1167,6 +1178,8 @@ class Overseer:
             self._handover_said()
         job, self.handover, self.phase = self.handover.job, None, "running"
         if job:
+            if mine := os.environ.get("SLURM_JOB_ID"):       # a sweep's next Run waits for this job again
+                await asyncio.to_thread(slurm.follow_on, job, mine)
             await asyncio.to_thread(slurm.scancel, job)
 
     def _handed(self, job: str) -> None:

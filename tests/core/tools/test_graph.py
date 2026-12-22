@@ -28,10 +28,10 @@ def _graph(entry: str, **kw):
     return planned, graph.build(planned, planning.stages_of(request, planned.configuration), aer="A/E/R", **kw)
 
 
-def _argv(spec: TaskSpec, unit: dict) -> list:
+def _argv(spec: TaskSpec, plan) -> list:
     """A spec's chain as the recorder writes a plan's groups: [[tag, argv]], paths as an identity writes them and
-    the point's seed as {seed}."""
-    write = summary._text(paths.identity_texts(), str(SCRATCH), unit["seed"])
+    the plan's own seed as {seed} (it follows the identity, so the programs' build)."""
+    write = summary._text(paths.identity_texts(), str(SCRATCH), plan.seed)
     return [[[s.tag, [write(a) for a in s.argv]] for s in group] for group in spec.chain]
 
 
@@ -44,7 +44,7 @@ def test_the_graph_holds_the_recorded_units_shards_merges_and_stages(entry, work
     for stage in ("pre", "post"):
         if stage in stages and kept[stage] is not None:
             assert tasks[stage].stage == stage and tasks[stage].kind == "chain"
-            assert _argv(tasks[stage].spec, kept[stage]) == kept[stage]["groups"], stage
+            assert _argv(tasks[stage].spec, getattr(planned, stage)) == kept[stage]["groups"], stage
         else:
             assert stage not in tasks
     for stage in ("stats", "plot", "report"):
@@ -53,22 +53,22 @@ def test_the_graph_holds_the_recorded_units_shards_merges_and_stages(entry, work
         return
     assert [r.point for r in built.points] == [u["name"] for u in kept["units"]]
     same_build = summary.build_digest(SCRATCH / "work") == RECORDED["build_digest"]
-    for unit, row in zip(kept["units"], built.points):
+    for unit, row, plan in zip(kept["units"], built.points, planned.every):
         assert row.identity == unit["identity"] or not same_build, unit["name"]
         if "shards" not in unit:
             task = tasks[unit["name"]]
             assert (task.stage, task.shard, task.priority) == ("points", None, 0)
-            assert _argv(task.spec, unit) == unit["groups"], unit["name"]
+            assert _argv(task.spec, plan) == unit["groups"], unit["name"]
             continue
         assert (row.quorum, row.shards) == (unit["quorum"] or len(unit["shards"]), len(unit["shards"]))
         shards = [tasks[f"{unit['name']}/shards/{s['name'].rsplit('/', 1)[1]}"] for s in unit["shards"]]
-        for task, shard in zip(shards, unit["shards"]):
+        for task, shard, part in zip(shards, unit["shards"], plan.shards):
             assert (task.stage, task.point) == ("points", unit["name"])
-            assert _argv(task.spec, shard) == shard["groups"], shard["name"]
+            assert _argv(task.spec, part) == shard["groups"], shard["name"]
         merge = tasks[f"{unit['name']}/merge"]
         assert (merge.stage, merge.priority, merge.kind) == ("combine", graph.MERGE_PRIORITY, "chain")
         assert sorted(merge.needs) == sorted(t.name for t in shards)
-        assert _argv(merge.spec, unit) == unit["groups"], unit["name"]
+        assert _argv(merge.spec, plan) == unit["groups"], unit["name"]
         tree = [m["tag"] for level in unit["tree"] for m in level["merges"]]
         assert set(tree) <= {s.tag for group in merge.spec.chain for s in group}
 

@@ -93,7 +93,8 @@ def spared(scratch, **changes):
 
 #: The work dir's Rivet plugin as the pins below were taken with it (tests/'s scratch build): each test tree builds its own,
 #: and a build's bytes are not the same, so the plugin is hashed as that build was (round 65 P10d5).
-PINNED_PLUGIN = ("Rivet_photo_eic.so", "c6c1ae02e904770294bc37283fd630e445628e29ca9b1ada4e686332eda0bc56")
+PINNED = {"Rivet_photo_eic.so": "c6c1ae02e904770294bc37283fd630e445628e29ca9b1ada4e686332eda0bc56",
+          "App_Pythia.exe": "67ead2192983b2a0d6fe5372ec0c56125032042361ed4a240655dec0a2e89537"}
 
 
 def test_identity_without_spares_is_as_it_was(scratch, monkeypatch):
@@ -102,7 +103,7 @@ def test_identity_without_spares_is_as_it_was(scratch, monkeypatch):
     from test_shards_plan import replicas, unsharded
     real = tools_argv.sha256_file
     monkeypatch.setattr(tools_argv, "sha256_file",
-                        lambda path: PINNED_PLUGIN[1] if Path(path).name == PINNED_PLUGIN[0] else real(path))
+                        lambda path: PINNED.get(Path(path).name) or real(path))
     _, _, (split,) = merged_plans(raw(errand__cfgs__one__shards=3), scratch)
     _, _, combined = merged_plans(replicas(), scratch)
     assert split.identity == "56fb0bad055dac0e8b17b1237d95ec4013ec5c78f212dd37fca5b789c60bc2f6"

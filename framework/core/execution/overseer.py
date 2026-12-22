@@ -852,12 +852,12 @@ class Overseer:
         from core.execution import slurm
         if not state:
             return
-        self.conn.execute("UPDATE staff SET slurm = ?, reason = ? WHERE launch = ? AND staff = ?",
-                          (state, reason[:200] or None, self.attempt, job.who))
         row = self.conn.execute("SELECT state, host, last_heard FROM staff WHERE launch = ? AND staff = ?",
                                 (self.attempt, job.who)).fetchone()
-        if row is None or row[0] in ("gone", "lost", "failed"):
+        if row is None or row[0] in ("gone", "lost", "failed"):      # answered already: its row says why it went
             return
+        self.conn.execute("UPDATE staff SET slurm = ?, reason = ? WHERE launch = ? AND staff = ?",
+                          (state, reason[:200] or None, self.attempt, job.who))
         if state in slurm.ENDED and job.retiring and row[0] == "submitted":
             self.conn.execute("UPDATE staff SET state = 'gone', ended = ?, reason = ? WHERE launch = ? AND staff = ?",
                               (self.now(), f"retired: {job.retiring}"[:200], self.attempt, job.who))

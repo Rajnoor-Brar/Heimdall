@@ -139,6 +139,20 @@ def test_more_foremen_than_the_work_wants_retires_the_longest_wait_else_the_newe
     ran(go, staff)
 
 
+def test_a_second_answer_about_a_retired_foreman_leaves_why_it_went(scratch, monkeypatch):
+    """`sacct` asked twice (by the scancel's thread and by the next look at the queue) answers twice."""
+    staff, said = planted(scratch, monkeypatch, *plain(2), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "submitted", 5)])
+
+    async def go(s):
+        job = s.ov.submitter.jobs["f02"]
+        job.retiring = "the other foremen hold the work left"
+        for _ in range(2):
+            s.ov.slurm_said(job, "CANCELLED", "0:0|None")
+        assert s.ov.conn.execute("SELECT state, reason FROM staff WHERE staff = 'f02'").fetchone() == (
+            "gone", "retired: the other foremen hold the work left")
+    ran(go, staff)
+
+
 def test_waiting_spares_keep_no_foreman(scratch, monkeypatch):
     shards, pc = sharded("pc", 3, 1)                       # one needed shard and the merge: two workers
     staff, said = planted(scratch, monkeypatch, shards, [pc], [(f"f0{i}", 4, f"500{i}", "submitted", 1) for i in (1, 2, 3)])

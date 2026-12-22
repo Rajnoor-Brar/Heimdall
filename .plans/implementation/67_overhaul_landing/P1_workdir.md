@@ -24,7 +24,9 @@ The script is `framework/utilities/rewrite/records_v3.py`, on the base's Python.
   - The errands with a fixed folder that holds an old Run, listed for you.
 - **Check:** the script's report and the list, in this log.
 - **Blocked by:** P0b.
-- **Log:**
+- **Log:** 2026-12-22, before P0b ended (it needs no code of P0). A copy without `records/` and `results/`. Dry run and real run: 21 files changed, none left, 15 errands or configurations that do not plan, the same in both. Heimdall 2, asked on the unchanged copy, refuses the same 15 at the same place. Nothing else to name; three errands have a `[slurm]` table whose cores `parallelism` set too, and the script says so.
+  - Trial launches, 5,000 events a point, an old Run stood at `01_`: the numbered errand ran as `02_` and ended `done`; the one with a fixed `serial` was refused, naming the old Run (exit 2). The old Run's files are the same after both.
+  - Of the configurations that plan, 4 of one errand (a fixed `serial`) meet an old Run in their folder and are refused after the merge. Their names are given to the developer, not here. 214 meet no old Run of their label, 22 have one beside a free number.
 
 ### ⏸ P1b · The original (S) · on your word, right after the merge
 

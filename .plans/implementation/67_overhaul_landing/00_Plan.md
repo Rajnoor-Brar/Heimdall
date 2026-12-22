@@ -2,7 +2,7 @@
 
 Stage 3. It ends the overhaul: the last defects fixed, `overhaul` merged into `main`, the work dirs' errand files brought over (their old Runs left as they are, Q6), both clusters on the new tree, the docs true, the scaffolding gone, the open issues checked against the new code. Its decisions are answered (round 61's L4, L5, L6, L8, L9 (a); round 66's Q3 a, Q5 a; § The gate).
 
-**Status: written in full 2026-12-22, after round 66's close. Nothing built.** It starts on your order. The merge, each write to a work dir and each step on a cluster wait for your word besides (§ Stops).
+**Status: written in full 2026-12-22, after round 66's close. P0a, P0b and P1a done; stopped at ⏸ P0c, the merge.** It starts on your order. The merge, each write to a work dir and each step on a cluster wait for your word besides (§ Stops).
 
 Phase files: [P0 the last defects, the merge](P0_merge.md) · [P1 the errand files](P1_workdir.md) · [P2 the clusters](P2_clusters.md) · [P3 the stable docs](P3_docs.md) · [P4 the issues, clean-up, close](P4_close.md).
 
@@ -97,3 +97,5 @@ P3 and P4a write only docs and `.plans/`, so they may run in a session of their 
 - 2026-12-22: Q1–Q5 asked and answered; the errand files' `parallelism` added (I-300).
 - 2026-12-22: written in full at round 66's close: P0 new (I-307 to I-310, the merge from round 66's P13), the clusters read, Q6–Q8 proposed.
 - 2026-12-22: Q6 answered: the old Runs are left as they are; P1 is the errand files alone, P2b and P2c likewise.
+- 2026-12-22: ordered. P0a2 `b001b8ff`, P0a1 `246a0d48`, P0a3 `cfb40829`, on `overhaul`.
+- 2026-12-22: P0b: the review's findings fixed in `18059494`, the suites, golden and drills pass (P0's log). P1a done on a copy. Stopped at ⏸ P0c: the merge waits for the developer's word.

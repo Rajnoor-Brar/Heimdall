@@ -14,7 +14,7 @@ On `overhaul`, in the worktree. Each fix: a test that fails first.
 - **Files:** `core/execution/{overseer,slurm,submitter,initiator}.py`, `core/cli/staff.py`, `core/watcher/{runs,view}.py`, `schemas/run.toml`, `tests/drills/drills.py`, `docs/live/overhaul-slurm.md`.
 - **Seam:** the real overseer over `tests/fake_slurm.py`, which ends a job at `--time` already.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-22, `246a0d48`, then the review's fixes `18059494`. `test_successor.py`, each test seen failing first. Drill `successor` on the emulation: passed in 129 s, nine overseers in one attempt, no task twice, no try spent. Its first run never ended: a foreman that left while there was no overseer had its shard `cancelled` for good, since its `Requeue` was lost and its worker's `Cancelled` was not; fixed, with a test. Not run on a cluster: P2a's.
 
 ### P0a2 · What a leaving foreman still holds (S) · I-308, I-310
 
@@ -26,7 +26,7 @@ On `overhaul`, in the worktree. Each fix: a test that fails first.
 - **Files:** `core/execution/{foreman,overseer,wire}.py`.
 - **Seam:** the real `Overseer` and `Foreman` in one process, as the review's probe.
 - **Blocked by:** none; P0a1's hand-back of `f00` uses it, so it goes first.
-- **Log:**
+- **Log:** 2026-12-22, `b001b8ff`: `Leaving` said first, a committing slot let finish, a `Bye` requeues what is held. The two checks named pass.
 
 ### P0a3 · `squeue`'s answer, and two words (S) · I-309
 
@@ -36,14 +36,19 @@ On `overhaul`, in the worktree. Each fix: a test that fails first.
 - **Check:** `$T tests/core/execution/test_slurm.py`.
 - **Files:** `core/execution/slurm.py`, `core/execution/initiator.py`, the live doc.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-22, `cfb40829`, then `18059494`: the exclusion counts only nodes that are up. `test_slurm.py` passes.
 
 ### P0b · The round's gate before the merge (S)
 
 - **Acceptance:** the fast suite in parts, the slow suite, golden, `lint-imports`; every drill on the emulation, `successor` with them; then P0a's diff read by a session that did not write it. A defect goes back to P0a.
 - **Check:** the counts and the verdict, here.
 - **Blocked by:** P0a1–P0a3.
-- **Log:**
+- **Log:** 2026-12-22, at `18059494`, light, in parts.
+  - Fast: 4518 passed, 3 skipped, 2 failed: `test_costs`, which measures microseconds, beside other parts; alone on the same code it passes. `tests/plots` and `tests/painter` (1441 passed, 3 skipped) ran at `cfb40829`, before the review's fixes, which touch nothing there; not repeated. `lint-imports` is in it (`test_isolation`).
+  - Slow: 173 passed, every emulated drill among them, `successor` too. The emulated Slurm ones ran with nothing beside them.
+  - Golden: 11 passed.
+  - Review of `b4617217..cfb40829`, by a subagent with a fresh context: **not to be merged until its findings 1 to 4 are fixed.** One critical (a successor job Slurm took without its answer reaching us could start a stopped Run again), four important (the fleet shrank under `spread`; `run --wait` said `lost` of a Run that ended `done`; `spread` could leave only nodes that are down; a successor that died was waited for for ever), six minor. All fixed in `18059494`, each code fix but the minor `runs -ss` one with a test seen failing first, but one minor, I-316. The fixes were not read by a second reviewer.
+  - `git merge-tree` of `main` and `overhaul`: no conflict.
 
 ### ⏸ P0c · The merge (S) · L6 a, on your word
 

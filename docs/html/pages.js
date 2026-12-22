@@ -4174,7 +4174,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/setup/toolkits.md", "shelf": 5, "ti
 "",
 "What differs: FastJet without the SISCone patch, so `rivet_threads > 1` is refused; fjcontrib without its separate libraries; ROOT built for C++20 or 23 only, so a ready-made ROOT sets the stack's `cxx_std` to 20 (one set to another standard by a layer is refused); Pythia 8.312; Sherpa 3.0.0 without Rivet's interface.",
 "",
-"Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.",
+"Not on conda-forge, so still built: MadGraph, Whizard, MadAnalysis 5, PHOTOS++, TAUOLA++, SuperChic, MCFM, JETSCAPE, Garfield++, the PDF sets. What a ready-made package needs must be ready-made too, or there would be two copies: the run refuses that. One pair is let by: conda-forge's ROOT and Delphes bring its Pythia 8.312 into the base, and with `pythia8.from=source` the stack's own is linked before it, by the packages built here and by your programs. Himinbjorg remembers what it took: a recipe with no `from`, whose package is in the base and not built, is the base's.",
 "",
 "Recipes with `status = \"new\"` are unproven, and their first failure is yours to judge.",
 ]});
@@ -12937,7 +12937,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "MAP.md", "shelf": 13, "title": "Map", "id"
 "- [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)",
 "- [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB)",
 "- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB)",
-"- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB)",
+"- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (5 KB)",
 "- [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)",
 "- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB)",
 "",

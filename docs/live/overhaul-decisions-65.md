@@ -21,5 +21,6 @@ affects: runner, verify
 - V705 · A document task writes the plot document and says how to draw it when the Run ends without drawing.
 - V706 · `--intensity` accepts each level's name or number.
 - V707 · The point record estimate is measured again for the new layout. Its code owns the estimate; stable cost prose waits for its live overlay and later crystallisation.
+- V708 · An errand's `parallelism` is refused, naming `[local] workers` (a Slurm job's cores: `[slurm] sizes`); it is not read as the new key.
 
 **Stable pages need:** the later documentation pass incorporates these decisions into their owning pages.

@@ -86,6 +86,7 @@ Round 65's review read P1b and probed it (scratch roots, `49fe9ce1`). `run.sweep
 - **Check:** those files; then the phase end.
 - **Blocked by:** P1e.
 - **Log:**
+  - 2026-12-22: done, `4e1447bd`. The draw-pool failure is no fault of the pool: both full runs were started in the background, which hands a process SIGINT ignored, and Python then raises no KeyboardInterrupt. Shown: the same test passes in the foreground and fails with SIGINT ignored. The suite takes the handler back (`tests/conftest.py`), and passes with SIGINT ignored. Found beside it: `test_complete.py`'s parser case read an earlier test's results, and failed in a fresh forge; it makes its own.
 
 ### P1g · Spares go last, and step in for a failed shard (M) · I-261, Q7
 
@@ -105,6 +106,7 @@ The developer's request, 2026-12-22.
 - **Seam:** `order.pick` on a hand-made `work.db`; the overseer over fake workers, one shard failing for good.
 - **Blocked by:** P1f.
 - **Log:**
+  - 2026-12-22: done. RED: 28 failed on the old code. `quorum.step_in` counts from the tasks alone. Order, overseer, submitter, workdb, settings and spares: 130 passed after two corrections of my tests; graph, watch, logging and shards views 215; machine, foreman, initiator 27; `test_spares_emulated.py` 2 passed (`last`, `on_failure`), at most one foreman a needed task; golden 11; docs 781; imports 3 kept.
 
 ### P1h · A foreman that gets no node is retired (M) · I-305
 

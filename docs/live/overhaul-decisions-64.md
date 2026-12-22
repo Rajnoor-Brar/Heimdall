@@ -1,6 +1,6 @@
 ---
 id: live-overhaul-decisions-64
-summary: the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes
+summary: the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), accepted by the developer
 affects: runner, plots, verify
 ---
 

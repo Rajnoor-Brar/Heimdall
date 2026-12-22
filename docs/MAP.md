@@ -68,7 +68,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB) ⟵ live: live-overhaul-moved
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-overhaul-cli, live-overhaul-old-runs, live-overhaul-spares
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-overhaul-readers, live-overhaul-slurm
-- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB) ⟵ live: live-overhaul-slurm
+- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the pre job, workers and the finish job, the mix, partitions, a submission in heimdall runs, its logs, the sync to a client (9 KB) ⟵ live: live-overhaul-decisions-66, live-overhaul-slurm
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB) ⟵ live: live-overhaul-running
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB) ⟵ live: live-overhaul-records
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (7 KB) ⟵ live: live-overhaul-app, live-overhaul-running
@@ -93,7 +93,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/setup
 
-- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (3 KB) ⟵ live: live-overhaul-moved, live-overhaul
+- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (3 KB) ⟵ live: live-overhaul-decisions-66, live-overhaul-moved, live-overhaul
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-overhaul-moved, live-recipes-layout
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB) ⟵ live: live-overhaul-moved
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-overhaul-moved
@@ -131,7 +131,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points and shards at once, several runs, merged points, where each check lives (12 KB) ⟵ live: live-overhaul-running
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (12 KB) ⟵ live: live-overhaul-running
 - [run-tree](stable/internals/run-tree.md): a run as a tree of state: its launch, a job's state.json and account, a point's live.json and lock holder; a launch read from its state, watched, its jobs in trouble (8 KB) ⟵ live: live-overhaul-old-runs, live-overhaul-records
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import (12 KB) ⟵ live: live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions-66, live-overhaul-decisions, live-overhaul-readers, live-overhaul-slurm, live-overhaul
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (11 KB) ⟵ live: live-overhaul-old-runs
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (3 KB) ⟵ live: live-overhaul-running
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB) ⟵ live: live-overhaul-moved
@@ -171,9 +171,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-draw-default-totality](live/draw-default-totality.md): omitting draw defaults to totality only, with a log note when other sets exist (1 KB)
 - [live-overhaul-app](live/overhaul-app.md): the watcher and the app: what it reads, how it shows numbers, its asks (5 KB)
 - [live-overhaul-cli](live/overhaul-cli.md): the command line: its one tree, the carried, renamed and refused flags, how a launch starts, and what ships beside it (8 KB)
-- [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), awaiting the developer's yes (4 KB)
-- [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), awaiting the developer's yes (5 KB)
+- [live-overhaul-decisions-63](live/overhaul-decisions-63.md): the overhaul's decisions made by round 63's implementer (Slurm, the watcher and the app), accepted by the developer (4 KB)
+- [live-overhaul-decisions-64](live/overhaul-decisions-64.md): the overhaul's decisions made by round 64's implementer (plots, the late stages, the readers, the drills), accepted by the developer (5 KB)
 - [live-overhaul-decisions-65](live/overhaul-decisions-65.md): the command and cutover decisions made in round 65 (2 KB)
+- [live-overhaul-decisions-66](live/overhaul-decisions-66.md): the decisions made in round 66 (chains, sync, spares, foremen given up, migration, the base, the image, the clusters) (4 KB)
 - [live-overhaul-decisions](live/overhaul-decisions.md): the overhaul's decisions made by its rounds' implementers (rounds 61-62), accepted 2026-12-20, and the developer's own since (10 KB)
 - [live-overhaul-moved](live/overhaul-moved.md): where the code, schemas, tools and tests a stable page names are now; the pages here hold but for those paths (3 KB)
 - [live-overhaul-old-runs](live/overhaul-old-runs.md): what of a work dir made before the overhaul the new tree refuses, and how each is changed (3 KB)

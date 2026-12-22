@@ -436,3 +436,22 @@ def test_the_overview_names_its_rows_and_columns_on_one_plane(context):
         assert len(lefts) == 1 and len(tops) == 1, (lefts, tops)
         return
     raise AssertionError("no overview drawn")
+
+
+def test_a_slice_with_no_loss_is_an_empty_cell(context, ranked_set, tmp_path):
+    """Too few events leave a slice with no loss: its cell is empty, where it once broke the whole `stats`."""
+    import csv
+    import dataclasses
+    import shutil
+    folder = tmp_path / "set"
+    shutil.copytree(ranked_set[0], folder)
+    path = folder / "slices" / f"{MANY[0]}.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    rows[0]["loss"] = ""
+    with path.open("w", encoding="utf-8", newline="") as out:
+        writer = csv.DictWriter(out, rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    drawn = [r for item in drawer.PREPARE["strata"](dataclasses.replace(context, folder=folder)) if item.name == MANY[0]
+             for r in item.tables[""] if r["metric"] == "loss"]
+    assert drawn[0]["raw"] == "" and all(r["raw"] for r in drawn[1:])

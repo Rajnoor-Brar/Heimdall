@@ -348,7 +348,8 @@ def _strata(c: Context):
             quantities.setdefault(c.labels.get(r["quantity"], r["quantity"]), []).append(slice_)
             rows += [{"slice": slice_, "metric": m, "cost": r[f"{m} cost"], "raw": f"{_f(r[m]):.3g}" if _f(r[m]) is not None else ""}
                      for m in order]
-            rows.append({"slice": slice_, "metric": "loss", "cost": r["loss"], "raw": f"{_f(r['loss']):.3g}"})
+            rows.append({"slice": slice_, "metric": "loss", "cost": r["loss"],
+                         "raw": f"{_f(r['loss']):.3g}" if _f(r["loss"]) is not None else ""})
         yield Item(o, {"": rows}, {"*": {"column_order": [*order, "loss"], "column_groups": groups,
                                          "row_order": list(dict.fromkeys(x["slice"] for x in rows)),
                                          "row_groups": quantities,

@@ -52,15 +52,12 @@ print('\n'.join(f'export {k}={shlex.quote(v)}' for k, v in env.items()))")"
     more=(--advertise 127.0.0.1 --report "$repo/forge/drills/report.md")
 else                                             # nothing outside the work dir is written: its registry is its own too
     if [[ -n "$image" ]]; then work="${HEIMDALL_WORK:?run this by SHIM=, from the checkout}"; fi
-    for old in records results cache; do         # a drill's Run is new each time
-        if [[ -d "$work/$old" ]]; then mkdir -p "$work/before"; mv "$work/$old" "$work/before/$old.$(date +%s)"; fi
-    done
     mkdir -p "$work/registry/runs"
     export HEIMDALL_WORK="$work" HEIMDALL_WORKDIRS="$work/registry/workdirs.toml" HEIMDALL_RUNS="$work/registry/runs"
     unset HEIMDALL_CONFIGS HEIMDALL_RECORDS HEIMDALL_RESULTS HEIMDALL_CACHE HEIMDALL_REPORTS
     cd "$work"
     if [[ -z "$image" ]]; then set +eu; source "$repo/gjallarhorn.sh" >/dev/null; set -eu; fi
     "${light[@]}" make --no-print-directory -j2 all
-    more=(--report "$work/report.md")
+    more=(--report "$work/report.md" --roots "$work/drills/$(date +%Y%m%dT%H%M%S)")      # new each time
 fi
 exec "${light[@]}" "$PY3" "$here/drills.py" "$site" "$@" "${more[@]}"

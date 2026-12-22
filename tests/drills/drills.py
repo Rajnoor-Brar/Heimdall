@@ -360,6 +360,8 @@ def main(argv: list[str] | None = None) -> int:
     given.add_argument("site", help="the site's name, for the report (emulated: this PC's fake Slurm)")
     given.add_argument("drills", nargs="*", help=f"which: {', '.join(DRILLS)} (default: all; on a cluster, all but "
                        f"{', '.join(EMULATED)})")
+    given.add_argument("--roots", type=Path, help="a folder: each drill's records, results and cache in one of its own "
+                                                  "there, so none finds its point in another's library; all run at once")
     given.add_argument("--report", default=str(REPO / "forge" / "drills" / "report.md"))
     given.add_argument("--wait", type=float, default=WAIT, help="the longest a drill's Run may take, its time in Slurm's "
                                                                 "queue included, in seconds (default: %(default)g)")
@@ -367,6 +369,14 @@ def main(argv: list[str] | None = None) -> int:
     args = given.parse_args(argv)
     WAIT = args.wait
     names = args.drills or [n for n in DRILLS if args.site == "emulated" or n not in EMULATED]
+    if args.roots is not None and len(names) > 1:            # a process a drill: the roots are the environment's
+        told = ["--roots", str(args.roots), "--report", args.report, "--wait", str(args.wait),
+                *(["--advertise", args.advertise] if args.advertise else [])]
+        each = [subprocess.Popen([sys.executable, str(HERE), args.site, name, *told]) for name in names]
+        return max([one.wait() for one in each])
+    if args.roots is not None:
+        for root in ("records", "results", "cache"):
+            os.environ[f"HEIMDALL_{root.upper()}"] = str(args.roots / names[0] / root)
     found = run(args.site, names, Path(args.report), args.advertise)
     return 0 if all(s.passed for s in found) else 1
 

@@ -71,7 +71,7 @@ class Run:
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
              packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
              hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
-             checks=None, notices: list[dict] | None = None) -> Run:
+             checks=None, notices: list[dict] | None = None, chain_pid: int | None = None) -> Run:
     """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `checks`: the plot checks
     (`planning.build_plans`'), handed in by `run`. `notices`: the launch's own, which the overseer logs at its start
     (`{code, args, crit}`; `run`'s `run.beside_live`). `slurm`: the merged
@@ -127,7 +127,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
     begin(run, made, scheduler=scheduler, argv=argv, intensity=intensity, packaging=packaging, widths=widths,
-          enqueued=len(made.tasks), skipped=skipped)
+          enqueued=len(made.tasks), skipped=skipped, chain_pid=chain_pid)
     hook("attempt")
     # 6. keys
     if scheduler == "slurm":
@@ -359,7 +359,7 @@ def _digits(n: int) -> int:
 # ── 5. the attempt ────────────────────────────────────────────────────────────────────────────────────────
 
 def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: int, packaging: str, widths: dict,
-          enqueued: int, skipped: int) -> None:
+          enqueued: int, skipped: int, chain_pid: int | None = None) -> None:
     """`logs/<attempt>/` and the attempt's `begin` line in `logs/attempts.jsonl` (02 § attempts.jsonl)."""
     logs = run / LOGS
     close_lost(logs / ATTEMPTS)
@@ -372,6 +372,7 @@ def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: i
         "heimdall": {"commit": heimdall.get("revision", ""), "dirty": bool(heimdall.get("dirty"))},
         "work": {"commit": here.get("revision", ""), "dirty": bool(here.get("dirty"))},
         "host": socket.gethostname(), "user": getpass.getuser(),
+        **({"chain_pid": chain_pid} if chain_pid is not None else {}),
         "tasks": {"enqueued": enqueued, "skipped_complete": skipped}, "configs_sha256": configs_digest(run / CONFIGS),
     }, lock=True)
 
@@ -456,7 +457,7 @@ def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
     return process
 
 
-def submit(made: Run, *, runs: dict | None = None) -> str:
+def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None) -> str:
     """Step 7, Slurm (P7a): the launch's scripts written into `run/`, the overseer's submitted, and `{"kind":
     "submitted", "overseer": {"job": …}}` appended. A failed `sbatch` closes the attempt `failed` and is refused with
     Slurm's own words (a Failure `slurm.submit`)."""
@@ -464,7 +465,8 @@ def submit(made: Run, *, runs: dict | None = None) -> str:
     scripts = slurmmod.write_scripts(made.record, made.aer, made.uuid, made.attempt, made.slurm or {}, made.workers,
                                      overseer_cpus=made.overseer_cpus, stage_cpus=made.stage_cpus, runs=runs)
     try:
-        job = slurmmod.sbatch(scripts.overseer)
+        job = slurmmod.sbatch(scripts.overseer, options=(f"--dependency=singleton,afterany:{dependency}",)
+                             if dependency else ())
     except HeimdallError as error:
         fileio.append_line(made.record / LOGS / ATTEMPTS, {
             "format": 1, "kind": "end", "attempt": made.attempt, "at": fileio.iso(), "verdict": "failed",

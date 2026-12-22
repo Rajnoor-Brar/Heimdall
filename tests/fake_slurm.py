@@ -149,6 +149,10 @@ def sbatch(argv: list[str]) -> int:
     if not rest:
         print("sbatch: error: no script", file=sys.stderr)
         return 1
+    options = {}
+    while rest and rest[0].startswith("--") and "=" in rest[0]:
+        key, value = rest.pop(0)[2:].split("=", 1)
+        options[key] = value
     script, args = Path(rest[0]), rest[1:]
     if test_only:
         print("sbatch: Job 0 to start at now using 1 processors on nodes localhost", file=sys.stderr)
@@ -161,7 +165,7 @@ def sbatch(argv: list[str]) -> int:
     counter = _state() / "next"
     job = str(int(counter.read_text()) if counter.exists() else 1000)
     counter.write_text(str(int(job) + 1))
-    found = _directives(script)
+    found = {**_directives(script), **options}
     _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
                  "directives": found, "submitted": time.time(), "env": dict(os.environ)})
     _start(job)
@@ -185,15 +189,17 @@ def run_job(job: str) -> int:
     """The job's own process (its group's leader): singleton, then the script; its end recorded."""
     data = _read(job)
     found = data["directives"]
-    if found.get("dependency") == "singleton":
-        while True:
-            earlier = [j for j in _jobs() if int(j) < int(job) and _read(j).get("name") == data["name"]
-                       and state_of(j)[0] in ("RUNNING", "PENDING")]
-            if not earlier:
-                break
-            data["reason"] = "Dependency"
-            _write(job, data)
-            time.sleep(0.3)
+    dependencies = found.get("dependency", "").split(",")
+    while True:
+        earlier = [j for j in _jobs() if int(j) < int(job) and _read(j).get("name") == data["name"]
+                   and state_of(j)[0] in ("RUNNING", "PENDING")] if "singleton" in dependencies else []
+        after = [j for dependency in dependencies if dependency.startswith("afterany:")
+                 for j in dependency.split(":")[1:] if state_of(j)[0] in ("", "RUNNING", "PENDING")]
+        if not earlier and not after:
+            break
+        data["reason"] = "Dependency"
+        _write(job, data)
+        time.sleep(0.1)
     limit = _seconds(found["time"]) if found.get("time") else 86400.0
     began = time.time()
     data.update(started=began, reason="None")

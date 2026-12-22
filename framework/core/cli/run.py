@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 
 from core.errand import config_imports, schema
 from core.execution import initiator
@@ -107,6 +108,16 @@ def main(argv: list[str]) -> int:
         for line in show_config(errand, errand.runs(given.configuration)):
             print(line)
         return 0
+    from core.errand import config as configmod
+    keys = configmod.load(given.config, sets=list(given.overrides)).runs(given.configuration)
+    if len(keys) > 1:
+        given.scheduler = scheduler_of(given.scheduler)
+        return sweep([replace(request, configuration=key) for key in keys],
+                     {"scheduler": given.scheduler, "intensity": given.intensity, "packaging": given.packaging,
+                      "runs": runs, "workers": given.workers, "plan": given.plan, "why": given.why,
+                      "detach": given.detach, "wait": given.wait})
+    request = replace(request, configuration=keys[0])
+    given.configuration = keys[0]
     if given.why:
         from core.tools import planning
         from core.ui.printers.plan import print_why
@@ -285,3 +296,60 @@ def show_config(errand, keys: list[str]) -> list[str]:
         if key.split(".")[0] in config_imports.PRESET_TABLES:
             lines.append(f"  {key}   from {preset}")
     return lines
+
+
+def sweep(requests: list[RunRequest], options: dict) -> int:
+    """All configurations checked before writing launches; direct chains and Slurm afterany dependencies (P1b)."""
+    import os
+    from core.execution import chain, slurm
+    from core.tools import planning, graph, tools_point
+    from core.primitives.paths import records_root
+    scheduler = options["scheduler"]
+    for request in requests:
+        if request.points:
+            raise HeimdallError("--points does not select a sweep of configurations", hint="name one configuration")
+        planned = planning.build_plans(request, request.configuration, checks=PlotChecks)
+        planning.refusals(request, planned)
+        if not planned.every:
+            raise HeimdallError(f"{request.configuration}: no point to run")
+        if scheduler == "slurm":
+            merged = slurm.settings(planned.configuration)
+            staffing = initiator.workers_of(planned, merged)
+            built = graph.build(planned, planning.stages_of(request, planned.configuration),
+                                aer=tools_point.run_folders(planned.errand, planned.configuration).record.relative_to(
+                                    records_root()).as_posix(),
+                                overseer_cpus=initiator.overseer_cpus(merged))
+            slurm.refuse_too_large(built.tasks, [int(size) for size in staffing["workers"]])
+    if options.get("plan") or options.get("why"):
+        from core.ui.printers.plan import print_why
+        for request in requests:
+            if options.get("plan"):
+                plan(request, request.configuration, scheduler)
+            else:
+                planned = planning.build_plans(request, request.configuration, checks=PlotChecks)
+                print_why(planned.errand, planned.configuration, planned.plans, post_plan=planned.post,
+                          pre_plan=planned.pre, combined=planned.combined)
+        return 0
+    if scheduler == "direct" and options.get("detach"):
+        return chain.detach(requests, {**options, "detach": False})
+    runs = options.get("runs", {})
+    made = []
+    for request in requests:
+        run = initiator.initiate(request, request.configuration, argv=["run", *request.argv], scheduler=scheduler,
+                                 intensity=options["intensity"], packaging=options["packaging"], checks=PlotChecks,
+                                 lost_after=float(settings.runs(runs)["lost_after"]),
+                                 chain_pid=os.getpid() if scheduler == "direct" else None)
+        give_mark(request, run.record)
+        made.append(run)
+    if scheduler == "direct":
+        return chain.execute(made, runs=runs, workers=options.get("workers"))
+    previous, submitted = None, []
+    for run in made:
+        previous = initiator.submit(run, runs=runs, dependency=previous)
+        submitted.append((run, previous))
+        initiator.follow(run, previous, wait=False)
+    if options.get("wait"):
+        verdicts = [(run.aer, initiator.follow(run, job, wait=True)) for run, job in submitted]
+        print("chain: " + "; ".join(f"{aer} {verdict}" for aer, verdict in verdicts))
+        return 0 if all(verdict == "done" for _, verdict in verdicts) else 1
+    return 0

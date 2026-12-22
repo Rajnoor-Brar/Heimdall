@@ -135,8 +135,9 @@ def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | N
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="heimdall staff", description="run one of a launch's staff")
-    parser.add_argument("kind", choices=("overseer", "foreman"))
+    parser.add_argument("kind", choices=("overseer", "foreman", "chain"))
     parser.add_argument("aer", help="the Run, <A>/<E>/<R>")
+    parser.add_argument("--manifest", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--attempt", type=int, help="overseer: the launch it oversees")
     parser.add_argument("--cores", type=int, help="its foreman's cores (the usable cores by default)")
     parser.add_argument("--workers", choices=("process", "inline"), help="over [runs] workers")
@@ -147,6 +148,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--stop-before", type=float, help="foreman: seconds before its job's end it takes no more")
     parser.add_argument("--runs", default="{}", help="[runs] over its defaults, as JSON")
     given = parser.parse_args(argv)
+    if given.kind == "chain":
+        if given.manifest is None:
+            raise HeimdallError("heimdall staff chain: name its manifest (--manifest FILE)")
+        from core.execution import chain
+        from core.cli.run import sweep
+        requests, options = chain.load(given.manifest)
+        return sweep(requests, options)
     record = _record(given.aer)
     settings = json.loads(given.runs)
     runs_settings.runs(settings)                     # an unknown or mistyped key refused here

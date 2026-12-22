@@ -125,6 +125,23 @@ def main(argv: list[str]) -> int:
         verb, args = ask
         path = asks.write(entry.record, verb, args)
         console.print(f"{entry.aer}: asked {verb}" + (f" {args}" if args else "") + f" ({path.name})", markup=False)
+        from core.execution import chain
+        if verb in ("stop", "kill") and chain.pending(entry.record):
+            console.print(f"{entry.aer}: queued chain will skip it", markup=False)
+        if verb == "stop":
+            from core.execution import slurm
+            queued = [job for job in jobs_of(entry.record) if slurm.sacct(job)[0] == "PENDING"]
+            if queued and not (entry.record / "live" / "endpoint").exists():
+                failed = scancel(queued)
+                for line in failed:
+                    console.print(line, markup=False)
+                if not failed:
+                    chain.finish_pending(entry.record, entry.attempt)
+                    for pending_ask in asks.waiting(entry.record):
+                        if pending_ask.path == path:
+                            asks.file_away(pending_ask, asks.DONE)
+                    console.print(f"{entry.aer}: cancelled queued Slurm job; skipped before its turn", markup=False)
+                return 1 if failed else 0
         if verb == "kill":
             jobs = jobs_of(entry.record)
             failed = scancel(jobs)

@@ -6,9 +6,11 @@ points' records. Each drill has its own serial, so its own Run.
     stop_cont      SIGSTOP a foreman's job past its lease, then SIGCONT: no task committed twice
     scancel        `scancel` a foreman's job: its tasks requeued at no try, a replacement submitted, the Run done
     requeue        `scontrol requeue` the overseer's job: the requeued overseer reconciles, the Run done
-    shards         a point of two shards, both on at once: one merge
+    shards         a point of two shards, seen on at once (their tries overlap in time): one merge
     watcher        `runs -w --plain` killed and started again: it reads the same Run
     singleton      a second overseer job of the Run: Slurm holds it until the first has ended, then it finds nothing
+    late           (emulated alone) a foreman stopped past `lost_after` on a node Slurm has given up on, then let go on:
+                   its commit is denied, and the task is done once, by another foreman's worker
 
 `run(site, names, report)` runs them in order and appends a line a drill to `report`: what was done, what was seen,
 pass or fail, the Run's AER. It runs where `sbatch` is: on a site's login node (`run.sh <site>`), or here over
@@ -42,7 +44,9 @@ SLURM = ("-D", 'slurm.time="00:30:00"', "-D", "slurm.sizes=[6]", "-D", "slurm.ma
 RUNS = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lease": 4.0,
         "lost_after": 60.0, "kill_grace": 2.0}
 #: Each drill's serial: its own Run.
-SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26}
+SERIALS = {"stop_cont": 21, "scancel": 22, "requeue": 23, "shards": 24, "watcher": 25, "singleton": 26, "late": 27}
+#: What needs the emulation: no cluster loses a node on demand.
+EMULATED = ("late",)
 WAIT = 900.0
 
 
@@ -61,8 +65,8 @@ class Seen:
 class Drill:
     """One drill's Run: its launch, its record, its jobs."""
 
-    def __init__(self, name: str, extra: tuple = (), advertise: str | None = None):
-        self.name, self.serial = name, SERIALS[name]
+    def __init__(self, name: str, extra: tuple = (), advertise: str | None = None, **runs):
+        self.name, self.serial, self.runs = name, SERIALS[name], {**RUNS, **runs}
         self.extra = (*extra, *(("-D", f'slurm.advertise="{advertise}"') if advertise else ()))
         self.aer = f"{CONFIG}/{self.serial:02d}_{KEY}"
         self.record = paths.records_root() / self.aer
@@ -70,7 +74,7 @@ class Drill:
 
     def launch(self) -> None:
         argv = [str(REPO / "framework" / "bin" / "heimdall"), "run", CONFIG, KEY, *EVENTS, *SLURM, "-D",
-                f"cfgs.{KEY}.serial={self.serial}", *self.extra, "--with", "slurm", "--wait", "--runs", json.dumps(RUNS)]
+                f"cfgs.{KEY}.serial={self.serial}", *self.extra, "--with", "slurm", "--wait", "--runs", json.dumps(self.runs)]
         self.process = subprocess.Popen(argv, env=dict(os.environ, PY3=sys.executable), stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
 
@@ -209,7 +213,7 @@ def requeue(advertise=None) -> Seen:
 
 
 def shards(advertise=None) -> Seen:
-    d = Drill("shards", ("-D", f"cfgs.{KEY}.shards=2"), advertise=advertise)
+    d = Drill("shards", ("-D", "errand.events=5000", "-D", f"cfgs.{KEY}.shards=2"), advertise=advertise)
     d.launch()
     code, tail = d.ended()
     merges = d.rows("SELECT count(*) FROM tries JOIN tasks ON tasks.task = tries.task WHERE tasks.stage = 'combine'")
@@ -219,7 +223,7 @@ def shards(advertise=None) -> Seen:
                      "WHERE tasks.shard IS NOT NULL AND tries.verdict = 'done' ORDER BY began")
     overlap = len(shards_) == 2 and shards_[1][2] < shards_[0][3]
     once, said = d.done_once()
-    passed = code == 0 and d.verdict() == "done" and merges and merges[0][0] == 1 and done[0][0] == 1 and once
+    passed = code == 0 and d.verdict() == "done" and merges and merges[0][0] == 1 and done[0][0] == 1 and once and overlap
     return Seen(d.name, "a point of two shards on two foremen",
                 f"exit {code}, verdict {d.verdict()}; merge tries {merges[0][0] if merges else '?'}; the shards "
                 f"{'overlapped' if overlap else 'did not overlap'} ({', '.join(s[1] for s in shards_)}); {said}",
@@ -272,8 +276,40 @@ def singleton(advertise=None) -> Seen:
                 f"{left[0][0] if left else '?'}", passed, d.aer)
 
 
+def late(advertise=None) -> Seen:
+    """Slurm is asked about a job at most once a minute, so this one takes about three."""
+    from core.logging import read
+    d = Drill("late", ("--intensity", "verbose"), advertise=advertise, lost_after=8.0)      # a denial is a Notice
+    d.launch()
+    busy = d.busy_foreman()
+    if busy is None:
+        code, tail = d.ended()
+        return Seen(d.name, "no foreman held a task", tail[-200:], False, d.aer)
+    staff, job = busy
+    task, fence = d.rows("SELECT name, fence FROM tasks WHERE state = 'running' AND holder LIKE ?", (f"w_{staff[1:]}_%",))[0]
+    (Path(os.environ["FAKE_SLURM"]) / f"cut_off.{job}").touch()          # fake_slurm.cut_off
+    _slurm("scancel", "--signal=STOP", "--full", job)
+    end = time.monotonic() + 300
+    while time.monotonic() < end and d.process.poll() is None and not d.rows(
+            "SELECT 1 FROM tasks WHERE name = ? AND fence > ?", (task, fence)):
+        time.sleep(0.2)
+    _slurm("scancel", "--signal=CONT", "--full", job)
+    code, tail = d.ended()
+    once, said = d.done_once()
+    staff_logs, _ = read.merge(sorted((d.record / "logs").glob("*/staff/**/*.avro")))
+    denied = [r for r in staff_logs if r["code"] == "task.duplicate" and (r.get("task") or r["args"].get("task")) == task
+              and (r.get("fence") or r["args"].get("fence")) == fence]
+    winner = d.rows("SELECT tries.holder FROM tries JOIN tasks ON tasks.task = tries.task WHERE tasks.name = ? AND "
+                    "tries.verdict = 'done'", (task,))
+    other = len(winner) == 1 and not winner[0][0].startswith(f"w_{staff[1:]}_")
+    return Seen(d.name, f"SIGSTOP {staff} (job {job}, its node cut off) until its task was taken from it, then SIGCONT",
+                f"exit {code}, verdict {d.verdict()}; its late commits denied: {len(denied)}; the task done by "
+                f"{winner[0][0] if winner else 'nobody'}; {said}",
+                code == 0 and d.verdict() == "done" and once and bool(denied) and other, d.aer)
+
+
 DRILLS = {"stop_cont": stop_cont, "scancel": scancel, "requeue": requeue, "shards": shards, "watcher": watcher,
-          "singleton": singleton}
+          "singleton": singleton, "late": late}
 
 
 def run(site: str, names: list[str], report: Path, advertise: str | None = None) -> list[Seen]:
@@ -299,11 +335,13 @@ def run(site: str, names: list[str], report: Path, advertise: str | None = None)
 def main(argv: list[str] | None = None) -> int:
     given = argparse.ArgumentParser(prog="drills.py", description=__doc__.split("\n\n")[0])
     given.add_argument("site", help="the site's name, for the report (emulated: this PC's fake Slurm)")
-    given.add_argument("drills", nargs="*", default=list(DRILLS), help=f"which (default: all: {', '.join(DRILLS)})")
+    given.add_argument("drills", nargs="*", help=f"which: {', '.join(DRILLS)} (default: all; on a cluster, all but "
+                       f"{', '.join(EMULATED)})")
     given.add_argument("--report", default=str(REPO / "forge" / "drills" / "report.md"))
     given.add_argument("--advertise", help="the overseer's address for its foremen ([slurm] advertise)")
     args = given.parse_args(argv)
-    found = run(args.site, args.drills, Path(args.report), args.advertise)
+    names = args.drills or [n for n in DRILLS if args.site == "emulated" or n not in EMULATED]
+    found = run(args.site, names, Path(args.report), args.advertise)
     return 0 if all(s.passed for s in found) else 1
 
 

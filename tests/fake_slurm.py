@@ -18,6 +18,8 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
 - `scancel --state=PENDING ID`: only while the job has not started.
 - `hold(state, match, after, reason)`: a job whose script's name starts with `match` stays pending with `reason`, but the
   first `after` of them.
+- `cut_off(state, job)`: its node no longer answers Slurm. `scancel` then records the job `CANCELLED` and reaches none of
+  its processes, which go on (a lost node, back on the network later).
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
 
 Every job's session is ended by `stop_all()` (a test's teardown), and `kill_group()` ends a job's whole session."""
@@ -258,6 +260,10 @@ def hold(state: Path, match: str, *, after: int, reason: str) -> None:
     (state / "hold.json").write_text(json.dumps({"match": match, "after": after, "reason": reason}), encoding="utf-8")
 
 
+def cut_off(state: Path, job: str) -> None:
+    (state / f"cut_off.{job}").touch()
+
+
 def _held(job: str) -> str | None:
     """The reason the job is held for, or None."""
     try:
@@ -335,6 +341,9 @@ def scancel(argv: list[str]) -> int:
         if not data or data.get("ended"):
             continue
         if (data := _update(job, unless="started" if "--state=PENDING" in argv else "", cancelled=True)) is None:
+            continue
+        if (_state() / f"cut_off.{job}").exists():
+            _update(job, ended="CANCELLED", exit="0:15")
             continue
         pid = int(data.get("pid") or 0)
         if pid and _alive(pid):

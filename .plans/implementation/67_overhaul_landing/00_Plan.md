@@ -8,16 +8,18 @@ Phase files: [P1 the work dir](P1_workdir.md) · [P2 the clusters](P2_clusters.m
 
 ## The gate
 
+**Answered 2026-12-22:** Q1 (a) · Q2 the session commits · Q3 a zip on the removable drive · Q4 (a), the archives moved to the removable drive · Q5 (a).
+
 - **Q1 · When the work dir is rewritten.** From the merge on, `main` refuses each old Run and each errand file holding `parallelism`, so the work dir is not usable until P1 ends.
   - (a) **Recommended.** P1 follows the merge at once, in one sitting, when no Run is live; the dry run on a fresh copy is done the day before.
   - (b) Later, at your time; until then a worktree at `heimdall-2-final` serves the work dir.
-- **Q2 · The work dir's own git.** The script changes about 20 tracked errand files there, some already holding edits of yours not committed.
+- **Q2 · The work dir's own git.** Answered: neither; **the session commits.** Your edits of the moment are committed first, by path, so the script's changes make a commit of their own. Not pushed. The script changes about 20 tracked errand files there, some already holding edits of yours not committed.
   - (a) **Recommended.** The changes stay uncommitted, each file backed up, the diff shown; you commit them with your own.
   - (b) A file with no edit of yours is committed there by itself; the others stay.
-- **Q3 · The backups.** One of everything the script moves or changes, beside the work dir.
+- **Q3 · The backups.** Answered: **a zip on your removable drive.** Links stored as links (`zip -y`), as exFAT holds none; tested by unpacking it here and comparing checksums; only then is the copy here removed, at P4. One of everything the script moves or changes, beside the work dir.
   - (a) **Recommended.** Kept until you say, listed in Notes with their size.
   - (b) Deleted at P4, once every Run verifies.
-- **Q4 · Archives made before the merge** hold old Runs, and `reinstate` brings them back as they were.
+- **Q4 · Archives made before the merge.** Answered: (a), kept on the removable drive, moved there with their checksums compared. They hold old Runs, and `reinstate` brings them back as they were.
   - (a) **Recommended.** Left as they are, their checksums with them. The script is proven on one reinstated in scratch, and `reinstate` says when what it brought back needs it.
   - (b) Each is unpacked, rewritten and packed again.
 - **Q5 · The crystallise's commits.** 82 of the 112 stable pages drifted at round 65's end. `docs/rules/work.md` asks for one commit.
@@ -78,4 +80,4 @@ P3 writes only docs, so it may run in a session of its own beside P2.
 ## Progress
 
 - 2026-12-21: outlined with round 66's plan.
-- 2026-12-22: the errand files' `parallelism` added (I-300). Written in full but for what waits on round 66; Q1–Q5 asked.
+- 2026-12-22: the errand files' `parallelism` added (I-300). Written in full but for what waits on round 66; Q1–Q5 asked and answered.

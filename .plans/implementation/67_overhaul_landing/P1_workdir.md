@@ -9,7 +9,7 @@ L5 a, round 66's Q5 a. `rewrite` is round 66's P12a script. ⧗ Its final name a
   - Counted before: Runs by form, points, links, errand files with `parallelism`, stray `*.tmp`. A form round 66's tests do not hold: stop.
   - The dry run, then the real one on the copy; `--verify all`; every errand file planned again. The plan names no point to rerun that `main` did not name before the merge.
   - **The way back**, tried on the copy: the backup restored, its tree equal to the first by checksum.
-  - One archive made before the merge reinstated in scratch and rewritten (Q4 a).
+  - One archive made before the merge, from the removable drive, reinstated in scratch and rewritten (Q4 a).
 - **Check:** the script's report and the two checksum lists, in this log.
 - **Blocked by:** P0.
 - **Log:**
@@ -20,9 +20,10 @@ L5 a, round 66's Q5 a. `rewrite` is round 66's P12a script. ⧗ Its final name a
   - `heimdall runs` lists nothing live, and no other session uses the work dir. At least three times the records' size is free.
   - The dry run on the original says what P1a's said, or what changed is a Run made since, named.
   - Hashes taken: each app in `~/Himinbjorg/apps`, each library entry's `.complete`, `git status` of the work dir.
-  - The backup written and read back, then the script, then `--configs`.
+  - Your uncommitted edits there committed by path; the backup written and read back; the script; `--configs`, its changes a commit of their own.
+  - The backup zipped to the removable drive (Q3), once it is mounted and has room; unpacked in scratch and compared.
 - **Check:** the script's report: Runs rewritten, refused (0), files changed.
-- **Blocked by:** P1a; Q1, Q2.
+- **Blocked by:** P1a.
 - **Log:**
 
 ### P1c · The checks (S)

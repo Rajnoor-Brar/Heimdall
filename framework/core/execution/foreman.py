@@ -387,7 +387,7 @@ class Foreman:
         if slot.ended:                                 # it said Bye: its end, not a death
             return
         code = process.exitcode
-        if code == 0:                                  # it left by itself: its Bye may still be on its way (I-319)
+        if code == 0:                                  # it left by itself: its Bye may still be on its way
             asyncio.get_running_loop().call_later(BYE_WAIT, self._no_bye, slot, process)
             return
         self._lost_worker(slot, f"signal {-code}" if code is not None and code < 0 else f"exit {code}")

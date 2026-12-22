@@ -5,7 +5,8 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
   `--cpus-per-task`, `--time`, `--dependency=singleton`, `--signal=B:USR1@N`), numbers the job, and starts it as a
   detached process group: `python fake_slurm.py job <id>`, which waits out `singleton` (an earlier job of the same name
   not yet ended), then runs `bash <script> args…` with `SLURM_JOB_ID`, `SLURM_CPUS_PER_TASK`, `SLURM_JOB_NAME` and
-  `SLURM_JOB_END_TIME` set, sends `SIGUSR1` at `end − N`, and records the exit (`TIMEOUT` past `--time`).
+  `SLURM_JOB_END_TIME` set, sends `SIGUSR1` at `end − N`, and records the exit (`TIMEOUT` past `--time`, or that many
+  seconds sooner that `FAKE_SLURM_SOONER` says, for a job shorter than planning takes).
 - `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`).
 - `sacct -n -P [-X] -j ID -o State,ExitCode,Reason`: a job's state; a job whose group is gone without its record
   is `NODE_FAIL` (a `kill -9` of the group).
@@ -230,7 +231,7 @@ def run_job(job: str) -> int:
             break
         _update(job, reason="Dependency")
         time.sleep(0.1)
-    limit = _seconds(found["time"]) if found.get("time") else 86400.0
+    limit = _seconds(found["time"]) - float(os.environ.get("FAKE_SLURM_SOONER", 0)) if found.get("time") else 86400.0
     began = time.time()
     if _update(job, unless="cancelled", started=began, reason="None") is None:
         return 0                                       # cancelled as it was to start

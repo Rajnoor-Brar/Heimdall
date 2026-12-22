@@ -203,7 +203,7 @@ def _going(foreman_slot, exitcode):
 
 @pytest.mark.parametrize("code, bye, died", [(0, 0.05, False), (0, None, True), (1, 0.05, True)])
 def test_a_worker_that_said_bye_is_never_said_to_have_died(scratch, monkeypatch, code, bye, died):
-    """Its process may be seen gone before its `Bye` is read (I-319): an exit 0 waits for it, `BYE_WAIT` at most."""
+    """Its process may be seen gone before its `Bye` is read: an exit 0 waits for it, `BYE_WAIT` at most."""
     monkeypatch.setattr(foremanmod, "BYE_WAIT", 0.3)
 
     class Log:

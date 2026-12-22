@@ -302,14 +302,20 @@ def oversize(advertise=None) -> Seen:
 
 
 def successor(advertise=None) -> Seen:
-    """One foreman at a time, so the Run is long. A cluster's time limits are whole minutes, its signal up to one early."""
-    limit, before = (30, 15) if "FAKE_SLURM" in os.environ else (240, 90)
+    """One foreman at a time, so the Run is long. A cluster's time limits are whole minutes, its signal up to one early.
+    Planning wants two minutes above `stop_before`: the emulated jobs end those two minutes sooner."""
+    limit, before = (150, 15) if "FAKE_SLURM" in os.environ else (240, 90)
+    if "FAKE_SLURM" in os.environ:
+        os.environ["FAKE_SLURM_SOONER"] = "120"
     d = Drill("successor", ("-D", f"cfgs.{KEY}.shards=12", "-D", "errand.events=5000", "-D", "slurm.max_jobs=1",
                             "-D", f'slurm.time="00:{limit // 60:02d}:{limit % 60:02d}"', "-D", f'slurm.stop_before="{before}s"',
                             "-D", f'slurm.overseer.stop_before="{before}s"'), advertise=advertise)
     began = time.monotonic()
-    d.launch()
-    code, tail = d.ended()
+    try:
+        d.launch()
+        code, tail = d.ended()
+    finally:
+        os.environ.pop("FAKE_SLURM_SOONER", None)
     took = time.monotonic() - began
     once, said = d.done_once()
     jobs = [str(l["overseer"]["job"]) for l in d.lines() if l.get("kind") == "submitted" and (l.get("overseer") or {}).get("job")]

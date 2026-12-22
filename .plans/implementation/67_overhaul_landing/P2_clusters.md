@@ -19,6 +19,9 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
   - Backed up: the two pixi files (`*.bak-2026-12-22`), and `stack/` of what is rebuilt, `apps/`, `machine.toml` (`~/Himinbjorg/forge/backups/stack-2026-12-22/`, 1.5 GB).
   - The base, solved on a copy first: only wheels added, no conda package moved; then for real, 239 packages, Python 3.12.16. So no venv is needed there. `stack doctor --quick` clean, the apps' hashes as before.
   - **The build** (Pythia 8.319, MadGraph 7, what depends on them) went in as job 194034 with `hpc`'s own releases named on the command line (FastJet 3.5.3, fjcontrib 1.105, ROOT 6.42.00, YODA 2.1.5, HDF5 2.3.0, MadAnalysis 1.11.3, Geant4 11.4.3): the recipes' defaults are older, and a plain `stack build` there would have built the older ones over them.
+  - Heimdall's programs rebuilt on a compute node once Pythia was in: `App_Pythia` `f4a598b0…`, `App_PythiaCheck` `9cd3f5e4…`, `App_yd2rt` unchanged.
+  - **The Demo's `jets single`** through Slurm, in scratch: `done`, 5,000 events, one 20-core job (it needs 17: `[slurm] sizes` of 8 and 2 refuse it, with the reason). Its first launch had the errand's own 1,000,000 events; stopped.
+  - **The drill `successor`** passes: a Run of 491 s under four overseers of 240 s, nothing done twice, no try spent. Each successor was submitted 2 to 4 s before the one it follows ended, and waited 0, 4, 3 and 4 s, on a quiet cluster (I-307's proof; a full queue is not proven).
 
 ### ⏸ P2b · `hpc`'s work dirs (S)
 

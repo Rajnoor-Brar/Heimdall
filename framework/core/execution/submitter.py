@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import math
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -155,7 +156,7 @@ class Submitter:
         try:
             found, _ = spread({**self.merged, "cores": 0}, sys.maxsize,
                               {s: w for s, w in self._usable().items() if s <= job.size})
-        except HeimdallError:
+        except (HeimdallError, OSError, subprocess.TimeoutExpired):
             found = []
         self.answers.put(("moved", job.who, next(((n, s) for n, s in found if n not in ours), None), ""))
 
@@ -163,7 +164,7 @@ class Submitter:
         try:
             placed, _ = spread(self.merged, left, self._usable())
             self.answers.put(("placed", "", placed, ""))
-        except HeimdallError as error:
+        except (HeimdallError, OSError, subprocess.TimeoutExpired) as error:      # asked again in a minute
             self.answers.put(("placed", "", [], str(error)))
 
     def _thread(self, target, job) -> None:
@@ -316,7 +317,7 @@ class Submitter:
             if self.placed is None:
                 if not self.placing:
                     self.placing = True
-                    self._thread(self._place, left + held)
+                    threading.Thread(target=self._place, args=(left + held,), daemon=True, name="slurm-place").start()
                 return
             sent = {self.jobs[who].node for who, _, _ in alive_rows if who in self.jobs}
             for node, size in self.placed:

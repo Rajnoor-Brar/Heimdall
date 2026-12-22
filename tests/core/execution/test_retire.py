@@ -139,6 +139,35 @@ def test_more_foremen_than_the_work_wants_retires_the_longest_wait_else_the_newe
     ran(go, staff)
 
 
+def test_with_spread_each_foreman_is_submitted_to_an_idle_node_of_its_own(scratch, monkeypatch):
+    stub_sbatch(scratch, monkeypatch)
+    stub(scratch, monkeypatch, "sinfo", 'printf "n1 0/8/0/8 idle\\nn2 4/4/0/8 mix\\nn3 0/16/0/16 idle\\n"')
+    stub(scratch, monkeypatch, "squeue", "echo n3")                                 # the overseer's
+    slurm_run(scratch, *plain(9), merged={"spread": True}, workers={8: 2, 4: 1})
+
+    async def go(s):
+        await s.until(lambda: len(logged(scratch, "sbatch")) == 2)
+        assert sorted(line.split()[1:3] for line in logged(scratch, "sbatch")) == [
+            ["--nodelist=n1", str(scratch / "run" / "foreman.8.sbatch")],
+            ["--nodelist=n2", str(scratch / "run" / "foreman.4.sbatch")]]
+    ran(go, Staffed(scratch))
+
+
+def test_with_spread_a_sinfo_that_does_not_answer_is_asked_again(scratch, monkeypatch):
+    stub_sbatch(scratch, monkeypatch)
+    slurm_run(scratch, *plain(1), merged={"spread": True}, workers={4: 1})          # no sinfo on this PATH at all
+    monkeypatch.setenv("PATH", f"{scratch / 'bin'}:/usr/bin:/bin")
+
+    async def go(s):
+        await s.until(lambda: s.ov.submitter.placed == [])
+        stub(scratch, monkeypatch, "sinfo", 'echo "n1 0/8/0/8 idle"')
+        stub(scratch, monkeypatch, "squeue", "true")
+        s.mono.t += 61
+        await s.until(lambda: logged(scratch, "sbatch"))
+        assert "--nodelist=n1" in logged(scratch, "sbatch")[0]
+    ran(go, Staffed(scratch))
+
+
 def test_a_second_answer_about_a_retired_foreman_leaves_why_it_went(scratch, monkeypatch):
     """`sacct` asked twice (by the scancel's thread and by the next look at the queue) answers twice."""
     staff, said = planted(scratch, monkeypatch, *plain(2), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "submitted", 5)])

@@ -24,6 +24,12 @@
 - **Check:** `git worktree list`, `git branch -a`; `heimdall doctor`; the fast suite on `main` with `venv3` gone.
 - **Blocked by:** P2c, P3g.
 - **Log:**
+  2026-12-23, each looked at first:
+  - Removed: the worktree `~/Github/Heimdall-3`, `~/Himinbjorg/venv3`, the branch `overhaul` here and on `origin` (`main` holds both tips), round 66's scratch but for one part (4 GB).
+  - **Kept, on the developer's word:** `forge/scratch/r66/old` and `r66/try-w0` (1.4 GB). They are copies of a real study's records from before its conversion, with the Runs' logs; the study was archived since, without logs (I-325), so these may be the only copy.
+  - `forge/scratch/v3` stays: it is the tests' own folder (`tests/conftest.py`), not a leftover.
+  - The fast suite on `main` with `venv3` gone: 6,088 passed, one failed under load and passes alone (a quorum test, in Issues), the golden as recorded.
+  - Not this round's, for the developer: the branches `context`, `copilot`, `look`, `names`, `report` and seven worktrees (`cf03-old`, `mpl-only/head-wt`, `round44/wt`, `round49/ed`, `round49/wt`, `round50/wt`, `round50/wt_p1`). Every one's commits are in `main`; `round44/wt` has 5 uncommitted changes and `round49/ed` 2. `heimdall-2-final`'s worktree is the way back's.
 
 ### P4c · The round's end (S)
 

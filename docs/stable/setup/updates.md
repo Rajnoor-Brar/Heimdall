@@ -18,7 +18,7 @@ A site holds two things that change: **Heimdall**, the checkout that runs, and *
 
 ## Before any update
 
-- **Not while a submission runs.** Its jobs run the site's Heimdall when they start, and its job scripts were written by the old one: a pending task, the finish job or the sync job would meet the new code. Wait until `heimdall runs` shows none pending.
+- **Not while a Run is live on Slurm.** Its jobs run the site's Heimdall as they start, and its scripts were written by the old one: a foreman or an overseer still to come would meet the new code. Wait until `heimdall runs` shows none live or waiting.
 - Commit and push on the lab PC first: a site's checkout is only ever pulled, never edited.
 
 ## Native site

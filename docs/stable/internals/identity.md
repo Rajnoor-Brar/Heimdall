@@ -25,7 +25,7 @@ Each rendered tool gives its tag, tool, `exe` and its sha256, `flags`, `options`
 - The identity is computed before seeds are written into the cards, so there is no circularity.
 - **A merged point's** identity (a point of shards: [run-flow](run-flow.md#combine)) is its shards' identities in order, its merges' and once-groups' parts, and the tree. With spares it holds every shard's identity and `spares: K` (none when K = 0); which N merged is recorded (`merge.json`'s `quorum`, `used`), never hashed. A shard's is what a point with its values and events has; a plain split's shard k ≥ 2 adds k to its generators' `replica` part, so shard 1 is the point unsharded. Each shard is seeded and keyed in the library as a point. A tool's `copies` are in its argv: their folder is `shards/`, so renaming it would rerun every point with copies.
 
-**In no identity:** a point's name, `serial` and every folder name (V12), `parallelism` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--stages plot` or `heimdall plot`.
+**In no identity:** a point's name, `serial` and every folder name (V12), `[local]` and `[slurm]` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--stages plot` or `heimdall plot`.
 
 The parts are saved as `identity.json` beside `.complete`, and `heimdall run … --why` diffs them against today's plan (V57). Records of these identities are format 2 (`record.FORMAT`); an older Heimdall refuses them rather than read every point as stale, and records made before are remade once, never read in two forms (V272).
 

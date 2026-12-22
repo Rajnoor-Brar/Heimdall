@@ -19,7 +19,7 @@ Running a configuration as Slurm jobs: [slurm](../guide/slurm.md). Running from 
 
 `$HEIMDALL_ROLE` (`workstation`, `login`, `compute`) when set; else `compute` inside a Slurm job (an `srun` shell too); else `login` when Himinbjorg's `machine.toml` has a `[slurm]` table, whose keys are every work dir's `[slurm]` defaults; else `workstation`.
 
-- **A login node submits.** `heimdall run` goes to Slurm, saying so ([which way a run goes](../guide/slurm.md)); `--here` keeps it on the node. `heimdall u-env stack build` and `bifrost -b`/`-c` submit the build as one job (`<Himinbjorg>/forge/build-<stamp>.sbatch`, its log in `forge/logs/`), from `[slurm]` with `[slurm.build]` over it, a `time` required in one of them; `--here` builds on the node, and the read-only options (`--list`, `--dry-run`, `--check-urls`) stay there. `heimdall utils build` takes `[slurm] login_cores` unless `-j` is given.
+- **A login node submits.** `heimdall run` goes to Slurm, saying so ([which way a run goes](../guide/slurm.md)); `--with direct` keeps it on the node. `heimdall u-env stack build` and `bifrost -b`/`-c` submit the build as one job (`<Himinbjorg>/forge/build-<stamp>.sbatch`, its log in `forge/logs/`), from `[slurm]` with `[slurm.build]` over it, a `time` required in one of them; `--here` builds on the node, and the read-only options (`--list`, `--dry-run`, `--check-urls`) stay there. `heimdall utils build` takes `[slurm] login_cores` unless `-j` is given.
 - **A compute node never submits:** it runs what it is given.
 
 ## Building the stack (Way B)
@@ -32,12 +32,11 @@ Running a configuration as Slurm jobs: [slurm](../guide/slurm.md). Running from 
 
 ## The submission's rules
 
-The plan is made on the login node, and its Run's `config/` is written before any `sbatch`; each job runs the Run as configured (`--as-configured`), so an edit to the config after it reaches no job.
+The plan is made on the login node, and the Run's `configs/` are written before any `sbatch`. The jobs read those, so an edit to your config after it reaches none of them.
 
 - **Refused at `--plan` as at a submission:** `threads = 0`, which would be the login node's core count in every identity; `[slurm] image` on a native plan, whose identities hash this machine's binaries (plan in the image's own shell: [images](images.md)).
-- **The guard fails closed.** A second submission while the Run's last one has jobs pending or running is refused; so is a failing or missing `squeue`. `--force` skips the guard, says so, and records `forced = true`. `jobs.toml` is written before the first `sbatch` (`state = "submitting"`), with each job id as it comes, and ends `submitted`, or `failed` with the ids it had: a process that dies mid-chain leaves a record the guard reads.
-- **`run --here` beside a live submission** on a login node is refused, as the jobs' locks and the node's do not meet; `--here --force` runs it anyway. A look is not checked.
-- **The CPUs each job asks** are printed with how they were reached: `points: 4 CPUs ([slurm] cpus)`, or with none set, the busiest point's busiest group, each table's term (`rivet ⌈1 × 1 × 1 (one) × 0.5⌉ = 1`). A tool's `cores = 0` counts no core; a point counts at least 1.
+- **One launch of a Run at a time.** A second is refused while the first is live, by its state files and by what `squeue` says of its overseer's job.
+- **The CPUs a foreman asks** are `[slurm] sizes`, else `cpus`, else the busiest group of the costliest point, each table's term printed (`rivet ⌈1 × 1 × 1 (one) × 0.5⌉ = 1`). A tool's `cores = 0` counts no core; a point counts at least 1.
 - **Another batch system** (HTCondor, PBS): not yet. Run `heimdall run` inside one allocation with a fixed `threads` and the allocation's CPUs to match. Never `threads=$SLURM_CPUS_PER_TASK`: `threads` is in each point's identity, so allocations of different sizes would never reuse a point.
 
 ## The probe
@@ -50,6 +49,7 @@ Its rows, `check | login | node | verdict` (`same`, `differs`, `differs, by desi
 - each of the work dir's, Himinbjorg's and `$TMPDIR`'s filesystem type and free space; a fifo made in the probe's folder; a token the login side wrote, read back;
 - the sha256 of `heimdall` and of each compiled app (what the identities hash);
 - conda-forge and PyPI reached within 5 s (the build's network on a node);
+- the staff's way to talk: an encrypted (CurveZMQ) socket made on each side, a TCP connection from the node to the login node, and whether the node itself may `sbatch` (the overseer submits from one);
 - the lock: `held` (the login side's `flock` seen on the node), `not held` (locks are that node's only, and the points library's pooling is unsafe there), or `unproven` (the login node serves the work dir's filesystem, and a server's own `flock` never meets its clients');
 - the host and CPUs, which differ by design; the clock, node against login.
 
@@ -57,10 +57,9 @@ It exits 1 when a row fails, naming the job's log.
 
 ## Filesystems and nodes
 
-- **`records/`**, with `.complete` markers and logs, stays on the shared filesystem: the finish job reads it. FIFOs and the `flock` of the prepare caches, the points library and a Run's drawing work on NFSv4 and Lustre mounted with `flock`; with `localflock` or old NFS a lock holds on one node only, and a pooling configuration's submission says so once. One refusing `mkfifo` fails the point at its start: use files for that chain.
+- **`records/`**, with `.complete` markers and logs, stays on the shared filesystem: every job reads it. The queue itself (`live/work.db`) is written on the overseer's node and copied there. FIFOs and the `flock` of the prepare caches, the points library and a Run's drawing work on NFSv4 and Lustre mounted with `flock`; with `localflock` or old NFS a lock holds on one node only, and a launch that pools its points says so once. One refusing `mkfifo` fails the point at its start: use files for that chain.
 - **The nodes run the login node's binaries:** same OS and architecture.
 - **`$HEIMDALL` shared by several users:** read-only for them, each with their own work dirs.
-- **A detached `heimdall run`** is refused in a Slurm job.
 - **Keeping it current:** [updates](updates.md).
 
 ## Proven so far

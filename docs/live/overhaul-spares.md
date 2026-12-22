@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-spares
 summary: a point's spare shards wait until nothing else is ready, and step in for a shard that fails for good
-affects: scale
+affects: verify
 issue: I-261
 ---
 

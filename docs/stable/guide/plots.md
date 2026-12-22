@@ -76,7 +76,7 @@ normalise   = "area"              # every curve, and the data, to unit area: com
 1. The Run's plot document is written: `results/<A>/<E>/<R>/plot.toml`. Every drawing reads this and the records, so a run replots even after its source cards change. A point that ran with other inputs than the config now gives is drawn as recorded, and named.
 2. Each complete point's pages read every YODA product it writes (`.yoda` or `.yoda.gz`), in the chain's order: one is read as it is, several are assembled into `.cache/<A>/plots/<E>/<R>/inputs/<point>.yoda`, made again when one changes, Rivet's counters from the first. An object in two products is refused, naming them; `plot_from = ["dis.yoda"]` (`[errand]` or a configuration's) names the products read, in its order, and is in no identity. A document's member names one product as `yoda`, several as `yodas`.
 3. One page document is written per page, with its labels, `[plot]` values, curves, mapped data and style.
-4. matplotlib draws them from the engine's numbers. A failed page is counted and the job exits 1, but the others are still drawn. Its traceback is in the record's `logs/plot/`.
+4. matplotlib draws them from the engine's numbers. A failed page is counted and the command exits 1, but the others are still drawn. Its traceback is in the record's `logs/plot/`.
 
 ## Where things go
 
@@ -100,7 +100,7 @@ A member's `choice` and `values` and `[axes].fixed` name each value by its **tag
 
 A point taken out of `[quantities.<q>]` leaves the members with that value out of the drawing and the statistics, and `heimdall plot` says so once (`N member(s) left out, a value not in the document's [quantities]: …`); the others are drawn as before.
 
-The next job on the folder rewrites `[quantities]` and `[members]`, so a point taken out by hand comes back then: to leave a value out of every drawing, use a set's filter or `--points SEL`. A document that names values by place (`pdf = 2`) reads as before, a place past its list refused naming the member.
+The next run into the folder rewrites `[quantities]` and `[members]`, so a point taken out by hand comes back then: to leave a value out of every drawing, use a set's filter or `--points SEL`. A document that names values by place (`pdf = 2`) reads as before, a place past its list refused naming the member.
 
 | `heimdall plot …` | Draws |
 |---|---|
@@ -109,12 +109,11 @@ The next job on the folder rewrites `[quantities]` and `[members]`, so a point t
 | `<A>/<E>` | each of its Runs, in serial order |
 | `<A>/<E>/across` | the errand's own document |
 
-`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan`, `--head-to-head` and `--detach`. Refused: an AE with no Runs (hint `heimdall run <A>/<E> makes one`); a Run not there, `no Run <A>/<E>/<R>`, naming the nearest; a YODA or ROOT file, `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
+`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan` and `--head-to-head`. Refused: an AE with no Runs (hint `heimdall run <A>/<E> makes one`); a Run not there, `no Run <A>/<E>/<R>`, naming the nearest; a YODA or ROOT file, `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
 
 - **Only the pages:** `heimdall plot` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages stats,plot` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
 - **Elsewhere:** `heimdall plot <target> -o DIR` writes the target's document into `DIR/plot.toml`, its products by absolute path, and draws `DIR`: pages, statistics and stamps there, nothing beside the target. `DIR` is new, empty or an earlier `-o` of the same document. A member's product may be a `.root` file, its histograms and graphs read as scatters.
-- **One drawing of a Run at a time:** a second is refused at once, naming the first (`heimdall runs -w N follows it`).
-- **In the background:** on a terminal `heimdall plot` is a job, as a run is: `d` leaves it drawing, `--detach` starts it so, and `heimdall runs` (`-w`, `-s`) sees it.
+- **One drawing of a Run at a time:** a second is refused at once, naming the process and Run that hold it.
 - **Ending in a report:** the `report` stage (`[errand] stages` holding it, or `--stages plot,stats,report`) builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
 
 To take the config's `[plot]` into Runs:
@@ -134,10 +133,10 @@ A run walks every stage but `report`, so it draws its pages and measures them. T
 |---|---|
 | every configuration of an errand file | `[errand]` `stages = ["pre", "points", "combine", "post"]` |
 | one configuration | its own `stages = [...]` |
-| one job | `heimdall run … --stages pre,points,combine,post` |
+| one launch | `heimdall run … --stages pre,points,combine,post` |
 | statistics alone | `stages` without `"stats"` |
 
-`--stages` replaces the file's list for the job. The Run's plot document is still written, by the run that ends its `post` stage, and the run says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`.
+`--stages` replaces the file's list for that launch. The Run's plot document is still written, by the run that ends its `post` stage, and the run says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`.
 
 ## Labels
 

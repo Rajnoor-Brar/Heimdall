@@ -1,7 +1,7 @@
 ---
 id: live-draw-default-totality
 summary: omitting draw defaults to totality only, with a log note when other sets exist
-affects: plots-sets
+affects: verify
 ---
 
 # `draw` defaults to `totality`

@@ -59,9 +59,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Heimda
 | `HEIMDALL_STACK` | `stacks/<toolkit>/gjallarhorn.sh` | an isolated toolkit's stack is loaded |
 | `HEIMDALL_WORK` | you, tests | the work dir, instead of the walk up |
 | `HEIMDALL_WORKDIRS`, `HEIMDALL_RUNS` | you, tests | replace `workdirs.toml`, `runs/` |
-| `HEIMDALL_DETACH` | you | `never`: a run on a terminal stays in the command's own process |
-| `HEIMDALL_CLUSTER_JOB` | job scripts | a cluster job: its run is recorded by its submission, not by itself, and stays in-process |
-| `HEIMDALL_RUN_ID`, `HEIMDALL_RESUMES` | `heimdall runs --resume` | the id a detached run takes; the paused entry it resumes |
+| `HEIMDALL_CLUSTER_JOB` | you | set: this process counts as a compute node's, over the guess |
 | `HEIMDALL_MAKELIBS_JOBS` | you | how many compilers Sherpa's `makelibs` runs at once (default 1) |
 | `HEIMDALL_INSTALL_SH` | `install.sh` | on macOS, the build came through the installer |
 | `HEIMDALL_RECORDS`, `_CACHE`, `_RESULTS`, `_REPORTS`, `_CONFIGS` | you, tests | replace the work dir's trees |

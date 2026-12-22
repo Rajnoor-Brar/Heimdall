@@ -31,9 +31,10 @@ heimdall run Demo/jets energy_pdf
   ├─ load     configs/Demo/jets.toml, in the work dir
   ├─ expand   points = { energies = "all", pdf = "all" }  →  16 points
   ├─ plan     per point: cards, argv, connections, identity, seeds; every check. Nothing has run yet
-  ├─ accept   the Run its baseline chooses; its config/ and the job's entry written
+  ├─ accept   the Run its baseline chooses; its configs/ written, its tasks queued
+  ├─ launch   an overseer hands the tasks out to workers; your terminal only looks on
   ├─ pre      tools run once before every point
-  ├─ for each point
+  ├─ for each point, several at once
   │    skip?     already complete with this identity, here or in the library  →  next
   │    prepare   cached slow steps (Sherpa's integration), once per card
   │    group 1   App_Pythia ══FIFO══► rivet     together, supervised
@@ -58,12 +59,13 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 | **points** | a configuration's points as one expression: a quantity's name, a product `{ q = values }` (every combination), or a sum `[…]` (listed rows); none, one point |
 | **fixed** | the value a quantity takes where nothing varies it: its own `fixed = "<tag>"`, over which a configuration's `fixed = { quantity = "<tag>" }` wins |
 | **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<folder>`. `<A>/<E>/<R>` is its address |
-| **job** | one `heimdall run`: it makes or resumes Runs |
+| **launch** | one `heimdall run` of a Run: it begins it, or takes up what is missing |
+| **overseer**, **foreman**, **worker** | a launch's staff: who hands out the work; who holds workers (on Slurm, a job); who runs one point at a time |
 | **quantity** | a named value that can be varied or fixed (`[quantities.<q>]`) |
 | **point** | one combination of varied values: one chain of processes, one folder |
 | **tool** | one process in the chain (`[tools.<name>]`), of a kind a tool folder describes |
 | **group** | tools that run together, connected by FIFOs: an inner list in `chain` |
-| **stage** | one of a job's seven units, in order: `pre`, `points`, `combine`, `post`, `plot`, `stats`, `report`; of tools, those run once rather than per point: `pre`, `post`, a combined group |
+| **stage** | one of a Run's seven parts, in order: `pre`, `points`, `combine`, `post`, `plot`, `stats`, `report`; of tools, those run once rather than per point: `pre`, `post`, a combined group |
 | **object** | data: one histogram or scatter in a point's YODA (`/ZEUS_2012_I1116258/d01-x01-y01`) |
 | **figure** | a recipe for pages (`[plot.figures.<f>]`) |
 | **page** | output: one drawn file. A page per batch and object; the other varied quantities are its curves |
@@ -82,7 +84,7 @@ More: [glossary]; the ideas behind these words: [concepts].
 | `modules/<A>/` | your programs (`X.cc`), Rivet analyses (`Rivet/<x>.cc`) | yes |
 | `datasets/` | reference data; large files listed in `datasets.toml` | yes |
 | `results/<A>/<E>/<R>/` | products, pages, their numbers | no |
-| `records/<A>/<E>/<R>/` | what a job recorded; delete a point's `.complete` and it reruns | no |
+| `records/<A>/<E>/<R>/` | what was recorded; delete a point's `.complete` and it reruns | no |
 | `.cache/`, `build/`, `reports/` | rebuildable caches; compiled modules; reports | no |
 
 ## A complete errand file

@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-cli
 summary: the command line: its one tree, the carried, renamed and refused flags, how a launch starts, and what ships beside it
-affects: everyday, verify, scale, tools-sherpa
+affects: verify, tools-sherpa
 ---
 
 # The command line

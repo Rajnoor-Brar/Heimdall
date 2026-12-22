@@ -16,7 +16,7 @@ Every Run's document holds it first: every point. With `plot_points`, pages alon
 
 ## Which are drawn
 
-By default, every set. `[errand] draw`, or a configuration's, is a list of those it draws (`draw = ["totality", "pdf_by_generator"]`), written as `[plot].draw`; a run without the plot stage (`stages` without `plot`) draws none, its document still written. So sets are defined once, and each configuration draws those that fit it. `heimdall plot … --sets a,b` draws others once.
+By default `totality` alone, with a line naming the sets left out. `[errand] draw`, or a configuration's, is a list of those it draws (`draw = ["totality", "pdf_by_generator"]`), written as `[plot].draw`; a run without the plot stage (`stages` without `plot`) draws none, its document still written. So sets are defined once, and each configuration draws those that fit it; across pages and a figure's own `sets` are drawn whatever `draw` says. `heimdall plot … --sets a,b` draws others once.
 
 ## Named sets
 

@@ -32,9 +32,12 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **appendixes** | `prefix` and `suffix`: the names whose tags make a Run's folder, `<prefix tags>_<folder>_<suffix tags>` (by default `NN_<folder>`) |
 | **AE** | an errand named as a target: `<A>/<E>`, each of its Runs; `<A>/<E>/across`, the errand's own document and statistics |
 | **record** | a Run's folder in `records/`; with its snapshot, itself a config |
-| **JOB** | a job as a command names it: `N` (the current list's `[N]`), `pid:N` or `id:<tail>` |
-| **queue**, **head**, **place**, **behind** | jobs that run one after another: the head runs, each other job has a place and waits **behind** the one before |
-| **held**, **cancelled** | a queued job waiting until dispatched; one that left its queue unrun (`runs --cancel`) |
+| **launch** | one `heimdall run` of a Run: it has an attempt number, and its own logs |
+| **overseer**, **foreman**, **worker** | a launch's staff: who hands out the work; who holds workers (on Slurm, a job); who runs one task at a time |
+| **task**, **try** | a point, shard, merge or stage as the overseer hands it out; one go at it |
+| **unit** | what one worker runs: a point, or a shard of one |
+| **ask** | what a person wants of a live Run: stop, kill, pause, resume, cancel, foremen |
+| **beat** | the few numbers each member of the staff sends up as it works |
 | **preset** | one of Heimdall's files of defaults, `heimdall:<name>`: `framework/schemas/presets/<name>.toml`, read under a config |
 | **baseline** (of a Run) | what a configuration gives every point before a point's own values; two runs with one baseline are one Run |
 | **observable** | an object of the Run by its YODA path, or a region of one: what a stat set measures |

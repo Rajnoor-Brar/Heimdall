@@ -75,13 +75,13 @@ The folder then keeps its cards, configs and outcome, unless the run keeps `work
 
 What runs is **units**: a point, or each shard of a merged one, with its own folder, lock, `.complete` and library entry; and the merge, once its shards are done.
 
-- **On one machine** the overseer's own foreman has a number of workers: the configuration's `parallelism`, or for `"auto"` the most units whose need fits the cores (`sizing.auto_parallelism`, by the costliest: its busiest group's Σ over tables of ⌈units × instances × cores each × `core_weight`⌉). [scale](../guide/scale.md) says how to set it.
+- **On one machine** the overseer's own foreman has a number of workers: `[local] workers`, or for `"auto"`, the default, the most units whose need fits `[local] cores` (`sizing.auto_parallelism`, by the costliest: its busiest group's Σ over tables of ⌈units × instances × cores each × `core_weight`⌉). [scale](../guide/scale.md) says how to set it.
 - **On a cluster** each foreman's job has as many workers as its CPUs hold.
 - **Two units that need one prepare entry** take turns by its lock, and the second finds it made.
 
 ## Several configurations
 
-`Errand.runs(name)`: the named configuration; else `[errand] sweep`'s list, or every one a sweep makes; else `[errand] run`. All are planned first, so a bad one means nothing runs. Then each gets its Run's `configs/` and graph at once, and they run one after another: on one machine by the command typed, or by a process of its own with `--detach` (`core/execution/chain.py`); on a cluster each overseer's job waits for the one before to end, however it ends.
+`Errand.runs(name)`: the named configuration; else `[errand] sweep_runs`'s, or every one of an events list; else `[errand] run`. All are planned first, so a bad one means nothing runs. Then each gets its Run's `configs/` and graph at once, and they run one after another: on one machine by the command typed, or by a process of its own with `--detach` (`core/execution/chain.py`); on a cluster each overseer's job waits for the one before to end, however it ends.
 
 ## On a cluster
 

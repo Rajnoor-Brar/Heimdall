@@ -61,7 +61,7 @@ points = "pt0ref"
 fixed = { energies = "18x275" }        # over the quantity's own fixed, for this configuration
 ```
 
-A fixed point is a tag, an exact value, or `"#N"`. `-D cfgs.mpi.fixed.energies=10x100` changes it for one job.
+A fixed point is a tag, an exact value, or `"#N"`. `-D cfgs.mpi.fixed.energies=10x100` changes it for one launch.
 
 **A quantity no configuration uses** (none varies, fixes or picks a tool by it) is said once on stderr, `quantity 'jet_dr' is declared but no configuration varies or fixes it: unused this run`, and the run goes on: it writes into no card and is in no point's identity. A configuration naming a quantity the file does not declare is still refused.
 
@@ -114,6 +114,6 @@ An analysis option its `.info` does not declare is refused: Rivet would ignore i
 sweep_runs = ["pdf", "energies"]       # heimdall run jets: these, in order. true: every one, in file order
 ```
 
-Each makes an ordinary Run. All are checked before the first starts, so a typo in the last costs nothing. With a terminal or `--detach` they are a queue: one worker a Run, the next starting when the one before ends, each with its own `heimdall runs` entry, log and `[N]`. A failed Run lets the next start; a stopped one holds the rest until `heimdall runs --dispatch`; `heimdall runs -w` follows each in turn. Without a terminal they run one after another in one process. A shell loop can do none of that. `heimdall run jets pdf` still runs only `pdf`.
+Each makes a Run of its own. All are planned first, so a typo in the last costs nothing; then they run one after another, and one that fails lets the next start. On one machine the command typed runs them in turn, or with `--detach` a process of its own; on Slurm each waits for the one before to end. `heimdall runs` shows the ones to come as `queued`, and `heimdall runs -s` on one ends that one alone. `heimdall run jets pdf` still runs only `pdf`.
 
 A configuration may also choose a tool by a quantity, `chain = [["@generator", "rivet"]]`: [chains](chains.md).

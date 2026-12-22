@@ -32,7 +32,6 @@ points = [{ tag = "s1", value = 1 }, { tag = "s2", value = 2 }, { tag = "s3", va
 
 [errand]
 events      = 2_500_000            # each: 10M in all
-parallelism = 4
 
 [cfgs.generator_pdf]
 points  = { generator = "all", pdf = "all", replica = "all" }

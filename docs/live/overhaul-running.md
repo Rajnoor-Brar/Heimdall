@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-running
 summary: running, watching, stopping and stages after the overhaul: what replaces the worker, its phases, the run queue and the live view
-affects: watching, guide-failures, everyday, sweeps
+affects: verify
 ---
 
 # Running and watching, after the overhaul

@@ -1,12 +1,12 @@
 ---
 id: sites
-summary: running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, run --on, retrieve and the inbox, reading <site>:A/E/R in place, unify
+summary: running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify
 code: framework/utilities/fetched/fetched.py, framework/core/offices/site.py, framework/core/cli/rec.py, framework/core/cli/lib.py, framework/utilities/reproduce/reproduce.py, framework/core/cli/commands.py
 ---
 
 # Sites
 
-A **site** is another machine that runs this work dir's studies, in a **twin**: a work dir there holding this one's configs, modules and tools. A Slurm site runs them as [submissions](slurm.md).
+A **site** is another machine that runs this work dir's studies, in a **twin**: a work dir there holding this one's configs, modules and tools. A Slurm site runs them as [jobs](slurm.md).
 
 **On this page:** [Connecting](#connecting) · [Sending and running](#sending-and-running) · [Fetching](#fetching)
 
@@ -14,7 +14,6 @@ A **site** is another machine that runs this work dir's studies, in a **twin**: 
 # machine.toml (this machine's)
 [sites.hpc]
 ssh   = ["hpc", "hpc-vpn"]       # Hosts of ~/.ssh/config, tried in order
-with  = "slurm"                  # direct or slurm: the default for --on
 route = "native"                 # native: the site's checkout; image: the image's shim
 ```
 
@@ -34,8 +33,8 @@ The profile last kept (`<Himinbjorg>/sites/<site>.toml`) is tried first, then th
 
 - **`heimdall site init <site>`** makes the twin, refusing a folder holding another work dir's `heimdall.toml`, or files and none.
 - **`heimdall site send <site>`** sends `configs/`, `modules/`, `tools/` and `heimdall.toml`, and writes the twin's `.heimdall/sent.toml` last: each file's sha256, this host, this work dir and the Heimdall revision. A twin file changed, added or removed since is refused, naming the first five; `--overwrite` sends anyway. A manifest from another host or work dir is said, and so is a different Heimdall revision on the site; neither is refused.
-- **`heimdall run … --on <site>`** sends (`--overwrite-twin` past a twin's edit), then runs the command line as typed in the twin: submitted with Slurm (`--with slurm`, or the site's `with`), else detached. Its output is printed here, and an entry of kind `site` is written here; `heimdall runs` reads each site's running entries first: one still running shows `on <site>: <its state>`, and one ended ends this entry with its state and counts.
-- **`heimdall site do <site> -- <command>`** runs a heimdall command in the twin with this terminal (`status`, `log`, `runs -w`, `runs -s`, `--pause`). A dropped connection ends with the line that reconnects.
+- **To run there:** `heimdall site send <site>`, then `heimdall site do <site> -- run <A>/<E> --detach`, or `--with slurm`. The Run belongs to the twin, and goes on when the connection ends.
+- **`heimdall site do <site> -- <command>`** runs a heimdall command in the twin with this terminal (`status`, `log`, `runs`, `runs -w`, `runs -s`). A dropped connection ends with the line that reconnects.
 
 ## Fetching
 

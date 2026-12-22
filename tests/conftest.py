@@ -180,6 +180,20 @@ def a_scratch_home_and_fresh_work_root(tmp_path_factory, monkeypatch):
     paths.forget_work()
 
 
+@pytest.fixture
+def fork_server(monkeypatch):
+    """A test's own, for one that runs a foreman in the test's process. A fork server keeps the environment it was
+    started in, so one left by an earlier test gave the process workers that test's folders. The one the other tests
+    share (the drawing pool's) is untouched."""
+    from multiprocessing import forkserver
+    own = forkserver.ForkServer()
+    for name in ("ensure_running", "get_inherited_fds", "connect_to_new_process", "set_forkserver_preload"):
+        monkeypatch.setattr(forkserver, name, getattr(own, name))
+    yield
+    if own._forkserver_alive_fd is not None:
+        os.close(own._forkserver_alive_fd)             # it ends once its last worker has; nobody waits for it
+
+
 @pytest.fixture(scope="session", autouse=True)
 def the_scratch_work_is_built():
     _make_work()

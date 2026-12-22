@@ -33,6 +33,8 @@ from graphs import made, point, sh
 from helpers import trees  # noqa: F401  (a fixture)
 from staff import differing, products, read_root, read_yoda, today  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("fork_server")        # a foreman in this process, its workers forked
+
 FAST = {"beat_min": 0.05, "beat_max": 0.2, "lost_after": 1.0, "publish_every": 0.0, "kill_grace": 2.0,
         "orphan_after": 60.0, "busy_wait": 1.0, "lease": 30.0}
 

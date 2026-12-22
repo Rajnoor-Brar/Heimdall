@@ -30,6 +30,8 @@ from core.execution.overseer import Overseer
 from graphs import RUN, made, point, row, sh, task
 from slurm_support import Staffed, logged, ran, slurm_run, stub, stub_sbatch
 
+pytestmark = pytest.mark.usefixtures("fork_server")        # a foreman in this process, its workers forked
+
 SETTINGS = {"lease": 30.0, "lost_after": 600.0}
 
 

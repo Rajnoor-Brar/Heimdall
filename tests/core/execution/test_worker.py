@@ -51,7 +51,8 @@ def test_a_point_as_a_process_equals_todays_run(scratch, today):
     said = {(t.tag, t.phase) for b in beats for t in b.tools}
     assert all(phase for _, phase in said), said       # `[tool] doing`, or what the tool says itself (App_Pythia: init)
     assert {phase for tag, phase in said if tag == "pythia"} <= {"init", "generating"}, said
-    assert {phase for tag, phase in said if tag.startswith("rivet")} == {"analysing"}, said
+    assert {phase for tag, phase in said if tag.startswith("rivet.") and tag != "rivet.merge"} == {"analysing"}, said
+    assert {phase for tag, phase in said if tag == "rivet.merge"} <= {"merging"}, said     # over within a beat, or not
     plan = workermod.planned_run(run.record).every[0]
     assert record.is_complete(plan)
     assert json.loads(record.identity_record(plan).read_text())["format"] == record.FORMAT

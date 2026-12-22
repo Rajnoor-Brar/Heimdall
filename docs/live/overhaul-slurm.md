@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-slurm
 summary: a launch on Slurm: the job scripts, what the overseer submits, CurveZMQ over TCP, a lost foreman, walltime, sync, a site and an image
-affects: cluster, images, updates, verify
+affects: verify
 ---
 
 # On Slurm and on a site

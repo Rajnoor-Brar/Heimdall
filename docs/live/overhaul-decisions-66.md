@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-decisions-66
 summary: the decisions made in round 66 (chains, sync, spares, foremen given up, migration, the base, the image, the clusters)
-affects: base
+affects: verify
 ---
 
 # Round 66 decisions

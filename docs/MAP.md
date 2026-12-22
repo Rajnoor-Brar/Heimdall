@@ -71,7 +71,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
-- [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB) ⟵ live: live-overhaul-records
+- [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (5 KB)
 
 ## stable/tools
@@ -88,26 +88,26 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB) ⟵ live: live-overhaul-moved
 - [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses, options and flags, copies and how many, its shards' merge modes, counts; what running it taught us (4 KB) ⟵ live: live-overhaul-moved
 - [tools-rt2yd](stable/tools/rt2yd.md): the rt2yd tool: a ROOT file as a YODA file, so a chain ending in ROOT gives a point plot reads (1 KB) ⟵ live: live-overhaul-moved
-- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB) ⟵ live: live-overhaul-cli
+- [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB)
 - [tools-whizard](stable/tools/whizard.md): the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits (2 KB) ⟵ live: live-overhaul-moved
 - [tools-yd2rt](stable/tools/yd2rt.md): the yd2rt tool and App_yd2rt: YODA to ROOT, merging a sweep into one file (1 KB) ⟵ live: live-overhaul-moved
 
 ## stable/setup
 
-- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (3 KB) ⟵ live: live-overhaul-decisions-66, live-overhaul-moved, live-overhaul
-- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-overhaul-moved, live-recipes-layout
+- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (3 KB) ⟵ live: live-overhaul-moved
+- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-overhaul-moved
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB) ⟵ live: live-overhaul-moved
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-overhaul-moved
-- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB) ⟵ live: live-overhaul-slurm
+- [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB) ⟵ live: live-overhaul-moved
-- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB) ⟵ live: live-recipes-layout
-- [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB) ⟵ live: live-overhaul-slurm
+- [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB)
+- [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB) ⟵ live: live-overhaul-moved
-- [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB) ⟵ live: live-recipes-layout
-- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipes-layout
+- [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB)
+- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB)
 - [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB) ⟵ live: live-overhaul-moved
-- [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB) ⟵ live: live-overhaul-slurm
-- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-draw-default-totality, live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions-67, live-overhaul-decisions, live-overhaul-handover, live-overhaul-old-runs, live-overhaul-readers, live-overhaul-running, live-overhaul-slurm, live-overhaul-spares, live-overhaul, live-recipes-layout
+- [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)
+- [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB) ⟵ live: live-draw-default-totality, live-overhaul-app, live-overhaul-cli, live-overhaul-decisions-63, live-overhaul-decisions-64, live-overhaul-decisions-65, live-overhaul-decisions-66, live-overhaul-decisions-67, live-overhaul-decisions, live-overhaul-handover, live-overhaul-old-runs, live-overhaul-readers, live-overhaul-records, live-overhaul-running, live-overhaul-slurm, live-overhaul-spares, live-overhaul, live-recipes-layout
 
 ## stable/internals
 

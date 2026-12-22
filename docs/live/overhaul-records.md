@@ -1,7 +1,7 @@
 ---
 id: live-overhaul-records
 summary: a Run's folder, logs, events and records after the overhaul, and which settings of theirs nothing reads
-affects: validation
+affects: verify
 ---
 
 # A Run's folder and records, after the overhaul

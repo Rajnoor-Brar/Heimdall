@@ -10,17 +10,17 @@ code: recipes/engine/build_stack.py, recipes/engine/install.py, recipes/config/s
 
 **On this page:** [Settings and layers](#settings-and-layers) · [Resuming and rebuilding](#resuming-and-rebuilding) · [Downloads](#downloads) · [A new package](#a-new-package) · [The core packages](#the-core-packages)
 
-| File | Is |
+| In `recipes/` | Is |
 |---|---|
-| `packages/<name>.toml` | one recipe a file, its patches in `packages/<name>/`: [recipe-format](recipe-format.md) |
-| `order.toml` | the order the recipes are built in |
+| `packages/<name>/recipe.toml` | one recipe a folder, its patches beside it: [recipe-format](recipe-format.md) |
+| `config/order.toml` | the order the recipes are built in |
 | `toolkits/` | one file per toolkit (`standard.toml` is @standard): [toolkits](toolkits.md) |
-| `settings.toml` | the run's settings, each with its default |
-| `base.toml` | the conda base: [base](base.md) |
-| `platforms.toml` | what a platform changes besides its recipes' own `when` blocks: [platforms](platforms.md) |
-| `install.py` | the installer `./install.sh` runs: the questions, the summary, the saved answers ([fresh-machine](fresh-machine.md)) |
-| `verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
-| `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
+| `config/settings.toml` | the run's settings, each with its default |
+| `config/base.toml` | the conda base: [base](base.md) |
+| `config/platforms.toml` | what a platform changes besides its recipes' own `when` blocks: [platforms](platforms.md) |
+| `engine/install.py` | the installer `./install.sh` runs: the questions, the summary, the saved answers ([fresh-machine](fresh-machine.md)) |
+| `engine/verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
+| `engine/machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 
 `heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/engine/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
@@ -30,7 +30,7 @@ code: recipes/engine/build_stack.py, recipes/engine/install.py, recipes/config/s
 
 **The layers, lowest first:** the recipes (`packages/`, then Himinbjorg's `recipes.toml`) and `settings.toml`; the base's; the platform's (`platforms.toml`); the toolkits asked for, each after what it extends; `machine.toml`; `--config` files; the command line. `--list @<toolkit>` says which layer changed which value. Under every layer lie each recipe's release table and its own `when` blocks, read at the release the layers take; a recipe lists several releases, its default the proven one, and `machine.toml`'s `[packages.<name>] release` pins another ([recipe-format](recipe-format.md)).
 
-**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[slurm]` holds this machine's Slurm defaults and makes it a login node; `[sites.<site>]` the sites it runs on ([sites](../guide/sites.md)). `[watch] columns` (1 to 12, 5 by default) is how many names a row the views' grids of ended points show: the terminal's, so never a work dir's or an errand's. `[runs]` is how often a run's state files are written and when a silent job is lost, for this machine's filesystems ([run-tree](../internals/run-tree.md)).
+**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[slurm]` holds this machine's Slurm defaults and makes it a login node; `[sites.<site>]` the sites it runs on ([sites](../guide/sites.md)). `[runs]` is how often a run's state files are written and when a silent job is lost, for this machine's filesystems ([run-tree](../internals/run-tree.md)).
 
 ```toml
 [settings]
@@ -71,12 +71,12 @@ Each package logs to `forge/logs/<name>.log`; a failure stops at once, prints it
 
 ## A new package
 
-A `[packages.<name>]` table, best in Himinbjorg's `recipes.toml`, is a recipe for every toolkit; a shipped one is a file in `packages/` and a line of `order.toml`. Its keys, releases, `when` blocks and placeholders: [recipe-format](recipe-format.md).
+A `[packages.<name>]` table, best in Himinbjorg's `recipes.toml`, is a recipe for every toolkit; a shipped one is a folder in `packages/` and a line of `order.toml`. Its keys, releases, `when` blocks and placeholders: [recipe-format](recipe-format.md).
 
 ## The core packages
 
-`heimdall u-env stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs: the sets of the setting `pdf_sets`, which holds those Heimdall's own checks and tests read; a machine adds its own in `machine.toml`, where the list appends); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
+`heimdall u-env stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs: the sets of the setting `pdf_sets`, which holds those Heimdall's own checks and tests read; a machine adds its own in `machine.toml`, where the list appends); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph5` (what the `madgraph` tool runs), `madgraph7` (MadGraph 7, another program, built by name only), `whizard`, `onnxruntime`, `geant4`, `hdf5`.
 
-**Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph.url`. Delphes 3.5.1 worked with ROOT 6.40 here, is untested with 6.42, and upstream has not released against either. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
+**Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph5.url`. Delphes 3.5.1 worked with ROOT 6.40 here, is untested with 6.42, and upstream has not released against either. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
 
 Why recipes are as they are: [build-fixes](build-fixes.md).

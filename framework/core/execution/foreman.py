@@ -63,8 +63,18 @@ class Throttle:
         self.last = float("-inf")
         self.pending = None
         self.sent = 0
+        self.stopped = False
+
+    def stop(self) -> None:
+        """No beat from here on: the sockets close, and with them goes the trailing one."""
+        self.stopped = True
+        if self.pending is not None:
+            self.pending.cancel()
+            self.pending = None
 
     def changed(self) -> None:
+        if self.stopped:
+            return
         now = self.clock()
         if now - self.last >= self.beat_min:
             self._send()
@@ -73,7 +83,7 @@ class Throttle:
             self.pending = later(self.last + self.beat_min - now, self._trail)
 
     def tick(self) -> None:
-        if self.clock() - self.last >= self.beat_max:
+        if not self.stopped and self.clock() - self.last >= self.beat_max:
             self._send()
 
     def _trail(self) -> None:
@@ -317,6 +327,7 @@ class Foreman:
                 if slot.process.is_alive():
                     slot.process.kill()
                     slot.process.join()
+        self.throttle.stop()
         for sock in (self.desk, self.beats, self.up, self.up_beats):
             sock.close()
         if self.log is not None:

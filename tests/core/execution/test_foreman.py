@@ -368,3 +368,29 @@ def test_a_thousand_changes_in_a_second_give_at_most_three_beats_the_last_the_ne
     loop.advance(sent[-1][0] + 5.0)
     throttle.tick()
     assert sent[-1] == (loop.now, 1000)                             # liveness: a beat at beat_max
+
+
+def test_a_stopped_throttle_sends_nothing_more():
+    """A foreman told to go closes its sockets within `beat_min` of its last change: the trailing beat goes with them."""
+    async def go() -> int:
+        sent = []
+        throttle = Throttle(0.05, 5.0, lambda: sent.append(1))
+        throttle.changed()                                     # at once
+        throttle.changed()                                     # the trailing one, scheduled
+        throttle.stop()
+        throttle.changed()
+        throttle.tick()
+        await asyncio.sleep(0.15)
+        return len(sent)
+    assert asyncio.run(go()) == 1
+
+
+def test_a_foreman_that_closes_stops_its_throttle(scratch):
+    foreman = Foreman(scratch, cores=1, workers="inline", settings=FAST, rundir=scratch)
+    sent = []
+    foreman.throttle = Throttle(0.05, 5.0, lambda: sent.append(1))
+    sock = zmq.Context.instance().socket(zmq.PUSH)
+    foreman.desk = foreman.beats = foreman.up = foreman.up_beats = sock
+    foreman._close()
+    foreman.throttle.changed()
+    assert sent == []

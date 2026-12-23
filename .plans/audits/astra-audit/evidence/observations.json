@@ -1,0 +1,302 @@
+[
+  {
+    "probe": "page_geometry",
+    "page": "run",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=2, width=62, height=9)"
+      ],
+      [
+        "Picker",
+        "Region(x=16, y=11, width=62, height=11)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "runs",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": []
+  },
+  {
+    "probe": "page_geometry",
+    "page": "watch",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": []
+  },
+  {
+    "probe": "page_geometry",
+    "page": "results",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=3, width=61, height=9)"
+      ],
+      [
+        "Picker",
+        "Region(x=16, y=12, width=61, height=11)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "records",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=3, width=61, height=9)"
+      ],
+      [
+        "Picker",
+        "Region(x=16, y=12, width=61, height=11)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "library",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=3, width=61, height=7)"
+      ],
+      [
+        "Picker",
+        "Region(x=16, y=10, width=61, height=13)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "sites",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=22, width=61, height=11)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "work dir",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=4, width=61, height=7)"
+      ],
+      [
+        "Picker",
+        "Region(x=16, y=11, width=61, height=12)"
+      ]
+    ]
+  },
+  {
+    "probe": "page_geometry",
+    "page": "machine",
+    "region": "Region(x=16, y=2, width=62, height=21)",
+    "widgets": [
+      [
+        "Form",
+        "Region(x=16, y=3, width=61, height=6)"
+      ]
+    ]
+  },
+  {
+    "probe": "hidden_command",
+    "hidden_running": true,
+    "visible_running": 0
+  },
+  {
+    "probe": "sticky_work_context",
+    "form": "heimdall u-res rank Demo/jets/02_pdf",
+    "kept_work": "/tmp/forge/scratch/astra-audit/forge/scratch/other-work",
+    "top_work": "work dir work \u25be   1 live\n3 assignments \u00b7 11 errands"
+  },
+  {
+    "probe": "dismiss_running_modal",
+    "child_still_running": true,
+    "modal_open": false,
+    "visible_running": 0
+  },
+  {
+    "probe": "confirmation_geometry",
+    "question": "Region(x=2, y=22, width=109, height=1)",
+    "answers": "Region(x=114, y=22, width=1, height=2)"
+  },
+  {
+    "probe": "staff_log_keyboard",
+    "owners": 0,
+    "scroll_before": 0.0,
+    "scroll_after": 0.0,
+    "max_scroll": 189
+  },
+  {
+    "probe": "short_methods",
+    "methods": true,
+    "header_unchanged": true
+  },
+  {
+    "probe": "stale_preview",
+    "line": "heimdall run Demo/jets single -D errand.events=200",
+    "preview_events": "100"
+  },
+  {
+    "probe": "unrelated_confirmation_quit",
+    "leave_called": [
+      1
+    ],
+    "question": "An unrelated stop confirmation?"
+  },
+  {
+    "probe": "running_output_controls",
+    "going": true,
+    "answer_display": false,
+    "answer_keys": []
+  },
+  {
+    "probe": "output_finished",
+    "code": 0,
+    "workers": []
+  },
+  {
+    "probe": "build_plan_subprocess_calls",
+    "calls": [
+      [
+        "make",
+        "-C",
+        "/tmp/forge/scratch/astra-audit/forge/scratch/work",
+        "--no-print-directory",
+        "clean"
+      ],
+      [
+        "make",
+        "-C",
+        "/tmp/forge/scratch/astra-audit/forge/scratch/work",
+        "--no-print-directory",
+        "configure"
+      ],
+      [
+        "make",
+        "-C",
+        "/tmp/forge/scratch/astra-audit/forge/scratch/work",
+        "--no-print-directory",
+        "-j",
+        "1",
+        "-n",
+        "all"
+      ]
+    ]
+  },
+  {
+    "probe": "staff_log_watermark",
+    "initial": [
+      "first visible"
+    ],
+    "incremental": [],
+    "full": [
+      "delayed error",
+      "first visible"
+    ]
+  },
+  {
+    "probe": "multi_run_preview",
+    "requested_configurations": [
+      "single",
+      "pdf",
+      "energies",
+      "energy_pdf",
+      "mpi",
+      "mpi_onoff",
+      "mpi_grid",
+      "pthatmin",
+      "process",
+      "radius",
+      "inproc",
+      "delphes",
+      "replicas"
+    ],
+    "preview_chosen": "single",
+    "preview_points": 1,
+    "plain_marked": 13
+  },
+  {
+    "probe": "about_keyboard",
+    "scroll": 0.0,
+    "max_scroll": 34,
+    "last_owner_line": 14,
+    "total_lines": 51
+  },
+  {
+    "probe": "real_child_controls",
+    "going": true,
+    "answer_display": false,
+    "answer_keys": []
+  },
+  {
+    "probe": "real_child_exit",
+    "code": null
+  },
+  {
+    "probe": "task_log_live",
+    "new_visible": false
+  },
+  {
+    "probe": "task_log_manual_reload",
+    "new_visible": true
+  },
+  {
+    "probe": "parser_semantics",
+    "raw": "heimdall run Demo/jets --rerun=false",
+    "argv": [
+      "run",
+      "Demo/jets",
+      "--rerun",
+      "false"
+    ],
+    "unknown": [],
+    "result": {
+      "original": {
+        "exit": 2
+      },
+      "ui": {
+        "accepted": true,
+        "configuration": "false",
+        "rerun": true
+      }
+    }
+  },
+  {
+    "probe": "parser_semantics",
+    "raw": "heimdall run Demo/jets -Derrand.events=10",
+    "argv": [
+      "run",
+      "Demo/jets",
+      "-Derrand.events=10"
+    ],
+    "unknown": [
+      "-Derrand.events=10"
+    ],
+    "result": {
+      "original": {
+        "accepted": true,
+        "configuration": null,
+        "rerun": false
+      },
+      "ui": {
+        "accepted": true,
+        "configuration": null,
+        "rerun": false
+      }
+    }
+  },
+  {
+    "probe": "sync_complete"
+  }
+]

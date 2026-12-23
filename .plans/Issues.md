@@ -318,6 +318,7 @@ Eight root variables, `os.environ` mutated for a record's configs. **Done when:*
 
 ### I-81 `editor/`'s roadmap · P3 · idea
 Stays here (decided); check the icon bank's Vecteezy licence before any public repository. Left: `.cmnd` PDG subscope, C++ string injection, snippets; theme's ROOT tokens; new packages `pythia-hover`, `hep-snippets`, `hep-tasks`, `hep-statusbar`, `yoda-syntax`.
+Source: [editor options audit](audits/editor/00_Index.md), 2026-12-23: workdir-first VS Code/Zed capabilities, package findings, domain coverage, diagnostics and AI options. **Done when:** its selected findings have passed their closing checks; unselected ideas are explicitly deferred or dropped.
 
 ### I-82 The Mac on the conda base · P2 · held
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.

@@ -1982,6 +1982,19 @@ notes = """\
   a gap taken meanwhile leaves its worker pending. For a site that cleans a user's jobs on a node \
   together (`param`)"""
 
+[slurm.task_order]
+type    = "str"
+choices = ["sequential", "point_balanced", "prepare_balanced"]
+default = "prepare_balanced"
+doc     = "which point's shard a free worker takes next"
+notes   = """\
+  `sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point \
+  with the fewest shards completed, then the fewest running, so every point moves on together and most complete near \
+  the end. `prepare_balanced`: a shard of each point whose `[prepare]` (Sherpa, Herwig, MadGraph, Whizard) nobody has \
+  run, so as many as can prepare at once, then as `sequential`; without a prepare, or with it cached, it is \
+  `sequential`. Under the last two no worker is given a shard whose prepare another is running. A merge goes first \
+  and a spare last under each; never part of an identity"""
+
 [slurm.mail]
 type = "str"
 doc  = "mail this address when a job ends or fails"
@@ -2125,6 +2138,19 @@ type    = "int"
 min     = 0
 default = 0
 doc     = "the niceness of a direct run's processes, 0–19 (os.nice at the overseer's start)"
+
+[local.task_order]
+type    = "str"
+choices = ["sequential", "point_balanced", "prepare_balanced"]
+default = "prepare_balanced"
+doc     = "which point's shard a free worker takes next"
+notes   = """\
+  `sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point \
+  with the fewest shards completed, then the fewest running, so every point moves on together and most complete near \
+  the end. `prepare_balanced`: a shard of each point whose `[prepare]` (Sherpa, Herwig, MadGraph, Whizard) nobody has \
+  run, so as many as can prepare at once, then as `sequential`; without a prepare, or with it cached, it is \
+  `sequential`. Under the last two no worker is given a shard whose prepare another is running. A merge goes first \
+  and a spare last under each; never part of an identity"""
 
 [cfg.local]
 type = "table"

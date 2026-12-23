@@ -42,7 +42,7 @@ from typing import Callable
 import zmq
 import zmq.asyncio
 
-from core.execution import asks, measures, order, quorum, wire, workdb
+from core.execution import asks, measures, order, prepares, quorum, wire, workdb
 from core.execution import settings as runs_settings
 from core.logging import state as statemod
 from core.logging.progress import Fraction, Unit, point_progress, run_progress, stage_fraction
@@ -126,6 +126,8 @@ class Overseer:
         self.uid = os.getuid() if uid is None else uid    # the one owner whose asks are applied
         self.phase, self.verdict = "starting", None
         self.publish_first = False
+        self.order = order.DEFAULT                     # [local] or [slurm] task_order, from the launch's work.db
+        self.prepares: prepares.Prepares | None = None    # the prepare entries still to fill, but under `sequential`
         self.fell: set[str] = set()                    # the points a shard's try ended in, not done: their spares counted again
         self.stopping: str | None = None               # "stop" or "kill" once asked
         self.paused = False
@@ -204,8 +206,11 @@ class Overseer:
         self.scheduler = found[0] if found else "direct"
         if self.scheduler == "slurm":
             self._slurm()
+        self.order = workdb.meta(self.conn).get("task_order", order.DEFAULT)
         with workdb.transaction(self.conn):
             self.reconcile()
+            if self.order != "sequential":
+                self.prepares = prepares.Prepares(self.conn, float(self.settings["beat_min"]))
             self.conn.execute("""INSERT INTO staff(staff, launch, kind, seq, host, pid, state, began)
                                  VALUES ('overseer', ?, 'overseer', ?, ?, ?, 'up', ?)
                                  ON CONFLICT(launch, staff) DO UPDATE SET seq = excluded.seq, host = excluded.host,
@@ -645,6 +650,8 @@ class Overseer:
                                                           float(self.settings["beat_max"]),
                                                           int(self.settings["rate_min_samples"]))
                                           ).add(time.monotonic(), x)
+                if self.prepares and beat.phase in ("compute", "wrap", "commit"):
+                    self.prepares.filled(row["task"])
                 if row["state"] == "suspect":                   # its holder alive after all
                     workdb.transition(self.conn, row["task"], "running", beat.fence, cause=workdb.KEPT)
                 workdb.renew(self.conn, row["task"], beat.fence, self.now() + self._lease_ms())
@@ -677,8 +684,8 @@ class Overseer:
                 continue
             foreman = _foreman_of(want.sender)
             places = self.places if foreman == "f00" else ("stage",) if self._kind(foreman) == "stage" else ("foremen",)
-            task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places,
-                              spares=self.settings["spares"])
+            task = order.pick(self.conn, self.now(), order=self.order, places=places,
+                              spares=self.settings["spares"], prepares=self.prepares)
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
             elif not self._pending():
@@ -724,6 +731,8 @@ class Overseer:
     # ── what a task's end does to the rest ───────────────────────────────────────────────────────────────────
 
     def _done(self, row: dict) -> None:
+        if self.prepares:
+            self.prepares.filled(row["task"])
         if row["stage"] == "points" and row["shard"] is not None:
             self._quorum(row["point"])
         elif row["point"] is not None and row["stage"] in ("points", "combine"):

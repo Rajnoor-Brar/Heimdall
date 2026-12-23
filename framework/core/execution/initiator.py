@@ -219,9 +219,10 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
             attempt = workdb.add_launch(conn, scheduler=scheduler, argv=argv, intensity=intensity,
                                         packaging=packaging, began=began)
             workdb.set_meta(conn, id_widths=widths, stage_weights=weights or {})   # the run's progress (04)
-            if staffing is not None:                   # a foreman's workers and how (P0d), [local]'s cpus and nice
+            if staffing is not None:                   # a foreman's workers and how (P0d), [local]'s cpus and nice; the order
                 workdb.set_meta(conn, workers=staffing["workers"], workers_how=staffing["how"],
-                                local=staffing["local"], notices=staffing["notices"])
+                                local=staffing["local"], notices=staffing["notices"],
+                                task_order=staffing["task_order"])
             workdb.set_meta(conn, run_options=options or {})
             numbers = workdb.add_graph(conn, built, attempt, encode)
         conn.execute("PRAGMA journal_mode=DELETE")     # one whole file, no -wal beside it: what readers open
@@ -327,14 +328,14 @@ def workers_of(planned, slurm: dict | None) -> dict:
     if slurm is None:
         settings, notices = sizing.local(planned.configuration)
         count, how, cpus = sizing.direct(units, settings)
-        return {"workers": count, "how": how, "most": count, "notices": notices,
+        return {"workers": count, "how": how, "most": count, "notices": notices, "task_order": settings["task_order"],
                 "local": {"cpus": cpus, "nice": int(settings.get("nice", 0))}}
     sizes = [int(s) for s in slurm.get("sizes") or [slurm.get("cpus") or max(
         (tools_point.cores(p) for p in units), default=1)]]
     by_size = sizing.slurm_workers(units, sizes)
     how = ", ".join(f"{size} CPUs: {n} ({sizing.said(units, n, size)})" for size, n in by_size.items())
     return {"workers": {str(k): v for k, v in by_size.items()}, "how": how, "most": max(by_size.values()),
-            "notices": [], "local": {}}
+            "notices": [], "local": {}, "task_order": slurm.get("task_order") or schema.default("slurm", "task_order")}
 
 
 def id_widths(slurm: dict | None, cores: list[int], *, workers: int) -> dict[str, int]:

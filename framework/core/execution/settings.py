@@ -12,7 +12,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from core.execution import order
+from core.execution.order import SPARES
 from core.primitives import paths
 from core.primitives.errors import HeimdallError, did_you_mean
 
@@ -20,7 +20,9 @@ DEFAULTS = Path(__file__).resolve().parents[2] / "schemas" / "defaults" / "runs.
 #: today's `[runs]` keys the new staff do not read (round 62, A14)
 RETIRED = ("live_every", "heartbeat", "stalled_after")
 #: the keys that take one of a few words
-CHOICES = {"order": tuple(order.ORDERS), "spares": order.SPARES}
+CHOICES = {"spares": SPARES}
+#: the keys that moved to another table: refused, naming where
+MOVED = {"order": "task_order in [local] (a direct run) or [slurm]: sequential, point_balanced or prepare_balanced"}
 
 
 def defaults() -> dict:
@@ -46,6 +48,8 @@ def _checked(given: dict, base: dict, where: str, *, retire: bool) -> dict:
     for key, value in given.items():
         if retire and key in RETIRED:
             continue
+        if key in MOVED:
+            raise HeimdallError(f"{where}: '{key}' is no key of [runs] now", where=where, hint=MOVED[key])
         if key not in base:
             raise HeimdallError(f"{where}: no '{key}' to set", where=where,
                                 hint=did_you_mean(key, base) or f"[runs] has {', '.join(base)}")

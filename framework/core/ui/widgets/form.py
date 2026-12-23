@@ -4,13 +4,16 @@ from the parser's own arguments (`core.ui.commands`), so no command has a form o
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
 from textual.widgets import Input
 
-from core.ui import commands
+from core.primitives import paths
+from core.ui import commands, names
 from core.ui import formatting as fmt
 from core.ui.commands import Arg, Command, Line
 from core.ui.given import Given, name_of
@@ -53,11 +56,14 @@ class Form(Vertical):
         self.at: tuple[str, int] | None = None         # the field one is in, or was last
         self.pointed: Arg | None = None                # the flag whose chip the cursor or the mouse is on
         self.note = ""                                 # the page's own words under the form, markup
+        self.about: tuple[str, Path] | None = None     # the Run it was opened about, and its work dir
+        self.places: dict[tuple[str, int], names.Place] = {}     # each Run or errand named, as last looked up
 
     def compose(self) -> ComposeResult:
         if not self.page:
             yield Text(classes="help", markup=False)
         with Horizontal(classes="lineRow"):
+            yield Text(names.dot(names.Place()), classes="dot")
             yield Input(classes="line", compact=True, select_on_focus=False)
             yield Chips([("", list(self.acts))], classes="acts")
         yield Slots(classes="slots given")
@@ -81,6 +87,7 @@ class Form(Vertical):
     def set_command(self, command: Command, text: str = "") -> None:
         """Another command's form, its fields as they were left; `text`: its line then."""
         self.command, self.at, self.more, self.note, self.pointed = command, None, False, "", None
+        self.about, self.places = None, {}
         self.line, self.wrong = Line(command), ""
         if text:
             self.read(text)
@@ -166,15 +173,65 @@ class Form(Vertical):
             self.query_one(f".args.{kind}", Chips).show(("", chips))
         self.query_one(".given", Slots).lay([] if self.page else list(command.positionals), given)
         self.query_one(".flags", Slots).lay([a for a in shown if a.takes and a.flag in given.lit], given)
+        self.mark()
         self.say()
+        self.look()
+
+    # ── whether a Run or an errand named is there ──
+
+    def named(self) -> list[tuple[tuple[str, int], Arg, str]]:
+        args = [*self.command.positionals, *(a for a in self.command.options if a.flag in self.given.lit)]
+        return [((name_of(arg), n), arg, value) for arg in args if arg.kind in names.KINDS for n, value in enumerate(self.given.shown(arg))]
+
+    def find(self, named: list[tuple[tuple[str, int], Arg, str]], typed: list[str]) -> dict[tuple[str, int], names.Place]:
+        """Each name's place. Those after the first are in its work dir, where the command runs; the Run page's all in this one."""
+        out, only = {}, paths.find_work() if self.page else None
+        for key, arg, value in named:
+            opened = self.about[1] if only is None and self.about is not None and self.about[0] == value.strip() else None
+            out[key] = place = names.find(self.command.name, arg, value, typed, self.app.candidates, only or opened)
+            if only is None and place.there and arg.kind in commands.RUN_KINDS:
+                only = place.work or paths.find_work()
+        return out
+
+    def look(self) -> None:
+        """The names looked up beside the page: they are typed letter by letter, and a Run may be made meanwhile."""
+        named, typed = self.named(), list(self.line.words)
+        self.run_worker(lambda: self.app.call_from_thread(self.found, named, self.find(named, typed)), thread=True, group="names", exclusive=True, exit_on_error=False)
+
+    def found(self, named: list, places: dict[tuple[str, int], names.Place]) -> None:
+        if self.is_mounted and named == self.named():
+            self.places = places
+            self.mark()
+            self.say()
+
+    def mark(self) -> None:
+        """The dots: each field's; the line's is red for one name that is not there, green when all are."""
+        values = {key: value for key, _, value in self.named()}
+        places = {key: place if values.get(key, "").strip() else names.Place() for key, place in self.places.items() if key in values}
+        for slot in self.query(Slot):
+            if slot.named:
+                slot.mark(places.get(slot.key, names.Place()))
+        said = [p for p in places.values() if p.there is not None]
+        line = next((p for p in said if not p.there), said[0] if said else names.Place())
+        self.query_one(".lineRow .dot", Text).update(names.dot(line))
+
+    def work(self, places: dict[tuple[str, int], names.Place] | None = None) -> Path | None:
+        """The work dir the line runs in: that of the Run it names; None: the one in front."""
+        return next((p.work for p in (self.places if places is None else places).values() if p.work is not None), None)
+
+    def work_now(self) -> Path | None:
+        return self.work(self.find(self.named(), list(self.line.words)))
 
     def say(self) -> None:
         """Why the line is none, else what the chip pointed at or the field one is in is for, else the page's note."""
-        said = f"[$error]{fmt.esc(self.wrong)}[/]" if self.wrong else self.note
+        nobody = next((p.said for p in self.places.values() if p.said), "")
+        said = f"[$error]{fmt.esc(self.wrong or nobody)}[/]" if self.wrong or nobody else self.note
         if not self.wrong and self.line.unknown:
             said = f"[$warning]heimdall {self.command.name} has no {fmt.esc(' '.join(self.line.unknown))}[/]"
-        elif not self.wrong and (arg := self.pointed or (self.asked() if self.has_focus_within else None)) is not None:
+        elif not said.startswith("[$error]") and (arg := self.pointed or (self.asked() if self.has_focus_within else None)) is not None:
             said = about(arg)
+        if (work := self.work()) is not None and work != paths.find_work():
+            said = f"[$warning]runs in {fmt.esc(fmt.home(work))}[/]" + (f"   {said}" if said else "")
         self.query_one(".said", Text).update(said)
 
     @staticmethod

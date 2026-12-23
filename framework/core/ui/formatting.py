@@ -142,6 +142,12 @@ def state_dot(word: str) -> str:
     return f"[${STATES.get(word.lower(), ('', 'foreground'))[1]}]●[/]"
 
 
+def home(path: Path) -> str:
+    """A path as one writes it: `~/…` under the home."""
+    at = Path.home()
+    return f"~/{path.relative_to(at)}" if path != at and path.is_relative_to(at) else str(path)
+
+
 def muted(text: str) -> str:
     return f"[$muted]{esc(text)}[/]"
 

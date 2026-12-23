@@ -10,9 +10,11 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.message import Message
 from textual.widgets import Input, Static
 
+from core.ui import names
 from core.ui.commands import Arg
 from core.ui.given import Given, name_of
 from core.ui.widgets.chips import Chip, Chips
+from core.ui.widgets.text import Text
 
 
 class Slot(Horizontal):
@@ -32,10 +34,20 @@ class Slot(Horizontal):
 
     def compose(self) -> ComposeResult:
         yield Static(self.label, classes="slotName", markup=False)
+        yield Text(names.dot(names.Place()) if self.named else " ", classes="dot")
         if self.at < 0 or self.arg.choices:
             yield Chips(self.chips(), classes="slotChips")
         else:
             yield Input(self.value, placeholder=hint(self.arg), compact=True, select_on_focus=False)
+
+    @property
+    def named(self) -> bool:
+        """It takes the name of a Run or an errand: its dot says whether there is one."""
+        return self.at >= 0 and self.arg.kind in names.KINDS
+
+    def mark(self, place: names.Place) -> None:
+        for dot in self.query(".dot"):
+            dot.update(names.dot(place))
 
     def chips(self) -> list[tuple[str, list[Chip]]]:
         if self.at < 0:

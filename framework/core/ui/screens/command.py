@@ -35,7 +35,7 @@ FILES = ("file", "data_file", "provenance", "recipe", "dir", "errand_file")
 class Kept:
     text: str = ""
     said: Said = field(default_factory=Said)
-    work: Path | None = None                           # the work dir of the Run it is about
+    about: tuple[str, Path] | None = None              # the Run it was opened about, and its work dir
 
 
 class CommandPage(Vertical):
@@ -98,10 +98,12 @@ class CommandPage(Vertical):
         self.remove_class("carded", "full")
         self.form.frequent = FREQUENT.get(name, ())
         self.folder = ""
+        if words is not None:
+            kept.about = next(((word, work) for word in words if work is not None and not word.startswith("-")), None)
         self.form.set_command(self.known[name], kept.text)
+        self.form.about = kept.about
         self.query_one(Output).show(kept.said)
         if words is not None:
-            kept.work = work
             self.form.set_line(commands.parse(self.known[name], shlex.join(["heimdall", *self.known[name].words, *words])))
         elif not self.form.line.words:
             self.start_with_the_run()
@@ -126,12 +128,14 @@ class CommandPage(Vertical):
         chosen, first = self.app.selected, next(iter(self.known[self.current].positionals), None)
         if chosen is not None and first is not None and \
                 (first.kind == "shown" or first.required and first.kind in ("record", "deep", "result", "drawing")):
-            self.kept[self.current].work = work_of(chosen)
+            work = work_of(chosen)
+            self.kept[self.current].about = self.form.about = (chosen.aer, work) if work is not None else None
             self.form.set_line(Line(self.known[self.current], [chosen.aer]))
 
     # ── what the next argument may be ──
 
     def serve(self) -> None:
+        self.form.look()
         arg = self.form.target()
         picker = self.query_one(Picker)
         picker.display = arg is not None
@@ -151,7 +155,7 @@ class CommandPage(Vertical):
     def serve_runs(self, picker: Picker, title: str, given: set[str]) -> None:
         """This work dir's Runs, their states beside them; another's when the Run given is there."""
         found = self.app.found
-        work = self.kept[self.current].work or paths.find_work()
+        work = self.form.work() or paths.find_work()
         there = [e for e in (found.entries if found else []) if work is None or e.records.parent == work or work_of(e) is None]
         picker.show(title, [Choice(e.aer, fmt.state_note(e.state, e.at), short=fmt.state_dot(e.state)) for e in sorted(there, key=lambda e: e.aer.rsplit("/", 1)[0])],
                     on=given, tree=True, said="no Run in this work dir yet")
@@ -233,7 +237,7 @@ class CommandPage(Vertical):
         kept = self.kept[self.current]
         self.add_class("carded")
         self.call_after_refresh(self.query_one(Output).scroll_visible, animate=False)
-        self.query_one(Output).carry_out(self.form.line, kept.work or paths.find_work(), kept.said)
+        self.query_one(Output).carry_out(self.form.line, self.form.work_now() or paths.find_work(), kept.said)
 
     def action_do(self) -> None:
         self.form.run_it("run")

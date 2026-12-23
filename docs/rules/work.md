@@ -13,6 +13,7 @@ Only what is open. Finished work leaves: its decisions go to `docs/`, what is st
 |---|---|---|
 | `.plans/Issues.md` | pending work, one issue a task, at most about ten lines each: what, why, done when; a plan's link if it has one; `idea` labels an idea | always |
 | `.plans/Notes.md` | what the developer has still to read and is not a task: decisions an implementer made alone, waiting for a yes; facts about the developer's own files; one entry per closed round | always |
+| `.plans/Bucket_List.md` | what may be planned some day: what, why, what is known, what would bring it up | always |
 | `.plans/audits/<slug>/` | an audit: `00_Index.md` and a file per category, each finding with a check that closes it | until stage 5 |
 | `.plans/design_plans/<NN_slug>/` | a design plan for the developer (stage 2); `00_Index.md` beside them orders them | until stage 5 |
 | `.plans/implementation/<NN_slug>/` | an implementation round (stage 3); `00_Index.md` beside them orders them | until stage 5 |

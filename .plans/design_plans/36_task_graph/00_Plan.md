@@ -1,6 +1,6 @@
 # Design 36: the task graph, its subtasks and what each waits for
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-23: a task order that spreads work over points, a point's stages as subtasks of their own (as shards are), a dependency field, and specs for where shards, stages and points fan out and in. **Status: written 2026-12-23 on the branch `task-graph`; the gate, D1–D5, is open. Nothing is built.** A first attempt at the order alone, by a tracker beside the queue, is parked on the branch `task-order-parked`; its settings and tests are reused in phase 3, its tracker is not.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-23: a task order that spreads work over points, a point's stages as subtasks of their own (as shards are), a dependency field, and specs for where shards, stages and points fan out and in. **Status: approved 2026-12-23, D1–D5 all (a); P1 to P3 being built on the branch `task-graph`.** A first attempt at the order alone, by a tracker beside the queue, is parked on the branch `task-order-parked`; its settings and tests are reused in phase 3, its tracker is not.
 
 ## Context (read from `main` at `87d1bd1d`, and measured)
 
@@ -20,6 +20,7 @@ Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests
 
   With no prepare all three end at 120 min, and the first point is done at 5, 115 and 15 min.
 - **Readying is a scan.** Each finished task re-checks every blocked one: 73 ms for 96 points of 40 shards, all held behind a prepare, against 0.07 ms when only the finished task's own dependents are looked at. Today few tasks are blocked, so it does not show. With prepares as tasks it would.
+- **A cancelled task strands what is behind it.** After `heimdall runs -c TASK`, what needs the task stays `blocked`, and a blocked task keeps the Run alive: it never ends. Shown by a test on `main`'s code; P1's rules end it.
 - **A retry starts a unit from nothing.** `point.prepare` deletes every product of the chain, so a failed shower after MadGraph generates the events again.
 - **The stages after the points are short where they were measured:** 0.3 min of a 22 min Run. Only one Run at hand had any.
 - **Slurm needs no change to its count of work:** `submitter._foremen` counts blocked tasks beside ready ones.
@@ -70,7 +71,7 @@ CREATE TABLE deps (
 
 | `rule` | Met when | A need that fails for good |
 |---|---|---|
-| `done` | it is done | fails the task, cause `upstream` |
+| `done` | it is done | fails the task, cause `upstream`; so does one cancelled by an ask |
 | `quorum` | with its fellows: as many are done as the point's `quorum` says | fails the task once the rest cannot make the quorum |
 | `ended` | it is done, failed, cancelled or spared | nothing: the task runs |
 
@@ -132,9 +133,7 @@ Design 33's `after` (a launch that follows another) stays what it is: an order b
 
 ## Later, each on its own order
 
-**S1 · A chain's groups as subtasks.** `<unit>/steps/<k>`, joined `done`, only where a file joins the groups.
-- *Gains:* a failed shower keeps MadGraph's events; each step asks for its own cores, where a unit now holds its busiest group's for its whole length.
-- *Not known:* what marks a step complete, and who holds the unit's lock between two steps. Groups joined by a FIFO can never be split.
+**S1 · A chain's groups as subtasks:** in the [bucket list](../../Bucket_List.md).
 
 **S2 · One step shared by several points.**
 
@@ -151,6 +150,8 @@ chain = [{ shared = ["madgraph"] }, ["shower", "rivet"], "yd2rt"]
 **Not proposed:** a page or a stat set that waits only for its own points. It would show pages earlier and save next to nothing on what was measured.
 
 ## The gate
+
+**Answered 2026-12-23:** D1 (a) · D2 (a) · D3 (a) · D4 (a), kept in the [bucket list](../../Bucket_List.md) · D5 (a).
 
 - **D1 · When a prepare is a task.**
   - (a) **Recommended.** Whenever its entry is not filled. One rule, and it always has its own line, log and failure.
@@ -191,5 +192,6 @@ Each phase's live doc goes in its commit. `run-queue`'s table, its Order bullet 
 
 | Phase | Status |
 |---|---|
-| gate | open |
-| P1–P4 | not started |
+| gate | answered 2026-12-23 |
+| P1–P3 | under way |
+| P4 | after them, by itself |

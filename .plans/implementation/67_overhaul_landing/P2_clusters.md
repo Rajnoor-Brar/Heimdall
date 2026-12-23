@@ -37,6 +37,9 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
 - **Check:** as P1.
 - **Blocked by:** P2a.
 - **Log:**
+  2026-12-23, on the developer's word:
+  - 17 PDF sets the study's configurations name copied from this PC (1.4 GB, checksums equal, each one loads); 6 more that this PC has and no configuration names were not.
+  - The sync key had no restriction in this PC's `authorized_keys`, against `slurm.md`. Locked now: `restrict,from=…,command="rrsync -wo <Himinbjorg>/inbox"`, and `hpc`'s `[clients.lab] inbox = "."`. A command and a read are refused from `hpc`; a Demo Run's sync arrived. The files before: `authorized_keys.bak-2026-12-23` here, `machine.toml.before-inbox` in `hpc`'s `backups/configs-2026-12-22/`.
   2026-12-23, `hpc`. The developer: the study's work dir only; the demo's is left as it is.
   - **Its errand files** were word for word what this PC last sent, so this PC's converted ones went over by `heimdall site send`, nothing lost; nothing committed there. A copy of the old ones: `~/Himinbjorg/forge/backups/configs-2026-12-22/workdir.tgz`. Its 16 old Runs, and the demo's 6, are not touched; `heimdall runs` names the converter for them.
   - Checked one by one, 38 files: the verdicts are this PC's. 18 do not load, each for a reason of its own that is the developer's to settle; one more is refused only once planned (a value its quantity does not define). The largest, 60 configurations and 15,556 points, loads, and took an hour and 10 GB to plan (I-324).
@@ -62,4 +65,6 @@ L4 a, L7 a, round 66's Q3 a; Q6: the old Runs there are left as they are. Each o
   - **The image** took six tries, each stopped by its own checks: no `rsync` for Pythia's `make install`; conda-forge's ROOT brings Pythia 8.312 into the base, and 8.319's `main164`, Python module and data each found the other's. Fixed in the recipe, the engine and `rules.mk` (`toolkits.md`).
   - 2026-12-23, the image built, 13 packages checked, 4.98 GB, at `37590d0c`; the doctor: ok 65, missing 10 (no TeX; three FastJet contribs, which the old image lacks too), failed 0. The apps, Whizard and the Python module use 8.319.
   - Copied to `param` beside the old one, checksums equal; the checkout pulled to `37590d0`. Through a trial shim in a scratch folder, the Demo's 5,000 events and its merge ended within a minute through Slurm.
-  - **Open:** that Run's sync job was still running after 4 minutes when this PC lost `param` (port 4422 times out; `hpc` reaches it), so its end, its plots and the sync are not checked, and `~/bin/heimdall` is still the old image's. `param-via-hpc`, the second way `machine.toml` names, is in no `~/.ssh/config` here.
+  - That Run ended `done`, with its plots. Its sync did not arrive: this PC has no login by `param`'s key on record since 2026-12-10. Twice, right after `param`'s login node tried to log in here, `param` stopped answering this PC on every port (about six hours the first time), while `hpc` reached it: do not try that way again. The developer: `[slurm] sync` off there; `retrieve param` fetches from here.
+  - `param-via-hpc`, the second way `machine.toml` names, is in no `~/.ssh/config` here.
+  - **Open:** the shim's switch to the new image and `sync = []`, waiting for `param` to answer.

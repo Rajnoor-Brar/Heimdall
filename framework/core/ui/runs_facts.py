@@ -159,7 +159,7 @@ def acts_of(state: str, entry: RunEntry, asked: bool = False) -> list[tuple[str,
         return [("look", [WATCH, LOOK[1][0]]), ("do", [*middle, *stop])]
     if state == "lost?":
         return [("look", LOOK[1]), ("do", [DO[1][0]])]
-    return [LOOK, RESULTS, DO]
+    return [("look", [*LOOK[1], WATCH]), RESULTS, DO]  # Watch: its points and why each failed, its staff's log
 
 
 def titles() -> dict[Path, str]:

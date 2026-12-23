@@ -17,7 +17,7 @@ from core.ui import formatting as fmt
 from core.ui.widgets.output import Output
 
 COMMANDS = cliapp.commands_of(parse.parser())
-RED, GREEN, GROUND = "[$error]●[/]", "[$success]●[/]", "[$surface]●[/]"
+RED, GREEN, GROUND = "[$error]●[/]", "[$found]●[/]", "[$surface]●[/]"
 
 
 @pytest.fixture

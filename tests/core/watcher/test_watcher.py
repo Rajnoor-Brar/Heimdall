@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import os
+import time
 import tokenize
 from pathlib import Path
 
@@ -166,3 +167,20 @@ def test_no_arithmetic_on_a_state_field_in_the_watcher():
                 if side is not None and side.type == tokenize.NAME and side.string in fields:
                     found.append(f"{path.name}:{token.start[0]}: {side.string} {token.string}")
     assert not found, "arithmetic on a state's field:\n" + "\n".join(found)
+def test_a_line_written_after_a_later_one_of_another_file_is_read(scratch, monkeypatch):
+    """Each of the staff writes its own file, held a moment: the log read on from its newest line lost such a line."""
+    staff = scratch / "logs" / "001" / "staff"
+    held, prompt = (Stream(staff / f"{name}.1.avro", staff=name, level=5) for name in ("f00", "overseer"))
+    held.log(2, "wire.refused", peer="first")
+    time.sleep(.002)
+    prompt.log(2, "wire.refused", peer="second")
+    prompt.close()
+    log = logs.StaffLog(scratch, 1)
+    log.look()
+    assert [line.staff for line in log.lines] == ["overseer"]
+    held.close()
+    log.look()
+    assert [line.staff for line in log.lines] == ["f00", "overseer"]      # in the order they happened, each once
+    monkeypatch.setattr(logs.read, "read", lambda *a, **k: pytest.fail("a file that has not changed was read again"))
+    log.look()
+    assert len(log.lines) == 2

@@ -14,7 +14,7 @@ accent     = "#0047AB"
 success    = "#0E7490"
 warning    = "#C9971F"
 error      = "#c0392b"
-variables  = { muted = "#6a6a6a" }
+variables  = { muted = "#6a6a6a", found = "#2e8b57" }
 
 [[theme]]
 name       = "rajnoor-dark"
@@ -30,4 +30,4 @@ accent     = "#6B9EFF"
 success    = "#5DCAA5"
 warning    = "#E4BC45"
 error      = "#e85d50"
-variables  = { muted = "#9c9c9c" }
+variables  = { muted = "#9c9c9c", found = "#5fc97b" }

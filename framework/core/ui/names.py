@@ -26,7 +26,7 @@ class Place:
 
 def dot(place: Place) -> str:
     """Always there: the ground's colour until something is typed, green for a name that is there, red for one that is not."""
-    return f"[${'surface' if place.there is None else 'success' if place.there else 'error'}]●[/]"
+    return f"[${'surface' if place.there is None else 'found' if place.there else 'error'}]●[/]"
 
 
 def find(command: str, arg: Arg, name: str, typed: list[str], complete: Callable, only: Path | None = None) -> Place:

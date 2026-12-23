@@ -250,3 +250,89 @@ def test_a_tasks_tools_stand_in_columns_as_wide_as_their_own_states():
     assert first.partition("│ ")[2].startswith("pythia    GENERATING    48.0 ev/s") and "ETA 01:00" in first.partition("│")[0]
     assert rows("running", "prep")[0].index("ev/s") == first.index("ev/s") - 3
     assert max(map(len, rows("generating", "analysing"))) <= 100
+
+
+# ── what it shows is what is (round 67.2) ──
+
+def test_an_ended_run_is_not_asked_to_stop(scratch):
+    record = copy("finished", scratch)
+
+    async def do(app, pilot):
+        for key in "sprkc":
+            await pilot.press(key)
+            await pilot.pause()
+            assert not isinstance(app.screen, AskScreen), key
+        return [key for key, _ in app.watch_page.KEYS]
+    keys = on(record, do)
+    assert not {"s", "p", "r", "c"} & set(keys) and "l" in keys
+    assert not (record / "live" / "asks").is_dir() or asks_of(record) == []
+
+
+def test_a_run_whose_state_is_gone_says_since_when(scratch, monkeypatch):
+    async def do(app, pilot):
+        page = app.watch_page
+        head = lambda: page.query_one("#head").said
+        monkeypatch.setattr("core.ui.screens.watch.view.watch", lambda *a, **k: None)
+        await page.tick()
+        first = head()                                 # the moment between two launches: nothing is said
+        page.missed -= 60
+        await page.tick()
+        return first, head()
+    first, then = on(copy("direct", scratch), do)
+    assert "not read since" not in first and "not read since 12:00:00" in then
+
+
+def test_every_live_run_is_offered_however_many_came_after(scratch):
+    from types import SimpleNamespace
+
+    from core.watcher.runs import RunEntry
+
+    async def do(app, pilot):
+        old = RunEntry(record=scratch / "records/A/E/01_long", records=scratch / "records", aer="A/E/01_long", state="live", at="2026-01-01T00:00:00+00:00", attempt=1)
+        new = [RunEntry(record=scratch / f"records/A/E/{n}_x", records=scratch / "records", aer=f"A/E/{n}_x", state="done", at="2026-01-02T00:00:00+00:00", attempt=1)
+               for n in range(41)]
+        app.found = SimpleNamespace(entries=[*new, old])
+        shown = []
+        app.watch_page.query_one("#pick-run").show = lambda title, choices, **k: shown.extend(c.value for c in choices)
+        app.watch_page.offer()
+        return shown
+    shown = on(copy("direct", scratch), do)
+    assert shown[0].endswith("01_long") and len(shown) == 30
+
+
+def test_a_long_log_line_is_read_whole_and_reached_by_key(scratch):
+    from core.watcher import logs as logsmod
+    text = " ".join(f"word{n}" for n in range(60)) + " END"
+
+    async def do(app, pilot):
+        page = app.watch_page
+        await pilot.press("g")
+        await pilot.pause()
+        page.staff_log.lines = [logsmod.Line(n, 2, "x", "overseer", None, text) for n in range(40)]
+        await page.draw_log()
+        await pilot.pause()
+        rows, box = page.query_one("#log", Rows), page.query_one("#v-log")
+        await pilot.press("pagedown")
+        await pilot.pause(.5)
+        return rows.text().count("END"), box.scroll_offset.y
+    ends, moved = on(copy("direct", scratch), do, size=(80, 24))
+    assert ends == 40 and moved > 0
+
+
+def test_a_tasks_log_follows_and_says_what_it_leaves_out(scratch, monkeypatch):
+    monkeypatch.setattr("core.ui.screens.logs.SHOWN", 3)
+    record = copy("direct", scratch)
+    plant_task_logs(record)
+
+    async def do(app, pilot):
+        await pilot.press("down", "l")
+        await pilot.pause()
+        screen = app.screen
+        title = str(screen.query_one("#task-logs-title").render())
+        folder = next((record / "logs").glob("*/points/pa"))
+        (folder / "late.1.log").write_text("a line of now\n", encoding="utf-8")
+        screen.follow()
+        await pilot.pause()
+        return title, screen.text()
+    title, text = on(record, do)
+    assert "the newest 3 of 4 lines" in title and "a line of now" in text

@@ -342,7 +342,7 @@ class RunPage(Vertical):
         if len(facts.runs) > 1:
             about.append(fmt.muted(fmt.esc(", ".join(facts.runs))))
         work = paths.find_work()
-        about += ["", fmt.muted(f"in {fmt.esc(str(work))}") if work else ""]
+        about += ["", fmt.muted(f"in {fmt.home(work)}") if work else ""]
         about += [f"[bold]{flag}[/] {fmt.muted(fmt.esc(self.command.option(flag).help))}" for flag in TOLD if line.has(flag)]
         about += [fmt.muted(f"$ {fmt.esc(commands.compose(line))}")]
         self.app.confirm(f"Launch {line.words[0] if line.words else ''}?", "Launch", partial(self.app.launch, line), about="\n".join(about),

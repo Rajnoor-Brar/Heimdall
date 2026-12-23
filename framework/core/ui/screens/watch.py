@@ -6,6 +6,8 @@ staff socket and works out no number: a bar is drawn from what a tool counted, a
 
 from __future__ import annotations
 
+import asyncio
+import textwrap
 import time
 from pathlib import Path
 from typing import Callable
@@ -31,6 +33,10 @@ VIEWS = ("foremen", "points", "log")
 CRITS = catalogue.CRITICALITY[:4]
 #: The seconds a worker between two tasks keeps its place on its card.
 HOLD = 10.0
+#: How long nothing may be read of a Run that had been, before the page says so: a launch that ends or begins takes less.
+STALE = 5.0
+#: How many Runs are offered to watch: every live one, then the newest.
+OFFERED = 30
 
 
 class ForemanCard(Rows):
@@ -144,8 +150,6 @@ class ForemanCard(Rows):
 
 
 class WatchPage(Vertical):
-    KEYS = (("↑↓", "move"), ("enter", "fold, logs"), ("s", "stop"), ("p", "pause"), ("r", "resume"), ("c", "cancel task"),
-            ("l", "logs"), ("m", "methods"), ("+ −", "density"))
     BINDINGS = [Binding("s", "ask('stop')", "stop"), Binding("p", "ask('pause')", "pause"), Binding("r", "ask('resume')", "resume"),
                 Binding("k", "ask('kill')", "kill"), Binding("c", "cancel", "cancel task"), Binding("l", "logs", "logs"),
                 Binding("m", "methods", "methods"), Binding("f", "view('foremen')", show=False),
@@ -158,8 +162,8 @@ class WatchPage(Vertical):
         self.reader = find.Reader(clock)
         self.now: RunView | None = None
         self.min_crit = logs.WARNING
-        self.lines: list[logs.Line] = []
-        self.unread: list[str] = []
+        self.staff_log: logs.StaffLog | None = None          # the attempt's, at that criticality
+        self.missed: float | None = None               # since when nothing could be read of a Run that had been (time.time)
         self.current = "foremen"
         self.methods = False
 
@@ -171,7 +175,7 @@ class WatchPage(Vertical):
             yield VerticalScroll(id="v-foremen", can_focus=False)
             with VerticalScroll(id="v-points", can_focus=False):
                 yield Rows(id="points", classes="card pad")
-            with VerticalScroll(id="v-log", can_focus=False):
+            with VerticalScroll(id="v-log"):
                 yield Rows(id="log", classes="card pad")
         yield Picker(id="pick-run")
 
@@ -181,15 +185,16 @@ class WatchPage(Vertical):
         if record is not None and Path(record) == self.record:
             return await self.tick()
         self.record, self.reader, self.now = Path(record) if record else None, find.Reader(self.reader.clock), None
-        self.lines, self.unread = [], []
+        self.staff_log, self.missed = None, None
         await self.query_one("#v-foremen").remove_children()
         await self.tick()
 
     def offer(self) -> None:
         """No Run chosen: those that go, and the last ones, to pick from."""
         found = self.app.found
-        entries = [e for e in (found.entries if found else [])][:30]
-        entries.sort(key=lambda e: not e.live)
+        entries = found.entries if found else []
+        live = [e for e in entries if e.live]
+        entries = [*live, *[e for e in entries if not e.live][:max(OFFERED - len(live), 0)]]
         self.query_one(Picker).show("Watch which Run?", [Choice(str(e.record), fmt.state_note(e.state, e.at), e.aer) for e in entries],
                                     said="no Run yet: start one on the run page")
 
@@ -210,15 +215,19 @@ class WatchPage(Vertical):
         if not chosen:
             return self.offer()
         now = view.watch(self.record, self.reader, lost_after=self.lost_after)
-        if now is None and self.now is not None:
-            return                                     # its files change places as a launch ends or begins: what was read stays
-        self.now = now
+        if now is None and self.now is not None:       # its files change places as a launch ends or begins: what was read stays
+            self.missed = self.missed or time.time()
+            return self.draw_head()
+        self.now, self.missed = now, None
         if now is None:
             self.query_one("#head", Text).update(f"[bold]{fmt.esc('/'.join(self.record.parts[-3:]))}[/]\n\n" + fmt.muted("no state written yet: its overseer is starting, or it never started"))
             return
-        since = self.lines[-1].ts_us + 1 if self.lines else None
-        found, self.unread = logs.staff_logs(self.record, now.attempt, min_crit=self.min_crit, since=since)
-        self.lines += found
+        if self.staff_log is None or (self.staff_log.record, self.staff_log.attempt, self.staff_log.min_crit) != (self.record, now.attempt, self.min_crit):
+            self.staff_log = logs.StaffLog(self.record, now.attempt, self.min_crit)          # another attempt's lines are its own
+        log = self.staff_log
+        await asyncio.to_thread(log.look)
+        if self.now is not now or self.staff_log is not log:
+            return                                     # another Run was chosen meanwhile
         self.draw_head()
         self.draw_views()
         await getattr(self, f"draw_{self.current}")()
@@ -226,14 +235,17 @@ class WatchPage(Vertical):
     def draw_head(self) -> None:
         run, width, short = self.now, self.app.size.width, self.app.size.height < 30
         out = run_lines.head(run, self.record, 32 if width >= 110 else 14, short)
+        if self.missed is not None and time.time() - self.missed >= STALE:
+            out = [f"[bold $warning]not read since {fmt.clock(self.missed * 1000)}[/]" + fmt.muted(": its state is gone; this is the last that was read"), *out]
         if self.methods and not short:
             out += ["", *(fmt.muted(f"{name}: {how or 'not given'}") for name, how in run.method.items())]
         self.query_one("#head", Text).update("\n".join(out))
 
     def draw_views(self) -> None:
         run = self.now
-        worst = max((line.crit for line in self.lines), default=0)
-        counts = {"foremen": len(run.foremen), "points": len(run.points), "log": len(self.lines)}
+        lines = self.staff_log.lines if self.staff_log else []
+        worst = max((line.crit for line in lines), default=0)
+        counts = {"foremen": len(run.foremen), "points": len(run.points), "log": len(lines)}
         self.query_one("#views", Chips).show(("", [
             Chip(v, f"{v} · {counts[v]}", on=v == self.current,
                  tone="danger" if v == "log" and worst >= catalogue.CRITICALITY.index("error") else "") for v in VIEWS]))
@@ -300,9 +312,11 @@ class WatchPage(Vertical):
     async def draw_log(self) -> None:
         tones = {n: "error" if n >= catalogue.CRITICALITY.index("error") else "warning" if n == logs.WARNING else "foreground"
                  for n in range(len(catalogue.CRITICALITY))}
-        lines = [fmt.row(f"{fmt.clock(line.ts_us / 1000)} · {line.staff or '—'}", f"[${tones[line.crit]}]{fmt.esc(line.text)}[/]")
-                 for line in reversed(self.lines)]
-        lines += [fmt.row("not read", fmt.muted(said)) for said in self.unread]
+        room, lines = max(self.query_one("#log", Rows).content_size.width - fmt.MARGIN - 3, 30), []
+        for line in reversed(self.staff_log.lines if self.staff_log else []):          # each whole, over as many rows as it takes
+            for n, part in enumerate(textwrap.wrap(line.text, room, break_on_hyphens=False) or [""]):
+                lines.append(fmt.row(f"{fmt.clock(line.ts_us / 1000)} · {line.staff or '—'}" if n == 0 else "", f"[${tones[line.crit]}]{fmt.esc(part)}[/]"))
+        lines += [fmt.row("not read", fmt.muted(said)) for said in (self.staff_log.unread if self.staff_log else [])]
         level = catalogue.CRITICALITY[self.min_crit]
         rows = self.query_one("#log", Rows)
         rows.show(lines or [fmt.row("", fmt.muted(f"nothing at {level} or above"))])
@@ -323,7 +337,7 @@ class WatchPage(Vertical):
     @on(Chips.Pressed, "#crits")
     async def _crit(self, event: Chips.Pressed) -> None:
         event.stop()
-        self.min_crit, self.lines = catalogue.CRITICALITY.index(event.key), []
+        self.min_crit = catalogue.CRITICALITY.index(event.key)
         await self.tick()
 
     def back(self) -> bool:
@@ -339,6 +353,8 @@ class WatchPage(Vertical):
         elif self.current == "foremen":
             for card in list(self.query(ForemanCard))[:1]:
                 card.focus(scroll_visible=False)
+        elif self.current == "log":                    # nothing to choose in it: its arrows and PageDown move it
+            self.query_one("#v-log").focus(scroll_visible=False)
         else:
             self.query_one(f"#{self.current}", Rows).focus(scroll_visible=False)
 
@@ -347,8 +363,20 @@ class WatchPage(Vertical):
         found = self.app.found
         return next((e for e in (found.entries if found else []) if e.record == self.record), None)
 
+    @property
+    def ended(self) -> bool:
+        return self.now is not None and self.now.ended
+
+    @property
+    def KEYS(self) -> tuple[tuple[str, str], ...]:
+        """A Run that has ended is not stopped, paused or resumed."""
+        asks = () if self.ended else (("s", "stop"), ("p", "pause"), ("r", "resume"), ("c", "cancel task"))
+        return (("↑↓", "move"), ("enter", "fold, logs"), *asks, ("l", "logs"), ("m", "methods"), ("+ −", "density"))
+
     def action_ask(self, verb: str) -> None:
-        if self.record is not None:
+        if self.ended:
+            self.app.notify(f"it has ended: nothing to {verb}. Its results and Run again are on the Runs page", severity="warning")
+        elif self.record is not None:
             self.app.ask(self.record, self.now.aer if self.now and self.now.aer else "/".join(self.record.parts[-3:]), verb)
 
     def selected_task(self) -> str | None:
@@ -360,6 +388,8 @@ class WatchPage(Vertical):
         return worker.task if worker else None
 
     def action_cancel(self) -> None:
+        if self.ended:
+            return self.action_ask("cancel")
         task = self.selected_task() if self.current == "foremen" else None
         if task is None:
             self.app.notify("choose a worker's task first: enter opens a foreman, the arrows move in it", severity="warning")

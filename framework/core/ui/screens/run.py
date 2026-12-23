@@ -228,14 +228,17 @@ class RunPage(Vertical):
     def read(self) -> None:
         """The line's errand as its `-D` leave it, read beside the page."""
         line = self.form.line
-        if not line.words or self.form.wrong:
+        if self.form.wrong:
             return
+        if not line.words:
+            self.facts, self.form.note = None, ""
+            return self.draw_card(None)
         self.run_worker(lambda: self.app.call_from_thread(self.have_read, line, facts_of(line)),
                         thread=True, group="errand", exclusive=True, exit_on_error=False)
 
     def have_read(self, line: Line, facts: ErrandFacts) -> None:
-        if line.words[:2] != self.form.line.words[:2]:
-            return                                     # another was chosen meanwhile
+        if commands.compose(line) != commands.compose(self.form.line):
+            return                                     # the line is another by now: its own answer comes
         self.facts = facts
         self.draw_card(facts)
         self.form.note = f"[$error]{fmt.esc(facts.said)}[/]" if facts.said else self.points_said(facts)

@@ -90,3 +90,11 @@ def test_a_refusals_answers_are_its_flags(known):
     assert c.answers(line, "it has other points\n  hint: --overwrite, or --new-serial") == [
         ("New serial", "--new-serial"), ("Overwrite", "--overwrite")]                  # what replaces a Run, last
     assert c.answers(line, "no such configuration") == []
+
+
+def test_an_option_means_here_what_it_means_to_the_command(known):
+    """`--rerun=false` was made `--rerun false`, which is another request; `-Dkey=value` was no option at all."""
+    line = c.parse(known["run"], "heimdall run Demo/jets -Derrand.events=10")
+    assert line.values("-D") == ["errand.events=10"] and not line.unknown
+    line = c.parse(known["run"], "heimdall run Demo/jets --rerun=false")
+    assert line.unknown == ["--rerun=false"] and not line.has("--rerun")

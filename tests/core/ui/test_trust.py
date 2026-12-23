@@ -257,3 +257,38 @@ def test_a_file_that_does_not_load_is_said_and_nothing_is_marked(work):
     (work / "configs/Demo/sweeps.toml").write_text("[errand\n", encoding="utf-8")
     facts = facts_of(commands.Line(None, ["Demo/sweeps"]))
     assert facts.said and not facts.runs
+
+
+def test_a_preview_of_the_line_before_is_not_drawn(records, work):  # noqa: F811
+    async def do(app, pilot):
+        page = app.base("#p-run")
+        old = commands.Line(page.form.command, ["Demo/sweeps"], [("-D", ["errand.events=100"])])
+        page.form.set_line(commands.Line(page.form.command, ["Demo/sweeps"], [("-D", ["errand.events=200"])]))
+        await rest(app, pilot)
+        now = page.facts
+        page.have_read(old, facts_of(old))             # its answer comes last
+        same = page.facts is now
+        page.form.set_line(commands.Line(page.form.command))
+        await rest(app, pilot)
+        return same, page.facts
+    assert on(do) == (True, None)
+
+
+def test_a_scan_that_keeps_failing_is_told_once(records, monkeypatch):  # noqa: F811
+    from core.ui import runs_facts
+    told = []
+    def fail(*a, **k):
+        raise OSError("the mount is gone")
+    async def do(app, pilot):
+        monkeypatch.setattr(app, "notify", lambda text, **k: told.append(text))
+        real = runs_facts.look
+        monkeypatch.setattr(runs_facts, "look", fail)
+        for _ in range(4):
+            app.look()
+            await rest(app, pilot)
+        lasting = app.unread
+        monkeypatch.setattr(runs_facts, "look", real)
+        app.look()
+        await rest(app, pilot)
+        return lasting, app.unread
+    assert on(do, page="runs") == ("the mount is gone", "") and told == ["the mount is gone"]

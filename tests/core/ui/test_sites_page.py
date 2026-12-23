@@ -80,3 +80,20 @@ def test_with_no_site_the_page_says_how_to_make_one(sites):
         return len(page.query(SiteCard)), str(page.query_one("#sites .card").render())
     count, said = on(do, page="sites")
     assert count == 0 and "[sites.hpc]" in said and "No site yet" in said
+
+
+def test_a_file_put_right_and_a_site_added_are_seen(sites):
+    machine, _ = sites
+
+    async def do(app, pilot):
+        page, out = app.base("#p-sites"), []
+        for text in ("[sites.lab\n", MACHINE + '[sites.third]\nssh = ["third"]\n'):
+            (machine / "machine.toml").write_text(text, encoding="utf-8")
+            await page.look()
+            await rest(app, pilot)
+            arg = next(a for a in page.known["site"].positionals if a.dest == "site")
+            out.append((bool(page.wrong), [card.facts.name for card in page.query(SiteCard)], arg.choices))
+        return out
+    broken, right = on(do, page="sites")
+    assert broken[0] and broken[1] == []
+    assert right == (False, ["lab", "desk", "third"], ("lab", "desk", "third"))

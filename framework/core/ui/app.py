@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import subprocess
+import time
 from functools import partial
 from pathlib import Path
 from typing import Callable
@@ -108,6 +109,7 @@ class HeimdallApp(App):
         self.ticks = 0
         self.first_command = command                   # a command line to open its form with, `heimdall` left out
         self.go_to: Path | None = None                 # the work dir to begin again in, once left
+        self.unread, self.unread_since = "", 0.0       # why the Runs cannot be read, and since when (time.time)
         self.working: list[Child] = []                # the commands at work, whichever page began them
 
     def compose(self) -> ComposeResult:
@@ -191,7 +193,7 @@ class HeimdallApp(App):
         top.draw()
         self.base(Rail).draw(self.page, len(live), any(e.record == self.watch_page.record for e in live))
         page = self.base(f"#p-{slug(self.page)}")
-        self.base(KeyBar).draw(page.KEYS)
+        self.base(KeyBar).draw(page.KEYS, f"[$error]the Runs are not read since {fmt.clock(self.unread_since * 1000)}[/]" if self.unread else "")
 
     def go(self, page: str) -> None:
         self.page = page
@@ -287,12 +289,19 @@ class HeimdallApp(App):
         try:
             found = runs_facts.look(self.reader, asked=self.asked, **self.base(RunsPage).asked_for())
         except (HeimdallError, OSError) as error:
-            self.call_from_thread(self.notify, str(error), severity="error")
+            self.call_from_thread(self.not_looked, str(error))
             return
         self.call_from_thread(self.have_looked, found)
 
+    def not_looked(self, why: str) -> None:
+        """Said once, and then kept in the key bar: the Runs are read every few seconds."""
+        if why != self.unread:
+            self.notify(why, severity="error")
+            self.unread, self.unread_since = why, self.unread_since if self.unread else time.time()
+            self.draw_frame()
+
     async def have_looked(self, found: Found) -> None:
-        first, self.found = self.found is None, found
+        first, self.found, self.unread = self.found is None, found, ""
         await self.base(RunsPage).show(found)
         self.draw_frame()
         if self.watch_page.record is None:

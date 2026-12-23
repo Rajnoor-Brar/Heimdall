@@ -224,7 +224,9 @@ def parse(command: Command, text: str) -> Line:
             continue
         name, equals, value = word.partition("=")
         arg = command.option(name)
-        if arg is None:
+        if arg is None and word[1] != "-" and (short := command.option(word[:2])) is not None and short.takes:
+            line.options.append((short.flag, [word[2:]]))              # -Dkey=value, as argparse reads it
+        elif arg is None or equals and not arg.takes:                  # --rerun=false is no --rerun
             line.unknown.append(word)
         elif equals:
             line.options.append((arg.flag, [value]))

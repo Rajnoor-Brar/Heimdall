@@ -86,7 +86,8 @@ class SitesPage(CommandPage):
             self.sites, self.wrong = sites_facts.names(), ""
         except HeimdallError as error:
             self.sites, self.wrong = [], str(error)
-        super().__init__(page, {name: self.with_sites(known[name]) for name in commands.PAGES[page]})
+        self.plain = {name: known[name] for name in commands.PAGES[page]}
+        super().__init__(page, {name: self.with_sites(command) for name, command in self.plain.items()})
         self.site = self.sites[0] if self.sites else ""
 
     def with_sites(self, command: Command) -> Command:
@@ -105,10 +106,15 @@ class SitesPage(CommandPage):
     async def look(self) -> None:
         """The cards made anew from what is on disk; the focus stays with its site."""
         box = self.query_one("#sites")
-        try:
-            facts = sites_facts.every() if not self.wrong else []
+        try:                                           # tried again each time: the file may have been put right since
+            facts, names, self.wrong = sites_facts.every(), sites_facts.names(), ""
         except HeimdallError as error:
-            facts, self.wrong = [], str(error)
+            facts, names, self.wrong = [], self.sites, str(error)
+        if names != self.sites:
+            self.sites, text = names, self.form.text
+            self.site = self.site if self.site in names else next(iter(names), "")
+            self.known = {name: self.with_sites(command) for name, command in self.plain.items()}
+            self.form.set_command(self.known[self.current], text)
         cards = list(self.query(SiteCard))
         if cards and [c.facts.name for c in cards] == [f.name for f in facts]:
             for card, given in zip(cards, facts):

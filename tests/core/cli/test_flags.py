@@ -40,9 +40,9 @@ def test_a_file_gives_the_command_its_preferences_and_the_command_line_wins(tmp_
     args, given = flagged(["run", path])
     assert (args.rerun, args.wait, args.keep) == (True, True, ["cache"])
     assert given == ["--plain", "--keep cache", "--rerun", "--wait"]
-    args, given = flagged(["plot", path])
+    args, given = flagged(["draw", path])
     assert args.keep == ["cache"] and given == ["--plain", "--keep cache"] and not hasattr(args, "rerun")
-    args, given = flagged(["plot", path, "--keep", "style"])
+    args, given = flagged(["draw", path, "--keep", "style"])
     assert args.keep == ["style"] and given == ["--plain"]
 
 

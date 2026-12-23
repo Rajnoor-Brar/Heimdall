@@ -155,7 +155,7 @@ def run_document(errand, configuration, members: list, say) -> tuple | None:
 
 
 def draw_run(errand, configuration, members: list, say, narrowed: str | None = None) -> int:
-    """A run's plot stage: its plot document written, then its pages drawn from that document alone, as `heimdall plot`
+    """A run's plot stage: its plot document written, then its pages drawn from that document alone, as `heimdall draw`
     draws them, then its compare figures. The pages that failed."""
     say = progress.of(say)
     found = run_document(errand, configuration, members, say)
@@ -183,7 +183,7 @@ def on_document(doc, target: Path, configuration, members: list, say, names, *, 
     (`drawing`) and drawn in one pass (_drawn); then `report` builds its report (`report_after`; `already`: what failed
     in this job's stages before these), the lock let go, since a report reads the pages and writes only reports/. Each
     is a section of the drawing's progress (SECTIONS). `should_stop`: a run's stop, which ends the drawing as a Ctrl-C
-    does (a bare `heimdall plot` keeps none: Ctrl-C is its stop). The pages and sets that failed, and the report's 1
+    does (a bare `heimdall draw` keeps none: Ctrl-C is its stop). The pages and sets that failed, and the report's 1
     when it failed."""
     say = progress.of(say)
     say.of = say.of or shown_target(target)

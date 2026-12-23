@@ -9,7 +9,7 @@
 category        = "event-generator"
 doing           = "generating"
 executable      = "Sherpa"
-packages        = ["sherpa"]        # the recipes it runs (bifrost -b|-c, heimdall utils tools)
+packages        = ["sherpa"]        # the recipes it runs (bifrost -b|-c, heimdall tools)
 status          = "filters"         # filters.toml: its event counter, cross section, routine noise
 produces_events = true
 

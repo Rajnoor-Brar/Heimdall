@@ -447,9 +447,10 @@ def test_sets_may_be_named_tables(scratch):
 def test_stages_choose_the_stages_and_draw_the_sets(scratch):
     """[errand].stages and .draw (V167): a configuration's own over [errand]'s; left out, all stages but the
     report, and totality only."""
-    errand = parse_at(raw(errand__stages=["points", "plot"],
+    errand = parse_at(raw(errand__stages=["points", "plots"],
                               errand__cfgs__two={"tools": [["pythia", "rivet"]], "draw": ["totality"]}), scratch / "t.toml")
     assert errand.pick("one").stages == {"points", "plot"} and errand.pick("two").draw == ["totality"]
+    assert parse_at(raw(errand__stages=["points", "plot"]), scratch / "o.toml").pick("one").stages == {"points", "plot"}   # its old word
     default = parse_at(raw(), scratch / "u.toml").pick(None)
     assert default.stages == {"pre", "points", "combine", "post", "plot", "stats"} and default.draw is None
     for bad in ({"errand__plot": False}, {"errand__stats": ["totality"]}, {"plot": {"statistics": False}},
@@ -457,7 +458,7 @@ def test_stages_choose_the_stages_and_draw_the_sets(scratch):
         with pytest.raises(HeimdallError, match="unknown key"):
             parse_at(raw(**bad), scratch / "v.toml")
     with pytest.raises(HeimdallError, match="must be one of|is not one of"):
-        parse_at(raw(errand__stages=["plots"]), scratch / "w.toml")
+        parse_at(raw(errand__stages=["pages"]), scratch / "w.toml")
 
 
 def test_stats_is_a_section_and_a_gate(scratch):

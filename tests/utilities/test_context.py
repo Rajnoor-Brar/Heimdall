@@ -1,6 +1,6 @@
 """The point's context file (doc:connections): every tool's card and config,
 written when the point starts, at $HEIMDALL_CONTEXT for every tool, kept with its record (V187); generate_cards for
-tools not in the chain; `heimdall utils tools new`."""
+tools not in the chain; `heimdall tools new`."""
 
 from __future__ import annotations
 
@@ -114,5 +114,5 @@ def test_an_unknown_product_or_table_is_named(work):
     text = (work / "configs" / "P" / "c.toml").read_text(encoding="utf-8")
     (work / "configs" / "P" / "c.toml").write_text(text.replace('generate_cards = ["spare"]', 'generate_cards = ["spare:run"]'),
                                                    encoding="utf-8")
-    done = subprocess.run([str(HEIMDALL), "utils", "check", "P/c"], cwd=work, capture_output=True, text=True, timeout=120, encoding="utf-8")
+    done = subprocess.run([str(HEIMDALL), "check", "P/c"], cwd=work, capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert done.returncode != 0 and "exec makes no product 'run'" in done.stdout + done.stderr

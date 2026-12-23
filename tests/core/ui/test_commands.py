@@ -23,7 +23,7 @@ def test_every_command_has_one_page_or_a_reason(known):
 
 def test_each_commands_words_are_those_the_cli_reads(known):
     """The rank form's line is one the real parser takes."""
-    line = c.parse(known["rank"], "heimdall u-res rank A/E/R --by loss --detail")
+    line = c.parse(known["rank"], "heimdall rank A/E/R --by loss --detail")
     given = cli_parse.parse(line.argv())
     assert (given.command, given.target, given.by, given.detail) == ("rank", "A/E/R", "loss", True)
 
@@ -31,9 +31,9 @@ def test_each_commands_words_are_those_the_cli_reads(known):
 @pytest.mark.parametrize("name, text", [
     ("run", "heimdall run Demo/jets single -D errand.events=2000 --points 'a b' --rerun"),
     ("run", "heimdall run Demo/jets -D a=1 -D b=2 --keep cache --keep logs"),
-    ("rank", "heimdall u-res rank A/E/R --within q=1 w=2 --json"),
-    ("overlay", "heimdall u-res overlay a.yoda b.yoda --objects 'x*' y --ratio"),
-    ("stack", "heimdall u-env stack status --json"),
+    ("rank", "heimdall rank A/E/R --within q=1 w=2 --json"),
+    ("overlay", "heimdall overlay a.yoda b.yoda --objects 'x*' y --ratio"),
+    ("stack", "heimdall stack status --json"),
 ])
 def test_a_line_read_is_the_line_written(known, name, text):
     line = c.parse(known[name], text)
@@ -44,7 +44,7 @@ def test_a_line_read_is_the_line_written(known, name, text):
 def test_a_line_that_is_not_this_forms_says_so(known):
     with pytest.raises(ValueError, match="a quote is left open"):
         c.parse(known["run"], "heimdall run 'Demo")
-    with pytest.raises(ValueError, match="this form is heimdall u-res rank"):
+    with pytest.raises(ValueError, match="this form is heimdall rank"):
         c.parse(known["rank"], "heimdall run Demo/jets")
     assert c.parse(known["run"], "heimdall run Demo/jets --bogus").unknown == ["--bogus"]
 
@@ -61,14 +61,14 @@ def test_an_option_of_several_values_is_written_as_the_cli_takes_it(known):
     run, rank = c.Line(known["run"], ["A/e"]), c.Line(known["rank"], ["A/E/R"])
     assert c.compose(run.with_values("--keep", ["cache", "logs"])) == "heimdall run A/e --keep cache --keep logs"
     assert c.compose(run.with_values("-D", ["a=1", "b=x y"])) == "heimdall run A/e -D a=1 -D 'b=x y'"
-    assert c.compose(rank.with_values("--within", ["q=1", "w=2"])) == "heimdall u-res rank A/E/R --within q=1 w=2"
+    assert c.compose(rank.with_values("--within", ["q=1", "w=2"])) == "heimdall rank A/E/R --within q=1 w=2"
 
 
 @pytest.mark.parametrize("name, say, do", [
-    ("clean", "heimdall u-rec clean --plan", "heimdall u-rec clean --yes"),
-    ("prune", "heimdall u-lib prune", "heimdall u-lib prune --yes"),
-    ("archive", "heimdall u-lib archive A --plan", "heimdall u-lib archive A --yes"),
-    ("build", "heimdall utils build --plan", "heimdall utils build"),
+    ("clean", "heimdall clean --plan", "heimdall clean --yes"),
+    ("prune", "heimdall library prune", "heimdall library prune --yes"),
+    ("archive", "heimdall library archive A --plan", "heimdall library archive A --yes"),
+    ("build", "heimdall build --plan", "heimdall build"),
 ])
 def test_what_deletes_or_builds_says_so_first(known, name, say, do):
     """Even with `--yes` typed: never at one press."""

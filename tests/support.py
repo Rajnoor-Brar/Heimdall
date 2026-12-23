@@ -68,7 +68,7 @@ def beside(folder: Path) -> Path:
 
 
 def apps() -> Path:
-    """Heimdall's compiled apps, for the loaded stack (`heimdall utils build --framework`)."""
+    """Heimdall's compiled apps, for the loaded stack (`heimdall build --framework`)."""
     from core.primitives.paths import apps_dir
     return apps_dir()
 

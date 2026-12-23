@@ -19,7 +19,7 @@ Running a configuration as Slurm jobs: [slurm](../guide/slurm.md). Running from 
 
 `$HEIMDALL_ROLE` (`workstation`, `login`, `compute`) when set; else `compute` inside a Slurm job (an `srun` shell too); else `login` when Himinbjorg's `machine.toml` has a `[slurm]` table, whose keys are every work dir's `[slurm]` defaults; else `workstation`.
 
-- **A login node submits.** `heimdall run` goes to Slurm, saying so ([which way a run goes](../guide/slurm.md)); `--with direct` keeps it on the node. `heimdall u-env stack build` and `bifrost -b`/`-c` submit the build as one job (`<Himinbjorg>/forge/build-<stamp>.sbatch`, its log in `forge/logs/`), from `[slurm]` with `[slurm.build]` over it, a `time` required in one of them; `--here` builds on the node, and the read-only options (`--list`, `--dry-run`, `--check-urls`) stay there. `heimdall utils build` takes `[slurm] login_cores` unless `-j` is given.
+- **A login node submits.** `heimdall run` goes to Slurm, saying so ([which way a run goes](../guide/slurm.md)); `--with direct` keeps it on the node. `heimdall stack build` and `bifrost -b`/`-c` submit the build as one job (`<Himinbjorg>/forge/build-<stamp>.sbatch`, its log in `forge/logs/`), from `[slurm]` with `[slurm.build]` over it, a `time` required in one of them; `--here` builds on the node, and the read-only options (`--list`, `--dry-run`, `--check-urls`) stay there. `heimdall build` takes `[slurm] login_cores` unless `-j` is given.
 - **A compute node never submits:** it runs what it is given.
 
 ## Building the stack (Way B)
@@ -41,7 +41,7 @@ The plan is made on the login node, and the Run's `configs/` are written before 
 
 ## The probe
 
-`heimdall utils sites --probe [--probe-wait MIN]` compares a node with the login node; `heimdall utils sites <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m core.offices.probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, its time its own five minutes whatever `[slurm] time` says, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
+`heimdall site test --probe [--probe-wait MIN]` compares a node with the login node; `heimdall site test <site> --probe` runs it in that site's twin. On a site with no stack yet: `python -m core.offices.probe probe [--wait MIN] [WORK]`, with `PYTHONPATH` at Heimdall's `framework/`. It reads `[slurm]` from `machine.toml` and the work dir's `heimdall.toml` alone, its time its own five minutes whatever `[slurm] time` says, writes `<work>/.cache/probe/<stamp>/`, and submits one job: the `[slurm] setup` lines, then the node's side by the same Python, no `gjallarhorn.sh`. A job pending past the wait is cancelled with its reason; Ctrl-C cancels it.
 
 Its rows, `check | login | node | verdict` (`same`, `differs`, `differs, by design`, `fails`):
 

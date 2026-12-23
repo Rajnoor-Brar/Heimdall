@@ -210,7 +210,7 @@ def test_an_only_run_removes_its_links_and_never_an_entry(lib_configs):
     assert (p.every[0].folders.library_entry(p.every[0].library) / "provenance.json").is_file()      # the entry stays
 
 
-# ── heimdall u-lib (P5) ────────────────────────────────────────────────────────────────────────────
+# ── heimdall library (P5) ────────────────────────────────────────────────────────────────────────────
 
 
 

@@ -51,7 +51,7 @@ REPORTS_VAR = "HEIMDALL_REPORTS"
 
 def usable_cores() -> int:
     """The cores this process may run on (`taskset` narrows them, K3), else the machine's (macOS has no affinity); at
-    least one. What counts cores to use (parallelism = "auto", --plan's note, utils build's -j, a draw pool) reads this;
+    least one. What counts cores to use (parallelism = "auto", --plan's note, build's -j, a draw pool) reads this;
     `threads = 0` stays the machine's os.cpu_count(), since it is in an identity. In a Slurm job, what it asked for,
     `$SLURM_CPUS_PER_TASK` (design 19 P2, A2): a site that binds no affinity (`param`) shows every CPU of the node; a
     `taskset` inside the job narrows it further, so the smaller of the two."""
@@ -346,7 +346,7 @@ def find_work(start: Path | None = None) -> Path | None:
         root = Path(given).expanduser().resolve()
         if not is_work(root):
             raise HeimdallError(f"${WORK_VAR} = {root} is not a work dir",
-                           hint=f"a work dir has a {MARKER_FILE} with a [work] table: heimdall utils setup <dir>")
+                           hint=f"a work dir has a {MARKER_FILE} with a [work] table: heimdall setup <dir>")
     else:
         root = _search(str((start or Path.cwd()).resolve()))
     _FOUND[key] = root
@@ -362,7 +362,7 @@ def work_root() -> Path:
     root = find_work()
     if root is None:
         raise HeimdallError("not inside a work dir", where=str(Path.cwd()),
-                       hint="cd into one, or make one: heimdall utils setup <dir>")
+                       hint="cd into one, or make one: heimdall setup <dir>")
     return root
 
 
@@ -389,7 +389,7 @@ def records_root() -> Path:
     identity and .complete (`points/`, precious), their working folders (`logs/`: cards, configs,
     logs, FIFOs, scratch files; safe to delete), the page documents (`plots/`), the run's snapshot
     (`config/`), points.json and cluster submissions. $HEIMDALL_RECORDS (tests set it) or <work>/records;
-    `heimdall u-rec clean` takes only logs and leftovers unless told --records."""
+    `heimdall clean` takes only logs and leftovers unless told --records."""
     return _rooted(RECORDS_VAR, "records")
 
 
@@ -400,12 +400,12 @@ def cache_root() -> Path:
 
 
 def reports_root() -> Path:
-    """Where reports are built (heimdall u-res report, V207–V211): $HEIMDALL_REPORTS (tests set it) or <work>/reports."""
+    """Where reports are built (heimdall report, V207–V211): $HEIMDALL_REPORTS (tests set it) or <work>/reports."""
     return _rooted(REPORTS_VAR, "reports")
 
 
 def dataset_listed(path: Path) -> bool:
-    """Whether the work dir's datasets.toml lists this file of datasets/ (heimdall utils setup fetches it)."""
+    """Whether the work dir's datasets.toml lists this file of datasets/ (heimdall setup fetches it)."""
     import tomllib
     work = find_work()
     manifest = work / "datasets.toml" if work is not None else None

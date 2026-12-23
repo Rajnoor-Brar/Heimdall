@@ -1,6 +1,6 @@
 """The docs' generated pages (rank 5; doc:docs-system): what the code states, the docs do not restate by hand.
 
-`heimdall utils build --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
+`heimdall build --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
 settings.toml, the tool folders and the CLI's parser, then docs/html/pages.js, the browser's copy of every page but the live
 docs; tests/test_docs.py fails while one differs.
 """
@@ -124,7 +124,7 @@ SETTINGS = {
                         _table("`[quantities.<q>]`", schema.keys("quantity"),
                                subs=[_table("A row of `points`", schema.keys("point"))])]),
     "tools": ("settings-tools", "every key of a [tools.<name>] table, and each standard tool's own options",
-              "A tool's own settings beyond these go in its card; `heimdall utils tools <folder>` shows a folder.",
+              "A tool's own settings beyond these go in its card; `heimdall tools <folder>` shows a folder.",
               lambda: [_table("`[tools.<name>]`", schema.keys("tool"), subs=[Section("Each tool's own options", subs=_tool_options())])]),
     "plot": ("settings-plot", "every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect",
              "The look keys of the same tables (base.toml's) have their own page.",
@@ -152,7 +152,7 @@ SETTINGS = {
                    "`[stats.duet] side_ticks`), then an errand file's `[stats] landscape_map` and `[stats.summary] density`. A "
                    "configuration's `style_file` reaches plot's look alone, and one holding `[stats]` is refused. One view's sizes: an errand file's `[stats.view.<view>]` "
                    "over `[layout]` (`[stats.view.duet.text] cell = 5`). A look is in a drawing's stamp alone: a change draws again, "
-                   "and measures nothing. `heimdall utils explain` does not answer these keys.",
+                   "and measures nothing. `heimdall explain` does not answer these keys.",
                    lambda: _nested([(k, v, _unprovenanced(c)) for k, v, c in schema.style_entries("framework/stats/style.toml")])),
 }
 #: Where each settings page's facts live, for the drift report.
@@ -210,8 +210,8 @@ def _file_keys() -> list[tuple[str, str, str, str, str, str]]:
         *((file, "[run] log", k, "true or false" if isinstance(v, bool) else "whole number, 0 or more", f"`{_value(v)}`", "—",
            f"{log[k][0].upper()}{log[k][1:]}.") for k, v in LOG_DEFAULTS.items())]
     work = [("heimdall.toml", "[work]", "name", "string", "the folder's name", "—",
-             "The work dir's title: what `gjallarhorn <title>` and `heimdall utils recognise` call it, and what a site's twin is checked against."),
-            ("heimdall.toml", "[framework]", "expects", "string", "written by `heimdall utils setup`", "a git revision",
+             "The work dir's title: what `gjallarhorn <title>` and `heimdall recognise` call it, and what a site's twin is checked against."),
+            ("heimdall.toml", "[framework]", "expects", "string", "written by `heimdall setup`", "a git revision",
              "The Heimdall revision the work dir was made by. A Heimdall without it in its history warns."),
             *run("heimdall.toml"),
             ("heimdall.toml", "[sites.<site>]", "work", "string", "**required** for `--on <site>`", "a path on the site",
@@ -257,7 +257,7 @@ def files_page() -> str:
     out += ["# heimdall.toml and machine.toml", "",
             "Generated from the code that reads them; change it there.", "",
             "| File | Where | Says | Starts from |", "|---|---|---|---|",
-            "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |",
+            "| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall setup` writes it |",
             "| `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |", "",
             "**Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); "
             "`[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[ui]`, "
@@ -327,7 +327,7 @@ def settings_page(name: str) -> str:
     sections = build()
     anchors = _anchors(sections)
     out = _head(ident, summary, SOURCES[name])
-    said = "" if name == "stats-look" else " `heimdall utils explain <key>` says the same."
+    said = "" if name == "stats-look" else " `heimdall explain <key>` says the same."
     out += [f"Generated from the code; change it there.{said}{' ' + note if note else ''}", ""]
     for section in sections:
         out += _render_section(section, 1, anchors)
@@ -335,17 +335,16 @@ def settings_page(name: str) -> str:
 
 
 def _command_order(sub) -> list[str]:
-    """The commands as the help lists them (V487): the top level's, then each group's in its order; no hidden alias."""
-    top = [a.dest for a in sub._choices_actions if a.dest not in groups.GROUPS]
-    return top + [name for names in groups.GROUPS.values() for name in names]
+    """The commands as the help lists them, by section, a group's place taken by its actions."""
+    return [inner for names in groups.SECTIONS.values() for name in names for inner in groups.GROUPS.get(name, (name,))]
 
 
 def commands_page() -> str:
     top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
     out = _head("commands", "every heimdall command and its arguments", "framework/core/cli/parse.py")
-    out += ["# Commands", "", "Generated from the CLI's help; change it there. The groups: "
-            + ", ".join(f"`heimdall {g}` ({about})" for g, about in groups.ABOUT.items()) + ".", ""]
+    out += ["# Commands", "", "Generated from the CLI's help; change it there. A view flag stands right after `heimdall`: "
+            "`-p` (`--plain`) plain lines, `-d` (`--dashboard`) a panel in the terminal, `-c` (`--console`) the console.", ""]
     for name in _command_order(sub):
         parser = sub.choices[name]
         out += [f"## `{groups.spelled(name)}`", "", knowledge.plain(sub.helps.get(name) or ""), ""]
@@ -359,7 +358,7 @@ def commands_page() -> str:
 def keys_page() -> str:
     """One line a key, for grep: where it lives, its type and default."""
     out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schemas, framework/schemas/style/base.toml, recipes/config/settings.toml")
-    out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.", "", "```"]
+    out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall explain <key>`, or its settings page.", "", "```"]
     for prefix, entries in knowledge.key_lines():
         out += [f"{prefix}.{name} | {kind} | {default}" if prefix else f"{name} | {kind} | {default}" for name, kind, default in entries]
     return "\n".join([*out, "```"]) + "\n"
@@ -439,14 +438,14 @@ def context_page() -> str:
     top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
     rows = [f"- `{groups.spelled(name)}`: {_cell(knowledge.plain(sub.helps.get(name) or ''))}" for name in _command_order(sub)]
-    out = _head("context", "what an AI working in a work dir needs first; heimdall utils context prints it", "framework/core/cli/docs.py")
+    out = _head("context", "what an AI working in a work dir needs first; heimdall context prints it", "framework/core/cli/docs.py")
     out += ["# Heimdall, for an agent in a work dir", "",
-            "Generated: printed by `heimdall utils context`, and matching the Heimdall this shell uses.", "",
+            "Generated: printed by `heimdall context`, and matching the Heimdall this shell uses.", "",
             "## How to work here", "",
             "- `configs/` and `modules/` are the user's: change them only when asked, and show the diff.",
             "- `results/`, `records/`, `.cache/`, `build/` and `reports/` are made by runs. Never write into them by hand.",
-            "- Before running, `heimdall utils check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.",
-            "- Look a key up rather than guessing: `heimdall utils explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall utils explain plot` lists a table.",
+            "- Before running, `heimdall check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.",
+            "- Look a key up rather than guessing: `heimdall explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall explain plot` lists a table.",
             "- A rebuilt program or changed card reruns the points that used it, by design. A plot change reruns nothing.",
             "- Commit by path, never `git commit -a`.", "",
             model, "", "## A complete errand file", "", errand, "",
@@ -456,7 +455,7 @@ def context_page() -> str:
             "Refused at plan time, each with a hint: an unknown key; a quantity no tool consumes; a FIFO across groups or into Delphes; an undeclared Rivet option; an uninstalled PDF set; a label in TLatex rather than LaTeX.", "",
             "## Commands", "", *rows, "",
             "## Where to read more", "",
-            "`heimdall u-env where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:", "",
+            "`heimdall where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:", "",
             "| To | Read |", "|---|---|",
             "| see a whole scenario, start to end (a sweep, scale, Slurm, an image, any YODA files, looks, ranking) | `docs/stable/examples/` |",
             "| vary things, target native keys | `docs/stable/guide/sweeps.md` |",
@@ -507,7 +506,7 @@ def browser_pages() -> str:
     rels = [str(p.relative_to(root)) for p in root.rglob("*.md") if not str(p.relative_to(root)).startswith("live/")]
     rels.sort(key=lambda rel: (_shelf(rel), first.get(rel, len(first)), rel))
     js = lambda value: json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
-    out = ["// Generated by `heimdall utils build --framework docs` from docs/ (live/ left out); never edited by hand.",
+    out = ["// Generated by `heimdall build --framework docs` from docs/ (live/ left out); never edited by hand.",
            f"window.HEIMDALL_DOCS = {{shelves: {js([title for title, _ in SHELVES])}, pages: []}};"]
     for rel in rels:
         meta, body = knowledge.frontmatter((root / rel).read_text(encoding="utf-8"))
@@ -545,6 +544,6 @@ def stale() -> list[str]:
             if not (root / rel).is_file() or (root / rel).read_text(encoding="utf-8") != text]
 
 
-if __name__ == "__main__":                                  # heimdall utils build --framework docs
+if __name__ == "__main__":                                  # heimdall build --framework docs
     for rel in write_generated():
         print(f"docs/{rel}")

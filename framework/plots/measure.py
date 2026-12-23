@@ -292,7 +292,7 @@ def spec_ranking(errand, over: dict) -> dict:
 
 
 def measure(errand, configuration, plans, say, picked=None, force=False, redraw=False) -> int:
-    """The stats stage, `heimdall u-res stats`'s pass (V168), its failures logged as a drawing's (V204): see listed."""
+    """The stats stage, `heimdall draw -s`'s pass (V168), its failures logged as a drawing's (V204): see listed."""
     say = progress.of(say)
     plot_data.say_left(errand, say)
     token = plot_data._LOGS.set(plot_data.logs_of(plans) or plot_data._LOGS.get())
@@ -373,7 +373,7 @@ def remove_stale(statistics: Path, errand, say) -> None:
 
 def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None,
                redraw: bool = False) -> list[str]:
-    """`heimdall u-res stats … --plan`: each stat set the stage would compute, its points, observables and lens, and
+    """`heimdall draw -s … --plan`: each stat set the stage would compute, its points, observables and lens, and
     whether it is kept or measured (V549). A set is kept when its stamp is newer than every input this can see without
     measuring (the plot document, the complete points' YODA files) and --restat is not given; the measuring compares
     the full stamp (statstable.set_stamp). Nothing is measured, and nothing written."""

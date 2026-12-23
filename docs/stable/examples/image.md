@@ -24,12 +24,12 @@ Why an image and not a native build: [cluster](../setup/cluster.md). Every detai
 Needs `apptainer` (else `singularity`), your user in `/etc/subuid` and `/etc/subgid` to build without sudo, about 25 GB free while building, and 3 GB of memory per ROOT or Rivet compiler.
 
 ```bash
-heimdall u-env image build packages=core from=conda-forge root_cores=2 --name core   # minutes: ready-made packages
-heimdall u-env image build packages=@primary --name primary                         # hours: the full toolkit from source
-heimdall u-env image                                                                # every image and its labels
+heimdall image build packages=core from=conda-forge root_cores=2 --name core   # minutes: ready-made packages
+heimdall image build packages=@primary --name primary                         # hours: the full toolkit from source
+heimdall image                                                                # every image and its labels
 ```
 
-Or `./install.sh` and choose mode `i`, which asks what goes in, as for a native install. Any `key=value` goes to the build as `heimdall u-env stack build` takes it ([settings-stack](../../reference/settings/stack.md)); toolkits: [toolkits](../setup/toolkits.md).
+Or `./install.sh` and choose mode `i`, which asks what goes in, as for a native install. Any `key=value` goes to the build as `heimdall stack build` takes it ([settings-stack](../../reference/settings/stack.md)); toolkits: [toolkits](../setup/toolkits.md).
 
 The build takes the committed checkout; `--dirty` takes uncommitted changes as they are. Downloads already in Himinbjorg's `forge/downloads` are reused. On a Slurm login node the build is one Slurm job (`--here` builds on the node).
 
@@ -44,8 +44,8 @@ launch.sh --image core --dev …                     # this checkout bound over 
 Check it before you take it anywhere:
 
 ```bash
-launch.sh --image core heimdall u-env where --heimdall    # prints /opt/heimdall
-cd ~/studies/jets && launch.sh --image core heimdall utils check   # exits 0
+launch.sh --image core heimdall where --heimdall    # prints /opt/heimdall
+cd ~/studies/jets && launch.sh --image core heimdall check   # exits 0
 ```
 
 A work dir's module programs and Rivet plugins built inside the image go to `build-images/<revision>/`, seen there as `build/`, so they never mix with native builds.
@@ -68,7 +68,7 @@ apptainer exec --bind ~/Github/Heimdall:/opt/heimdall ~/images/core.sif \
 
 `~/bin/heimdall` is now the **shim**: every `heimdall …` runs in the image, with your checkout bound over its Heimdall (`--dev`), and `--shell` adds `gjallarhorn` to your shell's rc file. Slurm's commands reach the host through the shim's relay, and each job runs the image its plan was made in.
 
-From here on, the cluster is driven as in [slurm](slurm.md): `machine.toml`'s `[slurm]`, `heimdall utils sites --probe`, then `heimdall run … --with slurm`. Plan inside the image: a native plan naming `[slurm] image` is refused.
+From here on, the cluster is driven as in [slurm](slurm.md): `machine.toml`'s `[slurm]`, `heimdall site test --probe`, then `heimdall run … --with slurm`. Plan inside the image: a native plan naming `[slurm] image` is refused.
 
 ## Driving the site from here
 
@@ -103,6 +103,6 @@ Try a new image per shell first, `HEIMDALL_IMAGE=~/images/new.sif heimdall …`,
 ## Limits
 
 - An image runs on Linux of its own architecture. A Mac installs natively.
-- It is read-only: `bifrost` and `heimdall u-env stack build` are refused inside it.
+- It is read-only: `bifrost` and `heimdall stack build` are refused inside it.
 - The host's environment never reaches it (`--cleanenv`), except `HIMINBJORG`, `HEIMDALL_*`, `SLURM_*`, the terminal's and the locale's. `$HEIMDALL_BINDS` (colon-separated) binds more folders.
 - Keep images private: copy them as files, never push them to a registry.

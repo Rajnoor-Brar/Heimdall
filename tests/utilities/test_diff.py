@@ -1,4 +1,4 @@
-"""`heimdall u-rec diff`: two Runs' records compared (across-axes; round 64 P10b: today's tests, a Run's inputs in
+"""`heimdall diff`: two Runs' records compared (across-axes; round 64 P10b: today's tests, a Run's inputs in
 `configs/`). The records are written by hand: a snapshot with an errand file
 and a card, and a point's identity parts as `run --why` reads them."""
 

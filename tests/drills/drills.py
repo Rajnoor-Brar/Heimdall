@@ -242,7 +242,7 @@ def watcher(advertise=None) -> Seen:
     end = time.monotonic() + WAIT
     while not (d.record / "logs" / "attempts.jsonl").is_file() and time.monotonic() < end:
         time.sleep(0.3)
-    argv = [str(REPO / "framework" / "bin" / "heimdall"), "runs", d.aer, "-w", "--plain"]
+    argv = [str(REPO / "framework" / "bin" / "heimdall"), "--plain", "runs", d.aer, "-w"]
     env = dict(os.environ)
     first = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              encoding="utf-8", errors="replace", start_new_session=True)

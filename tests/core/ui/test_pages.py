@@ -125,7 +125,7 @@ def test_a_runs_button_opens_its_command_with_the_run_given(records):
         await rest(app, pilot)
         page = app.base("#p-results")
         return app.page, page.form.text, page.query_one(Picker).rows.cursor
-    assert on(do, page="runs") == ("results", "heimdall u-res rank Demo/seed_sweep/01_default", "Demo/seed_sweep/01_default")
+    assert on(do, page="runs") == ("results", "heimdall rank Demo/seed_sweep/01_default", "Demo/seed_sweep/01_default")
 
 
 def test_w_watches_the_chosen_run(records):
@@ -229,7 +229,7 @@ def test_a_command_page_runs_its_command_and_shows_what_it_says(records):
                 break
         return page.query_one(Output).said
     said = on(do)
-    assert said.child.code == 0 and said.child.argv[:2] == ["u-env", "where"] and any(line.strip() for line in said.lines)
+    assert said.child.code == 0 and said.child.argv[:2] == ["where"] and any(line.strip() for line in said.lines)
 
 
 def test_set_words_are_pressed_on_and_off_in_the_form(records):
@@ -239,15 +239,15 @@ def test_set_words_are_pressed_on_and_off_in_the_form(records):
         form.press("flag:--log-intensity")
         await pilot.pause()
         chips = {slot.arg.flag: slot.query_one(Chips) for slot in form.query(Slot)}
-        for flag, word in (("--stages", "plot"), ("--stages", "stats"), ("--log-intensity", "debug"), ("--log-intensity", "traces")):
+        for flag, word in (("--stages", "plots"), ("--stages", "stats"), ("--log-intensity", "debug"), ("--log-intensity", "traces")):
             chips[flag].press(word)
             await pilot.pause()
         said = form.text, [c.key for c in chips["--stages"].all if c.on], [c.key for c in chips["--log-intensity"].all if c.on]
-        chips["--stages"].press("plot")
+        chips["--stages"].press("plots")
         await pilot.pause()
         return said, form.text
     (text, stages, level), after = on(do, page="run")
-    assert text.endswith("--stages stats,plot --log-intensity traces") and stages == ["stats", "plot"] and level == ["traces"]
+    assert text.endswith("--stages stats,plots --log-intensity traces") and stages == ["stats", "plots"] and level == ["traces"]
     assert after.endswith("--stages stats --log-intensity traces")
 
 
@@ -289,7 +289,7 @@ def test_overlay_has_a_field_a_file_and_a_count_over_them(records):
     first, more, typed, less = on(do)
     assert first == [("files", "2"), ("1", ""), ("2", "")]
     assert more == [("files", "3"), ("1", ""), ("2", ""), ("3", "b.yoda")]
-    assert typed == ("heimdall u-res overlay a.yoda b.yoda", True)
+    assert typed == ("heimdall overlay a.yoda b.yoda", True)
     assert less == [("files", "2"), ("1", "a.yoda"), ("2", "b.yoda")]
 
 
@@ -306,7 +306,7 @@ def test_a_file_picked_goes_into_the_field_one_is_in(records):
         page.post_message(Picker.Chosen(page.query_one(Picker), "y.yoda"))
         await rest(app, pilot)
         return second, page.form.text
-    assert on(do) == ([("1", ""), ("2", "x.yoda")], "heimdall u-res overlay y.yoda x.yoda")
+    assert on(do) == ([("1", ""), ("2", "x.yoda")], "heimdall overlay y.yoda x.yoda")
 
 
 def test_a_flag_stays_lit_and_its_field_stays(records):
@@ -330,7 +330,7 @@ def test_a_flag_stays_lit_and_its_field_stays(records):
         await rest(app, pilot)
         return blank, back, lit(), fields(page)[3:]
     blank, back, *out = on(do)
-    assert blank == (["labels =", "ref ="], [("labels", ""), ("ref", "2")], "heimdall u-res overlay --ref 2")
+    assert blank == (["labels =", "ref ="], [("labels", ""), ("ref", "2")], "heimdall overlay --ref 2")
     assert back == blank[:2] and out == [["labels ="], [("labels", "")]]
 
 

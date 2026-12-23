@@ -366,7 +366,7 @@ def test_a_missing_parent_is_asked_again_and_quit_writes_nothing(install, scratc
 
 
 def test_a_scripted_call_asks_nothing_and_keeps_the_answers(install, scratch, capsys, monkeypatch):
-    """heimdall u-env stack build packages=… and the Slurm build job: --yes with the line's set, no saved answers
+    """heimdall stack build packages=… and the Slurm build job: --yes with the line's set, no saved answers
     needed, none written; --dry-run alone on the saved answers writes nothing either."""
     monkeypatch.setattr(install.sys.stdin, "isatty", lambda: False)
     machine = scratch / "Himinbjorg"

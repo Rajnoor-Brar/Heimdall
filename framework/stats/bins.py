@@ -68,7 +68,7 @@ def curves(made: dict, logx: bool = False, normalised: bool = False) -> list[Cur
     for i, curve in enumerate(made.get("curves", [])):
         if "measured" not in curve:
             raise HeimdallError("this page's statistics have no measured bins (written by an older Paint)",
-                           hint="draw the page again (heimdall plot), which writes them")
+                           hint="draw the page again (heimdall draw), which writes them")
         rows = np.array([[np.nan if v is None else v for v in row] for row in curve["measured"]], dtype=float).reshape(-1, 6)
         out.append(Curve(*(rows[:, k] for k in range(6)), logx=logx, reference=bool(curve.get("reference")),
                          normalised=normalised))

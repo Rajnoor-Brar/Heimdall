@@ -325,7 +325,7 @@ def test_a_record_rivet_has_takes_the_analysis_names(scratch, monkeypatch):
 # ── P3.2: hepdata: map values ─────────────────────────────────────────────────────────────────────────────────
 
 
-# ── P3.3: heimdall utils hepdata <record> ─────────────────────────────────────────────────────────────────────
+# ── P3.3: heimdall hepdata <record> ─────────────────────────────────────────────────────────────────────
 
 def _served(body: bytes, name: str | None):
     """An answer as urllib's opener gives one (its real type, addinfourl), with HEPData's headers."""

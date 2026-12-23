@@ -47,7 +47,7 @@ PLACEHOLDER = re.compile(r"\{(batch|cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66;
 RENAMED = {"cell": "batch"}
 
 
-#: `heimdall plot --working` (round 35 P7d.2): true inside the command, which draws each page's working file too.
+#: `heimdall draw --working` (round 35 P7d.2): true inside the command, which draws each page's working file too.
 WORKING: ContextVar[bool] = ContextVar("working", default=False)
 
 

@@ -1,4 +1,4 @@
-"""`heimdall u-lib archive` and `reinstate` (V488; round 64 P10b: today's tests over the new records, a Run's logs its
+"""`heimdall library archive` and `reinstate` (V488; round 64 P10b: today's tests over the new records, a Run's logs its
 logstreams and its account `logs/attempts.jsonl`): an assignment packed into `archives/<A>-<date>.tar.gz`, read back
 whole before anything is cleared, and unpacked into the same or another work dir, every member checked first."""
 
@@ -105,7 +105,7 @@ def test_an_archive_clears_what_it_packed_and_reinstates_whole_into_another_work
     assert _archive() == 0
     (packed,) = (first / "archives").glob("A-*.tar.gz")
     out = capsys.readouterr().out
-    assert "written and read back" in out and f"heimdall u-lib reinstate {packed.name}" in out
+    assert "written and read back" in out and f"heimdall library reinstate {packed.name}" in out
     assert not (first / "records/A").exists() and not (first / "results/A").exists()
     assert not (first / "reports/A").exists() and not (first / ".cache/A").exists()
     assert (first / "configs/A/E.toml").is_file() and (first / "modules/A/x.cc").is_file()     # copied, never cleared

@@ -56,7 +56,7 @@ conda    = "mytool"                # its conda-forge package, when there is one
 | `status` | `proven`, `new` (no build has proven it) or `broken` |
 | `exports` | `{ VAR = "…" }`: written when it is built into `stack/.stamps/exports`; the shell exports each |
 | `gb`, `minutes` | its size installed and its build's time at full cores: the installer's summary sums them. Without `minutes`, the last build's time (the stamp's) is the estimate |
-| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall u-env stack doctor` (`recipes/engine/verify.py`) |
+| `verify` | `[[verify]]` tables: what it must be able to do, checked after it installs and by `heimdall stack doctor` (`recipes/engine/verify.py`) |
 | `base` | the conda-forge packages it needs in the base besides `recipes/config/base.toml`'s |
 | `conda` | its conda-forge package when taken ready-made (`"fastjet-cxx"`, a spec may follow), or a list: the package, then specs pinning its build (`"root_base * cxx{cxx_std}*"`) |
 | `conda_std` | the C++ standards conda-forge builds it for, when only some: taken ready-made, it sets the stack's `cxx_std` |

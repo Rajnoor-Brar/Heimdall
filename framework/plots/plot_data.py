@@ -47,7 +47,7 @@ def logs_of(plans) -> Path | None:
 
 def failure_log(name: str, text: str, header: dict, append: bool = False) -> Path | None:
     """A failure's output (a page mpl could not draw: its traceback), cleaned and digested (V204), as `name`.log in
-    the drawing's log folder; None when no drawing is under way (heimdall u-res overlay)."""
+    the drawing's log folder; None when no drawing is under way (heimdall overlay)."""
     folder = _LOGS.get()
     if folder is None:
         return None
@@ -127,7 +127,7 @@ def hepdata_value(value) -> tuple[str, str] | None:
 def hepdata_record(record: str, errand, where: str = "") -> Path:
     """A record's submission under datasets/hepdata/ (R4): <record>.zip (or another archive's ending), else the folder
     <record>/; a record named without its version (ins<N>), the latest version saved. Missing: refused, `heimdall
-    utils hepdata <record>` the hint."""
+    hepdata <record>` the hint."""
     places = [resolve(f"hepdata/{record}{end}", "data", assignment=errand.assignment, where=where)
               for end in formats.HEPDATA_ENDINGS if end != ".yaml"]
     places.append(resolve(f"hepdata/{record}", "data", assignment=errand.assignment, where=where))
@@ -139,7 +139,7 @@ def hepdata_record(record: str, errand, where: str = "") -> Path:
         found = saved[-1] if saved else None
     if found is None:
         raise HeimdallError(f"no HEPData record {record} in datasets/hepdata/", where=where,
-                            hint=f"heimdall utils hepdata {record} fetches it")
+                            hint=f"heimdall hepdata {record} fetches it")
     return found
 
 
@@ -154,8 +154,8 @@ def data_source(name: str, errand, *, convert: bool = True) -> Path:
     if not source.is_file() and not (source.is_dir() and formats.is_hepdata(source)):
         from core.primitives.paths import dataset_listed
         raise HeimdallError("the reference data file does not exist", where=str(source),
-                       hint="datasets.toml lists it: `heimdall utils setup .` fetches it" if dataset_listed(source) else
-                       "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall utils setup to fetch; "
+                       hint="datasets.toml lists it: `heimdall setup .` fetches it" if dataset_listed(source) else
+                       "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall setup to fetch; "
                        "`rivet:<Analysis>` names Rivet's own reference data")
     if not formats.readable(source):
         raise HeimdallError("plot does not read this reference data file", where=str(source), hint=f"plot reads {formats.said()}")

@@ -7,7 +7,7 @@ doc:events. A `Reporter` is what the plot stage, its statistics and the report a
     step  state = started | counted | ended (stage, name, done, total, unit, extra, line)
 
 a stage's section in the watch view (watch.State), its steps the rows under it, as a point's tools are. A step
-`ended` with an empty `name` ends the stage, and its section becomes a block. With no bus (`heimdall plot` in
+`ended` with an empty `name` ends the stage, and its section becomes a block. With no bus (`heimdall draw` in
 this process, a test), there are no events: a step's last line is printed as `say` prints any other.
 """
 

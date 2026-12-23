@@ -43,12 +43,12 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **observable** | an object of the Run by its YODA path, or a region of one: what a stat set measures |
 | **lens** | how a curve is shaped before it is measured: normalisation, window, voids, reference |
 | **reference** | the curve a curve is compared against: the data, else a point the lens names, else the set's **ensemble** (the median of its other points, a diagnostic) |
-| **statistics** | the stage, its folder `statistics/` and its tables (`statistics.csv`); `stats` is the short form in commands and keys (`[stats]`, `heimdall u-res stats`, the `stats` stage, the `measuring` section) |
+| **statistics** | the stage, its folder `statistics/` and its tables (`statistics.csv`); `stats` is the short form in commands and keys (`[stats]`, `heimdall draw -s`, the `stats` stage, the `measuring` section) |
 | **metric** | one quantity the statistics stage computes (`chi2_ndf`, …), for one curve against its reference on one observable, in one **category** (what it asks) with a **polarity** (which way is better). **Measure** is the verb |
-| **rank** | reading the metrics in order (`heimdall u-res rank`, `[ranking]`); never "score" |
+| **rank** | reading the metrics in order (`heimdall rank`, `[ranking]`); never "score" |
 | **number** | a numeric value; "How the numbers are made" says how every shown number is made |
 | **tag** | a quantity value's short name, and only that: a point's name part, `quantity=tag` in a selector, a value's look `{ tag = … }`, a derived axis's or a merge entry's `tag` |
-| **mark** | a Run's short name, kept with it, never hashed (once: its tag): `[errand].mark`, `run --mark`, `heimdall u-rec mark`, the across axis `@mark` |
+| **mark** | a Run's short name, kept with it, never hashed (once: its tag): `[errand].mark`, `run --mark`, `heimdall mark`, the across axis `@mark` |
 | **label** | the text shown for a thing: a value's, a configuration's, a curve's, and a Run's labels (`key=value`, an across page's `@key`) |
 | **name** | the identifier of a table entry: a configuration, a figure, a set, a tool table (`[tools.<name>]`) |
 | **title** | the text above a page or a figure, and a configuration's `title` |

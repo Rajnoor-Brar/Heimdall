@@ -19,10 +19,10 @@ code: recipes/engine/build_stack.py, recipes/engine/install.py, recipes/config/s
 | `config/base.toml` | the conda base: [base](base.md) |
 | `config/platforms.toml` | what a platform changes besides its recipes' own `when` blocks: [platforms](platforms.md) |
 | `engine/install.py` | the installer `./install.sh` runs: the questions, the summary, the saved answers ([fresh-machine](fresh-machine.md)) |
-| `engine/verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
+| `engine/verify.py` | a package's checks, after it installs and in `heimdall stack doctor` |
 | `engine/machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 
-`heimdall u-env stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/engine/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
+`heimdall stack build|list|status|doctor` wraps it (`build` through the installer, `recipes/engine/install.py`, as `./install.sh` runs it), with the first Python of 3.9 or newer on PATH, never the base's or the venv's. On a login node the build is one Slurm job, `--here` keeping it there ([cluster](cluster.md)). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
 ## Settings and layers
 
@@ -57,7 +57,7 @@ Source is unpacked afresh each time, and a rebuild installs into an empty folder
 
 The C++ standard of a built stack cannot change in place: an isolated toolkit builds another.
 
-**After an OS upgrade.** On the base, nothing but glibc comes from the OS. `heimdall u-env stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
+**After an OS upgrade.** On the base, nothing but glibc comes from the OS. `heimdall stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
 
 ## Downloads
 
@@ -75,7 +75,7 @@ A `[packages.<name>]` table, best in Himinbjorg's `recipes.toml`, is a recipe fo
 
 ## The core packages
 
-`heimdall u-env stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs: the sets of the setting `pdf_sets`, which holds those Heimdall's own checks and tests read; a machine adds its own in `machine.toml`, where the list appends); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph5` (what the `madgraph` tool runs), `madgraph7` (MadGraph 7, another program, built by name only), `whizard`, `onnxruntime`, `geant4`, `hdf5`.
+`heimdall stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs: the sets of the setting `pdf_sets`, which holds those Heimdall's own checks and tests read; a machine adds its own in `machine.toml`, where the list appends); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph5` (what the `madgraph` tool runs), `madgraph7` (MadGraph 7, another program, built by name only), `whizard`, `onnxruntime`, `geant4`, `hdf5`.
 
 **Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph5.url`. Delphes 3.5.1 worked with ROOT 6.40 here, is untested with 6.42, and upstream has not released against either. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
 

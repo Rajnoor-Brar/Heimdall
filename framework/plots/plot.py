@@ -327,12 +327,12 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
                      f"declares sets{how}")
     across = settings.get("across")
     if across:
-        lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall plot <A>/<E>/across")
+        lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall draw <A>/<E>/across")
     return lines
 
 
 def plan_lines(errand, configuration, plans) -> list[str]:
-    """`heimdall plot … --plan` (V163): each set's batches and their curves, from the points whose record is
+    """`heimdall draw … --plan` (V163): each set's batches and their curves, from the points whose record is
     complete, drawing nothing; with no sets, the plot_points batches. For writing sets against the real points."""
     complete = drawable(plans)[0]
     lines = [f"{_run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} point(s) complete"]

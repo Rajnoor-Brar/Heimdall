@@ -11,7 +11,7 @@ Generated from the code that reads them; change it there.
 
 | File | Where | Says | Starts from |
 |---|---|---|---|
-| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall utils setup` writes it |
+| `heimdall.toml` | a work dir's root | what this work dir is, and its defaults for every run in it | `heimdall setup` writes it |
 | `machine.toml` | Himinbjorg (`~/Himinbjorg`, or `$HIMINBJORG`) | this machine's stack build, its defaults for every work dir, and its sites | `recipes/config/machine.template.toml`, copied once |
 
 **Which wins.** On a key both files hold, the work dir's wins over the machine's, key by key (`[run] log`'s too); `[run] keep`'s words add up instead, with `--keep`'s. A command-line flag wins over both. `[watch]`, `[disk]`, `[runs]`, `[ui]`, `[sites]`, `[clients]` and `[install]` are the machine's alone.
@@ -26,13 +26,13 @@ Generated from the code that reads them; change it there.
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `name` | string | the folder's name | — | The work dir's title: what `gjallarhorn <title>` and `heimdall utils recognise` call it, and what a site's twin is checked against. |
+| `name` | string | the folder's name | — | The work dir's title: what `gjallarhorn <title>` and `heimdall recognise` call it, and what a site's twin is checked against. |
 
 ### `[framework]`
 
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
-| `expects` | string | written by `heimdall utils setup` | a git revision | The Heimdall revision the work dir was made by. A Heimdall without it in its history warns. |
+| `expects` | string | written by `heimdall setup` | a git revision | The Heimdall revision the work dir was made by. A Heimdall without it in its history warns. |
 
 ### `[run]`
 

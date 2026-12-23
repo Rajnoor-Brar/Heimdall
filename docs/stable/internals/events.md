@@ -74,4 +74,4 @@ Where the files are: [run-tree](run-tree.md). `core.logging.read` reads any of t
 
 ## A drawing's steps
 
-`heimdall plot`, `stats` and `report` hand a `plots.progress.Reporter` down: each step (`draw`, `stats`, `report`) with its count and unit. As a Run's stage the steps go up the status pipe like a tool's; typed in a terminal they are a line rewritten in place, and in a pipe nothing. A page that fails to draw leaves its log in `logs/plot/`.
+`heimdall draw`, `stats` and `report` hand a `plots.progress.Reporter` down: each step (`draw`, `stats`, `report`) with its count and unit. As a Run's stage the steps go up the status pipe like a tool's; typed in a terminal they are a line rewritten in place, and in a pipe nothing. A page that fails to draw leaves its log in `logs/plot/`.

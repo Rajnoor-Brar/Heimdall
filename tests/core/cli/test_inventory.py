@@ -104,7 +104,8 @@ def test_a_refusal_through_heimdall3_exits_2_with_its_line():
 def test_help_lists_every_command_of_the_tree():
     done = _heimdall3("help")
     assert done.returncode == 0, done.stderr
-    for command in set(INVENTORY) - {"heimdall"}:
+    for command in set(INVENTORY) - {"heimdall", *groups.GROUP_OF}:
         assert re.search(rf"^ +{re.escape(command)} ", done.stdout, re.M), command
-    for group in groups.GROUPS:
-        assert f"heimdall {group}:" in done.stdout
+    for group, names in groups.GROUPS.items():
+        said = _heimdall3("help", group).stdout
+        assert all(re.search(rf"^ +{re.escape(name)} ", said, re.M) for name in names), group

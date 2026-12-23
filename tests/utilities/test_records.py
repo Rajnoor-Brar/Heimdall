@@ -1,4 +1,4 @@
-"""`u-rec clean`, `reproduce`, the `results` API and a fetched Run's `unify` and read in place (round 64 P10b): today's
+"""`clean`, `reproduce`, the `results` API and a fetched Run's `unify` and read in place (round 64 P10b): today's
 cases from `tests/runner/test_house.py` and `test_sites.py`, over the new records. A point's working folder is its one
 folder `points/<p>/`, so a stray one is a record, removed only with `--records`; `logs/` is a Run's account, never
 cleaned; a fetched Run still going is not unified."""

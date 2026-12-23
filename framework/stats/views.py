@@ -64,7 +64,7 @@ def _metric(word: str, where: str) -> View:
                             where=where)
     if parts[1] not in REGISTRY:
         raise HeimdallError(f"{where} names '{word}': no metric '{parts[1]}'", where=where,
-                            hint=did_you_mean(parts[1], REGISTRY) or "heimdall utils explain ranking")
+                            hint=did_you_mean(parts[1], REGISTRY) or "heimdall explain ranking")
     base = catalogue()[DECLARED]
     return View(word, f"{parts[1]} over {parts[2]}", base.reads, True, base.where, base.split, base.kind,
                 base.composition, base.doc, (parts[1], parts[2]))

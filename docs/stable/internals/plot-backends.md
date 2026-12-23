@@ -6,7 +6,7 @@ code: framework/painter/mpl/backend.py, framework/painter/mpl/working.py, framew
 
 # Drawing
 
-matplotlib draws every page: a Run's, a figure's, a report's and `heimdall u-res overlay`'s. No program draws or reads a page, and there is nothing to choose (a document naming `[plot] backend` meets the unknown-key error). `plot_figures.mpl()` gives the drawer, imported when first drawn.
+matplotlib draws every page: a Run's, a figure's, a report's and `heimdall overlay`'s. No program draws or reads a page, and there is nothing to choose (a document naming `[plot] backend` meets the unknown-key error). `plot_figures.mpl()` gives the drawer, imported when first drawn.
 
 **What it draws.** A page's document (labels, titles, log axes, ratio, legend header; YODA names, labels as LaTeX), its style, and its numbers from [the engine](engine.md): the curves, data and bands as the engine made them, the axes' ranges, the ratio pad's window, and `auto`'s legend place.
 

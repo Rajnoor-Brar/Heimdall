@@ -1,6 +1,6 @@
 # Map
 
-Generated: `heimdall utils build --framework docs`. One line a page: what it holds, its size.
+Generated: `heimdall build --framework docs`. One line a page: what it holds, its size.
 `⟵ live:` a live doc changes that page, and wins until crystallised (see `work`).
 
 ## rules
@@ -12,7 +12,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## client
 
-- [context](client/CONTEXT.md): what an AI working in a work dir needs first; heimdall utils context prints it (14 KB)
+- [context](client/CONTEXT.md): what an AI working in a work dir needs first; heimdall context prints it (14 KB)
 
 ## reference
 
@@ -39,20 +39,20 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/start
 
-- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (6 KB)
+- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (6 KB) ⟵ live: live-commands
 - [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a Run behaves on a terminal (4 KB)
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB)
 
 ## stable/guide
 
-- [app](stable/guide/app.md): the app that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui] (4 KB)
+- [app](stable/guide/app.md): the app that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui] (4 KB) ⟵ live: live-commands
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (11 KB)
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (3 KB)
-- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB)
+- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB) ⟵ live: live-commands
 - [metrics](stable/guide/metrics.md): the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges (2 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python (9 KB)
-- [overlay](stable/guide/overlay.md): heimdall u-res overlay: any YODA or ROOT files on one page, with no errand file (2 KB)
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python (9 KB) ⟵ live: live-commands
+- [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (2 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, bands, fills and stacks, pads and fits, labels on the frame (6 KB)
@@ -62,17 +62,17 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-statistics](stable/guide/plots-statistics.md): a Run's numbers: observables, lenses and references, the measurement store, stat sets, when they are measured, statistics.csv and its sidecar, the analyses, the views, the metrics (12 KB)
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered and checked, a style file, axes, ticks and grids, the legend, colour by value and colour maps, stats' own look, and seeing the merged style (12 KB)
 - [plots-summary](stable/guide/plots-summary.md): a set's summary, summary.html and .pdf, a documents preset: its parts, its recipe in [stats.summary], typesetting by latexmk, without TeX; the explorer beside it (9 KB)
-- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere (12 KB)
+- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages, batches and sets; turning plots off; a point's products; drawing elsewhere (12 KB) ⟵ live: live-commands
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [rank](stable/guide/rank.md): heimdall u-res rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)
+- [rank](stable/guide/rank.md): heimdall rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)
-- [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
+- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)
-- [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB)
+- [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-commands
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
-- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (5 KB)
+- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (5 KB) ⟵ live: live-commands
 
 ## stable/tools
 
@@ -99,7 +99,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB)
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB)
 - [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
-- [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (6 KB)
+- [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall build, bifrost, recognised work dirs, every environment variable (6 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)
@@ -111,7 +111,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/internals
 
-- [build](stable/internals/build.md): make, heimdall utils build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
+- [build](stable/internals/build.md): make, heimdall build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
 - [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB)
 - [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (4 KB)
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB)
@@ -170,6 +170,10 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
+
+## live
+
+- [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags (3 KB)
 
 ## stable/examples
 

@@ -1,6 +1,6 @@
-"""The drawing commands (rank 5): `heimdall plot`, `stats`, `report`, `rank`, `overlay` and `check`, and the plot
+"""The drawing commands (rank 5): `heimdall draw`, `report`, `rank`, `overlay` and `check`, and the plot
 documents they name. Round 65 P10d3: today's `cli_plot`, drawn in this process alone; its drawing as a job of its own
-(`--detach`, a terminal's) was an entry of the run registry, not built yet (INVENTORY.toml), and `diff` is `u-rec`'s."""
+(`--detach`, a terminal's) was an entry of the run registry, not built yet (INVENTORY.toml), and `diff` is `rec`'s."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import time
 import tomllib
 from pathlib import Path
 
-from core.cli import groups
 from core.offices import configs as house
 from plots import measure
 from utilities.overlay import overlay
@@ -39,17 +38,17 @@ from core.cli.late import on_document, shown_target, write_documents
 def narrowed_by(args) -> str | None:
     """What narrowed a drawing to less than its document: the first of --sets, --points given."""
     for dest, flag in (("draw_sets", "--sets"), ("points", "--points")):
-        if getattr(args, dest, None):                 # plot's and stats' parsers: stats has no --points
+        if getattr(args, dest, None):                 # report's parser has neither
             return flag
     return None
 
 
 def cmd_overlay(args) -> int:
-    """`heimdall u-res overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
+    """`heimdall overlay FILE…` (V74, was `heimdall draw FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
     bad = [f for f in args.files if not overlay.is_plot_file(f)]
     if bad:
-        raise HeimdallError(f"{bad[0]} is not a file plot reads", hint=f"heimdall u-res overlay takes files ending {said()}; "
-                                                                       "a configuration's pages: heimdall plot CONFIG")
+        raise HeimdallError(f"{bad[0]} is not a file plot reads", hint=f"heimdall overlay takes files ending {said()}; "
+                                                                       "a configuration's pages: heimdall draw CONFIG")
     formats = [f.strip() for f in args.formats.split(",") if f.strip()]
     wrong = [f for f in formats if f not in plot_figures.FORMATS]
     if wrong:
@@ -61,7 +60,7 @@ def cmd_overlay(args) -> int:
 
 
 def cmd_report(args) -> int:
-    """`heimdall u-res report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
+    """`heimdall report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
     folder's report.toml, else the default), resolved into sections of figures and statistics and built where
     results/ has them; --plan says them, --init writes a recipe once."""
     from reports import report_plan
@@ -71,11 +70,11 @@ def cmd_report(args) -> int:
     if args.init:
         if args.plan:                                       # --plan writes nothing (V434): --init's one write is its whole act
             raise HeimdallError("--init writes a recipe; --plan writes nothing: one or the other",
-                                hint="heimdall u-res report <A>/<E>.toml --init SOURCE, then --plan with the recipe")
+                                hint="heimdall report <A>/<E>.toml --init SOURCE, then --plan with the recipe")
         name = args.names[0] if len(args.names) == 1 else ""
         if not name.endswith(".toml") or name.count("/") != 1 or name.startswith(("./", "/")):
             raise HeimdallError("--init writes a recipe under configs/: name it, <A>/<E>.toml",
-                           hint=f"heimdall u-res report eic/weekly.toml --init {args.init}")
+                           hint=f"heimdall report eic/weekly.toml --init {args.init}")
         target = configs_root() / name
         if target.exists():
             raise HeimdallError(f"{target} is there already", hint="--init writes a recipe once: edit it, or name another")
@@ -104,23 +103,33 @@ def cmd_report(args) -> int:
     return 0
 
 
-def cmd_plot(args) -> int:
-    """`heimdall plot AE|AER… [--with FILE] [--keep style] [--stages S]` (doc:plots): the plot stage of each plot
-    document the targets name (plot_documents), from records alone (no tool planned, no program run).
-    `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
-    `--points`: the members every set draws; `--plan`: the sets' batches (with --keep style: what would change), nothing drawn."""
+def cmd_draw(args) -> int:
+    """`heimdall draw [-p] [-s] [-r] AE|AER… [--with FILE] [--keep style]` (doc:plots): the stages named (the pages
+    alone when none is) of each plot document the targets name (plot_documents), from records alone (no tool planned,
+    no program run). `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with
+    `--keep style`; `--points`: the members every set draws; `--plan`: what it would draw and measure (with --keep
+    style: what would change), nothing drawn."""
+    names = document_stages(args)
+    if args.plan and names == {"report"}:
+        raise HeimdallError("draw --plan says pages and statistics", hint=f"heimdall report {' '.join(args.targets)} --plan")
+    if names == {"stats"} and (narrowed := next((flag for dest, flag in (("points", "--points"), ("with_file", "--with"),
+                                                                         ("working", "--working")) if getattr(args, dest)), None)):
+        raise HeimdallError(f"{narrowed} is for pages, and -s alone draws none", hint="heimdall draw -p -s … does both")
     if getattr(args, "out", None):                          # a one-off (round 49 P4): drawn as the folder -o names
         args.targets = [str(exported(args.targets, Path(args.out)))]
     keeping = "style" in kept_words(args)
     if keeping and not args.with_file:
-        raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall plot <A>/<E> --with <A>/<E> --keep style")
+        raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall draw <A>/<E> --with <A>/<E> --keep style")
     if keeping and keep_styles(args):
         return 1
     if not args.plan:                                       # a drawing writes results/: refused under the floor (V443)
-        paths.check_free([results_root()], "a drawing")
-    if document_stages(args) == {"stats"}:
+        paths.check_free([results_root()], "a measuring" if names == {"stats"} else "a drawing")
+    if names == {"stats"}:
         return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
-    return plot_here(args, print, lambda target: progress.Reporter(print))
+    failed = plot_here(args, print, lambda target: progress.Reporter(print)) if names != {"stats"} else 0
+    if args.plan and "stats" in names:
+        failed = stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring")) or failed
+    return failed
 
 
 def kept_words(args) -> set[str]:
@@ -150,12 +159,12 @@ def keep_styles(args) -> int:
     return left
 
 
-#: The file `plot -o` leaves in its folder, naming the document it was drawn from (round 49 P4).
+#: The file `draw -o` leaves in its folder, naming the document it was drawn from (round 49 P4).
 EXPORTED = ".exported"
 
 
 def exported(targets: list[str], out: Path) -> Path:
-    """`heimdall plot <target> -o DIR` (round 49 P4, design 23): the one target's document written into DIR, each
+    """`heimdall draw <target> -o DIR` (round 49 P4, design 23): the one target's document written into DIR, each
     member's and shard's products named by absolute path and its `complete` as its record says now, so DIR is drawn as
     a folder holding a plot.toml (plotdoc._folders: its working files under .cache/<A>/plots/elsewhere/) and nothing
     is written beside the target. DIR is new, empty, or one an earlier `-o` of the same document wrote (EXPORTED).
@@ -169,7 +178,7 @@ def exported(targets: list[str], out: Path) -> Path:
     if mark.is_file() and mark.read_text(encoding="utf-8").strip() != str(source):
         raise HeimdallError(f"{out} holds the drawing of {mark.read_text(encoding='utf-8').strip()}", hint="name another folder")
     if out.is_dir() and any(out.iterdir()) and not mark.is_file():
-        raise HeimdallError(f"{out} is not empty, and no earlier `plot -o` wrote it", hint="name a new or empty folder")
+        raise HeimdallError(f"{out} is not empty, and no earlier `draw -o` wrote it", hint="name a new or empty folder")
     if out == source.parent:
         raise HeimdallError("-o names the document's own folder", hint="leave -o out to draw it there")
     data = tomllib.loads(source.read_text(encoding="utf-8"))
@@ -197,7 +206,7 @@ def exported(targets: list[str], out: Path) -> Path:
 
 
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws, or a `heimdall u-res stats` measures: those its targets name (with --plan,
+    """The plot documents a `heimdall draw` draws, or a `heimdall draw -s` measures: those its targets name (with --plan,
     those there already: a missing one is said, not written)."""
     return plot_documents(args.targets, plan=bool(getattr(args, "plan", False)))
 
@@ -209,7 +218,7 @@ NO_PLOT = "its config had none when it ran: add [plot] there and take it with --
 def _narrowed(args, doc, target: Path):
     """A document as this drawing draws it: --with's style (unless --keep style wrote it), --sets' sets (`points=SEL`,
     last, a set of those points in SEL's order, V159)."""
-    if getattr(args, "with_file", None) and "style" not in kept_words(args):    # plot's --with; stats has none
+    if getattr(args, "with_file", None) and "style" not in kept_words(args):
         new = plotdoc.restyled(target, args.with_file)
         if new.left:
             raise HeimdallError(f"--with {args.with_file}: {new.left}", where=str(target))
@@ -230,9 +239,9 @@ def _narrowed(args, doc, target: Path):
 
 
 def picked_members(args, doc, members: list) -> list:
-    """`plot --points SEL`: the members every set draws, those SEL names (sweep_sets.chosen_points, in point order); all
+    """`draw --points SEL`: the members every set draws, those SEL names (sweep_sets.chosen_points, in point order); all
     without it. A selector that names none is refused."""
-    if not getattr(args, "points", None):             # plot's --points; stats has none
+    if not getattr(args, "points", None):
         return members
     from core.errand.sweep_sets import chosen_points
     picked: list = []
@@ -278,20 +287,25 @@ def plot_here(args, say, voice) -> int:
     return 1 if failed else 0
 
 
+#: `draw`'s own flags, and the stage each names.
+STAGE_FLAGS = (("plots", "plot"), ("stats", "stats"), ("report", "report"))
+
+
 def document_stages(args) -> frozenset[str]:
-    """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
-    stage a plot document has not, or --restat or --redraw with no stats among them, is refused."""
-    given = args.stages
-    names = planning.stage_list(given) if given is not None else frozenset([args.command])
+    """The stages of a plot document a `heimdall draw` or `report` runs: `--stages`'s and `draw`'s -p, -s, -r, else the
+    command's own one (draw's: the pages). A stage a plot document has not, or --restat or --redraw with no stats among
+    them, is refused."""
+    names = {stage for dest, stage in STAGE_FLAGS if getattr(args, dest, False) is True}
+    if args.stages is not None:
+        names |= planning.stage_list(args.stages)
+    names = frozenset(names or {"plot" if args.command == "draw" else args.command})
     for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
-        raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plot, stats and report are",
+        raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plots, stats and report are",
                             hint=f"heimdall run <A>/<E> --stages {stage} runs it")
-    if getattr(args, "restat", False) and "stats" not in names:     # plot's and stats' --restat; report has none
-        raise HeimdallError("--restat measures again, and this job's stages have no stats",
-                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in planning.STAGES if s in names | {'stats'})} --restat")
-    if getattr(args, "redraw", False) and "stats" not in names:
-        raise HeimdallError("--redraw draws stats' drawings again, and this job's stages have no stats",
-                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in planning.STAGES if s in names | {'stats'})} --redraw")
+    for flag, what in (("restat", "measures again"), ("redraw", "draws stats' drawings again")):
+        if getattr(args, flag, False) and "stats" not in names:         # draw's; report has neither
+            raise HeimdallError(f"--{flag} {what}, and this job has no stats",
+                                hint=f"heimdall draw {''.join('-' + s[0] + ' ' for s in ('plot', 'stats', 'report') if s in names | {'stats'})}… --{flag}")
     return names
 
 
@@ -314,15 +328,7 @@ def stats_age(run: Path, say) -> None:
         say("stats: none measured yet")
     for set_, table in tables:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
-        say(f"stats: {set_ + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall u-res stats measures again)")
-
-
-def cmd_stats(args) -> int:
-    """`heimdall u-res stats AE|AER… [--sets S] [--restat] [--plan]` (doc:plots-statistics): the stats stage of
-    each plot document named (plot_documents), drawing no page."""
-    if not args.plan:                                       # a measuring writes results/: refused under the floor (V443)
-        paths.check_free([results_root()], "a measuring")
-    return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
+        say(f"stats: {set_ + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall draw -s measures again)")
 
 
 def stats_here(args, say, voice, force: bool | None = None) -> int:
@@ -351,14 +357,14 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
 
 
 def cmd_rank(args) -> int:
-    """`heimdall u-res rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=tag] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=tag] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`: the leaderboard, marginals and baselines read from the statistics already measured; see
     rankcmd."""
     from utilities.rank import rank as rankcmd
     return rankcmd.run(args)
 
 
-#: What `plot`, `stats` and `report` take (G3): a Run, an errand's Runs, the errand's own document, or a folder.
+#: What `draw` and `report` take (G3): a Run, an errand's Runs, the errand's own document, or a folder.
 TARGETS = "<A>/<E>/<R>, <A>/<E> or <A>/<E>/across"
 
 
@@ -378,7 +384,7 @@ def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     name = given.rstrip("/")
     if readable(name):
         raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
-                            hint=f"heimdall u-res overlay {given} … draws files together")
+                            hint=f"heimdall overlay {given} … draws files together")
     if Path(name).name == plotdoc.FILE and not Path(name).expanduser().is_file():
         name = _run_of_document(given, Path(name).expanduser().parent)   # a document not there: its Run, said as one
     elif name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():
@@ -423,7 +429,7 @@ def _no_run(aer: str) -> HeimdallError:
     runs_ = _runs_of(ae)
     near = difflib.get_close_matches(run, runs_, n=3, cutoff=0.6)          # by the Run's own name: <A>/<E> is shared
     hint = ("did you mean " + " or ".join(f"'{ae}/{r}'" for r in near) + "?" if near else
-            f"its Runs: {', '.join(f'{ae}/{r}' for r in runs_)}" if runs_ else f"heimdall utils ls {ae}")
+            f"its Runs: {', '.join(f'{ae}/{r}' for r in runs_)}" if runs_ else f"heimdall show {ae}")
     return HeimdallError(f"no Run {aer}", where=f"records/{aer}/", hint=hint)
 
 
@@ -438,7 +444,7 @@ def _run_document(aer: str, plan: bool = False) -> Path | None:
     record_snapshot.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
     if plan:
         print(f"plot: would write {target} and its report.toml, from its snapshot and its points.json: "
-              f"--plan plans its sets once it is written (heimdall plot {aer})", file=sys.stderr)
+              f"--plan plans its sets once it is written (heimdall draw {aer})", file=sys.stderr)
         return None
     errand, configuration = _record_config(folder)
     target, _ = write_documents(errand, configuration, plot_data.recorded(errand, configuration))
@@ -455,7 +461,7 @@ def _across_document(ae: str, plan: bool = False) -> Path | None:
     errand = configmod.load(ae)
     if plan and (errand.plot or {}).get(plotdoc.ACROSS):
         print(f"plot: would write {target}, from {ae}'s [plot.across]: --plan plans its sets once it is written "
-              f"(heimdall plot {ae}/{plotdoc.ACROSS})", file=sys.stderr)
+              f"(heimdall draw {ae}/{plotdoc.ACROSS})", file=sys.stderr)
         return None
     target, written = (None, False) if plan else plotdoc.write_across(errand)
     if target is None:
@@ -467,7 +473,7 @@ def _across_document(ae: str, plan: bool = False) -> Path | None:
 
 
 def cmd_check(args) -> int:
-    """`heimdall utils check [CONFIG…]` (V57): each config loaded, its [plot] validated and every configuration's
+    """`heimdall check [CONFIG…]` (V57): each config loaded, its [plot] validated and every configuration's
     points planned (the C-rules, paths, consumers, connections, cards), nothing run or written. 0 when
     all are well, 2 when any is not: for a pre-commit hook, or before a long sweep."""
     from core.primitives.paths import configs_root
@@ -516,7 +522,7 @@ def tex_notes(errand) -> list[str]:
     if not lacking:
         return []
     return [f"its summary.pdf is typeset by latexmk with {engine}, which lacks {', '.join(lacking[:4])}"
-            f"{' …' if len(lacking) > 4 else ''} here: summary.html alone (heimdall u-env stack doctor says what is missing)"]
+            f"{' …' if len(lacking) > 4 else ''} here: summary.html alone (heimdall stack doctor says what is missing)"]
 
 
 def _formats(errand) -> list[str]:

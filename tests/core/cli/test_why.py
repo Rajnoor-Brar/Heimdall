@@ -1,4 +1,4 @@
-"""--why and heimdall utils check (V57): what changed since a point completed; every configuration planned."""
+"""--why and heimdall check (V57): what changed since a point completed; every configuration planned."""
 
 from __future__ import annotations
 
@@ -57,11 +57,11 @@ def test_why_without_a_record(scratch):
 
 
 def test_check_plans_every_configuration_and_fails_with_2(scratch, capsys):
-    ok = cli_parse.parse(["utils", "check", "Demo/jets", "Demo/validation"])
+    ok = cli_parse.parse(["check", "Demo/jets", "Demo/validation"])
     assert cli_plot.cmd_check(ok) == 0
     bad = scratch / "bad.toml"
     bad.write_text(file_text(raw(errand__cfgs__one__sweeps=["pfd"])), encoding="utf-8")
-    assert cli_plot.cmd_check(cli_parse.parse(["utils", "check", str(bad)])) == 2
+    assert cli_plot.cmd_check(cli_parse.parse(["check", str(bad)])) == 2
     out = capsys.readouterr().out
     assert "ok    Demo/jets: 13 configuration(s)" in out and "FAIL  " + str(bad) in out
 

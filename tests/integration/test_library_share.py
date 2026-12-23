@@ -17,7 +17,7 @@ import pytest
 from support import HEIMDALL3 as HEIMDALL, REPO, apps, env
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
 
 TEMPLATE = """[errand]
 assignment = "T"
@@ -133,7 +133,7 @@ def test_a_run_made_without_the_library_runs_as_its_own_when_the_library_is_turn
                 for f in sorted((root / "own" / "01_one" / "points").rglob("*")) if f.is_file()}
     before = points()
     config.write_text(TEMPLATE.format(name="own", library="true", first="mstw", second="nnpdf"), encoding="utf-8")
-    line = "library: 2 point(s) of this Run are its own, not pooled: heimdall u-lib adopt T/own/01_one pools them"
+    line = "library: 2 point(s) of this Run are its own, not pooled: heimdall library adopt T/own/01_one pools them"
     plan = run(work, scratch, "own", "--plan")
     assert plan.returncode == 0 and plan.stdout.count(line) == 1, plan.stdout[-2000:] + plan.stderr[-2000:]
     again = run(work, scratch, "own")
@@ -201,7 +201,7 @@ def test_existing_only_links_what_the_library_holds_and_runs_nothing(scratch):
     states = {p["name"]: (p["state"], p.get("cause")) for p in manifest["points"]}
     assert states == {"a": ("complete", None), "b": ("complete", None),
                       "c": ("absent", "not in the library"), "d": ("absent", "not in the library")}
-    status = subprocess.run([str(HEIMDALL), "status", "T/four", "one"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
+    status = subprocess.run([str(HEIMDALL), "show", "T/four", "one", "--each"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     assert "2 complete, 2 absent" in status.stdout, status.stdout + status.stderr
     assert "not in the library" in status.stdout

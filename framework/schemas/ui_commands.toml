@@ -6,19 +6,26 @@
 #   try     lines, each with why; {run} {errand} {assignment} {site} are the ones chosen in the app
 #   guide   its page in docs/stable/guide
 
-[plot]
+[draw]
 does = "writes"
-use = "Draw a finished Run's pages again after changing its style or its sets. Nothing is generated again."
-touches = "plots/ in the Run's results folder, or the folder --out names"
-try = [["{run} --plan", "which sets would be drawn, from which points"], ["{run} --redraw", "every stats drawing again"]]
+use = "Draw a finished Run's pages (-p, what it does when nothing is named), measure its points against the data (-s), or build its report (-r). Nothing is generated again, and sets whose inputs are unchanged are kept."
+touches = "plots/, statistics/ and reports/ of the Run's results, or the folder --out names"
+try = [["{run}", "its pages"], ["{run} --plots --stats", "its pages and its statistics"], ["{run} --plots --stats --plan", "what it would draw and measure"], ["{run} --stats --restat", "measure every set again"]]
 guide = "plots.md"
 
-[stats]
-does = "writes"
-use = "Measure a Run's points against the data without drawing a page. Sets whose inputs are unchanged are kept."
-touches = "the statistics tables in the Run's results folder"
-try = [["{run} --plan", "each set: kept or measured"], ["{run} --restat", "measure every set again"]]
-guide = "plots-statistics.md"
+[show]
+does = "reads"
+use = "Read what is there. Nothing named: the errands and their configurations. An errand: its points, and how many are done or to run. A Run: its identities, seeds, tools, cross section and products; add /POINT, then /TOOL, to go deeper."
+touches = "nothing"
+try = [["{run}", "the Run"], ["{run} --each", "a line a point: complete, stale, failed"], ["{errand}", "one errand's configurations"], ["", "every errand"]]
+guide = "outputs.md"
+
+[site]
+does = "asks a site"
+use = "Try each way of reaching a site (test), and keep a copy of this work dir on it, its twin: init makes it, send brings it up to date, do runs a heimdall command there. A site that asks for a password is reached first from its own Open button."
+touches = "the twin's configs/, modules/, tools/ and heimdall.toml. init and send write there; do does what its command does; test writes nothing (--probe: one short Slurm job there)"
+try = [["test {site}", "which of its connections answers"], ["do {site} -- runs --10", "the Runs there"], ["do {site} -- runs -w", "watch one there"], ["send {site}", "this work dir's files to the twin"], ["do {site} -- run {errand} --with slurm", "submit an errand there, once sent"]]
+guide = "sites.md"
 
 [rank]
 does = "reads"
@@ -41,26 +48,12 @@ touches = "results/plots/<first file>/, or the folder --output names"
 try = [["a.yoda b.yoda --ratio", "two files, with a ratio panel against the first"], ["a.yoda b.yoda --labels 'Tune A,Tune B' --objects '/MC_JETS/*'", "named curves, one analysis' objects"], ["a.yoda --ref ZEUS_2012_I1116258", "against Rivet's reference data"]]
 guide = "overlay.md"
 
-[show]
-does = "reads"
-use = "Read what a Run did: its identities, seeds, tools, cross section and products. Add /POINT, then /TOOL, to go deeper."
-touches = "nothing"
-try = [["{run}", "the Run"], ["{run} --log", "with its logs"]]
-guide = "outputs.md"
-
 [log]
 does = "reads"
 use = "Find out why something failed: the Run's own account, then a point's (/POINT), then a tool's log (/POINT/TOOL)."
 touches = "nothing"
 try = [["{run}", "the last launch's account"], ["{run} --run 1", "the launch before it"]]
 guide = "failures.md"
-
-[status]
-does = "reads"
-use = "See which points are complete, stale, failed or still to run, before running an errand again."
-touches = "nothing"
-try = [["{errand}", "one errand's points"], ["", "every errand of the work dir"]]
-guide = "housekeeping.md"
 
 [diff]
 does = "reads"
@@ -130,13 +123,6 @@ use = "Bring an archived assignment back. The work dir must hold nothing of it y
 touches = "the assignment's records, results and reports"
 guide = "housekeeping.md"
 
-[site]
-does = "asks a site"
-use = "Keep a copy of this work dir on a cluster, its twin, and work in it from here: init makes it, send brings it up to date, do runs a heimdall command there."
-touches = "the twin's configs/, modules/, tools/ and heimdall.toml. init and send write there; do does what its command does"
-try = [["do {site} -- runs --10", "the Runs there"], ["do {site} -- runs -w", "watch one there"], ["send {site}", "this work dir's files to the twin"], ["do {site} -- run {errand} --with slurm", "submit an errand there, once sent"]]
-guide = "sites.md"
-
 [retrieve]
 does = "asks a site"
 use = "Fetch Runs made on a site to look at them here. The size is said first; the logs stay there unless --logs."
@@ -149,20 +135,6 @@ does = "writes"
 use = "Make a fetched Run one of this work dir's own, under its errand's next number."
 touches = "records/, results/ and reports/ of the new Run; the fetched one stays"
 guide = "sites.md"
-
-[sites]
-does = "asks a site"
-use = "Try each way of reaching a site: which answers, and how fast. A site that asks for a password is reached first from its own Open button."
-touches = "nothing; with --probe one short Slurm job there"
-try = [["{site}", "this one"], ["", "every site"]]
-guide = "sites.md"
-
-[ls]
-does = "reads"
-use = "List the errands with their configurations; * is the one a plain run takes."
-touches = "nothing"
-try = [["{assignment}", "one assignment's"]]
-guide = "errand-file.md"
 
 [check]
 does = "reads"

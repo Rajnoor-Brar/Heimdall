@@ -197,7 +197,8 @@ def stages_of(request, configuration=None) -> frozenset[str]:
 
 
 def stage_list(given: str) -> frozenset[str]:
-    named = [s.strip() for s in given.split(",") if s.strip()]
+    """The stages a list names; `plots`, as `heimdall draw` says it, is the stage `plot`."""
+    named = ["plot" if s.strip() == "plots" else s.strip() for s in given.split(",") if s.strip()]
     for stage in named:
         if stage not in STAGES:
             raise HeimdallError(f"--stages: '{stage}' is not a stage", hint=did_you_mean(stage, STAGES) or ", ".join(STAGES))

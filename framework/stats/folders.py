@@ -136,4 +136,4 @@ def before(csv: Path) -> bool:
 
 def before_line(run: str, name: str) -> str:
     return (f"statistics/{name}/ is of the layout before round 53 (its tables beside views/): skipped "
-            f"(heimdall u-res stats {run} moves it into numbers/ and views/)")
+            f"(heimdall draw -s {run} moves it into numbers/ and views/)")

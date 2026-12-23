@@ -1,4 +1,4 @@
-"""`heimdall u-rec clean` (rank 4, round 64 P10b): what the runner made and no plan uses; today's `runner/house_clean.py`,
+"""`heimdall clean` (rank 4, round 64 P10b): what the runner made and no plan uses; today's `runner/house_clean.py`,
 its clean part (copied, split; `runs --clean`'s part waits for round 65's registry), over the new records.
 
 Changed from today's: a point's working folder is its one folder, `records/<A>/<E>/<R>/points/<p>/` (G14 a), so a
@@ -44,7 +44,7 @@ def older_drawings(planned: list) -> list[Path]:
 
 
 def clean_targets(planned: list, everything: bool, records: bool = False, report=None) -> tuple[list[Path], list[Path]]:
-    """What `heimdall u-rec clean` removes, and the results it only lists: within each planned configuration's
+    """What `heimdall clean` removes, and the results it only lists: within each planned configuration's
     records/<A>/<E>/<R>/points/, only with `records`, the folders no plan has; `.partial` leftovers there and in
     results/<A>/<E>/<R>/. With `everything` (no config named: every config was planned): also the prepare caches of
     .cache/ (derived) no plan references. results/ is never removed, only listed. `report`: a progress.Reporter, its

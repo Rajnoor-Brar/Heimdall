@@ -3,10 +3,10 @@
 | You are | Start at |
 |---|---|
 | **using** Heimdall on a project | [the model](stable/start/model.md), [a first run](stable/start/first-run.md), [every day](stable/start/everyday.md), then [an example](#i-want-to) close to yours |
-| **looking up a setting**: its type, default, values, effect | `heimdall utils explain <key>`, `heimdall docs`, or [`reference/`](#every-key-and-command) |
+| **looking up a setting**: its type, default, values, effect | `heimdall explain <key>`, `heimdall docs`, or [`reference/`](#every-key-and-command) |
 | **setting up** a machine, the stack, a cluster | [a fresh machine](stable/setup/fresh-machine.md), [the stack](stable/setup/stack.md), [a cluster](stable/setup/cluster.md) |
 | **developing** Heimdall | [layout](stable/internals/layout.md), [the runner](stable/internals/runner.md), [a run, end to end](stable/internals/run-flow.md), [the ideas](stable/design/concepts.md), [decisions](stable/design/principles.md) |
-| **an AI in a work dir** | `heimdall utils context` |
+| **an AI in a work dir** | `heimdall context` |
 | **an AI working on Heimdall** | [AGENTS.md](../AGENTS.md), [rules](rules/invariants.md), then [MAP.md](MAP.md) |
 
 [docs.html](docs.html) browses these pages in a browser, with search. `heimdall docs` opens all of this as one searchable page: settings, pages by reader, and a graph of pages, code and decisions.
@@ -52,7 +52,7 @@ Generated from the code; never edited by hand.
 | Folder | Holds | Changes |
 |---|---|---|
 | `rules/` | what binds: invariants, how to write, how work and live docs go | on the developer's word |
-| `reference/`, `client/`, `MAP.md` | generated from the code | never by hand: `heimdall utils build --framework docs` |
+| `reference/`, `client/`, `MAP.md` | generated from the code | never by hand: `heimdall build --framework docs` |
 | `stable/` | crystallised knowledge, by subject: `start/`, `examples/`, `guide/`, `tools/`, `setup/`, `internals/`, `design/` | only when crystallising |
 | `live/` | what changed since the last crystallise; it wins over `stable/` | as work lands |
 

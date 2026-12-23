@@ -18,7 +18,7 @@ from .sweep import SHARDS, Listed, Point, axes, group_key, label_of, split_axes,
 #: Names a set may not have (V164): older drawings' backend folders, in plots/<set>/ (and older layouts' in plots/).
 RESERVED_SETS = ("root", "mpl", "yoda", "statistics")
 #: An older drawing's backend folders in a set's folder (before round 24): read by nothing, kept by a drawing, listed by
-#: heimdall u-rec clean.
+#: heimdall clean.
 OLDER_DRAWINGS = ("root", "mpl", "yoda")
 
 

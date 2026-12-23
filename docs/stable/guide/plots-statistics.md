@@ -37,12 +37,12 @@ Its other keys: `groups` (a group's weight split over its members), `lens`, `cov
 
 ## When a set is measured
 
-- **The stats stage** runs before plot: the stages run in the order `pre`, `points`, `combine`, `post`, `stats`, `plot`, `report`, whatever order `--stages` lists them in. A run measures unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out; `heimdall plot <AER> --stages stats,plot` measures and draws.
-- **Alone:** `heimdall u-res stats <A>/<E>/<R>` measures and draws a Run's sets without its pages.
+- **The stats stage** runs before plot: the stages run in the order `pre`, `points`, `combine`, `post`, `stats`, `plots`, `report`, whatever order `--stages` lists them in. A run measures unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out; `heimdall draw <AER> --stages stats,plot` measures and draws.
+- **Alone:** `heimdall draw -s <A>/<E>/<R>` measures and draws a Run's sets without its pages.
 - **Kept when unchanged.** A set's `numbers/inputs.sha256`, written last, is the stamp of what its numbers are made from: its spec, its lens, each row's measurement key, its points' labels, `[stats]` but its drawing keys, `best_n`, `[ranking]` and the code that computes a table. An unchanged set keeps its numbers byte for byte and says `stats: <set>: unchanged since <when>: kept`; if only its look, formats or drawing code moved, it draws again what moved, never measuring: `… numbers unchanged since <when>; 3 view(s) and the summary drawn again (look changed: <key>)`. `--restat` measures every set whatever its stamp; `--redraw` draws every drawing again and measures nothing unchanged. Both are refused when no stats stage runs.
 - **Nothing to measure:** a config read with `presets = false` and no `[stats]` of its own says `stats: nothing measured: presets = false and no [stats]`, and leaves `statistics/` as it was.
-- **Older folders.** The stage removes a `statistics/<folder>/` from before stat sets that no set owns, saying so; `--plan` says `would remove`. A table of an older format is refused as it is read, saying `heimdall u-res stats <AER> --restat measures it again`; the set's next stats stage measures it again.
-- **Read, not measured:** `heimdall u-res rank <A>/<E>/<R>` ranks a table already measured ([rank](rank.md)).
+- **Older folders.** The stage removes a `statistics/<folder>/` from before stat sets that no set owns, saying so; `--plan` says `would remove`. A table of an older format is refused as it is read, saying `heimdall draw -s <AER> --restat measures it again`; the set's next stats stage measures it again.
+- **Read, not measured:** `heimdall rank <A>/<E>/<R>` ranks a table already measured ([rank](rank.md)).
 
 ## A set's folder
 

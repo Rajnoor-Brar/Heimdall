@@ -8,7 +8,7 @@ code: framework/plots/plot.py, framework/plots/plotdoc.py, framework/plots/plot_
 
 A run ends by drawing pages from its complete points. You often need nothing: a `[plot]` table with no figures draws every histogram of the analysis, one page per batch. An errand file with no `[plot]` draws nothing.
 
-To redraw without running anything, use `heimdall plot`, or `heimdall run … --stages plot`. Plot settings are not part of what a point computes, so changing them never reruns a point. Every key is in the [settings reference](../../reference/settings/plot.md).
+To redraw without running anything, use `heimdall draw`, or `heimdall run … --stages plots`. Plot settings are not part of what a point computes, so changing them never reruns a point. Every key is in the [settings reference](../../reference/settings/plot.md).
 
 ## Three words
 
@@ -98,29 +98,29 @@ Every drawing reads `results/<A>/<E>/<R>/plot.toml` and the folder's `points/`, 
 
 A member's `choice` and `values` and `[axes].fixed` name each value by its **tag** (`pdf = "MSTW08lo"`), not its place in `[quantities.<q>].points` so the points may be reordered.
 
-A point taken out of `[quantities.<q>]` leaves the members with that value out of the drawing and the statistics, and `heimdall plot` says so once (`N member(s) left out, a value not in the document's [quantities]: …`); the others are drawn as before.
+A point taken out of `[quantities.<q>]` leaves the members with that value out of the drawing and the statistics, and `heimdall draw` says so once (`N member(s) left out, a value not in the document's [quantities]: …`); the others are drawn as before.
 
 The next run into the folder rewrites `[quantities]` and `[members]`, so a point taken out by hand comes back then: to leave a value out of every drawing, use a set's filter or `--points SEL`. A document that names values by place (`pdf = 2`) reads as before, a place past its list refused naming the member.
 
-| `heimdall plot …` | Draws |
+| `heimdall draw …` | Draws |
 |---|---|
 | `<A>/<E>/<R>`, or a path into its folder | that Run's document, as it is |
 | a folder holding a `plot.toml` | that document |
 | `<A>/<E>` | each of its Runs, in serial order |
 | `<A>/<E>/across` | the errand's own document |
 
-`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan` and `--head-to-head`. Refused: an AE with no Runs (hint `heimdall run <A>/<E> makes one`); a Run not there, `no Run <A>/<E>/<R>`, naming the nearest; a YODA or ROOT file, `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
+`heimdall draw -s` takes the same targets, and `--sets`, `--restat`, `--plan` and `--head-to-head`. Refused: an AE with no Runs (hint `heimdall run <A>/<E> makes one`); a Run not there, `no Run <A>/<E>/<R>`, naming the nearest; a YODA or ROOT file, `not a Run` (hint `heimdall overlay`). `heimdall draw` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
 
-- **Only the pages:** `heimdall plot` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages stats,plot` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
-- **Elsewhere:** `heimdall plot <target> -o DIR` writes the target's document into `DIR/plot.toml`, its products by absolute path, and draws `DIR`: pages, statistics and stamps there, nothing beside the target. `DIR` is new, empty or an earlier `-o` of the same document. A member's product may be a `.root` file, its histograms and graphs read as scatters.
+- **Only the pages:** `heimdall draw` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages stats,plot` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
+- **Elsewhere:** `heimdall draw <target> -o DIR` writes the target's document into `DIR/plot.toml`, its products by absolute path, and draws `DIR`: pages, statistics and stamps there, nothing beside the target. `DIR` is new, empty or an earlier `-o` of the same document. A member's product may be a `.root` file, its histograms and graphs read as scatters.
 - **One drawing of a Run at a time:** a second is refused at once, naming the process and Run that hold it.
-- **Ending in a report:** the `report` stage (`[errand] stages` holding it, or `--stages plot,stats,report`) builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
+- **Ending in a report:** the `report` stage (`[errand] stages` holding it, or `--stages plots,stats,report`) builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
 
 To take the config's `[plot]` into Runs:
 
 ```bash
-heimdall plot Demo/validation/04_pdf --with Demo/validation --keep style --plan   # what would change
-heimdall plot Demo/validation --with Demo/validation --keep style                  # every Run of it, then drawn
+heimdall draw Demo/validation/04_pdf --with Demo/validation --keep style --plan   # what would change
+heimdall draw Demo/validation --with Demo/validation --keep style                  # every Run of it, then drawn
 ```
 
 What the Run knows is never touched. A Run whose points the config's `[plot]` cannot page is left, and said.
@@ -136,7 +136,7 @@ A run walks every stage but `report`, so it draws its pages and measures them. T
 | one launch | `heimdall run … --stages pre,points,combine,post` |
 | statistics alone | `stages` without `"stats"` |
 
-`--stages` replaces the file's list for that launch. The Run's plot document is still written, by the run that ends its `post` stage, and the run says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`.
+`--stages` replaces the file's list for that launch. The Run's plot document is still written, by the run that ends its `post` stage, and the run says `plot: not drawn (no plot stage): heimdall draw <A>/<E>/<R> draws it`.
 
 ## Labels
 

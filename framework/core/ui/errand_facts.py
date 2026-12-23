@@ -16,7 +16,7 @@ from core.primitives.errors import HeimdallError
 
 #: The settings of a configuration the card shows, in its order; `+ another key` reaches the rest.
 SHOWN = ("events", "threads", "shards", "seed", "serial", "stages", "library")
-STAGES = ("pre", "points", "combine", "post", "stats", "plot")
+STAGES = ("pre", "points", "combine", "post", "stats", "plots")
 #: One reader at a time: the page's threads share the readers' caches.
 READING = threading.Lock()
 

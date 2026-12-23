@@ -59,8 +59,8 @@ style_file = "talk"               # configs/Demo/talk.toml
 A Run's plot document keeps the `[plot]` it was first written with, so an existing Run takes the change only when told:
 
 ```bash
-heimdall plot Demo/mpi/01_pt0 --with Demo/mpi --keep style --plan   # "would keep Demo/mpi/01_pt0: [plot].curves, [plot].text"
-heimdall plot Demo/mpi/01_pt0 --with Demo/mpi --keep style          # write the config's look into the Run's document, and draw
+heimdall draw Demo/mpi/01_pt0 --with Demo/mpi --keep style --plan   # "would keep Demo/mpi/01_pt0: [plot].curves, [plot].text"
+heimdall draw Demo/mpi/01_pt0 --with Demo/mpi --keep style          # write the config's look into the Run's document, and draw
 ```
 
 A new Run takes it at once. A style file holding `[stats]` is refused: statistics' look comes from the two `style.toml` files alone.
@@ -71,9 +71,9 @@ Every drawing reads the Run's own `results/<A>/<E>/<R>/plot.toml`. Its `[plot]` 
 
 ```bash
 $EDITOR results/Demo/mpi/01_pt0/plot.toml      # [plot.curves] errors = "none", say
-heimdall plot Demo/mpi/01_pt0
-heimdall plot Demo/mpi/01_pt0 --with Demo/talk_pages    # or another errand file's look, this once
-heimdall plot Demo/mpi/01_pt0 -o ~/talk/pages           # into another folder, the Run untouched
+heimdall draw Demo/mpi/01_pt0
+heimdall draw Demo/mpi/01_pt0 --with Demo/talk_pages    # or another errand file's look, this once
+heimdall draw Demo/mpi/01_pt0 -o ~/talk/pages           # into another folder, the Run untouched
 ```
 
 The folder with its `plot.toml` and `points/` can be copied anywhere and drawn there: it needs nothing else.
@@ -101,9 +101,9 @@ EPS draws a band or fill opaque, hiding what is under it: use pdf, png or svg fo
 ## Checking before drawing
 
 ```bash
-heimdall utils explain plot.curves.errors     # one key: type, default, values, effect
-heimdall plot Demo/mpi/01_pt0 --plan          # each set's pages and curves; draws nothing
-heimdall plot Demo/mpi/01_pt0 --working       # also <page>.working.pdf: what the engine did, marked
+heimdall explain plot.curves.errors     # one key: type, default, values, effect
+heimdall draw Demo/mpi/01_pt0 --plan          # each set's pages and curves; draws nothing
+heimdall draw Demo/mpi/01_pt0 --working       # also <page>.working.pdf: what the engine did, marked
 ```
 
 A key a layer cannot honour is refused, naming its table's keys: `the style has no key 'output.formats_note'`, with the hint `base.toml has: size, aspect, background, dpi, font, margins`.

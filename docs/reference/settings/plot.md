@@ -5,7 +5,7 @@ code: framework/schemas/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall utils explain <key>` says the same. The look keys of the same tables (base.toml's) have their own page.
+Generated from the code; change it there. `heimdall explain <key>` says the same. The look keys of the same tables (base.toml's) have their own page.
 
 # `[plot]`
 
@@ -27,7 +27,7 @@ Matched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any vari
 |---|---|---|
 | list of integers or strings or lists or tables or table | — | — |
 
-The pages' batches, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a batch's name), `pages` (a filter whose quantities are the page axes: a batch per combination of their values among the set's points, `<set>/<batch>/<object>`; or a list of them, each making its batches in turn, a batch made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `stats` (the stat set its pages' numbers are read from: a declared one; else its namesake, else `all`), `look` (`{ colour = "<q>", line = "<q>" }`, or `"palette"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = "all" | tag | glob | "!tag" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = "…", colour, line, width }`, or several values' in order, `{ tags = "all" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only. A figure may override it.
+The pages' batches, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a batch's name), `pages` (a filter whose quantities are the page axes: a batch per combination of their values among the set's points, `<set>/<batch>/<object>`; or a list of them, each making its batches in turn, a batch made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `stats` (the stat set its pages' numbers are read from: a declared one; else its namesake, else `all`), `look` (`{ colour = "<q>", line = "<q>" }`, or `"palette"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = "all" | tag | glob | "!tag" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = "…", colour, line, width }`, or several values' in order, `{ tags = "all" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only. A figure may override it.
 
 ## `looks`
 
@@ -51,7 +51,7 @@ The pages' batches, instead of the `plot_points` grid. An entry is a selector, a
 |---|---|---|
 | table | — | — |
 
-Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`
+Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall draw <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`
 
 ## `across_from`
 
@@ -59,7 +59,7 @@ Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run
 |---|---|---|
 | table | — | — |
 
-The Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = "last"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s.
+The Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = "last"`) when a job writes that document, and by `heimdall draw <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s.
 
 ## `only_import_used`
 
@@ -75,7 +75,7 @@ At each write of a Run's `plot.toml`: `[plot.looks.<q>]` keeps the tags its poin
 |---|---|---|
 | list of strings | — | — |
 
-The names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default (logged when other sets exist; for `[plot.across]`, every set); a job writes `[errand].draw` here. A name no set has is refused.
+The names of the sets `heimdall draw` draws when it is given none (`--sets`), `totality` by default (logged when other sets exist; for `[plot.across]`, every set); a job writes `[errand].draw` here. A name no set has is refused.
 
 ## `split`
 
@@ -449,7 +449,7 @@ The data's legend entry.
 |---|---|---|
 | table | — | — |
 
-MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A value `"rivet:<Analysis>"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the analysis and Rivet's version. A value `"hepdata:<record>/<object>"` is `/REF/<record>/<object>` in `datasets/hepdata/<record>.zip` (or that folder; `heimdall utils hepdata <record>` fetches it); the page document records the record and the archive's sha256. A file without a map, or a map without a file (unless every value is `rivet:` or `hepdata:`), is an error.
+MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A value `"rivet:<Analysis>"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the analysis and Rivet's version. A value `"hepdata:<record>/<object>"` is `/REF/<record>/<object>` in `datasets/hepdata/<record>.zip` (or that folder; `heimdall hepdata <record>` fetches it); the page document records the record and the archive's sha256. A file without a map, or a map without a file (unless every value is `rivet:` or `hepdata:`), is an error.
 
 ## `[plot.ratio]`
 
@@ -485,7 +485,7 @@ The legend's first line, inherited the same way. Children inherit every key thei
 |---|---|---|
 | string | `"none"` | `"none"`, `"rank"`, `"loss"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"w1_shift"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"runs_z"`, `"bump_z"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"band_depth"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none. A figure may override it.
+One of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the point's loss on that observable; `rank`: its place on that observable's board in the set (statistics/[<set>/]numbers/observables/<o>.csv). A point the set lacks shows –, said once a set; with no data, the first curve is the reference and gets none. A figure may override it.
 
 ### `names`
 
@@ -505,7 +505,7 @@ Which of the quantities that differ among a page's curves its legend entries nam
 |---|---|---|
 | string | `"defined"` | `"defined"`, `"overlay"`, `"compare"`, `"derived"`, `"scan"`, `"sheet"`, `"view"` |
 
-How the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = "combine"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn once a job, once all have complete points (in a queued sweep, by the last member it names), and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/painter/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
+How the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = "combine"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn once a job, once all have complete points (in a queued sweep, by the last member it names), and says what it waits for otherwise (`heimdall draw` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/painter/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
 
 ### `type`
 
@@ -601,7 +601,7 @@ A sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`
 |---|---|---|
 | list of strings | — | — |
 
-A compare figure's, two or more, in curve order; one at least of this file. `"<A>/<E>:<cfg>"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its folder>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`
+A compare figure's, two or more, in curve order; one at least of this file. `"<A>/<E>:<cfg>"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its folder>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall draw`
 
 ### `labels`
 
@@ -721,7 +721,7 @@ As [plot.axes].range_pad, for the metrics.
 |---|---|---|
 | list of strings | — | — |
 
-Ids from `heimdall utils explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is.
+Ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is.
 
 ## `summary`
 
@@ -847,7 +847,7 @@ Equal metric weights, or CRITIC's (by contrast and independence; needs many curv
 |---|---|---|
 | string | `"rms"` | — |
 
-The chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall utils explain ranking`)
+The chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall explain ranking`)
 
 ## `over_categories`
 

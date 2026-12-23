@@ -173,7 +173,7 @@ def test_a_hepdata_record_is_found_under_datasets_or_refused_with_the_fetch(scra
     errand = SimpleNamespace(path=scratch / "e.toml", assignment="")
     with pytest.raises(HeimdallError, match="no HEPData record ins1v2") as refused:
         plot_data.hepdata_record("ins1v2", errand)
-    assert refused.value.hint == "heimdall utils hepdata ins1v2 fetches it"
+    assert refused.value.hint == "heimdall hepdata ins1v2 fetches it"
     folder = _submission(scratch / "datasets" / "hepdata" / "ins1v2")
     assert plot_data.hepdata_record("ins1v2", errand) == folder
     (scratch / "datasets" / "hepdata" / "ins1v2.zip").write_bytes(b"PK")
@@ -190,7 +190,7 @@ def test_a_map_of_hepdata_values_needs_no_file(scratch):
                                    scratch))
 
 
-# ── P3.3: heimdall utils hepdata <record> ─────────────────────────────────────────────────────────────────────
+# ── P3.3: heimdall hepdata <record> ─────────────────────────────────────────────────────────────────────
 
 def _served(body: bytes, name: str | None):
     """An answer as urllib's opener gives one (its real type, addinfourl), with HEPData's headers."""

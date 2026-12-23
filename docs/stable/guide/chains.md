@@ -87,7 +87,7 @@ points = [
   ]
   ```
 - **Tools chosen together:** a quantity with fields, a field per selector, `chain = [["@gen", "@ana"]]`.
-- **Results from elsewhere:** a `compare` figure, or `heimdall u-res overlay`.
+- **Results from elsewhere:** a `compare` figure, or `heimdall overlay`.
 
 ## Something every point needs, made once
 

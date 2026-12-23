@@ -1,5 +1,5 @@
 # framework/make/work.mk — a work dir's build (doc:build). The work dir's Makefile includes
-# `$(HEIMDALL)/framework/work.mk` (from framework/standard/templates/work/), one line including this; `heimdall utils build`
+# `$(HEIMDALL)/framework/work.mk` (from framework/standard/templates/work/), one line including this; `heimdall build`
 # is `make all` there. The rules it shares with Heimdall's Makefile are make/rules.mk, beside it.
 #
 #   make                        every module program and Rivet plugin

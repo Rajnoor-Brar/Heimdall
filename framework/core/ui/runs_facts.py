@@ -18,8 +18,8 @@ from core.watcher.runs import RunEntry
 #: The states of a Run that has not ended.
 GOING = ("live", "waiting", "queued")
 #: An act: (its key, its word), by the group it is in.
-LOOK = ("look", [("show", "Record"), ("log", "Logs"), ("status", "Status")])
-RESULTS = ("results", [("plot", "Plot"), ("stats", "Stats"), ("rank", "Rank"), ("report", "Report")])
+LOOK = ("look", [("show", "Record"), ("log", "Logs"), ("show --each", "Points")])
+RESULTS = ("results", [("draw", "Draw"), ("draw -s", "Stats"), ("rank", "Rank"), ("report", "Report")])
 DO = ("do", [("run", "Run again"), ("mark", "Mark"), ("diff", "Compare with …")])
 WATCH, PAUSE, RESUME, STOP, KILL = (("watch", "Watch"), ("ask:pause", "Pause"), ("ask:resume", "Resume"), ("ask:stop", "Stop"),
                                     ("ask:kill", "Kill"))

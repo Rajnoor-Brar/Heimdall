@@ -359,9 +359,9 @@ def _overview(plan: Plan, figures: int) -> tuple[list, list, dm.Table]:
         copied = any(fig.source is not None and fig.source.folder == source.folder and fig.file is not None
                      and fig.file.is_relative_to(source.folder) for s in plan.sections for g in s.grids for fig in g.figures)
         if f["stale"] and copied:
-            flags.append(f"{f['address']}: its points are newer than its pages; heimdall plot {f['address']} redraws them.")
+            flags.append(f"{f['address']}: its points are newer than its pages; heimdall draw {f['address']} redraws them.")
     flags += [f"Drawn for this report, into its cache: {d.describe()}" for d in plan.drawings]
-    flags.insert(0, f"Made by heimdall u-res report {plan.name}.")
+    flags.insert(0, f"Made by heimdall report {plan.name}.")
     tiles = [(len(plan.sources), "sources" if len(plan.sources) != 1 else "source"), (points, "complete points"),
              (figures, "figures")]
     table = dm.Table("sources", "Sources", ["Source", "Configuration", "Points", "Events", "Compared against"], rows)

@@ -33,7 +33,7 @@ def test_parallelism_is_read_from_run_and_the_configuration(scratch):
 
 def test_no_record_says_how_many_run_at_once(scratch):
     """The workers are a launch's, by machine.toml and the job: a Run's constants, which once said 1 whatever they
-    were, name no number, and neither do the lines `heimdall status` and `show` print of them."""
+    were, name no number, and neither do the lines `heimdall show` and `show` print of them."""
     errand, configuration, p = plan(raw(local__workers=4), scratch)
     said = record.constants([p], errand, configuration, machine=False)
     assert "parallelism" not in said and said["events"] == configuration.events

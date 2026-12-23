@@ -94,7 +94,7 @@ def write_snapshot(errand, configuration, plans: list, stages: list = (), *, tar
                          "heimdall": git_state(heimdall_root()).get("revision", ""), "written": now()},
             "files": files, **({"live": {"files": live}} if live else {})}
     staging.mkdir(parents=True, exist_ok=True)
-    (staging / SNAPSHOT).write_text("# A run's snapshot: the config it ran with. heimdall plot|run|status "
+    (staging / SNAPSHOT).write_text("# A run's snapshot: the config it ran with. heimdall draw|run|status "
                                     "<A>/<E>/<R> read it; edit it to restyle that run alone.\n"
                                     + tomli_w.dumps(meta), encoding="utf-8")
     write_given(errand, configuration, plans, staging, old, stages)
@@ -251,13 +251,13 @@ def check_label_key(key, where: str | None = None) -> str:
 
 def read_labels(record: Path) -> dict[str, str] | None:
     """A Run's labels, `mark` among them, from records/<A>/<E>/<R>/mark: None when the Run has never had any. The file is
-    TOML (`format`, `record.FORMAT`; `[labels]`); an empty one is a mark `heimdall u-rec mark --clear` took, which reads as `mark = ""` (so
+    TOML (`format`, `record.FORMAT`; `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
     its configuration's `mark` key does not give it again)."""
     from core.errand.config_model import check_mark
     where = str(record / MARK_FILE)
     if (record / OLD_MARK).exists():
         raise HeimdallError(f"a '{OLD_MARK}' file, the mark's file before round 10: it is not read", where=str(record / OLD_MARK),
-                            hint=f"heimdall u-rec mark RUN <its mark> writes '{MARK_FILE}'; then remove '{OLD_MARK}'")
+                            hint=f"heimdall mark RUN <its mark> writes '{MARK_FILE}'; then remove '{OLD_MARK}'")
     try:
         text = (record / MARK_FILE).read_text(encoding="utf-8")
     except OSError:
@@ -268,11 +268,11 @@ def read_labels(record: Path) -> dict[str, str] | None:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the mark file cannot be read: {error}", where=where,
-                            hint="heimdall u-rec mark RUN --clear writes it again") from None
+                            hint="heimdall mark RUN --clear writes it again") from None
     check_format(data, where)
     labels = data.get("labels", {})
     if not isinstance(labels, dict):
-        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall u-rec mark RUN --clear writes it again")
+        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall mark RUN --clear writes it again")
     out = {}
     for key, value in labels.items():
         if key != "mark":
@@ -288,7 +288,7 @@ def checked_label(value, where: str) -> str:
 
 def run_mark(record: Path) -> str | None:
     """The mark of the configuration folder whose record is `record`: None when it has never had one, "" when
-    `heimdall u-rec mark --clear` took it (so its configuration's `mark` key does not give it again)."""
+    `heimdall mark --clear` took it (so its configuration's `mark` key does not give it again)."""
     labels = read_labels(record)
     return None if labels is None else labels.get("mark")
 

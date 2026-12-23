@@ -8,21 +8,21 @@ code: framework/core/cli/commands.py, framework/core/cli/parse.py
 
 ```bash
 gjallarhorn Study                       # the environment, and cd to the work dir titled Study, from anywhere
-heimdall utils build                          # the work dir's Rivet analyses and module programs
-heimdall utils check                          # every config: validated, every point planned; nothing run
-heimdall run Demo/jets pdf --plan       # the plan: cards, argv, connections
+heimdall build                          # the work dir's Rivet analyses and module programs
+heimdall check                          # every config: validated, every point planned; nothing run
+heimdall plan Demo/jets pdf             # the plan: cards, argv, connections
 heimdall run Demo/jets pdf              # run what is not complete, then draw
 heimdall run Demo/jets pdf -D errand.events=50000 --points 2   # this time only
-heimdall status Demo/jets               # each point: complete, stale, running, incomplete, to run
-heimdall plot Demo/jets/01_pdf          # redraw a Run from what is on disk
-heimdall u-res rank Demo/jets/01_pdf          # the points ranked from the Run's statistics; nothing drawn
-heimdall                                # the app: choose, plan, launch and follow Runs
+heimdall show Demo/jets                 # its configurations, and their points: done, stale, failed, to run
+heimdall draw Demo/jets/01_pdf          # redraw a Run from what is on disk; -s measures it, -r reports
+heimdall rank Demo/jets/01_pdf          # the points ranked from the Run's statistics; nothing drawn
+heimdall                                # the console: choose, plan, launch and follow Runs
 heimdall runs                           # the Runs this machine knows, and their state
-heimdall runs -w                        # follow the newest live one
-heimdall runs -s Demo/jets/01_pdf       # stop one
+heimdall watch                          # follow the newest live one
+heimdall stop Demo/jets/01_pdf          # stop one
 heimdall run Demo/jets pdf --with slurm   # as Slurm jobs, on a login node: heimdall runs follows them
 heimdall retrieve hpc                   # the Runs a site has, fetched
-heimdall utils explain errand.events          # any key, table, tool option, style key, stack setting
+heimdall explain errand.events          # any key, table, tool option, style key, stack setting
 heimdall help run                       # any command
 ```
 
@@ -30,15 +30,16 @@ Every command: [commands](../../reference/commands.md).
 
 ## The commands' shape
 
-- **Groups.** The top level holds `run`, `runs`, `status`, `plot`, `show`, `log`, the sites' `site`, `retrieve` and `unify`, `help`, `docs`, `bifrost` and the shell's `cd`, `refresh`, `quit`. The rest is in five groups: `utils` (the work dir and its files), `u-res` (statistics, rankings, reports, overlays), `u-rec` (diff, mark, reproduce, clean), `u-lib` (the points library, archives) and `u-env` (the stack, images). `heimdall help <group>` lists one. A moved command's old bare name is refused, naming its new one: `stats` at the top level says `heimdall u-res stats`.
-
-- **Targets:** `CONFIG` an errand file (`run`, `check`, `clean`; `status` takes `CONFIG|AER`); `AER` one Run (`diff`, `mark`, and `show` and `log` as `AER[/POINT[/TOOL]]`); `AE|AER` either (`plot`, `stats`, `report`, `rank`), and `<A>/<E>/across` the errand's own document and statistics. [Glossary](../design/glossary.md): AE, AER.
-- **`-D KEY=VALUE`** (`--define`) overrides one value for this command, in the file's names (`-D errand.events=100`), repeatable, on `run`, `status`, `clean` and `check`. A Run's snapshot keeps the overrides it ran with; `reproduce` and a Slurm job are handed them.
-- **`--plan` is the one look** and writes nothing: on `run`, `plot`, `stats`, `report`, `clean`, `library`, `run --with slurm` (the scripts, sbatch lines and the mix) and `build` (`make -n`). A Run with no plot document is said, `plot: would write …`, and left out of the plan. **`--yes` is the one confirm**, on `clean`, `library`, `setup` and `bifrost`.
-- **`--keep WHAT`**: each command its own words, `logs`, `journal`, `work`, `cache` on `run`, `cache` and `style` on `plot`, `cache` on `stats`; another's word is refused (`--keep style is plot's`).
-- **`--points SEL`** filters: the points `run` runs, the members every set of `plot` draws. **`--sets NAMES`** on `plot`, `stats` and `rank`. **`--plain`** on `runs`: plain lines, never the app.
-- **`--json`** on `status`, `runs`, `ls`, `library list`, `tools` and `stack status`: one object a row, keyed by the columns, a number that is not finite null. `show`, `diff` and `rank` keep their own.
-- **The machine's commands** live under their nouns: `heimdall u-env stack doctor [--quick] [--record] [--matrix]`, `heimdall u-env stack status`, and `heimdall utils build [--framework] GOAL…`. A work dir's `heimdall utils build` first says what it makes (`build: 3 module program(s) and 2 Rivet plugin(s), make -j 6; …`), then make's own lines.
+- **`heimdall [view] <command> [its own words]`.** Every command stands alone; `heimdall help` lists them by the console's pages, and `heimdall help <command>` says one in full. An old name is refused, naming its new one.
+- **The view** stands right after `heimdall`: `-p` (`--plain`) plain lines, `-d` (`--dashboard`) a panel in the terminal, `-c` (`--console`) the console. After the command, `-p` is the command's own (`runs -p` pauses, `draw -p` draws the pages). Off a terminal, every command is plain. `[heimdall] plain = true` in an errand file asks for it always.
+- **Aliases:** `plan` is `run --plan`; `stop`, `pause`, `resume`, `cancel` and `watch` are `runs -s`, `-p`, `-r`, `-c` and `-w`.
+- **Targets:** `CONFIG` an errand file (`run`, `check`, `clean`); `AER` one Run (`diff`, `mark`, and `log` as `AER[/POINT[/TOOL]]`); `AE|AER` either (`draw`, `report`, `rank`), and `<A>/<E>/across` the errand's own document and statistics. `show` takes each: nothing (the errands), `A`, `AE` (its configurations and their points), `AER[/POINT[/TOOL]]`. [Glossary](../design/glossary.md): AE, AER.
+- **`-D KEY=VALUE`** (`--define`) overrides one value for this command, in the file's names (`-D errand.events=100`), repeatable, on `run`, `show`, `clean` and `check`. A Run's snapshot keeps the overrides it ran with; `reproduce` and a Slurm job are handed them.
+- **`--plan` is the one look** and writes nothing: on `run`, `draw`, `report`, `clean`, `library archive` and `reinstate`, `run --with slurm` (the scripts, sbatch lines and the mix) and `build` (`make -n`). A Run with no plot document is said, `plot: would write …`, and left out of the plan. **`--yes` is the one confirm**, on `clean`, `library`, `setup` and `bifrost`.
+- **`--keep WHAT`**: each command its own words, `logs`, `journal`, `work`, `cache` on `run`, `cache` and `style` on `draw`; another's word is refused (`--keep style is draw's`).
+- **`--points SEL`** filters: the points `run` runs, the members every set of `draw` draws. **`--sets NAMES`** on `draw` and `rank`.
+- **`--json`** on `show`, `runs`, `library list`, `tools` and `stack status`: one object a row, keyed by the columns, a number that is not finite null. A Run's `show`, `diff` and `rank` keep their own.
+- **The machine's commands** live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]`, `heimdall stack status`, and `heimdall build [--framework] GOAL…`. A work dir's `heimdall build` first says what it makes (`build: 3 module program(s) and 2 Rivet plugin(s), make -j 6; …`), then make's own lines.
 - **A sweep of runs** (`[errand] sweep_runs`) is a Run a configuration, all planned first, then one after another; one that fails lets the next start. `--detach` leaves them to a process of their own.
 
 ## What to write

@@ -217,7 +217,7 @@ def test_a_plans_yoda_is_its_products_assembly(work):
     assert not plot_data.yoda_of(plan).exists()
 
 
-# ── P4: heimdall plot <target> -o DIR; ROOT members ──────────────────────────────────────────────────────────────────
+# ── P4: heimdall draw <target> -o DIR; ROOT members ──────────────────────────────────────────────────────────────────
 
 
 def test_a_root_member_is_read_as_yoda(scratch):
@@ -298,7 +298,7 @@ def test_export_refuses_a_folder_it_did_not_write_and_several_documents(work, sc
     taken = scratch / "taken"
     taken.mkdir()
     (taken / "notes.txt").write_text("mine", encoding="utf-8")
-    with pytest.raises(HeimdallError, match="is not empty, and no earlier `plot -o` wrote it"):
+    with pytest.raises(HeimdallError, match="is not empty, and no earlier `draw -o` wrote it"):
         cli_plot.exported([str(target.parent)], taken)
     monkeypatch.setattr(cli_plot, "plot_documents", lambda targets: [target, target.parent.parent / "plot.toml"])
     with pytest.raises(HeimdallError, match="-o draws one document"):

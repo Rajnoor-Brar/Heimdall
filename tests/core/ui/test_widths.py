@@ -41,7 +41,7 @@ def test_a_command_pages_panels_stand_one_over_the_other(records, width):  # noq
 def test_the_about_is_nowhere_cut(records, width):  # noqa: F811
     async def do(app, pilot):
         cut = []
-        for name in ("site", "plot", "rank"):
+        for name in ("site", "draw", "rank"):
             app.open_command(name)
             await rest(app, pilot)
             rows = app.base("#p-sites" if name == "site" else "#p-results").query_one(Output).query_one(Rows)

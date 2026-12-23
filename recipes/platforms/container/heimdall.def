@@ -1,8 +1,8 @@
 # recipes/platforms/container/heimdall.def — an Apptainer (or SingularityCE) image of Heimdall and a Himinbjorg
 # built inside it: /opt/heimdall and /opt/himinbjorg, read-only. No Docker: Apptainer pulls the stock Ubuntu.
 # The installer fills the {{ … }} below and runs the build (./install.sh, mode i; doc:images):
-#   heimdall u-env image build packages=core from=conda-forge --name core   # → <Himinbjorg>/images/core.sif
-#   heimdall u-env image build packages=@lab whizard.release=3.1.8 …   # other words: build_stack.py's settings
+#   heimdall image build packages=core from=conda-forge --name core   # → <Himinbjorg>/images/core.sif
+#   heimdall image build packages=@lab whizard.release=3.1.8 …   # other words: build_stack.py's settings
 # Inside, the installer runs again on the answers it was given (/opt/answers.toml), natively, nothing asked.
 # By hand (Apptainer 1.2+, which fills them from --build-arg; every one is needed), from a clean copy of Heimdall and a
 # machine.toml with an [install] table:
@@ -26,13 +26,13 @@ From: ubuntu:24.04
     apt-get update
     apt-get install -y --no-install-recommends python3 ca-certificates bzip2 xz-utils curl rsync   # rsync: Pythia's make install
     rm -rf /var/lib/apt/lists/*
-    # The host's download cache, when the build binds it at /mnt (heimdall u-env image build does): read and added to,
+    # The host's download cache, when the build binds it at /mnt (heimdall image build does): read and added to,
     # never emptied (the link goes before forge/ does)
     if [ -n "$(ls -A /mnt 2>/dev/null)" ]; then mkdir -p /opt/himinbjorg/forge && ln -sfn /mnt /opt/himinbjorg/forge/downloads; fi
     python3 /opt/heimdall/recipes/engine/install.py --answers /opt/answers.toml --yes machine=/opt/himinbjorg \
         shell_rc=false {{ SETTINGS }}
     echo "heimdall.arch $(uname -m)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"   # what it runs on: checked when taken
-    HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall utils build --framework
+    HIMINBJORG=/opt/himinbjorg /opt/heimdall/launch.sh heimdall build --framework
     [ -L /opt/himinbjorg/forge/downloads ] && rm /opt/himinbjorg/forge/downloads
     rm -rf /opt/himinbjorg/forge
     chmod -R a+rX /opt/heimdall /opt/himinbjorg

@@ -1,4 +1,4 @@
-"""`heimdall u-rec reproduce records/…/<point>/provenance.json` (rank 6, round 64 P10b; V77): today's `cmd_reproduce` and
+"""`heimdall reproduce records/…/<point>/provenance.json` (rank 6, round 64 P10b; V77): today's `cmd_reproduce` and
 `same_contents` (`runner/cli_house.py`, copied, split). The point runs again through the new staff, `run … --points
 <name> --rerun --wait`, its stages `pre,points,combine` (a drawing is no product of a point's), into its own
 `.cache/<A>/reproduce/<identity>/records/` and `results/`; then each product is compared with the original's."""

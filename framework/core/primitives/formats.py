@@ -420,7 +420,7 @@ def hepdata_objects(path) -> tuple[list, list[str]]:
     return objects, skipped
 
 
-# ── heimdall utils hepdata <record> (round 51 P3.3): the fetch's own parts ────────────────────────────────────
+# ── heimdall hepdata <record> (round 51 P3.3): the fetch's own parts ────────────────────────────────────
 
 #: A record as the command names it: ins<N>, or ins<N>v<V> for one version.
 HEPDATA_RECORD = re.compile(r"^ins(\d+)(?:v(\d+))?$")

@@ -44,4 +44,4 @@ One table, `Kit::Exit` in `src/Kit.hh`, and `heimdallkit.Exit`:
 | 1 | with `--wait`, any other verdict |
 | 2 | refused before anything ran |
 
-`heimdall utils check` exits 2 when any config is not well.
+`heimdall check` exits 2 when any config is not well.

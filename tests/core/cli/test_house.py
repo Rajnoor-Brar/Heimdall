@@ -1,5 +1,5 @@
-"""Housekeeping (V74): `heimdall utils ls`, `heimdall utils explain`, `heimdall status`, `heimdall u-rec clean`, and `heimdall u-res overlay` split from
-`heimdall plot`. Everything under the test's own output/ and results/."""
+"""Housekeeping (V74): `heimdall show`, `heimdall explain`, `heimdall show`, `heimdall clean`, and `heimdall overlay` split from
+`heimdall draw`. Everything under the test's own output/ and results/."""
 
 from __future__ import annotations
 
@@ -55,22 +55,22 @@ def test_explain_reads_the_schema(key, shown):
 
 
 def test_explain_takes_errand_and_run_is_no_table():
-    """`heimdall utils explain errand.events`; `[run]` meets the ordinary error (V402: no "is now")."""
+    """`heimdall explain errand.events`; `[run]` meets the ordinary error (V402: no "is now")."""
     assert any("every configuration's event count" in line for line in house_explain.explain("errand.events"))
     with pytest.raises(HeimdallError, match=r"no key '\[run\]'"):
         house_explain.explain("[run]")
 
 
 def test_explain_speaks_the_files_names(capsys):
-    """`heimdall utils explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
+    """`heimdall explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
     (V402: a retired name meets the ordinary error)."""
     from core.cli import commands as cli
     from core.cli import parse as cli_parse
     for key, title in (("cfgs.points", "[cfgs.<name>].points"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
-        assert cli.main(["utils", "explain", key]) == 0
+        assert cli.main(["explain", key]) == 0
         assert capsys.readouterr().out.splitlines()[0] == title
     with pytest.raises(HeimdallError, match="no key 'errand.event_count'") as caught:
-        cli.cmd_explain(cli_parse.parse(["utils", "explain", "errand.event_count"]))
+        cli.cmd_explain(cli_parse.parse(["explain", "errand.event_count"]))
     assert caught.value.hint.startswith("did you mean 'errand.events'")
     with pytest.raises(HeimdallError, match="no key 'cfgs.sweeps'"):
         house_explain.explain("cfgs.sweeps")
@@ -90,8 +90,8 @@ def test_explain_suggests_a_near_key():
 
 def test_plot_takes_a_run_and_overlay_takes_files():
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
-        cli_plot.cmd_plot(cli_parse.parse(["plot", "a.yoda"]))
-    assert "heimdall u-res overlay" in caught.value.hint
+        cli_plot.cmd_draw(cli_parse.parse(["draw", "a.yoda"]))
+    assert "heimdall overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a file plot reads"):
         cli_plot.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
                                            formats="png", ratio=False, style=None))
@@ -157,14 +157,14 @@ def test_render_is_a_table_or_json_with_a_key_per_column():
                                                                     {"a": "longer", "b": 2.5, "c": {"k": 1}}]
 
 
-def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
+def test_show_takes_json_with_a_key_per_column(trees, capsys):
     import json
-    assert cli.main(["utils", "ls", "Demo", "--json"]) == 0
+    assert cli.main(["show", "Demo", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     keys = {k for k, _ in house.LS_COLUMNS}
     assert rows and all(set(r) == keys for r in rows)
     assert any(r["config"] == "Demo/jets" and r["configuration"] == "pdf" for r in rows)
-    assert cli.main(["status", "Demo/jets", "pdf", "--json"]) == 0
+    assert cli.main(["show", "Demo/jets", "pdf", "--each", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     assert rows and all(set(r) == {k for k, _ in house_status.STATUS_COLUMNS} for r in rows)
     assert {r["state"] for r in rows} == {"to run"} and all(r["configuration"] == "pdf" for r in rows)
@@ -172,7 +172,7 @@ def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
 
 def test_tools_takes_json_with_a_key_per_column(capsys):
     import json
-    assert cli.main(["utils", "tools", "--json"]) == 0
+    assert cli.main(["tools", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     from core.tools import tools_folders
     assert rows and all(set(r) == {k for k, _ in tools_folders.FOLDER_COLUMNS} for r in rows)

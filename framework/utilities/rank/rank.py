@@ -1,4 +1,4 @@
-"""`heimdall u-res rank`: a Run's leaderboard, marginals and baselines, read from its statistics.csv with no page drawn.
+"""`heimdall rank`: a Run's leaderboard, marginals and baselines, read from its statistics.csv with no page drawn.
 
 The numbers are stats/ranking.py's; this module finds the tables, lays settings over what each was ranked with, and prints.
 A Run's folder holds statistics/<set>/statistics.csv (and statistics.json: the `[ranking]` it was ranked with and each point's
@@ -61,7 +61,7 @@ def across_of(target: str) -> tuple[str, bool]:
 def older_line(run: str, csv: Path, found: int) -> str:
     """The line a reader says of a table of an older format (V555), skipped."""
     return (f"statistics/{csv.parent.name}/ is format {found}, from before round 42: skipped "
-            f"(heimdall u-res stats {run} removes it)")
+            f"(heimdall draw -s {run} removes it)")
 
 
 def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
@@ -90,7 +90,7 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
             found.append(Table(shown, _serial(folder), set_, table))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
-                            hint="heimdall u-res stats <run> measures them")
+                            hint="heimdall draw -s <run> measures them")
     return found
 
 
@@ -366,7 +366,7 @@ def plain(value):
 
 
 def run(args) -> int:
-    """`heimdall u-res rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`; `<A>/<E>/across` is the errand's own statistics. `--within Q=V …` and `--analysis
     ID` read a set's tables as measured, a block a (Run, set) in turn, over an errand's Runs too (round 50 P3.1)."""
     target, across = across_of(args.target)
@@ -506,7 +506,7 @@ def within_of(table: Table, pairs: dict) -> dict:
     board = table.csv.parent / "leaderboard.csv"
     if not board.is_file():
         raise HeimdallError(f"rank --within: {_where(vars(table))} has no leaderboard.csv",
-                            hint=f"heimdall u-res stats {table.run} measures it")
+                            hint=f"heimdall draw -s {table.run} measures it")
     rows = _rows(board)
     return {"run": table.run, "serial": table.serial, "set": table.set, "within": pairs, "of": len(rows),
             "labels": labels_of(statstable.read(table.csv)),
@@ -550,7 +550,7 @@ def analysis_of(table: Table, analysis: str) -> dict:
     held = analyses_in(folder)
     if analysis not in held:
         raise HeimdallError(f"rank --analysis: {_where(vars(table))} has no analysis '{analysis}'",
-                            hint=f"its analyses: {', '.join(held)}" if held else f"it has none: heimdall u-res stats {table.run} measures them")
+                            hint=f"its analyses: {', '.join(held)}" if held else f"it has none: heimdall draw -s {table.run} measures them")
     files = [p for p in [folder / f"{analysis}.csv"] if p.is_file()] + sorted((folder / analysis).rglob("*.csv"))
     return {"run": table.run, "serial": table.serial, "set": table.set, "analysis": analysis,
             "tables": [{"table": p.relative_to(folder).as_posix(), "rows": _rows(p)} for p in files]}

@@ -311,7 +311,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
             needed = Path(expand(pattern, placeholders(), f"{folder.name}/tool.toml [checks].files"))
             if not needed.exists():
                 raise HeimdallError(f"{folder.name} needs {needed}, which does not exist", where=where,
-                               hint=("heimdall utils build --framework" if needed.is_relative_to(heimdall_root()) else "heimdall utils build")
+                               hint=("heimdall build --framework" if needed.is_relative_to(heimdall_root()) else "heimdall build")
                                     + f" (see {folder.dir / 'tool.toml'})")
         step = Step(tag=tag, tool=tool, folder=folder, group=group_of.get(tag, -1),
                     exe=executable_of(tool, folder, errand.assignment))

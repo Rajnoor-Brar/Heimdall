@@ -105,7 +105,7 @@ def test_a_run_without_them_draws_nothing_writes_its_document_and_says_how_to_dr
     w = Work(scratch, cluster_lines='time = "00:10:00"\n\n[plot]\ndraw = ["totality"]\n')
     done = w.heimdall("run", "P/c", "--stages", "pre,points,combine,post", "--wait")
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    assert "  plot: not drawn (no plot stage): heimdall plot P/c/01_three draws it" in done.stdout.splitlines()
+    assert "  plot: not drawn (no plot stage): heimdall draw P/c/01_three draws it" in done.stdout.splitlines()
     results = w.root / "results" / "P" / "c" / "01_three"
     assert (results / "plot.toml").is_file()
     assert not [p for p in results.rglob("*") if p.suffix in (".pdf", ".png", ".svg")]

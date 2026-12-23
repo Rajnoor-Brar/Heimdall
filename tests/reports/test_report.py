@@ -518,19 +518,19 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
 
 
 def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
-    args = cli_parse.parse(["u-res", "report", "P/validation/01_pdf", "--plan"])
+    args = cli_parse.parse(["report", "P/validation/01_pdf", "--plan"])
     assert cli_plot.cmd_report(args) == 0
     said = capsys.readouterr().out
     assert said.startswith("report P/validation/01_pdf → ") and \
         "1 Results: the summary's sections of P/validation/01_pdf · all: overview, marginals, best-by-value" in said
     assert "    Results: Results: overview, marginals, best-by-value of P/validation/01_pdf · all" in said            # the tree
     assert "2 of 2 point(s), 10M events" in said and not (trees / "reports").exists()
-    made = cli_parse.parse(["u-res", "report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
+    made = cli_parse.parse(["report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
     assert cli_plot.cmd_report(made) == 0 and (trees / "configs" / "P" / "weekly.toml").is_file()
     with pytest.raises(HeimdallError, match="there already"):
         cli_plot.cmd_report(made)
     with pytest.raises(HeimdallError, match="name it, <A>/<E>.toml"):
-        cli_plot.cmd_report(cli_parse.parse(["u-res", "report", "P/weekly", "--init", "P/validation/01_pdf"]))
+        cli_plot.cmd_report(cli_parse.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
     plan = report_plan.planned("P/weekly.toml", [])
     assert [s.title for s in plan.sections] == ["Results", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
     assert plan.sections[0].parts[0].keys == ["overview", "marginals", "best-by-value"]

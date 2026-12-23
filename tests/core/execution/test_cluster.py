@@ -51,8 +51,8 @@ def plans(name: str = "P/c", sets=()):
 
 def test_an_unknown_cluster_key_is_refused_with_its_nearest(work):
     work.config(cluster_lines='tme = "00:10:00"')
-    done = work.heimdall("utils", "check", "P/c")
-    said = done.stdout + done.stderr                                    # heimdall utils check reports on stdout
+    done = work.heimdall("check", "P/c")
+    said = done.stdout + done.stderr                                    # heimdall check reports on stdout
     assert done.returncode == 2 and "unknown key 'tme'" in said and "did you mean 'time'?" in said
 
 
@@ -68,7 +68,7 @@ def test_a_cluster_value_is_one_line_of_the_script():
 
 def test_pre_and_finish_take_only_a_jobs_resources(work):
     work.config(cluster_lines='time = "00:10:00"\n[slurm.finish]\nsetup = []')
-    done = work.heimdall("utils", "check", "P/c")
+    done = work.heimdall("check", "P/c")
     assert done.returncode == 2 and "unknown key 'setup'" in done.stdout + done.stderr
 
 

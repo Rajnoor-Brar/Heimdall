@@ -1,4 +1,4 @@
-"""`heimdall u-res overlay` on files (rank 4): YODA and ROOT files given by path drawn together, one page per object any
+"""`heimdall overlay` on files (rank 4): YODA and ROOT files given by path drawn together, one page per object any
 of them holds, one curve per file (per point, for a merged sweep), with no Run behind them. The engine reads each
 page's numbers and matplotlib draws it, as for a Run (round 24); a ROOT file is read with uproot (Q3)."""
 
@@ -22,7 +22,7 @@ from plots.plot_figures import Page, drawing_settings, mpl
 from plots.plot_style import base_style, house_style, merge_style, style_file, style_of
 
 
-# ── heimdall u-res overlay FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
+# ── heimdall overlay FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
 
 def is_plot_file(path: str) -> bool:
     return file_formats.readable(path)
@@ -138,6 +138,6 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     drawn = [("", p.rel, p.output) for p in drawable
              if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in formats)]
     if drawn:
-        write_index(outdir, "heimdall plot", drawn)                 # V70
+        write_index(outdir, "heimdall draw", drawn)                 # V70
     say(f"plot: {len(drawn)} of {len(pages_of)} page(s), {len(curves)} curve(s) → {outdir}")
     return failed

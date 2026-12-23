@@ -52,7 +52,7 @@ def test_whizard_direct_photoproduction_runs(scratch):
 
 
 @pytest.mark.skipif(not (shutil.which("Herwig") and shutil.which("Sherpa")) or
-                    not (apps() / "Herwig" / "HerwigDefaults.rpo").exists(), reason="gjallarhorn and heimdall utils build --framework")
+                    not (apps() / "Herwig" / "HerwigDefaults.rpo").exists(), reason="gjallarhorn and heimdall build --framework")
 def test_three_generators_one_page_per_spectrum(scratch):
     out = heimdall_run(scratch, "Generators/generators", "-D", "errand.events=500")
     summary = out.rstrip().splitlines()[-1]

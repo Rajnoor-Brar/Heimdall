@@ -38,14 +38,14 @@ def test_a_line_to_start_from_is_one_the_parser_takes(known, name):
     for text, _ in found:
         line = commands.parse(known[name], text)
         assert not line.unknown, text
-        if not text.startswith("heimdall u-rec diff"):                       # waits for the other Run
+        if not text.startswith("heimdall diff"):                       # waits for the other Run
             assert cli_parse.parse(line.argv()) is not None
         assert commands.compose(line) == shlex.join(shlex.split(text))
 
 
 def test_a_line_about_what_is_not_chosen_is_not_offered(known):
-    assert about.starts(known["plot"], {}) == []
-    assert [text for text, _ in about.starts(known["check"], CHOSEN)] == ["heimdall utils check Demo/jets"]
+    assert about.starts(known["draw"], {}) == []
+    assert [text for text, _ in about.starts(known["check"], CHOSEN)] == ["heimdall check Demo/jets"]
 
 
 @pytest.mark.parametrize("width", [40, 72])

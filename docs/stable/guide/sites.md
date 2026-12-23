@@ -27,14 +27,14 @@ work = "/users/me/studies/jets"  # where its twin is
 
 ## Connecting
 
-The profile last kept (`<Himinbjorg>/sites/<site>.toml`) is tried first, then the others, each with a connect timeout; `--via <profile>` tries that one alone. Every ssh goes through one master a site (kept 10 minutes), so a password or a second factor is asked once. A profile's answer carries the site's Heimdall revision and the twin's `heimdall.toml`, whose `[work] name` must be this work dir's: two profiles that reach different machines are caught. `heimdall utils sites [<site>]` tries each profile and says which answers, in how many seconds; `heimdall utils sites [<site>] --probe` checks the site's Slurm from a node ([cluster](../setup/cluster.md)).
+The profile last kept (`<Himinbjorg>/sites/<site>.toml`) is tried first, then the others, each with a connect timeout; `--via <profile>` tries that one alone. Every ssh goes through one master a site (kept 10 minutes), so a password or a second factor is asked once. A profile's answer carries the site's Heimdall revision and the twin's `heimdall.toml`, whose `[work] name` must be this work dir's: two profiles that reach different machines are caught. `heimdall site test [<site>]` tries each profile and says which answers, in how many seconds; `heimdall site test [<site>] --probe` checks the site's Slurm from a node ([cluster](../setup/cluster.md)).
 
 ## Sending and running
 
 - **`heimdall site init <site>`** makes the twin, refusing a folder holding another work dir's `heimdall.toml`, or files and none.
 - **`heimdall site send <site>`** sends `configs/`, `modules/`, `tools/` and `heimdall.toml`, and writes the twin's `.heimdall/sent.toml` last: each file's sha256, this host, this work dir and the Heimdall revision. A twin file changed, added or removed since is refused, naming the first five; `--overwrite` sends anyway. A manifest from another host or work dir is said, and so is a different Heimdall revision on the site; neither is refused.
 - **To run there:** `heimdall site send <site>`, then `heimdall site do <site> -- run <A>/<E> --detach`, or `--with slurm`. The Run belongs to the twin, and goes on when the connection ends.
-- **`heimdall site do <site> -- <command>`** runs a heimdall command in the twin with this terminal (`status`, `log`, `runs`, `runs -w`, `runs -s`). A dropped connection ends with the line that reconnects.
+- **`heimdall site do <site> -- <command>`** runs a heimdall command in the twin with this terminal (`show`, `log`, `runs`, `runs -w`, `runs -s`). A dropped connection ends with the line that reconnects.
 
 ## Fetching
 

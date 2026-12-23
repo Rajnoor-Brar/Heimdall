@@ -257,7 +257,7 @@ def test_a_tcl_comment_line_inside_braces_is_kept():
                                                                 "set X 1  # not a comment in Tcl"]
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
 def test_pythia_reads_the_card_and_a_rejected_line_names_its_source(scratch, monkeypatch):
     """V59: [checks] card. Pythia's own reader, so a nucleus or an id:new particle needs no list of ours."""
     from core.tools import tools_check
@@ -313,7 +313,7 @@ def _grid(scratch, text: str):
     return session_plan.build_plans(RunRequest(config=path), "grid")
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
 def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_is_refused_there(scratch, monkeypatch):
     """Every value of every swept quantity is in some covering point, so a line one value writes is read there; the
     other points are marked for their start."""
@@ -354,7 +354,7 @@ def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
 
 
 def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):
-    """`heimdall plot --plan` of a Run parses base.toml (and each house style.toml) once, however often it asks."""
+    """`heimdall draw --plan` of a Run parses base.toml (and each house style.toml) once, however often it asks."""
     import tomllib
     from core.cli import commands as cli
     from plots import plot_style
@@ -368,7 +368,7 @@ def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):
     asked = []
     real = plot_style.base_style
     monkeypatch.setattr(plot_style, "base_style", lambda: asked.append(1) or real())
-    cli._main(["plot", str(target.parent), "--plan"])
+    cli._main(["draw", str(target.parent), "--plan"])
     capsys.readouterr()
     text = (heimdall_root() / "framework" / "schemas" / "style" / "base.toml").read_text(encoding="utf-8")
     assert len(asked) > 1 and parsed.count(text) == 1, (len(asked), parsed.count(text))

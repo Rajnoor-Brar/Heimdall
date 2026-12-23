@@ -1,4 +1,4 @@
-"""`heimdall u-res report`: a quick, informal report of one or more runs' pages and numbers, for colleagues or a
+"""`heimdall report`: a quick, informal report of one or more runs' pages and numbers, for colleagues or a
 supervisor, made only when asked (rank 4). This module builds it; its sources and recipes are report_sources', the
 plan report_plan's, its tree and inputs report_fill's, and the documents engine renders it (round 57, V600).
 
@@ -161,7 +161,7 @@ def _pages_of(pdf: Path) -> int:
 
 
 #: What a report says when its engine's TeX is not here and pdflatex's is (as the summary does, round 43).
-FALLBACK = ("report: report.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall u-env "
+FALLBACK = ("report: report.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall "
             "stack doctor says what)")
 
 
@@ -250,7 +250,7 @@ def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     (out / "report.tex").unlink(missing_ok=True)                    # the report's TeX before round 57
     made = [out / "index.html"]
     if typeset.missing(engine):
-        say(f"report: no report.pdf: {', '.join(typeset.missing(engine))} not here for {engine} (heimdall u-env stack "
+        say(f"report: no report.pdf: {', '.join(typeset.missing(engine))} not here for {engine} (heimdall stack "
             "doctor says what); index.html is")
         pdf.unlink(missing_ok=True)
     else:

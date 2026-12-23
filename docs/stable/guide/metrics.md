@@ -8,7 +8,7 @@ code: framework/stats/metrics.py, framework/stats/metrics_shape.py, framework/sc
 
 Each row of a stat set's `statistics.csv` ([plots-statistics](plots-statistics.md)) holds a number for each metric `[stats].metrics` names; `[ranking].metrics` names those its loss scores ([ranking](ranking.md)).
 
-`heimdall utils explain ranking` lists them by category; `heimdall utils explain ranking.<name>` shows one in full: its polarity, thresholds and why, and what it needs. A metric answers one **category**: compatibility, normalisation, accuracy (shape bin by bin), similarity (shape as distributions), trend, defects, integrity, and quality (the curve alone, with no reference). The log ratio is floored at 1 % of the reference, so a hole costs a finite amount and an exact curve nothing.
+`heimdall explain ranking` lists them by category; `heimdall explain ranking.<name>` shows one in full: its polarity, thresholds and why, and what it needs. A metric answers one **category**: compatibility, normalisation, accuracy (shape bin by bin), similarity (shape as distributions), trend, defects, integrity, and quality (the curve alone, with no reference). The log ratio is floored at 1 % of the reference, so a hole costs a finite amount and an exact curve nothing.
 
 Its **polarity** says which way is better, a glyph in every header (ASCII on a terminal that is not UTF-8):
 

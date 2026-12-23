@@ -19,7 +19,7 @@ def raising(monkeypatch, error: BaseException) -> None:
 def test_a_full_disk_is_one_line_and_exit_2(monkeypatch, capsys, tmp_path, code):
     lock = tmp_path / ".drawing.lock"
     raising(monkeypatch, OSError(code, "No space left on device", str(lock)))
-    assert cli.main(["u-env", "where"]) == 2
+    assert cli.main(["where"]) == 2
     err = capsys.readouterr().err
     assert "Traceback" not in err
     assert [line for line in err.splitlines() if line.startswith("heimdall:")] == \
@@ -29,11 +29,11 @@ def test_a_full_disk_is_one_line_and_exit_2(monkeypatch, capsys, tmp_path, code)
 
 def test_a_full_disk_with_no_filename_still_says_it(monkeypatch, capsys):
     raising(monkeypatch, OSError(errno.ENOSPC, "No space left on device"))
-    assert cli.main(["u-env", "where"]) == 2
+    assert cli.main(["where"]) == 2
     assert "heimdall: no space left on the device" in capsys.readouterr().err
 
 
 def test_any_other_os_error_is_raised_as_before(monkeypatch):
     raising(monkeypatch, OSError(errno.EACCES, "Permission denied", "/x"))
     with pytest.raises(PermissionError):
-        cli.main(["u-env", "where"])
+        cli.main(["where"])

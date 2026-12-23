@@ -1,4 +1,4 @@
-"""`heimdall u-env stack doctor` and recipes/engine/verify.py: a package's checks from its
+"""`heimdall stack doctor` and recipes/engine/verify.py: a package's checks from its
 recipe, the scan for libraries that no longer resolve, the report and the support matrix."""
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ def test_the_report_and_the_support_matrix(tmp_path, monkeypatch):
 
 
 def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
-    """Audit 3, phase 3.2: `heimdall u-env stack status` lists every recipe installed in the loaded stack, with no
+    """Audit 3, phase 3.2: `heimdall stack status` lists every recipe installed in the loaded stack, with no
     list of its own; a package not built here shows no release (its version is the libraries' block's)."""
     monkeypatch.setenv("HIMINBJORG", str(tmp_path))
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)
@@ -112,7 +112,7 @@ def test_stack_status_takes_json_with_a_key_per_column(capsys):
     import json
     from core.cli import commands as cli
     from core.cli import parse as cli_parse
-    assert cli.cmd_stack(cli_parse.parse(["u-env", "stack", "status", "--json"])) == 0
+    assert cli.cmd_stack(cli_parse.parse(["stack", "status", "--json"])) == 0
     rows = json.loads(capsys.readouterr().out)
     assert rows and all(set(r) == {k for k, _ in doctor.STACK_COLUMNS} for r in rows)
     assert {r["package"] for r in rows} == {r["package"] for r in doctor.stack_rows()}

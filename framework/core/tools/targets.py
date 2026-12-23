@@ -1,5 +1,5 @@
 """A Run, a point and a tool named on the command line (rank 3, round 64 P10b): today's `house_status.log_target`,
-moved below the readers so `u-rec diff`, `mark` and the printers name a Run alike."""
+moved below the readers so `diff`, `mark` and the printers name a Run alike."""
 
 from __future__ import annotations
 

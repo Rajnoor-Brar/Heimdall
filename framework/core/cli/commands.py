@@ -32,8 +32,9 @@ from core.ui.printers import house as house_status
 from plots import plot_figures
 from plots import statstable
 from core.cli import groups
+from core.cli import view
 from core.cli.parse import KEEPS, PASSED_ON, _described, config_flags, parse, parser
-from core.cli.drawing import cmd_check, cmd_overlay, cmd_plot, cmd_rank, cmd_report, cmd_stats, kept_words
+from core.cli.drawing import cmd_check, cmd_draw, cmd_overlay, cmd_rank, cmd_report, kept_words
 
 
 def _ask_keep(args) -> None:
@@ -51,7 +52,7 @@ def _ask_keep(args) -> None:
 
 
 def opened(args, *, as_configured: bool = False) -> Path | None:
-    """A record named where a config goes (V158): `heimdall run|plot|status <A>/<E>/<R>`, or a path into
+    """A record named where a config goes (V158): `heimdall run <A>/<E>/<R>`, or a path into
     records/ or results/. Its snapshot is read: its config, its configuration, its -D overrides (yours after
     them), with configs/ at records/<A>/<E>/<R>/configs/ for the command, so its imports and cards are the ones it
     ran with; `--as-configured` (a cluster job's) plans into that Run as a worker does (`args.into`, build_plans).
@@ -77,51 +78,50 @@ def opened(args, *, as_configured: bool = False) -> Path | None:
 
 
 def cmd_help(args) -> int:
-    """`heimdall help [command]`: that command's help, or every command's one line; `heimdall help GROUP [command]`: a
-    group's commands, or one of them (V487). A command's own name needs no group."""
+    """`heimdall help [command]`: that command's help, or every command's one line; `heimdall help library [action]`:
+    its actions, or one of them. An old name says what it is now."""
     top = parser()
     commands = _described(top)
     if not args.topic:
         top.print_help()
         return 0
-    if len(args.topic) > 2 or (len(args.topic) == 2 and args.topic[0] not in groups.GROUPS):
-        raise HeimdallError(f"heimdall help takes a command, or a group and one of its commands: not {' '.join(args.topic)}")
-    if args.topic[0] in groups.GROUPS and len(args.topic) == 1:
+    if len(args.topic) == 1 and args.topic[0] in groups.GROUPS:
         print(groups.listing(args.topic[0], commands.helps))
         return 0
-    if len(args.topic) == 2 and args.topic[1] not in groups.GROUPS[args.topic[0]]:
-        raise HeimdallError(f"no command '{args.topic[1]}' in {args.topic[0]}",
-                            hint=did_you_mean(args.topic[1], groups.GROUPS[args.topic[0]]) or f"heimdall help {args.topic[0]}")
-    args.topic = args.topic[-1]
-    if args.topic not in commands.choices:
-        raise HeimdallError(f"no command '{args.topic}'", hint=did_you_mean(args.topic, commands.choices) or "heimdall help lists them")
-    if args.topic in PASSED_ON:
-        print(f"{groups.spelled(args.topic)}: {commands.choices[args.topic].description}")
-        if args.topic == "stack":
-            print("  heimdall u-env stack build                                             the installer (./install.sh's): its questions,\n"
-                  "                                                              or the saved answers' summary\n"
-                  "  heimdall u-env stack build [packages=@kit] [key=value…] [--dry-run]   that set, nothing asked, the answers kept\n"
-                  "  heimdall u-env stack build --base | --update-base                     the base only; its packages to their newest\n"
-                  "  heimdall u-env stack list [@kit]                                       its recipes and what is installed\n"
-                  "  heimdall u-env stack status                                            each package, its release and state\n"
-                  "  heimdall u-env stack doctor [--quick] [--record] [--matrix]            what the stack can do, checked")
+    if len(args.topic) == 1 and args.topic[0] in groups.GROUP_OF:
+        args.topic = [groups.GROUP_OF[args.topic[0]], args.topic[0]]
+    topic = groups.ungrouped(list(args.topic), commands.helps)[0]
+    if len(topic) > 1:
+        raise HeimdallError(f"heimdall help takes a command, or library and one of its actions: not {' '.join(args.topic)}")
+    if topic[0] not in commands.choices:
+        raise HeimdallError(f"no command '{topic[0]}'", hint=did_you_mean(topic[0], commands.choices) or "heimdall help lists them")
+    if topic[0] in PASSED_ON:
+        print(f"{groups.spelled(topic[0])}: {commands.choices[topic[0]].description}")
+        if topic[0] == "stack":
+            print("  heimdall stack build                                             the installer (./install.sh's): its questions,\n"
+                  "                                                                   or the saved answers' summary\n"
+                  "  heimdall stack build [packages=@kit] [key=value…] [--dry-run]    that set, nothing asked, the answers kept\n"
+                  "  heimdall stack build --base | --update-base                      the base only; its packages to their newest\n"
+                  "  heimdall stack list [@kit]                                       its recipes and what is installed\n"
+                  "  heimdall stack status                                            each package, its release and state\n"
+                  "  heimdall stack doctor [--quick] [--record] [--matrix]            what the stack can do, checked")
         return 0
-    commands.choices[args.topic].print_help()
+    commands.choices[topic[0]].print_help()
     return 0
 
 
 def cmd_image(args) -> int:
-    """`heimdall u-env image [list]` (image.py, V150), and `heimdall u-env image build [packages=@kit cores=N …]`: the
+    """`heimdall image [list]` (image.py, V150), and `heimdall image build [packages=@kit cores=N …]`: the
     installer's image mode (recipes/engine/install.py --mode image --yes), on a login node as one Slurm job."""
     from core.primitives import image
     if args.action == "list":
         if args.settings:
-            raise HeimdallError("heimdall u-env image lists; heimdall u-env image build packages=@kit builds")
+            raise HeimdallError("heimdall image lists; heimdall image build packages=@kit builds")
         for line in image.listing():
             print(line)
         return 0
     if unknown := [s for s in args.settings if "=" not in s]:
-        raise HeimdallError(f"heimdall u-env image build takes key=value words, not {', '.join(unknown)}")
+        raise HeimdallError(f"heimdall image build takes key=value words, not {', '.join(unknown)}")
     words = ["--mode", "image", *(["--name", args.name] if args.name else []), *(["--dirty"] if args.dirty else []),
              *args.settings]                                       # the installer's, as ./install.sh's mode i
     if not any(w.startswith("packages=") for w in words):
@@ -136,7 +136,7 @@ def cmd_image(args) -> int:
 
 
 def cmd_recognise(args) -> int:
-    """`heimdall utils recognise`: the work dirs this machine knows, by title (workdirs.py, V143)."""
+    """`heimdall recognise`: the work dirs this machine knows, by title (workdirs.py, V143)."""
     from core.offices import workdirs
     if args.path_of:
         print(workdirs.path_of(args.path_of))
@@ -147,7 +147,7 @@ def cmd_recognise(args) -> int:
     if args.list:
         entries = workdirs.load()
         if not entries:
-            print(f"no work dir recorded yet ({workdirs.registry_file()}): heimdall utils recognise <work dir>")
+            print(f"no work dir recorded yet ({workdirs.registry_file()}): heimdall recognise <work dir>")
             return 0
         width = max(len(title) for title in entries)
         for title in sorted(entries, key=str.casefold):
@@ -156,14 +156,14 @@ def cmd_recognise(args) -> int:
         return 0
     start = Path(args.path or ".").expanduser().resolve()
     if not start.is_dir():
-        raise HeimdallError(f"{start} is not a folder", hint="heimdall utils recognise <work dir or a folder holding some>")
+        raise HeimdallError(f"{start} is not a folder", hint="heimdall recognise <work dir or a folder holding some>")
     inside = workdirs.enclosing(start)
     found = [inside] if inside else workdirs.scan(start)
     if args.title and len(found) != 1:
         raise HeimdallError(f"--as titles one work dir, and {len(found)} were found below {start}",
-                       hint="name the work dir itself: heimdall utils recognise <work dir> --as <title>")
+                       hint="name the work dir itself: heimdall recognise <work dir> --as <title>")
     if not found:
-        print(f"no work dir in or below {start} ({workdirs.DEPTH} folders deep): heimdall utils setup <dir> makes one")
+        print(f"no work dir in or below {start} ({workdirs.DEPTH} folders deep): heimdall setup <dir> makes one")
         return 0
     refused = 0
     for where in found:
@@ -178,11 +178,11 @@ def cmd_recognise(args) -> int:
 
 
 def cmd_build(args) -> int:
-    """`heimdall utils build`: make, in the work dir (or, --framework, Heimdall): the module programs and
+    """`heimdall build`: make, in the work dir (or, --framework, Heimdall): the module programs and
     Rivet plugins, or Heimdall's apps and (--tests) its C++ tests."""
     from core.primitives.paths import heimdall_root, work_root
     if args.tests and not args.framework:
-        raise HeimdallError("--tests builds Heimdall's C++ tests", hint="heimdall utils build --framework --tests")
+        raise HeimdallError("--tests builds Heimdall's C++ tests", hint="heimdall build --framework --tests")
     where = heimdall_root() if args.framework else work_root()
     make = ["make", "-C", str(where), "--no-print-directory"]
     if shutil.which("make") is None:
@@ -238,13 +238,13 @@ ENGINE_MODES = ("--base", "--verify", "--check-urls", "--sha256", "--toolkits", 
 
 
 def cmd_stack(args) -> int:
-    """`heimdall u-env stack build|list|status|doctor`: the installer (recipes/engine/install.py, as ./install.sh runs it)
+    """`heimdall stack build|list|status|doctor`: the installer (recipes/engine/install.py, as ./install.sh runs it)
     or the engine (recipes/engine/build_stack.py), and the stack's status and checks, under one noun."""
     from core.primitives.paths import heimdall_root
     rest = list(args.rest)
     action = rest.pop(0) if rest else "help"
     if action in ("help", "-h", "--help"):
-        return cmd_help(argparse.Namespace(topic="stack"))
+        return cmd_help(argparse.Namespace(topic=["stack"]))
     if action == "status":
         from core.offices.doctor import stack_status, stack_toml
         if "--toml" in rest:
@@ -260,8 +260,8 @@ def cmd_stack(args) -> int:
     if action == "doctor":
         return doctormod.main(quick="--quick" in rest, record_it="--record" in rest, show_matrix="--matrix" in rest)
     if action not in ("build", "list"):
-        raise HeimdallError(f"no 'heimdall u-env stack {action}'", hint=did_you_mean(action, ("build", "list", "status", "doctor"))
-                       or "heimdall u-env stack build|list|status|doctor")
+        raise HeimdallError(f"no 'heimdall stack {action}'", hint=did_you_mean(action, ("build", "list", "status", "doctor"))
+                       or "heimdall stack build|list|status|doctor")
     root = heimdall_root()
     here = "--here" in rest
     rest = [word for word in rest if word != "--here"]
@@ -291,7 +291,7 @@ def main(argv: list[str]) -> int:
 
 
 def cmd_setup(args) -> int:
-    """`heimdall utils setup DIR` makes a work dir; `--refresh` brings one up to date (setup.py)."""
+    """`heimdall setup DIR` makes a work dir; `--refresh` brings one up to date (setup.py)."""
     if args.refresh:
         setupmod.refresh(Path(args.dir), yes=args.yes, ask=input if sys.stdin.isatty() else None)
         return 0
@@ -304,14 +304,14 @@ def cmd_setup(args) -> int:
 
 
 def cmd_hepdata(args) -> int:
-    """`heimdall utils hepdata RECORD`: a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
+    """`heimdall hepdata RECORD`: a HEPData record's YAML archive into datasets/hepdata/, listed in datasets.toml
     (round 51 P3.3); `--list`: its objects, from the saved file."""
     from core.primitives import formats
     from core.primitives.paths import datasets_root, work_root
     from plots.plot_data import hepdata_record
     work = work_root()
     if args.list:
-        found = hepdata_record(args.record, argparse.Namespace(assignment=""), "heimdall utils hepdata --list")
+        found = hepdata_record(args.record, argparse.Namespace(assignment=""), "heimdall hepdata --list")
         objects, skipped = formats.hepdata_objects(found)
         print(f"{found.relative_to(work)}: {len(objects)} object(s)")
         for obj in objects:
@@ -325,7 +325,7 @@ def cmd_hepdata(args) -> int:
     print(setupmod.list_dataset(work, rel, url, sha))
     record = formats.record_of(target)
     print(f'draw a table: [plot.data].map "d01-x01-y01" = "hepdata:{record}/d01-x01-y01" '
-          f"(heimdall utils hepdata {record} --list names them)")
+          f"(heimdall hepdata {record} --list names them)")
     return 0
 
 
@@ -339,18 +339,18 @@ def cmd_bifrost(args) -> int:
 
 
 def cmd_tools(args) -> int:
-    """`heimdall utils tools [<name>]`: the tool folders, or one; `tools new <name> --from <tool>` makes one."""
+    """`heimdall tools [<name>]`: the tool folders, or one; `tools new <name> --from <tool>` makes one."""
     from core.tools import tools_folders
     if args.what[:1] == ["new"]:
         if len(args.what) != 2 or not args.source:
-            raise HeimdallError("heimdall utils tools new <name> --from <tool>", hint="--from a template folder (copied) or any tool (extended): heimdall utils tools lists them")
+            raise HeimdallError("heimdall tools new <name> --from <tool>", hint="--from a template folder (copied) or any tool (extended): heimdall tools lists them")
         print(f"made {tools_folders.new_folder(args.what[1], args.source, args.package, args.runs)}/tool.toml")
         return 0
     if len(args.what) > 1:
-        raise HeimdallError("heimdall utils tools [<name>] | new <name> --from <tool>")
+        raise HeimdallError("heimdall tools [<name>] | new <name> --from <tool>")
     if args.what:
         if args.json:
-            raise HeimdallError("--json lists every folder", hint="heimdall utils tools --json")
+            raise HeimdallError("--json lists every folder", hint="heimdall tools --json")
         for line in tools_folders.folder_lines(args.what[0]):
             print(line)
         return 0
@@ -365,18 +365,6 @@ def cmd_context(args) -> int:
     return 0
 
 
-def cmd_ls(args) -> int:
-    if args.json:
-        print(house_render.render(house.ls_rows(args.assignment), house.LS_COLUMNS, as_json=True))
-        return 0
-    for line in house.ls(args.assignment):
-        print(line)
-    from reports import report_sources
-    if found := report_sources.recipes(args.assignment):            # V207: the reports' recipes (reports sit above offices)
-        print("reports: " + ", ".join(found) + "   (heimdall u-res report <recipe>.toml <source>)")
-    return 0
-
-
 def cmd_explain(args) -> int:
     from utilities.knowledge import explain
     for line in explain.explain(args.key):
@@ -385,7 +373,16 @@ def cmd_explain(args) -> int:
 
 
 def cmd_site(args) -> int:
-    """`heimdall site init|send|do <site>`: the twin made and sent to, sent to, or a command run in it."""
+    """`heimdall site [test [<site>]] | init|send|do <site>`: a site's profiles tried, its twin made and sent to, sent
+    to, or a command run in it."""
+    if args.action != "test" and (args.probe or args.probe_wait is not None):
+        raise HeimdallError("--probe goes with test", hint=f"heimdall site test {args.site or ''} --probe")
+    if args.action == "test":
+        if args.overwrite or args.rest:
+            raise HeimdallError("site test takes a site, --via and --probe", hint="heimdall help site")
+        return cmd_site_test(args)
+    if not args.site:
+        raise HeimdallError(f"heimdall site {args.action} needs a site", hint="heimdall site lists them")
     s = site.site(args.site)
     if args.action == "do":
         return site.twin_command(s, args.rest[1:] if args.rest[:1] == ["--"] else args.rest, args.profile)
@@ -403,14 +400,14 @@ def cmd_retrieve(args) -> int:
                          plan=args.plan, yes=args.yes)
 
 
-def cmd_sites(args) -> int:
-    """`heimdall utils sites [<site>]`: each of a site's profiles tried, or every site's. With --probe (round 47 P0, once
+def cmd_site_test(args) -> int:
+    """`heimdall site test [<site>]`: each of a site's profiles tried, or every site's. With --probe (round 47 P0, once
     heimdall run --with slurm --probe): a node of this login node's Slurm probed, or of SITE's, in its twin over ssh."""
     if args.probe_wait is not None and not args.probe:
-        raise HeimdallError("--probe-wait goes with --probe", hint="heimdall utils sites --probe --probe-wait MIN")
+        raise HeimdallError("--probe-wait goes with --probe", hint="heimdall site test --probe --probe-wait MIN")
     if args.probe and args.site:
         wait = ["--probe-wait", f"{args.probe_wait:g}"] if args.probe_wait is not None else []
-        return site.twin_command(site.site(args.site), ["utils", "sites", "--probe", *wait], args.profile)
+        return site.twin_command(site.site(args.site), ["site", "test", "--probe", *wait], args.profile)
     if args.probe:
         from core.offices import probe as cluster_probe
         from core.primitives.paths import work_root
@@ -421,21 +418,20 @@ def cmd_sites(args) -> int:
     return max(site.profiles(site.site(name, twin=False)) for name in names)
 
 
-#: The commands rounds 62–64 wrote, each its module and the argv its `main` takes after the command's word: u-rec's
-#: and u-lib's modules take their command's own name first.
-ADOPTED = {"run": ("core.cli.run", False), "runs": ("core.cli.runs", False), "status": ("core.cli.status", False),
+#: The commands rounds 62–64 wrote, each its module and the argv its `main` takes after the command's word: `rec` and
+#: `lib` take their command's own name first.
+ADOPTED = {"run": ("core.cli.run", False), "runs": ("core.cli.runs", False),
            "show": ("core.cli.show", False), "log": ("core.cli.log", False), "unify": ("core.cli.unify", False),
-           **{name: ("core.cli.rec", True) for name in groups.GROUPS["u-rec"]},
-           **{name: ("core.cli.lib", True) for name in groups.GROUPS["u-lib"]}}
+           **{name: ("core.cli.rec", True) for name in ("diff", "mark", "reproduce", "clean")},
+           **{name: ("core.cli.lib", True) for name in groups.GROUPS["library"]}}
 
 
 def adopted(args) -> int:
-    """An adopted command: its module's `main` given the command line as typed, less --plain and its group's word;
+    """An adopted command: its module's `main` given the command line (`args.argv`), less its group's word;
     `run` given the record a config names (`opened`) and the [heimdall] flags it took, as typed words (V188)."""
     import importlib
     name, with_name = ADOPTED[args.command]
-    rest = [a for a in args.argv if a != "--plain"]
-    rest = rest[rest.index(args.command) + 1:]
+    rest = args.argv[args.argv.index(args.command) + 1:]
     if args.command == "run":
         rest = run_argv(args, rest)
     return importlib.import_module(name).main([args.command, *rest] if with_name else rest)
@@ -458,16 +454,16 @@ def run_argv(args, rest: list[str]) -> list[str]:
 
 #: Each command's handler, by its name: _main calls `HANDLERS[args.command]`.
 HANDLERS = {
-    "plot": cmd_plot, "stats": cmd_stats, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
-    "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
+    "draw": cmd_draw, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
+    "check": cmd_check, "explain": cmd_explain,
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
-    "site": cmd_site, "retrieve": cmd_retrieve, "sites": cmd_sites, "hepdata": cmd_hepdata,
+    "site": cmd_site, "retrieve": cmd_retrieve, "hepdata": cmd_hepdata,
     "refresh": cmd_shell_verb, "quit": cmd_shell_verb, "cd": cmd_shell_verb,
     **dict.fromkeys(ADOPTED, adopted),
 }
 #: The commands whose pages --head-to-head names, for the command's drawing (statstable.flagged); rank reads its own.
-HEAD_TO_HEAD = ("plot", "stats", "report")
+HEAD_TO_HEAD = ("draw", "report")
 
 
 def _main(argv: list[str]) -> int:
@@ -490,6 +486,8 @@ def _main(argv: list[str]) -> int:
                 print(warning, file=sys.stderr)
         if (given := args.command != "run" and config_flags(args)):    # V188: the file's own flags; run's: run_argv
             print(f"heimdall: from [heimdall]: {' '.join(given)}", file=sys.stderr)
+            if args.plain and view.asked() is None:
+                view.ask("plain")
             _ask_keep(args)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
         working = plot_figures.working_on() if getattr(args, "working", False) else contextlib.nullcontext()

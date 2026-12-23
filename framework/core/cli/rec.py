@@ -1,4 +1,4 @@
-"""`heimdall u-rec diff|mark|reproduce|clean` (rank 9, round 64 P10b): what Runs recorded, compared, marked, run again
+"""`heimdall diff|mark|reproduce|clean` (rank 9, round 64 P10b): what Runs recorded, compared, marked, run again
 and cleaned. Today's `cli_house` `cmd_mark`, `cmd_clean` and `cmd_reproduce`, and `house.mark_lines`, copied (split)
 over the new records: `diff` is `utilities.diff`, `reproduce` `utilities.reproduce`, `clean` `core.offices.clean`.
 A job of the work dir is going when `runs` finds one of its Runs live."""
@@ -17,7 +17,7 @@ AER_HELP = "a Run, <A>/<E>/<R>"
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall u-rec", description="records: compare, mark, reproduce and clean what "
+    out = argparse.ArgumentParser(prog="heimdall", description="records: compare, mark, reproduce and clean what "
                                                                      "runs recorded")
     commands = out.add_subparsers(dest="command", required=True)
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, "
@@ -61,7 +61,7 @@ def going_here(work: Path | None = None) -> list:
 
 
 def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
-    """`heimdall u-rec mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
+    """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
     (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
     `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
     mark that stays cleared, so its configuration's `mark` key does not give it again."""
@@ -71,7 +71,7 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
     rel = record.relative_to(records_root())
     words = list(words or [])
     if clear and words:
-        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall u-rec mark {rel} --clear")
+        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall mark {rel} --clear")
     had = read_labels(record)
     shown = {k: v for k, v in (had or {}).items() if v}
     if not words and not clear:
@@ -82,13 +82,13 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
         key, equals, value = word.partition("=")
         if not equals:                                       # a bare word: the mark
             was = labels.get("mark")
-            labels["mark"] = check_mark(word, "heimdall u-rec mark WORD")
+            labels["mark"] = check_mark(word, "heimdall mark WORD")
             said.append(f"marked {word}" + (f" (was {was})" if was and was != word else ""))
             continue
         if key != "mark":
-            check_label_key(key, f"heimdall u-rec mark {word}")
+            check_label_key(key, f"heimdall mark {word}")
         if value:
-            labels[key] = check_mark(value, f"heimdall u-rec mark {word}")
+            labels[key] = check_mark(value, f"heimdall mark {word}")
             said.append(f"{key} = {value}")
         else:
             labels.pop(key, None)
@@ -125,7 +125,7 @@ def cmd_mark(args) -> int:
     folder, point, _ = log_target(target)
     if point is not None:
         raise HeimdallError(f"'{args.target}' names a point: a mark is a configuration folder's",
-                            hint=f"heimdall u-rec mark {folder.relative_to(records_root())} [NAME]")
+                            hint=f"heimdall mark {folder.relative_to(records_root())} [NAME]")
     for line in mark_lines(folder, args.words, args.clear):
         print(line)
     return 0
@@ -140,7 +140,8 @@ def cmd_clean(args) -> int:
     """The records no plan has (`--records`), `.partial` leftovers and (with no config) the prepare caches no plan
     references. It lists them first, and asks on a terminal (or needs --yes); results/ is never cleaned but for
     `.partial` leftovers, and logs/ (a Run's account) never."""
-    from core.cli.status import planned_all
+    from core.cli.show import planned_all
+    from core.errand import config as configmod
     from core.offices.configs import config_names
     from core.offices import clean
     from plots import progress
@@ -148,12 +149,20 @@ def cmd_clean(args) -> int:
         raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})",
                             hint="clean when it has ended (heimdall runs lists it)")
     names = [args.config] if args.config else config_names()
-    planned, failed = planned_all(names, None, args.overrides)
+    planned, failed = [], []
+    for name in names:
+        try:
+            keys = list(configmod.load(name, sets=list(args.overrides)).configurations)
+        except HeimdallError as error:
+            failed.append(f"{name}: {error.message}")
+            continue
+        done, bad = planned_all(name, keys, args.overrides)
+        planned, failed = [*planned, *done], [*failed, *bad]
     if failed and not args.config:
         for line in failed:
             print(f"not planned: {line}")
         raise HeimdallError("every config must plan before a whole clean: one that does not might own what would go",
-                            hint="fix it, or clean one config: heimdall u-rec clean CONFIG")
+                            hint="fix it, or clean one config: heimdall clean CONFIG")
     if failed:
         raise HeimdallError(failed[0])
     targets, kept = clean.clean_targets(planned, everything=not args.config, records=args.records,

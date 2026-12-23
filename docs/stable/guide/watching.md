@@ -14,8 +14,8 @@ code: framework/core/cli/run.py, framework/core/cli/runs.py, framework/core/exec
 | a subset | `--points 27x920_MSTW08lo,pdf=NNPDF23lo,3` (names, tags, `q=tag`, indices) |
 | fewer events, once | `-D errand.events=50000` (dotted keys, in the file's names; repeatable) |
 | a finished point again | `--rerun` (with `--points` for one) |
-| only some stages | `--stages plot`, or `[errand] stages = ["plot"]`; no pages this time: `--stages pre,points,combine,post` |
-| a Run's pages as it ran | `heimdall plot <A>/<E>/<R>` |
+| only some stages | `--stages plots`, or `[errand] stages = ["plots"]`; no pages this time: `--stages pre,points,combine,post` |
+| a Run's pages as it ran | `heimdall draw <A>/<E>/<R>` |
 | to follow a Run | it opens as you launch; later `heimdall runs -w [AER]` (none: the newest live one), [the app](app.md) |
 | plain lines (logs, CI) | `heimdall runs -w AER --plain`; `run … --wait` prints them until the end |
 | to launch and go on typing | `--detach` |
@@ -28,7 +28,7 @@ code: framework/core/cli/run.py, framework/core/cli/runs.py, framework/core/exec
 | fewer or more Slurm jobs, while it runs | `heimdall runs --jobs N AER` (0: no limit) |
 | a point's logs | `heimdall runs -l AER POINT` |
 | a failed, stopped or lost Run again | the same command, or `heimdall run AER`: its complete points are skipped |
-| a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall u-rec mark AER nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
+| a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall mark AER nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
 | a desktop notification at the end | `[errand] notify = "desktop"` |
 | a point faster | `copies = K` on Rivet; more Pythia threads alone do not help |
 | more points at once | `[local] workers = K`; `"auto"`, the default, is as many as fit ([scale](scale.md)) |
@@ -50,14 +50,14 @@ code: framework/core/cli/run.py, framework/core/cli/runs.py, framework/core/exec
 Each Run keeps what its points ran with: `records/<A>/<E>/<R>/configs/` holds the errand file, its imports and cards, with `snapshot.toml`, and what each point was given (`baseline.toml`, a folder a point with its `point.toml` and final cards: [outputs](outputs.md)). A record goes wherever a config does:
 
 ```bash
-heimdall plot Demo/jets/01_pdf       # its pages: every point it recorded
-heimdall status Demo/jets/01_pdf     # complete, or what changed since
+heimdall draw Demo/jets/01_pdf       # its pages: every point it recorded
+heimdall show Demo/jets/01_pdf     # complete, or what changed since
 heimdall run Demo/jets/01_pdf        # what it misses, with the cards it ran with
 ```
 
 - **Your configs may move on.** Comment out half the PDFs, edit a card, rebuild the stack: the record still draws all its points. A drawing plans no tool, so it needs no stack but YODA's Python and matplotlib.
-- **Restyle it alone:** edit `results/<A>/<E>/<R>/plot.toml`'s `[plot]` and draw again, or use another file's: `heimdall plot Demo/jets/01_pdf --with Demo/talk_pages`.
-- **The live config's style on what was recorded:** `heimdall plot <A>/<E>/<R> --with <A>/<E>` draws the Run with the errand file's `[plot]`, `[stats]` and `[ranking]`; `--keep style` writes them into its document.
+- **Restyle it alone:** edit `results/<A>/<E>/<R>/plot.toml`'s `[plot]` and draw again, or use another file's: `heimdall draw Demo/jets/01_pdf --with Demo/talk_pages`.
+- **The live config's style on what was recorded:** `heimdall draw <A>/<E>/<R> --with <A>/<E>` draws the Run with the errand file's `[plot]`, `[stats]` and `[ranking]`; `--keep style` writes them into its document.
 - **A launch into the same Run replaces its `configs/`,** and says when recorded points are no longer in the config. A serial of its own keeps a Run whole.
-- **A mark** is your short name for a Run (`nlo`, `run2.v1`), shown by `runs`, `status` and reports. Never part of an identity.
+- **A mark** is your short name for a Run (`nlo`, `run2.v1`), shown by `runs`, `show` and reports. Never part of an identity.
 - **A record without its plot document** gets one, from its snapshot, when first drawn. A record with no snapshot is refused: run it again.

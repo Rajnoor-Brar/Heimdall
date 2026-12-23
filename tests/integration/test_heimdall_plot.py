@@ -1,4 +1,4 @@
-"""`heimdall u-res overlay FILE…` (V74; was `heimdall plot FILE…`): any YODA or ROOT files overlaid, the engine's numbers drawn
+"""`heimdall overlay FILE…` (V74; was `heimdall draw FILE…`): any YODA or ROOT files overlaid, the engine's numbers drawn
 by matplotlib, with no run TOML (round 24); a ROOT file read with uproot, and the merged sweep file (App_yd2rt --merge)
 read back as one curve per point."""
 
@@ -43,7 +43,7 @@ def test_two_yoda_files_one_page_per_object(scratch, monkeypatch):
 
 
 def test_a_yoda_and_a_table_are_overlaid(scratch, monkeypatch):
-    """Round 51 P2.4: `heimdall u-res overlay a.yoda b.csv`: the table converted into the overlay's work folder, its
+    """Round 51 P2.4: `heimdall overlay a.yoda b.csv`: the table converted into the overlay's work folder, its
     object a curve on the page of the same path."""
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     table = scratch / "nnlo.csv"
@@ -96,7 +96,7 @@ def test_a_root_files_graph_is_read_with_its_errors(scratch, monkeypatch):
         [(1.0, 0.5, 0.5, 5.0, 0.1, 0.3), (3.0, 1.0, 1.0, 7.0, 0.2, 0.4)]
 
 
-@pytest.mark.skipif(not YD2RT, reason="heimdall utils build --framework: App_yd2rt makes the merged file")
+@pytest.mark.skipif(not YD2RT, reason="heimdall build --framework: App_yd2rt makes the merged file")
 def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
@@ -144,7 +144,7 @@ def test_mistakes_are_named(scratch):
 def test_heimdall_overlay_draws_files(scratch):
     env = {"HEIMDALL_RECORDS": str(scratch / "records"), "HEIMDALL_CACHE": str(scratch / "cache"), "HEIMDALL_RESULTS": str(scratch / "results")}
     import os
-    done = subprocess.run([str(HEIMDALL), "u-res", "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
+    done = subprocess.run([str(HEIMDALL), "overlay", str(YODAS[0]), "--objects", "/photo_eic/d01*",
                            "--formats", "png"], capture_output=True, text=True, encoding="utf-8",
                           errors="replace", env=dict(os.environ, **env))
     assert done.returncode == 0, done.stderr

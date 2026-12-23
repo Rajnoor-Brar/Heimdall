@@ -33,17 +33,18 @@ held = "the test session's roots: each a scratch of its own"
 carried = ["tests/test_isolation.py::test_every_root_is_in_the_v3_scratch"]
 
 ["tests/runner/test_house.py"]
-held = "housekeeping: utils ls and explain, status, u-rec clean, reproduce, results, the table renderer"
+held = "housekeeping: show and explain, status, clean, reproduce, results, the table renderer"
 ported = "tests/core/cli/test_house.py"
 [ "tests/runner/test_house.py".cases ]
-test_status_says_what_each_point_is = "carried: tests/core/cli/test_readers_a.py::test_status_says_todays_lines"
+test_ls_and_status_take_json_with_a_key_per_column = "carried: tests/core/cli/test_house.py::test_show_takes_json_with_a_key_per_column"
+test_status_says_what_each_point_is = "carried: tests/core/cli/test_readers_a.py::test_show_each_says_todays_status_lines"
 test_clean_takes_only_what_no_plan_uses_and_never_results = "carried: tests/utilities/test_records.py::test_clean_takes_only_what_no_plan_uses_and_never_results_or_logs"
 test_clean_asks_unless_told = "carried: tests/utilities/test_records.py::test_clean_asks_unless_told_and_waits_for_a_run_going"
 test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label = "retired: V692: clean never takes logs/, an older serial's included"
 test_an_older_serial_is_found_by_the_folder_s_pattern_wherever_its_serial_is = "retired: V692: an older serial was found only to keep its logs/, which clean never takes now"
 
 ["tests/runner/test_cluster_probe.py"]
-held = "utils sites --probe: what a node sees against the login node, and the command"
+held = "site test --probe: what a node sees against the login node, and the command"
 ported = "tests/core/offices/test_cluster_probe.py"
 [ "tests/runner/test_cluster_probe.py".cases ]
 test_checks_import_nothing_but_paths_and_errors = "carried: tests/core/offices/test_probe.py::test_the_probe_imports_nothing_but_paths_and_errors"
@@ -164,11 +165,13 @@ retired = "design 31 · 01 § The foreman: foremen of sizes replace workers; the
 # ── copied by round 64 without a COPIED.toml entry ───────────────────────────────────────────────────────────────
 
 ["tests/runner/test_archive.py"]
-held = "heimdall u-lib archive and reinstate (V488): an assignment packed, read back whole, unpacked elsewhere"
+held = "heimdall library archive and reinstate (V488): an assignment packed, read back whole, unpacked elsewhere"
 ported = "tests/utilities/test_archive.py"
+[ "tests/runner/test_archive.py".cases ]
+test_with_logs_takes_the_working_folders_and_keep_clears_nothing = "retired: V748: an archive packs the logs unless --no-logs; tests/utilities/test_archive.py holds both"
 
 ["tests/runner/test_diff.py"]
-held = "heimdall u-rec diff: two Runs' records compared, errand file, cards, points' parts"
+held = "heimdall diff: two Runs' records compared, errand file, cards, points' parts"
 ported = "tests/utilities/test_diff.py"
 
 ["tests/runner/test_sweeps.py"]
@@ -204,15 +207,22 @@ test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins = "retire
 ["tests/runner/test_groups.py"]
 held = "the command groups and their spellings"
 [ "tests/runner/test_groups.py".cases ]
+test_every_name_is_one_command_and_every_grouped_command_parses = "carried: tests/core/cli/test_groups.py::test_every_name_is_one_command_spelled_whole"
+test_a_moved_command_parses_in_its_group_and_is_refused_bare = "retired: V750: the groups are gone, each command stands alone"
+test_the_stack_is_passed_on_in_its_group = "retired: V750: `heimdall stack` stands alone"
+test_an_old_spelling_is_refused_naming_its_new_one = "carried: tests/core/cli/test_groups.py::test_an_old_name_is_refused_naming_its_new_one"
+test_help_takes_a_command_a_group_or_both = "carried: tests/core/cli/test_groups.py::test_help_takes_a_command_or_library_and_an_action"
 test_again_reads_a_stored_stats_job_in_either_form = "retired: G25: runs --again relaunches a registry entry, round 66's P12c"
 
 ["tests/runner/test_one_cli.py"]
 held = "one CLI: the commands' help and their spellings"
 [ "tests/runner/test_one_cli.py".cases ]
+test_plain_and_plan_anywhere = "carried: tests/core/cli/test_one_cli.py::test_plan_anywhere_after_the_command"
+test_working_is_a_flag_of_plot_and_on_only_inside_the_command = "carried: tests/core/cli/test_one_cli.py::test_working_is_a_flag_of_draw_and_on_only_inside_the_command"
 test_run_s_help_says_a_sweep_is_a_queue_on_a_terminal_and_one_process_without = "retired: I-297: a sweep's queue on a terminal is G25's; run's help says what the new run does"
 
 ["tests/runner/test_plot.py"]
-held = "heimdall plot: a Run's or an errand's documents drawn, refused while another draws"
+held = "heimdall draw: a Run's or an errand's documents drawn, refused while another draws"
 [ "tests/runner/test_plot.py".cases ]
 test_the_lock_names_a_live_runs_number = "retired: G25: a live run's number is the registry's; the lock names its holder's pid (design 31 · 02 § live)"
 

@@ -1,4 +1,4 @@
-"""`heimdall u-lib list|verify|prune|adopt|archive|reinstate` (rank 9, round 64 P10b; V487, V488): the points library
+"""`heimdall library list|verify|prune|adopt|archive|reinstate` (rank 9, round 64 P10b; V487, V488): the points library
 and an assignment's archives. Today's `cli_house` `cmd_library`, `cmd_archive`, `cmd_reinstate` and `_ask`, copied
 (split): the library is `core.tools.library`, the archive `utilities.archive`. A job of a work dir is going when `runs`
 finds one of its Runs live (`rec.going_here`)."""
@@ -22,7 +22,7 @@ LIBRARY = (("list", "the points library's points, and who links them"),
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall u-lib", description="the points library, and an assignment's archives")
+    out = argparse.ArgumentParser(prog="heimdall library", description="the points library, and an assignment's archives")
     commands = out.add_subparsers(dest="command", required=True)
     for action, about in LIBRARY:
         pool = commands.add_parser(action, help=about)
@@ -111,7 +111,7 @@ def _ask(word: str, text: str, yes: bool, line_reader=None) -> bool:
 
 
 def cmd_archive(args, line_reader=None) -> int:
-    """`heimdall u-lib archive A [--plan] [--no-logs] [--keep] [--yes]` (V488): the assignment's records, results and
+    """`heimdall library archive A [--plan] [--no-logs] [--keep] [--yes]` (V488): the assignment's records, results and
     reports, and a copy of its configs and modules, packed into archives/<A>-<date>.tar.gz and read back; then, unless
     --keep, what it packed cleared but configs and modules, and A's .cache/. Refused while a job of the work dir goes."""
     from core.cli.rec import going_here
@@ -149,19 +149,19 @@ def cmd_archive(args, line_reader=None) -> int:
         return 0
     freed = archive.clear(planned)
     print(f"cleared {len(planned.cleared)} folder(s): {paths.human_size(freed)} freed; "
-          f"heimdall u-lib reinstate {planned.path.name} brings it back")
+          f"heimdall library reinstate {planned.path.name} brings it back")
     return 0
 
 
 def cmd_reinstate(args, line_reader=None) -> int:
-    """`heimdall u-lib reinstate FILE [--into WORKDIR] [--plan] [--yes]` (V488): an archive unpacked into a work dir (this
+    """`heimdall library reinstate FILE [--into WORKDIR] [--plan] [--yes]` (V488): an archive unpacked into a work dir (this
     one by default) whose records/<A>/, results/<A>/ and reports/<A>/ hold nothing (no merging); configs/<A>/ and modules/<A>/ written where absent
     (else put aside in archives/, said). Every member checked before a byte is written."""
     from core.cli.rec import going_here
     from utilities.archive import archive
     work = Path(args.into).resolve() if args.into else paths.work_root()
     if not paths.is_work(work):
-        raise HeimdallError(f"{work} is no work dir", hint="heimdall utils setup makes one")
+        raise HeimdallError(f"{work} is no work dir", hint="heimdall setup makes one")
     path = Path(args.file)
     if not path.is_file() and (work / archive.FOLDER / args.file).is_file():
         path = work / archive.FOLDER / args.file
@@ -174,7 +174,7 @@ def cmd_reinstate(args, line_reader=None) -> int:
             and any((where[n] / assignment).iterdir())]
     if full:
         raise HeimdallError(f"{assignment} is not empty in {work}: {', '.join(full)}",
-                            hint=f"heimdall u-lib archive {assignment} there first, or reinstate into another work dir (--into)")
+                            hint=f"heimdall library archive {assignment} there first, or reinstate into another work dir (--into)")
     if (going := going_here(work)):
         raise HeimdallError(f"a Run of {work} is going ({going[0].aer})", hint="reinstate when it has ended")
     checked = archive.members(path, manifest)
@@ -191,7 +191,7 @@ def cmd_reinstate(args, line_reader=None) -> int:
         print(f"  {name}/{assignment} is there and differs: the archive's copy is in "
               f"{work / archive.FOLDER / (path.name.removesuffix('.tar.gz') + '.configs') / name / assignment}")
     if "modules" in written:
-        print("  its module sources are back: heimdall utils build compiles them, then heimdall status says what is complete")
+        print("  its module sources are back: heimdall build compiles them, then heimdall show says what is complete")
     return 0
 
 

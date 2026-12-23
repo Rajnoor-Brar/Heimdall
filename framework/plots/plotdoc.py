@@ -11,7 +11,7 @@ doc:plots. It holds two kinds of table:
   whether it was complete, the texts its tools give);
 * **what the user chooses**, [plot] and [stats]: written once, from the errand file's (resolved: its imports,
   -D, its style_file laid under [plot]'s look keys, the data file's path made absolute), and then kept. It changes
-  only by `heimdall plot … --with <config> --keep style` or by hand; a run that finds the config's otherwise says so.
+  only by `heimdall draw … --with <config> --keep style` or by hand; a run that finds the config's otherwise says so.
 
 So a drawing needs this file and the folder's points/ alone: no errand file, snapshot, tool folder or stack.
 `load` gives what plot.py reads of a run, a configuration and its members (Doc, DocConfiguration,
@@ -47,7 +47,7 @@ from core.tools.tools_point import RunFolders, label_of
 FILE = "plot.toml"
 HEADER = ("# A run's plot document: what every drawing of this folder reads. [source], [axes], [quantities] and\n"
           "# [members] are the run's, rewritten by every run of the folder; [plot] and [stats] are yours: edit them to\n"
-          "# restyle this run alone, or take the config's with heimdall plot <A>/<E>/<R> --with <config> --keep style.\n\n")
+          "# restyle this run alone, or take the config's with heimdall draw <A>/<E>/<R> --with <config> --keep style.\n\n")
 
 
 @dataclass
@@ -124,7 +124,7 @@ def path_of(results: Path) -> Path:
 
 
 def rekey(results: Path, keys: dict[str, str]) -> int:
-    """A Run's document after `heimdall u-lib adopt`: each member whose `identity` is one of `keys` (an identity the point
+    """A Run's document after `heimdall library adopt`: each member whose `identity` is one of `keys` (an identity the point
     ran with → its library key) names the key, as a run writes it for a library point, so the drawing finds it complete
     through its link. Only those lines change, so the user's [plot] stays as written. The members re-keyed (0 when there
     is no document)."""
@@ -636,7 +636,7 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
             mine = trim(kept.get("plot", {}), made["quantities"], made["members"])[0] if trimming else kept.get("plot", {})
             if (mine, kept.get("stats", {})) != (plot, stats):
                 rel = made["source"]["folder"] or str(target.parent)
-                notes.append(f"the config's [plot] differs from {rel}/{FILE}'s, which is drawn: heimdall plot {rel} "
+                notes.append(f"the config's [plot] differs from {rel}/{FILE}'s, which is drawn: heimdall draw {rel} "
                              f"--with {made['source']['config']} --keep style takes the config's")
             plot, stats = kept.get("plot", {}), kept.get("stats", {})
         if "ranking" in kept:
@@ -673,7 +673,7 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
 
 def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> None:
     """A document's [source].mark and [source].labels set from its record's (None, {}: removed), the rest left as it is
-    (`heimdall u-rec mark`)."""
+    (`heimdall mark`)."""
     import tomllib
     try:
         data = tomllib.loads(target.read_text(encoding="utf-8"))
@@ -1060,7 +1060,7 @@ def _quantities_across(across: _Across) -> None:
     for key in across.label_keys:                            # `@shower` is an axis beside the quantities: not a quantity's name
         if key in across.tags:
             raise HeimdallError(f"a Run's label '{key}' is also a quantity of the Runs", where=str(across.path),
-                                hint=f"heimdall u-rec mark RUN {key}= removes the label, or give the label another name")
+                                hint=f"heimdall mark RUN {key}= removes the label, or give the label another name")
     across.label_values = {k: list(dict.fromkeys(found.get(k, "") for found in across.run_labels.values()))
                            for k in across.label_keys}
     counts, quantities = across.counts, across.quantities
@@ -1200,7 +1200,7 @@ class Restyled:
 
 
 def restyled(target: Path, name: str) -> Restyled:
-    """A document's style from FILE (`heimdall plot … --with FILE`, doc:plots): an errand file gives what a run of the
+    """A document's style from FILE (`heimdall draw … --with FILE`, doc:plots): an errand file gives what a run of the
     document's configuration would write ([plot] with its sets and presets, [stats], [ranking]; an errand's own
     document, its [plot.across] sets and [from]); a plot file (a [plot] and no configurations) gives its [plot] alone,
     the document's [stats] kept. What the run knows is never FILE's. A configuration FILE lacks, or points FILE's sets

@@ -39,7 +39,7 @@ _heimdall() {
         cd)
             if [ "$cword" -eq 2 ]; then
                 local work
-                work=$(command heimdall u-env where --work 2>/dev/null) || return 0
+                work=$(command heimdall where --work 2>/dev/null) || return 0
                 [ -d "$work/configs" ] && _heimdall_fill bash -c 'cd "$1" && compgen -d -- "$2"' _ "$work/configs" "$cur"
             elif [ "$cword" -eq 3 ]; then
                 _heimdall_fill compgen -W "configs modules results records logs" -- "$cur"

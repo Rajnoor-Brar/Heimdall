@@ -1,6 +1,6 @@
 """A module program's settings (src/Module.hh): every key of its
 config must be one it reads, refused before the first event with the nearest name; --describe lists
-them, and `heimdall utils explain <Name>.exe` shows them. On the scratch work's own Decay.exe."""
+them, and `heimdall explain <Name>.exe` shows them. On the scratch work's own Decay.exe."""
 
 from __future__ import annotations
 
@@ -26,6 +26,6 @@ def test_the_settings_are_described(work_built):
     exe = WORK / "build" / "Decay" / "Decay.exe"
     described = subprocess.run([str(exe), "--describe"], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert described.returncode == 0 and '"name": "mass_tolerance"' in described.stdout
-    shown = subprocess.run([str(HEIMDALL), "utils", "explain", "Decay.exe.mass_tolerance"], cwd=WORK, capture_output=True,
+    shown = subprocess.run([str(HEIMDALL), "explain", "Decay.exe.mass_tolerance"], cwd=WORK, capture_output=True,
                            text=True, encoding="utf-8", timeout=60)
     assert shown.returncode == 0 and "mass_tolerance" in shown.stdout and "0.15" in shown.stdout

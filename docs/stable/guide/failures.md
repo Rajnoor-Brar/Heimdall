@@ -29,10 +29,10 @@ More to look at: `--plan` shows exact argv and cards; the failed point's folder,
 | `the PDF set 'X' is not installed` | `lhapdf install X` |
 | `'…' is TLatex; labels are LaTeX` | write the LaTeX the hint gives |
 | `base config not found` | the card is not beside the errand file naming it; write `./path` for elsewhere |
-| `$HEIMDALL_APPS/App_Pythia.exe is not built` | `heimdall utils build --framework` |
+| `$HEIMDALL_APPS/App_Pythia.exe is not built` | `heimdall build --framework` |
 | `cause oom` | the kernel killed the tool for its memory: fewer workers (`[local] workers`), or more memory asked of Slurm |
 | `cause requeues` | the worker or node holding the task was lost again and again |
-| `not inside a work dir` | `cd` into one, or `heimdall utils setup <dir>` |
+| `not inside a work dir` | `cd` into one, or `heimdall setup <dir>` |
 | `unknown key 'evnets'` (or another key, table or section) | the file names a key its table does not have: the hint guesses a near one or lists the known keys ([keys](../../reference/keys.md)) |
 | `inputs changed since configuration: heimdall run … configures it again` | a point's cards or binaries changed between the launch and its start (cause `changed`, no tool blamed): run the command again |
 | `'X' is set twice in one card` | one key in two lines of a card its tool reads in any order: keep one |

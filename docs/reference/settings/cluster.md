@@ -5,7 +5,7 @@ code: framework/schemas/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall utils explain <key>` says the same.
+Generated from the code; change it there. `heimdall explain <key>` says the same.
 
 # `[slurm]`
 
@@ -153,7 +153,7 @@ Shell lines each job runs first, before it sources Heimdall's `gjallarhorn.sh` (
 |---|---|---|
 | string | — | — |
 
-A launch made inside an image, through its shim, runs its jobs in that image, with or without this key. With it, a launch made anywhere else is refused: its points' identities would be of other binaries than its jobs run. `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes an image.
+A launch made inside an image, through its shim, runs its jobs in that image, with or without this key. With it, a launch made anywhere else is refused: its points' identities would be of other binaries than its jobs run. `setup` still runs first, on the node (`"module load apptainer"`). `heimdall image build` makes an image.
 
 ## `sbatch`
 
@@ -201,7 +201,7 @@ The resource keys for the sync job only, over the others; its `cpus` are 1 and i
 |---|---|---|
 | table | — | — |
 
-The resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a login node, over machine.toml's `[slurm]`; its `cpus` default to 8, and its `time` (or `[slurm]`'s) is required.
+The resource keys for a stack build that `heimdall stack build` or `bifrost -b`/`-c` submits from a login node, over machine.toml's `[slurm]`; its `cpus` default to 8, and its `time` (or `[slurm]`'s) is required.
 
 ## `login_cores`
 
@@ -209,7 +209,7 @@ The resource keys for a stack build that `heimdall u-env stack build` or `bifros
 |---|---|---|
 | integer | `4` | at least 1 |
 
-On a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.
+On a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every one: `heimdall build`'s `make -j` unless `-j` is given.
 
 ## `port`
 

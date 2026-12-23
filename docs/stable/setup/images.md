@@ -13,15 +13,15 @@ An image holds a clean copy of this Heimdall and Himinbjorg built inside it (`/o
 ```bash
 ./install.sh                                    # mode i: build an image (the file alone, or used here too)
 ./install.sh                                    # mode f: from an image, a .sif here or host:path
-heimdall u-env image build packages=core from=conda-forge root_cores=2 --name core   # → images/core.sif, nothing asked
-heimdall u-env image                                                         # the images and their labels
+heimdall image build packages=core from=conda-forge root_cores=2 --name core   # → images/core.sif, nothing asked
+heimdall image                                                         # the images and their labels
 gjallarhorn --image core <title>                                 # a shell in it, in that work dir
 launch.sh --image core heimdall run Jets/jets                    # one command
 launch.sh --image core --dev …                                   # binds this checkout over the image's Heimdall
 ```
 
-- The installer asks what goes in as for a native install, then preflights: the runtime, `build --fakeroot`, the free space, a clean checkout (`--dirty` takes uncommitted changes). Each refusal says what to do. Inside, the installer runs again on the answers given, nothing asked. On a Slurm login node `heimdall u-env image build` is one Slurm job (`--here` builds on the node).
-- The build binds Himinbjorg's `forge/downloads`, so a tarball or package already fetched is not fetched again, and a new one joins the host's cache. Any `key=value` goes to the build as `heimdall u-env stack build` takes it.
+- The installer asks what goes in as for a native install, then preflights: the runtime, `build --fakeroot`, the free space, a clean checkout (`--dirty` takes uncommitted changes). Each refusal says what to do. Inside, the installer runs again on the answers given, nothing asked. On a Slurm login node `heimdall image build` is one Slurm job (`--here` builds on the node).
+- The build binds Himinbjorg's `forge/downloads`, so a tarball or package already fetched is not fetched again, and a new one joins the host's cache. Any `key=value` goes to the build as `heimdall stack build` takes it.
 - Labels say Heimdall's revision, the packages, the date, the architecture (`heimdall.arch`) and the answers' digest (`heimdall.answers`). An image runs on Linux of its own architecture: taking one checks `heimdall.arch` before anything is written, and a Mac installs natively.
 - From an image (mode `f`): copied into Himinbjorg's `images/` (`host:path` by `rsync`, else `scp`; never a registry), then its shim written (below). A rerun checks the image and its shim, and copies nothing.
 - The host's environment never reaches it (`--cleanenv`).
@@ -46,4 +46,4 @@ writes `~/bin/heimdall`, which runs each command in the image: `heimdall <comman
 - **PDF sets:** the image's own, then the host's `<Himinbjorg>/pdfsets` (added with `lhapdf --pdfdir <Himinbjorg>/pdfsets install <set>`).
 - **`--dev CHECKOUT`** (or `$HEIMDALL_DEV`) binds a checkout over `/opt/heimdall` in every command and job: its code on the image's stack and apps, updated by `git pull`. Its revision, read on the host, is the one records name.
 
-Checks: `launch.sh --image <name> heimdall u-env where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall utils check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.
+Checks: `launch.sh --image <name> heimdall where --heimdall` prints `/opt/heimdall`; `launch.sh --image <name> heimdall check` exits 0 in a work dir. A real image has not been built and run end to end everywhere: treat a failure as a finding.

@@ -24,7 +24,7 @@ The queue is SQLite, `live/work.db`: the Run's tasks, what each needs, every try
 | `stats`, `plot`, `report` | the same | every task of the stages before has ended |
 | `<point>/pack`, `sync` | the same | the point's last task has ended (`--log-packaging archive`); every earlier stage has |
 
-A complete point gets no task. A task failed for good fails what needs it, cause `upstream`: with a failed point the launch measures and draws nothing, and `heimdall plot <AER>` draws what there is. `sync` alone runs all the same.
+A complete point gets no task. A task failed for good fails what needs it, cause `upstream`: with a failed point the launch measures and draws nothing, and `heimdall draw <AER>` draws what there is. `sync` alone runs all the same.
 
 ## A task's states
 

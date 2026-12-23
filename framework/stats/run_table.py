@@ -112,7 +112,7 @@ def read_run(path: Path) -> list[dict]:
     if found != RUN_FORMAT:
         from core.primitives.errors import HeimdallError
         raise HeimdallError(f"{Path(path).name} is not a Run table of format {RUN_FORMAT} (its sidecar says {found})",
-                            where=str(path), hint="heimdall u-res stats <AER> measures it again")
+                            where=str(path), hint="heimdall draw -s <AER> measures it again")
     with open(path, encoding="utf-8", newline="") as handle:
         return [{k: v if k in RUN_TEXT else (int(float(v)) if v else 0) if k in RUN_COUNTS else
                  (float(v) if v != "" else math.nan) for k, v in row.items()} for row in csv.DictReader(handle)]

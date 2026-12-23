@@ -325,7 +325,7 @@ def look_of(recipe: dict) -> Look:
 
 @dataclass
 class Plan:
-    name: str                    # the command that builds it: heimdall u-res report <name>
+    name: str                    # the command that builds it: heimdall report <name>
     title: str
     subtitle: str
     sources: list[Source]        # every source a section takes, in order
@@ -668,7 +668,7 @@ def _view_grids(source: Source, set_: str, keys: list[str], csv: Path, where: st
                 continue
             raise HeimdallError(f"stats: {source.address}: {set_} has no view '{key}' drawn", where=where,
                                 hint=(did_you_mean(key, drawn) or "") + (f" its views: {', '.join(drawn)}" if drawn else
-                                     " it has none: heimdall u-res stats draws them"))
+                                     " it has none: heimdall draw -s draws them"))
         shown: dict[str, Figure] = {}
         sheets = _sheets(folder / key)
         for p in sorted(((folder / key).rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))):
@@ -802,7 +802,7 @@ def resolve(recipe: dict, given: list[str], *, path: Path | None = None, command
     named = given or recipe.get("from", [])
     if not named and not any(s.get("from") for s in recipe.get("section", [])):
         raise HeimdallError("a report needs a source", where=where,
-                       hint="heimdall u-res report <recipe>.toml <A>/<E>/<R>, or from = [\"<A>/<E>/<R>\"] in [report]")
+                       hint="heimdall report <recipe>.toml <A>/<E>/<R>, or from = [\"<A>/<E>/<R>\"] in [report]")
     every = found if found is not None else sources(named, "the command line" if given else f"{where}: [report].from") if named else []
     specs, default = recipe.get("section"), False
     if not specs:                                           # none of its own: a preset's, else the report preset (round 57)
@@ -852,7 +852,7 @@ def _common(found: list[Source]) -> str:
 
 
 def planned(first: str | None, rest: list[str], out: Path | None = None) -> Plan:
-    """`heimdall u-res report [RECIPE.toml] [SOURCE…]` (A5): a first argument ending .toml is a recipe (of its own, a run
+    """`heimdall report [RECIPE.toml] [SOURCE…]` (A5): a first argument ending .toml is a recipe (of its own, a run
     TOML's [report], a folder's report.toml), over the sources after it, else over its own from; else every
     argument is a source, and one folder's report is its report.toml (else the default), several sources' the
     default."""
@@ -864,11 +864,11 @@ def planned(first: str | None, rest: list[str], out: Path | None = None) -> Plan
             rest = [str(path.parent)]                     # a folder's own report.toml: that folder
         if "errand" in _read(path) and not rest:
             raise HeimdallError("an errand file's [report] is its folders' reports: name the folders", where=str(path),
-                           hint=f"heimdall u-res report {first} <A>/<E>/<R>")
+                           hint=f"heimdall report {first} <A>/<E>/<R>")
         return resolve(recipe, rest, path=path, command=command, out=out)
     given = [first, *rest] if first else list(rest)
     if not given:
-        raise HeimdallError("a report needs a source", hint="heimdall u-res report <A>/<E>/<R>; heimdall u-res report <recipe>.toml <source>")
+        raise HeimdallError("a report needs a source", hint="heimdall report <A>/<E>/<R>; heimdall report <recipe>.toml <source>")
     found = sources(given, "the command line")
     own = found[0].folder / RECIPE if len(found) == 1 else None
     if own is not None and own.is_file():
@@ -877,7 +877,7 @@ def planned(first: str | None, rest: list[str], out: Path | None = None) -> Plan
 
 
 def listing(plan: Plan) -> list[str]:
-    """`heimdall u-res report … --plan`: its sources, then each section and what it shows, nothing written."""
+    """`heimdall report … --plan`: its sources, then each section and what it shows, nothing written."""
     lines = [f"report {plan.name} → {plan.out}: {len(plan.sources)} source(s), {len(plan.sections)} section(s), "
              f"about {plan.pages()} page(s) of figures" + (f"; from {plan.recipe}" if plan.recipe else "; the default")]
     for source in plan.sources:
@@ -936,7 +936,7 @@ def outline(plan: Plan) -> list[str]:
 def starter(name: str, source: Source) -> str:
     """`--init`: the default report's sections as a recipe, each set's batches and pages listed, and the sets
     drawn that its document does not draw by default as sections commented out (V207)."""
-    lines = [f"# configs/{name}: a report, `heimdall u-res report {name} <source>` (doc:reports; its keys doc:reports).",
+    lines = [f"# configs/{name}: a report, `heimdall report {name} <source>` (doc:reports; its keys doc:reports).",
              "# The sources on the command line replace `from`; each [[report.section]] shows one of pages, compare,",
              "# stats, bars or files.", "", "[report]", f'title = "{source.doc.name} · {source.name}"',
              '# subtitle = "for the group, <date>"', f'from  = ["{source.address}"]',

@@ -4,6 +4,7 @@ P0c), and its run.schema.json is the one run.toml makes."""
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 
@@ -25,6 +26,23 @@ def _changed() -> list[dict]:
 
 def _parts(path) -> list[str]:
     return list(path) if isinstance(path, list) else path.split(".")
+
+
+#: The commands' names of round 67.1, in every text: the old one, and what it is written as now.
+RENAMED = ((r"heimdall u-lib (adopt|archive|list|prune|reinstate|verify)", r"heimdall library \1"),
+           (r"heimdall (?:utils|u-\w+) ", "heimdall "), (r"heimdall plot\b", "heimdall draw"), (r"heimdall status\b", "heimdall show"))
+
+
+def _renamed(value):
+    """`value` with each text in it naming the commands as they are now."""
+    if isinstance(value, dict):
+        return {k: _renamed(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_renamed(v) for v in value]
+    if isinstance(value, str):
+        for old, new in RENAMED:
+            value = re.sub(old, new, value)
+    return value
 
 
 def _without(spec: dict, dotted) -> None:
@@ -55,7 +73,7 @@ def test_the_copys_run_toml_is_todays_but_the_added_keys():
     old = tomllib.loads(OLD.read_text(encoding="utf-8"))
     for dotted in ("errand.parallelism", "cfg.parallelism"):
         _without(old, dotted)
-    assert new == old
+    assert _renamed(new) == _renamed(old)
 
 
 def test_run_schema_json_is_run_tomls():

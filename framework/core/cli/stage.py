@@ -2,7 +2,7 @@
 internal task's one subprocess, its progress said through the status pipe (`HEIMDALL_STATUS_FD`) as a standard tool
 says it. `pack` packs a point's logs; `stats`, `plot` and `report` (round 64 P10s) run today's stages over the Run planned
 again from its configs/ (`worker.planned_run`), through `late.py`: the Run's plot document written, then its sets
-measured, its pages and compare figures drawn, or its report built; `plot --document` (a Run with none of them) writes
+measured, its pages and compare figures drawn, or its report built; `draw --document` (a Run with none of them) writes
 the document alone and says how to draw it. `sync` sends the Run to its Slurm site's clients, as a separate stage job."""
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
         return 0
     if document:
         from core.tools import tools_point
-        print(f"plot: not drawn (no plot stage): heimdall plot "
+        print(f"plot: not drawn (no plot stage): heimdall draw "
               f"{tools_point.run_dir(planned.errand, planned.configuration)} draws it", flush=True)
         status(k="progress", done=1, total=1)
         return 0
@@ -111,7 +111,7 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
         bad += late.draw_compares([found], say)
         across, written = late.plotdoc.write_across(planned.errand) if planned.errand.name is not None else (None, False)
         if across is not None:
-            print(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
+            print(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall draw "
                   f"{late.config_name(planned.errand)}/across draws this Run with the others of {across.parent.name}")
     status(k="progress", done=1, total=1)
     print(f"{stage}: {bad} failed" if bad else f"{stage} done")

@@ -180,7 +180,7 @@ def test_a_page_mpl_cannot_draw_is_counted_and_said_and_the_rest_are_drawn(scrat
 
 def test_a_failed_pages_traceback_is_logged_in_the_drawings_log_folder(scratch):
     """V204: a page mpl cannot draw leaves its traceback in the drawing's log folder (records/<A>/<E>/<R>/logs/plot/),
-    named by the page, and the line saying it failed names that log; with no drawing under way (heimdall plot FILE)
+    named by the page, and the line saying it failed names that log; with no drawing under way (heimdall draw FILE)
     nothing is written."""
     from plots import plot_data
     from plots import plot_figures

@@ -329,7 +329,7 @@ def log_ratio_ends(ratio: dict) -> tuple[list, list]:
 
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:
     """A style layer from a file: [plot].style_file (beside the errand file, `folder`; configs/<A>/… without one),
-    or `heimdall u-res overlay --style`."""
+    or `heimdall overlay --style`."""
     path = (resolve(value, "style_file", assignment=assignment, folder=folder, where=where) if assignment or folder
             else Path(value).resolve())
     if path.suffix != ".toml":

@@ -6,7 +6,7 @@ code: framework/stats/ranking.py, framework/stats/chain.py, framework/stats/sett
 
 # Ranking the points
 
-The **Grand Ranking** orders a stat set's points from its `statistics.csv`, a row a point and observable ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool (but under the pool-dependent options below). The engine is `stats/ranking.py` (`ranking.rank`), the chain `stats/chain.py`; the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); [rank](rank.md) ranks a measured table at the terminal; `heimdall utils explain ranking` lists them with the metrics and the means.
+The **Grand Ranking** orders a stat set's points from its `statistics.csv`, a row a point and observable ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool (but under the pool-dependent options below). The engine is `stats/ranking.py` (`ranking.rank`), the chain `stats/chain.py`; the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); [rank](rank.md) ranks a measured table at the terminal; `heimdall explain ranking` lists them with the metrics and the means.
 
 **On this page:** [The loss](#the-loss) · [Gates and the order](#gates-and-the-order) · [Marginals](#marginals) · [Baseline and head to head](#baseline-and-head-to-head) · [The method record](#the-method-record)
 
@@ -21,12 +21,12 @@ baseline = { pdf = "NNPDF23lo" }                              # every loss is al
 gates   = true                                                # opt-in vetoes
 ```
 
-A stat set's `ranking = { … }` lays over it for that set. Names are checked when the file is read; an old name (`over_pages`, a weight keyed by a plot set's page) is refused, naming its new one. A Run's plot document keeps the `[ranking]` it was written with (`heimdall plot <AER> --with <A>/<E> --keep style` takes the config's).
+A stat set's `ranking = { … }` lays over it for that set. Names are checked when the file is read; an old name (`over_pages`, a weight keyed by a plot set's page) is refused, naming its new one. A Run's plot document keeps the `[ranking]` it was written with (`heimdall draw <AER> --with <A>/<E> --keep style` takes the config's).
 
 ## The loss
 
 1. **A metric's cost.** With `cost = "thresholds"` (the default), its value is oriented, q (lower is better: the value; higher: its negative; Target One: \|log₁₀ m\|; Target Zero: \|m\|), and hinged on its thresholds: z = 0 within `good`, 1 at `bad`, linear between and beyond. It is then compressed, c = log₂(1 + z): 0 and 1 stay at good and bad, and a cost of 2 is three times bad's excess, not twice, so one wild metric cannot own a loss. An infinitely good value costs 0. `yield_sign`'s thresholds are (0, 1): every observable with a non-positive yield costs alike. A `[ranking].thresholds` pair is `[good, bad]` in its metric's polarity's order (good below bad, but above it for Higher the Better; a log-scale metric's above 0), and a reversed pair is refused when the file is read, naming the swap.
-2. **The chain.** A set's rows go `cost → over_metrics → over_categories → over_objects`: a category's cost is the `over_metrics` mean of its metrics' costs, an observable's loss the `over_categories` mean over the categories with a cost (so four metrics of one category weigh as one), a point's loss the `over_objects` mean of its observables' losses. Each is a mean of `heimdall utils explain ranking`'s registry, `rms` by default.
+2. **The chain.** A set's rows go `cost → over_metrics → over_categories → over_objects`: a category's cost is the `over_metrics` mean of its metrics' costs, an observable's loss the `over_categories` mean over the categories with a cost (so four metrics of one category weigh as one), a point's loss the `over_objects` mean of its observables' losses. Each is a mean of `heimdall explain ranking`'s registry, `rms` by default.
 3. **The weights** are manual times automatic: a metric's (`[ranking] metrics`; times CRITIC's with `weights_by = "critic"`), a category's (`category_weights`), an observable's (the set's `objects` and `groups`, a group's weight split over its members present; else the first `[ranking].weights` glob matching its short name, its path or its name; else 1; divided by its summed Spearman |ρ| with the others with `objects_by = "decorrelated"`). A point's prior (`priors`, a product over its values' tags) and its peer group's (`stratum_weights = "points"`) weigh points only where points are averaged, the marginals and the analyses' means, never a point's own loss. `debias = true` shows each metric's value less its null (χ²/ndf 1, a pull 0) beside it in "Metric values", never in a cost.
 
 **Coverage.** With a set's `coverage = "any"`, a point missing an observable is ranked over those it has; its `n of N` is in `rank --json` (`pages`, `of_pages`), the record's Order names it short of observables, and the leaderboard's `observables` column, shown only then, marks it.
@@ -74,13 +74,13 @@ Marginals and the baseline need the sweep's values, so a curve merged from sever
 
 **Baseline:** `[ranking].baseline` (`{ quantity = "tag" }` or a point's name) shows each point against the point equal to it on every other quantity, in its stratum: Δloss and Δloss per observable, negative better. A point with no partner is listed with the reason.
 
-**Head to head,** only for the observables `[ranking].head_to_head` names (an observable, `"<stratum>/<object>"` with the object's short name, `"/<object>"` in a set with no `within`, or `"all"`), or `--head-to-head PAGE|all` on `rank`, `plot`, `stats` and `report`: each pair of its points, the row's loss less the column's, and each metric's cost. No wins are counted.
+**Head to head,** only for the observables `[ranking].head_to_head` names (an observable, `"<stratum>/<object>"` with the object's short name, `"/<object>"` in a set with no `within`, or `"all"`), or `--head-to-head PAGE|all` on `rank`, `draw` and `report`: each pair of its points, the row's loss less the column's, and each metric's cost. No wins are counted.
 
 ## The method record
 
 `rank` returns, with the numbers, a record of every choice it applied, stage by stage: gates, metrics, then each chain step (its mean and source, its weights other than 1), order, marginals, opt-in, analyses. Each choice has its value, its source (`default`, `registry`, `[ranking]`, `set <name>`, `figure`, `--<flag>`, `table`) and a note; a choice that computes something has its formula, as LaTeX and as plain text.
 
-A flag over a key (`--by`, `--baseline`, `--trim`, `--head-to-head`, `--detail`) is the source `--<flag>`, and a flag given to `plot` is kept in the sidecar. The observables' step lists only the weights other than 1, then the rest with their count; a set's own weight says so when a glob also matched.
+A flag over a key (`--by`, `--baseline`, `--trim`, `--head-to-head`, `--detail`) is the source `--<flag>`, and a flag given to `draw` is kept in the sidecar. The observables' step lists only the weights other than 1, then the rest with their count; a set's own weight says so when a glob also matched.
 
 The Marginals stage says how vetoed and broken points are treated (`Vetoed points: out`, `Broken points: out`, or `none counted` under another cost), and each quantity's peer groups with their counts.
 

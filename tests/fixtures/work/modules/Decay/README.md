@@ -9,7 +9,7 @@
 | `Rivet/DecayRiv.cc` | the same as a Rivet analysis: `decayriv.yoda`, options `MASSTOL`, `COSTHETATOL`, `RESERVED`, … |
 
 ```bash
-heimdall utils build
+heimdall build
 ```
 
 ```bash

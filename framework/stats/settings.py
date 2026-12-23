@@ -104,7 +104,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         weights = {n: 1.0 for n in given}
     for name in weights:
         if name not in metrics.REGISTRY:
-            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall utils explain ranking")
+            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
     if not weights or sum(weights.values()) <= 0:
         raise HeimdallError("[ranking].metrics weighs no metric", hint="name at least one metric with a weight above zero")
     for key, choices in (("cost", COSTS), ("aggregate", AGGREGATE), ("weights_by", ("equal", "critic"))):
@@ -116,7 +116,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         mean = merged.get(key, "rms")
         if mean not in means.MEANS_BY_NAME:
             raise HeimdallError(f"no mean '{mean}'", where=f"[ranking].{key}",
-                                hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall utils explain ranking")
+                                hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall explain ranking")
     category_weights = merged.get("category_weights") or {}
     if not isinstance(category_weights, dict) or not all(k in metrics.CATEGORIES for k in category_weights) or not all(
             isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 for w in category_weights.values()):
@@ -138,7 +138,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     thresholds = {}
     for name, pair in (merged.get("thresholds") or {}).items():
         if name not in metrics.REGISTRY:
-            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall utils explain ranking")
+            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
         thresholds[name] = (float(pair[0]), float(pair[1]))
     base = merged.get("baseline")
     if base is not None and not isinstance(base, (str, dict)):

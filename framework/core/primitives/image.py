@@ -4,7 +4,7 @@ The runtime is the system's: `apptainer`, else SingularityCE's `singularity` (se
 admin's, never Himinbjorg's). An image holds /opt/heimdall (a clean copy of this checkout) and
 /opt/himinbjorg (a Himinbjorg built inside it, by recipes/platforms/container/heimdall.def), and lives in
 Himinbjorg's images/. Work dirs stay outside, bound at their own paths. The installer builds one (recipes/engine/images.py:
-./install.sh's mode i, or `heimdall u-env image build`); `heimdall u-env image` lists them; `gjallarhorn --image`
+./install.sh's mode i, or `heimdall image build`); `heimdall image` lists them; `gjallarhorn --image`
 (launch.sh) runs in one, as does each job of a launch made inside one.
 """
 
@@ -46,7 +46,7 @@ def image_path(name: str) -> Path:
     if not path.is_file():
         known = sorted(p.stem for p in images_dir().glob("*.sif"))
         raise HeimdallError(f"no image {path}", hint=did_you_mean(name, known) or
-                       (f"the images: {', '.join(known)}" if known else "heimdall u-env image build makes one"))
+                       (f"the images: {', '.join(known)}" if known else "heimdall image build makes one"))
     return path.resolve()
 
 
@@ -58,10 +58,10 @@ def labels(sif: Path) -> dict[str, str]:
 
 
 def listing() -> list[str]:
-    """`heimdall u-env image`: the images of this Himinbjorg, with what they hold."""
+    """`heimdall image`: the images of this Himinbjorg, with what they hold."""
     found = sorted(images_dir().glob("*.sif"))
     if not found:
-        return [f"no image in {images_dir()}: heimdall u-env image build [packages=@kit] makes one"]
+        return [f"no image in {images_dir()}: heimdall image build [packages=@kit] makes one"]
     rows = []
     for sif in found:
         held = labels(sif) if any(shutil.which(r) for r in RUNTIMES) else {}

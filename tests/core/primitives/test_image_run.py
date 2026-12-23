@@ -44,14 +44,14 @@ def test_launch_runs_in_an_image_with_a_clean_environment(fake, tmp_path, monkey
     workdirs.record(study)
     env = {**os.environ}
     sif = tmp_path / "Himinbjorg" / "images" / "core.sif"
-    done = subprocess.run([str(REPO / "launch.sh"), "--image", "core", "heimdall", "u-env", "where"], cwd=tmp_path, env=env,
+    done = subprocess.run([str(REPO / "launch.sh"), "--image", "core", "heimdall", "where"], cwd=tmp_path, env=env,
                           capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
     done = subprocess.run([str(REPO / "launch.sh"), "--gjallarhorn", "--image", "core", "--dev", "Demo"], cwd=tmp_path,
                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
     first, second = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
-    assert first == f"exec --cleanenv --bind {tmp_path} --pwd {tmp_path} {sif} /opt/heimdall/launch.sh heimdall u-env where"   # passed on as typed
+    assert first == f"exec --cleanenv --bind {tmp_path} --pwd {tmp_path} {sif} /opt/heimdall/launch.sh heimdall where"   # passed on as typed
     assert second == f"exec --cleanenv --bind {study} --bind {REPO}:/opt/heimdall --pwd {study} {sif} /opt/heimdall/launch.sh"
 
 
@@ -105,14 +105,14 @@ def shim(work, path: Path, *argv: str) -> subprocess.CompletedProcess:
 
 def test_shim_binds_by_one_rule_and_passes_a_clean_environment(shimmed):
     work, path, runtime, sif = shimmed
-    done = shim(work, path, "u-env", "where")
+    done = shim(work, path, "where")
     assert done.returncode == 0, done.stdout + done.stderr
     call = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1].split()
     binds = [call[i + 1] for i, word in enumerate(call) if word == "--bind"]
     state = os.environ["HIMINBJORG"]
     assert call[:2] == ["exec", "--cleanenv"] and binds[:2] == [state, str(work.root)]       # the work dir is $PWD here
     assert Path(binds[2]).name.startswith("heimdall-relay.") and not Path(binds[2]).exists()   # gone with the command
-    assert call[-5:] == [str(sif), "/opt/heimdall/launch.sh", "heimdall", "u-env", "where"]
+    assert call[-4:] == [str(sif), "/opt/heimdall/launch.sh", "heimdall", "where"]
     passed = dict(line.split("=", 1) for line in (runtime / "env.txt").read_text(encoding="utf-8").splitlines())
     assert passed["HIMINBJORG"] == state and passed["HEIMDALL_IMAGE"] == str(sif) and passed["HEIMDALL_SHIM"] == str(path)
     assert passed["SLURM_JOB_ID"] == "7" and passed["HEIMDALL_TEST_PASSED"] == "yes"
@@ -121,14 +121,14 @@ def test_shim_binds_by_one_rule_and_passes_a_clean_environment(shimmed):
 
 def test_build_the_work_dirs_code_is_the_images_own_by_its_revision(shimmed):
     work, path, runtime, sif = shimmed
-    assert shim(work, path, "u-env", "where").returncode == 0
+    assert shim(work, path, "where").returncode == 0
     binds = [w for line in (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()
              for i, w in enumerate(line.split()) if i and line.split()[i - 1] == "--bind"]
     assert binds[-1] == f"{work.root}/build-images/unknown:{work.root}/build"          # this test's image has no labels
     other = sif.with_name("other.sif")
     other.write_text("x", encoding="utf-8")
-    assert shim(work, path, "u-env", "where", ).returncode == 0
-    done = subprocess.run([str(path), "u-env", "where"], cwd=work.root, env={**work.env, "HEIMDALL_IMAGE": str(other)},
+    assert shim(work, path, "where", ).returncode == 0
+    done = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_IMAGE": str(other)},
                           capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert done.returncode == 0, done.stderr
     calls = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()
@@ -142,7 +142,7 @@ def test_shim_binds_a_checkout_over_the_images_heimdall_and_passes_its_revision(
     """HEIMDALL_DEV (or --install-shim's --dev): that checkout runs as /opt/heimdall, on the image's stack and apps; the
     image has no git, so the shim reads the checkout's revision on the host for the record."""
     work, path, runtime, _ = shimmed
-    done = subprocess.run([str(path), "u-env", "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(REPO)},
+    done = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(REPO)},
                           capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert done.returncode == 0, done.stderr
     call = (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1].split()
@@ -150,13 +150,13 @@ def test_shim_binds_a_checkout_over_the_images_heimdall_and_passes_its_revision(
     passed = dict(line.split("=", 1) for line in (runtime / "env.txt").read_text(encoding="utf-8").splitlines())
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     assert passed["HEIMDALL_DEV"] == str(REPO) and passed["HEIMDALL_DEV_REVISION"].split("+")[0] == head
-    refused = subprocess.run([str(path), "u-env", "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(work.root)},
+    refused = subprocess.run([str(path), "where"], cwd=work.root, env={**work.env, "HEIMDALL_DEV": str(work.root)},
                              capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert refused.returncode == 1 and "no Heimdall checkout" in refused.stderr
     baked = path.parent.parent / "baked"                     # the checkout written in by --install-shim's --dev (param's)
     assert subprocess.run([str(REPO / "launch.sh"), "--install-shim", str(baked), "--dev", str(REPO)], capture_output=True,
                           env={**os.environ, "APPTAINER_CONTAINER": str(path.parent.parent / "core.sif")}).returncode == 0
-    done = subprocess.run([str(baked / "heimdall"), "u-env", "where"], cwd=work.root, env=work.env, capture_output=True, text=True,
+    done = subprocess.run([str(baked / "heimdall"), "where"], cwd=work.root, env=work.env, capture_output=True, text=True,
                           encoding="utf-8", timeout=300)
     assert done.returncode == 0, done.stderr
     assert f"--bind {REPO}:/opt/heimdall" in (runtime / "calls.txt").read_text(encoding="utf-8").splitlines()[-1]

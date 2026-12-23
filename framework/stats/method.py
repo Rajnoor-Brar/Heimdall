@@ -40,7 +40,7 @@ def said(value) -> str:
     return str(value)
 
 
-#: The column words of the leaderboard and of a marginal, the summary's and `heimdall u-res rank`'s (which shortens some to fit 80
+#: The column words of the leaderboard and of a marginal, the summary's and `heimdall rank`'s (which shortens some to fit 80
 #: characters), each (words, glyph): ↓0 lower and never below 0, a loss or a cost; ↓ lower, a ratio.
 BOARD_HEADERS = (("loss", "↓0"), ("worst page (highest loss)", ""), ("its loss", "↓0"))
 

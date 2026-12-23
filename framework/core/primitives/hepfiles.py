@@ -119,12 +119,12 @@ def root_curves(path: Path) -> tuple[dict[str, dict[str, list]], dict[str, str]]
 
 def root_text(path: Path) -> str:
     """A ROOT file of one curve as YODA text (a plot document's member, round 49 P4): its TH1s and TGraphs as
-    Scatter2Ds. A merged sweep's file (a curve per point) is refused: `heimdall u-res overlay` draws its curves."""
+    Scatter2Ds. A merged sweep's file (a curve per point) is refused: `heimdall overlay` draws its curves."""
     curves, _ = root_curves(path)
     if len(curves) > 1:
         from .errors import HeimdallError
         raise HeimdallError(f"{Path(path).name} holds {len(curves)} points' curves, and a member is one curve", where=str(path),
-                            hint=f"heimdall u-res overlay {path} draws each point's curve")
+                            hint=f"heimdall overlay {path} draws each point's curve")
     found = next(iter(curves.values()), {})
     return "".join(scatter_text(p, rows) for p, rows in sorted(found.items()))
 

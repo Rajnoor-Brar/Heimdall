@@ -50,7 +50,7 @@ class Analysis:
     id: str
     needs: tuple                                     # names of NEEDS
     run: Callable[[Inputs], Result]
-    answers: str                                     # what it answers, a line for `heimdall utils explain` and the record
+    answers: str                                     # what it answers, a line for `heimdall explain` and the record
 
 
 #: What an analysis may need, each a test of (settings, values) and the line said when it fails.

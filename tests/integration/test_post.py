@@ -243,7 +243,7 @@ points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}]
 def test_plotmerge_puts_every_point_in_one_file(work, target):
     from support import apps
     if not (apps() / "App_yd2rt.exe").exists():
-        pytest.skip("heimdall utils build --framework")
+        pytest.skip("heimdall build --framework")
     (work / "copy.py").write_text(COPY, encoding="utf-8")         # named as the stdlib's: the staff runs with -P
     (work / "copy.py").chmod(0o755)
     (work / "configs" / "Demo" / "stages.toml").write_text(PLOTMERGE.format(

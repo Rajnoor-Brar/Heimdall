@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from core.cli import log, rec, show, status
+from core.cli import log, rec, show
 from core.cli import runs as runs_command
 from core.primitives import paths
 from core.primitives.errors import HeimdallError
@@ -32,9 +32,9 @@ def old(scratch, monkeypatch):
 
 @pytest.mark.parametrize("command", [
     lambda: runs_command.main([AER]), lambda: runs_command.main([AER, "--stop"]), lambda: show.main([AER]),
-    lambda: show.main([f"{AER}/p1"]), lambda: status.main([AER]), lambda: log.main([AER]), lambda: log.main([f"{AER}/p1"]),
+    lambda: show.main([f"{AER}/p1"]), lambda: show.main([AER, "--each"]), lambda: log.main([AER]), lambda: log.main([f"{AER}/p1"]),
     lambda: rec.main(["mark", AER]), lambda: rec.main(["diff", AER, AER]), lambda: results.load("Demo/jets", "single"),
-], ids=["runs", "runs --stop", "show", "show point", "status", "log", "log point", "u-rec mark", "u-rec diff", "results"])
+], ids=["runs", "runs --stop", "show", "show point", "show each", "log", "log point", "mark", "diff", "results"])
 def test_a_reader_refuses_it_and_says_what_rewrites_it(old, command):
     with pytest.raises(HeimdallError) as refused:
         command()

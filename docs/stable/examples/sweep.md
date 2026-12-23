@@ -15,13 +15,13 @@ You vary one generator setting over four values, compare every value with a meas
 You need a work dir and a Pythia card. The card holds the physics; the errand file holds only what changes.
 
 ```bash
-heimdall utils setup ~/studies/jets      # a work dir: configs/, modules/, heimdall.toml
+heimdall setup ~/studies/jets      # a work dir: configs/, modules/, heimdall.toml
 cd ~/studies/jets
 mkdir -p configs/Demo                    # an assignment: a folder of errand files and their cards
 cp my_ep.cmnd configs/Demo/ep.cmnd       # e+p at 27.5 × 920 GeV, photoproduction on
 ```
 
-The measurement is Rivet's own `ZEUS_2012_I1116258`, so no analysis needs building. An analysis of your own goes in `modules/<A>/Rivet/` and is built by `heimdall utils build` ([programs](../guide/programs.md)).
+The measurement is Rivet's own `ZEUS_2012_I1116258`, so no analysis needs building. An analysis of your own goes in `modules/<A>/Rivet/` and is built by `heimdall build` ([programs](../guide/programs.md)).
 
 ## The errand file
 
@@ -91,12 +91,12 @@ What each part does:
 - **The chain** lists tools in groups. Tools in one group run together and pass data through FIFOs; a later group reads files ([chains](../guide/chains.md)).
 - **`[plot.data.map]`** is explicit on purpose: two analyses' `d01` are different observables, so nothing is matched by name ([plots-data](../guide/plots-data.md)).
 
-Every key, its type and default: [errand settings](../../reference/settings/errand.md), [plot settings](../../reference/settings/plot.md), or `heimdall utils explain <key>`.
+Every key, its type and default: [errand settings](../../reference/settings/errand.md), [plot settings](../../reference/settings/plot.md), or `heimdall explain <key>`.
 
 ## Running it
 
 ```bash
-heimdall utils check Demo/mpi            # every configuration loaded, validated and planned: "ok … 12 point(s)"
+heimdall check Demo/mpi            # every configuration loaded, validated and planned: "ok … 12 point(s)"
 heimdall run Demo/mpi --plan             # each point: its identity, seed, the card lines it changes, the argv
 heimdall run Demo/mpi                    # runs pt0 (the file's configuration)
 heimdall run Demo/mpi pt0_isr            # the other configuration
@@ -125,7 +125,7 @@ records/Demo/mpi/01_pt0/                 how it was made: configs, cards, proven
 The leaderboard at the terminal:
 
 ```bash
-heimdall u-res rank Demo/mpi/01_pt0      # each point's loss against the data, lowest first, and how it was made
+heimdall rank Demo/mpi/01_pt0      # each point's loss against the data, lowest first, and how it was made
 ```
 
 How a point's loss is made (metrics, categories, weights, gates): [ranking](../guide/ranking.md). A report of pages and numbers as one PDF: [reports](../guide/reports.md).

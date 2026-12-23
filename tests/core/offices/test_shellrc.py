@@ -109,7 +109,7 @@ def test_gjallarhorn_loads_the_environment_and_goes_to_the_work_dir(tmp_path, mo
 @NEEDS_ENV
 def test_launch_runs_a_command_whose_words_are_not_a_title(tmp_path):
     env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "HIMINBJORG": os.environ["HIMINBJORG"]}
-    done = subprocess.run([str(REPO / "launch.sh"), "heimdall", "u-env", "where", "--heimdall"], env=env, capture_output=True,
+    done = subprocess.run([str(REPO / "launch.sh"), "heimdall", "where", "--heimdall"], env=env, capture_output=True,
                           text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0 and done.stdout.strip() == str(REPO), done.stderr
 

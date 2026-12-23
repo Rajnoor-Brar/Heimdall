@@ -6,7 +6,7 @@ code: framework/core/watcher/runs.py, framework/core/watcher/find.py, framework/
 
 # Which Runs `heimdall runs` lists
 
-There is no registry of runs. `core.watcher.runs` looks for `records/**/logs/attempts.jsonl` in every work dir this machine knows (`workdirs.toml`, kept by `heimdall utils recognise` and `setup`), in the one it is run in, and in `$HEIMDALL_RECORDS`. A Run is listed because its folder is there, so a copied, fetched or reinstated Run lists itself, and a deleted one is gone.
+There is no registry of runs. `core.watcher.runs` looks for `records/**/logs/attempts.jsonl` in every work dir this machine knows (`workdirs.toml`, kept by `heimdall recognise` and `setup`), in the one it is run in, and in `$HEIMDALL_RECORDS`. A Run is listed because its folder is there, so a copied, fetched or reinstated Run lists itself, and a deleted one is gone.
 
 The app's Runs page is the same list ([views](views.md)).
 
@@ -26,6 +26,6 @@ A Heimdall 2 Run is not listed; a line says how many were left out ([run-tree](r
 
 ## A Run's name
 
-A Run is named by its address, `<A>/<E>/<R>`, or any unique tail of it (`runs.resolve`); a tail two Runs share is refused, naming them. `heimdall log`, `show`, `status` and `u-rec` take an address too, with `/<point>` and `/<tool>` after it (`core/tools/targets.py`), and `<site>:<A>/<E>/<R>` for a fetched one.
+A Run is named by its address, `<A>/<E>/<R>`, or any unique tail of it (`runs.resolve`); a tail two Runs share is refused, naming them. `heimdall log`, `show`, `mark` and `diff` take an address too, with `/<point>` and `/<tool>` after it (`core/tools/targets.py`), and `<site>:<A>/<E>/<R>` for a fetched one.
 
 Which options list what: [commands](../../reference/commands.md).

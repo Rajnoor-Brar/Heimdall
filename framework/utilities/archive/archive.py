@@ -1,7 +1,7 @@
-"""An assignment's archive (rank 6, round 64 P10b: today's `runner/archive.py`; V488): `heimdall u-lib archive A` packs its records (with the
+"""An assignment's archive (rank 6, round 64 P10b: today's `runner/archive.py`; V488): `heimdall library archive A` packs its records (with the
 library), results and reports, and a copy of its configs and modules, into `<work>/archives/<A>-<YYYYmmdd-HHMM>.tar.gz`,
 `MANIFEST.json` its first member; reads the file back against the manifest; then clears what it packed but configs and
-modules, and A's `.cache/`. `heimdall u-lib reinstate FILE` unpacks one into a work dir whose A holds nothing, each
+modules, and A's `.cache/`. `heimdall library reinstate FILE` unpacks one into a work dir whose A holds nothing, each
 member checked first.
 
 The library's links are relative and stay inside `records/<A>/` and `results/<A>/` (library.link_into), so they resolve
@@ -103,7 +103,7 @@ def plan(work: Path, assignment: str, with_logs: bool = True, now: float | None 
     where = roots(work)
     if not (where["records"] / assignment).is_dir():
         raise HeimdallError(f"assignment {assignment} has no records here ({where['records'] / assignment})",
-                            hint="heimdall utils ls lists the assignments")
+                            hint="heimdall show lists the assignments")
     stamp = time.strftime("%Y%m%d-%H%M", time.localtime(now))
     path = work / FOLDER / f"{assignment}-{stamp}.tar.gz"
     for n in range(2, 100):                             # a second archive in the same minute never replaces the first

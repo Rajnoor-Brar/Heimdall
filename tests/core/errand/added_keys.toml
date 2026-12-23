@@ -92,7 +92,7 @@ was = "the values' shape, in the vocabulary's grammar: `\"pdg\"`, `\"float|int\"
 [[changed]]
 path = "figure.class.notes"
 step = "round 66 P0a2"
-was = "how the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = \"combine\"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn once a job, once all have complete points (in a queued sweep, by the last member it names), and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet"
+was = "how the pages are built. `defined`: an analysis object's own pages, `<batch>/<object>`, its curves the batch's points (and option variants). `overlay`: several objects of each point on one page, `<batch>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `view`: a stat set's view (`view`, `stats`; below), its files copied into the plot set's folder as the stats stage drew them, never drawn again. `metric` is gone (round 50): a metric over a quantity's values is the stats view `metric`. `merged` is gone (round 59): a set's `merge` with `how = \"combine\"` merges by the same rivet-merge. `compare`: the objects' pages across configurations, `<E>/compare/<name>/<batch>/<object>` beside the configurations' own folders (in `records/` and `results/`). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn once a job, once all have complete points (in a queued sweep, by the last member it names), and says what it waits for otherwise (`heimdall draw` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<batch>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per batch, `<batch>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so it can be drawn as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet"
 
 [[changed]]
 path = "slurm.image.doc"
@@ -102,4 +102,44 @@ was = "run each job in this Apptainer image: a name of <Himinbjorg>/images, or a
 [[changed]]
 path = "slurm.image.notes"
 step = "round 66 P14a"
-was = "the image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`\"module load apptainer\"`). `heimdall u-env image build` makes one"
+was = "the image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`\"module load apptainer\"`). `heimdall image build` makes one"
+
+[[changed]]
+path = ["cfg", "stages", "doc"]
+step = "round 67.1 P1"
+was = "as [errand].stages, for this configuration; without plot and stats, it draws and measures nothing"
+
+[[changed]]
+path = ["cfg", "stages", "item_choices"]
+step = "round 67.1 P1"
+was = ["pre", "points", "combine", "post", "stats", "plot", "report"]
+
+[[changed]]
+path = ["errand", "stages", "default"]
+step = "round 67.1 P1"
+was = ["pre", "points", "combine", "post", "plot", "stats"]
+
+[[changed]]
+path = ["errand", "stages", "doc"]
+step = "round 67.1 P1"
+was = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plot, report"
+
+[[changed]]
+path = ["errand", "stages", "item_choices"]
+step = "round 67.1 P1"
+was = ["pre", "points", "combine", "post", "stats", "plot", "report"]
+
+[[changed]]
+path = ["errand", "stages", "notes"]
+step = "round 67.1 P1"
+was = "the stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers, views and summary, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall plot` draws it later); stats alone off: leave `stats` out"
+
+[[changed]]
+path = ["output", "working", "doc"]
+step = "round 67.1 P1"
+was = "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `plot --working`)"
+
+[[changed]]
+path = ["slurm", "login_cores", "doc"]
+step = "round 67.1 P1"
+was = "on a login node, the cores a command takes when it would take them all (utils build's make -j)"

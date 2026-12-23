@@ -14,6 +14,7 @@ import json
 import sys
 from dataclasses import replace
 
+from core.cli import view
 from core.errand import config_imports, schema
 from core.execution import initiator
 from core.execution import settings
@@ -29,7 +30,7 @@ def _intensity(value: str) -> int:
     except (HeimdallError, ValueError) as error:
         raise argparse.ArgumentTypeError(str(error)) from None
 
-STAGES = "pre,points,combine,post,stats,plot"     # today's stages.DEFAULT
+STAGES = "pre,points,combine,post,stats,plots"     # today's stages.DEFAULT
 
 
 class PlotChecks:
@@ -89,6 +90,24 @@ def parser() -> argparse.ArgumentParser:
     return out
 
 
+#: What `heimdall plan` takes of `run`'s: what says what would run, nothing of how it is launched.
+PLANS = ("config", "configuration", "overrides", "points", "stages", "rerun", "why", "show_config", "card", "scheduler", "mark")
+
+
+def plan_parser() -> argparse.ArgumentParser:
+    """`heimdall plan`, the alias of `run --plan`: those of `run`'s own arguments that a plan reads."""
+    out = argparse.ArgumentParser(prog="heimdall plan", description="what heimdall run would do; nothing runs")
+    for action in parser()._actions:
+        if action.dest in PLANS:
+            out._add_action(action)
+    return out
+
+
+def planned_argv(rest: list[str]) -> list[str]:
+    """`heimdall plan REST` as `run` takes it: `--why` and `--show-config` already launch nothing."""
+    return ["run", *rest, *([] if {"--why", "--show-config"} & set(rest) else ["--plan"])]
+
+
 def main(argv: list[str]) -> int:
     given = parser().parse_args(argv)
     if given.mark is not None:                       # refused before anything is planned
@@ -143,7 +162,7 @@ def main(argv: list[str]) -> int:
         if not isinstance(process, str):
             process.wait(float(merged["lost_after"]) + 60)   # its staff gone before we are
         return 0 if verdict == "done" else 1
-    if not given.detach and sys.stdin.isatty() and sys.stdout.isatty():
+    if not given.detach and view.view("console", live=True) == "console":
         from core.cli.app import open_app
         return open_app("watch", made.record)
     return 0
@@ -215,13 +234,13 @@ def beside_live() -> list[dict]:
 
 def run_mark(request, errand, configuration, record) -> tuple[str | None, str]:
     """A Run's mark (V223) and where it comes from: --mark, else the one its record has (a folder run again keeps what
-    heimdall u-rec mark gave it), else its configuration's `mark` key; (None, "") for none. Today's `session_plan`'s."""
+    heimdall mark gave it), else its configuration's `mark` key; (None, "") for none. Today's `session_plan`'s."""
     from core.errand import config_chain
     from core.tools import record_snapshot
     if request.mark:
         return request.mark, "--mark"
     if (kept := record_snapshot.run_mark(record)) is not None:
-        return kept or None, "its folder's"                    # "": cleared by heimdall u-rec mark, the key no more
+        return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
     if configuration.mark:
         origin = configuration.origins.get("mark", "the configuration")
         return configuration.mark, origin.replace(f"[errand.{config_chain.CFGS}.", "[cfgs.")

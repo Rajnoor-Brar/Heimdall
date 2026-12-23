@@ -22,7 +22,7 @@ class SiteFacts:
 
 
 #: A button of a site: the words after `heimdall`, whether a press runs them, and whether it needs a twin.
-ACTS = {"check": ("Try the connection", "sites", "{site}", True, False),
+ACTS = {"check": ("Try the connection", "site", "test {site}", True, False),
         "open": ("Open its Runs", "site", "do {site} -- runs --10", True, True),
         "watch": ("Watch there", "site", "do {site} -- runs -w", True, True),
         "run": ("Run an errand there", "site", "do {site} -- run {errand}{slurm}", False, True),

@@ -41,7 +41,7 @@ from core.watcher.runs import RunEntry
 #: The Runs are looked for again every so many refreshes: a scan of every work dir costs more than one Run's files.
 SCAN_EVERY = 5
 #: Commands that only read: a Run's button runs them at once.
-READS = ("show", "log", "status")
+READS = ("show", "log")
 #: What an ask that ends something does, said with the question.
 ENDS = {"stop": "What runs now finishes, nothing new starts.", "kill": "What runs now ends at once, unfinished.",
         "cancel": "It ends at once, unfinished."}
@@ -274,7 +274,8 @@ class HeimdallApp(App):
             self.go("run")
             self.base(RunPage).give(Line(self.known["run"], [entry.aer]))
         else:
-            self.open_command(key, [entry.aer], work_of(entry), run=key in READS)
+            name, *flags = key.split()
+            self.open_command(name, [entry.aer, *flags], work_of(entry), run=name in READS)
 
     def open_command(self, name: str, words: list[str] | None = None, work: Path | None = None, run: bool = False) -> None:
         if name in ("run", "runs"):
@@ -375,7 +376,7 @@ class HeimdallApp(App):
         here = paths.find_work()
         choices = [Choice(str(path), fmt.muted(str(path)) + ("  [$primary]here[/]" if path == here else ""), title)
                    for path, title in runs_facts.titles().items() if (path / paths.MARKER_FILE).is_file()]
-        self.pick("Which work dir?", choices, self.change_work, "none is registered: heimdall utils recognise adds one")
+        self.pick("Which work dir?", choices, self.change_work, "none is registered: heimdall recognise adds one")
 
     def change_work(self, path: str) -> None:
         if Path(path) != paths.find_work():

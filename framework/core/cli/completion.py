@@ -27,51 +27,49 @@ from core.primitives import formats
 from core.cli import groups
 from core.primitives.errors import HeimdallError
 
-#: What a command's own argv is, where its parser says only "the rest" (`heimdall u-env stack …`).
+#: What a command's own argv is, where its parser says only "the rest" (`heimdall stack …`).
 REST = {"stack": ("build", "list", "status", "doctor")}
 
 #: (command, dest) → the kind of what that positional or option takes.
 KINDS = {
-    **{(c, "config"): "errand" for c in ("run", "status")},
-    ("plot", "targets"): "drawing", ("clean", "config"): "errand_file",
-    **{(c, "configuration"): "configuration" for c in ("run", "status")},
+    **{(c, "config"): "errand" for c in ("run", "plan")},
+    ("draw", "targets"): "drawing", ("clean", "config"): "errand_file",
+    **{(c, "configuration"): "configuration" for c in ("run", "plan", "show")},
     ("check", "configs"): "errand_file",
-    ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
-    ("show", "target"): "deep", ("log", "target"): "deep",
+    ("setup", "assignment"): "assignment",
+    ("show", "target"): "shown", ("log", "target"): "deep",
     ("mark", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
-    ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
-    ("report", "output"): "dir", ("plot", "out"): "dir",
+    ("rank", "target"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
+    ("report", "output"): "dir", ("draw", "out"): "dir",
     **{(action, "scope"): "scope" for action in groups.LIBRARY_ACTIONS},
     ("archive", "assignment"): "assignment", ("reinstate", "file"): "file", ("reinstate", "into"): "dir",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file", ("overlay", "data"): "data_file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
-    ("plot", "with_file"): "errand_file", ("runs", "file"): "file",
-    ("runs", "aer"): "record",
-    ("run", "log_intensity"): "intensity", ("run", "stages"): "stages", ("overlay", "formats"): "formats",
-    **{(c, "keep"): "keep" for c in ("run", "plot", "stats")},
-    **{(c, "stages"): "document_stages" for c in ("plot", "stats", "report")},
+    ("draw", "with_file"): "errand_file", ("runs", "file"): "file",
+    **{(c, "aer"): "record" for c in ("runs", "stop", "pause", "resume", "cancel", "watch")},
+    ("run", "log_intensity"): "intensity", ("run", "stages"): "stages", ("plan", "stages"): "stages", ("overlay", "formats"): "formats",
+    **{(c, "keep"): "keep" for c in ("run", "draw")},
+    **{(c, "stages"): "document_stages" for c in ("draw", "report")},
 }
 
 #: Arguments of free text or of a number: nothing completes them.
 FREE = {
-    ("run", "card"), ("run", "points"), ("run", "overrides"), ("run", "mark"), ("run", "runs"),
+    ("run", "card"), ("run", "points"), ("run", "overrides"), ("run", "mark"), ("run", "runs"), ("plan", "card"), ("plan", "points"), ("plan", "overrides"), ("plan", "mark"), ("cancel", "task"),
     ("runs", "task"), ("runs", "cancel"), ("runs", "jobs"),
-    ("plot", "draw_sets"), ("plot", "points"),
-    ("stats", "draw_sets"),
+    ("draw", "draw_sets"), ("draw", "points"),
     ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),
     ("rank", "by_observable"), ("rank", "within"), ("rank", "analysis"),
-    ("plot", "head_to_head"), ("stats", "head_to_head"), ("report", "head_to_head"),
+    ("draw", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "ref"),
-    ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("sites", "probe_wait"), ("diff", "points"),
+    ("show", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("site", "probe_wait"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "name"), ("setup", "example"),
     ("mark", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
     ("image", "settings"), ("image", "name"),
     ("site", "site"), ("site", "profile"), ("retrieve", "site"), ("retrieve", "profile"),
-    ("retrieve", "target"), ("unify", "site"), ("unify", "run"), ("unify", "as_"), ("sites", "site"),
-    ("sites", "profile"), ("site", "rest"),
+    ("retrieve", "target"), ("unify", "site"), ("unify", "run"), ("unify", "as_"), ("site", "rest"),
     ("recognise", "title"), ("recognise", "forget"), ("recognise", "path_of"),
     ("hepdata", "record"),
 }
@@ -100,7 +98,7 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
     current = words[cword - 1] if 0 < cword <= len(words) else ""
     before = words[:max(cword - 1, 0)]
     commands = _commands(parser)
-    names = _listed(parser)                                  # the listing's names: no hidden alias (V487)
+    names = _listed(parser)                                  # no action of a group's
     position = next((i for i, w in enumerate(before) if not w.startswith("-")), None)
     if position is None:
         if current.startswith("-"):
@@ -123,11 +121,8 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
 
 
 def _listed(parser: argparse.ArgumentParser) -> list[str]:
-    """The names the top level's help lists: its commands and the groups."""
-    for action in parser._actions:
-        if isinstance(action, argparse._SubParsersAction):
-            return [a.dest for a in action._choices_actions]
-    return []
+    """The names the help lists, an action of `library` by its group alone."""
+    return [name for name in _commands(parser) if name not in groups.GROUP_OF]
 
 
 def _commands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
@@ -314,6 +309,18 @@ def deep(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
     return _with(found, current), "plain"
 
 
+def shown(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
+    """What `heimdall show` takes: an errand of configs/, or what `deep` gives."""
+    if _is_path(current):
+        return [], "dirs"
+    if current.count("/") >= 2:
+        return deep(current, typed, command)
+    ours, _ = errand(current, typed, command)
+    theirs, _ = deep(current, typed, command)
+    found = sorted({*ours, *theirs})
+    return found, "nospace" if any(f.endswith("/") for f in found) else "plain"
+
+
 def _dirs_or_links(path: Path) -> list[str]:
     try:
         return sorted(e for e in os.listdir(path) if not e.startswith("."))
@@ -420,10 +427,10 @@ def words_of(command: str, kind: str) -> tuple[str, ...]:
     """The set words an argument of a WORDS kind takes on `command`, in their order; () for another kind."""
     if kind == "stages":
         from core.tools.planning import STAGES
-        return STAGES
+        return tuple("plots" if s == "plot" else s for s in STAGES)
     if kind == "document_stages":
         from core.cli.late import DOCUMENT_STAGES
-        return DOCUMENT_STAGES
+        return tuple("plots" if s == "plot" else s for s in DOCUMENT_STAGES)
     if kind == "keep":
         from core.cli.parse import KEEPS
         return KEEPS[command]
@@ -451,6 +458,6 @@ def several(kind: str):
 
 
 KIND = {"errand": errand, "errand_file": errand_file, "drawing": drawing, "assignment": assignment, "record": record,
-        "record_or_run": record_or_run, "deep": deep, "result": result, "scope": scope, "recipe": recipe,
+        "record_or_run": record_or_run, "deep": deep, "shown": shown, "result": result, "scope": scope, "recipe": recipe,
         "configuration": configuration, "provenance": provenance, "data_file": data_file, "file": file, "dir": directory,
         "schema_key": schema_key, "tool": tool, "intensity": log_intensity, **{k: several(k) for k in SEVERAL}}

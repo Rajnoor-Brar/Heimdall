@@ -26,7 +26,7 @@ def test_overlay_starts_with_two_files_and_blank_ones_are_not_on_the_line(known)
     given.put(files, 1, "b.yoda")
     given.count(files, 1)
     assert given.shown(files) == ["", "b.yoda", ""] and given.wants() is None
-    assert c.compose(given.line(c.Line(overlay))) == "heimdall u-res overlay b.yoda"
+    assert c.compose(given.line(c.Line(overlay))) == "heimdall overlay b.yoda"
 
 
 def test_a_field_less_takes_a_blank_one_first_and_never_the_last_required(known):
@@ -87,10 +87,10 @@ def test_a_set_counts_once_it_has_a_value(known):
 
 
 def test_a_word_after_a_blank_one_waits_for_it(known):
-    status = known["status"]
-    given = Given(status)
-    given.put(words(status, "configuration"), 0, "single")
-    assert given.line(c.Line(status)).words == [] and given.wants()[0].dest == "config"
+    show = known["show"]
+    given = Given(show)
+    given.put(words(show, "configuration"), 0, "single")
+    assert given.line(c.Line(show)).words == [] and given.wants()[0].dest == "target"
 
 
 @pytest.mark.parametrize("name, tail", [
@@ -109,13 +109,13 @@ def test_set_words_are_chosen_one_or_several(known):
     stages, level, packing, keep = (run.option(f) for f in ("--stages", "--log-intensity", "--log-packaging", "--keep"))
     assert stages.several and keep.several and not level.several and not packing.several
     assert stages.choices[0] == "pre" and "report" in stages.choices and keep.choices[0] == "logs" and level.default == "standard"
-    assert stages.pressed("plot", "stats") == "stats,plot"                       # in their own order
-    assert stages.pressed("stats,plot", "plot") == "stats" and stages.pressed("stats", "stats") == ""
+    assert stages.pressed("plots", "stats") == "stats,plots"                     # in their own order
+    assert stages.pressed("stats,plots", "plots") == "stats" and stages.pressed("stats", "stats") == ""
     assert stages.pressed("plto", "pre") == "pre,plto"                           # a word typed amiss is not lost
     assert level.pressed("debug", "traces") == "traces" and level.pressed("traces", "traces") == ""
     assert level.chosen("4") == ("verbose",) and packing.choices == ("throughput", "normal", "archive")
-    for command in ("plot", "stats", "report"):
-        assert known[command].option("--stages").choices == ("stats", "plot", "report")
+    for command in ("draw", "report"):
+        assert known[command].option("--stages").choices == ("stats", "plots", "report")
     assert known["overlay"].option("--formats").several
 
 

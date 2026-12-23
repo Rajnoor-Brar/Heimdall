@@ -1,6 +1,6 @@
-"""`heimdall utils ls` (rank 4, V74; today's `runner/house.py`, split, round 65 P10d2): a work dir's configurations,
+"""`heimdall show` (rank 4, V74; today's `runner/house.py`, split, round 65 P10d2): a work dir's configurations,
 which import which, and the tools none uses; the reports' recipes' line is added by the command (`reports` is a rank
-above). `u-rec mark`'s lines are `core/cli/rec.py`'s (round 64).
+above). `mark`'s lines are `core/cli/rec.py`'s (round 64).
 
 doc:everyday. Nothing here runs a tool.
 """
@@ -16,7 +16,7 @@ from core.primitives.errors import HeimdallError
 from core.primitives.paths import configs_root
 
 
-# ── heimdall utils ls ─────────────────────────────────────────────────────────────────────────────────────
+# ── heimdall show ─────────────────────────────────────────────────────────────────────────────────────
 
 def importers() -> dict[str, list[str]]:
     """Every config another one imports ([config] or [file] import), with the configs that import it:
@@ -71,7 +71,13 @@ def config_names(assignment: str | None = None) -> list[str]:
     return names
 
 
-#: `heimdall utils ls --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
+def assignments_near(name: str) -> str | None:
+    """The assignment folder of configs/ a mistyped `name` means, as a hint; None when none is near."""
+    from core.primitives.errors import did_you_mean
+    return did_you_mean(name, sorted(p.name for p in configs_root().iterdir() if p.is_dir()) if configs_root().is_dir() else [])
+
+
+#: `heimdall show --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
 LS_COLUMNS = [("config", "config"), ("assignment", "assignment"), ("run", "run"), ("sweep_runs", "sweep_runs"),
               ("configuration", "configuration"), ("runs", "runs"), ("about", "about"), ("error", "error")]
 

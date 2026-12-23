@@ -50,16 +50,15 @@ def tree(scratch, monkeypatch):
 
 def test_commands_and_options_come_from_the_parser(tree):
     assert ask("run", "--sh") == (["--show-config"], "plain")
-    assert ask("--plain", "r")[0] == ["refresh", "retrieve", "run", "runs"]                       # no hidden alias (V487)
-    assert "--plain" in ask("--")[0] and "status" in ask("s")[0] and "stats" not in ask("s")[0] and "deck" not in ask("d")[0]
-    assert ask("u")[0] == ["u-env", "u-lib", "u-rec", "u-res", "unify", "utils"]
-    assert ask("u-res", "")[0] == ["overlay", "rank", "report", "stats"] and ask("u-res", "--plain", "s")[0] == ["stats"]
-    assert ask("u-lib", "")[0] == ["adopt", "archive", "list", "prune", "reinstate", "verify"] and ask("library", "")[0] == []
+    assert ask("--plain", "r")[0] == ["rank", "recognise", "refresh", "report", "reproduce", "resume", "retrieve", "run", "runs"]                       # the commands alone
+    assert "--plain" in ask("--")[0] and "show" in ask("s")[0] and "stats" not in ask("s")[0] and "plot" not in ask("p")[0]
+    assert ask("u")[0] == ["unify"] and ask("l")[0] == ["library", "log"]
+    assert ask("library", "")[0] == ["adopt", "archive", "list", "prune", "reinstate", "verify"]
     assert ask("setup", "x", "--git", "")[0] == ["new", "yes"] and ask("bifrost", "--shell", "")[0] == ["install", "remove"]
-    assert ask("u-env", "stack", "")[0] == ["build", "doctor", "list", "status"] and ask("u-env", "stack", "build", "")[0] == []
-    assert ask("nonesuch", "")[0] == [] and ask("deck", "")[0] == [] and ask("u-res", "stats", "")[0] == ["Demo/"]
-    assert ask("stats", "")[0] == ["Demo/"] and ask("u-res", "nonesuch", "")[0] == []     # a hidden alias still completes
-    assert ask("help", "u-r")[0] == ["u-rec", "u-res"] and ask("help", "u-res", "r")[0] == ["rank", "report"]
+    assert ask("stack", "")[0] == ["build", "doctor", "list", "status"] and ask("stack", "build", "")[0] == []
+    assert ask("nonesuch", "")[0] == [] and ask("deck", "")[0] == [] and ask("draw", "-s", "")[0] == ["Demo/", "Generators/"]
+    assert ask("library", "nonesuch", "")[0] == [] and ask("u-res", "")[0] == []
+    assert ask("help", "li")[0] == ["library"] and ask("help", "library", "r")[0] == ["reinstate"]
 
 
 def test_an_option_given_is_not_offered_again_unless_it_adds():
@@ -91,7 +90,7 @@ def test_an_errand_is_a_config_and_after_its_slash_a_run_of_records(tree):
     assert ask("run", "")[0][:2] == ["Decay/", "Demo/"] and ask("run", "Demo/je") == (["Demo/jets"], "plain")
     assert ask("run", "Demo/")[1] == "plain" or ask("run", "Demo/")[1] == "nospace"
     assert ask("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], "plain")     # records/ alone
-    assert ask("status", "Demo/jets/0")[0] == ["Demo/jets/01_first", "Demo/jets/02_second"]
+    assert ask("plan", "Demo/jets/0")[0] == ["Demo/jets/01_first", "Demo/jets/02_second"]
     assert ask("run", "./") == ([], "files:*.toml") and ask("run", "/tmp/") == ([], "files:*.toml")
     assert "Demo/library" not in ask("run", "Demo/")[0] and "Demo/jets/library" not in ask("run", "Demo/jets/")[0]
 
@@ -101,14 +100,14 @@ def test_a_drawing_takes_errands_by_their_folders_not_their_errand_files(tree, m
     target, and an Errand of results/ alone is one."""
     (results_root() / "Demo" / "only_drawn" / "01_x").mkdir(parents=True)
     monkeypatch.setattr("core.cli.completion._configs", lambda: ["Demo/errand_file"])
-    assert ask("plot", "Demo/") == (["Demo/jets", "Demo/jets/", "Demo/only_drawn", "Demo/only_drawn/"], "nospace")
-    assert ask("plot", "") == (["Demo/", "Generators/"], "nospace")
+    assert ask("draw", "Demo/") == (["Demo/jets", "Demo/jets/", "Demo/only_drawn", "Demo/only_drawn/"], "nospace")
+    assert ask("draw", "") == (["Demo/", "Generators/"], "nospace")
 
 
 def test_a_drawing_takes_the_runs_of_records_and_of_results_alike(tree):
-    assert ask("plot", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second", "Demo/jets/03_results_only"], "plain")
+    assert ask("draw", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second", "Demo/jets/03_results_only"], "plain")
     assert "Demo/jets/03_results_only" not in ask("run", "Demo/jets/")[0]
-    assert ask("plot", "./") == ([], "dirs")
+    assert ask("draw", "./") == ([], "dirs")
 
 
 def test_a_configuration_is_one_of_the_errand_already_typed(tree):
@@ -132,11 +131,11 @@ def test_check_and_clean_take_errands_without_runs(tree):
     for command in ("check", "clean"):
         assert ask(command, "Demo/je")[0] == ["Demo/jets"]
         assert ask(command, "Demo/jets/")[0] == []
-    assert ask("ls", "")[0] == ["Decay", "Demo", "Generators"]
+    assert ask("setup", "x", "--assignment", "")[0] == ["Decay", "Demo", "Generators"]
 
 
 def test_a_record_deep_goes_from_a_run_to_a_point_to_a_tool(tree):
-    assert ask("show", "")[0] == ["Demo/", "Generators/"] and ask("show", "Demo/jets/0")[0] == [
+    assert ask("show", "")[0] == ["Decay/", "Demo/", "Generators/"] and ask("log", "")[0] == ["Demo/", "Generators/"] and ask("show", "Demo/jets/0")[0] == [
         "Demo/jets/01_first", "Demo/jets/01_first/", "Demo/jets/02_second", "Demo/jets/02_second/"]
     assert ask("log", "Demo/jets/01_first/") == (["Demo/jets/01_first/pdf_a", "Demo/jets/01_first/pdf_a/"], "nospace")
     assert ask("log", "Demo/jets/01_first/pdf_a/") == (["Demo/jets/01_first/pdf_a/pythia"], "plain")
@@ -149,9 +148,9 @@ def test_a_record_a_result_and_a_scope(tree):
     assert "Demo/jets/02_second" in ask("diff", "Demo/jets/01_first", "Demo/jets/0")[0]
     assert ask("rank", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/03_results_only"]
     assert ask("rank", "Demo/je") == (["Demo/jets", "Demo/jets/"], "nospace")         # an Errand's results, or a Run's
-    assert ask("u-lib", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
-    assert ask("u-lib", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"]
-    assert ask("u-lib", "archive", "D")[0] == ["Decay", "Demo"]
+    assert ask("library", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
+    assert ask("library", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"]
+    assert ask("library", "archive", "D")[0] == ["Decay", "Demo"]
 
 
 def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tree):
@@ -159,7 +158,7 @@ def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tr
     assert ask("report", "./") == ([], "files:*.toml")
     assert ask("reproduce", "")[1] == "files:provenance.json"
     assert ask("overlay", "a.yoda", "")[1] == "files:@(*.yoda|*.yoda.gz|*.yoda.h5|*.root|*.csv|*.tsv|*.zip|*.tar.gz|*.tgz|*.yaml)"
-    assert ask("plot", "Demo/jets", "--with", "")[1] == "nospace" and ask("u-lib", "reinstate", "")[1] == "files:"
+    assert ask("draw", "Demo/jets", "--with", "")[1] == "nospace" and ask("library", "reinstate", "")[1] == "files:"
     assert ask("setup", "")[1] == "dirs" and ask("recognise", "")[1] == "dirs"
 
 
@@ -181,7 +180,7 @@ def test_outside_a_work_dir_the_path_kinds_give_nothing_and_commands_still_compl
     for var in ("HEIMDALL_WORK", "HEIMDALL_RECORDS", "HEIMDALL_RESULTS"):
         monkeypatch.delenv(var)
     monkeypatch.chdir(tmp_path)
-    assert ask("run", "")[0] == [] and ask("show", "")[0] == [] and ask("ls", "")[0] == []
+    assert ask("run", "")[0] == [] and ask("show", "")[0] == [] and ask("show", "")[0] == []
     assert "run" in ask("r")[0] and ask("run", "--sh")[0] == ["--show-config"]
 
 
@@ -206,10 +205,10 @@ def hear(*words: str, cwd: Path | None = None) -> tuple[list[str], str, float]:
     return found, last[1:], elapsed
 
 
-CASES = [("",), ("r",), ("run", "--q"), ("run", ""), ("run", "Demo/jets/"), ("run", "Demo/jets", ""), ("plot", "Demo/jets/"),
+CASES = [("",), ("r",), ("run", "--q"), ("run", ""), ("run", "Demo/jets/"), ("run", "Demo/jets", ""), ("draw", "Demo/jets/"),
          ("show", "Demo/jets/01_first/pdf_a/"), ("rank", "Demo/"), ("explain", "plot.y_"), ("tools", "p"),
          ("runs", "Demo/"), ("runs", "-w", ""), ("diff", "Demo/jets/01_first", ""),
-         ("library", "list", ""), ("report", ""), ("ls", ""), ("help", "")]
+         ("library", "list", ""), ("report", ""), ("show", "De"), ("help", "")]
 
 
 def test_completion_writes_nothing_and_says_nothing_as_a_program(tree):
@@ -260,7 +259,7 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
-    assert reply("r") == (["refresh", "retrieve", "run", "runs"], [])
+    assert reply("re") == (["recognise", "refresh", "report", "reproduce", "resume", "retrieve"], [])
     assert reply("run", "--sh") == (["--show-config"], [])
     assert reply("run", "--q") == ([], [])                          # retired queue flags are never offered
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
@@ -284,7 +283,7 @@ def test_the_bash_function_reads_the_line_past_an_equals_or_a_colon(tree):
     assert reply("runs", "--state=ru") == ([], [])                   # retired value flag
     found, _ = reply("run", "Demo/jets", "-D", "a.b=1", "")
     assert found == reply("run", "Demo/jets", "")[0] and found                    # a key=value word ends before the TAB
-    assert reply("plot", "--with", "./co")[0] == ["./configs"]                                      # any file: a folder once
+    assert reply("draw", "--with", "./co")[0] == ["./configs"]                                      # any file: a folder once
 
 
 def test_heimdall_cd_is_answered_in_bash(tree):
@@ -301,15 +300,15 @@ def test_the_environment_wires_the_completion_in_and_quit_takes_it_out(tree):
 
 def test_no_stat_bars_is_offered_to_no_command():
     """The per-page bar graphs are gone (round 50 P2.1), and their flag with them."""
-    for command in ("plot", "stats", "report"):
+    for command in ("draw", "report"):
         assert "--no-stat-bars" not in ask(command, "--no-")[0]
 
 
 def test_set_words_joined_by_commas_go_on_after_each():
-    assert ask("run", "--stages", "p") == (["pre", "points", "post", "plot"], "plain")
-    assert ask("run", "--stages", "stats,p")[0] == ["stats,pre", "stats,points", "stats,post", "stats,plot"]
+    assert ask("run", "--stages", "p") == (["pre", "points", "post", "plots"], "plain")
+    assert ask("run", "--stages", "stats,p")[0] == ["stats,pre", "stats,points", "stats,post", "stats,plots"]
     assert ask("run", "--keep=logs,")[0] == ["--keep=logs,journal", "--keep=logs,work", "--keep=logs,cache"]
-    assert ask("plot", "--keep", "")[0] == ["cache", "style"] and ask("overlay", "--formats", "s")[0] == ["svg"]
+    assert ask("draw", "--keep", "")[0] == ["cache", "style"] and ask("overlay", "--formats", "s")[0] == ["svg"]
 
 
 def test_intensity_completes_names_and_numbers():

@@ -530,7 +530,7 @@ def work_record() -> dict:
 
 def revision_changes(recorded: dict) -> list[str]:
     """How a provenance's git states ({"heimdall": …, "work": …}) differ from today's: a line for each
-    repo whose revision moved, or that had uncommitted changes then (`heimdall u-rec reproduce` warns, V77)."""
+    repo whose revision moved, or that had uncommitted changes then (`heimdall reproduce` warns, V77)."""
     now = {"heimdall": git_state(heimdall_root()), "work": git_state(Path(w["root"])) if (w := work_record()) else {}}
     out = []
     for repo in ("heimdall", "work"):
@@ -712,7 +712,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
 
 
 def constants_lines(data: dict) -> list[str]:
-    """A run's constants in two lines, as `heimdall status` heads its points with them (V200)."""
+    """A run's constants in two lines, as `heimdall show` heads its points with them (V200)."""
     seeds: Any = data.get("seeds")
     first = [f"{data.get('events', 0):,} events", f"{data.get('threads', 1)} thread(s)",
              f"seeds {seeds if isinstance(seeds, str) else ' '.join(map(str, seeds))}"]

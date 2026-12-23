@@ -36,7 +36,7 @@ A `[slurm]` table in `machine.toml` makes `heimdall run` submit by default here;
 Then check that a node sees what the login node sees:
 
 ```bash
-heimdall utils sites --probe             # one 5-minute job: paths, Python, glibc, the apps' hashes, FIFOs, locks, clock
+heimdall site test --probe             # one 5-minute job: paths, Python, glibc, the apps' hashes, FIFOs, locks, clock
 ```
 
 A `not held` or `unproven` lock means the points library's pooling is unsafe there; the probe's rows are explained in [cluster](../setup/cluster.md#the-probe).
@@ -46,7 +46,7 @@ A `not held` or `unproven` lock means the points library's pooling is unsafe the
 The work dir must be on a filesystem the nodes see, at the same path.
 
 ```bash
-heimdall utils setup /scratch/me/jets && cd /scratch/me/jets
+heimdall setup /scratch/me/jets && cd /scratch/me/jets
 ```
 
 `heimdall.toml` may hold this work dir's own Slurm defaults over the machine's, and say how runs go:
@@ -128,7 +128,7 @@ heimdall site send hpc                   # send configs/, modules/, tools/ and h
 heimdall site do hpc -- run Demo/big --with slurm    # submit there
 heimdall site do hpc -- runs -w          # follow it from here
 heimdall retrieve hpc Demo/big           # fetch records and results into sites/hpc/, read in place as hpc:Demo/big/01_pt0
-heimdall plot hpc:Demo/big/01_pt0 -o ~/talk/pages    # draw it here, with this machine's look
+heimdall draw hpc:Demo/big/01_pt0 -o ~/talk/pages    # draw it here, with this machine's look
 heimdall unify hpc Demo/big/01_pt0       # or copy it into this work dir's records, under its next number
 ```
 

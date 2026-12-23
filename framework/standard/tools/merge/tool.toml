@@ -4,7 +4,7 @@
 category   = "merger"
 doing      = "merging"
 executable = "rivet-merge"
-packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
+packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall tools)
 status     = "none"
 core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:scale)
 

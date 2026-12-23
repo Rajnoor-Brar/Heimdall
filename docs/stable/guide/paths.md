@@ -21,7 +21,7 @@ Every key that takes a path has one convention root. There is no search path and
 
 | Key | Root of a bare name | Example |
 |---|---|---|
-| `heimdall run <config>`, `heimdall plot <config>` | `configs/`, `.toml` optional | `Demo/jets` |
+| `heimdall run <config>`, `heimdall draw <config>` | `configs/`, `.toml` optional | `Demo/jets` |
 | `[file].master`, `.import`, `[tools.*].card`, `.filters` | the folder of the file naming it. An import's `<A>/<E>` is from `configs/` | `ep.cmnd` |
 | `[tools.*].executable` | `build/<A>/`, which must exist; `path:<command>` asks for a command on `PATH` | `Decay.exe`; `path:python3` |
 | `[tools.*].input` | a tool table's name, another tool's `output`, a pre product; else under the point's folder | `"pythia"` |
@@ -53,7 +53,7 @@ q  do not run
 
 `o` removes the 4 (their records, results, logs and library links; a library entry stays for other Runs) and appends the 12; `n` numbers a new Run; `q` runs nothing. Without a terminal it is `n`, said with `--overwrite` as the hint. `heimdall run --overwrite` or `--new-serial` answers it in advance, anywhere; `--plan` asks nothing and says what `heimdall run` would ask. A sweep asks each configuration's in turn.
 
-A Run made before baselines were recorded matches nothing: run it again. Reading a config (`heimdall plot <config>`, `results.load`) takes the Run of its baseline too, else the Run that file last ran, said.
+A Run made before baselines were recorded matches nothing: run it again. Reading a config (`heimdall draw <config>`, `results.load`) takes the Run of its baseline too, else the Run that file last ran, said.
 
 Two configurations of a file may not write one folder. Deleting a configuration's `logs/` or `.cache/` reruns nothing; deleting its `points/` makes every point "to run". A point another session is running is skipped, naming who, unless `--wait`.
 

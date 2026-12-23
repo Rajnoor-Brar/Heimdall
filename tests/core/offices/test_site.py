@@ -131,13 +131,13 @@ def test_stack_build_on_a_login_node_is_a_job_and_here_keeps_it(machine, monkeyp
     ran: list[list[str]] = []
     monkeypatch.setattr(site, "submit_build", lambda argv, **_: submitted.append(argv))
     monkeypatch.setattr(cli.os, "execvp", lambda _, argv: ran.append(argv))
-    cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "packages=sherpa@primary"]))
+    cli.cmd_stack(cli_parse.parse(["stack", "build", "packages=sherpa@primary"]))
     assert submitted == [["packages=sherpa@primary"]] and not ran
-    cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "packages=sherpa", "--here"]))
-    cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--dry-run"]))   # reads only: here
+    cli.cmd_stack(cli_parse.parse(["stack", "build", "packages=sherpa", "--here"]))
+    cli.cmd_stack(cli_parse.parse(["stack", "build", "--dry-run"]))   # reads only: here
     assert len(submitted) == 1 and [a[1:] for a in ran] == [[str(REPO / "recipes" / "engine" / "install.py"), "--yes", "packages=sherpa"],
                                                            [str(REPO / "recipes" / "engine" / "install.py"), "--dry-run"]]
-    cli.cmd_stack(cli_parse.parse(["u-env", "stack", "build", "--base", "--here"]))      # no build: the engine's
+    cli.cmd_stack(cli_parse.parse(["stack", "build", "--base", "--here"]))      # no build: the engine's
     assert ran[-1][1:] == [str(REPO / "recipes" / "engine" / "build_stack.py"), "--base"]
 
 
@@ -147,9 +147,9 @@ def test_image_build_is_the_installers_image_mode_and_on_a_login_node_a_job(mach
     ran: list[list[str]] = []
     monkeypatch.setattr(site, "submit_build", lambda argv, **_: submitted.append(argv))
     monkeypatch.setattr(cli.os, "execvp", lambda _, argv: ran.append(argv))
-    cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "packages=core", "--name", "core"]))
+    cli.cmd_image(cli_parse.parse(["image", "build", "packages=core", "--name", "core"]))
     assert submitted == [["--mode", "image", "--name", "core", "packages=core"]] and not ran
-    cli.cmd_image(cli_parse.parse(["u-env", "image", "build", "--dirty", "--here"]))
+    cli.cmd_image(cli_parse.parse(["image", "build", "--dirty", "--here"]))
     assert [a[1:] for a in ran] == [[str(REPO / "recipes" / "engine" / "install.py"), "--yes", "--mode", "image", "--dirty",
                                      "packages=@primary"]]
 
@@ -181,12 +181,12 @@ def test_utils_build_on_a_login_node_takes_its_login_cores(machine, monkeypatch,
     monkeypatch.setattr(cli.os, "execvp", lambda _, argv: ran.append(argv))
     monkeypatch.setattr(cli, "_build_line", lambda make, jobs: f"build: make -j {jobs}")
     paths.reset()
-    cli.cmd_build(cli_parse.parse(["utils", "build"]))
+    cli.cmd_build(cli_parse.parse(["build"]))
     a_login_node(machine)
-    cli.cmd_build(cli_parse.parse(["utils", "build"]))
+    cli.cmd_build(cli_parse.parse(["build"]))
     a_login_node(machine, "login_cores = 6\n")             # still in [slurm]: CLUSTER ends inside it
-    cli.cmd_build(cli_parse.parse(["utils", "build"]))
-    cli.cmd_build(cli_parse.parse(["utils", "build", "-j", "12"]))
+    cli.cmd_build(cli_parse.parse(["build"]))
+    cli.cmd_build(cli_parse.parse(["build", "-j", "12"]))
     jobs = [argv[argv.index("-j") + 1] for argv in ran]
     assert jobs == ["40", "4", "6", "12"]                    # a workstation's all; a login node's 4, 6; -j as given
 

@@ -25,7 +25,7 @@ Each rendered tool gives its tag, tool, `exe` and its sha256, `flags`, `options`
 - The identity is computed before seeds are written into the cards, so there is no circularity.
 - **A merged point's** identity (a point of shards: [run-flow](run-flow.md#combine)) is its shards' identities in order, its merges' and once-groups' parts, and the tree. With spares it holds every shard's identity and `spares: K` (none when K = 0); which N merged is recorded (`merge.json`'s `quorum`, `used`), never hashed. A shard's is what a point with its values and events has; a plain split's shard k ≥ 2 adds k to its generators' `replica` part, so shard 1 is the point unsharded. Each shard is seeded and keyed in the library as a point. A tool's `copies` are in its argv: their folder is `shards/`, so renaming it would rerun every point with copies.
 
-**In no identity:** a point's name, `serial` and every folder name (V12), `[local]` and `[slurm]` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--stages plot` or `heimdall plot`.
+**In no identity:** a point's name, `serial` and every folder name (V12), `[local]` and `[slurm]` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--stages plot` or `heimdall draw`.
 
 The parts are saved as `identity.json` beside `.complete`, and `heimdall run … --why` diffs them against today's plan (V57). Records of these identities are format 2 (`record.FORMAT`); an older Heimdall refuses them rather than read every point as stale, and records made before are remade once, never read in two forms (V272).
 
@@ -41,7 +41,7 @@ Identity is per point: every point runs its whole chain, and nothing is shared b
 
 `[errand] library = true` (the default, `"fill_only"` or `"existing_only"`) pools generation points per Assignment, so two Errands that ask for the same physics run it once. The key (`library.key`, `library.parts`) is the identity: no part names a point, so its parts are the key's, the seed rule with them (a manual seed is in the key, a random or generator seed is not).
 
-The setting is in no identity or seed, so nothing reruns when it turns on. A point whose folder in its Run is the Run's own (holding anything, not a link) is planned with no key and stays the Run's own (`library.own_folder`) until `heimdall u-lib adopt`.
+The setting is in no identity or seed, so nothing reruns when it turns on. A point whose folder in its Run is the Run's own (holding anything, not a link) is planned with no key and stays the Run's own (`library.own_folder`) until `heimdall library adopt`.
 
 Under `"existing_only"` a point is present when it is complete for its plan or its entry's `.complete` holds its key (`library.present`); one that is not is planned `absent` (`library.ABSENT`) and never run. A point whose records folder is a link into the library is a library point whatever its config says (`library.linked`, V263), judged by the entry its link names (V267).
 
@@ -69,7 +69,7 @@ The seed reaches the tool through its folder's `[card]` lines (Pythia's are in i
 | an integer, or a quantity targeting `<tool>/seed` | exactly that | `["manual", base]` |
 | `"random"` | drawn when the point runs; a complete point keeps the one its `provenance.json` records, and `--rerun` draws again | `"random"` |
 
-With manual seeds, two points of one generator set-up whose blocks overlap without being equal are refused: they would repeat some of each other's events. Every mode records the seed in `provenance.json` and `points.json`, so `heimdall u-rec reproduce` can repeat any point.
+With manual seeds, two points of one generator set-up whose blocks overlap without being equal are refused: they would repeat some of each other's events. Every mode records the seed in `provenance.json` and `points.json`, so `heimdall reproduce` can repeat any point.
 
 ## Changing this code
 

@@ -43,7 +43,7 @@ from helpers import beside, file_text, parse, raw  # noqa: E402
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
 BUILT = (apps() / "App_yd2rt.exe").exists()                # the merged sweep's ROOT file; matplotlib draws (round 24)
 
-pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall utils build --framework")
+pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
 
 def painted(errand, configuration, plans, say, stats=True, others=None, force=False) -> int:
     """The pages drawn (the plot stage) with the compare figures, then measured (the stats stage) unless `stats` is false."""
@@ -624,7 +624,7 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
 
 
 def test_a_set_table_is_drawn_and_planned(stage, capsys):
-    """Drawn into plots/<set>/<batch>/ (V164), its statistics `all`'s, no plot set's (V549); `heimdall plot …
+    """Drawn into plots/<set>/<batch>/ (V164), its statistics `all`'s, no plot set's (V549); `heimdall draw …
     --plan` says each cell's curves, drawing nothing."""
     import csv
     errand, configuration, plans = stage
@@ -1468,21 +1468,21 @@ def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(sta
 
 
 def test_heimdall_stats_measures_a_runs_document(stage, capsys):
-    """`heimdall u-res stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
+    """`heimdall draw -s RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     assert not plans[0].folders.statistics.exists()
     folder = str(plans[0].folders.results)
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder, "--plan"])) == 0
     assert "set all: 4 point(s), lens drawn (0 of 4 point(s) measured): measured (never measured)" in capsys.readouterr().out
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder])) == 0
     assert "stats: statistics of 4 row(s), 1 set(s)" in capsys.readouterr().out    # 4 points × d01, the one with data (K6)
     assert (plans[0].folders.statistics / "numbers" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder, "--plan"])) == 0
     assert "set all: 4 point(s), lens drawn (4 of 4 point(s) measured): kept (measured " in capsys.readouterr().out
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder, "--plan", "--redraw"])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder, "--plan", "--redraw"])) == 0
     assert ": drawn again (--redraw)" in capsys.readouterr().out                            # round 41 P5.3
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder])) == 0
     assert "unchanged since" in capsys.readouterr().out
 
 
@@ -1505,9 +1505,9 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     def heimdall_plot(**flags) -> str:
         capsys.readouterr()
         given = {"stages": "plot,stats", "restat": False, **flags}
-        args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", given["stages"],
+        args = cli_parse.parse(["draw", str(plans[0].folders.results), "--stages", given["stages"],
                           *(["--restat"] if given["restat"] else [])])
-        assert cli_plot.cmd_plot(args) == 0
+        assert cli_plot.cmd_draw(args) == 0
         return capsys.readouterr().out
 
     before = sums()
@@ -1538,13 +1538,13 @@ def test_a_sets_bars_of_before_round_50_are_removed_and_said(stage, capsys):
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "numbers"
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder])) == 0
     assert not (numbers / "bars").exists()
     (numbers / "bars").mkdir()
     (numbers / "bars" / "old.png").write_bytes(b"old")
     table = (numbers / "statistics.csv").stat().st_mtime_ns
     capsys.readouterr()
-    assert cli_plot.cmd_stats(cli_parse.parse(["u-res", "stats", folder])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", "-s", folder])) == 0
     out = capsys.readouterr().out
     assert "stats: all: bars/ removed: a set's spread over its strata is the strata view" in out
     assert not (numbers / "bars").exists() and (numbers / "statistics.csv").stat().st_mtime_ns == table
@@ -1571,13 +1571,13 @@ def test_a_torn_statistics_pair_is_measured_again(stage, capsys, monkeypatch, sc
         raise OSError(28, "No space left on device", str(target))      # a kill between the pair's files
 
     monkeypatch.setattr(statstable, "write_statistics", torn)
-    args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats", "--restat"])
+    args = cli_parse.parse(["draw", str(plans[0].folders.results), "--stages", "plot,stats", "--restat"])
     with pytest.raises(OSError):
-        cli_plot.cmd_plot(args)
+        cli_plot.cmd_draw(args)
     assert not (elsewhere / statstable.STAMP).exists()                  # out before the set's files were written
     monkeypatch.setattr(statstable, "write_statistics", real)
     capsys.readouterr()
-    assert cli_plot.cmd_plot(cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats"])) == 0
+    assert cli_plot.cmd_draw(cli_parse.parse(["draw", str(plans[0].folders.results), "--stages", "plot,stats"])) == 0
     out = capsys.readouterr().out
     assert "stats: statistics of" in out and "unchanged since" not in out
     assert (elsewhere / statstable.STAMP).is_file()                     # in last
@@ -1585,7 +1585,7 @@ def test_a_torn_statistics_pair_is_measured_again(stage, capsys, monkeypatch, sc
 
 
 def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
-    """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
+    """`heimdall draw RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend.metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
     import hashlib
     from core.cli import commands as cli
@@ -1603,18 +1603,18 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     for png in pages:
         png.unlink()
     capsys.readouterr()
-    args = cli_parse.parse(["plot", str(plans[0].folders.results)])
-    assert cli_plot.cmd_plot(args) == 0
+    args = cli_parse.parse(["draw", str(plans[0].folders.results)])
+    assert cli_plot.cmd_draw(args) == 0
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality").rglob("*.png")) == pages   # every page drawn
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "numbers" / "statistics.csv").stat().st_mtime))
-    assert f"stats: kept as measured {when} (heimdall u-res stats measures again)" in out and "stats: statistics of" not in out
+    assert f"stats: kept as measured {when} (heimdall draw -s measures again)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])        # the legend's number, as before
     args.restat = True
-    with pytest.raises(cli.HeimdallError, match="this job's stages have no stats"):
-        cli_plot.cmd_plot(args)
+    with pytest.raises(cli.HeimdallError, match="this job has no stats"):
+        cli_plot.cmd_draw(args)
 
 
 

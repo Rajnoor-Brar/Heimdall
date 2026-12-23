@@ -7,7 +7,7 @@ generated: true
 
 # Every key
 
-`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.
+`key | type | default`. Generated. What each does: `heimdall explain <key>`, or its settings page.
 
 ```
 file.master | string | -
@@ -25,7 +25,7 @@ errand.suffix | list of strings | -
 errand.events | integer | -
 errand.threads | integer | 1
 errand.library | true or false or string | true
-errand.stages | list of strings | ["pre", "points", "combine", "post", "plot", "stats"]
+errand.stages | list of strings | ["pre", "points", "combine", "post", "plots", "stats"]
 errand.draw | list of strings | -
 errand.plot_from | list of strings | -
 errand.description | string | -

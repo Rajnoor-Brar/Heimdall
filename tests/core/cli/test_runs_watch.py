@@ -38,7 +38,7 @@ def test_runs_lists_the_runs(records):
 
 
 def test_watch_plain_prints_to_the_end(records):
-    done = heimdall(records, "-w", "Demo/seed_sweep/default", "--plain")
+    done = heimdall(records, "-w", "Demo/seed_sweep/default")
     assert done.returncode == 0, done.stderr
     assert " · attempt 1 · done · " in done.stdout.splitlines()[-1]
 

@@ -12,23 +12,24 @@ from dataclasses import dataclass, field
 RAIL = ("run", "runs", "watch", "results", "records", "library", "sites", "work dir", "machine")
 #: The lower pages' commands, in their chips' order. A new command is on one page or in LEFT_OUT (test_commands).
 PAGES: dict[str, tuple[str, ...]] = {
-    "results": ("plot", "stats", "rank", "report", "overlay"),
-    "records": ("show", "log", "status", "diff", "mark", "reproduce", "clean"),
+    "results": ("draw", "rank", "report", "overlay"),
+    "records": ("show", "log", "diff", "mark", "reproduce", "clean"),
     "library": ("list", "verify", "adopt", "prune", "archive", "reinstate"),
-    "sites": ("site", "retrieve", "unify", "sites"),
-    "work dir": ("ls", "check", "explain", "tools", "build", "hepdata", "setup", "recognise", "context"),
+    "sites": ("site", "retrieve", "unify"),
+    "work dir": ("check", "explain", "tools", "build", "hepdata", "setup", "recognise", "context"),
     "machine": ("where", "stack", "image", "bifrost", "docs"),
 }
 #: The commands with no form, and why.
 LEFT_OUT = {"cd": "it moves the shell itself", "refresh": "it reloads the shell itself", "quit": "it leaves the shell",
-            "help": "its words are the form's"}
+            "help": "its words are the form's", "plan": "run's form has Plan",
+            **dict.fromkeys(("stop", "pause", "resume", "cancel"), "a Run's buttons ask it"), "watch": "the Watch page"}
 #: What a kind of argument is called on its tag.
 TAGS = {"errand": "ERRAND", "errand_file": "ERRAND", "configuration": "CONFIGURATION", "record": "RUN",
-        "record_or_run": "RUN", "deep": "RUN", "result": "RUN", "drawing": "RUN", "scope": "RUN", "recipe": "RECIPE",
+        "record_or_run": "RUN", "deep": "RUN", "shown": "RUN", "result": "RUN", "drawing": "RUN", "scope": "RUN", "recipe": "RECIPE",
         "assignment": "ASSIGNMENT", "file": "FILE", "data_file": "FILE", "provenance": "FILE", "dir": "FOLDER",
         "schema_key": "KEY", "tool": "TOOL"}
 #: The kinds a Run answers.
-RUN_KINDS = ("record", "record_or_run", "deep", "result", "drawing", "scope")
+RUN_KINDS = ("record", "record_or_run", "deep", "shown", "result", "drawing", "scope")
 ERRAND_KINDS = ("errand", "errand_file")
 #: What deletes, changes or fetches much: the words of the command that only says it, and those that do it.
 TWO_STEPS = {"clean": (("--plan",), ("--yes",)), "prune": ((), ("--yes",)), "adopt": ((), ("--yes",)),
@@ -85,7 +86,7 @@ class Arg:
 @dataclass(frozen=True)
 class Command:
     name: str
-    words: tuple[str, ...]                             # as typed after `heimdall`: ('u-res', 'rank')
+    words: tuple[str, ...]                             # as typed after `heimdall`: ("rank")
     help: str
     positionals: tuple[Arg, ...]
     options: tuple[Arg, ...]

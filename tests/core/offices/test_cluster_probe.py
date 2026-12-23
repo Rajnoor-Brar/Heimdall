@@ -1,4 +1,4 @@
-"""heimdall utils sites --probe (round 38 P5, once heimdall run --with slurm --probe): what a node sees against the login node. Both sides run on this machine,
+"""heimdall site test --probe (round 38 P5, once heimdall run --with slurm --probe): what a node sees against the login node. Both sides run on this machine,
 in the test's scratch; the stub sbatch runs the job's script at once, as a real process in the background, so the
 lock and the token cross a process boundary. No network: $HEIMDALL_PROBE_HOSTS names a local file."""
 
@@ -163,13 +163,13 @@ def test_command_through_heimdall_utils_sites_probe(site):
     stub(bin_, "scancel", 'echo "scancel $*" >> "$STUBLOG"\n')
     run = lambda *a: subprocess.run([str(HEIMDALL), *a], cwd=work, env=os.environ.copy(), capture_output=True,
                                     text=True, encoding="utf-8", timeout=120)
-    done = run("utils", "sites", "--probe", "--probe-wait", "0")
+    done = run("site", "test", "--probe", "--probe-wait", "0")
     assert done.returncode == 2 and "still pending after 0 min (QOSMaxJobsPerUserLimit)" in done.stderr, done.stderr
     assert "probe: job 79" in done.stdout
-    done = run("utils", "sites", "--probe-wait", "3")
+    done = run("site", "test", "--probe-wait", "3")
     assert done.returncode == 2 and "--probe-wait goes with --probe" in done.stderr
     done = run("run", "--with", "slurm", "--probe")
-    assert done.returncode == 2 and "run --probe is gone (round 47): heimdall utils sites --probe" in done.stderr
+    assert done.returncode == 2 and "run --probe is gone (round 47): heimdall site test --probe" in done.stderr
 
 
 def test_a_client_of_machine_toml_gets_a_reach_row_from_both_sides(site, scratch):

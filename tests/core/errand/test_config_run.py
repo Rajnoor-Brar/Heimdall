@@ -168,7 +168,7 @@ def _pdf_bundles(bundles) -> dict:
 
 
 def test_check_says_when_the_summarys_engine_lacks_its_tex(scratch, monkeypatch):
-    """`heimdall utils check` (round 43 P4.5): where the summary is a PDF too, its engine's missing TeX said (the summary
+    """`heimdall check` (round 43 P4.5): where the summary is a PDF too, its engine's missing TeX said (the summary
     its web page alone), never failed; nothing said when all is here, or when no PDF is made."""
     from documents import typeset
     from core.cli import drawing as cli_plot

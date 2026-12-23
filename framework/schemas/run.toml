@@ -19,9 +19,9 @@
 #   page     a [plot] key a figure ([plot.figures.<figure>]) and a set may override (a key of [plot]'s tables too)
 #   path     a path key: its convention root (paths.ROOTS); an imported file of another assignment has
 #            these made absolute against its own assignment (V94)
-#   doc      one line, for `heimdall utils explain` and the editor
+#   doc      one line, for `heimdall explain` and the editor
 #   notes    what a line cannot say: the reference's text for the key (doc:errand-file is
-#            generated from doc and notes, `make docs`), shown by `heimdall utils explain` and the editor too
+#            generated from doc and notes, `make docs`), shown by `heimdall explain` and the editor too
 #
 # Tables, by the file's names: file, errand, cfg ([cfgs.<name>]), quantity ([quantities.<q>]), point (a row of
 # a quantity's `points`), tool ([tools.<name>]: the keys every tool table may carry; a folder's [options] add its own),
@@ -77,7 +77,7 @@ notes = """\
   descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) \
   except `versions = { pythia8 = \"8.317\", rivet = \"4.1.3\" }`: the packages of `env/stack.toml` the \
   file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a \
-  **warning** in `--plan`, at the job's start and in `heimdall utils check`, which still passes: the job goes \
+  **warning** in `--plan`, at the job's start and in `heimdall check`, which still passes: the job goes \
   ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never \
   come."""
 
@@ -164,24 +164,24 @@ notes = """\
   points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded \
   `absent` (\"not in the library\") and never run, and plots skip it as a failed point; `false`: every point in the Run's own \
   folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped \
-  there, until `heimdall u-lib adopt` pools it. `--rerun` reruns a library point in its entry, for every \
+  there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every \
   Run that links it. Never part of an identity or a seed"""
 
 [errand.stages]
 type         = "list"
 items        = "str"
-item_choices = ["pre", "points", "combine", "post", "stats", "plot", "report"]
-default      = ["pre", "points", "combine", "post", "plot", "stats"]
+item_choices = ["pre", "points", "combine", "post", "stats", "plots", "plot", "report"]
+default      = ["pre", "points", "combine", "post", "plots", "stats"]
 inherit      = true
-doc          = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plot, report"
+doc          = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plots, report"
 notes = """\
   the stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's \
   tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), \
-  `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's \
+  `plots` (the Run's pages, into plots/; its plot.toml is written whatever this says; `plot` is read as the same), `stats` (each set's \
   numbers, views and summary, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: \
   all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. \
-  `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: \
-  `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall plot` draws it \
+  `heimdall draw` and `report` do not read it: they run the stages they are given. Plots and stats off: \
+  `stages = [\"pre\", \"points\", \"combine\", \"post\"]` (the plot document is still written; `heimdall draw` draws it \
   later); stats alone off: leave `stats` out"""
 
 [errand.draw]
@@ -193,7 +193,7 @@ notes = """\
   the sets the plot stage draws, written as the Run's document's `[plot].draw` \
   (`[\"totality\", \"pdf_by_generator\"]`), so that sets defined once for the file are each drawn by the \
   configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; \
-  `heimdall plot --sets` narrows one drawing"""
+  `heimdall draw --sets` narrows one drawing"""
 
 [errand.plot_from]
 type    = "list"
@@ -216,9 +216,9 @@ inherit = true
 doc     = "the mark each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)"
 notes = """\
   default for configurations: a short name kept with the Run (its record's `mark` file and its plot \
-  document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never \
+  document's `[source].mark`), which `heimdall runs`, `heimdall show` and a report show beside it. Never \
   part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a \
-  Run that has a mark keeps it (`heimdall u-rec mark` changes it); `\"\"` is none"""
+  Run that has a mark keeps it (`heimdall mark` changes it); `\"\"` is none"""
 
 [errand.sweep_runs]
 type    = "bool|list"
@@ -414,7 +414,7 @@ doc  = "this configuration's Run's mark when a job gives none and it has none (e
 notes = """\
   the mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, \
   `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it \
-  is run again, and `heimdall u-rec mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. \
+  is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. \
   Never part of a point's identity"""
 
 [cfg.events]
@@ -441,9 +441,9 @@ doc        = "as [errand].library, for this configuration: true, \"fill_only\", 
 [cfg.stages]
 type         = "list"
 items        = "str"
-item_choices = ["pre", "points", "combine", "post", "stats", "plot", "report"]
+item_choices = ["pre", "points", "combine", "post", "stats", "plots", "plot", "report"]
 default_ok   = true
-doc          = "as [errand].stages, for this configuration; without plot and stats, it draws and measures nothing"
+doc          = "as [errand].stages, for this configuration; without plots and stats, it draws and measures nothing"
 
 [cfg.draw]
 type       = "list"
@@ -672,7 +672,7 @@ notes = """\
 
 [tool.uses]
 type = "str"
-doc  = "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)"
+doc  = "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)"
 
 [tool.card]
 type = "str|list"
@@ -819,7 +819,7 @@ notes = """\
   a batch made once), `curves` (a filter, or a list of them: \
   the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", \
   band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the \
-  points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; \
+  points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; \
   a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `stats` (the stat set its pages' numbers are read from: a declared one; else its namesake, else `all`), `look` (`{ colour = \
   "<q>", line = "<q>" }`, or `"palette"`; with none, two varying curve axes: the one of at most 4 values \
   the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \
@@ -859,7 +859,7 @@ notes = """\
   sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with \
   more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, \
   when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each \
-  page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into \
+  page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall draw <A>/<E>/across` into \
   `results/<A>/<E>/plots/<set>/` and `statistics/[<set>/]`; which Runs, and how, is `[plot.across_from]`"""
 
 [plot.across_from]
@@ -867,7 +867,7 @@ type = "table"
 doc  = "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]"
 notes = """\
   the Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, \
-  `prefer = \"last\"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; \
+  `prefer = \"last\"`) when a job writes that document, and by `heimdall draw <A>/<E>/across --with <config> --keep style`; \
   without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"""
 
 [plot.only_import_used]
@@ -885,7 +885,7 @@ type  = "list"
 items = "str"
 doc   = "the sets a drawing draws (default: totality): their names, totality included"
 notes = """\
-  the names of the sets `heimdall plot` draws when it is given none (`--sets`), `totality` by default \
+  the names of the sets `heimdall draw` draws when it is given none (`--sets`), `totality` by default \
   (logged when other sets exist; for `[plot.across]`, every set); a job \
   writes `[errand].draw` here. A name no set has is refused"""
 
@@ -1075,7 +1075,7 @@ notes = """\
 type       = "bool"
 default    = false
 default_ok = true
-doc        = "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `plot --working`)"
+doc        = "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `draw --working`)"
 notes = """\
   round 35 (F5): the voided bins hatched, the x gutters shaded, the statistics' span bracketed, and a box naming \
   the data's alignment, the normalisation and each curve's factor, the voids and the span, all from the page's \
@@ -1308,7 +1308,7 @@ choices = ["none", "rank", "loss", "registry"]
 default = "none"
 doc     = "a number after each curve's legend entry, from its stat set: a metric, loss, or rank (its place on the observable)"
 notes = """\
-  one of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists \
+  one of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists \
   them), after each curve's legend entry, read from the stat set the page's set reads (its `stats`, else its \
   namesake, else `all`) by the curve's point and the page's observable; nothing is measured for it. `loss`: the \
   point's loss on that observable; `rank`: its place on that observable's board in the set \
@@ -1411,9 +1411,9 @@ doc  = "as [plot.axes].range_pad, for the metrics"
 [stats.metrics]
 type  = "list"
 items = "str"
-doc   = "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall utils explain ranking` lists them)"
+doc   = "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall explain ranking` lists them)"
 notes = """\
-  ids from `heimdall utils explain ranking`; each becomes a column of statistics.csv and is described in \
+  ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in \
   statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is"""
 
 [stats.summary]
@@ -1507,7 +1507,7 @@ notes = """\
 [ranking.metrics]
 type  = "list|table"
 items = "str"
-doc   = "the metrics scored: a list of ids, or { id = weight } (default: the registry's defaults, weight 1; `heimdall utils explain ranking` lists them)"
+doc   = "the metrics scored: a list of ids, or { id = weight } (default: the registry's defaults, weight 1; `heimdall explain ranking` lists them)"
 notes = """\
   a metric is scored through its category: a page's loss is the RMS over categories of the (weighted) RMS \
   of its metrics' costs, so four accuracy metrics weigh one category and not four"""
@@ -1539,7 +1539,7 @@ doc     = "equal metric weights, or CRITIC's (by contrast and independence; need
 [ranking.over_metrics]
 type    = "str"
 default = "rms"
-doc     = "the chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall utils explain ranking`)"
+doc     = "the chain's first mean: a category's metric costs, each weighted by [ranking] metrics (a mean from `heimdall explain ranking`)"
 
 [ranking.over_categories]
 type    = "str"
@@ -1659,7 +1659,7 @@ notes = """\
   labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The \
   configurations must have the same page and curve axes (checked at plan time); the figure is \
   drawn once a job, once all have complete points (in a queued sweep, by the last member it \
-  names), and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, \
+  names), and says what it waits for otherwise (`heimdall draw` draws it too). `derived`: a new object per point, \
   `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, \
   `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same \
   binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D \
@@ -1776,7 +1776,7 @@ notes = """\
   `\"<A>/<E>:<cfg>\"` names a configuration of another errand file: its points (as \
   its last job left them) are curves beside this file's, labelled `<its errand> <its folder>` by \
   default and by its own quantities; its page axes must have this file's tags. The pages are this \
-  errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`"""
+  errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall draw`"""
 
 [figure.labels]
 type  = "list"
@@ -1853,7 +1853,7 @@ notes = """\
   A value `\"rivet:<Analysis>\"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference \
   file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the \
   analysis and Rivet's version. A value `\"hepdata:<record>/<object>\"` is `/REF/<record>/<object>` in \
-  `datasets/hepdata/<record>.zip` (or that folder; `heimdall utils hepdata <record>` fetches it); the page \
+  `datasets/hepdata/<record>.zip` (or that folder; `heimdall hepdata <record>` fetches it); the page \
   document records the record and the archive's sha256. A file without a map, or a map without a file \
   (unless every value is `rivet:` or `hepdata:`), is an error."""
 
@@ -2003,7 +2003,7 @@ doc  = "the Apptainer image this configuration is for: a name of <Himinbjorg>/im
 notes = """\
   a launch made inside an image, through its shim, runs its jobs in that image, with or without this key. With it, a \
   launch made anywhere else is refused: its points' identities would be of other binaries than its jobs run. `setup` \
-  still runs first, on the node (`\"module load apptainer\"`). `heimdall u-env image build` makes an image"""
+  still runs first, on the node (`\"module load apptainer\"`). `heimdall image build` makes an image"""
 
 [slurm.sbatch]
 type    = "list"
@@ -2052,7 +2052,7 @@ notes = """\
 type = "table"
 doc  = "time, cpus, … for a stack build a login node submits (machine.toml)"
 notes = """\
-  the resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a \
+  the resource keys for a stack build that `heimdall stack build` or `bifrost -b`/`-c` submits from a \
   login node, over machine.toml's `[slurm]`; its `cpus` default to 8, and its `time` (or `[slurm]`'s) \
   is required"""
 
@@ -2060,10 +2060,10 @@ notes = """\
 type    = "int"
 min     = 1
 default = 4
-doc     = "on a login node, the cores a command takes when it would take them all (utils build's make -j)"
+doc     = "on a login node, the cores a command takes when it would take them all (build's make -j)"
 notes = """\
   on a login node (machine.toml has `[slurm]`), the cores a command takes when it would otherwise take every \
-  one: `heimdall utils build`'s `make -j` unless `-j` is given"""
+  one: `heimdall build`'s `make -j` unless `-j` is given"""
 
 # ── [slurm.overseer]: the overseer's own job (design 31 01, round 62 P0c) ─────────────────────
 

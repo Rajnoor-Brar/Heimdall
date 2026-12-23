@@ -160,7 +160,7 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
 
 
 def plot_of(name: str) -> dict:
-    """`heimdall plot … --with FILE` (V158), FILE a plot file: its [plot], checked as a run's is, for one drawing in place of the
+    """`heimdall draw … --with FILE` (V158), FILE a plot file: its [plot], checked as a run's is, for one drawing in place of the
     run's own. The file is named as a config is (configs/<A>/<E>, ./…, /…); it needs nothing but [file] and [plot]."""
     path = config_file(name)
     raw = _form(_toml(path), path)
@@ -556,7 +556,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         fixed=static_values,
         prelim=_inferred(groups, tools, keep, prelim, shared.quantities),     # from the chain
         origins=origins, cluster=layered.merged("slurm", shared.cluster), local=layered.merged("local", dict(shared.raw.get("local") or {})),
-        stages=frozenset(inherited("stages")),
+        stages=frozenset("plot" if s == "plots" else s for s in inherited("stages")),
         draw=inherited("draw"), plot_from=list(inherited("plot_from", [])), library=inherited("library", False),
         inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
         prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes,

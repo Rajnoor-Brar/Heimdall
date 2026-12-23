@@ -48,7 +48,7 @@ The typesetting is a job of the set's drawing, run once the views it sets have s
 | Missing or failing | What happens |
 |---|---|
 | lualatex's TeX, the engine not named | typeset by pdflatex, said once: `stats: summary.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here …` |
-| the engine's TeX | `summary.html` alone, no PDF, PNG or SVG: `stats: summary.pdf not made: its TeX is not all here (heimdall u-env stack doctor says what is missing); summary.html is`; the drawing does not fail |
+| the engine's TeX | `summary.html` alone, no PDF, PNG or SVG: `stats: summary.pdf not made: its TeX is not all here (heimdall stack doctor says what is missing); summary.html is`; the drawing does not fail |
 | `pdftoppm` or `pdftocairo` | `stats: summary PNG pages not made: pdftoppm is not on PATH` (`SVG`, `pdftocairo`); the rest is made |
 | the typesetting fails | `stats: <set>: summary.pdf failed: <the log's first error> (log: <path>)`; the set's tables, views and `summary.html` are kept, it is not stamped, so the next drawing measures it again; the drawing exits 1, as for a failed page |
 

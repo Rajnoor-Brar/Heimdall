@@ -6,7 +6,7 @@ code: framework/core/errand/sweep.py, framework/plots/plot.py, framework/plots/p
 
 # Sets: pages of chosen points
 
-Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/<batch>/`; its pages' numbers come from a stat set ([below](#numbers)). Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
+Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/<batch>/`; its pages' numbers come from a stat set ([below](#numbers)). Write one against the real points with `heimdall draw <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
 
 **On this page:** [totality](#totality) · [Which are drawn](#which-are-drawn) · [Named sets](#named-sets) · [Numbers](#numbers) · [Derived axes](#derived-axes) · [Merging a quantity's values](#merging-a-quantitys-values) · [Looks](#looks) · [Short forms](#short-forms)
 
@@ -16,7 +16,7 @@ Every Run's document holds it first: every point. With `plot_points`, pages alon
 
 ## Which are drawn
 
-By default `totality` alone, with a line naming the sets left out. `[errand] draw`, or a configuration's, is a list of those it draws (`draw = ["totality", "pdf_by_generator"]`), written as `[plot].draw`; a run without the plot stage (`stages` without `plot`) draws none, its document still written. So sets are defined once, and each configuration draws those that fit it; across pages and a figure's own `sets` are drawn whatever `draw` says. `heimdall plot … --sets a,b` draws others once.
+By default `totality` alone, with a line naming the sets left out. `[errand] draw`, or a configuration's, is a list of those it draws (`draw = ["totality", "pdf_by_generator"]`), written as `[plot].draw`; a run without the plot stage (`stages` without `plot`) draws none, its document still written. So sets are defined once, and each configuration draws those that fit it; across pages and a figure's own `sets` are drawn whatever `draw` says. `heimdall draw … --sets a,b` draws others once.
 
 ## Named sets
 
@@ -69,7 +69,7 @@ curves = { beam_p = "all" }
 
 Its values are the distinct parts, in the order they first appear. It is named in a set as a quantity is, in `pages`, `curves` and `reference`, and a set that names it names its source too, so the source does not page by itself; a page's curves are labelled by the derived axes that vary on it. It is built when the plot document is read, in no identity, and written to the Run's document as a key of `[plot]`.
 
-Refused, naming the value: a name a quantity has, a `from` that is no quantity, a value that is not a list or too short for `part`, a format that fails on a part, two parts with one tag. `[ranking].by` (and `heimdall u-res rank --by`) refuses a derived axis: marginals take the sweep's quantities. `--plan` names a set's derived axes and their sources on its line.
+Refused, naming the value: a name a quantity has, a `from` that is no quantity, a value that is not a list or too short for `part`, a format that fails on a part, two parts with one tag. `[ranking].by` (and `heimdall rank --by`) refuses a derived axis: marginals take the sweep's quantities. `--plan` names a set's derived axes and their sources on its line.
 
 ## Merging a quantity's values
 
@@ -112,4 +112,4 @@ sets  = [[1, 4, 6, 8], [1, 2, 4, 9], "all"]   # a page folder each: set1/, set2/
 split = 8                                     # at most 8 points a page: all-1/, all-2/, …
 ```
 
-A short set is a list of selectors, one selector, or `{ name = "lo", points = [...] }`. A selector is a 1-based index, a point's name, a glob of names, any quantity's tag, `"quantity=tag"`, or `"all"`. The first named is a ratio's reference without data. On the command line: `heimdall plot <AER> --sets points=1,4,6,8` (one set of those points, in that order), or `heimdall run … -D 'plot.sets=[[1,4],"all"]'`. merged, scan and compare figures page by `plot_points` only. Folders of sets no longer drawn stay until you remove them.
+A short set is a list of selectors, one selector, or `{ name = "lo", points = [...] }`. A selector is a 1-based index, a point's name, a glob of names, any quantity's tag, `"quantity=tag"`, or `"all"`. The first named is a ratio's reference without data. On the command line: `heimdall draw <AER> --sets points=1,4,6,8` (one set of those points, in that order), or `heimdall run … -D 'plot.sets=[[1,4],"all"]'`. merged, scan and compare figures page by `plot_points` only. Folders of sets no longer drawn stay until you remove them.

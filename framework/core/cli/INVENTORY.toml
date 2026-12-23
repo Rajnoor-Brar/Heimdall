@@ -1,11 +1,14 @@
 # Today's CLI, every command and flag (`framework/runner/cli_parse.parser()` at round 65's pickup, `main` 9943b1c3),
 # each carried, renamed (its new spelling; the old one refused, naming it) or refused (its reason).
 # A key `heimdall` is the top level. tests/core/cli/test_inventory.py holds the new tree to it; the refusals read it.
-# Round 65 P10d3 (Q4 a); the decisions are V696 to V699 (.plans Implementation_Notes).
+# Round 65 P10d3 (Q4 a); the decisions are V696 to V699 (.plans Implementation_Notes). Round 67.1: the groups `utils` and
+# `u-*` gone; `plot` and `stats` are `draw`, `status` and `ls` `show`, `sites` `site test`; the aliases.
 
 [heimdall]
 command = "carried"
-flags."--plain" = "carried"
+flags."--plain" = "carried: right after heimdall (round 67.1)"
+new."--dashboard" = "a panel in the terminal (round 67.1)"
+new."--console" = "the console (round 67.1)"
 
 [bifrost]
 command = "carried"
@@ -35,22 +38,6 @@ flags."--run" = "carried"
 flags."--full" = "carried"
 flags."--attempt" = "carried"
 new."--old" = "what a rewritten Heimdall 2 Run kept of its account (round 66 P12a)"
-
-[plot]
-command = "carried"
-flags."--with" = "carried"
-flags."--sets" = "carried"
-flags."--points" = "carried"
-flags."--out" = "carried"
-flags."--plan" = "carried"
-flags."--stages" = "carried"
-flags."--restat" = "carried"
-flags."--redraw" = "carried"
-flags."--working" = "carried"
-flags."--head-to-head" = "carried"
-flags."--keep" = "carried"
-flags."--detach" = "refused: the machine's run registry and local queue are not built yet"
-flags."--worker" = "refused: the machine's run registry and local queue are not built yet"
 
 [quit]
 command = "carried"
@@ -146,71 +133,32 @@ flags."--plots" = "refused: the machine's run registry and local queue are not b
 flags."--json" = "carried"
 new."--crit" = "with --logs: the least criticality shown (V681)"
 new."--logs" = "a task's tools' logs, plain (V681)"
-new."--plain" = "plain lines, never the app (round 63)"
-
-[show]
-command = "carried"
-flags."--parts" = "carried"
-flags."--json" = "carried"
-flags."--log" = "carried"
-flags."--full" = "carried"
-flags."--attempt" = "carried"
-
-[site]
-command = "carried"
-flags."--via" = "carried"
-flags."--overwrite" = "carried"
-
-[status]
-command = "carried"
-flags."--define" = "carried"
-flags."--json" = "carried"
-
-["u-env"]
-command = "carried"
-
-["u-lib"]
-command = "carried"
-
-["u-rec"]
-command = "carried"
-
-["u-res"]
-command = "carried"
 
 [unify]
 command = "carried"
 flags."--via" = "refused: unify reads the fetched copy in sites/<site>/ and reaches no site"
 flags."--as" = "carried"
 
-[utils]
-command = "carried"
-
 [image]
-group = "u-env"
 command = "carried"
 flags."--name" = "carried"
 flags."--dirty" = "carried"
 flags."--here" = "carried"
 
 [stack]
-group = "u-env"
 command = "carried"
 
 [where]
-group = "u-env"
 command = "carried"
 flags."--heimdall" = "carried"
 flags."--work" = "carried"
 
 [adopt]
-group = "u-lib"
 command = "carried"
 flags."--yes" = "carried"
 flags."--plan" = "carried"
 
 [archive]
-group = "u-lib"
 command = "carried"
 flags."--plan" = "carried"
 flags."--with-logs" = "refused: the logs are packed unless --no-logs"
@@ -219,30 +167,25 @@ flags."--keep" = "carried"
 flags."--yes" = "carried"
 
 [list]
-group = "u-lib"
 command = "carried"
 flags."--json" = "carried"
 
 [prune]
-group = "u-lib"
 command = "carried"
 flags."--yes" = "carried"
 flags."--plan" = "carried"
 flags."--duplicates" = "carried"
 
 [reinstate]
-group = "u-lib"
 command = "carried"
 flags."--into" = "carried"
 flags."--plan" = "carried"
 flags."--yes" = "carried"
 
 [verify]
-group = "u-lib"
 command = "carried"
 
 [clean]
-group = "u-rec"
 command = "carried"
 flags."--plan" = "carried"
 flags."--define" = "carried"
@@ -250,24 +193,20 @@ flags."--yes" = "carried"
 flags."--records" = "carried"
 
 [diff]
-group = "u-rec"
 command = "carried"
 flags."--points" = "carried"
 flags."--full" = "carried"
 flags."--json" = "carried"
 
 [mark]
-group = "u-rec"
 command = "carried"
 flags."--clear" = "carried"
 
 [reproduce]
-group = "u-rec"
 command = "carried"
 flags."--anyway" = "carried"
 
 [overlay]
-group = "u-res"
 command = "carried"
 flags."--output" = "carried"
 flags."--labels" = "carried"
@@ -279,7 +218,6 @@ flags."--ref" = "carried"
 flags."--data" = "carried"
 
 [rank]
-group = "u-res"
 command = "carried"
 flags."--sets" = "carried"
 flags."--by" = "carried"
@@ -295,7 +233,6 @@ flags."--analysis" = "carried"
 flags."--json" = "carried"
 
 [report]
-group = "u-res"
 command = "carried"
 flags."--plan" = "carried"
 flags."--init" = "carried"
@@ -303,21 +240,7 @@ flags."--stages" = "carried"
 flags."--output" = "carried"
 flags."--head-to-head" = "carried"
 
-[stats]
-group = "u-res"
-command = "carried"
-flags."--sets" = "carried"
-flags."--stages" = "carried"
-flags."--restat" = "carried"
-flags."--redraw" = "carried"
-flags."--plan" = "carried"
-flags."--head-to-head" = "carried"
-flags."--detach" = "refused: the machine's run registry and local queue are not built yet"
-flags."--keep" = "carried"
-flags."--worker" = "refused: the machine's run registry and local queue are not built yet"
-
 [build]
-group = "utils"
 command = "carried"
 flags."--framework" = "carried"
 flags."--tests" = "carried"
@@ -327,30 +250,20 @@ flags."--jobs" = "carried"
 flags."--plan" = "carried"
 
 [check]
-group = "utils"
 command = "carried"
 flags."--define" = "carried"
 
 [context]
-group = "utils"
 command = "carried"
 
 [explain]
-group = "utils"
 command = "carried"
 
 [hepdata]
-group = "utils"
 command = "carried"
 flags."--list" = "carried"
 
-[ls]
-group = "utils"
-command = "carried"
-flags."--json" = "carried"
-
 [recognise]
-group = "utils"
 command = "carried"
 flags."--as" = "carried"
 flags."--list" = "carried"
@@ -358,7 +271,6 @@ flags."--forget" = "carried"
 flags."--path" = "carried"
 
 [setup]
-group = "utils"
 command = "carried"
 flags."--assignment" = "carried"
 flags."--git" = "carried"
@@ -368,17 +280,77 @@ flags."--example" = "carried"
 flags."--refresh" = "carried"
 flags."--yes" = "carried"
 
-[sites]
-group = "utils"
-command = "carried"
-flags."--via" = "carried"
-flags."--probe" = "carried"
-flags."--probe-wait" = "carried"
-
 [tools]
-group = "utils"
 command = "carried"
 flags."--json" = "carried"
 flags."--package" = "carried"
 flags."--runs" = "carried"
 flags."--from" = "carried"
+
+[draw]
+command = "carried"
+flags."--with" = "carried"
+flags."--sets" = "carried"
+flags."--points" = "carried"
+flags."--out" = "carried"
+flags."--plan" = "carried"
+flags."--stages" = "carried"
+flags."--restat" = "carried"
+flags."--redraw" = "carried"
+flags."--working" = "carried"
+flags."--head-to-head" = "carried"
+flags."--keep" = "carried"
+flags."--detach" = "refused: the machine's run registry and local queue are not built yet"
+flags."--worker" = "refused: the machine's run registry and local queue are not built yet"
+new."--plots" = "the pages, by themselves the default (round 67.1)"
+new."--stats" = "the statistics: once the command stats (round 67.1)"
+new."--report" = "the report (round 67.1)"
+
+[show]
+command = "carried"
+flags."--parts" = "carried"
+flags."--json" = "carried"
+flags."--log" = "carried"
+flags."--full" = "carried"
+flags."--attempt" = "carried"
+flags."--define" = "carried"
+new."--all" = "every configuration of an errand counted (round 67.1)"
+new."--each" = "a line a point: once the command status (round 67.1)"
+
+[site]
+command = "carried"
+flags."--via" = "carried"
+flags."--overwrite" = "carried"
+flags."--probe" = "carried"
+flags."--probe-wait" = "carried"
+
+[stop]
+command = "carried"
+new."--force" = "as runs -s --force"
+
+[pause]
+command = "carried"
+
+[resume]
+command = "carried"
+
+[cancel]
+command = "carried"
+
+[watch]
+command = "carried"
+
+[library]
+command = "carried"
+
+[plan]
+command = "carried"
+new."--define" = "as run's"
+new."--points" = "as run's"
+new."--stages" = "as run's"
+new."--rerun" = "as run's"
+new."--why" = "as run's"
+new."--show-config" = "as run's"
+new."--card" = "as run's"
+new."--with" = "as run's"
+new."--mark" = "as run's"

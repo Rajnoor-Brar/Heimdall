@@ -163,7 +163,7 @@ def test_clean_removes_a_runs_link_into_the_library_and_never_the_entry(lib_conf
     assert gone.folders.library_entry(gone.library).is_dir() and (plan.folders.library_entry(plan.library) / "provenance.json").is_file()
 
 
-# ── heimdall u-lib (P5) ────────────────────────────────────────────────────────────────────────────
+# ── heimdall library (P5) ────────────────────────────────────────────────────────────────────────────
 
 import shutil
 
@@ -183,7 +183,7 @@ def own_run(name: str):
 
 def test_adopt_says_what_it_would_do_and_changes_nothing_without_yes(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
-    assert cli.main(["u-lib", "adopt", run]) == 0
+    assert cli.main(["library", "adopt", run]) == 0
     out = capsys.readouterr().out
     assert out.count("would move") == 4 and "a dry run: --yes makes these moves" in out
     assert not (p.every[0].folders.points / p.every[0].point.name).is_symlink() and not (records_root() / "Demo" / "library").exists()
@@ -191,7 +191,7 @@ def test_adopt_says_what_it_would_do_and_changes_nothing_without_yes(lib_configs
 
 def test_adopt_files_a_runs_complete_points_under_the_key_a_plan_gives_and_links_them_back(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     assert capsys.readouterr().out.count("move ") == 4
     for plan in p.every:
         key = library.key(plan)                           # the key a library plan of it has
@@ -202,7 +202,7 @@ def test_adopt_files_a_runs_complete_points_under_the_key_a_plan_gives_and_links
     assert [e["library"] for e in manifest["points"]] == [library.key(q)[:16] for q in p.every]
     again = planned("Demo/lib_a", "pdf")                           # the same physics, planned as a library point now
     assert all(record.is_complete(q) for q in again.every)
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     assert capsys.readouterr().out.count("already in the library") == 4
     entries = library.entries("Demo")
     assert len(entries) == 4 and all(e["first_run"] == run for e in entries.values())
@@ -216,7 +216,7 @@ def test_adopt_writes_a_format_2_manifest_again_as_format_3_its_paths_through_th
     for entry, plan in zip(old["points"], p.every):
         entry.update(products={"jets.yoda": str(plan.res / "jets.yoda")}, results=str(plan.res), output=str(plan.out))
     folders.manifest.write_text(json.dumps({**old, "format": 2}), encoding="utf-8")
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     manifest = json.loads(folders.manifest.read_text(encoding="utf-8"))
     assert manifest["format"] == 3 and manifest["roots"]["results"] == str(folders.results)
     for entry, plan in zip(manifest["points"], p.every):
@@ -227,62 +227,62 @@ def test_adopt_writes_a_format_2_manifest_again_as_format_3_its_paths_through_th
 
 def test_an_adopted_run_stays_complete_for_its_own_config_that_does_not_pool(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     capsys.readouterr()
     mine = planned("Demo/plain_a", "pdf")                          # the Run's own config: no [errand].library
     assert str(mine.every[0].folders.record.relative_to(records_root())) == run   # the same Run, not a new number
     for plan in mine.every:
         assert plan.library == library.key(plan) and record.is_complete(plan)
         assert record.record_dir(plan) == plan.folders.library_entry(plan.library)  # a rerun writes the entry, not the link
-    assert cli.main(["status", "Demo/plain_a", "pdf"]) == 0
+    assert cli.main(["show", "Demo/plain_a", "pdf"]) == 0
     assert f"({run}): 4 complete" in capsys.readouterr().out
 
 
 def test_a_second_runs_same_physics_is_linked_and_its_own_folders_kept_until_prune_duplicates(lib_configs, capsys):
     a, run_a = own_run("Demo/plain_a")
     b, run_b = own_run("Demo/plain_b")
-    assert cli.main(["u-lib", "adopt", run_a, "--yes"]) == 0
-    assert cli.main(["u-lib", "adopt", run_b, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run_a, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run_b, "--yes"]) == 0
     assert capsys.readouterr().out.count("its own folders kept as") == 4
     first = b.every[0]
     assert (first.folders.points / first.point.name).is_symlink()
     assert (first.folders.points / f"{first.point.name}.adopted-duplicate" / "provenance.json").is_file()
     assert (first.folders.results / "points" / f"{first.point.name}.adopted-duplicate" / "jets.yoda").is_file()
     assert len(list((records_root() / "Demo" / "library").glob("*/"))) == 4
-    assert cli.main(["u-lib", "list"]) == 0
+    assert cli.main(["library", "list"]) == 0
     out = capsys.readouterr().out
     assert "Demo: 4 library point(s)" in out and f"linked by 2 Run(s): {run_a}, {run_b}" in out
-    assert cli.main(["u-lib", "list", "--json"]) == 0
+    assert cli.main(["library", "list", "--json"]) == 0
     rows = __import__("json").loads(capsys.readouterr().out)
     assert len(rows) == 4 and all(set(r) == {k for k, _ in library.LIST_COLUMNS} for r in rows)
     assert all(r["linked_by"] == sorted([run_a, run_b]) and r["complete"] for r in rows)
-    assert cli.main(["u-lib", "verify"]) == 0 and "4 entries checked" in capsys.readouterr().out
-    assert cli.main(["u-lib", "prune"]) == 0 and "nothing to prune" in capsys.readouterr().out
-    assert cli.main(["u-lib", "prune", "--duplicates"]) == 0
+    assert cli.main(["library", "verify"]) == 0 and "4 entries checked" in capsys.readouterr().out
+    assert cli.main(["library", "prune"]) == 0 and "nothing to prune" in capsys.readouterr().out
+    assert cli.main(["library", "prune", "--duplicates"]) == 0
     assert capsys.readouterr().out.count("would remove") == 8                                   # records and results, four each
-    assert cli.main(["u-lib", "prune", "--duplicates", "--yes"]) == 0
+    assert cli.main(["library", "prune", "--duplicates", "--yes"]) == 0
     assert not list((records_root() / "Demo").glob("*/*/points/*.adopted-duplicate"))
 
 
 def test_prune_removes_what_no_run_links_and_verify_reports_what_is_wrong(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     capsys.readouterr()
     entry = records_root() / "Demo" / "library" / os.readlink(p.every[0].folders.points / p.every[0].point.name).split("/")[-1]
     (entry / ".complete").write_text("0" * 64 + "\n", encoding="utf-8")                          # broken, not the one gone
     link = p.every[1].folders.points / p.every[1].point.name
     shutil.rmtree(records_root() / "Demo" / "library" / os.readlink(link).split("/")[-1])                 # an entry gone
-    assert cli.main(["u-lib", "verify"]) == 1
+    assert cli.main(["library", "verify"]) == 1
     out = capsys.readouterr().out
     assert "not this entry's key" in out and "dangles" in out and "problem(s) in" in out
     for plan in p.every:                                           # the Run goes: its links, never the entries
         for gone in (plan.folders.points / plan.point.name, plan.res):
             gone.unlink()
-    assert cli.main(["u-lib", "prune"]) == 0
+    assert cli.main(["library", "prune"]) == 0
     out = capsys.readouterr().out
     assert out.count("would remove") == 3 and "a dry run: --yes removes them" in out
     assert len(list((records_root() / "Demo" / "library").glob("*/"))) == 3
-    assert cli.main(["u-lib", "prune", "--yes"]) == 0
+    assert cli.main(["library", "prune", "--yes"]) == 0
     assert capsys.readouterr().out.count("removed Demo/library") == 3
     assert [d for d in (records_root() / "Demo" / "library").iterdir() if d.is_dir()] == []
     assert len(library.entries("Demo")) == 1                # the index forgets what prune removed; the one removed by hand stays
@@ -291,10 +291,10 @@ def test_prune_removes_what_no_run_links_and_verify_reports_what_is_wrong(lib_co
 def test_adopt_leaves_what_is_not_complete(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
     (p.every[0].folders.points / p.every[0].point.name / ".complete").write_text("stale\n", encoding="utf-8")
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     out = capsys.readouterr().out
     assert f"{p.every[0].point.name}: left (its .complete is not the hash of its identity.json)" in out and out.count("move ") == 3
-    assert cli.main(["u-lib", "adopt", "Demo/plain_a"]) == 2
+    assert cli.main(["library", "adopt", "Demo/plain_a"]) == 2
     assert "not a Run" in capsys.readouterr().err
 
 
@@ -305,7 +305,7 @@ def test_an_adopted_runs_plot_document_still_draws_every_point_and_a_changed_one
     target, _ = plotdoc.write(p.errand, p.configuration, p.every)
     before = target.read_text(encoding="utf-8")
     assert len(plot_data.drawable(plotdoc.load(target)[2])[0]) == 4
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
     assert "its plot document needs no rewrite: it names the keys already" in capsys.readouterr().out
     members = plotdoc.load(target)[2]
     assert len(plot_data.drawable(members)[0]) == 4                       # the drawing still finds every point complete
@@ -322,12 +322,12 @@ def test_an_adopted_runs_plot_document_still_draws_every_point_and_a_changed_one
 def test_prune_duplicates_keeps_a_duplicate_drawn_with_another_seed(lib_configs, capsys):
     a, run_a = own_run("Demo/plain_a")
     b, run_b = own_run("Demo/plain_b")
-    assert cli.main(["u-lib", "adopt", run_a, "--yes"]) == 0 and cli.main(["u-lib", "adopt", run_b, "--yes"]) == 0
+    assert cli.main(["library", "adopt", run_a, "--yes"]) == 0 and cli.main(["library", "adopt", run_b, "--yes"]) == 0
     other = b.every[0]
     dup = other.folders.points / f"{other.point.name}.adopted-duplicate"
     (dup / "provenance.json").write_text(json.dumps({"seed": 2}), encoding="utf-8")    # its entry's is 1: other events
     capsys.readouterr()
-    assert cli.main(["u-lib", "prune", "--duplicates", "--yes"]) == 0
+    assert cli.main(["library", "prune", "--duplicates", "--yes"]) == 0
     out = capsys.readouterr().out
     assert out.count("kept ") == 2 and "seed 2, its entry's 1" in out and out.count("removed ") == 6
     assert dup.is_dir() and (other.folders.results / "points" / dup.name).is_dir()
@@ -350,7 +350,7 @@ def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new
     again = planned("Demo/plain_a", "pdf")
     assert [bool(q.library) for q in again.every] == [False] * (len(again.every) - 1) + [True]
     assert all(record.is_complete(q) for q in again.every[:-1]) and not record.is_complete(again.every[-1])
-    line = f"library: {len(again.every) - 1} point(s) of this Run are its own, not pooled: heimdall u-lib adopt {run} pools them"
+    line = f"library: {len(again.every) - 1} point(s) of this Run are its own, not pooled: heimdall library adopt {run} pools them"
     assert library.own_line(again.every, again.configuration) == line
     assert cli.main(["run", "Demo/plain_a", "pdf", "--plan"]) == 0
     assert capsys.readouterr().out.count(line) == 1
@@ -374,8 +374,8 @@ def test_library_adopt_and_verify_count_on_a_terminal_and_clear_the_line(lib_con
     p, run = own_run("Demo/plain_a")
     err = Terminal() if terminal else io.StringIO()
     monkeypatch.setattr(sys, "stderr", err)
-    assert cli.main(["u-lib", "adopt", run, "--yes"]) == 0
-    assert cli.main(["u-lib", "verify"]) == 0
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "verify"]) == 0
     shown = err.getvalue()
     if not terminal:
         assert shown == ""                                     # a pipe or a log: no count

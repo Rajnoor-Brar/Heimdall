@@ -3,8 +3,8 @@ workstation; and the build job a login node submits instead of compiling on itse
 
 The role: `$HEIMDALL_ROLE` when set; else `compute` inside a Slurm job (`SLURM_JOB_ID`, an `srun` shell too, or
 Heimdall's own `HEIMDALL_CLUSTER_JOB`); else `login` when Himinbjorg's machine.toml has `[slurm]` (once `[slurm]`);
-else `workstation`. On a login node the heavy commands go to Slurm by themselves (`heimdall run`, `u-env stack build`,
-`bifrost -b`/`-c`), `--here` keeps one on the node, and `utils build` takes `[slurm] login_cores`.
+else `workstation`. On a login node the heavy commands go to Slurm by themselves (`heimdall run`, `stack build`,
+`bifrost -b`/`-c`), `--here` keeps one on the node, and `build` takes `[slurm] login_cores`.
 
 A site's clients (design 19 P5, round 46 P9): machine.toml's
 `[clients.<name>]` (`ssh`, a Host of ~/.ssh/config; `inbox`, under the root its key is locked to on the client; `site`,
@@ -506,7 +506,7 @@ def init(s: Site, via: str | None = None, out=print) -> None:
 
 
 def profiles(s: Site, out=print) -> int:
-    """`heimdall utils sites`: each profile tried, how fast, which is kept."""
+    """`heimdall site test`: each profile tried, how fast, which is kept."""
     kept = last_answer(s.name).get("profile")
     answered = 0
     for profile in s.ssh:

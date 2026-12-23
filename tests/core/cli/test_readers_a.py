@@ -103,9 +103,9 @@ def test_show_a_tool_says_todays_lines_up_to_its_log(runs):
     assert a[-1] == "  no log kept" and a[-2].startswith("  argv: {apps}/App_Pythia.exe <root>/records/<AER>/points/point/events.s1.hepmc+")
 
 
-def test_status_says_todays_lines(runs):
+def test_show_each_says_todays_status_lines(runs):
     mine, theirs = runs
-    a, b = (said(ours(mine, "status", "Demo/jets", "single", *EVENTS), mine),
+    a, b = (said(ours(mine, "show", "Demo/jets", "single", "--each", *EVENTS), mine),
             less_parallelism(said(today(theirs, "status", "Demo/jets", "single", *EVENTS), theirs)))
     assert a == b and any(" complete " in line for line in a)
 

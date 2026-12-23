@@ -1,6 +1,6 @@
 ---
 id: reports
-summary: heimdall u-res report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look
+summary: heimdall report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look
 code: framework/reports/report.py, framework/schemas/report.toml, framework/reports/report_fill.py, framework/documents/presets/report.toml
 ---
 
@@ -11,12 +11,12 @@ A **report** is a quick, informal account of Runs' pages and numbers, the kind y
 **On this page:** [Where it is built](#where-it-is-built) · [A recipe](#a-recipe) · [Drawn for itself](#drawn-for-itself) · [What comes first](#what-comes-first) · [Its look](#its-look)
 
 ```bash
-heimdall u-res report Demo/validation/02_pdf          # its report.toml: what its config asks for
-heimdall u-res report Demo/validation                           # the default report of the errand's Runs
-heimdall u-res report Demo/weekly.toml                               # a recipe of its own, over its from
-heimdall u-res report Demo/weekly.toml 'Demo/validation/0[2-4]_*' # the recipe over other sources
-heimdall u-res report Demo/validation/02_pdf --plan   # what it would hold; nothing written
-heimdall u-res report Demo/weekly.toml --init Demo/validation/02_pdf   # write that recipe, once
+heimdall report Demo/validation/02_pdf          # its report.toml: what its config asks for
+heimdall report Demo/validation                           # the default report of the errand's Runs
+heimdall report Demo/weekly.toml                               # a recipe of its own, over its from
+heimdall report Demo/weekly.toml 'Demo/validation/0[2-4]_*' # the recipe over other sources
+heimdall report Demo/validation/02_pdf --plan   # what it would hold; nothing written
+heimdall report Demo/weekly.toml --init Demo/validation/02_pdf   # write that recipe, once
 ```
 
 A recipe is always named with its `.toml`; anything else is a source. `--init` with `--plan` is refused before anything is written: one writes, the other never does.

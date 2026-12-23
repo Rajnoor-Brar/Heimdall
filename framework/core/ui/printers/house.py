@@ -1,9 +1,9 @@
-"""`heimdall status`, `show` and `log`'s printers (rank 8, round 64 P10a): today's `runner/house_status.py`, its
+"""`heimdall show`, `show` and `log`'s printers (rank 8, round 64 P10a): today's `runner/house_status.py`, its
 `status`, `show_data` and `show_lines`, `log_target` and their helpers, copied (`COPIED.toml`, split) over the new
 records. Changed from today's: a point's attempts are its tries in the Run's `work.db` (`core.watcher.record`), not
 an `attempts.jsonl`; a point's and a tool's log are its logstream's lines (`logs/<attempt>/points/<p>/`), not
 `logs/<point>/<tool>.log`; and where the new records hold more (a point's tries and requeues, which launch), it is
-said after today's lines. Round 65 P10d3: `wants_colour` too, the listings' (`heimdall utils tools`)."""
+said after today's lines. Round 65 P10d3: `wants_colour` too, the listings' (`heimdall tools`)."""
 
 from __future__ import annotations
 
@@ -191,13 +191,26 @@ def _state(stage, record: Path) -> tuple[str, dict | None]:
     return state, last
 
 
-def status(planned: list, running: set[Path]) -> list[str]:
-    """Per configuration, its counts by state, its constants (V200: events, threads, seeds, tools), then a line
-    per point: its state, when it finished, its results' size, and why a failed or stopped one ended. `running`: the
-    record folders of the live Runs."""
+def _stages_of(p) -> list:
+    """What a plan runs that has a record, in order: its pre stage, points, combined groups and post stage."""
+    return [*([p.pre] if p.pre and p.configuration.library != "existing_only" else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+
+
+def counted_row(p, running: set[Path]) -> dict:
+    """A planned configuration as one row: its Run, mark, points, and what it runs by state (STATES' order)."""
+    record = tools_point.run_folders(p.errand, p.configuration).record
+    states = [_state(s, record)[0] for s in _stages_of(p)]
+    return {"points": len(p.every), "run": str(tools_point.run_dir(p.errand, p.configuration)), "mark": run_mark(record),
+            "running": record.resolve() in running, "states": {s: states.count(s) for s in STATES if states.count(s)}}
+
+
+def status(planned: list, running: set[Path], each: bool = True) -> list[str]:
+    """Per configuration, its counts by state, its constants (V200: events, threads, seeds, tools), then, with `each`,
+    a line per point: its state, when it finished, its results' size, and why a failed or stopped one ended.
+    `running`: the record folders of the live Runs."""
     lines = []
     for p in planned:
-        stages = [*([p.pre] if p.pre and p.configuration.library != "existing_only" else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+        stages = _stages_of(p)
         record = tools_point.run_folders(p.errand, p.configuration).record
         found = [_state(s, record) for s in stages]
         states = [state for state, _ in found]
@@ -207,6 +220,8 @@ def status(planned: list, running: set[Path]) -> list[str]:
         lines.append(f"{config_imports.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
                      f"({tools_point.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
+        if not each:
+            continue
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column
         for row in _stage_rows(stages, found):
             lines.append(f"  {row['point']:{width}s} {row['state']:10s} {row['when']:16s} {row['size']:>9s}  {row['why']}".rstrip())
@@ -252,17 +267,17 @@ def _stage_rows(stages: list, found: list) -> list[dict]:
     return rows
 
 
-#: `heimdall status --json`'s keys: a row a stage of each configuration (its pre stage, points, combined groups, post).
+#: `heimdall show <A>/<E> --each --json`'s keys: a row a stage of each configuration (its pre stage, points, combined groups, post).
 STATUS_COLUMNS = [("config", "config"), ("configuration", "configuration"), ("run", "run"), ("mark", "mark"),
                   ("running", "running"), ("point", "point"), ("state", "state"), ("when", "when"), ("size", "size"),
                   ("why", "why")]
 
 
 def status_rows(planned: list, running: set[Path]) -> list[dict]:
-    """`heimdall status --json`: status's lines as rows, a row a stage, each naming its configuration and Run."""
+    """`heimdall show --each --json`: status's lines as rows, a row a stage, each naming its configuration and Run."""
     rows = []
     for p in planned:
-        stages = [*([p.pre] if p.pre and p.configuration.library != "existing_only" else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+        stages = _stages_of(p)
         folder = tools_point.run_folders(p.errand, p.configuration).record
         named = {"config": str(p.errand.path), "configuration": p.configuration.key,
                  "run": str(tools_point.run_dir(p.errand, p.configuration)), "mark": run_mark(folder),
@@ -271,7 +286,7 @@ def status_rows(planned: list, running: set[Path]) -> list[dict]:
     return rows
 
 
-#: A point's states, in the order `heimdall status` counts them.
+#: A point's states, in the order `heimdall show` counts them.
 STATES = ("complete", "stale", "running", "failed", "stopped", "incomplete", "to run", "absent")
 
 

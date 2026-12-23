@@ -73,7 +73,7 @@ source "$HEIMDALL/env/heimdall_env.sh"                  # the base, the paths, t
 # A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded).
 # An option is none: a script that sources this without arguments hands on its own, a Slurm job's `--who f01`.
 if [ -n "${1-}" ] && [ "${1#-}" = "$1" ]; then
-    _heimdall_where=$(command heimdall utils recognise --path "$1") && cd "$_heimdall_where" || {
+    _heimdall_where=$(command heimdall recognise --path "$1") && cd "$_heimdall_where" || {
         unset _heimdall_where; return 1 2>/dev/null || exit 1; }
     unset _heimdall_where
 fi

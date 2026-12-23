@@ -15,7 +15,7 @@ The [sweep](sweep.md) drew four pT0Ref values against ZEUS data. This page turns
 A run that draws pages against data also measures them (the `stats` stage): for each point and each observable, a row of **metrics** in `statistics/numbers/` (χ²-like compatibility, normalisation, bin-by-bin shape, trend, local defects, integrity). Nothing to configure for this: the preset `heimdall:default` chooses the metrics, and a data map gives them something to compare with.
 
 ```bash
-heimdall u-res stats Demo/mpi/01_pt0          # measure again, without drawing pages (kept if nothing changed; --restat forces)
+heimdall draw -s Demo/mpi/01_pt0          # measure again, without drawing pages (kept if nothing changed; --restat forces)
 ```
 
 Which metrics exist, their categories and thresholds: [metrics](../guide/metrics.md). What is measured, when, and where it is kept: [plots-statistics](../guide/plots-statistics.md).
@@ -23,7 +23,7 @@ Which metrics exist, their categories and thresholds: [metrics](../guide/metrics
 ## The leaderboard
 
 ```bash
-heimdall u-res rank Demo/mpi/01_pt0
+heimdall rank Demo/mpi/01_pt0
 ```
 
 ```
@@ -52,16 +52,16 @@ baseline = { pt0ref = "pt22" }                                 # every loss also
 gates    = true                                                # a broken page vetoes its point
 ```
 
-An existing Run keeps the `[ranking]` it was written with; take the file's with `heimdall plot Demo/mpi/01_pt0 --with Demo/mpi --keep style`, then measure again. For one look only, the command line overrides: `--by`, `--baseline`, `--trim`. Every `[ranking]` key: [plot settings](../../reference/settings/plot.md#ranking).
+An existing Run keeps the `[ranking]` it was written with; take the file's with `heimdall draw Demo/mpi/01_pt0 --with Demo/mpi --keep style`, then measure again. For one look only, the command line overrides: `--by`, `--baseline`, `--trim`. Every `[ranking]` key: [plot settings](../../reference/settings/plot.md#ranking).
 
 ## Looking closer
 
 ```bash
-heimdall u-res rank Demo/mpi/01_pt0 --by-value             # each value's best points: the answer per quantity
-heimdall u-res rank Demo/mpi/01_pt0 --baseline pt0ref=pt22 # every loss against that point
-heimdall u-res rank Demo/mpi/01_pt0 --by-observable d01-x01-y01   # one observable's leaderboard
-heimdall u-res rank Demo/mpi/01_pt0 --detail               # each point's metric values beside its loss
-heimdall u-res rank Demo/mpi/01_pt0 --json                 # the same numbers for a script
+heimdall rank Demo/mpi/01_pt0 --by-value             # each value's best points: the answer per quantity
+heimdall rank Demo/mpi/01_pt0 --baseline pt0ref=pt22 # every loss against that point
+heimdall rank Demo/mpi/01_pt0 --by-observable d01-x01-y01   # one observable's leaderboard
+heimdall rank Demo/mpi/01_pt0 --detail               # each point's metric values beside its loss
+heimdall rank Demo/mpi/01_pt0 --json                 # the same numbers for a script
 ```
 
 With two or more varied quantities (the sweep's `pt0_isr` configuration), the **marginals** say how much each value of one quantity helps, over every value of the others; `--within isr=as120` ranks only the points with that value. Every flag: [rank](../guide/rank.md).
@@ -71,11 +71,11 @@ To browse instead: `statistics/summary.html` (sortable tables, the method record
 ## A report
 
 ```bash
-heimdall u-res report Demo/mpi/01_pt0 --plan    # its sections: results, pages, tools, the method record
-heimdall u-res report Demo/mpi/01_pt0           # an A4 PDF and a web page in reports/Demo/mpi/01_pt0/
+heimdall report Demo/mpi/01_pt0 --plan    # its sections: results, pages, tools, the method record
+heimdall report Demo/mpi/01_pt0           # an A4 PDF and a web page in reports/Demo/mpi/01_pt0/
 ```
 
-A report of several Runs, or of your own sections, starts from a recipe: `heimdall u-res report --init Demo/mpi/01_pt0` writes one listing every set and page, to cut down. More: [reports](../guide/reports.md).
+A report of several Runs, or of your own sections, starts from a recipe: `heimdall report --init Demo/mpi/01_pt0` writes one listing every set and page, to cut down. More: [reports](../guide/reports.md).
 
 ## Reading the numbers honestly
 

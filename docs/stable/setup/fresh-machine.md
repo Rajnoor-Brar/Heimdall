@@ -22,8 +22,8 @@ Per platform: [platforms](platforms.md). In an image: [images](images.md). On a 
 git clone <Heimdall's URL> ~/Github/Heimdall && cd ~/Github/Heimdall
 ./install.sh                                          # where, what, how; a summary; then b(uild), d(ry run), s(ave)
 source gjallarhorn.sh                                 # the environment, in bash (any shell: ./launch.sh)
-heimdall utils build --framework                            # Heimdall's apps, into Himinbjorg's apps/
-heimdall u-env stack doctor                                       # what every package can do, checked
+heimdall build --framework                            # Heimdall's apps, into Himinbjorg's apps/
+heimdall stack doctor                                       # what every package can do, checked
 ```
 
 The installer asks where Himinbjorg goes (the folder that holds it; it is always named `Himinbjorg`), a toolkit or tools, whether to take what conda-forge carries ready-made (minutes, not hours), and each package's release where there are several (the proven one by default); then it shows what will be built, its size and time, and saves the answers into Himinbjorg's `machine.toml`, so `./install.sh --yes` reruns them asking nothing.
@@ -35,8 +35,8 @@ Everything goes in Himinbjorg, `~/Himinbjorg` (`$HIMINBJORG`, or `machine=`), ou
 ## A first work dir
 
 ```bash
-heimdall utils setup ~/Github/My-Study --assignment Jets --git
-gjallarhorn My-Study && heimdall utils build
+heimdall setup ~/Github/My-Study --assignment Jets --git
+gjallarhorn My-Study && heimdall build
 heimdall run Jets/jets --plan
 ```
 

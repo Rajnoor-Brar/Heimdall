@@ -58,7 +58,7 @@ points = [{ tag = "s1", value = 1 }, { tag = "s2", value = 2 }, { tag = "s3", va
 - **A merged point** is named by its other quantities' tags (`combined` when none are left). Each shard is a point of its own, `<point>/shards/<tag>`, with its records, seed, lock and library entry; the merged point's chain is its merges, `append` before `stack`, then what runs once on the merged products. Its identity holds its shards' identities and the tree. `--plan` prints the tree under it: each shard's tag, events, seed and library key, each merge's level, mode and argv.
 - **Run as points:** shards run as points do, each on one worker, and their merge is a task of its own. `merge.json` beside its provenance records each shard's and merge's count and σ; an `append` whose count is not its inputs' sum fails the point and keeps its shards.
 - **Spares:** `spares = K` beside a plain split adds K shards of its size (`shard<N+1>` …, seeded as shards are); `events` stays what the merged point holds (`shard_events = 500_000`, `spares = 5` at 10M events: 25 may run, the first 20 complete are merged). A spare waits until nothing else is ready (`[runs] spares = "last"`), or runs only in a failed shard's place (`"on_failure"`); under either it steps in for a shard that fails. Once the point has its shards, the spares left are not run or are stopped, never a failure; the point fails only when fewer than N can complete. Refused: spares without a plain split, or with shards of two sizes (naming the `events` that divide evenly). `merge.json` records which were merged. **For physics:** the shards left out are the slowest, not a random sample where a generator's speed depends on what it draws: compare once with `spares = 0`.
-- **Drawn as a point:** the merged point is a curve; a set names one shard as `<point>/<shard>`. `heimdall status` and `heimdall runs` count shards beside points.
+- **Drawn as a point:** the merged point is a curve; a set names one shard as `<point>/<shard>`. `heimdall show` and `heimdall runs` count shards beside points.
 
 A second configuration with the same points and no `combine` gets the same seeds and draws each as its own curve: how far one seed wanders. To merge at drawing only, use a set's `merge` with `how = "combine"` ([sets](plots-sets.md)).
 
@@ -80,7 +80,7 @@ output = "merged.yoda"
 
 Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit.
 
-`"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall u-lib adopt` pools it. [The library](outputs.md#the-points-library).
+`"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall library adopt` pools it. [The library](outputs.md#the-points-library).
 
 ## Several event counts
 
@@ -102,4 +102,4 @@ points = [{ tag = "1001", value = 1001 }, { tag = "2001", value = 2001 }]
 - **An integer:** at `threads = 12` the point uses seed … seed + 11. Space varied seeds by at least `threads`: two points of one setup whose blocks overlap would repeat events, so the plan refuses them.
 - **`"random"`:** drawn each time a point runs. A complete point keeps its sample; `--rerun` draws again.
 - **From the library:** a point the library gives keeps the seed it was made with, so `"random"` draws once per setup; fresh events take `--rerun` or `library = false`. Seed replicas are entries of their own: two Runs' replica `s1` of one setup are the same events, so merge replicas within a Run, not across Runs.
-- **Repeating a point:** `provenance.json` records its seed. `heimdall u-rec reproduce records/…/<point>/provenance.json` runs it again beside the original and compares the products; `--anyway` runs today's setup with the recorded seed.
+- **Repeating a point:** `provenance.json` records its seed. `heimdall reproduce records/…/<point>/provenance.json` runs it again beside the original and compares the products; `--anyway` runs today's setup with the recorded seed.

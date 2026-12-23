@@ -24,7 +24,7 @@ from support import beside, v3
 from support import apps, heimdall
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
 
 
 def write_config(where: Path, *, events: int, extra_base: str = "") -> str:

@@ -1,4 +1,4 @@
-"""Reading a Run, part 2 (round 64 P10b): `u-rec` (mark, diff, reproduce, clean), the `results` API, `u-lib` (list,
+"""Reading a Run, part 2 (round 64 P10b): mark, diff, reproduce, clean, the `results` API, `library` (list,
 verify, archive, reinstate) and a fetched Run (read in place, unified), as subprocesses, on Runs the staff recorded
 (`Demo/jets single`, 2,000 and 1,000 events, two serials), against `main`'s same commands on `main`'s runs of the same
 study. Where the facts are the same, the lines are; what moves from run to run is masked (as part 1's)."""
@@ -71,15 +71,15 @@ def said(done: subprocess.CompletedProcess, root: Path) -> list[str]:
 def test_mark_sets_and_shows_as_today(runs):
     mine, theirs = runs
     for words in (["blue", "beam=ep"], []):
-        a = said(ours(mine, "u-rec", "mark", "Demo/jets/03_single", *words), mine)
+        a = said(ours(mine, "mark", "Demo/jets/03_single", *words), mine)
         b = said(today(theirs, "u-rec", "mark", "Demo/jets/03_single", *words), theirs)
         assert a == b and a
-    assert said(ours(mine, "u-rec", "mark", "Demo/jets/03_single"), mine) == ["Demo/jets/03_single: blue, beam=ep"]
+    assert said(ours(mine, "mark", "Demo/jets/03_single"), mine) == ["Demo/jets/03_single: blue, beam=ep"]
 
 
 def test_diff_of_two_runs_says_todays_lines(runs):
     mine, theirs = runs
-    a = said(ours(mine, "u-rec", "diff", "Demo/jets/03_single", "04_single"), mine)
+    a = said(ours(mine, "diff", "Demo/jets/03_single", "04_single"), mine)
     b = said(today(theirs, "u-rec", "diff", "Demo/jets/03_single", "04_single"), theirs)
     assert a == b and "Demo/jets/03_single  →  Demo/jets/04_single" in a and any("events" in line for line in a)
 
@@ -100,7 +100,7 @@ def test_results_reads_a_run_as_today(runs):
 
 def test_clean_plan_says_todays_lines(runs):
     mine, theirs = runs
-    a = said(ours(mine, "u-rec", "clean", "Demo/jets", "--plan", *SECOND), mine)
+    a = said(ours(mine, "clean", "Demo/jets", "--plan", *SECOND), mine)
     b = said(today(theirs, "u-rec", "clean", "Demo/jets", "--plan", *SECOND), theirs)
     assert a == b, (a, b)
 
@@ -108,7 +108,7 @@ def test_clean_plan_says_todays_lines(runs):
 def test_library_list_and_verify_say_todays_lines(runs):
     mine, theirs = runs
     for action in ("list", "verify"):
-        assert said(ours(mine, "u-lib", action, "Demo"), mine) == said(today(theirs, "u-lib", action, "Demo"), theirs)
+        assert said(ours(mine, "library", action, "Demo"), mine) == said(today(theirs, "u-lib", action, "Demo"), theirs)
 
 
 def test_reproduce_runs_the_point_again_and_compares_the_products_today_compares(runs):
@@ -116,7 +116,7 @@ def test_reproduce_runs_the_point_again_and_compares_the_products_today_compares
     (the Demo's point deals its events to ten Rivets: a finding), so they are not compared."""
     mine, theirs = runs
     where = "Demo/jets/03_single/points/point/provenance.json"
-    a = ours(mine, "u-rec", "reproduce", str(mine / "records" / where))
+    a = ours(mine, "reproduce", str(mine / "records" / where))
     b = today(theirs, "u-rec", "reproduce", str(theirs / "records" / where), "--plain")
     verdicts = ("identical", "the same values", "differs", "missing in the original")
     products = lambda done: {line.split(":")[0].strip(): line.split(": ", 1)[1] for line in done.stdout.splitlines()  # noqa: E731
@@ -156,10 +156,10 @@ def test_an_archive_reinstated_in_another_work_dir_reads_as_before(runs, tmp_pat
     archives = WORK / "archives"
     kept = set(archives.glob("*")) if archives.is_dir() else set()
     try:
-        _ok(ours(mine, "u-lib", "archive", "Demo", "--yes"))
+        _ok(ours(mine, "library", "archive", "Demo", "--yes"))
         made = [p for p in archives.glob("Demo-*.tar.gz") if p not in kept]
         assert len(made) == 1 and not (mine / "records" / "Demo").exists()
-        _ok(ours(mine, "u-lib", "reinstate", str(made[0]), "--into", str(other), "--yes"))
+        _ok(ours(mine, "library", "reinstate", str(made[0]), "--into", str(other), "--yes"))
     finally:
         for path in set(archives.glob("*")) - kept if archives.is_dir() else ():
             shutil.rmtree(path) if path.is_dir() else path.unlink()

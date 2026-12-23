@@ -5,7 +5,7 @@ code: framework/schemas/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall utils explain <key>` says the same. Plot, tool and cluster keys have their own pages.
+Generated from the code; change it there. `heimdall explain <key>` says the same. Plot, tool and cluster keys have their own pages.
 
 # `[file]`
 
@@ -57,7 +57,7 @@ Dotted keys (`cfgs.default4`, `plot.figures.statistics`, `quantities.radius`, `t
 |---|---|---|
 | table | — | — |
 
-Descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = "8.317", rivet = "4.1.3" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall utils check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.
+Descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = "8.317", rivet = "4.1.3" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.
 
 # `[errand]`
 
@@ -133,15 +133,15 @@ Default for configurations. `0` means every core, **resolved to a number at plan
 |---|---|---|
 | true or false or string | `true` | `true`, `false`, `"fill_only"`, `"existing_only"` |
 
-The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"fill_only"`: the same, and the Run keeps no points folders, manifest or plot stage; `"existing_only"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` ("not in the library") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall u-lib adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
+The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"fill_only"`: the same, and the Run keeps no points folders, manifest or plot stage; `"existing_only"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` ("not in the library") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
 
 ## `stages`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list of strings | `["pre", "points", "combine", "post", "plot", "stats"]` | — |
+| list of strings | `["pre", "points", "combine", "post", "plots", "stats"]` | — |
 
-The stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers, views and summary, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not read it: each runs its own stage. Plot and stats off: `stages = ["pre", "points", "combine", "post"]` (the plot document is still written; `heimdall plot` draws it later); stats alone off: leave `stats` out. A configuration inherits it from `[errand]`.
+The stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plots` (the Run's pages, into plots/; its plot.toml is written whatever this says; `plot` is read as the same), `stats` (each set's numbers, views and summary, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall draw` and `report` do not read it: they run the stages they are given. Plots and stats off: `stages = ["pre", "points", "combine", "post"]` (the plot document is still written; `heimdall draw` draws it later); stats alone off: leave `stats` out. A configuration inherits it from `[errand]`.
 
 ## `draw`
 
@@ -149,7 +149,7 @@ The stages `heimdall run` walks, always in this order: `pre` (the prelim tools),
 |---|---|---|
 | list of strings | — | — |
 
-The sets the plot stage draws, written as the Run's document's `[plot].draw` (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; `heimdall plot --sets` narrows one drawing. A configuration inherits it from `[errand]`.
+The sets the plot stage draws, written as the Run's document's `[plot].draw` (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: `totality` only (logged when other sets exist). A configuration may set its own; `heimdall draw --sets` narrows one drawing. A configuration inherits it from `[errand]`.
 
 ## `plot_from`
 
@@ -173,7 +173,7 @@ What the errand is for.
 |---|---|---|
 | string | — | — |
 
-Default for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall u-rec mark` changes it); `""` is none. A configuration inherits it from `[errand]`.
+Default for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall show` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall mark` changes it); `""` is none. A configuration inherits it from `[errand]`.
 
 ## `sweep_runs`
 
@@ -391,7 +391,7 @@ What the configuration is for.
 |---|---|---|
 | string | — | — |
 
-The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall u-rec mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
+The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
 
 ## `events`
 
@@ -431,7 +431,7 @@ As [errand].library, for this configuration: true, "fill_only", "existing_only",
 
 - `"default"`: the layer below's value, as if left out
 
-As [errand].stages, for this configuration; without plot and stats, it draws and measures nothing.
+As [errand].stages, for this configuration; without plots and stats, it draws and measures nothing.
 
 ## `draw`
 

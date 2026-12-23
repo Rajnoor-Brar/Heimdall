@@ -4,6 +4,7 @@ output while the app is open."""
 
 from __future__ import annotations
 
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,7 +24,8 @@ from core.ui.widgets.output import Output, Said
 from core.ui.widgets.picker import Choice, Picker
 
 #: A command whose form is long shows these first, the rest under `more`.
-FREQUENT = {"plot": ("--points", "--sets", "--stages", "--redraw", "--plan", "--out"),
+FREQUENT = {"draw": ("--plots", "--stats", "--report", "--sets", "--points", "--plan"),
+            "show": ("--each", "--all", "--json"),
             "rank": ("--by", "--baseline", "--trim", "--sets", "--detail", "--method", "--json"),
             "setup": ("--assignment", "--git", "--example", "--refresh")}
 FILES = ("file", "data_file", "provenance", "recipe", "dir", "errand_file")
@@ -88,7 +90,7 @@ class CommandPage(Vertical):
         self.open(event.key)
 
     def open(self, name: str, words: list[str] | None = None, work: Path | None = None, run: bool = False) -> None:
-        """`name`'s form as it was left, or about `words` (a Run chosen elsewhere, in `work`)."""
+        """`name`'s form as it was left, or about `words`, flags too (a Run chosen elsewhere, in `work`)."""
         self.kept[self.current].text = self.form.text
         self.current = name
         kept = self.kept[name]
@@ -100,7 +102,7 @@ class CommandPage(Vertical):
         self.query_one(Output).show(kept.said)
         if words is not None:
             kept.work = work
-            self.form.set_line(Line(self.known[name], list(words)))
+            self.form.set_line(commands.parse(self.known[name], shlex.join(["heimdall", *self.known[name].words, *words])))
         elif not self.form.line.words:
             self.start_with_the_run()
         self.serve()
@@ -119,7 +121,8 @@ class CommandPage(Vertical):
     def start_with_the_run(self) -> None:
         """A command about one Run, opened with nothing given: the Run selected on the other pages."""
         chosen, first = self.app.selected, next(iter(self.known[self.current].positionals), None)
-        if chosen is not None and first is not None and first.required and first.kind in ("record", "deep", "result", "drawing"):
+        if chosen is not None and first is not None and \
+                (first.kind == "shown" or first.required and first.kind in ("record", "deep", "result", "drawing")):
             self.kept[self.current].work = work_of(chosen)
             self.form.set_line(Line(self.known[self.current], [chosen.aer]))
 

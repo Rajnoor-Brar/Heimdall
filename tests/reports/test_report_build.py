@@ -235,7 +235,7 @@ def test_a_bars_section_shows_its_sets_strata_view_and_a_view_it_lacks_is_refuse
     recipe(trees, "observed", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     with pytest.raises(HeimdallError, match="all has no view 'strata' drawn") as refused:
         report_plan.planned("P/observed.toml", [])
-    assert "heimdall u-res stats draws them" in refused.value.hint
+    assert "heimdall draw -s draws them" in refused.value.hint
     for observable in ("d01-x01-y01", "d02-x01-y01"):
         page(numbers.parent / "views" / "strata" / "ZEUS" / f"{observable}.pdf", "grey", png=True)
     plan, _ = built("P/observed.toml", [])

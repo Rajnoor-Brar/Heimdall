@@ -8,7 +8,7 @@
 category        = "process-generator"
 doing           = "generating"
 executable      = "mg5_aMC"
-packages        = ["madgraph5"]     # the recipes it runs (bifrost -b|-c, heimdall utils tools)
+packages        = ["madgraph5"]     # the recipes it runs (bifrost -b|-c, heimdall tools)
 status          = "filters"
 produces_events = true
 

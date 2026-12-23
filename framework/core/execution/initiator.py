@@ -143,7 +143,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
         if line:
             made.notes.append(line)
     if "document" in made.tasks and planned.errand.plot:         # graph.build's `document`: nothing drawn
-        made.notes.append(f"plot: not drawn (no plot stage): heimdall plot {aer} draws it")
+        made.notes.append(f"plot: not drawn (no plot stage): heimdall draw {aer} draws it")
     if slurm is not None:
         made.workers = {int(k): int(v) for k, v in staffing["workers"].items()}
         made.overseer_cpus = overseer or 1

@@ -1,7 +1,7 @@
 """Heimdall in the user's shell: the block it keeps in ~/.bashrc and ~/.zshrc (rank 0).
 
 The block defines `gjallarhorn`, which loads Heimdall's environment (gjallarhorn.sh) and, given a title, goes
-to that work dir (`heimdall utils recognise` records them in <Himinbjorg>/workdirs.toml), and `bifrost`, the
+to that work dir (`heimdall recognise` records them in <Himinbjorg>/workdirs.toml), and `bifrost`, the
 environment's packages (framework/bin/bifrost), reachable before the environment is loaded. In bash,
 gjallarhorn sources gjallarhorn.sh into the shell itself; in zsh, which cannot hold the environment (it is
 bash), it opens launch.sh's bash. The block sits between two marker lines: written again in place, taken out
@@ -37,7 +37,7 @@ def block(shell: str, heimdall: Path, machine: Path, shim: Path | None = None) -
     registry = shlex.quote(str(machine / "workdirs.toml"))
     lines = [BEGIN,
              "# Written by Heimdall (bifrost --shell install; --shell remove takes it out). `gjallarhorn` loads",
-             "# Heimdall's environment; `gjallarhorn <title>` also goes to that work dir (heimdall utils recognise --list",
+             "# Heimdall's environment; `gjallarhorn <title>` also goes to that work dir (heimdall recognise --list",
              "# shows them). `bifrost` adds packages to the environment (bifrost --help)."]
     bifrost = shlex.quote(str(heimdall / "framework" / "bin" / "bifrost"))
     if shell == "bash":
@@ -75,12 +75,12 @@ def image_block(shell: str, machine: Path, shim: Path) -> str:
     run = f"{shlex.quote(str(shim))} --raw --gjallarhorn"
     lines = [BEGIN,
              "# Written by Heimdall (the shim's --install-shim --shell): this host's stack is an image's. `gjallarhorn`",
-             "# opens a shell in it; `gjallarhorn <title>` in that work dir (heimdall utils recognise --list shows them).",
+             "# opens a shell in it; `gjallarhorn <title>` in that work dir (heimdall recognise --list shows them).",
              "gjallarhorn() {",
              '    if [ -n "${HIMINBJORG_IMAGE-}" ]; then source /opt/heimdall/gjallarhorn.sh "$@"; return; fi   # in the image',
              f"    if [ $# -eq 0 ]; then {run}; return; fi",
              f"    local where; where=$({TITLE_PATH} {registry} 2>/dev/null)",
-             "    [ -n \"$where\" ] || { echo \"gjallarhorn: no work dir titled '$1' (heimdall utils recognise --list)\" >&2; return 1; }",
+             "    [ -n \"$where\" ] || { echo \"gjallarhorn: no work dir titled '$1' (heimdall recognise --list)\" >&2; return 1; }",
              f'    (cd "$where" && {run})',
              "}"]
     if shell == "bash":

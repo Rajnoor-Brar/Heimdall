@@ -32,11 +32,11 @@ class Typesetting(ValueError):
 
 
 #: What a summary says when it cannot be typeset (Functional §1): the drawing goes on.
-NO_TEX = ("stats: summary.pdf not made: its TeX is not all here (heimdall u-env stack doctor says what is missing); "
+NO_TEX = ("stats: summary.pdf not made: its TeX is not all here (heimdall stack doctor says what is missing); "
           "summary.html is")
 #: What a summary says when the default engine cannot run here and pdflatex can (round 43): typeset by pdflatex. An
 #: engine the recipe names ([stats.summary.layout] engine) is never swapped.
-FALLBACK = ("stats: summary.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall u-env "
+FALLBACK = ("stats: summary.pdf typeset by pdflatex: lualatex, the default engine, lacks its LuaTeX here (heimdall "
             "stack doctor says what)")
 
 

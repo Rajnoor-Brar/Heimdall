@@ -25,13 +25,13 @@ A site holds two things that change: **Heimdall**, the checkout that runs, and *
 
 **Heimdall.** In the site's checkout, `git pull --ff-only`. What the pull changed says what comes next:
 
-- an app's sources (`src/`, a work dir's `modules/`): `heimdall utils build` (`--framework` for Heimdall's apps). A rebuilt binary is in every identity that ran it, so its points run again.
-- the recipes: `heimdall u-env stack status` says what is `changed`; build it as below.
+- an app's sources (`src/`, a work dir's `modules/`): `heimdall build` (`--framework` for Heimdall's apps). A rebuilt binary is in every identity that ran it, so its points run again.
+- the recipes: `heimdall stack status` says what is `changed`; build it as below.
 - the venv's requirements: the import error names the package.
 
 **Himinbjorg: a newer version, or a new tool.** A version, a flag or a package is a TOML edit in the recipes ([stack](stack.md)); a new tool also needs its tool folder ([tool-contract](../internals/tool-contract.md)). Commit, push, pull on the site, then build there:
 
-- `heimdall u-env stack build packages=<the set>`, or `bifrost -b <tool>` (from its recipe) or `bifrost -c <tool>` (ready-made from conda-forge), or `bifrost <pkg>` for a base package ([environment](environment.md)).
+- `heimdall stack build packages=<the set>`, or `bifrost -b <tool>` (from its recipe) or `bifrost -c <tool>` (ready-made from conda-forge), or `bifrost <pkg>` for a base package ([environment](environment.md)).
 - On a login node each build goes to Slurm as one job, its resources from `[slurm.build]` over `[slurm]` in the site's `machine.toml`; its log is under `<Himinbjorg>/forge/logs/`.
 - Every new binary changes the identities of the points that use it: they run again.
 
@@ -50,12 +50,12 @@ apptainer exec --bind ~/Github/Heimdall:/opt/heimdall ~/images/<name>.sif \
 **Heimdall.** `git pull --ff-only` in that checkout: the next command and every job (they run the shim) use it, and a record names the checkout's revision. Then:
 
 - if the shim itself changed (`recipes/platforms/container/shim.sh`), run the install line again: `~/bin/heimdall` is a copy.
-- this holds while the image's compiled parts still match the code. `heimdall u-env where` names the image; its revision is `heimdall u-env image`'s label. When `git diff --stat <that revision> HEAD -- src modules env gjallarhorn.sh recipes` shows changes, the code may expect apps the image lacks: build a new image.
+- this holds while the image's compiled parts still match the code. `heimdall where` names the image; its revision is `heimdall image`'s label. When `git diff --stat <that revision> HEAD -- src modules env gjallarhorn.sh recipes` shows changes, the code may expect apps the image lacks: build a new image.
 
 **Himinbjorg: a newer version, or a new tool.** `bifrost` and `stack build` are refused in an image. On the lab PC:
 
 1. Edit the recipes (and the tool folder, for a new tool), and commit: a build refuses a checkout with uncommitted changes.
-2. `heimdall u-env image build packages=<the set> --name <name>`: hours for a source-built set, about 25 GB free while building, and it downloads. `heimdall u-env image` lists the images and their labels (the old one's `heimdall.packages` is the set to start from).
+2. `heimdall image build packages=<the set> --name <name>`: hours for a source-built set, about 25 GB free while building, and it downloads. `heimdall image` lists the images and their labels (the old one's `heimdall.packages` is the set to start from).
 3. Copy `<Himinbjorg>/images/<name>.sif` into the site's `~/images/` (several GB). Or, on the site, `./install.sh` in its checkout, mode `f`, with `<lab-pc>:<Himinbjorg>/images/<name>.sif` as the source: it copies the image into that Himinbjorg's `images/`, checks its architecture and writes its shim ([images](images.md)).
 4. Try it per shell with `HEIMDALL_IMAGE=~/images/<name>.sif`; switch by running the install line above with the new image. Keep the old image until the new one is proven.
 
@@ -63,7 +63,7 @@ A new image changes the binaries, so its points run again; the work dir's compil
 
 ## After an update
 
-- `heimdall u-env where`: which Heimdall, at which revision, over which image.
-- `heimdall utils check` in the work dir: every configuration planned (slow on a large errand).
-- `heimdall utils sites --probe`: a node against the login node.
-- From the lab PC, `heimdall site do <site> -- u-env where` says the same at a distance.
+- `heimdall where`: which Heimdall, at which revision, over which image.
+- `heimdall check` in the work dir: every configuration planned (slow on a large errand).
+- `heimdall site test --probe`: a node against the login node.
+- From the lab PC, `heimdall site do <site> -- where` says the same at a distance.

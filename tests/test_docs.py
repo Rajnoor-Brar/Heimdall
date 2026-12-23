@@ -147,7 +147,7 @@ def test_every_tool_folder_has_its_page():
 # ── what is generated ───────────────────────────────────────────────────────────────────────────
 
 def test_the_generated_pages_are_current():
-    assert not docs.stale(), f"run `heimdall utils build --framework docs`: {docs.stale()}"
+    assert not docs.stale(), f"run `heimdall build --framework docs`: {docs.stale()}"
 
 
 def test_the_editor_schema_is_current():
@@ -238,7 +238,7 @@ def test_context_is_within_its_budget_and_owns_nothing():
 
 
 def test_the_template_points_to_the_context():
-    assert "heimdall utils context" in text(REPO / "framework/standard/templates/work/CLAUDE.md")
+    assert "heimdall context" in text(REPO / "framework/standard/templates/work/CLAUDE.md")
 
 
 def test_the_site_is_self_contained(scratch):

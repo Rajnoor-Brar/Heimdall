@@ -8,13 +8,13 @@ code: framework/core/offices/doctor.py, recipes/engine/verify.py
 
 ```bash
 source gjallarhorn.sh
-heimdall u-env stack doctor                       # what every package can do; libraries that no longer resolve
-heimdall utils build --framework
+heimdall stack doctor                       # what every package can do; libraries that no longer resolve
+heimdall build --framework
 taskset -c 0-5 nice -n 10 python -m pytest -q tests     # then with -m slow, alone
 ```
 
-- **Each package, as built:** its `[[<package>.verify]]` checks run right after install (versions, features, Python modules, a short run); a failure fails the package. `heimdall u-env stack doctor` runs them all on demand, and its `tex` rows check the documents' TeX: `in use` (Heimdall's TeX Live or the system's), latexmk and each engine, each engine's files.
-- **The support matrix:** `heimdall u-env stack doctor --record` writes a machine's row to `recipes/support/`: platform, date, revision, versions, every check that did not pass. `--matrix` prints them. A platform is supported as far as its last recorded run says.
+- **Each package, as built:** its `[[<package>.verify]]` checks run right after install (versions, features, Python modules, a short run); a failure fails the package. `heimdall stack doctor` runs them all on demand, and its `tex` rows check the documents' TeX: `in use` (Heimdall's TeX Live or the system's), latexmk and each engine, each engine's files.
+- **The support matrix:** `heimdall stack doctor --record` writes a machine's row to `recipes/support/`: platform, date, revision, versions, every check that did not pass. `--matrix` prints them. A platform is supported as far as its last recorded run says.
 - **`tests/recipes/test_stack_build.py`** checks plans, the full dry run, and the downloader against a local server.
 
 ## A cluster

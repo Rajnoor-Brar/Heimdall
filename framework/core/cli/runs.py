@@ -2,8 +2,8 @@
 
     runs                      the Runs found (A17's scan), plain
     runs <AER>                that Run's state once, plain
-    runs -w [AER]             the app on Watch (that Run, or the newest live one); with --plain, or when stdout is
-                              no terminal, its plain lines until it ends
+    runs -w [AER]             that Run, or the newest live one, until it ends: a panel that keeps up; the console with
+                              heimdall -c, plain lines with heimdall -p or off a terminal
     runs -s|-p|-r <AER>       stop, pause, resume: an ask in live/asks/ (02 § Asks), applied within state_every
     runs -c <task> <AER>      cancel a running task
     runs -l <AER> <task>      a task's tools' logs, plain (`--crit`: that criticality and above; all by default)
@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import argparse
 import subprocess
-import sys
 
 from rich.console import Console
 
+from core.cli import view
 from core.execution import asks, settings, workdb
 from core.logging import catalogue
 from core.primitives.errors import HeimdallError
@@ -34,8 +34,7 @@ def parser() -> argparse.ArgumentParser:
     out = argparse.ArgumentParser(prog="heimdall runs", description="the Runs, and one Run's state",
                                   allow_abbrev=False)           # --1 is no --10
     out.add_argument("aer", nargs="?", help="a Run: its AER (records/<assignment>/<errand>/<…>), or a unique tail")
-    out.add_argument("-w", "--watch", action="store_true", help="watch it: the app, or plain lines with --plain")
-    out.add_argument("--plain", action="store_true", help="plain lines, never the app")
+    out.add_argument("-w", "--watch", action="store_true", help="watch it, live, until it ends")
     out.add_argument("-s", "--stop", action="count", default=0, help="stop; twice: kill")
     out.add_argument("--force", action="store_true", help="with -s: kill")
     out.add_argument("-p", "--pause", action="store_true", help="pause: no task starts until resume")
@@ -54,6 +53,28 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--crit", default="info", choices=catalogue.CRITICALITY,
                      help="with -l: that criticality and above (default: all)")
     return out
+
+
+#: The aliases (`heimdall stop AER` is `runs -s AER`): each its flag, whether it can do without a Run, and its Run's help.
+ALIASES = {"stop": ("-s", False), "pause": ("-p", False), "resume": ("-r", False), "cancel": ("-c", False), "watch": ("-w", True)}
+
+
+def alias_parser(name: str) -> argparse.ArgumentParser:
+    out = argparse.ArgumentParser(prog=f"heimdall {name}")
+    out.add_argument("aer", nargs="?" if ALIASES[name][1] else None,
+                     help="a Run: its AER, <A>/<E>/<R>, or a unique tail of it" + (" (default: the newest live one)" if ALIASES[name][1] else ""))
+    if name == "cancel":
+        out.add_argument("task", help="the task: its point, or a stage of the Run")
+    if name == "stop":
+        out.add_argument("--force", action="store_true", help="end it at once, what runs with it")
+    return out
+
+
+def aliased(name: str, args) -> list[str]:
+    """An alias's words as `runs` takes them."""
+    flag = ALIASES[name][0]
+    return ["runs", flag, *([args.task] if name == "cancel" else []), *([args.aer] if args.aer else []),
+            *(["--force"] if getattr(args, "force", False) else [])]
 
 
 def asked(given) -> tuple[str, dict] | None:
@@ -216,7 +237,7 @@ def main(argv: list[str]) -> int:
         return print_logs(found.resolve(given.aer), given.task, catalogue.CRITICALITY.index(given.crit), console)
     if given.watch:
         entry = found.resolve(given.aer)
-        if given.plain or not sys.stdout.isatty():
+        if view.view("console", live=True) != "console":
             verdict = plain.follow(entry.record, console=console, lost_after=lost_after)
             return 0 if verdict in (None, "done") else 1
         from core.cli.app import open_app

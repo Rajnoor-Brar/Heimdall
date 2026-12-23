@@ -34,9 +34,9 @@ def frozen(scratch):
     """A work dir with a Run (its points) and an archive of its assignment, and a second empty work dir: each read-only
     while the test runs."""
     work = Work(scratch)
-    done = work.heimdall("run", "P/c", "--stages", "points", "--plain", "--wait")   # the new run returns at the launch
+    done = work.heimdall("run", "P/c", "--stages", "points", "--wait")   # the new run returns at the launch
     assert done.returncode == 0, done.stdout + done.stderr
-    done = work.heimdall("u-lib", "archive", "P", "--keep", "--yes")
+    done = work.heimdall("library", "archive", "P", "--keep", "--yes")
     assert done.returncode == 0, done.stdout + done.stderr
     (packed,) = (work.root / "archives").glob("P-*.tar.gz")
     second = scratch / "second"
@@ -56,15 +56,15 @@ def test_every_plan_writes_nothing(frozen):
     commands = [
         ("run", "P/c", "--plan"),
         ("run", "--with", "slurm", "P/c", "--plan"),
-        ("plot", f"P/c/{RUN}", "--plan"),
-        ("u-res", "stats", f"P/c/{RUN}", "--plan"),
-        ("u-res", "report", f"P/c/{RUN}", "--plan"),
-        ("u-rec", "clean", "--plan"),
+        ("draw", f"P/c/{RUN}", "--plan"),
+        ("draw", "-s", f"P/c/{RUN}", "--plan"),
+        ("report", f"P/c/{RUN}", "--plan"),
+        ("clean", "--plan"),
         ("runs", "--clean", "--plan"),
-        ("u-lib", "prune", "--plan"),
-        ("u-lib", "adopt", f"P/c/{RUN}", "--plan"),
-        ("u-lib", "archive", "P", "--plan"),
-        ("u-lib", "reinstate", str(packed), "--into", str(second), "--plan"),
+        ("library", "prune", "--plan"),
+        ("library", "adopt", f"P/c/{RUN}", "--plan"),
+        ("library", "archive", "P", "--plan"),
+        ("library", "reinstate", str(packed), "--into", str(second), "--plan"),
     ]
     for argv in commands:
         done = work.heimdall(*argv)
@@ -76,5 +76,5 @@ def test_every_plan_writes_nothing(frozen):
 
 def test_report_init_with_plan_is_refused_before_a_write(frozen):
     work, *_ = frozen
-    done = work.heimdall("u-res", "report", "P/new.toml", "--init", f"P/c/{RUN}", "--plan")
+    done = work.heimdall("report", "P/new.toml", "--init", f"P/c/{RUN}", "--plan")
     assert done.returncode == 2 and "--init writes a recipe; --plan writes nothing" in done.stderr

@@ -140,7 +140,7 @@ class RunPage(Vertical):
 
     def load(self) -> None:
         if paths.find_work() is None:
-            self.query_one(Picker).show("Errands", [], said="this folder is in no work dir\npress W to go to one, or `heimdall utils setup <dir>` makes one")
+            self.query_one(Picker).show("Errands", [], said="this folder is in no work dir\npress W to go to one, or `heimdall setup <dir>` makes one")
             return
         self.query_one(Picker).show("Errands", [], said="reading configs/ …")
         self.run_worker(self._load, thread=True, group="errands", exclusive=True, exit_on_error=False)

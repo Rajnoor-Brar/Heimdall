@@ -89,6 +89,9 @@ Since round 58 a recipe's release says `proven`, `new` or `broken`; a toolkit do
 
 ## Session and CLI
 
+### I-338 A wrong type in an errand can crash the loader · P2 · open
+Found 2026-12-23 while planning design 35: with some 60 keys of each fixture errand given a list of lists, 102 loads ended in a `TypeError` or `AttributeError` in place of a refusal. `[errand] configuration = ["a"]` is one (`config_imports.py:523`, `_own_of`: unhashable list); a table given as a list (`cfgs = [["x"]]`) is another. **Done when:** every such value is refused with its key's place, held by a test that gives each key of the fixture errands a wrong type. Design 35's phase A, or before it.
+
 ### I-204 `Status.hh` and App_Pythia at the next rebuild · P3 · held
 Held until App_Pythia is rebuilt for another reason (a rebuild reruns every point that ran it: the invariants). Three fixes at the source of what round 21 bounds in the reader (the records audit's R8 and its volume file's Not findings, in git at round 21's close's parent, `.plans/audits/records/`): `Status::Reporter::send` cuts a message so its line fits PIPE_BUF, so a full pipe drops whole lines and never cuts one (the reader resynchronises a cut line since round 21, `status_lines_lost`); it sends `dropped()` in its last `summary`; App_Pythia's running `xsec` is throttled as `progress` is (`App_Pythia.cc:308-309`, one a chunk today). **Done when:** built, and a status line over PIPE_BUF arrives whole.
 
@@ -319,6 +322,7 @@ Eight root variables, `os.environ` mutated for a record's configs. **Done when:*
 ### I-81 `editor/`'s roadmap · P3 · idea
 Stays here (decided); check the icon bank's Vecteezy licence before any public repository. Left: `.cmnd` PDG subscope, C++ string injection, snippets; theme's ROOT tokens; new packages `pythia-hover`, `hep-snippets`, `hep-tasks`, `hep-statusbar`, `yoda-syntax`.
 Source: [editor options audit](audits/editor/00_Index.md), 2026-12-23: workdir-first VS Code/Zed capabilities, package findings, domain coverage, diagnostics and AI options. **Done when:** its selected findings have passed their closing checks; unselected ideas are explicitly deferred or dropped.
+Plan: [design 35](design_plans/35_editor/00_Plan.md), written 2026-12-23, its second gate open; it homes every item of the audit.
 
 ### I-82 The Mac on the conda base · P2 · held
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.

@@ -17,3 +17,4 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 32 threads per tool, declared by the tool's folder | [32_threads/](32_threads/00_Plan.md) | written 2026-12-20, shelved the same day (T1–T4 unanswered) | none until taken up |
 | 33 the machine's launches, and the queue for its cores | [33_registry/](33_registry/00_Plan.md) | written 2026-12-22 (round 66 P12c); R1–R7 answered, all (a); not built | 69 (not written) |
 | 34 the app, from the prototype | left `.plans/` at the close of rounds 67 and 68; in git at that commit's parent | approved 2026-12-22, closed 2026-12-23 | 68 |
+| 35 the editor plugins (one service, VS Code, Zed, the look) | [35_editor/](35_editor/00_Plan.md) | written 2026-12-23; E1–E4 answered, E5–E6 and the approval open; not built | two, not written: A–E, then F |

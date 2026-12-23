@@ -88,8 +88,9 @@ CREATE TABLE deps (
 
 - **Name:** `<point>/prepare/<tool>`, stage `prepare`, kind `chain`, no shard. One task a cache entry not yet filled, so none when it is.
 - **Who needs it:** every unit that reads the entry, whichever its point. It is named for the first of them in the sweep's order.
-- **What runs:** a worker's `prep` with that one step, then the entry's stamp, then `done`. It writes no `.complete` and never makes its point `complete`. Its log is `points/<point>/prepare/<tool>.log`.
-- **Its folder and card:** the prepare reads the card its unit writes, so the task writes that card in a folder of its own, `<point>/prepare/<tool>/`. It never takes a shard's lock.
+- **What runs:** a worker's `prep` with that one step, then the entry's stamp, then `done`. It writes no `.complete` and never makes its point `complete`. Its log is `points/<point>/<tool>:prepare.<try>.log`, the name it had.
+- **Its folder and card:** the prepare reads the card its unit writes, so the task writes that card in the entry it fills, `given/`: built so, as another Run may hold the point's folder. It takes no unit's lock.
+- **Not one of its own:** a point with `[errand] commands`, which run in its folder first and may write what the prepare reads. It prepares inside itself, as before.
 - **The file lock stays.** Another Run may fill the same entry; then the task waits, finds the stamp and is done.
 - **A unit still checks the stamp.** If the entry was cleaned since, it fills it itself, as now.
 - **A failure** fails the prepare once, with its own log, and all that needs it by `upstream`: today each shard fails in turn, each after its own try.
@@ -193,5 +194,6 @@ Each phase's live doc goes in its commit. `run-queue`'s table, its Order bullet 
 | Phase | Status |
 |---|---|
 | gate | answered 2026-12-23 |
-| P1–P3 | under way |
+| P1 | built, `27d2ed48` (V763) |
+| P2, P3 | built, `825ea735` (V764, V765); the emulated Slurm's 4 passed; the real generators' tests: below |
 | P4 | after them, by itself |

@@ -132,6 +132,7 @@ class Overseer:
         self.ended = False
         self.packs_added = False
         self.manifest_written = False          # points.json, once the points are through (this launch)
+        self.look_again = False                # a task ended, not done: it may be what the later stages waited for
         self.planning: threading.Thread | None = None   # write_manifest in its thread, from its start until it is said
         self.unwritten = ""                             # why it could not
         self.heard: dict[str, tuple[wire.ForemanBeat, float]] = {}     # a foreman's last beat, at our monotonic
@@ -421,6 +422,10 @@ class Overseer:
                 self.manifest_written = True
                 self._ready_all()
             self._serve_parked()
+            if self.look_again:
+                self.look_again = False
+                self._ready_all()
+                self._serve_parked()
 
     def flush(self) -> None:
         """The replies and down messages queued, sent after their turn's commit (a ROUTER's send never waits); the
@@ -654,9 +659,12 @@ class Overseer:
             workdb.transition(self.conn, task, "suspect", fence)
 
     def _step_in(self) -> None:
-        """Each point a shard was lost in: its spares step in, as `quorum.step_in` counts; before anything is handed out."""
+        """Each point a shard was lost in: its spares step in, as `quorum.step_in` counts, or, past its quorum, the shard
+        is spared; before anything is handed out."""
         fell, self.fell = self.fell, set()
         for point in sorted(fell):
+            for name in quorum.late(self.conn, point):
+                self.log.log(1, "shard.spared", task=name)
             for spare, lost in quorum.step_in(self.conn, point):
                 self.log.log(1, "shard.stepped_in", task=spare, point=point, failed=lost)
 
@@ -708,6 +716,7 @@ class Overseer:
                                outcome = coalesce(?, outcome) WHERE task = ? AND fence = ?""",
                           (self.now(), verdict, cause, outcome.blamed if outcome else None,
                            encode(outcome) if outcome else None, task, fence))
+        self.look_again = self.look_again or verdict != "done"
         if verdict != "done" and not self.stopping:
             self.fell.update(p for (p,) in self.conn.execute(
                 "SELECT point FROM tasks WHERE task = ? AND shard IS NOT NULL AND stage = 'points'", (task,)))
@@ -781,26 +790,28 @@ class Overseer:
             self.send(holder, wire.Cancel(task=name, fence=fence, why="its point's quorum is met"))
 
     def _ready_all(self) -> None:
-        """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through,
-        the manifest written first, as a post tool reads it: what is blocked still waits for its thread. In a handover,
-        the successor's to do."""
+        """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through, no
+        shard running, the manifest written first, as a post tool reads it: what is blocked still waits for its thread,
+        and until then only points and merges are readied. In a handover, the successor's to do."""
         if self.handover is not None:
             return
-        if not self.manifest_written and not self.conn.execute(
-                "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
-                "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]:
+        through = self.manifest_written or not self.conn.execute(
+            "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
+            "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]
+        if through and not self.manifest_written:
             if (self.record / "configs").is_dir():
                 if self.planning is None:
                     self._plan()
                 return                                     # `turn` comes back here once it is written
             self.manifest_written = True
-        for task, fence in self.conn.execute("SELECT task, fence FROM tasks WHERE state = 'blocked' ORDER BY task"
-                                             ).fetchall():
+        for task, fence in self.conn.execute("SELECT task, fence FROM tasks WHERE state = 'blocked' AND (? OR stage IN "
+                                             "('points','combine')) ORDER BY task", (through,)).fetchall():
             with contextlib.suppress(HeimdallError):
                 workdb.transition(self.conn, task, "ready", fence)
 
     def _failed(self, row: dict, cause: str) -> None:
         """A task failed for good: its point failed when it can no longer complete, and what needs it failed."""
+        self.look_again = True                         # a sync waits for its end, whatever it came to
         point = row["point"]
         if point is not None and row["shard"] is not None:
             quorum_, shards, lost = self.conn.execute(

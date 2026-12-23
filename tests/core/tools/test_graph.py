@@ -86,7 +86,20 @@ def test_kinds_places_and_order(work_built):
     for task in built.tasks:                       # every need comes earlier: the graph is in order, and acyclic
         assert all(names.index(n) < names.index(task.name) for n in task.needs), task.name
     post = built.by_name()["post"]
-    assert set(post.needs) >= {t.name for t in built.tasks if t.stage in ("points", "combine")}
+    assert set(post.needs) >= {t.name for t in built.tasks if t.stage == "combine" or t.stage == "points" and not t.shard}
+
+
+def test_a_later_stage_needs_a_points_merge_and_none_of_its_shards(work_built):
+    """A spare is spared or cancelled, never done, and a shard may fail and be covered: what needed each of them never
+    began (a real study's Runs, 2026-12-23)."""
+    entry = next(k for k in CONFIGURATIONS if any("shards" in u for u in PLANS[k]["units"]))
+    planned, _ = _graph(entry)
+    built = graph.build(planned, {"points", "stats", "plot"}, aer="A/E/R", sync=True)
+    shards = {t.name for t in built.tasks if t.shard}
+    merges = {t.name for t in built.tasks if t.stage == "combine"}
+    assert shards and merges
+    for name in ("stats", "plot", "sync"):
+        assert merges <= set(built.by_name()[name].needs) and not shards & set(built.by_name()[name].needs), name
 
 
 def test_a_direct_launch_runs_every_run_level_task_in_f00(work_built):

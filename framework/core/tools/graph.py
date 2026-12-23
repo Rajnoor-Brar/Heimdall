@@ -10,7 +10,8 @@ pre and post stages), `quorum` (a point with spares), `configure` and `request`.
   readies the merge at its quorum (02 § Recovery 4) and spares the rest; the graph records the quorum on the point
   and marks the shards past it (`spare`);
 - the run-level stages: `pre` and `post` (chain tasks of their tools), then `stats`, `plot` and `report`, internal
-  tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it. A Run of points and post
+  tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it, but a sharded point's
+  shards: its merge stands for them, and the overseer keeps the later stages until no shard runs. A Run of points and post
   with none of them (and not `library = "fill_only"`) has `document`, stage `plot`: its plot document written and how
   to draw it said, nothing drawn (today's `stages.say_not_drawn`; docs/stable/guide/plots.md).
 
@@ -134,7 +135,8 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
                 merge.needs = list(before)
             level += [*shards, merge]
         tasks.extend(level)
-        before = before + [t.name for t in level]
+        # a sharded point by its merge: of its shards a spare is never done, nor one that failed and was covered
+        before = before + [t.name for t in level if t.shard is None]
     if "post" in stages and planned.post is not None and not done(planned.post):
         run_level("post", planned.post)
     for stage in ("stats", "plot", "report"):

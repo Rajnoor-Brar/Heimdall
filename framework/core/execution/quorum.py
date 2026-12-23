@@ -48,6 +48,17 @@ def reached(conn: apsw.Connection, point: str) -> AtQuorum | None:
     return out
 
 
+def late(conn: apsw.Connection, point: str) -> list[str]:
+    """The shards sent back (requeued, or for another try) once `point` had its quorum: spared, as those queued then
+    were; their names."""
+    found = conn.execute("""SELECT task, fence, name FROM tasks WHERE point = ? AND stage = 'points' AND state = 'ready'
+                              AND (SELECT state FROM points WHERE points.point = tasks.point) IN ('merging','complete')
+                            ORDER BY task""", (point,)).fetchall()
+    for task, fence, _ in found:
+        workdb.transition(conn, task, "spared", fence)
+    return [name for _, _, name in found]
+
+
 def step_in(conn: apsw.Connection, point: str) -> list[tuple[str, str]]:
     """While `point` is open: its needed shards done, going or to come, with its spares stepped in or already started,
     are kept at its quorum while a spare waits. Each spare that steps in is a needed shard from here on: (its name,

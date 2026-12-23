@@ -371,3 +371,27 @@ def test_the_graph_marks_the_shards_past_the_quorum(scratch):
         return [t.shard for t in built.tasks if t.spare], len(built.tasks)
     assert marked() == (["shard4", "shard5"], 6)
     assert marked([plans[0].shards[4]]) == (["shard3", "shard4"], 5)      # one complete: two of the four are needed
+
+
+@pytest.mark.parametrize("marks, states", [
+    ((), {"done", "spared", "cancelled"}),                                  # as every Run with spares ends
+    (("slow_shard4", "slow_shard5"), {"done", "cancelled"}),                # running at the quorum
+    (("fail_shard1",), {"done", "failed", "spared", "cancelled"}),          # one lost, and covered
+])
+def test_quorum_the_stages_after_the_points_run(split, marks, states):
+    """Each of these Runs waited for ever after its points: its stats and plots needed every shard done, the spares'
+    too (a real study's three Runs, 2026-12-23)."""
+    for mark in marks:
+        (split / mark).write_text("", encoding="utf-8")
+    done = subprocess.run([str(HEIMDALL3), "run", "P/s", "--stages", "points,stats", "--wait", "--runs", json.dumps(FAST)],
+                          cwd=split, capture_output=True, text=True, encoding="utf-8", timeout=120,
+                          env={**{k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, "PY3": sys.executable})
+    assert done.returncode == 0, done.stdout + done.stderr
+    from core.watcher import record as recorded
+    conn = recorded.db(records_of(split).parents[1])
+    try:
+        assert conn.execute("SELECT state FROM tasks WHERE name = 'stats'").fetchone() == ("done",)
+        assert {s for (s,) in conn.execute("SELECT state FROM tasks WHERE stage = 'points'")} <= states
+    finally:
+        conn.close()
+    assert json.loads((records_of(split).parents[1] / "points.json").read_text(encoding="utf-8"))["points"][0]["complete"]

@@ -223,8 +223,8 @@ Round 66 adds, tests alone:
 
 ## From round 65 (closed 2026-12-22)
 
-### I-300 Errand files that still say `parallelism`, on the clusters · P1 · open
-Heimdall 3 refuses the key. This PC's work dir is changed (round 67's P1b). On `hpc` 22 files hold it, on `param` 20 (read 2026-12-22). **Done when:** each work dir's files plan there (round 67's P2b, P2c).
+### I-337 `param` still runs its old image · P3 · held
+On the developer's word ("Dont bother with param", 2026-12-23): its shim runs the old image, `sync = ["lab"]` is in its `machine.toml`, its checkout is of 2026-12-23, before the commands' new names and before a Run with spares went on to its plots (`78d622a0`). The new image lies beside the old one, tried. **Done when:** taken up: `git pull`, the shim at the new image, `sync = []`, `heimdall build` in the work dir. Never let its login node try to log in here: `param` then stopped answering this PC for six hours.
 
 ### I-304 The tests' own lint · P3 · open
 35 Ruff diagnostics in `tests/`, each there before the switch; `framework/` is clean. **Done when:** fixed, or the rules that do not suit tests turned off in `pyproject.toml`.

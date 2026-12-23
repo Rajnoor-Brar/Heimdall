@@ -57,6 +57,11 @@ An entry leaves when the developer has read it: a decision accepted is already i
 
 Each is what the code does now. The live docs that marked them "Off the plan" were merged into the stable pages at the crystallise of round 24 (`27565fd`, the live docs deleted in `9b5a5db`), where they read as plain fact; their old wording is in git at `9b5a5db^:docs/live/<file>`. A yes needs nothing; a no becomes an issue.
 
+- **Rounds 67 and 68 (closed 2026-12-23):** V726–V748 in the stable decisions, V750–V761 in `docs/live/commands.md` and `docs/live/console.md`. Those that are not your own words and that you would see:
+  - V727: an overseer's Slurm job is told to leave five minutes before its end, so a `time` not two minutes longer is refused.
+  - V728: a paused Run is not handed over: paused past its overseer's limit, it ends `lost`.
+  - V733: with `[slurm] spread`, foremen are sent again while work is left, once a minute at most.
+  - V761: a Run's name typed in the console is looked up afresh each time; an option is given by its whole name, so `--ye` is refused.
 - **Round 66 (closed 2026-12-22):** V709–V725, in `docs/live/overhaul-decisions-66.md` on `overhaul`. Those you would see:
   - V711: a failed sync does not fail the Run; `retrieve` without `--logs` now brings `logs/attempts.jsonl`, so the copy is listed.
   - V713: a stage's Slurm job lost before its task is done is replaced up to `[slurm] replace` times, then its task fails.
@@ -160,6 +165,15 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 - **Closed, done:** I-44 (one `<!DOCTYPE`, in `documents/web/shell.html.j2`); I-60 (round 58: bytes, rate and time left; the base's bar read from disk); I-80 (round 58: `base = "system"` refused, `build_stack.RETIRED`); I-215 (round 43: the documents' colours from the look in `heimdall.sty.j2`, latexmk and lualatex; `palettes.toml`'s `[report]` kept by round 57's choice); I-222 (`install.sh --slurm --sbatch "--exclude=…"`; `bootstrap.sh` is gone); I-224 (the installer asks before the rc block, and a scripted build never writes it); I-230 (`guide/ranking.md`'s `code:` names the files).
 - **Closed, no longer reproduces:** I-202 (`p` at a live drawing) and I-206 (rounds 22–24's slow failure): the whole slow suite passed at `1c884bdf` and at `1c866840` on a quiet tree. Cause of I-202 never found: reopen it if the test fails again.
 - **Corrected:** I-187 (`clean --plan --yes` refused since; round 46's V569 contradicts the decided `cluster --plan` that writes nothing: your call), I-25 and I-29 (parts gone), I-214 (both defaults `viridis_r` now).
+
+### Rounds 67, 67.1, 67.2 and 68, the landing, the commands and the console (designs 31 and 34), 2026-12-22 to 23 (stages 3 to 5)
+- **Built, on `main`:** the overseer's handover (`246a0d48`, I-307) and the last defects; Heimdall 3 merged (`875e1574`, the tag `heimdall-2-final` before it); the errand files converted here and on both clusters; Pythia 8.319, Rivet 4.1.5 and MadGraph 7 here and on `hpc`; the docs crystallised; the open issues checked against the new tree. Round 68, the console. 67.1 (`56dd29bd` to `04c43321`), commands that stand alone, their views, jobs. 67.2 (`ff005c5e` to `ecc8a49f`), what the review and your seven points of 2026-12-23 asked: popups, `esc`, the dots, the sweep's marks, a Run's own work dir.
+- **The review** (stage 4, 2026-12-23), by the session that planned round 67 and built none of 67, 67.1 or 68; it built 67.2, which nobody else has reviewed. **Verdict:** not ready to close at `ace2190d`: a build's job never ended, `build --plan` wrote, one test failed, and the console's faults. All repaired in 67.2; two audits of the console (UI, Astra) are homed there or in I-327 to I-336.
+- **Found after it, by you:** a Run with spares waited for ever after its points. In every such Run the stats and plots needed the spares done too; no test ran a stage after a split with spares. Fixed on its own (`78d622a0`), each new test seen failing on the old code.
+- **Suites on 67.2,** in three parts at once, memory-capped, beside your own Runs: fast 6,229 passed, golden among them, in several goes; one test still expected the old `build` and was corrected. Slow 172 passed, 1 failed: the drill `successor`, whose shards did not end within its 30 s jobs on a loaded machine; alone on six cores it passes in 122 s. After the spares fix was merged in: 193 of the tests nearest to both, and the drill, not the whole suites again.
+- **A mistake of the review's:** six test parts with new forges compiled ROOT's and Rivet's programs at once, and this PC ran out of memory (2026-12-23, 16:35) and was restarted. Nothing was lost. A part goes only in a forge already built, under a cap.
+- **Deleted:** the rounds' folders, designs 31 and 34; in git at the close commit's parent. Two tests that held the code to design 31's tables are skipped from here on, as they were written to be.
+- **Filed:** I-327 to I-337; closed I-300, I-307 to I-310. **Yours to delete:** `~/Himinbjorg/forge/scratch/r67` (1 GB, the round's test forges and logs, with the converter's reports), the worktree `forge/scratch/app_wt` and its branch `app` (nothing in it that `main` has not).
 
 ### Round 66, the gaps, migration and the drills (design 31), 2026-12-21 to 22 (stages 3 to 5)
 - **Closed without its merge.** The merge, the tag `heimdall-2-final` and the push of `main` (P13, L6) moved into round 67's P0: the review found defects that come first, and all three wait for your word.

@@ -25,10 +25,12 @@ from core.primitives.errors import HeimdallError
 STATES = ("blocked", "ready", "leased", "running", "committing", "done", "failed", "spared", "cancelled", "suspect")
 CAUSES = (None, "busy", "failed", "stalled", "oom", "worker", "requeued", "lost", "launch", "upstream", "unmarked", "found",
           "kept")
-#: name, stage, point, shard, needs
+#: name, stage, point, shard, needs; a merge's by the rule `quorum`, a sync's `ended`, any other's `done`
 GRAPH = [("p1/shards/s1", "points", "p1", "s1", []), ("p1/shards/s2", "points", "p1", "s2", []),
          ("p1/shards/s3", "points", "p1", "s3", []), ("p1/merge", "combine", "p1", None, [1, 2, 3]),
-         ("p2", "points", "p2", None, []), ("post", "post", None, None, [4, 5])]
+         ("p2", "points", "p2", None, [8]), ("post", "post", None, None, [4, 5]),
+         ("sync", "sync", None, None, [6]), ("p2/prepare/gen", "prepare", "p2", None, [])]
+RULES = {"combine": "quorum", "sync": "ended"}
 
 
 def _columns(conn) -> dict[int, dict]:
@@ -49,10 +51,13 @@ class Machine(RuleBasedStateMachine):
                                   "VALUES (?, 'x', 10, ?, ?, 'open', 1)", (point, quorum, shards))
             for number, (name, stage, point, shard, needs) in enumerate(GRAPH, start=1):
                 self.conn.execute("INSERT INTO tasks(task, name, stage, kind, point, shard, launch, cores, cost, "
-                                  "state, max_tries, max_requeues, spec) VALUES (?,?,?,'chain',?,?,1,1,1.0,?,2,2,x'00')",
-                                  (number, name, stage, point, shard, "blocked" if needs else "ready"))
+                                  "state, max_tries, max_requeues, spec) VALUES (?,?,?,?,?,?,1,1,1.0,?,2,2,x'00')",
+                                  (number, name, stage, "internal" if stage == "sync" else "chain", point, shard,
+                                   "blocked" if needs else "ready"))
+            for number, (_, stage, *_, needs) in enumerate(GRAPH, start=1):
                 for need in needs:
-                    self.conn.execute("INSERT INTO deps(task, needs) VALUES (?, ?)", (number, need))
+                    self.conn.execute("INSERT INTO deps(task, needs, rule) VALUES (?, ?, ?)",
+                                      (number, need, RULES.get(stage, "done")))
         self.before = _columns(self.conn)
         self.clock = 0
 
@@ -79,6 +84,9 @@ class Machine(RuleBasedStateMachine):
         if GRAPH[task - 1][1] == "combine" and (was["state"], reached) == ("blocked", "ready"):
             done, quorum = workdb.quorum_count(self.conn, GRAPH[task - 1][2])
             assert done >= quorum, "a merge readied below its point's quorum"
+        elif (was["state"], reached) == ("blocked", "ready"):
+            met = {"done"} if GRAPH[task - 1][1] != "sync" else {"done", "failed", "spared", "cancelled"}
+            assert all(before[n]["state"] in met for n in GRAPH[task - 1][4]), "readied before its needs met their rule"
         if cause == "busy":
             assert (now["tries"], now["requeues"]) == (was["tries"], was["requeues"])
         if now["tries"] != was["tries"]:

@@ -608,6 +608,8 @@ class Overseer:
         if row is not None and row["fence"] == body.fence and row["state"] in ("leased", "running"):
             self._end_try(row["task"], body.fence, "cancelled", None)
             workdb.transition(self.conn, row["task"], "cancelled", body.fence)
+            if not self.stopping and (row["shard"] is None or self._wanted(row["point"])):   # by an ask, not a spare's end
+                self._failed(row, "cancelled")
         return wire.Ack()
 
     def _on_Requeue(self, body: wire.Requeue, sender: str, ident: bytes):
@@ -732,7 +734,12 @@ class Overseer:
                                  (row["task"], row["fence"])).fetchone()
         self.log.log(0, "task.done", task=row["name"], fence=row["fence"],
                      elapsed_s=round((self.now() - began[0]) / 1000, 1) if began else None)
-        self._ready_all()
+        self._ready_all(behind=row["task"])
+
+    def _wanted(self, point: str) -> bool:
+        """Whether a point's shards are still wanted: once it merges, or has, one cancelled is a spare's end."""
+        return self.conn.execute("SELECT state FROM points WHERE point = ?",
+                                                  (point,)).fetchone()[0] not in ("merging", "complete")
 
     def write_manifest(self, final: bool = False) -> None:
         """In a thread of its own (`_plan`): a large Run plans for seconds, and the turns go on. The Run's points.json (today's `stages.write_manifest`, round 64 P10a): every point's values, products and
@@ -789,49 +796,39 @@ class Overseer:
             self.log.log(1, "shard.spared", task=name, fence=fence)
             self.send(holder, wire.Cancel(task=name, fence=fence, why="its point's quorum is met"))
 
-    def _ready_all(self) -> None:
-        """Every blocked task whose needs are done (a merge: at its quorum) made ready; once the points are through, no
+    def _ready_all(self, behind: int | None = None) -> None:
+        """Every blocked task whose needs meet their rules made ready, or, once a task is done, those `behind` it; once the points are through, no
         shard running, the manifest written first, as a post tool reads it: what is blocked still waits for its thread,
         and until then only points and merges are readied. In a handover, the successor's to do."""
         if self.handover is not None:
             return
         through = self.manifest_written or not self.conn.execute(
-            "SELECT count(*) FROM tasks WHERE stage IN ('points','combine') "
-            "AND state NOT IN ('done','failed','cancelled','spared')").fetchone()[0]
+            "SELECT EXISTS (SELECT 1 FROM tasks WHERE stage IN ('prepare','points','combine') "
+            "AND state NOT IN ('done','failed','cancelled','spared'))").fetchone()[0]
         if through and not self.manifest_written:
             if (self.record / "configs").is_dir():
                 if self.planning is None:
                     self._plan()
                 return                                     # `turn` comes back here once it is written
-            self.manifest_written = True
-        for task, fence in self.conn.execute("SELECT task, fence FROM tasks WHERE state = 'blocked' AND (? OR stage IN "
-                                             "('points','combine')) ORDER BY task", (through,)).fetchall():
-            with contextlib.suppress(HeimdallError):
+            self.manifest_written, behind = True, None          # what waited for the manifest, whatever it needs
+        for task, fence in workdb.openable(self.conn, behind=behind,
+                                           stages=None if through else ("prepare", "points", "combine")):
+            with contextlib.suppress(HeimdallError):             # a merge short of its quorum
                 workdb.transition(self.conn, task, "ready", fence)
 
     def _failed(self, row: dict, cause: str) -> None:
-        """A task failed for good: its point failed when it can no longer complete, and what needs it failed."""
+        """A task that will not be done: its point failed when it can no longer complete, and what needs it failed, as
+        each need's rule says (`workdb.fail_behind`)."""
         self.look_again = True                         # a sync waits for its end, whatever it came to
         point = row["point"]
-        if point is not None and row["shard"] is not None:
-            quorum_, shards, lost = self.conn.execute(
-                """SELECT quorum, shards, (SELECT count(*) FROM tasks WHERE point = points.point AND stage = 'points'
-                                            AND state IN ('failed','cancelled'))
-                   FROM points WHERE point = ?""", (point,)).fetchone()
-            if shards - lost >= quorum_:
-                return                                  # its spares may yet make the quorum (_step_in)
-        if point is not None:
+        if point is not None and row["shard"] is not None and workdb.makeable(self.conn, point):
+            return                                     # its spares may yet make the quorum (_step_in)
+        fell = workdb.fail_behind(self.conn, row["task"])
+        if point is not None and row["stage"] in ("points", "combine"):
             self.conn.execute("UPDATE points SET state = 'failed' WHERE point = ?", (point,))
-            self.log.log(3, "point.failed", task=row["name"], point=point, cause=cause)
-        failing = [row["task"]]
-        while failing:
-            need = failing.pop()
-            for task, name, fence in self.conn.execute(
-                    """SELECT t.task, t.name, t.fence FROM deps JOIN tasks t ON t.task = deps.task
-                       WHERE deps.needs = ? AND t.state IN ('blocked','ready') AND t.stage != 'sync'""", (need,)).fetchall():
-                workdb.transition(self.conn, task, "failed", fence, cause="upstream")
-                failing.append(task)
-
+            fell = [point]
+        for name in fell if row["stage"] != "pre" else ():     # a failed pre fails every point: its own line says so
+            self.log.log(3, "point.failed", task=row["name"], point=name, cause=cause)
 
     # ── asks, the state (02) ─────────────────────────────────────────────────────────────────────────────────
 

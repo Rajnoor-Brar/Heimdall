@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 import apsw
 import pytest
 
@@ -62,7 +63,12 @@ BAD = [
     ("staff", {"state": "asleep"}, "state"),
     ("asks", {"verb": "reboot"}, "verb"),
     ("deps", {"needs": 1}, "a task needs another"),
+    ("deps", {"rule": "maybe"}, "rule"),
 ]
+
+
+#: The schema as it was before a need had its rule: what an unfinished Run may still hold.
+OLD = Path(__file__).parent / "fixtures" / "schema_2.sql"
 
 
 @pytest.fixture
@@ -104,24 +110,69 @@ def test_pragmas_and_header(scratch):
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert conn.execute("PRAGMA application_id").fetchone()[0] == 0x48454D33
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == workdb.USER_VERSION == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == workdb.USER_VERSION == 3
 
 
 def test_a_work_db_from_before_spares_waited_is_taken_up(scratch):
     """Schema 1 had no `tasks.spare`: opened to be written, it gains the column, every task a needed one."""
-    conn = workdb.open_db(scratch / "work.db", create=True)
+    conn = apsw.Connection(str(scratch / "work.db"))
+    conn.execute(OLD.read_text(encoding="utf-8"))
     conn.execute("DROP INDEX tasks_spare")
     conn.execute("ALTER TABLE tasks DROP COLUMN spare")
     conn.execute("PRAGMA user_version = 1")
     conn.close()
     workdb.read_only(scratch / "work.db").close()                       # a reader takes it as it is
     conn = workdb.open_db(scratch / "work.db")
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
     assert "spare" in [r[1] for r in conn.execute("PRAGMA table_info(tasks)")]
 
 
+def test_a_work_db_from_before_needs_had_rules_is_taken_up_and_finished(scratch):
+    """Schema 2, a sharded point half done and a sync after it: its history kept, a merge's shards its quorum's, a
+    sync's needs only to end, a prepare a stage it can hold; its indexes and checks those of a new file."""
+    path = scratch / "work.db"
+    old = apsw.Connection(str(path))
+    old.execute(OLD.read_text(encoding="utf-8"))
+    workdb.add_launch(old, scheduler="direct", argv=[], intensity=2, packaging="normal", began=1)
+    _insert(old, "points", {**GOOD["points"], "shards": 3, "quorum": 2, "shards_done": 1})
+    for n in (1, 2, 3):
+        _insert(old, "tasks", {**GOOD["tasks"], "task": n, "name": f"p1/shards/s{n}", "shard": f"s{n}",
+                               "state": "done" if n == 1 else "ready"})
+    _insert(old, "tasks", {**GOOD["tasks"], "task": 4, "name": "p1/merge", "stage": "combine", "state": "blocked"})
+    _insert(old, "tasks", {**GOOD["tasks"], "task": 5, "name": "sync", "stage": "sync", "kind": "internal",
+                           "point": None, "state": "blocked"})
+    old.execute("INSERT INTO deps(task, needs) VALUES (4,1),(4,2),(4,3),(5,4)")
+    _insert(old, "tries", GOOD["tries"] | {"ended": 2})
+    old.close()
+    workdb.read_only(path).close()                                      # a reader takes it as it is
+    conn = workdb.open_db(path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    assert conn.execute("SELECT task, needs, rule FROM deps").fetchall() == [
+        (4, 1, "quorum"), (4, 2, "quorum"), (4, 3, "quorum"), (5, 4, "ended")]
+    assert conn.execute("SELECT count(*) FROM tries").fetchone()[0] == 1
+    new = workdb.open_db(scratch / "new.db", create=True)
+    shape = "SELECT name FROM sqlite_schema WHERE type = ? AND sql IS NOT NULL ORDER BY name"
+    for kind in ("table", "index"):
+        assert conn.execute(shape, (kind,)).fetchall() == new.execute(shape, (kind,)).fetchall()
+    assert conn.execute("PRAGMA table_info(tasks)").fetchall() == new.execute("PRAGMA table_info(tasks)").fetchall()
+    _done(conn, 2)
+    assert workdb.transition(conn, 4, "ready", 0) == "ready"
+    _insert(conn, "tasks", {**GOOD["tasks"], "task": 9, "name": "p1/prepare/sherpa", "stage": "prepare"})
+    with pytest.raises(apsw.ConstraintError):
+        _insert(conn, "tasks", {**GOOD["tasks"], "task": 10, "name": "x", "stage": "draw"})
+
+
+def test_a_need_that_names_nothing_or_a_loop_is_refused_before_anything_is_written(scratch):
+    from graphs import made, point, task
+    with pytest.raises(HeimdallError, match="post needs pz, which this launch has not"):
+        made(scratch / "a", [task("post", stage="post", needs=["pz"])], [])
+    with pytest.raises(HeimdallError, match="tasks wait for each other: pa → pb → pa|pb → pa → pb"):
+        made(scratch / "b", [task("pa", needs=["pb"]), task("pb", needs=["pa"])], [point("pa"), point("pb")])
+
+
 def test_a_newer_schema_is_refused(scratch):
-    workdb.open_db(scratch / "work.db", create=True).execute("PRAGMA user_version = 3")
+    workdb.open_db(scratch / "work.db", create=True).execute("PRAGMA user_version = 4")
     with pytest.raises(HeimdallError, match="newer Heimdall"):
         workdb.open_db(scratch / "work.db")
 
@@ -167,7 +218,7 @@ def _sharded(conn, *, shards: int, quorum: int) -> int:
         _insert(conn, "tasks", {**GOOD["tasks"], "task": merge, "name": "p1/merge", "stage": "combine",
                                 "state": "blocked"})
         for n in range(1, shards + 1):
-            conn.execute("INSERT INTO deps(task, needs) VALUES (?, ?)", (merge, n))
+            conn.execute("INSERT INTO deps(task, needs, rule) VALUES (?, ?, 'quorum')", (merge, n))
     return merge
 
 
@@ -220,3 +271,36 @@ def test_any_other_task_waits_for_every_need(scratch):
     _done(conn, 1)
     with pytest.raises(HeimdallError, match="1 of its needs not done"):
         workdb.transition(conn, 9, "ready", 0)
+
+
+def test_a_need_that_only_has_to_end_takes_a_failure(scratch):
+    """The rule `ended`: a sync runs whatever became of what is before it."""
+    conn = workdb.open_db(scratch / "work.db", create=True)
+    _sharded(conn, shards=2, quorum=1)
+    _insert(conn, "tasks", {**GOOD["tasks"], "task": 9, "name": "sync", "stage": "sync", "kind": "internal",
+                            "point": None, "state": "blocked"})
+    conn.execute("INSERT INTO deps(task, needs, rule) VALUES (9, 1, 'ended')")
+    with pytest.raises(HeimdallError, match="1 of its needs not done"):
+        workdb.transition(conn, 9, "ready", 0)
+    assert workdb.openable(conn, behind=1) == [(3, 0)]          # the merge, its quorum asked when it is readied
+    workdb.transition(conn, 1, "failed", 0, cause="upstream")
+    assert (9, 0) in workdb.openable(conn, behind=1)
+    assert workdb.fail_behind(conn, 1) == []                    # a shard more may make the quorum, a sync mirrors on
+    assert workdb.transition(conn, 9, "ready", 0) == "ready"
+
+
+def test_what_a_failed_task_takes_with_it(scratch):
+    """A prepare two points share: its shards, their merge once the quorum is out of reach, and what needs those."""
+    from graphs import made, point, row, sharded, task
+    shards, pc = sharded("pc", 3, 2)
+    for shard in shards[:-1]:
+        shard.needs = ["pc/prepare/gen"]
+    conn = made(scratch, [task("pc/prepare/gen", stage="prepare", point="pc"), *shards,
+                          task("pd", needs=["pc/prepare/gen"]), task("pe"),
+                          task("post", stage="post", needs=["pc/merge", "pd", "pe"])],
+                [pc, point("pd"), point("pe")])
+    assert sorted(workdb.fail_behind(conn, 1)) == ["pc", "pd"]
+    assert {n: row(conn, n)["state"] for n in ("pc/shards/s1", "pc/shards/s3", "pc/merge", "pd", "pe", "post")} == {
+        "pc/shards/s1": "failed", "pc/shards/s3": "failed", "pc/merge": "failed", "pd": "failed", "pe": "ready",
+        "post": "failed"}
+    assert dict(conn.execute("SELECT point, state FROM points")) == {"pc": "failed", "pd": "failed", "pe": "open"}

@@ -781,3 +781,25 @@ def test_a_bye_requeues_what_its_slots_still_hold(scratch, who):
         assert s.ov.conn.execute("SELECT requeues, tries FROM tasks").fetchone() == (1, 0)
         assert s.ov.conn.execute("SELECT verdict, cause FROM tries").fetchone() == ("requeued", "requeued")
     ran(go, staffed(scratch, [task("a")], [point("a")]))
+
+
+# ── what a cancelled task leaves (design 36, P1) ───────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("cut", ["pa", "pc/shards/s1"])
+def test_a_task_cancelled_by_an_ask_fails_what_needs_it_and_the_run_ends(scratch, cut):
+    """`runs -c`: nothing behind the cancelled task is left waiting for ever, and the Run ends."""
+    shards, pc = sharded("pc", 1, 1)
+    chosen, points = ([task("pa")], [point("pa")]) if cut == "pa" else (shards, [pc])
+    last = "pa" if cut == "pa" else "pc/merge"
+    staff = staffed(scratch, [*chosen, task("post", stage="post", needs=[last])], points)
+
+    async def go(s):
+        held = await s.say("w_01_001", wire.Want())
+        await s.say("w_01_001", wire.Started(task=cut, fence=held.fence))
+        await s.say("w_01_001", wire.Cancelled(task=cut, fence=held.fence))
+        assert row(s.ov.conn, cut)["state"] == "cancelled"
+        assert row(s.ov.conn, "post")["state"] == "failed"
+        assert s.ov.conn.execute("SELECT state FROM points").fetchone()[0] == "failed"
+        assert s.ov.finished()
+
+    ran(go, staff)

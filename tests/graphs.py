@@ -21,7 +21,7 @@ def task(name: str, *, stage: str = "points", point: str | None = None, shard: s
                 cost=cost, priority=priority, max_tries=max_tries, max_requeues=max_requeues,
                 spec=TaskSpec(kind=kind, name=name, stage=stage, point=point, shard=shard, cores=cores,
                               argv=list(argv or [])),
-                needs=list(needs or []), **({"spare": True} if spare else {}))
+                needs=list(needs or []), rules={n: "ended" for n in needs or []} if stage == "sync" else {}, **({"spare": True} if spare else {}))
 
 
 def sh(name: str, script: str, **kw) -> Task:
@@ -40,6 +40,7 @@ def sharded(name: str, shards: int, quorum: int, *, cost: float = 1.0) -> tuple[
     tasks = [task(f"{name}/shards/s{i}", point=name, shard=f"s{i}", cost=cost, spare=i > quorum)
              for i in range(1, shards + 1)]
     tasks.append(task(f"{name}/merge", stage="combine", point=name, priority=1, needs=[t.name for t in tasks]))
+    tasks[-1].rules = {n: "quorum" for n in tasks[-1].needs}
     return tasks, point(name, shards=shards, quorum=quorum)
 
 

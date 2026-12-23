@@ -2,14 +2,15 @@
 
 Opened by the initiator (to create or extend) and by the overseer (its working copy) only, through APSW, which
 bundles its own SQLite. `transition` is the only code that writes `tasks.state`: 02's state machine, held by a
-property test (tests/core/execution/test_workdb_machine.py). A merge is ready at its point's quorum, every other task
-when each of its needs is done. `publish` copies the working copy to `live/work.db`
+property test (tests/core/execution/test_workdb_machine.py). A task is ready when each thing it needs meets its rule
+(`deps.rule`): done, one of a quorum, or ended. `publish` copies the working copy to `live/work.db`
 whole (02 § Publishing, R2); a reader opens that with `immutable=1` (`read_only`).
 """
 
 from __future__ import annotations
 
 import contextlib
+import graphlib
 import json
 import os
 import re
@@ -23,7 +24,7 @@ from core.primitives.errors import HeimdallError
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 APPLICATION_ID = 0x48454D33                       # 'HEM3'
-USER_VERSION = 2
+USER_VERSION = 3
 PRAGMAS = ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "busy_timeout=0")
 
 #: A task holds a worker's lease in these states (02's CHECKs on `holder` and `lease_until`).
@@ -33,6 +34,11 @@ OWN = frozenset({"failed", "stalled", "timeout", "count", "missing", "card", "ch
                  "plan"})
 STAFF = frozenset({"worker", "requeued", "lost"})
 BUSY = "busy"
+#: What a task waits for in another (`deps.rule`): that it is done; that, with its fellows, as many are done as the
+#: point's quorum (a merge's shards); that it ended, however (a sync's).
+DONE, QUORUM, ENDED = RULES = ("done", "quorum", "ended")
+#: A need in one of these will not be done in this launch.
+LOST = ("failed", "cancelled")
 #: A new launch takes a task back from any state no worker holds (02: `cancelled → ready`, the next launch; a task
 #: whose point must run again, `done` too).
 LAUNCH = "launch"
@@ -64,7 +70,38 @@ def open_db(path: Path, *, create: bool = False) -> apsw.Connection:
             conn.execute("ALTER TABLE tasks ADD COLUMN spare INTEGER NOT NULL DEFAULT 0 CHECK (spare IN (0, 1))")
             conn.execute("CREATE INDEX tasks_spare ON tasks(point) WHERE spare = 1")
             conn.execute("PRAGMA user_version = 2")
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 2:          # from before a need had its rule (deps.rule)
+        _to_rules(conn)
     return conn
+
+
+def _to_rules(conn: apsw.Connection) -> None:
+    """Schema 2 to 3: `deps.rule`, with what the code of schema 2 did by a task's stage written as rules; and the stage
+    `prepare`, for which `tasks` is made anew, as SQLite changes no CHECK in place."""
+    table = re.search(r"CREATE TABLE tasks \(.*?\) STRICT;", SCHEMA.read_text(encoding="utf-8"), re.S).group()
+    conn.execute("PRAGMA foreign_keys=OFF")                             # no effect inside a transaction
+    try:
+        with transaction(conn):
+            indexes = [sql for (sql,) in conn.execute("SELECT sql FROM sqlite_schema WHERE type = 'index' "
+                                                      "AND tbl_name = 'tasks' AND sql IS NOT NULL").fetchall()]
+            conn.execute(table.replace("CREATE TABLE tasks", "CREATE TABLE tasks_3", 1))
+            columns = ", ".join(r[1] for r in conn.execute("PRAGMA table_info(tasks_3)").fetchall())
+            conn.execute(f"INSERT INTO tasks_3({columns}) SELECT {columns} FROM tasks")
+            conn.execute("DROP TABLE tasks")
+            conn.execute("ALTER TABLE tasks_3 RENAME TO tasks")
+            for sql in indexes:
+                conn.execute(sql)
+            conn.execute("ALTER TABLE deps ADD COLUMN rule TEXT NOT NULL DEFAULT 'done' "
+                         "CHECK (rule IN ('done','quorum','ended'))")
+            conn.execute("""UPDATE deps SET rule = 'quorum' WHERE EXISTS (SELECT 1 FROM tasks t, tasks n
+                              WHERE t.task = deps.task AND n.task = deps.needs AND t.stage = 'combine'
+                                AND n.stage = 'points' AND n.point = t.point)""")
+            conn.execute("UPDATE deps SET rule = 'ended' WHERE task IN (SELECT task FROM tasks WHERE stage = 'sync')")
+            if broken := conn.execute("PRAGMA foreign_key_check").fetchall():
+                raise HeimdallError(f"work.db: {len(broken)} rows name a task it has not")
+            conn.execute("PRAGMA user_version = 3")
+    finally:
+        conn.execute("PRAGMA foreign_keys=ON")
 
 
 def read_only(path: Path) -> apsw.Connection:
@@ -128,7 +165,9 @@ def add_launch(conn: apsw.Connection, *, scheduler: str, argv: list[str], intens
 def add_graph(conn: apsw.Connection, graph, launch: int, encode) -> dict[str, int]:
     """The graph's points and tasks added to `work.db` in one transaction, for `launch`. A point or task already there
     (an earlier launch's) is updated in place and its history kept: a task no worker holds is taken back by
-    `transition(…, cause=LAUNCH)`, one a worker holds refuses the launch. Returns each task's number by name."""
+    `transition(…, cause=LAUNCH)`, one a worker holds refuses the launch. An earlier launch's prepare this one has no
+    need of is spared. Returns each task's number by name."""
+    _refuse_loops(graph)
     with transaction(conn):
         for row in graph.points:
             conn.execute("""INSERT INTO points(point, identity, events, quorum, shards, library, state, launch)
@@ -161,14 +200,35 @@ def add_graph(conn: apsw.Connection, graph, launch: int, encode) -> dict[str, in
         for task in graph.tasks:
             conn.execute("DELETE FROM deps WHERE task = ?", (numbers[task.name],))
             for need in task.needs:
-                conn.execute("INSERT INTO deps(task, needs) VALUES (?, ?)", (numbers[task.name], numbers[need]))
+                conn.execute("INSERT INTO deps(task, needs, rule) VALUES (?, ?, ?)",
+                             (numbers[task.name], numbers[need], task.rules.get(need, DONE)))
         for task in graph.tasks:
             state = conn.execute("SELECT state, fence FROM tasks WHERE task = ?", (numbers[task.name],)).fetchone()
             if state[0] != "blocked":
                 transition(conn, numbers[task.name], "blocked", state[1], cause=LAUNCH)
             if not task.needs:
                 transition(conn, numbers[task.name], "ready", state[1] if state[0] == "blocked" else state[1] + 1)
+        for number, name, state, fence in conn.execute(
+                "SELECT task, name, state, fence FROM tasks WHERE stage = 'prepare' AND state NOT IN ('done','spared')"
+                ).fetchall():
+            if name not in numbers:                  # its entry filled since, or another point's to fill now
+                if state != "blocked":
+                    transition(conn, number, "blocked", fence, cause=LAUNCH)
+                transition(conn, number, "spared", fence + (state != "blocked"))
     return numbers
+
+
+def _refuse_loops(graph) -> None:
+    """A need that names no task of the graph, and tasks that wait for each other, are refused before anything is
+    written: either would wait for ever."""
+    needs = {t.name: list(t.needs) for t in graph.tasks}
+    for name, wanted in needs.items():
+        if missing := [n for n in wanted if n not in needs]:
+            raise HeimdallError(f"task {name} needs {missing[0]}, which this launch has not")
+    try:
+        graphlib.TopologicalSorter(needs).prepare()
+    except graphlib.CycleError as error:
+        raise HeimdallError(f"tasks wait for each other: {' → '.join(error.args[1])}") from None
 
 
 # ── the one writer of tasks.state ───────────────────────────────────────────────────────────────────────────
@@ -205,18 +265,8 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
             sets.update(state="blocked", holder=None, lease_until=None, not_before=None, tries=0, requeues=0,
                         fence=row["fence"] + (1 if frm != "blocked" else 0))
         elif (frm, to) == ("blocked", "ready"):
-            merge = row["stage"] == "combine" and row["point"] is not None
-            waiting = conn.execute("""SELECT count(*) FROM deps JOIN tasks t ON t.task = deps.needs
-                                      WHERE deps.task = ? AND t.state != 'done'
-                                        AND NOT (? AND t.stage = 'points' AND t.point IS ?)
-                                        AND NOT (? AND t.state IN ('failed','cancelled','spared'))""",
-                                   (task, merge, row["point"], row["stage"] == "sync")).fetchone()[0]
-            if waiting:
-                refuse(f"{waiting} of its needs not done")
-            if merge:
-                done, quorum = quorum_count(conn, row["point"])
-                if done < quorum:
-                    refuse(f"its point's quorum not reached: {done} of {quorum} shards done")
+            if why := unmet(conn, task, row["point"]):
+                refuse(why)
             sets.update(state="ready")
         elif (frm, to) == ("ready", "leased"):
             if holder is None or lease_until is None:
@@ -265,6 +315,69 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
                               WHERE tasks.point = points.point AND stage = 'points' AND state = 'done')
                             WHERE point = ?""", (row["point"],))
         return sets["state"]
+
+
+def unmet(conn: apsw.Connection, task: int, point: str | None) -> str:
+    """Why `task` (of `point`) may not run yet, by the rule of each thing it needs; empty when it may."""
+    rules = dict(conn.execute(f"""SELECT d.rule, count(*) FILTER (WHERE NOT {_MET}) FROM deps d
+                                   JOIN tasks n ON n.task = d.needs WHERE d.task = ? GROUP BY d.rule""", (task,)))
+    if waiting := rules.get(DONE, 0) + rules.get(ENDED, 0):
+        return f"{waiting} of its needs not done"
+    if QUORUM in rules:
+        done, quorum = quorum_count(conn, point)
+        if done < quorum:
+            return f"its point's quorum not reached: {done} of {quorum} shards done"
+    return ""
+
+
+#: Whether one need `n` meets the rule of its edge `d`, but a quorum's, which is counted over the point.
+_MET = "(n.state = 'done' OR d.rule = 'ended' AND n.state IN ('failed','cancelled','spared'))"
+
+
+def openable(conn: apsw.Connection, *, behind: int | None = None, stages: tuple[str, ...] | None = None) -> list:
+    """The blocked tasks, `(task, fence)`, nothing but a quorum may still hold back: those that need the task `behind`, or
+    all; of `stages`, or any. Asked of the queue in one question, as thousands of shards may wait for their prepares."""
+    wheres, given = ["t.state = 'blocked'"], []
+    if behind is not None:
+        wheres.append("t.task IN (SELECT task FROM deps WHERE needs = ?)")
+        given.append(behind)
+    if stages is not None:
+        wheres.append(f"t.stage IN ({', '.join('?' * len(stages))})")
+        given += stages
+    return conn.execute(f"""SELECT t.task, t.fence FROM tasks t WHERE {' AND '.join(wheres)}
+                              AND NOT EXISTS (SELECT 1 FROM deps d JOIN tasks n ON n.task = d.needs
+                                              WHERE d.task = t.task AND d.rule != 'quorum' AND NOT {_MET})
+                            ORDER BY t.task""", given).fetchall()
+
+
+def makeable(conn: apsw.Connection, point: str) -> bool:
+    """Whether `point`'s quorum can still be made: its shards less those failed or cancelled."""
+    quorum, shards, lost = conn.execute(
+        """SELECT quorum, shards, (SELECT count(*) FROM tasks WHERE point = points.point AND stage = 'points'
+                                    AND state IN ('failed','cancelled'))
+           FROM points WHERE point = ?""", (point,)).fetchone()
+    return shards - lost >= quorum
+
+
+def fail_behind(conn: apsw.Connection, task: int) -> list[str]:
+    """`task` will not be done: what needs it, and what needs that, fails (cause `upstream`), but where the rule lets it
+    run all the same: a quorum the point can still make, a need that only has to end. The points that failed by it."""
+    points, going = [], [task]
+    while going:
+        need = going.pop()
+        for number, fence, point, stage, shard, rule in conn.execute(
+                """SELECT t.task, t.fence, t.point, t.stage, t.shard, d.rule FROM deps d JOIN tasks t ON t.task = d.task
+                   WHERE d.needs = ? AND d.rule != 'ended' AND t.state IN ('blocked','ready') ORDER BY t.task""",
+                (need,)).fetchall():
+            if rule == QUORUM and makeable(conn, point):
+                continue
+            transition(conn, number, "failed", fence, cause="upstream")
+            going.append(number)
+            if point is not None and shard is None and stage in ("points", "combine"):
+                points.append(point)
+    for point in points:
+        conn.execute("UPDATE points SET state = 'failed' WHERE point = ?", (point,))
+    return points
 
 
 def quorum_count(conn: apsw.Connection, point: str) -> tuple[int, int]:

@@ -56,6 +56,7 @@ class Task:
     max_requeues: int
     spec: TaskSpec
     needs: list[str] = field(default_factory=list)
+    rules: dict[str, str] = field(default_factory=dict)      # a need's rule where it is not `done` (02's deps.rule)
     spare: bool = False                            # a shard past its point's quorum: it waits (core.execution.quorum)
 
 
@@ -131,6 +132,7 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
                     spare.spare = True
             merge = _point_task(plan, "combine", f"{plan.point.name}/merge", None, [s.name for s in shards], limits,
                                 priority=MERGE_PRIORITY, conf=conf)
+            merge.rules = {s.name: "quorum" for s in shards}
             if not shards:                         # the quorum complete: the merge alone, ready at once
                 merge.needs = list(before)
             level += [*shards, merge]
@@ -147,6 +149,7 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
         run_level("plot", name="document", more=("--document",))
     if sync:
         run_level("sync")
+        tasks[-1].rules = {name: "ended" for name in tasks[-1].needs}      # a mirror of what there is
         tasks[-1].place = "stage"                  # sync always has its own Slurm job
     return Graph(tasks, rows)
 

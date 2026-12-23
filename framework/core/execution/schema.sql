@@ -1,5 +1,5 @@
 PRAGMA application_id = 0x48454D33;              -- 'HEM3'
-PRAGMA user_version   = 2;                       -- the schema's format; a newer one is refused
+PRAGMA user_version   = 3;                       -- the schema's format; a newer one is refused
 
 CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
@@ -35,8 +35,8 @@ CREATE TABLE points (
 
 CREATE TABLE tasks (
   task        INTEGER PRIMARY KEY,
-  name        TEXT    NOT NULL UNIQUE,           -- 'pth08', 'pth08/shards/s03', 'pth08/merge', 'post', 'plot'
-  stage       TEXT    NOT NULL CHECK (stage IN ('pre','points','combine','post','stats','plot','report','pack','sync')),
+  name        TEXT    NOT NULL UNIQUE,           -- 'pth08', 'pth08/prepare/sherpa', 'pth08/shards/s03', 'pth08/merge', 'post'
+  stage       TEXT    NOT NULL CHECK (stage IN ('pre','prepare','points','combine','post','stats','plot','report','pack','sync')),
   kind        TEXT    NOT NULL CHECK (kind IN ('chain','internal')),   -- tools, or a `heimdall stage` subprocess (R6)
   point       TEXT    REFERENCES points,         -- NULL for a run-level stage
   shard       TEXT,                              -- the shard's tag, NULL otherwise
@@ -76,6 +76,9 @@ CREATE INDEX tasks_held  ON tasks(holder) WHERE holder IS NOT NULL;
 CREATE TABLE deps (
   task  INTEGER NOT NULL REFERENCES tasks,
   needs INTEGER NOT NULL REFERENCES tasks,
+  rule  TEXT    NOT NULL DEFAULT 'done' CHECK (rule IN ('done','quorum','ended')),
+                                                 -- done: it is done; quorum: with its fellows, as many done as the
+                                                 -- point's quorum; ended: however it ended (workdb.unmet)
   PRIMARY KEY (task, needs),
   CHECK (task <> needs)
 ) STRICT, WITHOUT ROWID;

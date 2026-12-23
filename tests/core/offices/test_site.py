@@ -178,7 +178,7 @@ def test_utils_build_on_a_login_node_takes_its_login_cores(machine, monkeypatch,
     monkeypatch.setattr(cli.os, "cpu_count", lambda: 40)
     monkeypatch.setattr(cli.os, "sched_getaffinity", lambda pid: set(range(40)))   # K3: the usable cores are counted
     ran: list[list[str]] = []
-    monkeypatch.setattr(cli.os, "execvp", lambda _, argv: ran.append(argv))
+    monkeypatch.setattr(cli, "_make", lambda argv: ran.append(argv) or 0)
     monkeypatch.setattr(cli, "_build_line", lambda make, jobs: f"build: make -j {jobs}")
     paths.reset()
     cli.cmd_build(cli_parse.parse(["build"]))

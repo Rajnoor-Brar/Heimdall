@@ -95,7 +95,7 @@ Refused before anything is submitted: `threads = 0` (it would put the login node
 ```bash
 heimdall runs                            # the Runs, one line each: its state and points
 heimdall runs Demo/big/01_pt0            # its foremen, points, events/s and ETA
-heimdall runs -w Demo/big/01_pt0         # the app, on that Run; leaving it leaves the jobs going
+heimdall runs -w Demo/big/01_pt0         # that Run, live; leaving it leaves the jobs going
 heimdall runs -l Demo/big/01_pt0 pt19    # a point's tools' logs
 heimdall runs -s Demo/big/01_pt0         # stop: running shards end, none starts; -ss cancels them
 heimdall log Demo/big/01_pt0             # the Run's own account, launch by launch

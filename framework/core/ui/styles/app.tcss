@@ -95,6 +95,24 @@ Chips { height: auto; width: 1fr; }
 #view { height: 1fr; }
 #v-foremen, #v-points, #v-log { height: 1fr; }
 
+/* Jobs */
+#job-list { max-height: 14; }
+#job-list .list { padding: 0 3 1 3; height: auto; }
+#job { height: 1fr; margin-bottom: 0; }
+#job .steps { padding: 0 3 1 0; }
+.short #job-list { max-height: 9; }
+.narrow #job-list .list { padding: 0 1 1 1; }
+
+/* Library */
+#shelves { max-height: 18; }
+#shelves VerticalScroll { height: auto; max-height: 9; padding: 0 3; }
+#shelves .does { margin: 1 0 1 2; }
+#points-of { height: 1fr; margin-bottom: 0; }
+#points-of VerticalScroll { height: 1fr; padding: 0 3 1 0; }
+.library Output { height: 1fr; margin-bottom: 0; }
+.narrow #shelves VerticalScroll { padding: 0 1; }
+.low #shelves VerticalScroll { max-height: 5; }
+
 /* the command pages */
 .command .left { height: auto; }
 .command .serve { height: auto; }

@@ -1,6 +1,6 @@
 ---
 id: app
-summary: the app that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui]
+summary: the console that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui]
 code: framework/core/ui, framework/schemas/ui_commands.toml, framework/schemas/defaults/ui.toml, framework/core/cli/app.py
 ---
 
@@ -8,10 +8,11 @@ code: framework/core/ui, framework/schemas/ui_commands.toml, framework/schemas/d
 
 ```sh
 heimdall                 # opens it, in a work dir or out of one
-heimdall runs -w         # on the newest live Run
+heimdall -c watch        # on the newest live Run
+heimdall -c show Demo/jets   # on a command's page, its form filled in; one that only tells is run too
 ```
 
-It shows the Runs, and runs `heimdall`'s own commands: the line it will run is always on the page, and `y` copies it. It holds nothing of its own, so closing it stops no Run, and any number may be open.
+It shows the Runs, and runs `heimdall`'s own commands: the line it will run is always on the page, and `y` copies it. It holds nothing of its own, so closing it stops no Run and no [job](watching.md#a-long-action-its-job), and any number may be open.
 
 ## The pages
 
@@ -20,9 +21,10 @@ It shows the Runs, and runs `heimdall`'s own commands: the line it will run is a
 | **Run** | choose an errand file, a configuration and settings; plan it; launch it |
 | **Runs** | the Runs this machine knows, Current and Past; what to do with one |
 | **Watch** | one Run as it goes: its foremen, points and log |
+| **Jobs** | drawing, building, archiving and the like: how far each is, what it says; `s` stops it |
 | **Results** | draw, measure, rank, report, overlay |
 | **Records** | look into a Run, compare it, mark it, reproduce it, clean up |
-| **Library** | the shared points; copies and archives of Runs |
+| **Library** | each assignment's shared points: how many, their size, how many no Run uses, when last verified |
 | **Sites** | other machines: is one there, what is fetched and what is pushed |
 | **Work dir**, **Machine** | setting up, building, checking |
 
@@ -40,6 +42,12 @@ The errands are a tree at the left, then the errand's configurations and the cho
 - `x` runs the line, `e` edits it as text, `i` turns between what the command is for and its output.
 
 A command that deletes or builds says so first, and waits for `Do it`.
+
+A long action (`draw`, `report`, `build`, `library verify`, `archive`, …) runs as a job: leave the page or the console, and it goes on.
+
+## Library
+
+The table's chosen assignment has its points below. `v` verifies, `a` adopts a Run's points, `p` prunes those no Run uses, `z` archives the assignment, `u` reinstates an archive. Each says first what it would change; `Do it` does it. `esc` goes back to the points.
 
 ## Watch
 
@@ -77,4 +85,4 @@ density = "normal"    # how much Watch shows: compact, normal or full
 refresh = 1.0         # seconds between two looks at a live Run
 ```
 
-Without a terminal, or with `--plain`, the same facts come as lines: [watching](watching.md).
+Without a terminal, or as `heimdall -p …`, the same facts come as lines; `heimdall -d …` puts them in a panel in the terminal: [every day](../start/everyday.md).

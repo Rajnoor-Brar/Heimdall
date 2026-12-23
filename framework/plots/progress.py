@@ -16,6 +16,10 @@ from __future__ import annotations
 import time
 
 
+#: The bus of a process that is a job of its own (core.offices.jobs), which every Reporter speaks to; None: there is none.
+BUS = None
+
+
 class Reporter:
     """`say`, and a stage's steps. `bus`: the run's (a worker, a run's plot stage), whose events the views and the
     run log hear; else `say` (print by default) gets every line, a step's last included. `stage`: "plotting" or
@@ -23,7 +27,7 @@ class Reporter:
     drawings on threads, plain, each line naming its Run)."""
 
     def __init__(self, say=print, *, bus=None, stage: str = "plotting", of: str = "", prefix: str = ""):
-        self._say, self.bus, self.stage, self.of, self.prefix = say, bus, stage, of, prefix
+        self._say, self.bus, self.stage, self.of, self.prefix = say, bus if bus is not None else BUS, stage, of, prefix
         self._open: set[str] = set()
         self._stepped = False                         # a step began: the stage has a section to close
         self.cleared: set[str] = set()                # the sets whose folders a drawing cleared and has not finished
@@ -156,9 +160,12 @@ class Counted(Reporter):
         super().end(name, line, **extra)
 
 
-def counted(stream=None) -> Counted | None:
-    """A Counted on stderr when it is a terminal, else None: a pipe, a log or a test gets no count."""
+def counted(stream=None) -> Reporter | None:
+    """A Counted on stderr when it is a terminal, else None: a pipe, a log or a test gets no count. In a
+    job, one that speaks to its bus."""
     import sys
+    if BUS is not None:
+        return Reporter(stage="")
     stream = stream if stream is not None else sys.stderr
     return Counted(stream) if stream.isatty() else None
 

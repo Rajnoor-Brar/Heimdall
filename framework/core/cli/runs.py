@@ -19,13 +19,16 @@ import subprocess
 
 from rich.console import Console
 
+from core.cli import jobs as cli_jobs
 from core.cli import view
 from core.execution import asks, settings, workdb
 from core.logging import catalogue
+from core.offices import jobs
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import host_run
 from core.tools import old_runs
-from core.ui.printers import plain
+from core.ui import formatting as fmt
+from core.ui.printers import dash, plain
 from core.watcher import find
 from core.watcher import runs as found
 
@@ -189,6 +192,8 @@ def main(argv: list[str]) -> int:
     console = Console(highlight=False, soft_wrap=True)
     lost_after = float(settings.runs()["lost_after"])
     ask = asked(given)
+    if (job := jobs.named(given.aer)) is not None:
+        return of_job(job, ask, given, console)
     if ask is not None:
         if not given.aer:
             raise HeimdallError(f"heimdall runs: {ask[0]} needs the Run's AER", where="heimdall runs")
@@ -221,12 +226,12 @@ def main(argv: list[str]) -> int:
                     console.print(f"{entry.aer}: cancelled queued Slurm job; skipped before its turn", markup=False)
                 return 1 if failed else 0
         if verb == "kill":
-            jobs = jobs_of(entry.record)
-            failed = scancel(jobs)
-            if more := [job for job in unrecorded(entry.record) if job not in jobs]:
-                jobs, failed = [*jobs, *more], [*failed, *scancel(more)]
-            if jobs:
-                console.print(f"{entry.aer}: scancel {' '.join(jobs)}", markup=False)
+            ended = jobs_of(entry.record)
+            failed = scancel(ended)
+            if more := [job for job in unrecorded(entry.record) if job not in ended]:
+                ended, failed = [*ended, *more], [*failed, *scancel(more)]
+            if ended:
+                console.print(f"{entry.aer}: scancel {' '.join(ended)}", markup=False)
             for line in failed:
                 console.print(line, markup=False)
             return 1 if failed else 0
@@ -236,14 +241,29 @@ def main(argv: list[str]) -> int:
             raise HeimdallError("heimdall runs -l needs the Run's AER and a task", where="heimdall runs")
         return print_logs(found.resolve(given.aer), given.task, catalogue.CRITICALITY.index(given.crit), console)
     if given.watch:
+        if not given.aer and (job := newest_job(found.scan())) is not None:
+            return cli_jobs.watch(job, "dashboard")
         entry = found.resolve(given.aer)
-        if view.view("console", live=True) != "console":
+        shown = view.view("dashboard", live=True)
+        if shown == "plain":
             verdict = plain.follow(entry.record, console=console, lost_after=lost_after)
             return 0 if verdict in (None, "done") else 1
-        from core.cli.app import open_app
-        return open_app("watch", entry.record)
+        if shown == "dashboard":
+            try:
+                return 0 if dash.follow_run(entry.record, lost_after=lost_after) in (None, "done") else 1
+            except KeyboardInterrupt:
+                pass
+        else:
+            from core.cli.app import open_app
+            open_app("watch", entry.record)
+        for line in cli_jobs.left_run(entry.record):
+            print(line)
+        return 0
     if given.aer:
         entry = found.resolve(given.aer)
+        if view.view() == "dashboard":
+            dash.follow_run(entry.record, lost_after=lost_after, once=True)
+            return 0
         plain.follow(entry.record, console=console, lost_after=lost_after, once=True)
         return 0
     entries = listed(found.scan(), given.limit, given.days)
@@ -252,6 +272,9 @@ def main(argv: list[str]) -> int:
         print(json.dumps([{"run": e.aer, "attempt": e.attempt, "state": e.state, "at": e.at, **({"cause": e.cause} if e.cause else {}),
                            **({"mark": mark_of(e)} if mark_of(e) else {})} for e in entries], indent=1))
         return 0
+    if view.view() == "dashboard":
+        dash.runs(given.limit, given.days)
+        return 0
     if not entries:
         console.print("no Run found in the registered work dirs", markup=False)
     named = [e.aer + (f" [{mark_of(e)}]" if mark_of(e) else "") for e in entries]
@@ -259,10 +282,33 @@ def main(argv: list[str]) -> int:
     for e, name in zip(entries, named):
         console.print(f"{name:<{width}}  attempt {e.attempt:>3}  {e.state:<8}  {e.at}" + (f"  ({e.cause})" if e.cause else ""),
                       markup=False)
+    for job in jobs.live():
+        console.print(f"{job.name:<{width}}  job          running   {fmt.spoken(job.took)}  {job.line}", markup=False)
     for records in found.records_folders():
         if old := old_runs.found(records):
             console.print(f"{len(old)} Heimdall 2 Run{'s' if len(old) > 1 else ''} not listed: {old_runs.command(records)}", markup=False)
     return 0
+
+
+def of_job(job, ask: tuple | None, given, console: Console) -> int:
+    """`runs`' flags given a job's name (core.offices.jobs) in place of a Run's."""
+    if ask is not None:
+        console.print(cli_jobs.ask(job, ask[0]), markup=False)
+        return 0
+    if given.logs:
+        raise HeimdallError(f"{job.name} is a job: it has no task", hint=f"heimdall log {job.name}")
+    if given.watch:
+        return cli_jobs.watch(job, "dashboard")
+    for line in cli_jobs.printout(job):
+        console.print(line, markup=False)
+    return 0
+
+
+def newest_job(entries: list):
+    """The live job begun after the newest live Run last moved, or with no Run live: what `watch` alone follows."""
+    from core.primitives import fileio
+    runs = [_when(e.at, fileio) for e in entries if e.live]
+    return next((job for job in jobs.live() if not runs or job.begun > max(runs)), None)
 
 
 def _filed(record, path) -> None:

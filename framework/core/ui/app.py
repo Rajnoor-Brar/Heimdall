@@ -1,4 +1,4 @@
-"""The app (round 68; design 34, from the prototype): one frame round nine pages. It reads files, writes asks, and does
+"""The app (round 68; design 34, from the prototype): one frame round its pages. It reads files, writes asks, and does
 everything else by the command whose line it shows (`core.ui.child`). It opens no socket, and leaving it changes nothing
 of a Run. `core.cli.app` opens it and gives it the commands, which stand above it."""
 
@@ -29,6 +29,8 @@ from core.ui.chrome import AskScreen, KeyBar, KeysScreen, PickScreen, PlanScreen
 from core.ui.commands import Command, Line
 from core.ui.runs_facts import Found, work_of
 from core.ui.screens.command import CommandPage
+from core.ui.screens.jobs import JobsPage
+from core.ui.screens.library import LibraryPage
 from core.ui.screens.sites import SitesPage
 from core.ui.screens.run import RunPage
 from core.ui.screens.runs import RunsPage
@@ -42,6 +44,8 @@ from core.watcher.runs import RunEntry
 SCAN_EVERY = 5
 #: Commands that only read: a Run's button runs them at once.
 READS = ("show", "log")
+#: The commands that `heimdall -c <command>` runs once its form is open: they change nothing.
+TELLS = (*READS, "rank", "diff", "check", "explain", "tools", "where")
 #: What an ask that ends something does, said with the question.
 ENDS = {"stop": "What runs now finishes, nothing new starts.", "kill": "What runs now ends at once, unfinished.",
         "cancel": "It ends at once, unfinished."}
@@ -85,8 +89,8 @@ class HeimdallApp(App):
         Binding("plus,equals_sign", "density(1)", show=False), Binding("minus", "density(-1)", show=False),
     ]
 
-    def __init__(self, known: dict[str, Command], *, page: str | None = None, record: Path | None = None,
-                 candidates: Callable = lambda *_: ([], "plain"), given: dict | None = None, live: bool = True,
+    def __init__(self, known: dict[str, Command], *, page: str | None = None, record: Path | None = None, job: str | None = None,
+                 command: list[str] | None = None, candidates: Callable = lambda *_: ([], "plain"), given: dict | None = None, live: bool = True,
                  lost_after: float = 60.0):
         super().__init__()
         for theme in fmt.load_themes():
@@ -96,12 +100,13 @@ class HeimdallApp(App):
         self.density = self.given["density"]
         self.known, self.candidates, self.live = known, candidates, live
         self.page = page or "run"
-        self.first_record, self.lost_after = record, lost_after
+        self.first_record, self.first_job, self.lost_after = record, job, lost_after
         self.found: Found | None = None
         self.selected: RunEntry | None = None
         self.asked: set[Path] = set()                  # the Runs a stop was asked of, from here
         self.reader = find.Reader()                    # the live Runs' states, between two looks
         self.ticks = 0
+        self.first_command = command                   # a command line to open its form with, `heimdall` left out
         self.go_to: Path | None = None                 # the work dir to begin again in, once left
 
     def compose(self) -> ComposeResult:
@@ -112,8 +117,9 @@ class HeimdallApp(App):
                 yield RunPage(self.known["run"])
                 yield RunsPage()
                 yield WatchPage(self.first_record, lost_after=self.lost_after)
+                yield JobsPage(self.first_job)
                 for page in commands.PAGES:
-                    yield (SitesPage if page == "sites" else CommandPage)(page, self.known)
+                    yield {"sites": SitesPage, "library": LibraryPage}.get(page, CommandPage)(page, self.known)
         yield KeyBar()
 
     def on_mount(self) -> None:
@@ -121,6 +127,8 @@ class HeimdallApp(App):
         self.look()
         self.run_worker(self.watch_page.tick(), group="tick")
         self.call_after_refresh(self.go, self.page)
+        if self.first_command:
+            self.call_after_refresh(self.open_line, *self.first_command)
         if self.live:
             self.set_interval(float(self.given["refresh"]), self.tick)
 
@@ -209,7 +217,7 @@ class HeimdallApp(App):
 
     async def action_quit(self) -> None:
         """Leaves; a command still at work is asked about first, since it would end with the app."""
-        going = [o for screen in self.screen_stack for o in screen.query(Output) if o.going]
+        going = [o for screen in self.screen_stack for o in screen.query(Output) if o.going and not o.said.child.stays]
         if not going:
             return self.exit()
         if isinstance(self.screen, AskScreen):
@@ -227,6 +235,8 @@ class HeimdallApp(App):
         self.ticks += 1
         if self.page == "watch" and self.watch_page.record is not None:
             self.run_worker(self.watch_page.tick(), group="tick", exclusive=True)
+        if self.page == "jobs":
+            self.base(JobsPage).tick()
         if self.ticks % SCAN_EVERY == 0 or (self.page == "runs" and self.found and self.found.live):
             self.look()
 
@@ -277,11 +287,21 @@ class HeimdallApp(App):
             name, *flags = key.split()
             self.open_command(name, [entry.aer, *flags], work_of(entry), run=name in READS)
 
+    def open_line(self, name: str, *words: str) -> None:
+        """`heimdall -c name words`: its page, its form filled in; one that only tells is run too."""
+        if name == "run":
+            self.go("run")
+            return self.base(RunPage).give(commands.parse(self.known[name], shlex.join(["heimdall", name, *words])))
+        self.open_command(name, list(words), run=name in TELLS)
+
     def open_command(self, name: str, words: list[str] | None = None, work: Path | None = None, run: bool = False) -> None:
         if name in ("run", "runs"):
             return self.go(name)
         page = next(p for p, names in commands.PAGES.items() if name in names)
         front = self.base(f"#p-{slug(page)}")
+        if page == "library":
+            self.go(page)
+            return front.open(name, words)
         if words is None and not front.kept[name].text or words is not None or front.current != name:
             front.open(name, words, work, run)
         self.go(page)
@@ -387,15 +407,18 @@ class HeimdallApp(App):
         event.stop()
 
 
-def open_app(page: str | None = None, record: Path | None = None, *, known: dict[str, Command], candidates: Callable) -> int:
+def open_app(page: str | None = None, record: Path | None = None, *, job: str | None = None,
+             command: list[str] | None = None, known: dict[str, Command], candidates: Callable) -> int:
     """The app on `page`, until it is left. None: as `[ui] open` says. Another work dir chosen in it begins it again there."""
     from core.execution import settings as run_settings
     given = settings.ui()
     paths.find_work()                                  # a $HEIMDALL_WORK that is none is said before the screen is taken
+    if command:
+        page = command[0] if command[0] in ("run", "runs") else next(p for p, names in commands.PAGES.items() if command[0] in names)
     if page is None:
         page = given["open"] if given["open"] != "auto" else \
             "runs" if runs_facts.look(find.Reader(), detailed=False).live else "run"
-    app = HeimdallApp(known, page=page, record=record, candidates=candidates, given=given,
+    app = HeimdallApp(known, page=page, record=record, job=job, command=command, candidates=candidates, given=given,
                       lost_after=float(run_settings.runs()["lost_after"]))
     app.run()
     if app.go_to is not None:

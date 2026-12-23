@@ -18,7 +18,7 @@ from textual.widgets import Log
 
 from core.ui import commands
 from core.ui import formatting as fmt
-from core.ui.child import Child
+from core.ui.child import Child, child
 from core.ui.commands import Line
 from core.ui.widgets.chips import Chip, Chips
 from core.ui.widgets.rows import Rows
@@ -87,7 +87,7 @@ class Output(Vertical):
             self.query_one(".about").display = not shown
             self.explain()
         self.query_one(Log).display = shown
-        self.query_one(".foot", Text).update("[$primary]at work …[/]" if going else said.foot if shown else "")
+        self.query_one(".foot", Text).update(("[$primary]at work …[/]" + (fmt.muted("  a job of its own: it goes on if you leave (page jobs)") if said.child.stays else "")) if going else said.foot if shown else "")
         self.query_one(".foot").display = shown or going
         chips = [Chip(STOP, "Stop it", tone="danger")] if going else \
             [Chip(str(n), label, tone="go" if n == 0 else "") for n, (label, _) in enumerate(said.answers)]
@@ -148,7 +148,7 @@ class Output(Vertical):
 
     def start(self, line: Line, then: Line | None = None) -> None:
         said = self.said
-        said.child = Child(line.argv(), said.work)
+        said.child = child(line.argv(), said.work)
         said.lines, said.foot, said.answers = [f"$ {commands.compose(line)}", ""], "", []
         self.show(said)
         self.app.run_worker(self._go(said, line, then), group="commands", exit_on_error=False)
@@ -158,27 +158,28 @@ class Output(Vertical):
             said.lines.append(text)
             if self.said is said and self.is_mounted:
                 self.query_one(Log).write_lines(self.folded(text))
-        child = said.child
+        ran = said.child
         try:
-            code = await child.run(add, columns=max(60, self.query_one(Log).scrollable_content_region.width or 100))
+            code = await ran.run(add, columns=max(60, self.query_one(Log).scrollable_content_region.width or 100))
         except OSError as error:
             add(str(error))
-            code = child.code = 127
+            code = ran.code = 127
         tone = "success" if code == 0 else "error"
-        said.foot = f"[$muted]{fmt.esc(commands.compose(line))}[/]\n[${tone}]exit {code}[/] [$muted]· {child.took:.1f} s[/]"
-        said.answers = [("Do it", then)] if then is not None and code == 0 else \
-            [(label, line.toggled(flag)) for label, flag in commands.answers(line, child.said())] if code else []
+        said.foot = f"[$muted]{fmt.esc(commands.compose(line))}[/]\n[${tone}]exit {code}[/] [$muted]· {ran.took:.1f} s[/]"
+        said.answers = [("Do it", then), *commands.variants(line)] if then is not None and code == 0 else \
+            [(label, line.toggled(flag)) for label, flag in commands.answers(line, ran.said())] if code else []
         if self.said is said and self.is_mounted:
             self.draw()
         if said.done is not None and then is None:
-            said.done(child)
+            said.done(ran)
 
     @on(Chips.Pressed, ".answers")
     def _answer(self, event: Chips.Pressed) -> None:
         event.stop()
         if event.key == STOP:
             return self.said.child.end()
-        self.start(self.said.answers[int(event.key)][1])
+        label, line = self.said.answers[int(event.key)]
+        self.start(*(commands.first_step(line) if label in {word for words in commands.VARIANTS.values() for word, _ in words} else (line,)))
 
     def action_copy(self) -> None:
         self.app.copy_to_clipboard("\n".join(self.said.lines) + "\n")

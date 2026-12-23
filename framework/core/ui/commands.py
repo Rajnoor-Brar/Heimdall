@@ -9,7 +9,7 @@ import shlex
 from dataclasses import dataclass, field
 
 #: The rail, in order: what one works on, then what it stands on (U1 a).
-RAIL = ("run", "runs", "watch", "results", "records", "library", "sites", "work dir", "machine")
+RAIL = ("run", "runs", "watch", "jobs", "results", "records", "library", "sites", "work dir", "machine")
 #: The lower pages' commands, in their chips' order. A new command is on one page or in LEFT_OUT (test_commands).
 PAGES: dict[str, tuple[str, ...]] = {
     "results": ("draw", "rank", "report", "overlay"),
@@ -265,6 +265,14 @@ def first_step(line: Line) -> tuple[Line, Line | None]:
 #: The answers a refusal names, offered as buttons: the flag it names → the button.
 ANSWERS = {"--overwrite": "Overwrite", "--new-serial": "New serial", "--rerun": "Run them again", "--yes": "Do it",
            "--anyway": "Run anyway"}
+
+
+#: What a command that said what it would do may be asked to say again with, beside `Do it`: the button, the flag.
+VARIANTS = {"archive": (("Leave the logs out", "--no-logs"), ("Clear nothing", "--keep")), "prune": (("Adopt's duplicates too", "--duplicates"),)}
+
+
+def variants(line: Line) -> list[tuple[str, Line]]:
+    return [(label, line.without("--plan").toggled(flag)) for label, flag in VARIANTS.get(line.command.name, ()) if not line.has(flag)]
 
 
 def answers(line: Line, said: str) -> list[tuple[str, str]]:

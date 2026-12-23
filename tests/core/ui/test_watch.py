@@ -27,7 +27,8 @@ from core.ui import settings
 from core.ui.app import HeimdallApp
 from core.ui.chrome import AskScreen
 from core.ui.screens.logs import TaskLogScreen
-from core.ui.screens.watch import ForemanCard, tool_rows
+from core.ui.run_lines import tool_rows
+from core.ui.screens.watch import ForemanCard
 from core.ui.widgets.rows import Rows
 from core.watcher.view import ToolView, point_view
 

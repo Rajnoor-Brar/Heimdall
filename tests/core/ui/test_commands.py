@@ -18,7 +18,7 @@ def known():
 def test_every_command_has_one_page_or_a_reason(known):
     placed = ["run", "runs", *(name for names in c.PAGES.values() for name in names), *c.LEFT_OUT]
     assert sorted(placed) == sorted(known), set(placed) ^ set(known)
-    assert set(c.PAGES) | {"run", "runs", "watch"} == set(c.RAIL)
+    assert set(c.PAGES) | {"run", "runs", "watch", "jobs"} == set(c.RAIL)
 
 
 def test_each_commands_words_are_those_the_cli_reads(known):

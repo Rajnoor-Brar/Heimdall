@@ -60,6 +60,16 @@ def going_here(work: Path | None = None) -> list:
     return [entry for entry in runs.scan() if entry.live and entry.records.resolve() in roots]
 
 
+def nothing_goes(what: str, work: Path | None = None) -> None:
+    """Refused while a Run or another job of the work dir is at work: `what` would move files under it."""
+    from core.offices import jobs
+    if (going := going_here(work)):
+        raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})", hint=f"{what} when it has ended (heimdall runs lists it)")
+    if (others := jobs.live(work)):
+        raise HeimdallError(f"{others[0].name} is at work in this work dir ({others[0].line})",
+                            hint=f"{what} when it has ended: heimdall watch {others[0].name}")
+
+
 def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
     """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
     (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
@@ -145,9 +155,7 @@ def cmd_clean(args) -> int:
     from core.offices.configs import config_names
     from core.offices import clean
     from plots import progress
-    if (going := going_here()):
-        raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})",
-                            hint="clean when it has ended (heimdall runs lists it)")
+    nothing_goes("clean")
     names = [args.config] if args.config else config_names()
     planned, failed = [], []
     for name in names:

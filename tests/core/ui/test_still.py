@@ -30,7 +30,7 @@ def test_any_text_goes_into_markup_as_it_is(text):
     assert Content.from_markup(f"[bold]{fmt.esc(text)}[/] end").plain.replace("\u200b", "") == f"{text} end"
 
 
-@pytest.mark.parametrize("page", ["runs", "watch", "run", "results", "records", "sites", "work dir", "machine"])
+@pytest.mark.parametrize("page", ["runs", "watch", "jobs", "run", "results", "records", "library", "sites", "work dir", "machine"])
 def test_a_refresh_with_nothing_new_lays_nothing_out(records, laid, page):  # noqa: F811
     async def do(app, pilot):
         if page == "watch":

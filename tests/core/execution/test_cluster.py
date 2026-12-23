@@ -154,7 +154,7 @@ def test_the_points_need_their_pre_stage(work):
     assert work.heimdall("run", "P/c", "--stages", "pre,points", "--wait").returncode == 0
 
 
-@pytest.mark.parametrize("args,message", [(("--stages", "points,plots"), "'plots' is not a stage"),
+@pytest.mark.parametrize("args,message", [(("--stages", "points,drawings"), "'drawings' is not a stage"),
                                           (("--stages", "post", "--restat"), "configuration 'three' has no post tools"),
                                           (("--stages", "post", "--redraw"), "configuration 'three' has no post tools")])
 def test_stages_are_named_and_alone(work, args, message):

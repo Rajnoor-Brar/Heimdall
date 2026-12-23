@@ -38,7 +38,7 @@ time = "00:30:00"            # statistics, pages and report, when they need a jo
 heimdall run Demo/jets energy_pdf --with slurm --plan   # print the job scripts, the sbatch lines and the mix; writes nothing
 heimdall run Demo/jets energy_pdf --with slurm          # submit
 heimdall runs Demo/jets/01_energy_pdf                   # its state, once
-heimdall runs -w Demo/jets/01_energy_pdf                # follow it in the app
+heimdall runs -w Demo/jets/01_energy_pdf                # follow it
 heimdall runs -s Demo/jets/01_energy_pdf                # stop it; -ss kills it, and scancels its jobs
 ```
 
@@ -68,7 +68,7 @@ The scripts are in the Run's `run/` folder. `--plan` prints each, with the `sbat
 
 ## Following it
 
-`heimdall runs -w AER` opens [the app](app.md), whose cards show each foreman with its job, node, partition and time left, or Slurm's reason while it waits. `heimdall runs --jobs N AER` caps the foremen from now on. Stopping, pausing and logs are as on one machine ([watching](watching.md)); each job's own Slurm output is in the Run's `logs/<NNN>/staff/`.
+`heimdall watch AER` (`heimdall -c watch AER` in [the console](app.md)) shows each foreman with its job, node, partition and time left, or Slurm's reason while it waits. `heimdall runs --jobs N AER` caps the foremen from now on. Stopping, pausing and logs are as on one machine ([watching](watching.md)); each job's own Slurm output is in the Run's `logs/<NNN>/staff/`.
 
 ## Sent to a client
 

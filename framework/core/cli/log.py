@@ -40,6 +40,10 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str]) -> int:
     given = parser().parse_args(argv)
+    from core.offices import jobs
+    if (job := jobs.named(given.target)) is not None:         # a job's name: all it said
+        print("\n".join(job.said()))
+        return 0
     if given.old:
         if given.full or given.run is not None or given.attempt is not None:
             raise HeimdallError("--old goes alone: it reads files, not launches", hint=f"heimdall log --old {given.target}")

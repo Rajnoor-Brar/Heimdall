@@ -1,5 +1,6 @@
 """A command run from the app (round 68; design 34 § How a command runs): `heimdall …` as a child process of its own
-group, in the work dir it is about, with no terminal, so it never asks; its lines as they come, then its exit."""
+group, in the work dir it is about, with no terminal, so it never asks; its lines as they come, then its exit. A long action is a job instead
+(`JobChild`), which the app may be left without ending."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from core.offices import jobs
 from core.primitives import paths
 
 ESCAPES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
@@ -34,6 +36,7 @@ def environment(work: Path | None, columns: int = 100) -> dict[str, str]:
 
 @dataclass
 class Child:
+    """A command that ends with the app."""
     argv: list[str]                                    # what follows `heimdall`
     work: Path | None
     lines: list[str] = field(default_factory=list)
@@ -44,6 +47,9 @@ class Child:
     @property
     def going(self) -> bool:
         return self.process is not None and self.code is None
+
+    #: Whether it goes on once the app is left.
+    stays = False
 
     def said(self) -> str:
         return "\n".join(self.lines)
@@ -77,3 +83,38 @@ class Child:
                 os.killpg(self.process.pid, signal.SIGINT)
             except ProcessLookupError:
                 pass
+
+
+@dataclass
+class JobChild(Child):
+    """A long action (`core.offices.jobs`): a job of its own, followed by its files. Leaving the app leaves it at work."""
+    job: jobs.Job | None = None
+    stays = True
+
+    @property
+    def going(self) -> bool:
+        return self.job is not None and self.code is None
+
+    async def run(self, on_line: Callable[[str], None], columns: int = 100, env: dict | None = None) -> int:
+        self.job = jobs.start(self.argv, work=self.work, env=environment(self.work, columns) | (env or {}), cwd=self.work or Path.cwd())
+        tail = jobs.Tail(self.job.output)
+        while True:
+            going = self.job.live
+            for line in tail.look(last=not going):
+                line = ESCAPES.sub("", line).expandtabs(8)
+                self.lines.append(line)
+                on_line(line)
+            if not going:
+                break
+            await asyncio.sleep(0.2)
+        self.code, self.took = self.job.code if self.job.code is not None else 1, self.job.took
+        return self.code
+
+    def end(self) -> None:
+        if self.going and self.job.live:
+            self.job.stop()
+
+
+def child(argv: list[str], work: Path | None) -> Child:
+    """What runs `heimdall argv`: a long action as a job, anything else as the app's own child."""
+    return JobChild(argv, work) if jobs.is_long(argv) else Child(argv, work)

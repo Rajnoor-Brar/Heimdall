@@ -366,11 +366,11 @@ def list_lines(scope: str = "") -> list[str]:
     return out or ["no points library" + (f" under {scope}" if scope else "")]
 
 
-def verify(scope: str = "", report=None) -> tuple[list[str], int]:
+def verify(scope: str = "", report=None, tally: dict[str, int] | None = None) -> tuple[list[str], int]:
     """`heimdall library verify [A]`: each entry complete for its key (its .complete begins with the folder's name and is the
     key its identity.json gives), its products there, each link resolving, and the index and the folders agreeing. Reports
     and fixes nothing. (the lines, the number of problems) `report`: a progress.Reporter, its step `verify` counted by
-    entry."""
+    entry. `tally` is given each assignment's number of problems."""
     problems: list[str] = []
     checked = 0
     folders = {assignment: _entry_folders(assignment) for assignment in assignments(scope)}
@@ -378,7 +378,7 @@ def verify(scope: str = "", report=None) -> tuple[list[str], int]:
         report.step("verify", sum(len(found) for found in folders.values()), "point")
     for assignment, found in folders.items():
         folded, linked = entries(assignment), links(assignment)
-        names = set()
+        names, before = set(), len(problems)
         for entry in found:
             names.add(entry.name)
             checked += 1
@@ -407,6 +407,8 @@ def verify(scope: str = "", report=None) -> tuple[list[str], int]:
             for at, _ in found:
                 if not at.exists():
                     problems.append(f"{at}: dangles ({os.readlink(at)})")
+        if tally is not None:
+            tally[assignment] = len(problems) - before
     if report is not None:
         report.end("verify")
     if not assignments(scope):

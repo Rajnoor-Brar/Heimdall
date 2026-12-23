@@ -308,5 +308,5 @@ def test_export_refuses_a_folder_it_did_not_write_and_several_documents(work, sc
 
 def test_plot_takes_o(work):
     from core.cli import parse as cli_parse
-    args = cli_parse.parser().parse_args(["plot", "./a", "-o", "out"])
+    args = cli_parse.parser().parse_args(["draw", "./a", "-o", "out"])
     assert args.out == "out"

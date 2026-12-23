@@ -21,6 +21,7 @@ from pathlib import Path
 
 from core.offices import doctor as doctormod
 from core.offices import configs as house
+from core.offices import jobs
 from core.offices import setup as setupmod
 from core.offices import site
 from core.primitives import paths
@@ -32,6 +33,7 @@ from core.ui.printers import house as house_status
 from plots import plot_figures
 from plots import statstable
 from core.cli import groups
+from core.cli import jobs as cli_jobs
 from core.cli import view
 from core.cli.parse import KEEPS, PASSED_ON, _described, config_flags, parse, parser
 from core.cli.check import cmd_check
@@ -467,10 +469,42 @@ HANDLERS = {
 HEAD_TO_HEAD = ("draw", "report")
 
 
+#: The commands that only say something and draw no dashboard of their own: their lines go into a panel. The logs and the
+#: documents (`log`, `docs`, `context`), which are read or copied as text, do not. Each with whether it takes a while.
+PANELED = {"where": False, "tools": False, "explain": False, "diff": True, "rank": True, "check": True}
+
+
+def paneled(args) -> int:
+    """The command's own lines, kept until it ends and put in a panel; what it says on stderr goes there at once."""
+    import io
+    from core.ui.printers import dash
+    out, kept = dash.console(), io.StringIO()
+    title = "heimdall " + " ".join(getattr(args, "argv", None) or [args.command, *getattr(args, "rest", [])])
+    try:
+        with out.status(f"{title} …") if PANELED[args.command] else contextlib.nullcontext(), contextlib.redirect_stdout(kept):
+            return HANDLERS[args.command](args)
+    finally:
+        if kept.getvalue().strip():
+            dash.printed(title, kept.getvalue(), out)
+
+
 def _main(argv: list[str]) -> int:
     if argv[:1] == ["__complete"]:                              # TAB in a loaded shell (completion.py): before anything else
         from core.cli.completion import answer
         return answer(parser(), argv[1:])
+    if (bus := jobs.begin()) is not None:                       # this process is a job: its stages speak to its files
+        from plots import progress
+        progress.BUS = bus
+        code = 1
+        try:
+            code = _command(argv)
+        finally:
+            jobs.finish(code)
+        return code
+    return _command(argv)
+
+
+def _command(argv: list[str]) -> int:
     try:
         args = parse(argv)
     except HeimdallError as error:
@@ -490,10 +524,17 @@ def _main(argv: list[str]) -> int:
             if args.plain and view.asked() is None:
                 view.ask("plain")
             _ask_keep(args)
+        if cli_jobs.wanted(getattr(args, "argv", [])):                           # a long action, watched: a job of its own (round 67.1)
+            return cli_jobs.launch(args.argv)
+        if view.view("plain") == "console":                        # asked for by name: the command's own page
+            from core.cli import app as cli_app
+            if (form := cli_app.form_of(args)) is not None:
+                return cli_app.open_app(command=form)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
         working = plot_figures.working_on() if getattr(args, "working", False) else contextlib.nullcontext()
         with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), working:
-            return HANDLERS[args.command](args)
+            return paneled(args) if args.command in PANELED and view.view() == "dashboard" and not getattr(args, "json", False) \
+                else HANDLERS[args.command](args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)
         return 2

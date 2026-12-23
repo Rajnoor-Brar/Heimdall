@@ -18,8 +18,8 @@ heimdall draw Demo/jets/01_pdf          # redraw a Run from what is on disk; -s 
 heimdall rank Demo/jets/01_pdf          # the points ranked from the Run's statistics; nothing drawn
 heimdall                                # the console: choose, plan, launch and follow Runs
 heimdall runs                           # the Runs this machine knows, and their state
-heimdall watch                          # follow the newest live one
-heimdall stop Demo/jets/01_pdf          # stop one
+heimdall watch                          # follow what began last, a Run or a job
+heimdall stop Demo/jets/01_pdf          # stop one; a drawing by its name, draw-3
 heimdall run Demo/jets pdf --with slurm   # as Slurm jobs, on a login node: heimdall runs follows them
 heimdall retrieve hpc                   # the Runs a site has, fetched
 heimdall explain errand.events          # any key, table, tool option, style key, stack setting
@@ -32,6 +32,7 @@ Every command: [commands](../../reference/commands.md).
 
 - **`heimdall [view] <command> [its own words]`.** Every command stands alone; `heimdall help` lists them by the console's pages, and `heimdall help <command>` says one in full. An old name is refused, naming its new one.
 - **The view** stands right after `heimdall`: `-p` (`--plain`) plain lines, `-d` (`--dashboard`) a panel in the terminal, `-c` (`--console`) the console. After the command, `-p` is the command's own (`runs -p` pauses, `draw -p` draws the pages). Off a terminal, every command is plain. `[heimdall] plain = true` in an errand file asks for it always.
+- **Left out, the view is the command's own:** what tells prints a panel; `watch` keeps one up to date until the end; `run`, `draw`, `report`, `build` and the library's long actions open the console on what they began, and [go on without it](../guide/watching.md#a-long-action-its-job).
 - **Aliases:** `plan` is `run --plan`; `stop`, `pause`, `resume`, `cancel` and `watch` are `runs -s`, `-p`, `-r`, `-c` and `-w`.
 - **Targets:** `CONFIG` an errand file (`run`, `check`, `clean`); `AER` one Run (`diff`, `mark`, and `log` as `AER[/POINT[/TOOL]]`); `AE|AER` either (`draw`, `report`, `rank`), and `<A>/<E>/across` the errand's own document and statistics. `show` takes each: nothing (the errands), `A`, `AE` (its configurations and their points), `AER[/POINT[/TOOL]]`. [Glossary](../design/glossary.md): AE, AER.
 - **`-D KEY=VALUE`** (`--define`) overrides one value for this command, in the file's names (`-D errand.events=100`), repeatable, on `run`, `show`, `clean` and `check`. A Run's snapshot keeps the overrides it ran with; `reproduce` and a Slurm job are handed them.

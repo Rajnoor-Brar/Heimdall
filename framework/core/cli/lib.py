@@ -11,6 +11,7 @@ import math
 import sys
 from pathlib import Path
 
+from core.cli import view
 from core.primitives import paths
 from core.primitives.errors import HeimdallError
 
@@ -71,23 +72,28 @@ def _finite(value):
 def cmd_library(args) -> int:
     """`list`, `verify`, `prune` and `adopt`: `prune` and `adopt` change nothing without `--yes`; `verify` and `list`
     read only. `adopt` and a real prune wait while a job of the work dir goes."""
-    from core.cli.rec import going_here
+    from core.cli.rec import nothing_goes
+    from core.offices import libraries
     from core.tools import library
     from plots import progress
     if args.yes and args.plan:
         raise HeimdallError("--yes and --plan: one or the other")
-    if args.command in ("prune", "adopt") and args.yes and (going := going_here()):
-        raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})",
-                            hint="change the library when it has ended (heimdall runs lists it)")
+    if args.command in ("prune", "adopt") and args.yes:
+        nothing_goes("change the library")
     if args.command == "list" and args.json:
         keys = [key for key, _ in library.LIST_COLUMNS]
         print(json.dumps([{key: _finite(row.get(key)) for key in keys} for row in library.list_rows(args.scope)],
                          indent=2, allow_nan=False, ensure_ascii=False))
         return 0
+    if args.command == "list" and view.view() == "dashboard" and not args.scope:
+        from core.ui.printers import dash
+        dash.library(libraries.shelves())
+        return 0
     if args.command == "list":
         lines = library.list_lines(args.scope)
     elif args.command == "verify":
-        lines, problems = library.verify(args.scope, report=progress.counted())
+        lines, problems = library.verify(args.scope, report=progress.counted(), tally=(tally := {}))
+        libraries.note(tally)
         for line in lines:
             print(line)
         return 1 if problems else 0
@@ -110,17 +116,22 @@ def _ask(word: str, text: str, yes: bool, line_reader=None) -> bool:
     return (line_reader or input)(f"{text}? type {word}: ").strip() == word
 
 
+def as_job(args) -> int | None:
+    """What was asked and answered here, watched, goes on as a job of its own (core.cli.jobs), told `--yes`; None: here."""
+    from core.cli import jobs
+    argv = ["library", *getattr(args, "argv", []), "--yes"]
+    return jobs.launch(argv) if len(argv) > 2 and jobs.wanted(argv) else None
+
+
 def cmd_archive(args, line_reader=None) -> int:
     """`heimdall library archive A [--plan] [--no-logs] [--keep] [--yes]` (V488): the assignment's records, results and
     reports, and a copy of its configs and modules, packed into archives/<A>-<date>.tar.gz and read back; then, unless
     --keep, what it packed cleared but configs and modules, and A's .cache/. Refused while a job of the work dir goes."""
-    from core.cli.rec import going_here
+    from core.cli.rec import nothing_goes
     from core.tools import record
     from utilities.archive import archive
     work = paths.work_root()
-    if (going := going_here(work)):
-        raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})",
-                            hint="archive it when it has ended (heimdall runs lists it)")
+    nothing_goes("archive it", work)
     planned = archive.plan(work, args.assignment, with_logs=not args.no_logs)
     print(f"archive of {args.assignment}: {planned.path}")
     for name, folder in planned.taken.items():
@@ -138,6 +149,8 @@ def cmd_archive(args, line_reader=None) -> int:
                                                         + (lost if planned.skipped else "")), args.yes, line_reader):
         print("cancelled: nothing written")
         return 0
+    if (code := as_job(args)) is not None:
+        return code
     manifest = archive.pack(planned, heimdall=record.git_state(paths.heimdall_root()).get("revision", ""))
     wrong = archive.check(planned.path, manifest)
     if wrong:
@@ -157,7 +170,7 @@ def cmd_reinstate(args, line_reader=None) -> int:
     """`heimdall library reinstate FILE [--into WORKDIR] [--plan] [--yes]` (V488): an archive unpacked into a work dir (this
     one by default) whose records/<A>/, results/<A>/ and reports/<A>/ hold nothing (no merging); configs/<A>/ and modules/<A>/ written where absent
     (else put aside in archives/, said). Every member checked before a byte is written."""
-    from core.cli.rec import going_here
+    from core.cli.rec import nothing_goes
     from utilities.archive import archive
     work = Path(args.into).resolve() if args.into else paths.work_root()
     if not paths.is_work(work):
@@ -175,8 +188,7 @@ def cmd_reinstate(args, line_reader=None) -> int:
     if full:
         raise HeimdallError(f"{assignment} is not empty in {work}: {', '.join(full)}",
                             hint=f"heimdall library archive {assignment} there first, or reinstate into another work dir (--into)")
-    if (going := going_here(work)):
-        raise HeimdallError(f"a Run of {work} is going ({going[0].aer})", hint="reinstate when it has ended")
+    nothing_goes("reinstate", work)
     checked = archive.members(path, manifest)
     print(f"reinstate {assignment} from {path} into {work}: {len(manifest['files'])} files, written "
           f"{manifest.get('written', '?')} by Heimdall {manifest.get('heimdall') or '?'}")
@@ -185,6 +197,8 @@ def cmd_reinstate(args, line_reader=None) -> int:
     if not _ask("reinstate", f"unpack {assignment} into {work}", args.yes, line_reader):
         print("cancelled: nothing written")
         return 0
+    if (code := as_job(args)) is not None:
+        return code
     written, aside = archive.unpack(path, work, manifest, checked)
     print(f"written: {', '.join(f'{n}/{assignment}' for n in written)}")
     for name in aside:
@@ -201,4 +215,5 @@ HANDLERS = {**dict.fromkeys([action for action, _ in LIBRARY], cmd_library), "ar
 
 def main(argv: list[str]) -> int:
     args = parser().parse_args(argv)
+    args.argv = argv
     return HANDLERS[args.command](args)

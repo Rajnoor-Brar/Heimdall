@@ -98,7 +98,7 @@ point 1 pt19   identity cb40bb5c1229   10,000,000 events, 6 shards (append shard
 ```bash
 heimdall run Demo/big                    # here, on [local] cores (taskset narrows them)
 heimdall show Demo/big                 # each point: complete, running, failed; shards counted ("6 shards, 1 spare")
-heimdall runs -w                         # the app: each foreman, point, shard and tool
+heimdall runs -w                         # each foreman, point, shard and tool
 heimdall run Demo/big --with slurm       # the same points as Slurm jobs: [slurm](slurm.md)
 ```
 

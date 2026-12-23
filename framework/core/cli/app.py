@@ -30,8 +30,23 @@ def candidates(command: str, kind: str, typed: list[str], current: str) -> tuple
         return [], "plain"
 
 
-def open_app(page: str | None = None, record: Path | None = None) -> int:
-    """The app on `page` ('watch' with its `record`; None: as `[ui] open` says), until it is left."""
+def form_of(args) -> list[str] | None:
+    """The command line whose form `heimdall -c <command>` opens, its group left out; None for a command that has none,
+    or that opens a view of its own (a Run, a long action, `runs` with an ask or a Run named)."""
+    from core.ui import commands
+    argv = getattr(args, "argv", None) or [args.command, *getattr(args, "rest", [])]
+    argv = argv[1:] if argv[0] == getattr(args, "group", None) else argv
+    if argv[0] == "run":
+        return argv if "--plan" in argv else None
+    if argv[0] == "runs":
+        return argv[:1] if all(word.lstrip("-") in ("5", "10", "20", "50", "week", "month") for word in argv[1:]) else None
+    return argv if any(argv[0] in names for names in commands.PAGES.values()) else None
+
+
+def open_app(page: str | None = None, record: Path | None = None, job: str | None = None,
+             command: list[str] | None = None) -> int:
+    """The app on `page` ('watch' with its `record`, 'jobs' with its `job`; None: as `[ui] open` says), or with a `command`'s
+    form open and filled in, until it is left."""
     from core.cli import parse
     from core.ui import app
-    return app.open_app(page, record, known=commands_of(parse.parser()), candidates=candidates)
+    return app.open_app(page, record, job=job, command=command, known=commands_of(parse.parser()), candidates=candidates)

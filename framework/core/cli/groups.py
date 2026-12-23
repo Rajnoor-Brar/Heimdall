@@ -37,6 +37,7 @@ SECTIONS: dict[str, tuple[str, ...]] = {
     "run": ("run", "plan"),
     "runs": ("runs", "stop", "pause", "resume", "cancel"),
     "watch": ("watch",),
+    "jobs": (),                                        # a page alone: its jobs are draw's, build's, the library's
     "results": ("draw", "rank", "report", "overlay"),
     "records": ("show", "log", "diff", "mark", "reproduce", "clean"),
     "library": ("library",),
@@ -105,7 +106,7 @@ def grouped(top: argparse.ArgumentParser, commands: argparse._SubParsersAction) 
     room = max(min(shutil.get_terminal_size((100, 24)).columns, 160), 60)
     top.epilog = "\n\n".join("\n".join([section, *(textwrap.fill(f"  {name:<{width - 2}}{helps.get(name) or ''}", room, subsequent_indent=" " * width,
                                                                break_on_hyphens=False) for name in names)])
-                             for section, names in SECTIONS.items())
+                             for section, names in SECTIONS.items() if names)
     return top
 
 

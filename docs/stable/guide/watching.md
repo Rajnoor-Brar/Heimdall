@@ -16,8 +16,8 @@ code: framework/core/cli/run.py, framework/core/cli/runs.py, framework/core/exec
 | a finished point again | `--rerun` (with `--points` for one) |
 | only some stages | `--stages plots`, or `[errand] stages = ["plots"]`; no pages this time: `--stages pre,points,combine,post` |
 | a Run's pages as it ran | `heimdall draw <A>/<E>/<R>` |
-| to follow a Run | it opens as you launch; later `heimdall runs -w [AER]` (none: the newest live one), [the app](app.md) |
-| plain lines (logs, CI) | `heimdall runs -w AER --plain`; `run … --wait` prints them until the end |
+| to follow a Run | the console opens as you launch; later `heimdall watch [AER]` (none: what began last), in the terminal; `heimdall -c watch` in [the console](app.md) |
+| plain lines (logs, CI) | `heimdall -p watch AER`; `run … --wait` prints them until the end |
 | to launch and go on typing | `--detach` |
 | the Runs there are | `heimdall runs`; `--5` … `--50`, `--week`, `--month` for ended ones too; `--json` |
 | one Run's state, once | `heimdall runs AER` |
@@ -44,6 +44,18 @@ code: framework/core/cli/run.py, framework/core/cli/runs.py, framework/core/exec
 **The time left** counts each task's own rate, so Rivet reading Pythia's events counts once. It takes the points to come to be as fast as those that ran, and is absent with nothing to go on; the app's `m` says how each number was made.
 
 **What reruns.** The identity covers cards, argv, binaries, analyses and plugins, events and threads. So a rerun of an unchanged point does nothing, and a changed one reruns by itself. `-D cfgs.pdf.threads=8` makes every point "to run". A changed configuration under a serial you set is refused rather than overwrite: bump it, or `--rerun`.
+
+## A long action: its job
+
+`draw`, `report`, `build`, `reproduce` and the library's `verify`, `adopt`, `archive` and `reinstate` may take minutes, so on a terminal each runs as a **job**: a process of its own, which needs no terminal. The console opens on it. Ctrl-C there leaves it at work, and prints how far it is and its name:
+
+```bash
+heimdall watch draw-3      # back to it
+heimdall stop draw-3       # end it, as Ctrl-C would; --force at once
+heimdall log draw-3        # all it said
+```
+
+`heimdall runs` lists the live ones after the Runs. `heimdall -d draw …` follows it in the terminal instead. In a pipe, or as `heimdall -p draw …`, there is no job: the command prints its lines, waits, and Ctrl-C ends it. One that ends within three seconds just prints what it said. The last 20 are kept, in `<work>/.cache/jobs/`.
 
 ## A Run as it was: its record
 

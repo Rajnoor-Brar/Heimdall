@@ -39,7 +39,7 @@ Run the same command again and nothing happens. Change a card, an event count or
 
 ```bash
 heimdall run Demo/jets energy_pdf        # 16 points: 4 beam energies × 4 PDFs
-heimdall runs -w                         # from another terminal: the app, on the latest Run
+heimdall runs -w                         # from another terminal: the latest Run, live
 heimdall draw Demo/jets energy_pdf       # redraw from what is on disk
 ```
 

@@ -162,9 +162,20 @@ def main(argv: list[str]) -> int:
         if not isinstance(process, str):
             process.wait(float(merged["lost_after"]) + 60)   # its staff gone before we are
         return 0 if verdict == "done" else 1
-    if not given.detach and view.view("console", live=True) == "console":
+    shown = "plain" if given.detach else view.view("console", live=True)
+    if shown == "dashboard":
+        from core.ui.printers import dash
+        try:
+            return 0 if dash.follow_run(made.record, lost_after=float(merged["lost_after"])) in (None, "done") else 1
+        except KeyboardInterrupt:
+            pass
+    if shown == "console":
         from core.cli.app import open_app
-        return open_app("watch", made.record)
+        open_app("watch", made.record)
+    if shown != "plain":
+        from core.cli import jobs
+        for line in jobs.left_run(made.record):
+            print(line)
     return 0
 
 

@@ -15,6 +15,7 @@ import json
 import math
 import sys
 
+from core.cli import view
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import configs_root, records_root
 from core.tools import old_runs
@@ -80,6 +81,10 @@ def main(argv: list[str]) -> int:
     data = house.show_data(record, point, tag, parts=given.parts)
     if given.json:
         print(json.dumps(data, indent=1, sort_keys=True))
+    elif view.view() == "dashboard":
+        from core.ui.printers import dash
+        title, *lines = house.show_lines(data)
+        dash.printed(title, "\n".join(lines))
     else:
         for line in house.show_lines(data):
             print(line)
@@ -96,11 +101,15 @@ def errands(given) -> int:
         from core.primitives import render
         print(render.render(configs.ls_rows(assignment), configs.LS_COLUMNS, as_json=True))
         return 0
-    for line in configs.ls(assignment):
-        print(line)
     from reports import report_sources
-    if found := report_sources.recipes(assignment):            # V207: the reports' recipes (reports sit above offices)
-        print("reports: " + ", ".join(found) + "   (heimdall report <recipe>.toml <source>)")
+    found = report_sources.recipes(assignment)                 # V207: the reports' recipes (reports sit above offices)
+    said = "reports: " + ", ".join(found) + "   (heimdall report <recipe>.toml <source>)" if found else ""
+    if view.view() == "dashboard":
+        from core.ui.printers import dash
+        dash.errands(configs.ls_rows(assignment), said)
+        return 0
+    for line in [*configs.ls(assignment), *([said] if said else [])]:
+        print(line)
     return 0
 
 
@@ -118,6 +127,10 @@ def errand(given) -> int:
         rows = house.status_rows(planned, running) if given.each else configuration_rows(loaded, planned, running, named)
         columns = [key for key, _ in house.STATUS_COLUMNS] if given.each else None
         print(json.dumps([{k: _finite(row.get(k)) for k in columns or row} for row in rows], indent=2, allow_nan=False, ensure_ascii=False))
+    elif view.view() == "dashboard":
+        from core.ui.printers import dash
+        dash.errand(given.target, configuration_rows(loaded, planned, running, named), "\n".join(house.status(planned, running, each=given.each)),
+                    "" if given.every or len(loaded.configurations) == len(keys) else "one named, or --all, is counted by state")
     else:
         for line in house.status(planned, running, each=given.each):
             print(line)

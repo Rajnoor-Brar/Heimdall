@@ -118,3 +118,12 @@ def test_no_old_spelling_is_left_in_the_framework_or_the_docs():
                 found += [f"{path.relative_to(REPO)}: {m.group(0)}" for m in old.finditer(text)]
     found += [f"gjallarhorn.sh: {m.group(0)}" for m in old.finditer((REPO / "gjallarhorn.sh").read_text(encoding="utf-8"))]
     assert not found, "\n".join(found[:20])
+
+
+@pytest.mark.parametrize("argv", [["library", "prune", "--ye"], ["run", "Demo/jets", "--over"], ["records", "clean", "--rec"], ["build", "--conf"],
+                                  ["runs", "--wat"], ["show", "--js"]])
+def test_an_option_is_given_by_its_whole_name(argv, capsys):
+    """argparse took any beginning of one: `prune --ye` deleted where the console, seeing no --yes, asked for a plan."""
+    with pytest.raises((SystemExit, HeimdallError)):
+        cli_parse.parse(argv)
+    assert cli_parse.parse(["library", "prune", "--yes"]).yes

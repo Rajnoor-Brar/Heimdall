@@ -23,6 +23,7 @@ from core.cli import runs as runs_cli
 from core.cli import show as show_cli
 from core.cli import unify as unify_cli
 from core.cli import view
+from core.cli.strict import Parser
 from core.primitives import paths
 from core.errand import config as configmod
 from core.primitives.errors import HeimdallError, did_you_mean
@@ -96,7 +97,7 @@ def add_overrides(parser) -> None:
 
 
 def parser() -> argparse.ArgumentParser:
-    top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
+    top = Parser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
                                                        "`heimdall help <command>` for one command.")
     top.usage = "heimdall [-p | -d | -c] <command> …"
     for name, about in (("plain", "plain lines: no colour, nothing live"), ("dashboard", "a panel in the terminal, live where the command is"),

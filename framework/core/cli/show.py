@@ -16,13 +16,14 @@ import math
 import sys
 
 from core.cli import view
+from core.cli.strict import Parser
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import configs_root, records_root
 from core.tools import old_runs
 
 
 def parser(prog: str = "heimdall show") -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog=prog, description="what is there: the errands; one errand's configurations and "
+    out = Parser(prog=prog, description="what is there: the errands; one errand's configurations and "
                                   "their points; or what a Run, a point or a tool did, read from its record")
     out.add_argument("target", nargs="?", metavar="A|AE|AER[/POINT[/TOOL]]",
                      help="an assignment, an errand <A>/<E> (or its file), or a Run <A>/<E>/<R>, then a point and a tool, or "

@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 
+from core.cli.strict import Parser
+
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall unify", description="a fetched Run copied into this work dir's records, "
+    out = Parser(prog="heimdall unify", description="a fetched Run copied into this work dir's records, "
                                                                      "under its next number")
     out.add_argument("site", help="a site whose Runs retrieve fetched into sites/<site>/")
     out.add_argument("run", metavar="AER", help="the fetched Run, <A>/<E>/<R>")

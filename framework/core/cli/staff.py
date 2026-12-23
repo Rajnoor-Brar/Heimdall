@@ -13,6 +13,7 @@ import shutil
 import signal
 from pathlib import Path
 
+from core.cli.strict import Parser
 from core.execution import settings as runs_settings
 from core.execution import workdb
 from core.execution.foreman import Foreman, start_server
@@ -151,7 +152,7 @@ def foreman(record: Path, *, settings: dict, workers: str | None, cores: int | N
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="heimdall staff", description="run one of a launch's staff")
+    parser = Parser(prog="heimdall staff", description="run one of a launch's staff")
     parser.add_argument("kind", choices=("overseer", "foreman", "chain"))
     parser.add_argument("aer", help="the Run, <A>/<E>/<R>")
     parser.add_argument("--manifest", type=Path, help=argparse.SUPPRESS)

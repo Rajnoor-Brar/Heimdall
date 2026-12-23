@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from core.cli import view
+from core.cli.strict import Parser
 from core.primitives import paths
 from core.primitives.errors import HeimdallError
 
@@ -23,7 +24,7 @@ LIBRARY = (("list", "the points library's points, and who links them"),
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall library", description="the points library, and an assignment's archives")
+    out = Parser(prog="heimdall library", description="the points library, and an assignment's archives")
     commands = out.add_subparsers(dest="command", required=True)
     for action, about in LIBRARY:
         pool = commands.add_parser(action, help=about)

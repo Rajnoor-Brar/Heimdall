@@ -15,6 +15,7 @@ import sys
 from dataclasses import replace
 
 from core.cli import view
+from core.cli.strict import Parser
 from core.errand import config_imports, schema
 from core.execution import initiator
 from core.execution import settings
@@ -50,7 +51,7 @@ class PlotChecks:
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall run", description="launch a Run on this machine")
+    out = Parser(prog="heimdall run", description="launch a Run on this machine")
     out.add_argument("config", help="the errand, <A>/<E>, or a Run, <A>/<E>/<R>, as it ran")
     out.add_argument("configuration", nargs="?", help="its configuration (the errand's default when left out)")
     out.add_argument("-D", "--define", dest="overrides", action="append", default=[], metavar="KEY=VALUE",
@@ -96,7 +97,7 @@ PLANS = ("config", "configuration", "overrides", "points", "stages", "rerun", "w
 
 def plan_parser() -> argparse.ArgumentParser:
     """`heimdall plan`, the alias of `run --plan`: those of `run`'s own arguments that a plan reads."""
-    out = argparse.ArgumentParser(prog="heimdall plan", description="what heimdall run would do; nothing runs")
+    out = Parser(prog="heimdall plan", description="what heimdall run would do; nothing runs")
     for action in parser()._actions:
         if action.dest in PLANS:
             out._add_action(action)

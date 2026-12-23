@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+from core.cli.strict import Parser
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root, results_root, work_root
 
@@ -17,7 +18,7 @@ AER_HELP = "a Run, <A>/<E>/<R>"
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall", description="records: compare, mark, reproduce and clean what "
+    out = Parser(prog="heimdall", description="records: compare, mark, reproduce and clean what "
                                                                      "runs recorded")
     commands = out.add_subparsers(dest="command", required=True)
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, "

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from core.cli.strict import Parser
 from core.logging import catalogue
 from core.primitives import fileio
 from core.primitives.errors import HeimdallError, did_you_mean
@@ -26,7 +27,7 @@ INFO = catalogue.CRITICALITY.index("info")
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall log", description="a record's own account, a point's attempts and "
+    out = Parser(prog="heimdall log", description="a record's own account, a point's attempts and "
                                                                    "logs, or a tool's log")
     out.add_argument("target", metavar="AER[/POINT[/TOOL]]",
                      help="a record, <A>/<E>/<R>, then a point and a tool, or a path under records/")

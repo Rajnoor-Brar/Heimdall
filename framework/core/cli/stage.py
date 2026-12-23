@@ -12,6 +12,7 @@ import json
 import os
 import time
 
+from core.cli.strict import Parser
 from core.logging import pack
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import records_root
@@ -32,7 +33,7 @@ def status(**message) -> None:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="heimdall stage", description="run one internal stage of a Run")
+    parser = Parser(prog="heimdall stage", description="run one internal stage of a Run")
     parser.add_argument("stage")
     parser.add_argument("aer", help="the Run, <A>/<E>/<R>")
     parser.add_argument("--attempt", type=int, required=True)

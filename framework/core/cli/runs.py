@@ -21,6 +21,7 @@ from rich.console import Console
 
 from core.cli import jobs as cli_jobs
 from core.cli import view
+from core.cli.strict import Parser
 from core.execution import asks, settings, workdb
 from core.logging import catalogue
 from core.offices import jobs
@@ -34,8 +35,7 @@ from core.watcher import runs as found
 
 
 def parser() -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog="heimdall runs", description="the Runs, and one Run's state",
-                                  allow_abbrev=False)           # --1 is no --10
+    out = Parser(prog="heimdall runs", description="the Runs, and one Run's state")   # --1 is no --10
     out.add_argument("aer", nargs="?", help="a Run: its AER (records/<assignment>/<errand>/<…>), or a unique tail")
     out.add_argument("-w", "--watch", action="store_true", help="watch it, live, until it ends")
     out.add_argument("-s", "--stop", action="count", default=0, help="stop; twice: kill")
@@ -63,7 +63,7 @@ ALIASES = {"stop": ("-s", False), "pause": ("-p", False), "resume": ("-r", False
 
 
 def alias_parser(name: str) -> argparse.ArgumentParser:
-    out = argparse.ArgumentParser(prog=f"heimdall {name}")
+    out = Parser(prog=f"heimdall {name}")
     out.add_argument("aer", nargs="?" if ALIASES[name][1] else None,
                      help="a Run: its AER, <A>/<E>/<R>, or a unique tail of it" + (" (default: the newest live one)" if ALIASES[name][1] else ""))
     if name == "cancel":

@@ -279,7 +279,9 @@ def _rc(style: dict) -> dict:
     out = {"font.family": family, "mathtext.fontset": math_font, "savefig.dpi": "figure",
            "pdf.fonttype": 42, "ps.fonttype": 42,                  # fonts embedded as TrueType, not Type 3 (round 25 P4.5)
            **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
-               "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["output"]["font"] == "palatino" else {}),
+               "mathtext.bf": f"{_PALATINO[0]}:bold",
+               "mathtext.cal": "DejaVu Sans"}                    # what "cursive", its default, falls to, with a warning a page
+              if style["output"]["font"] == "palatino" else {}),
            "axes.labelsize": text["title"], "legend.fontsize": text["legend"] * float(style["legend"]["scale"]),
            "legend.title_fontsize": text["header"] * float(style["legend"]["scale"]),             # legend.scale (round 28)
            "lines.linewidth": style["curves"]["width"], "legend.frameon": False, "axes.linewidth": axes["frame_width"]}

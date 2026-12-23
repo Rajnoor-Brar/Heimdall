@@ -7,7 +7,8 @@
 `[local]` is layered as `[slurm]` is (today's `cluster.settings`): machine.toml's, under the work dir's
 `heimdall.toml`, under the errand file's, a configuration's, `-D`. Its keys are run.toml's `[local.*]`: `workers`,
 `cores` (the first N usable cores, or a CPU list `"0-5"`, `"0,2,4-7"`; set as the overseer's affinity, so every process
-it starts inherits it; it narrows a `taskset`, never widens it), `nice` (0–19, `os.nice` at the overseer's start).
+it starts inherits it; it narrows a `taskset`, never widens it), `nice` (0–19, `os.nice` at the overseer's start),
+`task_order` (`core.execution.order`).
 
 `parallelism` in an errand or configuration is refused by the parser. Workers are set by `[local]`,
 or counted per job from `[slurm] sizes`."""
@@ -16,11 +17,12 @@ from __future__ import annotations
 
 import os
 
+from core.execution import order
 from core.primitives.errors import HeimdallError
 from core.primitives.paths import machine_file, machine_settings, work_meta, work_root
 from core.tools.tools_point import cores_parts, costliest, demand
 
-DEFAULTS = {"workers": "auto", "cores": 0, "nice": 0}
+DEFAULTS = {"workers": "auto", "cores": 0, "nice": 0, "task_order": order.DEFAULT}
 
 
 # ── copied: today's cluster.slots and execute.auto_parallelism ────────────────────────────────────────────────
@@ -81,6 +83,10 @@ def check(table, where: str) -> None:
                                 where=where)
         if key == "nice" and not (_whole(value) and 0 <= value <= 19):
             raise HeimdallError(f"{where}: nice is a whole number 0–19; got {value!r}", where=where)
+        if key == "task_order" and value not in order.ORDERS:
+            from core.primitives.errors import did_you_mean
+            raise HeimdallError(f"{where}: task_order is one of {', '.join(order.ORDERS)}; got {value!r}", where=where,
+                                hint=did_you_mean(str(value), order.ORDERS))
         if key == "cores":
             if not ((_whole(value) and value >= 0) or isinstance(value, str)):
                 raise HeimdallError(f"{where}: cores is a number of cores, or a CPU list such as \"0-5\"; got "

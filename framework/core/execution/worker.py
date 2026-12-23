@@ -368,6 +368,8 @@ class Worker:
             return self._failed(held, results, pointmod.Failure(
                 "changed", message=f"{spec.name}: its identity is {plan.identity[:12]} in the Run's configs/, "
                                    f"{spec.identity[:12]} in its task"))
+        if spec.stage == "prepare":
+            return await self._entry(held, plan, results)
         lock = pointmod.lock(plan)
         if lock is None:
             key = plan.library or plan.point.name
@@ -424,9 +426,31 @@ class Worker:
                                       elapsed_s=round(time.monotonic() - held.started, 3))
         return wire.Committed(task=held.task, fence=held.fence)
 
-    async def _prepares(self, held: Running, plan, results: dict) -> pointmod.Failure | None:
-        """Today's `run_prepares`: a stamped entry is a hit; else under its cross-run flock, filled and stamped."""
+    async def _entry(self, held: Running, plan, results: dict):
+        """A prepare that is a task of its own: its entry filled, for the units that wait for it. It takes no unit's lock
+        and writes in no unit's folder; the entry's flock keeps another Run out."""
+        failure = pointmod.checked(plan) or await self._prepares(held, plan, results, only=held.spec.prepare[0].dir)
+        if failure is not None:
+            return self._failed(held, results, failure)
+        self._phase("commit")
+        reply = await self.request(wire.Commit(task=held.task, fence=held.fence,
+                                               outcome=self._outcome(held, "done", results)))
+        if not isinstance(reply, wire.CommitOk):       # another worker's now: the entry is filled all the same
+            if isinstance(reply, wire.CommitDenied):
+                self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence,
+                                              why=reply.why)
+            return None
+        self.stream(held.attempt).log(0, "task.done", task=held.task, fence=held.fence,
+                                      elapsed_s=round(time.monotonic() - held.started, 3))
+        return wire.Committed(task=held.task, fence=held.fence)
+
+    async def _prepares(self, held: Running, plan, results: dict, only: str = "") -> pointmod.Failure | None:
+        """Today's `run_prepares`: a stamped entry is a hit; else under its cross-run flock, filled and stamped. A unit
+        finds its entries filled by their tasks, and fills one itself when it is gone since. `only`: that one entry, for
+        a task of its own."""
         for step, tag, stamp in pointmod.prepares(plan):
+            if only and str(step.prepare_dir) != only:
+                continue
             if stamp.exists():
                 results[tag] = pointmod.ToolResult(tag, exit=0, message=f"cache hit {step.prepare_dir.name}",
                                                    cache=str(step.prepare_dir))
@@ -439,7 +463,10 @@ class Worker:
                                                        cache=str(step.prepare_dir))
                     continue
                 step.prepare_dir.mkdir(parents=True, exist_ok=True)
-                failure = await self._group(held, [pointmod.prepare_job(plan, step, tag)], [_Tagged(tag, step)],
+                source = plan
+                if only:
+                    source, step = await asyncio.to_thread(pointmod.apart, plan, step)
+                failure = await self._group(held, [pointmod.prepare_job(source, step, tag)], [_Tagged(tag, step)],
                                             results, plan)
                 if failure is not None:
                     return failure

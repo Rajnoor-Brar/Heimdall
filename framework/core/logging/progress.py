@@ -19,7 +19,7 @@ import msgspec
 from core.primitives.spec import Weights
 
 #: The stages in their order (02 § StageRow).
-STAGES = ("pre", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
+STAGES = ("pre", "prepare", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
 #: The phases a task's progress reads (04): queued and leased are 0, done is 1.
 PHASES = ("queued", "leased", "prep", "compute", "wrap", "committing", "done")
 #: A unit in these states leaves a stage's sums: progress is of what will be done.

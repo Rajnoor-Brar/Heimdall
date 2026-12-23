@@ -70,7 +70,7 @@ def task_lines(w: WorkerView, order: dict[str, int], density: str, wide: bool, m
     digits = max(2, len(str(len(order))))
     what = f"point {order[name]:0{digits}}/{len(order):0{digits}}" if name in order else "stage"
     took = times(w.elapsed_s, w.eta.seconds if w.eta is not None else None, wide)
-    shard = fmt.muted(f"  shard {w.shard or part}") if w.shard or part else ""
+    shard = fmt.muted(f"  shard {w.shard or part}") if w.shard or part else fmt.muted("  prepare") if "/prepare/" in (w.task or "") else ""
     if density == "compact":
         size = 26 if wide else 10
         shown = name if len(name) <= size else "…" + name[1 - size:]

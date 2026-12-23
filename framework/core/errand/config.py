@@ -571,7 +571,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
 
 
 #: The keys of [errand.stage_weights] and [errand.task_weights] (design 31 · 04): a stage, a task's phase.
-STAGE_WEIGHTS = ("pre", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
+STAGE_WEIGHTS = ("pre", "prepare", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
 TASK_WEIGHTS = ("prep", "compute", "wrap")
 
 

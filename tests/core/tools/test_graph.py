@@ -67,7 +67,7 @@ def test_the_graph_holds_the_recorded_units_shards_merges_and_stages(entry, work
             assert _argv(task.spec, part) == shard["groups"], shard["name"]
         merge = tasks[f"{unit['name']}/merge"]
         assert (merge.stage, merge.priority, merge.kind) == ("combine", graph.MERGE_PRIORITY, "chain")
-        assert sorted(merge.needs) == sorted(t.name for t in shards)
+        assert sorted(merge.needs) == sorted(t.name for t in shards) and set(merge.rules.values()) == {"quorum"}
         assert _argv(merge.spec, plan) == unit["groups"], unit["name"]
         tree = [m["tag"] for level in unit["tree"] for m in level["merges"]]
         assert set(tree) <= {s.tag for group in merge.spec.chain for s in group}
@@ -100,6 +100,8 @@ def test_a_later_stage_needs_a_points_merge_and_none_of_its_shards(work_built):
     assert shards and merges
     for name in ("stats", "plot", "sync"):
         assert merges <= set(built.by_name()[name].needs) and not shards & set(built.by_name()[name].needs), name
+    sync = built.by_name()["sync"]
+    assert sync.rules == {n: "ended" for n in sync.needs} and not built.by_name()["stats"].rules
 
 
 def test_a_direct_launch_runs_every_run_level_task_in_f00(work_built):

@@ -251,9 +251,9 @@ A plain split: the point run as shards of this many events, ⌈events ÷ shard_e
 
 | Type | Default | Acceptable |
 |---|---|---|
-| table | `{'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}` | — |
+| table | `{'pre': 0.05, 'prepare': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}` | — |
 
-How much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity. A configuration inherits it from `[errand]`.
+How much of the watcher's run progress each stage is (design 31 · 04): pre .05, prepare .05 (the tools' prepare steps, in a Run that has some to make), points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity. A configuration inherits it from `[errand]`.
 
 ## `task_weights`
 

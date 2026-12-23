@@ -82,6 +82,10 @@ class Step:
     texts: dict = field(default_factory=dict)          # page texts a folder's hook gives, {opt:ETMIN} (V66)
 
 
+#: A prepare entry's stamp: it is filled.
+STAMP = ".prepared"
+
+
 @dataclass
 class PointPlan:
     point: Any

@@ -323,7 +323,7 @@ def test_a_spare_steps_in_for_a_shard_failed_for_good(scratch, spares):
     """Two needed shards and two spares, beside another point: a retry steps none in, a failure for good one, which
     then goes in the order's place of a needed shard; the other waits."""
     shards, pc = sharded("pc", 4, 2, cost=5.0)
-    staff = staffed(scratch, [*shards, task("pz")], [pc, point("pz")], spares=spares, order="longest_first", level=4)
+    staff = staffed(scratch, [*shards, task("pz")], [pc, point("pz")], spares=spares, level=4)
 
     async def go(s):
         spare = lambda n: s.ov.conn.execute("SELECT spare FROM tasks WHERE name = ?", (f"pc/shards/s{n}",)).fetchone()[0]

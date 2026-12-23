@@ -277,11 +277,12 @@ class WatchPage(Vertical):
             self.enter()                               # the cards came after the page did: its arrows and keys need one
 
     async def draw_points(self) -> None:
-        groups: dict[str, list] = {"failed": [], "running": [], "waiting": [], "done": [], "not in this launch": []}
+        groups: dict[str, list] = {"failed": [], "running": [], "preparing": [], "waiting": [], "done": [], "not in this launch": []}
         for p in self.now.points:
             word = "done" if p.state == "complete" else p.state
             if p.state in ("open", "merging"):
-                word = "running" if p.state == "merging" or p.holder or p.shards.running else "waiting"
+                word = "running" if p.state == "merging" or p.holder or p.shards.running else \
+                    "preparing" if p.preparing else "waiting"
             groups.setdefault(word if p.in_launch else "not in this launch", []).append(p)
         lines, owners = [], []
         for word, points in groups.items():

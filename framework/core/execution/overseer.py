@@ -113,6 +113,7 @@ class Overseer:
         self.desk_at, self.beats_at = desk, beats
         self.context = context or zmq.asyncio.Context.instance()
         self.settings = {**runs_settings.runs(), **(settings or {})}
+        self.order = order.DEFAULT                     # [local] or [slurm] task_order, the launch's (`start`)
         self.workdir, self.level, self.packaging = workdir, level, packaging
         self.complete = complete or self._complete
         self.now = clock                               # epoch ms: the overseer's clock (a test's own)
@@ -190,6 +191,7 @@ class Overseer:
         self.began_ms = self.now()
         for key in runs_settings.retired():            # today's [runs] keys, which mean nothing here (A14)
             self.log.log(1, "settings.retired", key=f"[runs] {key}", where=str(runs_settings.paths.machine_file()))
+        self.order = workdb.meta(self.conn).get("task_order", order.DEFAULT)
         for notice in json.loads(workdb.meta(self.conn).get("notices", "[]")):   # the initiator's (P0d)
             self.log.log(notice.get("crit", 1), notice["code"], **notice["args"])
         self.state_file = statemod.StateFile(live / STATE)
@@ -301,6 +303,8 @@ class Overseer:
         if spec.kind != "chain":
             return None
         from core.execution import point
+        if spec.stage == "prepare":                    # no unit's: its entry's stamp; one gone since is its units' to fill
+            return Path(spec.prepare[0].dir, point.STAMP).exists() or None
         from core.execution.worker import planned_run
         from core.tools import record
         unit = point.unit_of(planned_run(self.record), spec)
@@ -679,7 +683,7 @@ class Overseer:
                 continue
             foreman = _foreman_of(want.sender)
             places = self.places if foreman == "f00" else ("stage",) if self._kind(foreman) == "stage" else ("foremen",)
-            task = order.pick(self.conn, self.now(), order=self.settings["order"], places=places,
+            task = order.pick(self.conn, self.now(), order=self.order, places=places,
                               spares=self.settings["spares"])
             if task is not None:
                 self._reply(want.ident, self._lease(task, want.sender), want.sender)
@@ -1023,6 +1027,10 @@ class Overseer:
                      "running" if count.running or count.held else "waiting")
             stages.append(statemod.StageRow(stage=stage, weight=float(weights.get(stage, 0.0)),
                                             progress=fractions[stage], state=state, count=count))
+        preparing = {p for (p,) in self.conn.execute(
+            """SELECT DISTINCT t.point FROM tasks n JOIN deps d ON d.needs = n.task JOIN tasks t ON t.task = d.task
+               WHERE n.stage = 'prepare' AND n.state IN ('leased','running','committing','suspect')
+                 AND t.state = 'blocked'""")}
         point_rows = []
         for point, state, events, needed, shards in self.conn.execute(
                 "SELECT point, state, events, quorum, shards FROM points ORDER BY point").fetchall():
@@ -1043,7 +1051,7 @@ class Overseer:
                                        running=sum(r[4] in workdb.HELD for r in mine),
                                        spared=sum(r[4] == "spared" for r in mine),
                                        waiting=sum(r[8] for r in mine)),
-                holder=holder, in_launch=not outside))
+                holder=holder, in_launch=not outside, preparing=point in preparing))
         running = {r[0]: self.rates[r[0]].rate() for r in rows if r[0] in self.rates and r[4] in workdb.HELD}
         fleet = summed(list(running.values()), what="running tasks")
         etas = {name: task_eta(measures.done(beats[name]) or 0, _total(beats[name]), rate)

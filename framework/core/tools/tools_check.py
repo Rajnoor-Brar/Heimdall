@@ -19,7 +19,7 @@ from core.primitives.paths import cache_root, keeping, placeholders
 from core.errand.sweep import tag_of
 from .tools_argv import _normal, card_parser
 from .tools_cards import expand
-from .tools_point import PointPlan, Step
+from .tools_point import STAMP, PointPlan, Step
 
 
 def card_view(plan: PointPlan, tag: str) -> list[str]:
@@ -182,7 +182,7 @@ def describe(plan: PointPlan, errand) -> list[str]:
                 lines.append(f"      writes {interface.kind:7s} {interface.path}")
     for step in plan.rendered.values():
         if step.prepare_dir is not None and step.prepare_needed:
-            state = "cached" if (step.prepare_dir / ".prepared").exists() else "to run"
+            state = "cached" if (step.prepare_dir / STAMP).exists() else "to run"
             lines.append(f"  prepare {step.tag}: {' '.join(step.prepare_argv)}")
             lines.append(f"    in {step.prepare_dir}   ({state})")
     export_only = [t for t, s in plan.rendered.items() if s.group < 0]

@@ -24,7 +24,7 @@ import shutil
 import stat
 import subprocess
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from core.execution import supervisor
@@ -40,12 +40,13 @@ from core.tools.record import (FORMAT, HOLDER_FILE, LOCK_FILE, PointLock, comple
 from core.tools.tools_argv import CONTEXT_FILE
 from core.tools.tools_cards import expand
 from core.tools.tools_check import check_cards
-from core.tools.tools_point import PointPlan, Step
+from core.tools.tools_point import STAMP, PointPlan, Step
 
 COMMANDS_FILE = "commands.sh"
 MERGE_RECORD = "merge.json"     # a merged point's record, beside its provenance.json
 MERGE_FORMAT = 1
 PREPARE_LOG = "prepare.log"     # a prepare cache entry's copy of the log of the step that filled it (V201)
+GIVEN = "given"                 # in an entry a task of its own filled: the cards its step read (V764)
 #: What a point's folder keeps at its end: what it ran with, and its outcome (G14 a).
 OUTCOME = (".complete", "identity.json", "provenance.json", MERGE_RECORD)
 
@@ -87,6 +88,8 @@ def unit_of(planned, spec):
     point = next((p for p in planned.every if p.point.name == spec.point), None)
     if point is None:
         return None
+    if spec.stage == "prepare":                       # the unit whose cards it reads
+        return next((u for u in point.shards or [point] if u.identity == spec.identity), None)
     if spec.stage == "combine":
         return quorum.chosen(point) if point.shards else None
     if spec.shard:
@@ -291,8 +294,19 @@ def ended(results: dict[str, ToolResult], done: supervisor.Ended, captures: dict
 
 def prepares(plan: PointPlan) -> list[tuple[Step, str, Path]]:
     """The prepare steps a point needs: (its step, its tag `<tag>:prepare`, its cache entry's stamp)."""
-    return [(step, f"{step.tag}:prepare", step.prepare_dir / ".prepared") for step in plan.rendered.values()
+    return [(step, f"{step.tag}:prepare", step.prepare_dir / STAMP) for step in plan.rendered.values()
             if step.prepare_dir is not None and step.prepare_needed]
+
+
+def apart(plan: PointPlan, step: Step) -> tuple[PointPlan, Step]:
+    """A unit's plan and one of its steps for a prepare that is a task of its own: the unit's folder is not its to
+    write in, so what the unit would write there is written in the entry's `given/`, and read from there."""
+    given = step.prepare_dir / GIVEN
+    for path, text in plan.writes.items():
+        if path.is_relative_to(plan.out):
+            write_atomic(given / path.relative_to(plan.out), text.replace(str(plan.out), str(given)))
+    return replace(plan, out=given), replace(step, prepare_argv=[str(a).replace(str(plan.out), str(given))
+                                                                 for a in step.prepare_argv])
 
 
 def prepare_job(plan: PointPlan, step: Step, tag: str) -> supervisor.Tool:

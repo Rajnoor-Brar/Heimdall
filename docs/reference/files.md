@@ -107,7 +107,6 @@ Generated from the code that reads them; change it there.
 | `kill_grace` | number | `10.0` | — | s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3) |
 | `beat_min` | number | `0.5` | — | s: no beat sooner than this after the last, but a lifecycle change's (04, G22) |
 | `beat_max` | number | `5.0` | — | s: a beat at least this often, the liveness signal (04, G22) |
-| `order` | string | `'finish_points'` | — | which ready task is handed out next: finish_points \| longest_first \| file (G19) |
 | `spares` | string | `'last'` | — | a shard past its point's quorum: last (when no other task is ready) \| on_failure (only in a failed shard's place) |
 | `lease` | number | `120.0` | — | s: a task's lease, renewed by any beat naming it; past it the task is suspect (01 § Leases) |
 | `publish_every` | number | `10.0` | — | s: live/work.db published this often when it changed, and at the end (02, R2) |

@@ -292,11 +292,11 @@ notes = """\
 
 [errand.stage_weights]
 type    = "table"
-default = { pre = 0.05, points = 0.85, combine = 0.03, post = 0.03, stats = 0.02, plot = 0.02, report = 0.0, pack = 0.0, sync = 0.0 }
+default = { pre = 0.05, prepare = 0.05, points = 0.85, combine = 0.03, post = 0.03, stats = 0.02, plot = 0.02, report = 0.0, pack = 0.0, sync = 0.0 }
 inherit = true
 doc     = "each stage's share of a run's progress: { points = 0.85, … }, over the defaults; a stage not run is left out and the rest renormalise"
 notes = """\
-  how much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post \
+  how much of the watcher's run progress each stage is (design 31 · 04): pre .05, prepare .05 (the tools' prepare steps, in a Run that has some to make), points .85, combine .03, post \
   .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration \
   does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity"""
 
@@ -1982,6 +1982,18 @@ notes = """\
   a gap taken meanwhile leaves its worker pending. For a site that cleans a user's jobs on a node \
   together (`param`)"""
 
+[slurm.task_order]
+type    = "str"
+choices = ["sequential", "point_balanced", "prepare_balanced"]
+default = "prepare_balanced"
+doc     = "which point's work a free worker takes next"
+notes   = """\
+  `sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point \
+  with the fewest shards done, then the fewest running, so every point goes on together and most complete near the \
+  end; a failed shard is not done. `prepare_balanced`: the prepares (Sherpa, Herwig, MadGraph, Whizard) more than one \
+  shard or point waits for, so as many as can prepare at once, then as `sequential`; in a Run with none to make it is \
+  `sequential`. A merge goes first and a waiting spare last under each. Never part of an identity"""
+
 [slurm.mail]
 type = "str"
 doc  = "mail this address when a job ends or fails"
@@ -2125,6 +2137,18 @@ type    = "int"
 min     = 0
 default = 0
 doc     = "the niceness of a direct run's processes, 0–19 (os.nice at the overseer's start)"
+
+[local.task_order]
+type    = "str"
+choices = ["sequential", "point_balanced", "prepare_balanced"]
+default = "prepare_balanced"
+doc     = "which point's work a free worker takes next"
+notes   = """\
+  `sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point \
+  with the fewest shards done, then the fewest running, so every point goes on together and most complete near the \
+  end; a failed shard is not done. `prepare_balanced`: the prepares (Sherpa, Herwig, MadGraph, Whizard) more than one \
+  shard or point waits for, so as many as can prepare at once, then as `sequential`; in a Run with none to make it is \
+  `sequential`. A merge goes first and a waiting spare last under each. Never part of an identity"""
 
 [cfg.local]
 type = "table"

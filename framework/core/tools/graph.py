@@ -9,6 +9,9 @@ pre and post stages), `quorum` (a point with spares), `configure` and `request`.
   stage `combine`, priority 1 (so a point closes early: G19), needing every shard task. With spares the overseer
   readies the merge at its quorum (02 § Recovery 4) and spares the rest; the graph records the quorum on the point
   and marks the shards past it (`spare`);
+- a prepare entry not filled yet: `<point>/prepare/<tool>`, stage `prepare`, needed by every unit that reads the entry,
+  of whichever point, and named for the first of them. A point with `[errand] commands` prepares inside itself: they
+  run in its folder first, and may write what the prepare reads;
 - the run-level stages: `pre` and `post` (chain tasks of their tools), then `stats`, `plot` and `report`, internal
   tasks (a `heimdall stage` subprocess, R6). Each needs every task of the stages before it, but a sharded point's
   shards: its merge stands for them, and the overseer keeps the later stages until no shard runs. A Run of points and post
@@ -33,7 +36,7 @@ from core.primitives.spec import Prepare, Step, TaskSpec, Weights
 from . import tools_point
 
 #: The stages in order (today's stages.STAGES) and those a task runs as `heimdall stage` (02's CHECK on `kind`).
-STAGES = ("pre", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
+STAGES = ("pre", "prepare", "points", "combine", "post", "stats", "plot", "report", "pack", "sync")
 INTERNAL = frozenset({"stats", "plot", "report", "pack", "sync"})
 RUN_LEVEL = ("pre", "post", "stats", "plot", "report")
 MERGE_PRIORITY = 1
@@ -85,13 +88,16 @@ class Graph:
         return [(t.name, n) for t in self.tasks for n in t.needs]
 
 
-def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_cpus: int | None = None,
+def build(planned, stages, *, aer: str, done: Callable | None = None, filled: Callable | None = None,
+          overseer_cpus: int | None = None,
           max_tries: int = 1, max_requeues: int = 5, sync: bool = False) -> Graph:
     """The graph of `planned` (core.tools.planning.Planned) for `stages` (the request's). `aer`: the Run's
     `<A>/<E>/<R>`, for an internal task's argv. `overseer_cpus`: `[slurm.overseer] cpus` on a Slurm launch, None on a
     direct one (every run-level task in f00's slots). On Slurm a run-level task is placed on the overseer when its
-    cores are at most `cpus − 1`, f00's slots, else on a stage foreman."""
+    cores are at most `cpus − 1`, f00's slots, else on a stage foreman. `filled(folder)`: whether a prepare entry is
+    there already; left out, none is."""
     done = done or (lambda plan: False)
+    filled = filled or (lambda folder: False)
     conf = planned.configuration
     limits = dict(max_tries=max_tries, max_requeues=max_requeues)
     tasks: list[Task] = []
@@ -116,7 +122,8 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
     if "pre" in stages and planned.pre is not None and not done(planned.pre):
         run_level("pre", planned.pre)
     if "points" in stages:
-        level = []
+        level: list[Task] = []
+        units: list[tuple] = []                            # (plan, task) of each point and shard to run
         chosen = {id(p) for p in planned.plans}            # --points: the rest are rows, never tasks
         rows.extend(_row(plan, done) for plan in planned.every)
         for plan in planned.every:
@@ -124,9 +131,12 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
                 continue
             if not plan.shards:
                 level.append(_point_task(plan, "points", plan.point.name, None, before, limits, conf=conf))
+                units.append((plan, level[-1]))
                 continue
+            left = [s for s in plan.shards if not done(s)]
             shards = [_point_task(s, "points", f"{plan.point.name}/shards/{_tag(s)}", _tag(s), before, limits,
-                                  point=plan.point.name, conf=conf) for s in plan.shards if not done(s)]
+                                  point=plan.point.name, conf=conf) for s in left]
+            units += zip(left, shards)
             if plan.quorum:                        # those past what the quorum still needs wait as spares
                 for spare in shards[max(plan.quorum - (len(plan.shards) - len(shards)), 0):]:
                     spare.spare = True
@@ -136,7 +146,9 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
             if not shards:                         # the quorum complete: the merge alone, ready at once
                 merge.needs = list(before)
             level += [*shards, merge]
-        tasks.extend(level)
+        prepares = _prepares(units, before, limits, conf, filled)
+        for task in level:                             # each before the unit that names it: the sweep's order
+            tasks += [*prepares.get(task.name, ()), task]
         # a sharded point by its merge: of its shards a spare is never done, nor one that failed and was covered
         before = before + [t.name for t in level if t.shard is None]
     if "post" in stages and planned.post is not None and not done(planned.post):
@@ -152,6 +164,39 @@ def build(planned, stages, *, aer: str, done: Callable | None = None, overseer_c
         tasks[-1].rules = {name: "ended" for name in tasks[-1].needs}      # a mirror of what there is
         tasks[-1].place = "stage"                  # sync always has its own Slurm job
     return Graph(tasks, rows)
+
+
+def _prepares(units: list[tuple], before: list[str], limits: dict, conf, filled) -> dict[str, list[Task]]:
+    """A task for each prepare entry the units read that is not filled, by the first unit that reads it; the units made to
+    need them. It has that unit's cores and cost, as it runs in its place."""
+    first: dict[str, list[Task]] = {}
+    entries: dict[Path, Task] = {}
+    empty: dict[Path, bool] = {}
+    names: set[str] = set()
+    for plan, unit in units:
+        if plan.prelim.get("commands"):
+            continue
+        for step in _to_prepare(plan):
+            folder = step.prepare_dir
+            if folder not in empty:
+                empty[folder] = not filled(folder)
+            if not empty[folder]:
+                continue
+            if folder not in entries:
+                name = f"{unit.point}/prepare/{step.tag}"
+                if name in names:                      # a point's shards may differ in their cards
+                    name += f"-{folder.name[:6]}"
+                names.add(name)
+                entries[folder] = Task(name, "prepare", "chain", "foremen", unit.point, None, unit.cores, 0, unit.cost,
+                                       0, spec=_prepare_spec(plan, step, name, unit.point, conf), needs=list(before),
+                                       **limits)
+                first.setdefault(unit.name, []).append(entries[folder])
+            unit.needs.append(entries[folder].name)
+    return first
+
+
+def _to_prepare(plan) -> list:
+    return [s for s in plan.rendered.values() if s.prepare_needed and s.prepare_dir is not None]
 
 
 def _tag(shard) -> str:
@@ -195,15 +240,25 @@ def _chain_spec(plan, stage: str, name: str, point, shard, conf) -> TaskSpec:
         out=_relative(plan.out, paths.records_root()), res=_relative(plan.res, paths.results_root()),
         cores=tools_point.cores(plan), threads=plan.threads, events=plan.events, chain=chain,
         prelim={k: [str(v) for v in (vs if isinstance(vs, list) else [vs])] for k, vs in plan.prelim.items()},
-        prepare=[Prepare(tag=s.tag, dir=str(s.prepare_dir), argv=list(s.prepare_argv),
-                         card=str(s.prepare_card) if s.prepare_card else None)
-                 for s in plan.rendered.values() if s.prepare_needed and s.prepare_dir is not None],
+        prepare=[_prepare(s) for s in _to_prepare(plan)],
         weights=task_weights(conf.task_weights),
         group_weights=[group_weight(group[0], conf.chain_weights) for group in chain],
         counts={s.tag: plan.events for s in steps if s.count_check is not None},
         stall_after=max((s.stall_after for s in steps), default=300.0),
         timeout=max((s.timeout for s in steps), default=0.0),
         identity=plan.identity)
+
+
+def _prepare(step) -> Prepare:
+    return Prepare(tag=step.tag, dir=str(step.prepare_dir), argv=list(step.prepare_argv),
+                   card=str(step.prepare_card) if step.prepare_card else None)
+
+
+def _prepare_spec(plan, step, name: str, point: str, conf) -> TaskSpec:
+    """A prepare task's spec: that one step of the unit `plan`, whose identity says which unit's cards it reads."""
+    return TaskSpec(kind="chain", name=name, stage="prepare", point=point, cores=tools_point.cores(plan),
+                    threads=plan.threads, prepare=[_prepare(step)], weights=task_weights(conf.task_weights),
+                    stall_after=max(step.stall_after, 3600.0), timeout=step.timeout, identity=plan.identity)
 
 
 def task_weights(weights: dict) -> Weights:

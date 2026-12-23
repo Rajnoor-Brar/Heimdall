@@ -69,6 +69,7 @@ class PointRow(msgspec.Struct, kw_only=True):
     cause: str | None = None
     holder: str | None = None
     in_launch: bool = True                          # False: no task of it in this launch (`--points` left it out)
+    preparing: bool = False                         # what it waits for is a prepare, and that runs
 
 
 class ForemanRow(msgspec.Struct, kw_only=True):

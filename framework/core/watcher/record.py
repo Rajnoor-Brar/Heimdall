@@ -26,7 +26,7 @@ def _verdict(verdict: str | None) -> str:
 
 def attempts(record: Path, point: str) -> list[dict]:
     """A point's tries as today's attempts, oldest first: its own task's, a sharded point's merge's (its shards' tries
-    are not its attempts, as today's: `tries_of` counts them). Each as today's attempt line: `n`, `finished`
+    are not its attempts, as today's: `tries_of` counts them), and a prepare of its that failed. Each as today's attempt line: `n`, `finished`
     (ISO), `verdict` (ok, failed, stopped, …), `cause`, `blamed`, `tools` (each tool's exit and seconds), `message` when it
     has one; and what the
     new records hold more: its `task`, `launch` and `fence`."""
@@ -38,7 +38,8 @@ def attempts(record: Path, point: str) -> list[dict]:
             """SELECT tasks.name, tries.launch, tries.fence, tries.ended, tries.verdict, tries.cause, tries.blamed,
                       tries.outcome
                FROM tries JOIN tasks ON tasks.task = tries.task
-               WHERE tasks.point = ? AND tasks.shard IS NULL AND tasks.stage IN ('points','combine') ORDER BY tries.began""", (point,)).fetchall()
+               WHERE tasks.point = ? AND tasks.shard IS NULL AND (tasks.stage IN ('points','combine')
+                 OR tasks.stage = 'prepare' AND tries.verdict = 'failed') ORDER BY tries.began""", (point,)).fetchall()
     finally:
         conn.close()
     out = []

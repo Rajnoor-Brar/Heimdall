@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[slurm]`
 
-[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace) · [`retire_after`](#retire_after)
+[`time`](#time) · [`partition`](#partition) · [`partitions`](#partitions) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`cores`](#cores) · [`sizes`](#sizes) · [`max_jobs`](#max_jobs) · [`stop_before`](#stop_before) · [`spread`](#spread) · [`task_order`](#task_order) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`sync`](#sync) · [`sync_job`](#sync_job) · [`build`](#build) · [`login_cores`](#login_cores) · [`port`](#port) · [`advertise`](#advertise) · [`replace`](#replace) · [`retire_after`](#retire_after)
 
 ## `time`
 
@@ -130,6 +130,14 @@ A site's limit of running jobs a user (`hpc`: 50), or a table of a cap a size: `
 | true or false | `false` | — |
 
 At submission, `sinfo -N` on the partition gives each node's free CPUs; the nodes holding a job of ours are left out, and one worker a node is sent with `--nodelist` and `--cpus-per-task` its gap, capped at `sizes`' first, largest first, until `cores`; a gap below `sizes`' last is left. A snapshot: a gap taken meanwhile leaves its worker pending. For a site that cleans a user's jobs on a node together (`param`)
+
+## `task_order`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"prepare_balanced"` | `"sequential"`, `"point_balanced"`, `"prepare_balanced"` |
+
+`sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point with the fewest shards done, then the fewest running, so every point goes on together and most complete near the end; a failed shard is not done. `prepare_balanced`: the prepares (Sherpa, Herwig, MadGraph, Whizard) more than one shard or point waits for, so as many as can prepare at once, then as `sequential`; in a Run with none to make it is `sequential`. A merge goes first and a waiting spare last under each. Never part of an identity.
 
 ## `mail`
 

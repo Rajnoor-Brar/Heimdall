@@ -39,7 +39,7 @@ errand.combine | list of strings or table | -
 errand.shards | integer | -
 errand.shard_events | integer | -
 errand.spares | integer | -
-errand.stage_weights | table | {'pre': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}
+errand.stage_weights | table | {'pre': 0.05, 'prepare': 0.05, 'points': 0.85, 'combine': 0.03, 'post': 0.03, 'stats': 0.02, 'plot': 0.02, 'report': 0.0, 'pack': 0.0, 'sync': 0.0}
 errand.task_weights | table | {'prep': 0.05, 'compute': 0.9, 'wrap': 0.05}
 errand.chain_weights | table | {}
 errand.before | list | -
@@ -267,6 +267,7 @@ slurm.sizes | list of integers | -
 slurm.max_jobs | integer or table | 0
 slurm.stop_before | string | ""
 slurm.spread | true or false | false
+slurm.task_order | string | "prepare_balanced"
 slurm.mail | string | -
 slurm.setup | list of strings | []
 slurm.image | string | -

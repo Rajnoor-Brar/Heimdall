@@ -223,10 +223,11 @@
      "minimum": 0
     },
     "stage_weights": {
-     "description": "each stage's share of a run's progress: { points = 0.85, … }, over the defaults; a stage not run is left out and the rest renormalise\n\nhow much of the watcher's run progress each stage is (design 31 · 04): pre .05, points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity",
+     "description": "each stage's share of a run's progress: { points = 0.85, … }, over the defaults; a stage not run is left out and the rest renormalise\n\nhow much of the watcher's run progress each stage is (design 31 · 04): pre .05, prepare .05 (the tools' prepare steps, in a Run that has some to make), points .85, combine .03, post .03, stats .02, plot .02, report, pack and sync 0. A key given replaces its default; a stage the configuration does not run is left out and the rest renormalise. Weights are ≥ 0 with a positive sum. Never part of an identity",
      "type": "object",
      "default": {
       "pre": 0.05,
+      "prepare": 0.05,
       "points": 0.85,
       "combine": 0.03,
       "post": 0.03,
@@ -7749,6 +7750,16 @@
      "type": "boolean",
      "default": false
     },
+    "task_order": {
+     "description": "which point's work a free worker takes next\n\n`sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point with the fewest shards done, then the fewest running, so every point goes on together and most complete near the end; a failed shard is not done. `prepare_balanced`: the prepares (Sherpa, Herwig, MadGraph, Whizard) more than one shard or point waits for, so as many as can prepare at once, then as `sequential`; in a Run with none to make it is `sequential`. A merge goes first and a waiting spare last under each. Never part of an identity",
+     "type": "string",
+     "enum": [
+      "sequential",
+      "point_balanced",
+      "prepare_balanced"
+     ],
+     "default": "prepare_balanced"
+    },
     "mail": {
      "description": "mail this address when a job ends or fails\n\n`sbatch --mail-user`, with `--mail-type=END,FAIL`",
      "type": "string"
@@ -7860,6 +7871,16 @@
      "type": "integer",
      "minimum": 0,
      "default": 0
+    },
+    "task_order": {
+     "description": "which point's work a free worker takes next\n\n`sequential`: the point with most shards done, so points complete one after another. `point_balanced`: the point with the fewest shards done, then the fewest running, so every point goes on together and most complete near the end; a failed shard is not done. `prepare_balanced`: the prepares (Sherpa, Herwig, MadGraph, Whizard) more than one shard or point waits for, so as many as can prepare at once, then as `sequential`; in a Run with none to make it is `sequential`. A merge goes first and a waiting spare last under each. Never part of an identity",
+     "type": "string",
+     "enum": [
+      "sequential",
+      "point_balanced",
+      "prepare_balanced"
+     ],
+     "default": "prepare_balanced"
     }
    },
    "additionalProperties": false

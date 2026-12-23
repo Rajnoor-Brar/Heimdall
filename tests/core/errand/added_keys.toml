@@ -84,6 +84,14 @@ step = "round 63 P7c"
 path = "slurm.retire_after"
 step = "round 66 P1h"
 
+[[added]]
+path = "slurm.task_order"
+step = "design 36 P3"
+
+[[added]]
+path = "local.task_order"
+step = "design 36 P3"
+
 [[changed]]
 path = "quantity.shape.notes"
 step = "round 66 P0a2"

@@ -12,7 +12,7 @@ from helpers import parse, raw
 
 def test_the_defaults_are_04s(scratch):
     conf = parse(raw(), scratch).pick(None)
-    assert conf.stage_weights == {"pre": 0.05, "points": 0.85, "combine": 0.03, "post": 0.03, "stats": 0.02,
+    assert conf.stage_weights == {"pre": 0.05, "prepare": 0.05, "points": 0.85, "combine": 0.03, "post": 0.03, "stats": 0.02,
                                   "plot": 0.02, "report": 0.0, "pack": 0.0, "sync": 0.0}
     assert conf.task_weights == {"prep": 0.05, "compute": 0.90, "wrap": 0.05}
     assert conf.chain_weights == {}
@@ -30,7 +30,7 @@ def test_a_key_given_replaces_its_default_and_a_configuration_inherits(scratch):
 @pytest.mark.parametrize("changes, match", [
     ({"errand__stage_weights": {"points": -1}}, r"stage_weights.points = -1: a weight is a number ≥ 0"),
     ({"errand__task_weights": {"prep": 0, "compute": 0, "wrap": 0}}, "task_weights: its weights sum to 0"),
-    ({"errand__stage_weights": {"pre": 0, "points": 0, "combine": 0, "post": 0, "stats": 0, "plot": 0}},
+    ({"errand__stage_weights": {"pre": 0, "prepare": 0, "points": 0, "combine": 0, "post": 0, "stats": 0, "plot": 0}},
      "stage_weights: its weights sum to 0"),
     ({"errand__task_weights": {"compute": "most"}}, "a weight is a number"),
     ({"errand__chain_weights": {"pythia": True}}, "a weight is a number"),

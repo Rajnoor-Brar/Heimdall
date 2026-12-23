@@ -87,7 +87,7 @@ class Machine(RuleBasedStateMachine):
         elif (was["state"], reached) == ("blocked", "ready"):
             met = {"done"} if GRAPH[task - 1][1] != "sync" else {"done", "failed", "spared", "cancelled"}
             assert all(before[n]["state"] in met for n in GRAPH[task - 1][4]), "readied before its needs met their rule"
-        if cause == "busy":
+        if cause == "busy" and was["state"] != "suspect":          # a suspect's return is a requeue, whatever is said of it
             assert (now["tries"], now["requeues"]) == (was["tries"], was["requeues"])
         if now["tries"] != was["tries"]:
             assert cause in workdb.OWN and now["tries"] == was["tries"] + 1

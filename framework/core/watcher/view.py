@@ -95,6 +95,7 @@ class PointView:
     point: str
     state: str                                         # 'not in this launch' for a point with no task in it
     in_launch: bool
+    preparing: bool
     progress: Fraction
     events: statemod.Events
     shards: statemod.Shards
@@ -177,7 +178,7 @@ def foreman_view(row: statemod.ForemanRow | None, state: statemod.ForemanState |
 
 def point_view(row: statemod.PointRow) -> PointView:
     return PointView(point=row.point, state=row.state if row.in_launch else "not in this launch",
-                     in_launch=row.in_launch, progress=row.progress, events=row.events, shards=row.shards,
+                     in_launch=row.in_launch, preparing=row.preparing, progress=row.progress, events=row.events, shards=row.shards,
                      rate=row.rate, eta_s=row.eta_s, cause=row.cause, holder=row.holder)
 
 

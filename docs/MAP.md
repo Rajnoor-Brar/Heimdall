@@ -24,7 +24,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## reference/settings
 
-- [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (9 KB)
+- [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (10 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (34 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
@@ -67,9 +67,9 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [rank](stable/guide/rank.md): heimdall rank: a measured set's leaderboard, marginals and baseline at the terminal, a Run's tables read back, --within and --analysis, --json (3 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)
 - [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
-- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)
+- [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-task-graph
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-commands, live-console
-- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB)
+- [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB) ⟵ live: live-task-graph
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (6 KB) ⟵ live: live-commands, live-console
@@ -112,7 +112,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## stable/internals
 
 - [build](stable/internals/build.md): make, heimdall build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
-- [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB)
+- [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit; the card checks' answers (2 KB) ⟵ live: live-task-graph
 - [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, a tool's copies (4 KB)
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: the files and what each links, Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (7 KB) ⟵ live: live-pythia-record
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (5 KB)
@@ -129,13 +129,13 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and their inputs, page documents and batches, the numbers a page reads from its stat set, drawing as jobs, its lock and steps (10 KB)
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, configs, mark, identity.json (8 KB)
 - [run-control](stable/internals/run-control.md): what can be asked of a live Run and how: asks as files, what a stop, a kill and a pause do, who may ask, asking a Run whose overseer waits or is gone (2 KB) ⟵ live: live-task-graph
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then launch, planning, which Run, scopes, one point, points at once, several configurations, merged points, where each check lives (10 KB)
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then launch, planning, which Run, scopes, one point, points at once, several configurations, merged points, where each check lives (10 KB) ⟵ live: live-task-graph
 - [run-queue](stable/internals/run-queue.md): a Run's queue of tasks, work.db: the tasks of a Run, their states, which is handed out next, leases and fences, retries, spares, recovery; there is no queue of Runs (4 KB) ⟵ live: live-task-graph
 - [run-tree](stable/internals/run-tree.md): a Run's folder: configs, points, live, logs, run; who writes each file and when; what may be deleted (4 KB)
 - [runner](stable/internals/runner.md): the code in framework/ by layer, what each package and module owns, what may import what, what a plugin may import (7 KB)
 - [runs-listing](stable/internals/runs-listing.md): how heimdall runs finds the Runs a machine knows, the state it gives each, and how a Run is named (2 KB)
 - [slurm-staff](stable/internals/slurm-staff.md): a Run's staff on Slurm: the job scripts, how the overseer submits and gives up foremen, the socket between nodes, time limits, the overseer's handover (4 KB)
-- [stages](stable/internals/stages.md): a Run's stages as tasks of one graph: their order, which a launch runs, what each waits for, what a points-only launch leaves (2 KB)
+- [stages](stable/internals/stages.md): a Run's stages as tasks of one graph: their order, which a launch runs, what each waits for, what a points-only launch leaves (2 KB) ⟵ live: live-task-graph
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
 - [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (12 KB)
 - [views](stable/internals/views.md): how a Run is seen: the staff's .state files, the watcher that reads them, the app and the plain lines; who computes which number (3 KB)
@@ -176,7 +176,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags, the jobs (7 KB)
 - [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (4 KB)
 - [live-pythia-record](live/pythia-record.md): App_Pythia mends Vincia's shared daughters before HepMC sees them, skips an event its reader cannot take, and says so; a tool's notice is recorded (2 KB)
-- [live-task-graph](live/task-graph.md): what a task waits for as a rule on each need; a cancelled task fails what needs it; work.db's schema 3 (2 KB)
+- [live-task-graph](live/task-graph.md): what a task waits for as a rule on each need; a tool's prepare as a task of its own; task_order; a cancelled task fails what needs it; work.db's schema 3 (4 KB)
 
 ## stable/examples
 

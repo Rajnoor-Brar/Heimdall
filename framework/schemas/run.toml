@@ -417,6 +417,16 @@ notes = """\
   is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. \
   Never part of a point's identity"""
 
+[cfg.needs]
+type  = "str|list|table"
+items = "str"
+doc   = "the configurations whose Runs this one's waits for: `\"nominal\"`, a list, or `{ nominal = \"ended\" }`"
+notes = """\
+  its Run starts once each named configuration's is `done`: every point complete, and its last launch ended done. \
+  `ended`: once that Run ended, however it did. `heimdall run` refuses while one is not, or with `--with-needs` runs \
+  it first. Several configurations run together (`sweep_runs`) go in the order this asks for, and one whose need \
+  failed is not started. Inherited by `extends`; `[]` is none. Never part of a point's identity: it says when, not what"""
+
 [cfg.events]
 type       = "int|list"
 items      = "int"

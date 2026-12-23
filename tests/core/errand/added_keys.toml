@@ -92,6 +92,10 @@ step = "design 36 P3"
 path = "local.task_order"
 step = "design 36 P3"
 
+[[added]]
+path = "cfg.needs"
+step = "design 36 P4"
+
 [[changed]]
 path = "quantity.shape.notes"
 step = "round 66 P0a2"

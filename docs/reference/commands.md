@@ -34,6 +34,7 @@ plan and run a configuration
 | `--card TOOL` | with --plan: that tool's card for the first point, each line with where its value comes from |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
+| `--with-needs` | run first each configuration this one needs (its `needs` key) whose Run is not there yet |
 | `--mark NAME` | mark the Run (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--with direct\|slurm` | direct: on this machine; slurm: an overseer job and foreman jobs; default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |
 
@@ -52,6 +53,7 @@ what `heimdall run` would do: its points, their identities and command lines; no
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
 | `--show-config` | print each configuration's resolved values and where each came from; run nothing |
 | `--card TOOL` | with --plan: that tool's card for the first point, each line with where its value comes from |
+| `--with-needs` | run first each configuration this one needs (its `needs` key) whose Run is not there yet |
 | `--mark NAME` | mark the Run (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--with direct\|slurm` | direct: on this machine; slurm: an overseer job and foreman jobs; default [run] with in heimdall.toml or machine.toml, else slurm on a login node (machine.toml has [slurm]), else direct |
 

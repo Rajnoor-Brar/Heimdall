@@ -10,6 +10,7 @@ Every error names the file and the key (`where`) and says what to do (`hint`).
 from __future__ import annotations
 
 import copy
+import graphlib
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,7 +24,7 @@ from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
-    COMBINE_MODES, SERIAL, _read_quantity, check_mark, shard_sizes, unknown_table)
+    COMBINE_MODES, NEEDS, SERIAL, _read_quantity, check_mark, shard_sizes, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors, file_sets, scoped)
@@ -265,6 +266,7 @@ def parse(raw: dict, path: Path, writers: dict | None = None) -> Errand:
     shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound, families)
     configurations = {key: _configuration(key, chain, shared, where) for key, chain in _layers(cfgs, where).items()}
     _check_runs(errand, configurations, where)
+    _check_needs(configurations, where)
     plot, stats, ranking = _checked_rules(raw, where)
     _check_named(configurations, where)
     folders = sorted({c.run_folder for c in configurations.values()})
@@ -559,6 +561,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         stages=frozenset("plot" if s == "plots" else s for s in inherited("stages")),
         draw=inherited("draw"), plot_from=list(inherited("plot_from", [])), library=inherited("library", False),
         inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
+        needs=_needs(inherited("needs"), shared.families, f"{where}: {origins.get('needs', at)}.needs"),
         prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes,
         stage_weights=_weights("stage_weights", inherited("stage_weights"), STAGE_WEIGHTS,
                                f"{where}: {origins['stage_weights']}"),
@@ -652,6 +655,30 @@ def _check_runs(errand: dict, configurations: dict, where: str) -> None:
                        where=f"{where}: [errand].configuration",
                        hint=did_you_mean(errand["configuration"], configurations)
                        or f"configurations: {', '.join(configurations) or '(none)'}")
+
+
+def _needs(value, families: dict, where: str) -> dict[str, str]:
+    """`needs` as name → what is asked of its Run: a bare name asks `done`; a family's name asks it of each of its."""
+    given = value if isinstance(value, dict) else dict.fromkeys([value] if isinstance(value, str) else value or [], NEEDS[0])
+    for name, rule in given.items():
+        if rule not in NEEDS:
+            raise HeimdallError(f"needs asks '{name}' to be {rule!r}: {' or '.join(NEEDS)}", where=where)
+    return {one: rule for name, rule in given.items() for one in families.get(name, [name])}
+
+
+def _check_needs(configurations: dict, where: str) -> None:
+    """Each `needs` names configurations there are, and none waits, by way of others, for itself."""
+    for key, configuration in configurations.items():
+        for name in configuration.needs:
+            if name not in configurations:
+                raise HeimdallError(f"needs names '{name}', which is not a configuration", where=f"{where}: [{CFGS}.{key}].needs",
+                                    hint=did_you_mean(name, configurations) or f"configurations: {', '.join(configurations)}")
+    try:
+        graphlib.TopologicalSorter({key: c.needs for key, c in configurations.items()}).prepare()
+    except graphlib.CycleError as error:
+        loop = error.args[1][::-1]
+        raise HeimdallError(f"needs goes round in a circle: {' → '.join(loop)}", where=f"{where}: [{CFGS}.{loop[0]}].needs",
+                            hint="`extends` hands needs on; needs = [] is none") from None
 
 
 def _checked_rules(raw: dict, where: str) -> tuple[dict, dict, dict]:

@@ -87,6 +87,9 @@ def overseer(record: Path, attempt: int, *, settings: dict, workers: str | None,
         if (record / "live" / "overseer.state").exists():
             keep_states(record, attempt)
         return 0
+    from core.execution import chain
+    if chain.not_started(record, attempt, meta.get("aer", record.name), by="overseer"):    # a chain's, its turn come on Slurm
+        return 1
     intensity, packaging, scheduler = found
     folder = rundir(run)
     slurm = scheduler == "slurm"

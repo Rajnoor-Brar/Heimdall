@@ -71,12 +71,14 @@ class Run:
 def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "direct", intensity: int = 2,
              packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
              hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
-             checks=None, notices: list[dict] | None = None, chain_pid: int | None = None) -> Run:
+             checks=None, notices: list[dict] | None = None, chain_pid: int | None = None,
+             needs: list[dict] | None = None) -> Run:
     """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `checks`: the plot checks
     (`planning.build_plans`'), handed in by `run`. `notices`: the launch's own, which the overseer logs at its start
     (`{code, args, crit}`; `run`'s `run.beside_live`). `slurm`: the merged
     `[slurm]` settings on a Slurm launch (None: direct). `lost_after`: how long the initiator watches a last overseer's
-    state for a sign of life. `hook(step)`: called after each step (a test stops the launch there)."""
+    state for a sign of life. `hook(step)`: called after each step (a test stops the launch there). `needs`: the chain's
+    launches this one waits for, `{aer, attempt, rule}` (`chain.unmet`)."""
     hook = hook or (lambda step: None)
     # 1. configure
     planned = planning.build_plans(request, key, checks=checks)
@@ -90,7 +92,6 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     if "journal" in kept:
         intensity = max(intensity, 5)                 # all event records in the attempt's logstreams
     options = {"keep": kept, "restat": request.restat, "redraw": request.redraw}
-    stages = planning.stages_of(request, planned.configuration)
     if scheduler == "slurm" and slurm is None:
         from core.execution import slurm as slurmmod
         slurm = slurmmod.settings(planned.configuration)
@@ -107,12 +108,8 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     pooled = library.pool(planned.every, planned.errand, request.rerun or False)   # the library's points linked
     hook("configs")
     # 3. the task graph
-    rerun = request.rerun or False
     overseer = overseer_cpus(slurm) if slurm is not None else None
-    built = graphmod.build(planned, stages, aer=aer, done=lambda plan: not record.stale(plan, rerun),
-                           filled=lambda folder: (folder / tools_point.STAMP).exists(),
-                           overseer_cpus=overseer, max_requeues=int(runs_settings.runs()["requeues"]),
-                           sync=bool(slurm and slurm.get("sync")))
+    built = graph_of(request, planned, slurm)
     staffing = workers_of(planned, slurm)
     staffing["notices"] = [*staffing["notices"], *(notices or [])]
     if slurm is not None:                              # Q2 a: a task no foreman job can hold, refused before writing
@@ -129,7 +126,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     # 5. the attempt
     skipped = sum(row.state == "complete" for row in built.points)
     begin(run, made, scheduler=scheduler, argv=argv, intensity=intensity, packaging=packaging, widths=widths,
-          enqueued=len(made.tasks), skipped=skipped, chain_pid=chain_pid)
+          enqueued=len(made.tasks), skipped=skipped, chain_pid=chain_pid, needs=needs)
     hook("attempt")
     # 6. keys
     if scheduler == "slurm":
@@ -153,6 +150,17 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
             if task.place == "stage":
                 made.stage_cpus[task.stage] = max(made.stage_cpus.get(task.stage, 1), task.cores)
     return made
+
+
+def graph_of(request, planned, slurm: dict | None) -> graphmod.Graph:
+    """The tasks a launch of `planned` would have, what is complete left out."""
+    rerun = request.rerun or False
+    aer = tools_point.run_folders(planned.errand, planned.configuration).record.relative_to(records_root()).as_posix()
+    return graphmod.build(planned, planning.stages_of(request, planned.configuration), aer=aer,
+                          done=lambda plan: not record.stale(plan, rerun),
+                          filled=lambda folder: (folder / tools_point.STAMP).exists(),
+                          overseer_cpus=overseer_cpus(slurm) if slurm is not None else None,
+                          max_requeues=int(runs_settings.runs()["requeues"]), sync=bool(slurm and slurm.get("sync")))
 
 
 # ── 2. configs/ ───────────────────────────────────────────────────────────────────────────────────────────
@@ -361,7 +369,7 @@ def _digits(n: int) -> int:
 # ── 5. the attempt ────────────────────────────────────────────────────────────────────────────────────────
 
 def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: int, packaging: str, widths: dict,
-          enqueued: int, skipped: int, chain_pid: int | None = None) -> None:
+          enqueued: int, skipped: int, chain_pid: int | None = None, needs: list[dict] | None = None) -> None:
     """`logs/<attempt>/` and the attempt's `begin` line in `logs/attempts.jsonl` (02 § attempts.jsonl)."""
     logs = run / LOGS
     close_lost(logs / ATTEMPTS)
@@ -375,6 +383,7 @@ def begin(run: Path, made: Run, *, scheduler: str, argv: list[str], intensity: i
         "work": {"commit": here.get("revision", ""), "dirty": bool(here.get("dirty"))},
         "host": socket.gethostname(), "user": getpass.getuser(),
         **({"chain_pid": chain_pid, "chain_started": processes.started(chain_pid)} if chain_pid is not None else {}),
+        **({"needs": needs} if needs else {}),
         "tasks": {"enqueued": enqueued, "skipped_complete": skipped}, "configs_sha256": configs_digest(run / CONFIGS),
     }, lock=True)
 

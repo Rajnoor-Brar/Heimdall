@@ -81,6 +81,8 @@ def parser() -> argparse.ArgumentParser:
                           "not removed, the config's new ones appended)")
     out.add_argument("--new-serial", action="store_true",
                      help="answers the question a Run with other points asks: a new serial, that Run untouched")
+    out.add_argument("--with-needs", action="store_true",
+                     help="run first each configuration this one needs (its `needs` key) whose Run is not there yet")
     out.add_argument("--mark", metavar="NAME", help="mark the Run (over the one it has and its configuration's mark): a "
                                                    "letter or digit, then letters, digits, . _ + -, at most 40")
     out.add_argument("--with", dest="scheduler", choices=("direct", "slurm"),
@@ -92,7 +94,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 #: What `heimdall plan` takes of `run`'s: what says what would run, nothing of how it is launched.
-PLANS = ("config", "configuration", "overrides", "points", "stages", "rerun", "why", "show_config", "card", "scheduler", "mark")
+PLANS = ("config", "configuration", "overrides", "points", "stages", "rerun", "why", "show_config", "card", "scheduler", "with_needs", "mark")
 
 
 def plan_parser() -> argparse.ArgumentParser:
@@ -130,13 +132,19 @@ def main(argv: list[str]) -> int:
             print(line)
         return 0
     from core.errand import config as configmod
-    keys = configmod.load(given.config, sets=list(given.overrides)).runs(given.configuration)
+    errand = configmod.load(given.config, sets=list(given.overrides))
+    keys, added, unmet = errand.runs(given.configuration), [], {}
+    if any(errand.configurations[key].needs for key in keys):       # design 36, P4
+        from core.cli import needs
+        keys, added, unmet = needs.arrange(request, errand, keys, with_needs=given.with_needs)
+        if not (given.plan or given.why):
+            needs.refuse(request, errand, unmet)
     if len(keys) > 1:
         given.scheduler = scheduler_of(given.scheduler)
-        return sweep([replace(request, configuration=key) for key in keys],
+        return sweep([needs.of_it(request, key) if key in added else replace(request, configuration=key) for key in keys],
                      {"scheduler": given.scheduler, "intensity": given.log_intensity, "packaging": given.log_packaging,
                       "runs": runs, "workers": given.workers, "plan": given.plan, "why": given.why,
-                      "detach": given.detach, "wait": given.wait})
+                      "detach": given.detach, "wait": given.wait, **({"unmet": unmet} if unmet else {})})
     request = replace(request, configuration=keys[0])
     given.configuration = keys[0]
     if given.why:
@@ -148,7 +156,7 @@ def main(argv: list[str]) -> int:
         return 0
     given.scheduler = scheduler_of(given.scheduler)
     if given.plan:
-        return plan(request, given.configuration, given.scheduler)
+        return plan(request, given.configuration, given.scheduler, unmet=unmet)
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.log_intensity,
                               packaging=given.log_packaging, scheduler=given.scheduler,
                               lost_after=float(merged["lost_after"]), checks=PlotChecks,
@@ -180,8 +188,9 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-def plan(request, key: str | None, scheduler: str) -> int:
-    """`--plan`: the plan printed, with how many workers and why (P0d), and nothing written."""
+def plan(request, key: str | None, scheduler: str, *, chained: list[str] = (), unmet: dict | None = None) -> int:
+    """`--plan`: the plan printed, with how many workers and why (P0d), its tasks and what each waits for, and nothing
+    written. `chained`: the configurations of the same command; `unmet`: `needs.arrange`'s."""
     from core.execution.initiator import workers_of
     from core.tools import planning, tools_point
     from core.ui.printers.plan import print_plan
@@ -206,6 +215,14 @@ def plan(request, key: str | None, scheduler: str) -> int:
                combined=planned.combined, rerun=request.rerun, every=planned.every, workers=staffing["how"], at=at,
                mark=run_mark(request, planned.errand, planned.configuration,
                              tools_point.run_folders(planned.errand, planned.configuration).record))
+    if planned.configuration.needs:
+        from core.cli import needs
+        for line in needs.lines(planned.errand, planned.configuration.key, chained, unmet or {}):
+            print(line)
+    if planned.every:
+        from core.ui.printers.plan import graph_lines
+        for line in graph_lines(initiator.graph_of(request, planned, slurm).tasks):
+            print(line)
     return 0
 
 
@@ -336,10 +353,12 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
     from core.tools import planning, graph, tools_point
     from core.primitives.paths import records_root
     scheduler = options["scheduler"]
+    needed: dict[str, dict[str, str]] = {}             # each configuration's `needs`
     for request in requests:
         if request.points:
             raise HeimdallError("--points does not select a sweep of configurations", hint="name one configuration")
         planned = planning.build_plans(request, request.configuration, checks=PlotChecks)
+        needed[request.configuration] = planned.configuration.needs
         planning.refusals(request, planned)
         if not planned.every:
             raise HeimdallError(f"{request.configuration}: no point to run")
@@ -355,7 +374,7 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
         from core.ui.printers.plan import print_why
         for request in requests:
             if options.get("plan"):
-                plan(request, request.configuration, scheduler)
+                plan(request, request.configuration, scheduler, chained=list(needed), unmet=options.get("unmet"))
             else:
                 planned = planning.build_plans(request, request.configuration, checks=PlotChecks)
                 print_why(planned.errand, planned.configuration, planned.plans, post_plan=planned.post,
@@ -367,13 +386,17 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
     lost_after = float(settings.runs(runs)["lost_after"])
     beside = beside_live() if scheduler == "direct" else None      # before the chain's own Runs begin
     made: list = []
+    begun: dict[str, initiator.Run] = {}
     submitted = []
     with chain.ending(made):
         for request in requests:
             run = initiator.initiate(request, request.configuration, argv=["run", *request.argv], scheduler=scheduler,
                                      intensity=options["intensity"], packaging=options["packaging"], checks=PlotChecks,
-                                     lost_after=lost_after, notices=None if made else beside, chain_pid=os.getpid())
+                                     lost_after=lost_after, notices=None if made else beside, chain_pid=os.getpid(),
+                                     needs=[{"aer": begun[name].aer, "attempt": begun[name].attempt, "rule": rule}
+                                            for name, rule in needed[request.configuration].items() if name in begun])
             made.append(run)
+            begun[request.configuration] = run
             give_mark(request, run.record)
         if scheduler == "direct":
             return chain.execute(made, runs=runs, workers=options.get("workers"))

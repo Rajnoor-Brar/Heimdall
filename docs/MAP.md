@@ -25,7 +25,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [slurm], for running a job on Slurm (10 KB)
-- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (34 KB)
+- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (35 KB)
 - [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (50 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (7 KB)
@@ -70,7 +70,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB) ⟵ live: live-task-graph
 - [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-commands, live-console
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB) ⟵ live: live-task-graph
-- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
+- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB) ⟵ live: live-task-graph
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (6 KB) ⟵ live: live-commands, live-console
 
@@ -176,7 +176,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags, the jobs (7 KB)
 - [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (4 KB)
 - [live-pythia-record](live/pythia-record.md): App_Pythia mends Vincia's shared daughters before HepMC sees them, skips an event its reader cannot take, and says so; a tool's notice is recorded (2 KB)
-- [live-task-graph](live/task-graph.md): what a task waits for as a rule on each need; a tool's prepare as a task of its own; task_order; a cancelled task fails what needs it; work.db's schema 3 (4 KB)
+- [live-task-graph](live/task-graph.md): what a task waits for, as a rule on each need; a prepare as its own task; task_order; needs between configurations; what a cancelled task fails; work.db's schema 3 (6 KB)
 
 ## stable/examples
 

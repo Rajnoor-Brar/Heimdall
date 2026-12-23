@@ -442,7 +442,7 @@ NOT_PREFERENCES = {
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),
     "profile": ("a connection: how this one command reaches the site", "type --via with --on; via's old meaning is [run] with = \"slurm\""),
-    **dict.fromkeys(("overwrite", "new_serial", "overwrite_twin"), ("an answer: one run's, to the question its Run asks", "type it on the command line, or answer the question")),
+    **dict.fromkeys(("overwrite", "new_serial", "overwrite_twin", "with_needs"), ("an answer: one run's, to the question its Run asks", "type it on the command line, or answer the question")),
 }
 
 

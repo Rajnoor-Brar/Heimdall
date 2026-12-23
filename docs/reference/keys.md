@@ -56,6 +56,7 @@ cfgs.<name>.folder | string | -
 cfgs.<name>.title | string | -
 cfgs.<name>.description | string | -
 cfgs.<name>.mark | string | -
+cfgs.<name>.needs | string or list of strings or table | -
 cfgs.<name>.events | integer or list of integers | -
 cfgs.<name>.threads | integer | -
 cfgs.<name>.library | true or false or string | -

@@ -265,7 +265,7 @@ def first_step(line: Line) -> tuple[Line, Line | None]:
 
 
 #: The answers a refusal names, offered as buttons: the flag it names → the button. What replaces a Run comes last.
-ANSWERS = {"--new-serial": "New serial", "--rerun": "Run them again", "--yes": "Do it", "--anyway": "Run anyway", "--overwrite": "Overwrite"}
+ANSWERS = {"--with-needs": "Run them first", "--new-serial": "New serial", "--rerun": "Run them again", "--yes": "Do it", "--anyway": "Run anyway", "--overwrite": "Overwrite"}
 
 
 @dataclass(frozen=True)

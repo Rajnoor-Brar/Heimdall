@@ -313,7 +313,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`stage_weights`](#stage_weights-1) · [`task_weights`](#task_weights-1) · [`chain_weights`](#chain_weights-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1) · [`local`](#local)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`needs`](#needs) · [`events`](#events-1) · [`threads`](#threads-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`plot_from`](#plot_from-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`shards`](#shards-1) · [`shard_events`](#shard_events-1) · [`stage_weights`](#stage_weights-1) · [`task_weights`](#task_weights-1) · [`chain_weights`](#chain_weights-1) · [`spares`](#spares-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`before`](#before-1) · [`after`](#after-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`slurm`](#slurm) · [`seed`](#seed-1) · [`local`](#local)
 
 ## `extends`
 
@@ -392,6 +392,14 @@ What the configuration is for.
 | string | — | — |
 
 The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
+
+## `needs`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string or list of strings or table | — | — |
+
+Its Run starts once each named configuration's is `done`: every point complete, and its last launch ended done. `ended`: once that Run ended, however it did. `heimdall run` refuses while one is not, or with `--with-needs` runs it first. Several configurations run together (`sweep_runs`) go in the order this asks for, and one whose need failed is not started. Inherited by `extends`; `[]` is none. Never part of a point's identity: it says when, not what.
 
 ## `events`
 

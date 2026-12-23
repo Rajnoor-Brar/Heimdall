@@ -359,6 +359,17 @@
       "description": "this configuration's Run's mark when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
       "type": "string"
      },
+     "needs": {
+      "description": "the configurations whose Runs this one's waits for: `\"nominal\"`, a list, or `{ nominal = \"ended\" }`\n\nits Run starts once each named configuration's is `done`: every point complete, and its last launch ended done. `ended`: once that Run ended, however it did. `heimdall run` refuses while one is not, or with `--with-needs` runs it first. Several configurations run together (`sweep_runs`) go in the order this asks for, and one whose need failed is not started. Inherited by `extends`; `[]` is none. Never part of a point's identity: it says when, not what",
+      "type": [
+       "string",
+       "array",
+       "object"
+      ],
+      "items": {
+       "type": "string"
+      }
+     },
      "events": {
       "description": "required here if `[errand]` has none. A list is one configuration per count, `<name>_<count>` (`pdf_10k`), run in turn as `<name>`",
       "anyOf": [

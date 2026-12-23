@@ -128,6 +128,7 @@ needs = "nominal"                    # its Run starts once nominal's is done
 - `heimdall run variations` with `nominal` not complete refuses, naming it and `--with-needs`, which runs both in order.
 - `sweep_runs` orders its Runs by it. Today a failed Run never stops the next (`core/execution/chain.py`); with `needs` it does, for the ones that need it.
 - It is in no identity: it says when, not what.
+- **As built:** `done` also asks that its last launch ended `done`. On Slurm the chain's jobs still follow one another by `afterany`; the waiting overseer reads its need's end as it begins, so a stopped Run has a record that says why.
 - `heimdall run … --plan` prints the graph for the first time: each kind of task, how many, what it waits for.
 
 Design 33's `after` (a launch that follows another) stays what it is: an order between launches, whatever they are.
@@ -195,5 +196,5 @@ Each phase's live doc goes in its commit. `run-queue`'s table, its Order bullet 
 |---|---|
 | gate | answered 2026-12-23 |
 | P1 | built, `27d2ed48` (V763) |
-| P2, P3 | built, `825ea735` (V764, V765); the emulated Slurm's 4 passed; the real generators' tests: below |
-| P4 | after them, by itself |
+| P2, P3 | built, `825ea735` (V764, V765); the emulated Slurm's 4 passed; the real generators' 9 passed, real Sherpa's prepare seen as its own task |
+| P4 | built (V766) |

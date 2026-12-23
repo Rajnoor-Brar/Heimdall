@@ -314,6 +314,7 @@ class Configuration:
     serial_removal: list = field(default_factory=list)  # the points an o removes from that Run, at acceptance
     inference: dict | None = None                       # v3: what infers a resolved chain's interfaces per point (V153)
     own: dict = field(default_factory=dict)             # V179: its own vars and data (OWN_TABLES), over the file's
+    needs: dict = field(default_factory=dict)           # the configurations its Run waits for: name → "done" or "ended" (NEEDS)
     mark: str = ""                                      # its folder's mark when a run gives none and it has none (V223)
     prefix: list = field(default_factory=lambda: ["serial"])   # the appendixes (doc:errand-file): names whose tags name
     suffix: list = field(default_factory=list)                 # its Run folder, <prefix>_<folder>_<suffix> (tools_point.name_of)
@@ -393,6 +394,10 @@ class Errand:
         if self.configuration in self.families:
             return list(self.families[self.configuration])
         return [self.pick(None).key]
+
+
+#: What a configuration may need of another's Run (design 36, P4): the first is what a bare name means.
+NEEDS = ("done", "ended")
 
 
 #: A name of one of Heimdall's presets: heimdall:<name>, framework/schemas/presets/<name>.toml.

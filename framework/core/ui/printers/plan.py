@@ -197,6 +197,26 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
               f"{', '.join(plot_figures.formats_of(errand.plot))} → {plans[0].folders.plots}")
 
 
+def graph_lines(tasks) -> list[str]:
+    """--plan's account of the task graph (design 36): each kind of task a launch would make, how many, and the kinds it
+    waits for, as `graph.build` has them."""
+    if not tasks:
+        return ["tasks: none, all is complete"]
+    kind = {t.name: "shards" if t.shard else {"combine": "merge"}.get(t.stage, t.stage) if t.point else t.stage for t in tasks}
+    said = {"quorum": "enough {}", "ended": "{}, however they end"}
+    count: dict[str, int] = {}
+    after: dict[str, dict[str, None]] = {}
+    for t in tasks:
+        count[kind[t.name]] = count.get(kind[t.name], 0) + 1
+        for need in t.needs:
+            if need in kind:
+                after.setdefault(kind[t.name], {})[said.get(t.rules.get(need, ""), "{}").format(kind[need])] = None
+    spares = sum(bool(getattr(t, "spare", 0)) for t in tasks)
+    return [f"tasks: {len(tasks)}"] + [
+        f"  {name:8s} {n:>6,}" + (f" ({spares} spare)" if name == "shards" and spares else "")
+        + (f"   after {', '.join(after[name])}" if name in after else "") for name, n in count.items()]
+
+
 def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combined=()) -> None:
     """--why (V57): each point and stage that would run, and what changed since it last completed (today's, round 64
     P10a)."""

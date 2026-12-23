@@ -88,5 +88,5 @@ def test_every_command_that_takes_yes_is_of_two_steps_or_asks_in_the_terminal(kn
 def test_a_refusals_answers_are_its_flags(known):
     line = c.Line(known["run"], ["Demo/jets"])
     assert c.answers(line, "it has other points\n  hint: --overwrite, or --new-serial") == [
-        ("Overwrite", "--overwrite"), ("New serial", "--new-serial")]
+        ("New serial", "--new-serial"), ("Overwrite", "--overwrite")]                  # what replaces a Run, last
     assert c.answers(line, "no such configuration") == []

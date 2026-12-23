@@ -20,7 +20,7 @@ SHOWN = 2000
 
 
 class TaskLogScreen(Screen):
-    BINDINGS = [Binding("escape", "app.pop_screen", "Back"), Binding("+", "crit(1)", "Fewer"),
+    BINDINGS = [Binding("escape,q", "app.back", "Back"), Binding("+", "crit(1)", "Fewer"),
                 Binding("-", "crit(-1)", "More")]
 
     def __init__(self, record: Path, attempt: int, task: str):

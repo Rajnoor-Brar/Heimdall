@@ -52,7 +52,10 @@ def test_a_job_is_stopped_only_once_asked_and_answered(records, folder, monkeypa
         await pilot.press("s")
         await pilot.pause()
         assert isinstance(app.screen, AskScreen) and stopped == []
-        await pilot.press("enter")
+        await pilot.press("enter")                     # on the safe answer: a second enter changes nothing
+        await rest(app, pilot)
+        assert stopped == [] and not isinstance(app.screen, AskScreen)
+        await pilot.press("s", "tab", "enter")
         await rest(app, pilot)
     on(do, page="jobs")
     assert stopped == ["draw-2"]

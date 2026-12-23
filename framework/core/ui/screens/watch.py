@@ -326,8 +326,14 @@ class WatchPage(Vertical):
         self.min_crit, self.lines = catalogue.CRITICALITY.index(event.key), []
         await self.tick()
 
+    def back(self) -> bool:
+        return self.record is None and self.query_one(Picker).unfind()
+
     def enter(self) -> None:
         """The page comes to the front: the focus on what is first to move in."""
+        self.home()
+
+    def home(self) -> None:
         if self.record is None:
             self.query_one(Picker).rows.focus()
         elif self.current == "foremen":
@@ -343,7 +349,7 @@ class WatchPage(Vertical):
 
     def action_ask(self, verb: str) -> None:
         if self.record is not None:
-            self.app.ask(self.record, self.now.aer if self.now else "/".join(self.record.parts[-3:]), verb)
+            self.app.ask(self.record, self.now.aer if self.now and self.now.aer else "/".join(self.record.parts[-3:]), verb)
 
     def selected_task(self) -> str | None:
         """The task of the worker under the cursor, or the point's under it."""

@@ -24,8 +24,8 @@ BAR, SHORT = 24, 6
 
 
 class JobsPage(Vertical):
-    KEYS = (("↑↓", "choose"), ("s", "stop"), ("y", "copy"))
-    BINDINGS = [Binding("s", "stop", "stop"), Binding("y", "copy", "copy")]
+    KEYS = (("↑↓", "choose"), ("s", "stop"), ("y", "copy line"), ("Y", "copy output"))
+    BINDINGS = [Binding("s", "stop", "stop"), Binding("y", "copy", "copy the line"), Binding("Y", "copy_said", "copy what it said")]
 
     def __init__(self, job: str | None = None):
         super().__init__(id="p-jobs", classes="page jobs")
@@ -120,19 +120,29 @@ class JobsPage(Vertical):
     def action_stop(self) -> None:
         job = self.job
         if job is not None and job.live:
-            self.app.confirm(f"Stop {job.name}?  It ends as ctrl-c ends it in a terminal; what is whole is kept.", "stop", self.stop)
+            self.app.confirm(f"Stop {job.name}?", "Stop it", lambda: self.stop(job), no="Keep it running",
+                             about=f"[bold]{fmt.esc(job.line)}[/]\nIt ends as ctrl-c ends it in a terminal; what is whole is kept.")
 
-    def stop(self) -> None:
+    def stop(self, job: jobs.Job) -> None:
+        """The job that was asked about, whichever is chosen by now."""
         try:
-            self.job.stop()
+            job.stop()
         except HeimdallError as error:
             self.app.notify(error.message, severity="warning")
         self.tick()
 
     def action_copy(self) -> None:
-        self.app.copy_to_clipboard("\n".join(self.said) + "\n")
-        self.app.notify("copied")
+        self.app.copy(self.job.line if self.job is not None else "", "the line")
+
+    def action_copy_said(self) -> None:
+        self.app.copy("\n".join(self.said), "what it said")
+
+    def back(self) -> bool:
+        return False
 
     def enter(self) -> None:
         self.tick()
+        self.home()
+
+    def home(self) -> None:
         self.query_one(".list", Rows).focus(scroll_visible=False)

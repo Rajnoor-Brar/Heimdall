@@ -43,10 +43,15 @@ class Child:
     code: int | None = None
     took: float = 0.0
     process: asyncio.subprocess.Process | None = None
+    since: float | None = None                         # when it was asked for (monotonic): its process comes a moment later
+    unwanted: bool = False                             # it was asked to end before there was one
 
     @property
     def going(self) -> bool:
-        return self.process is not None and self.code is None
+        return self.since is not None and self.code is None
+
+    def begin(self) -> None:
+        self.since = time.monotonic()
 
     #: Whether it goes on once the app is left.
     stays = False
@@ -60,6 +65,8 @@ class Child:
             *heimdall(self.argv), cwd=self.work or Path.cwd(), env=environment(self.work, columns) | (env or {}),
             stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             start_new_session=True)
+        if self.unwanted:
+            self.end()
         left = b""
         while chunk := await self.process.stdout.read(65536):
             *whole, left = (left + chunk).replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n")
@@ -78,7 +85,8 @@ class Child:
 
     def end(self) -> None:
         """Ask it to end, as ctrl-c would."""
-        if self.going:
+        self.unwanted = True
+        if self.process is not None and self.code is None:
             try:
                 os.killpg(self.process.pid, signal.SIGINT)
             except ProcessLookupError:
@@ -91,12 +99,10 @@ class JobChild(Child):
     job: jobs.Job | None = None
     stays = True
 
-    @property
-    def going(self) -> bool:
-        return self.job is not None and self.code is None
-
     async def run(self, on_line: Callable[[str], None], columns: int = 100, env: dict | None = None) -> int:
         self.job = jobs.start(self.argv, work=self.work, env=environment(self.work, columns) | (env or {}), cwd=self.work or Path.cwd())
+        if self.unwanted:
+            self.end()
         tail = jobs.Tail(self.job.output)
         while True:
             going = self.job.live
@@ -111,7 +117,8 @@ class JobChild(Child):
         return self.code
 
     def end(self) -> None:
-        if self.going and self.job.live:
+        self.unwanted = True
+        if self.job is not None and self.code is None and self.job.live:
             self.job.stop()
 
 

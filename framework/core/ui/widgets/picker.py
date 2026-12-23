@@ -125,12 +125,14 @@ class Picker(Vertical):
         event.stop()
         self.rows.focus()
 
-    def key_escape(self) -> None:
+    def unfind(self) -> bool:
+        """The filter closed; False when it was not open."""
         find = self.query_one(".find", Input)
-        if find.display:
-            find.value = ""
-            find.display = False
-            self.rows.focus()
+        if not find.display:
+            return False
+        find.value, find.display = "", False
+        self.rows.focus()
+        return True
 
     def on_rows_chosen(self, event: Rows.Chosen) -> None:
         event.stop()

@@ -262,9 +262,42 @@ def first_step(line: Line) -> tuple[Line, Line | None]:
     return say, do
 
 
-#: The answers a refusal names, offered as buttons: the flag it names → the button.
-ANSWERS = {"--overwrite": "Overwrite", "--new-serial": "New serial", "--rerun": "Run them again", "--yes": "Do it",
-           "--anyway": "Run anyway"}
+#: The answers a refusal names, offered as buttons: the flag it names → the button. What replaces a Run comes last.
+ANSWERS = {"--new-serial": "New serial", "--rerun": "Run them again", "--yes": "Do it", "--anyway": "Run anyway", "--overwrite": "Overwrite"}
+
+
+@dataclass(frozen=True)
+class Deed:
+    """What cannot be taken back, as its popup asks about it: the question, what it does, the button."""
+    question: str
+    about: str
+    yes: str
+
+
+def deed(line: Line) -> Deed | None:
+    """The deed `line` does; None for one that loses nothing, or only says what it would do."""
+    name, about = line.command.name, " ".join(line.words)
+    if line.has("--plan"):
+        return None
+    if name == "archive" and line.has("--yes") and not line.has("--keep"):
+        return Deed(f"Archive {about}, and clear it?", "Its records, results and reports are packed into archives/, checked, then deleted here."
+                    + (" The logs are left out of the archive: they are lost." if line.has("--no-logs") else ""), "Archive and clear")
+    if name == "prune" and line.has("--yes"):
+        return Deed(f"Delete the unused points{f' of {about}' if about else ''}?", "The points no Run links are deleted, records and products. They do not come back.",
+                    "Delete them")
+    if name == "clean" and line.has("--yes"):
+        return Deed(f"Delete what clean named{f' of {about}' if about else ''}?", "It does not come back.", "Delete it")
+    if name == "build" and line.has("--clean"):
+        return Deed("Empty the build first?", "Every program and plugin in it is deleted, and compiled again.", "Empty and build")
+    if line.has("--overwrite"):
+        return Deed("Overwrite what is there?", "The twin's files that changed there are replaced." if name == "site" else
+                    "That Run becomes this errand's: its points that the errand has no more are deleted, the new ones added.", "Overwrite")
+    return None
+
+
+def nothing(said: str) -> bool:
+    """Whether a command that said what it would do found nothing to do."""
+    return any(l.lower().startswith(("nothing to ", "make: nothing to be done")) for l in said.splitlines())
 
 
 #: What a command that said what it would do may be asked to say again with, beside `Do it`: the button, the flag.

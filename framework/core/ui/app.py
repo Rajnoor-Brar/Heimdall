@@ -83,7 +83,7 @@ class HeimdallApp(App):
     AUTO_FOCUS = ""
     COMMANDS = {Anything}
     BINDINGS = [
-        Binding("q,d", "quit", "quit"), Binding("ctrl+c", "quit", "quit", priority=True, show=False),
+        Binding("escape,q", "back", "close"), Binding("ctrl+c", "leave", "copy, or close", priority=True, show=False),
         Binding("t", "theme", "theme"), Binding("question_mark", "keys", "keys"), Binding("W", "workdir", "work dir"),
         Binding("left_square_bracket", "page(-1)", show=False), Binding("right_square_bracket", "page(1)", show=False),
         Binding("plus,equals_sign", "density(1)", show=False), Binding("minus", "density(-1)", show=False),
@@ -108,6 +108,7 @@ class HeimdallApp(App):
         self.ticks = 0
         self.first_command = command                   # a command line to open its form with, `heimdall` left out
         self.go_to: Path | None = None                 # the work dir to begin again in, once left
+        self.working: list[Child] = []                # the commands at work, whichever page began them
 
     def compose(self) -> ComposeResult:
         yield TopBar()
@@ -151,6 +152,19 @@ class HeimdallApp(App):
 
     def base(self, kind):
         return self.screen_stack[0].query_one(kind)
+
+    async def press_key(self, key: str) -> None:
+        """A click on the key bar: what the key does on the page in front, whatever has the focus (a letter pressed for
+        it would be typed into the field one is in)."""
+        page = self.base(f"#p-{slug(self.page)}")
+        for node in (page, self):
+            for binding in Binding.make_bindings(node.BINDINGS):
+                if binding.key == key:
+                    await self.run_action(binding.action, node)
+                    return
+        if isinstance(self.focused, Input):
+            page.home()
+        self.simulate_key(key)
 
     def on_resize(self) -> None:
         self.fit()
@@ -207,26 +221,49 @@ class HeimdallApp(App):
         mine = (*page.KEYS, *((("k", "kill, once asked to stop"), ("f o g", "foremen, points, log")) if self.page == "watch" else ()))
         self.push_screen(KeysScreen([(self.page, mine), ("everywhere", (
             ("[ ]", "the page before, the next"), ("ctrl+p", "any command, by a part of its name"), ("tab", "the next part of the page"),
-            ("esc", "out of a field, back"), ("W", "another work dir"), ("t", "light or dark"), ("q", "quit: no Run is stopped")))]))
+            ("esc", "close what is on top, one a press; at the end the console: no Run is stopped"), ("q", "as esc, but typed in a field"),
+            ("ctrl+c", "copy what is selected; with nothing selected, close the console"), ("W", "another work dir"), ("t", "light or dark")))]))
 
     def pick(self, title: str, choices: list[Choice], then: Callable[[str], None], said: str = "") -> None:
         self.push_screen(PickScreen(title, choices, then, said))
 
-    def confirm(self, question: str, yes: str, then: Callable[[], None]) -> None:
-        self.push_screen(AskScreen(question, yes, then))
+    def confirm(self, question: str, yes: str, then: Callable[[], None], *, about: str = "", no: str = "No", danger: bool = True) -> None:
+        self.push_screen(AskScreen(question, yes, then, about=about, no=no, danger=danger))
+
+    def copy(self, text: str, what: str) -> None:
+        if not text.strip():
+            return self.notify("nothing to copy yet", severity="warning")
+        self.copy_to_clipboard(text)
+        self.notify(f"copied {what}")
+
+    async def action_back(self) -> None:
+        """`esc`: what is on top is closed, one a press: a screen over the page, then what is open in the page; at the end the console."""
+        if self.screen is not self.screen_stack[0]:
+            self.pop_screen()
+        elif not self.base(f"#p-{slug(self.page)}").back():
+            await self.action_quit()
+
+    async def action_leave(self) -> None:
+        """`ctrl+c`: what is selected is copied; with nothing selected, the console is closed, or its question answered yes."""
+        field = self.focused if isinstance(self.focused, Input) else None
+        if chosen := (field.selected_text if field is not None else "") or self.screen.get_selected_text():
+            return self.copy(chosen, "what is selected")
+        await self.action_quit()
 
     async def action_quit(self) -> None:
-        """Leaves; a command still at work is asked about first, since it would end with the app."""
-        going = [o for screen in self.screen_stack for o in screen.query(Output) if o.going and not o.said.child.stays]
-        if not going:
-            return self.exit()
-        if isinstance(self.screen, AskScreen):
-            return self.leave_with(going)
-        self.confirm(f"`{shlex.join(going[0].said.child.argv)[:60]}` is still at work: end it?", "end it and quit", partial(self.leave_with, going))
+        """Leaves; the commands still at work are asked about first, since they would end with the app."""
+        going = [child for child in self.working if child.going and not child.stays]
+        if not going or isinstance(self.screen, AskScreen) and self.screen.then == self.leave_with:
+            return self.leave_with()
+        one = len(going) == 1
+        self.confirm("Close the console?" if one else f"Close the console? {len(going)} commands are at work.", "End it and close" if one else "End them and close",
+                     self.leave_with, no="Keep working",
+                     about="\n".join([("This command is" if one else "These are") + " still at work, and would end with it:", *(f"  [bold]heimdall {fmt.esc(shlex.join(c.argv))}[/]" for c in going)]))
 
-    def leave_with(self, going: list[Output]) -> None:
-        for output in going:
-            output.said.child.end()
+    def leave_with(self) -> None:
+        for child in self.working:
+            if not child.stays:
+                child.end()
         self.exit()
 
     # ── the Runs ──
@@ -237,6 +274,8 @@ class HeimdallApp(App):
             self.run_worker(self.watch_page.tick(), group="tick", exclusive=True)
         if self.page == "jobs":
             self.base(JobsPage).tick()
+        if self.page == "run" and self.ticks % 2 == 0:
+            self.base(RunPage).look()
         if self.ticks % SCAN_EVERY == 0 or (self.page == "runs" and self.found and self.found.live):
             self.look()
 
@@ -314,7 +353,8 @@ class HeimdallApp(App):
         if verb == "kill" and record not in self.asked and not self._stopping(record):
             return self.notify("stop it first (s): kill is for a Run that does not stop", severity="warning")
         if verb in ("stop", "kill", "cancel"):
-            return self.confirm(f"{what[0].upper()}{what[1:]}  {ENDS[verb]}", verb, partial(self.send, record, aer, verb, args))
+            return self.confirm(f"{what[0].upper()}{what[1:]}", {"stop": "Stop it", "kill": "Kill it", "cancel": "Cancel the task"}[verb],
+                                partial(self.send, record, aer, verb, args), about=ENDS[verb], no="Keep it running")
         self.send(record, aer, verb, args)
 
     def _stopping(self, record: Path) -> bool:
@@ -345,7 +385,8 @@ class HeimdallApp(App):
         def start(output: Output, tab: str) -> None:
             bare = line.without("--plan", "--why", "--show-config")
             output.carry_out(bare.toggled(tab) if tab else line, paths.find_work())
-        self.push_screen(PlanScreen(start, "" if line.has("--card") else says[0] if says else "--plan"))
+        self.push_screen(PlanScreen(start, "" if line.has("--card") else says[0] if says else "--plan",
+                                    launch=lambda: self.base(RunPage).ask_launch(line.without("--plan", "--why", "--show-config", "--card"))))
 
     def launch(self, line: Line) -> None:
         """`heimdall run … --detach`, its words shown; begun, it is watched."""

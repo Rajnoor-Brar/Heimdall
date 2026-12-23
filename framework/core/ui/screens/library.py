@@ -29,9 +29,9 @@ ACTS = {"verify": ("v", "Verify"), "adopt": ("a", "Adopt a Run …"), "prune": (
 
 
 class LibraryPage(Vertical):
-    KEYS = (("↑↓", "choose"), *((key, name) for name, (key, _) in ACTS.items()), ("esc", "the points"), ("y", "copy"))
+    KEYS = (("↑↓", "choose"), *((key, name) for name, (key, _) in ACTS.items()), ("y", "copy line"), ("Y", "copy output"))
     BINDINGS = [*(Binding(key, f"act('{name}')", name) for name, (key, _) in ACTS.items()),
-                Binding("escape", "points", show=False), Binding("y", "copy", "copy")]
+                Binding("y", "copy", "copy the line"), Binding("Y", "copy_said", "copy what it said")]
 
     def __init__(self, page: str, known: dict[str, Command]):
         super().__init__(id="p-library", classes="page library")
@@ -162,13 +162,23 @@ class LibraryPage(Vertical):
         self.query_one(Output).display = output
         self.query_one("#points-of").display = not output
 
-    def action_points(self) -> None:
+    def back(self) -> bool:
+        """What an action said is over the points: back to them."""
+        if not self.query_one(Output).display:
+            return False
         self.show(False)
-        self.query_one("#shelves Rows", Rows).focus(scroll_visible=False)
+        self.home()
+        return True
 
     def action_copy(self) -> None:
         self.query_one(Output).action_copy()
 
+    def action_copy_said(self) -> None:
+        self.query_one(Output).action_copy_said()
+
     def enter(self) -> None:
         self.load()
+        self.home()
+
+    def home(self) -> None:
         self.query_one("#shelves Rows", Rows).focus(scroll_visible=False)

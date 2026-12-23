@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import textwrap
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -39,7 +40,7 @@ class Said:
 
 
 class Output(Vertical):
-    BINDINGS = [Binding("y", "copy", "copy")]
+    BINDINGS = [Binding("y", "copy", "copy the line"), Binding("Y", "copy_said", "copy what it said")]
 
     class Started(Message):
         """A line of the About was chosen to start from."""
@@ -60,7 +61,7 @@ class Output(Vertical):
             yield Text("Output", classes="title", markup=False)
         else:
             yield Chips(classes="views")
-            with VerticalScroll(classes="about", can_focus=False):
+            with VerticalScroll(classes="about"):       # its arrows and PageDown
                 yield Rows()
         yield Log(classes="lines", max_lines=20000)
         yield Text(classes="foot")
@@ -68,6 +69,7 @@ class Output(Vertical):
 
     def on_mount(self) -> None:
         self.show(self.said)
+        self.set_interval(1.0, self.beat)
 
     def show(self, said: Said) -> None:
         """Another command's output, as it was left (it goes on being written while its command is at work)."""
@@ -87,12 +89,23 @@ class Output(Vertical):
             self.query_one(".about").display = not shown
             self.explain()
         self.query_one(Log).display = shown
-        self.query_one(".foot", Text).update(("[$primary]at work …[/]" + (fmt.muted("  a job of its own: it goes on if you leave (page jobs)") if said.child.stays else "")) if going else said.foot if shown else "")
+        self.query_one(".foot", Text).update(self.at_work() if going else said.foot if shown else "")
         self.query_one(".foot").display = shown or going
         chips = [Chip(STOP, "Stop it", tone="danger")] if going else \
-            [Chip(str(n), label, tone="go" if n == 0 else "") for n, (label, _) in enumerate(said.answers)]
+            [Chip(str(n), label, tone="danger" if commands.deed(line) else "go" if n == 0 else "") for n, (label, line) in enumerate(said.answers)]
         self.query_one(".answers", Chips).show(("", chips))
         self.query_one(".answers").display = bool(chips) and (shown or going)
+
+    def at_work(self) -> str:
+        child = self.said.child
+        took = int(time.monotonic() - child.since)
+        return f"[$primary]at work …[/]{fmt.muted(f' {fmt.spoken(took)}') if took else ''}" + (
+            fmt.muted("  a job of its own: it goes on if you leave (page jobs)") if child.stays else "")
+
+    def beat(self) -> None:
+        """The seconds it has been at work: one that says nothing for long has not hung."""
+        if self.going:
+            self.query_one(".foot", Text).update(self.at_work())
 
     def explain(self) -> None:
         """The command's About for the width there is."""
@@ -149,6 +162,8 @@ class Output(Vertical):
     def start(self, line: Line, then: Line | None = None) -> None:
         said = self.said
         said.child = child(line.argv(), said.work)
+        said.child.begin()
+        self.app.working.append(said.child)
         said.lines, said.foot, said.answers = [f"$ {commands.compose(line)}", ""], "", []
         self.show(said)
         self.app.run_worker(self._go(said, line, then), group="commands", exit_on_error=False)
@@ -164,9 +179,12 @@ class Output(Vertical):
         except OSError as error:
             add(str(error))
             code = ran.code = 127
+        finally:
+            ran.code = 1 if ran.code is None else ran.code
+            self.app.working.remove(ran)
         tone = "success" if code == 0 else "error"
         said.foot = f"[$muted]{fmt.esc(commands.compose(line))}[/]\n[${tone}]exit {code}[/] [$muted]· {ran.took:.1f} s[/]"
-        said.answers = [("Do it", then), *commands.variants(line)] if then is not None and code == 0 else \
+        said.answers = ([] if commands.nothing(ran.said()) else [("Do it", then), *commands.variants(line)]) if then is not None and code == 0 else \
             [(label, line.toggled(flag)) for label, flag in commands.answers(line, ran.said())] if code else []
         if self.said is said and self.is_mounted:
             self.draw()
@@ -179,8 +197,14 @@ class Output(Vertical):
         if event.key == STOP:
             return self.said.child.end()
         label, line = self.said.answers[int(event.key)]
-        self.start(*(commands.first_step(line) if label in {word for words in commands.VARIANTS.values() for word, _ in words} else (line,)))
+        if label in {word for words in commands.VARIANTS.values() for word, _ in words}:
+            return self.start(*commands.first_step(line))
+        if (deed := commands.deed(line)) is not None:
+            return self.app.confirm(deed.question, deed.yes, lambda: self.start(line), about=deed.about)
+        self.start(line)
 
     def action_copy(self) -> None:
-        self.app.copy_to_clipboard("\n".join(self.said.lines) + "\n")
-        self.app.notify("copied")
+        self.app.copy(self.said.lines[0].removeprefix("$ ") if self.said.lines else "", "the line")
+
+    def action_copy_said(self) -> None:
+        self.app.copy("\n".join(self.said.lines[2:]), "what it said")

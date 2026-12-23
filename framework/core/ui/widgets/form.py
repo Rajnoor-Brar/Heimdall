@@ -265,14 +265,15 @@ class Form(Vertical):
         if isinstance(self.screen.focused, Input):
             self.screen.focus_previous()
 
-    def key_escape(self) -> None:
-        if self.at is not None:
-            self.at = None
-            next(c for c in self.query(".args") if c.parent.display).focus()
-            self.say()
-            self.post_message(self.Changed(self))
-        else:
-            self.screen.set_focus(None)
+    def leave(self) -> bool:
+        """Out of the field one is in, or of the line; False when one is in none. The page says where the focus goes."""
+        inside = isinstance(self.screen.focused, Input) and self.has_focus_within
+        if self.at is None and not inside:
+            return False
+        self.at = None
+        self.say()
+        self.post_message(self.Changed(self))
+        return True
 
     # ── what a picker fills ──
 

@@ -39,9 +39,9 @@ class Kept:
 
 
 class CommandPage(Vertical):
-    KEYS = (("tab", "next part"), ("↑↓", "choose"), ("/", "find"), ("x", "RUN"), ("e", "the line"), ("i", "about"), ("f", "full"), ("y", "copy"))
+    KEYS = (("tab", "next part"), ("↑↓", "choose"), ("/", "find"), ("x", "RUN"), ("e", "the line"), ("i", "about"), ("f", "full"), ("y", "copy line"), ("Y", "copy output"))
     BINDINGS = [Binding("x", "do", "RUN"), Binding("e", "line", "the line"), Binding("slash", "find", "find"),
-                Binding("y", "copy", "copy"), Binding("f", "full", "output full"), Binding("i", "about", "about")]
+                Binding("y", "copy", "copy the line"), Binding("Y", "copy_said", "copy what it said"), Binding("f", "full", "output full"), Binding("i", "about", "about")]
 
     def __init__(self, page: str, known: dict[str, Command]):
         super().__init__(id="p-" + page.replace(" ", "-"), classes="page command")
@@ -110,9 +110,12 @@ class CommandPage(Vertical):
             self.form.run_it("run")
 
     def action_about(self) -> None:
-        """What the command is for, or what it said."""
-        self.query_one(Output).turn()
-        self.set_class(True, "carded")
+        """What the command is for, or what it said; in a low window, where neither is in view, the first."""
+        hidden = self.screen.has_class("low") and not self.has_class("carded")
+        self.query_one(Output).turn("about" if hidden else "")
+        self.add_class("carded")
+        if self.query_one(Output).view == "about":     # its arrows and PageDown
+            self.call_after_refresh(self.query_one("Output .about").focus)
 
     def action_full(self) -> None:
         """The output over the whole page, and back."""
@@ -243,17 +246,30 @@ class CommandPage(Vertical):
             self.query_one(Picker).action_find()
 
     def action_copy(self) -> None:
-        self.query_one(Output).action_copy()
+        self.app.copy(self.form.text, "the line")
 
-    def key_escape(self) -> None:
-        """In a low window the output is over the form: back to it."""
-        if self.has_class("carded"):
-            self.remove_class("carded")
-            self.enter()
+    def action_copy_said(self) -> None:
+        self.query_one(Output).action_copy_said()
+
+    def back(self) -> bool:
+        """What is open in the page, closed, the last opened first; False when nothing is."""
+        over = self.has_class("full") or self.has_class("carded") and self.screen.has_class("low")   # the output, over the form
+        self.remove_class("full", "carded")
+        if not over:
+            if self.query_one(Picker).unfind():
+                return True
+            if not self.form.leave():
+                return False
+        self.call_after_refresh(self.home)
+        return True
 
     def enter(self) -> None:
         if not self.form.line.words and not self.form.line.options:
             self.open(self.current)
+        self.home()
+
+    def home(self) -> None:
+        """The focus on what is first to move in."""
         picker = self.query_one(Picker)
         (picker.rows if picker.display else self.form.query_one(".args")).focus(scroll_visible=False)
 

@@ -140,10 +140,15 @@ Chips { height: auto; width: 1fr; }
 Over { align: center middle; background: $background 70%; }
 .over { width: 90%; max-width: 130; height: 85%; margin: 0; }
 .plan { background: $background; padding: 1 2 0 2; }
-AskScreen { align: center bottom; background: $background 30%; }
-#ask { height: 4; padding: 1 2; background: $surface; border-top: solid $error; }
-#question { width: auto; margin-right: 3; text-style: bold; }
-#answers { width: 1fr; }
+AskScreen { align: center middle; background: $background 50%; }
+#ask { width: 76; max-width: 96%; height: auto; max-height: 96%; padding: 1 3; background: $surface; border: round $error; }
+.calm #ask { border: round $primary; }
+#question { height: auto; text-style: bold; }
+#about { height: auto; max-height: 12; margin-top: 1; }
+#answers { width: 1fr; margin-top: 1; }
+.short #ask { padding: 0 2; }
+.short #about { max-height: 8; }
+.hint { height: 1; margin-top: 1; }
 
 /* a task's logs */
 #task-logs-title { height: 3; padding: 1 3; text-style: bold; }

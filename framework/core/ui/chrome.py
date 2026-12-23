@@ -72,9 +72,10 @@ class Rail(Vertical):
 
 
 class KeyBar(Text):
-    """The keys of the page in front, then the app's; a click on one is its press."""
-    APP = (("[ ]", "page"), ("ctrl+p", "any command"), ("t", "theme"), ("?", "keys"), ("q", "quit"))
-    PRESSES = {"enter": "enter", "/": "slash", "?": "question_mark", "[ ]": "right_square_bracket", "+ −": "plus", "↑↓": "down"}
+    """The keys of the page in front, then the app's; a click on one does what it says (`App.press_key`)."""
+    APP = (("[ ]", "page"), ("ctrl+p", "any command"), ("t", "theme"), ("?", "keys"), ("esc", "close"))
+    PRESSES = {"/": "slash", "?": "question_mark", "[": "left_square_bracket", "]": "right_square_bracket", "+": "plus", "−": "minus",
+               "↑↓": "down", "esc": "escape"}
 
     def __init__(self):
         super().__init__(id="keys")
@@ -94,21 +95,28 @@ class KeyBar(Text):
                 text += "[$panel]│[/]   "
                 x += 4
             for key, word in part:
-                self.places.append((x, x + len(key) + len(word) + 1, self.PRESSES.get(key, key)))
+                first, two, last = key.partition(" ")  # two keys in one: the mouse is on one of them
+                if two:
+                    self.places.append((x, x + len(first), self.PRESSES.get(first, first)))
+                self.places.append((x + len(first + two if two else ""), x + len(key) + len(word) + 1, self.PRESSES.get(last or key, last or key)))
                 text += f"[bold $foreground]{fmt.esc(key)}[/] {word}   "
                 x += len(key) + len(word) + 4
         self.update(text + said)
 
-    def on_click(self, event: events.Click) -> None:
+    async def on_click(self, event: events.Click) -> None:
         at = event.get_content_offset(self)
         for start, end, key in self.places if at is not None else ():
             if start <= at.x < end:
-                self.app.simulate_key(key)
+                await self.app.press_key(key)
 
 
 class Over(ModalScreen):
-    """What opens over a page; `escape` closes it."""
-    BINDINGS = [Binding("escape", "dismiss", "back"), Binding("ctrl+c", "app.quit", show=False, priority=True)]
+    """What opens over a page; `escape` closes it, what is open in it first."""
+    BINDINGS = [Binding("escape,q", "back", "back"), Binding("ctrl+c", "app.leave", show=False, priority=True)]
+
+    def action_back(self) -> None:
+        if not any(picker.unfind() for picker in self.query(Picker)):
+            self.dismiss()
 
 
 class PickScreen(Over):
@@ -132,20 +140,25 @@ class PickScreen(Over):
 
 
 class AskScreen(Over):
-    """A question in the key bar's place: `enter` is yes, `escape` no."""
-    BINDINGS = [Binding("enter,y", "yes", "yes"), Binding("n", "dismiss", "no")]
+    """A question in a popup: what it is about to do, then its answers in a row of their own. The first has the focus:
+    `no` where something ends or is lost, so that a second `enter` changes nothing; else the act. `y` is always yes."""
+    BINDINGS = [Binding("y", "yes", "yes"), Binding("n", "no", "no"), Binding("tab", "turn(1)", show=False), Binding("shift+tab", "turn(-1)", show=False)]
 
-    def __init__(self, question: str, yes: str, then: Callable[[], None]):
-        super().__init__(classes="asking")
-        self.question, self.yes, self.then = question, yes, then
+    def __init__(self, question: str, yes: str, then: Callable[[], None], *, about: str = "", no: str = "No", danger: bool = True):
+        super().__init__(classes="asking" + ("" if danger else " calm"))
+        self.question, self.yes, self.then, self.about, self.no, self.danger = question, yes, then, about, no, danger
 
     def compose(self) -> ComposeResult:
-        with Horizontal(id="ask"):
+        chips = [Chip("no", self.no), Chip("yes", self.yes, tone="danger" if self.danger else "go")]
+        with Vertical(id="ask"):
             yield Text(self.question, id="question", markup=False)
-            yield Chips([("", [Chip("yes", f"enter  {self.yes}", tone="danger"), Chip("no", "esc  no")])], id="answers")
+            if self.about:
+                with VerticalScroll(id="about", can_focus=False):
+                    yield Text(self.about)
+            yield Chips([("", chips if self.danger else chips[::-1])], id="answers")
 
     def on_mount(self) -> None:
-        self.query_one(Chips).can_focus = False
+        self.query_one("#answers").focus()
 
     @on(Chips.Pressed)
     def _pressed(self, event: Chips.Pressed) -> None:
@@ -156,10 +169,16 @@ class AskScreen(Over):
         self.dismiss()
         self.then()
 
+    def action_no(self) -> None:
+        self.dismiss()
+
+    def action_turn(self, by: int) -> None:
+        self.query_one("#answers", Chips).action_step(by)
+
 
 class KeysScreen(Over):
     """Every key, by page (`?`)."""
-    BINDINGS = [Binding("question_mark,q,enter", "dismiss", "back")]
+    BINDINGS = [Binding("question_mark,enter", "back", "back")]
 
     def __init__(self, groups: list[tuple[str, tuple[tuple[str, str], ...]]]):
         super().__init__()
@@ -174,27 +193,35 @@ class KeysScreen(Over):
                 lines.append(fmt.row("", ""))
             yield Text("\n".join(lines[:-1]), classes="pad")
 
+    def on_mount(self) -> None:
+        held = self.query_one(VerticalScroll)
+        held.can_focus = True                          # its arrows, PageDown and End
+        held.focus()
+
 
 class PlanScreen(Over):
     """What `run` says without running: the plan, why, the resolved values; and a launch as it begins."""
-    BINDINGS = [Binding("y", "copy", "copy")]
+    BINDINGS = [Binding("y", "copy", "copy the line"), Binding("Y", "copy_said", "copy what it said"), Binding("r", "launch", "launch")]
     TABS = (("--plan", "Plan"), ("--why", "Why"), ("--show-config", "Resolved values"))
 
-    def __init__(self, start: Callable[[Output, str], None], tab: str = ""):
+    def __init__(self, start: Callable[[Output, str], None], tab: str = "", launch: Callable[[], None] | None = None):
         super().__init__()
-        self.start, self.tab = start, tab
+        self.start, self.tab, self.launch = start, tab, launch
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="over plan"):
             if self.tab:
                 yield Chips(self.chips(), classes="chips tabs")
             yield Output()
+            yield Text(fmt.muted(("[bold]r[/] launch   " if self.launch else "") + "[bold]y[/] copy the line   [bold]Y[/] copy what it said   [bold]esc[/] close"),
+                       classes="hint")
 
     def chips(self) -> list[tuple[str, list[Chip]]]:
         return [("", [Chip(flag, word, on=flag == self.tab) for flag, word in self.TABS])]
 
     def on_mount(self) -> None:
         self.start(self.query_one(Output), self.tab)
+        self.query_one(".lines").focus()               # its arrows and PageDown read on
 
     @on(Chips.Pressed, ".tabs")
     def _tab(self, event: Chips.Pressed) -> None:
@@ -205,5 +232,13 @@ class PlanScreen(Over):
         self.query_one(".tabs", Chips).show(*self.chips())
         self.start(self.query_one(Output), self.tab)
 
+    def action_launch(self) -> None:
+        if self.launch is not None and not self.query_one(Output).going:
+            self.dismiss()
+            self.launch()
+
     def action_copy(self) -> None:
         self.query_one(Output).action_copy()
+
+    def action_copy_said(self) -> None:
+        self.query_one(Output).action_copy_said()

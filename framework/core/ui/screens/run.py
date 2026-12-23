@@ -4,6 +4,7 @@ configurations and settings. Each edits the line, and the line typed moves them.
 from __future__ import annotations
 
 import textwrap
+from functools import partial
 
 from textual import on
 from textual.app import ComposeResult
@@ -11,7 +12,8 @@ from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
 
 from core.primitives import paths
-from core.ui import errand_facts
+from core.primitives.errors import HeimdallError
+from core.ui import commands, errand_facts
 from core.ui import formatting as fmt
 from core.ui.commands import Command, Line
 from core.ui.errand_facts import ErrandFacts
@@ -27,8 +29,12 @@ SAYS = ("--plan", "--why", "--show-config", "--card")
 ANOTHER = "+"
 
 
+#: The flags whose meaning a launch's question says again: what they do to a Run that is there.
+TOLD = ("--overwrite", "--new-serial", "--rerun")
+
+
 class Configurations(Rows):
-    """An errand's configurations, the chosen one with its points."""
+    """An errand's configurations, those the line runs marked, each with its points."""
     def draw(self, facts: ErrandFacts | None) -> None:
         given = facts.configurations if facts else []
         lines, owners = [], []
@@ -39,17 +45,17 @@ class Configurations(Rows):
         if 3 * len(given) > room:                      # a line each, when two and a blank would hide most of them
             wide = min(24, max(len(key) for key, *_ in given))
             for key, about, plain in given:
-                on = key == facts.chosen
+                on = key in facts.runs
                 name = f"[bold $primary]● {fmt.esc(f'{key:<{wide}}')}[/]" if on else f"○ {fmt.esc(f'{key:<{wide}}')}"
-                lines.append(f"{name}  " + fmt.muted((f"{_points(facts)} · " if on else "") + about))
+                lines.append(f"{name}  " + fmt.muted((f"{_points(facts, key)} · " if on else "") + about))
                 owners.append(key)
             given = []
         for n, (key, about, plain) in enumerate(given):
-            on = key == facts.chosen
+            on = key in facts.runs or bool(facts.record)
             if n:
                 lines.append("")
                 owners.append(None)
-            lines.append(f"[bold $primary]● {fmt.esc(key)}[/]   {fmt.muted(_points(facts))}" if on else
+            lines.append(f"[bold $primary]● {fmt.esc(key)}[/]   {fmt.muted('' if facts.record else _points(facts, key))}" if on else
                          f"○ {fmt.esc(key)}" + (fmt.muted("   what a plain run runs") if plain else ""))
             owners.append(key)
             lines += ["  " + fmt.muted(line) for line in said[key]]
@@ -99,21 +105,43 @@ def wrap(text: str, width: int) -> list[str]:
     return textwrap.wrap(text, width, break_on_hyphens=False)
 
 
-def _points(facts: ErrandFacts) -> str:
-    n = len(facts.points)
-    return f"{n if n == facts.every else f'{n} of {facts.every}'} point{'' if facts.every == 1 else 's'}"
+def _points(facts: ErrandFacts, key: str) -> str:
+    n, every = facts.runs.get(key, 0), facts.every if key == facts.chosen else 0
+    return f"{n:,} of {every:,} points" if every > n else f"{n:,} point{'' if n == 1 else 's'}"
+
+
+def what_runs(facts: ErrandFacts) -> str:
+    """What the line runs, in a few words: `pdf · 4 points`, `13 configurations · 57 points`."""
+    if len(facts.runs) == 1:
+        (key,) = facts.runs
+        return f"{key} · {_points(facts, key)}"
+    total = sum(facts.runs.values())
+    return f"{len(facts.runs)} configurations · {total:,} point{'' if total == 1 else 's'}"
+
+
+def facts_of(line: Line) -> ErrandFacts:
+    """The line's errand as `heimdall run` would read it now."""
+    try:
+        return errand_facts.read(line.words[0], line.words[1] if len(line.words) > 1 else None, line.values("-D"),
+                                 next(iter(line.values("--points")), None))
+    except HeimdallError as error:
+        return ErrandFacts(line.words[0], said=error.message)
+    except Exception as error:                         # a file that breaks its reader is the user's to see
+        return ErrandFacts(line.words[0], said=str(error))
 
 
 class RunPage(Vertical):
     KEYS = (("↑↓", "choose"), ("enter", "take it"), ("/", "find"), ("p", "plan"), ("r", "RUN"), ("e", "the line"))
     BINDINGS = [Binding("p", "do('plan')", "plan"), Binding("r", "do('run')", "RUN"), Binding("e", "line", "the line"),
-                Binding("slash", "find", "find"), Binding("left", "beside(-1)", show=False), Binding("right", "beside(1)", show=False)]
+                Binding("slash", "find", "find"), Binding("y", "copy", "copy the line"), Binding("left", "beside(-1)", show=False), Binding("right", "beside(1)", show=False)]
 
     def __init__(self, command: Command):
         super().__init__(id="p-run", classes="page")
         self.command = command
         self.facts: ErrandFacts | None = None
         self.names: list[tuple[str, int, str]] = []
+        self.files: tuple | None = None                # the errand files as they were read
+        self.counting = False                          # a launch is being counted, to ask about it
 
     def compose(self) -> ComposeResult:
         yield Form(self.command, frequent=FREQUENT, acts=(Chip("plan", "Plan"), Chip("run", "RUN", tone="go")), page=True)
@@ -147,10 +175,21 @@ class RunPage(Vertical):
 
     def _load(self) -> None:
         try:
+            self.files = errand_facts.state_of_files()  # before they are read: one written meanwhile is read again
             names, wrong = errand_facts.errands(), ""
         except Exception as error:                     # said on the page: a file that breaks the reader is the user's to see
             names, wrong = [], str(error)
         self.app.call_from_thread(self.loaded, names, wrong)
+
+    def look(self) -> None:
+        """The errand files again, where one was written, made or taken away since: what is shown is what would run."""
+        if self.files is not None and paths.find_work() is not None:
+            self.run_worker(self._look, thread=True, group="errands", exclusive=True, exit_on_error=False)
+
+    def _look(self) -> None:
+        if errand_facts.state_of_files() != self.files:
+            self._load()
+            self.app.call_from_thread(self.read)
 
     def loaded(self, names: list[tuple[str, int, str]], wrong: str = "") -> None:
         self.names = names
@@ -163,7 +202,7 @@ class RunPage(Vertical):
 
     def draw_errands(self, wrong: str = "") -> None:
         notes = {name: f"[$error]does not load[/]" if bad else fmt.muted(str(n)) for name, n, bad in self.names}
-        chosen = self.form.line.words[0].removesuffix(".toml").removeprefix("configs/") if self.form.line.words else ""
+        chosen = "/".join(self.form.line.words[0].removesuffix(".toml").removeprefix("configs/").split("/")[:2]) if self.form.line.words else ""
         self.query_one(Picker).show(f"Errands · {len(self.names)}" if self.names else "Errands",
                                     [Choice(name, notes[name], short="[$error]![/]" if bad else " ") for name, _, bad in self.names], on={chosen}, tree=True,
                                     said=wrong or "no errand file in configs/")
@@ -191,15 +230,8 @@ class RunPage(Vertical):
         line = self.form.line
         if not line.words or self.form.wrong:
             return
-        points = next(iter(line.values("--points")), None)
-        self.run_worker(lambda: self._read(line, points), thread=True, group="errand", exclusive=True, exit_on_error=False)
-
-    def _read(self, line: Line, points: str | None) -> None:
-        try:
-            facts = errand_facts.read(line.words[0], line.words[1] if len(line.words) > 1 else None, line.values("-D"), points)
-        except Exception as error:
-            facts = ErrandFacts(line.words[0], said=str(error))
-        self.app.call_from_thread(self.have_read, line, facts)
+        self.run_worker(lambda: self.app.call_from_thread(self.have_read, line, facts_of(line)),
+                        thread=True, group="errand", exclusive=True, exit_on_error=False)
 
     def have_read(self, line: Line, facts: ErrandFacts) -> None:
         if line.words[:2] != self.form.line.words[:2]:
@@ -210,18 +242,24 @@ class RunPage(Vertical):
         self.form.draw()
 
     def draw_card(self, facts: ErrandFacts | None) -> None:
-        self.query_one("#configurations .title", Text).update(f"{facts.name} · {len(facts.configurations)}" if facts else "Configurations")
+        said = "" if not facts else f"{facts.name} · {len(facts.configurations)}" + (
+            f", {'all' if len(facts.runs) == len(facts.configurations) else len(facts.runs)} run" if len(facts.runs) > 1 else "")
+        self.query_one("#configurations .title", Text).update(said or "Configurations")
         self.query_one("#options .title", Text).update(f"Options of {facts.chosen}" if facts and facts.chosen else "Options")
         self.query_one("#options").display = bool(facts and facts.settings)
         self.query_one(Configurations).draw(facts)
         self.query_one(Options).draw(facts)
 
-    @staticmethod
-    def points_said(facts: ErrandFacts) -> str:
-        if not facts.points:
+    def points_said(self, facts: ErrandFacts) -> str:
+        if facts.record:
+            now = next((f.line for f in (self.app.found.facts if self.app.found else []) if f.entry.aer == facts.record and not f.title), "")
+            return f"{fmt.muted(f'takes up {fmt.esc(facts.record)}: what is complete in it is not run again.')}" + (f"  Now: {now}" if now else "")
+        if not facts.runs:
             return ""
+        if len(facts.runs) > 1:
+            return fmt.muted(f"{what_runs(facts)}: a configuration chosen runs alone")
         names = facts.points if len(facts.points) <= 3 else [*facts.points[:2], "…", facts.points[-1]]
-        return fmt.muted(f"{facts.chosen} · {_points(facts)}: {', '.join(names).replace(', …,', ' …')}")
+        return fmt.muted(f"{what_runs(facts)}: {', '.join(names).replace(', …,', ' …')}")
 
     @on(Form.Changed)
     def _changed(self, event: Form.Changed) -> None:
@@ -234,8 +272,9 @@ class RunPage(Vertical):
     def _chosen(self, event: Rows.Chosen) -> None:
         event.stop()
         name = event.item
-        if isinstance(event.rows, Configurations):
-            self.form.set_line(self.form.line.with_word(1, name))
+        if isinstance(event.rows, Configurations):     # the one on the line comes off it: what a plain run runs, again
+            if self.facts is None or not self.facts.record:
+                self.form.set_line(self.form.line.with_word(1, "" if self.form.line.words[1:2] == [name] else name))
         elif name == ANOTHER:
             self.app.pick("Which key?", [Choice(k, fmt.muted(doc), k) for k, doc in errand_facts.keys()],
                           self.form.set_key)
@@ -259,10 +298,16 @@ class RunPage(Vertical):
         """In a low and narrow window the card opens over the tree."""
         self.set_class(on, "carded")
 
-    def key_escape(self) -> None:
-        if self.has_class("carded"):
-            self.show_card(False)
-            self.query_one(Picker).rows.focus()
+    def back(self) -> bool:
+        """What is open in the page, closed; False when nothing is."""
+        over = self.has_class("carded") and self.screen.has_class("low") and self.screen.has_class("narrow")     # the card, over the tree
+        if self.query_one(Picker).unfind():
+            return True
+        if not over and not self.form.leave():
+            return False
+        self.show_card(False)
+        self.home()
+        return True
 
     # ── running ──
 
@@ -282,9 +327,35 @@ class RunPage(Vertical):
         line = self.form.line
         if event.key == "plan" or any(line.has(f) for f in SAYS):
             return self.app.say_plan(line)
-        self.app.launch(line)
+        self.ask_launch(line)
+
+    def ask_launch(self, line: Line) -> None:
+        """A launch is asked about, with what it runs, read now and not when it was last drawn."""
+        if not self.counting:
+            self.counting = True
+            self.run_worker(lambda: self.app.call_from_thread(self.counted, line, facts_of(line)), thread=True, group="launch", exit_on_error=False)
+
+    def counted(self, line: Line, facts: ErrandFacts) -> None:
+        self.counting = False
+        about = [f"[$error]{fmt.esc(facts.said)}[/]"] if facts.said else []
+        about += [f"[bold]{fmt.esc(what_runs(facts))}[/]"] if facts.runs else ["What is complete in it is not run again."] if facts.record else []
+        if len(facts.runs) > 1:
+            about.append(fmt.muted(fmt.esc(", ".join(facts.runs))))
+        work = paths.find_work()
+        about += ["", fmt.muted(f"in {fmt.esc(str(work))}") if work else ""]
+        about += [f"[bold]{flag}[/] {fmt.muted(fmt.esc(self.command.option(flag).help))}" for flag in TOLD if line.has(flag)]
+        about += [fmt.muted(f"$ {fmt.esc(commands.compose(line))}")]
+        self.app.confirm(f"Launch {line.words[0] if line.words else ''}?", "Launch", partial(self.app.launch, line), about="\n".join(about),
+                         danger=bool(facts.said) or line.has("--overwrite"))
+
+    def action_copy(self) -> None:
+        self.app.copy(self.form.text, "the line")
 
     def enter(self) -> None:
+        self.look()
+        self.home()
+
+    def home(self) -> None:
         self.query_one(Picker).rows.focus(scroll_visible=False)
 
     def give(self, line: Line) -> None:

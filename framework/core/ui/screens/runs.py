@@ -189,8 +189,18 @@ class RunsPage(VerticalScroll, can_focus=False):
         them = list(self.query(Entry))
         them[max(0, min(len(them) - 1, them.index(entry) + by))].focus()
 
+    def back(self) -> bool:
+        """From a Run's buttons, or the filters, to the Run."""
+        if not isinstance(self.screen.focused, Chips):
+            return False
+        self.home()
+        return True
+
     def enter(self) -> None:
         """The page comes to the front: the focus on its chosen Run."""
+        self.home()
+
+    def home(self) -> None:
         for entry in self.query(Entry):
             if entry.facts.entry.record == self.chosen:
                 entry.focus(scroll_visible=False)

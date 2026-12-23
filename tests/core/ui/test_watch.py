@@ -93,8 +93,8 @@ def test_an_ask_key_writes_its_ask(key, verb, asked, focus, scratch, monkeypatch
         await pilot.pause()
         assert isinstance(app.screen, AskScreen) == asked
         if asked:
-            assert asks_of(record) == [] and "What runs now finishes" in app.screen.question
-            await pilot.press("enter")
+            assert asks_of(record) == [] and "What runs now finishes" in app.screen.about
+            await pilot.press("y")
             await pilot.pause()
     on(record, do)
     assert asks_of(record) == [f"{verb}.ask"] and opened == []
@@ -131,7 +131,7 @@ def test_cancel_is_of_the_worker_under_the_cursor(scratch):
         await pilot.press("down", "c")
         await pilot.pause()
         assert "pa" in app.screen.question
-        await pilot.press("enter")
+        await pilot.press("y")
         await pilot.pause()
     on(record, do)
     (written,) = (record / "live" / "asks").glob("*-cancel.ask")

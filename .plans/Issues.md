@@ -329,6 +329,40 @@ Measured by round 38's probe: +61.5 s on n38, at least +4.6 s on n87. What compa
 ### I-221 ROOT's configure turns builtins off silently on a node without network · P3 · open
 On `hpc`'s n76 (no DNS) ROOT 6.42 switched `clad` and `builtin_vdt` off and went on (round 38 P6.3), so a build could finish with less than the recipe asks. **Done when:** the ROOT recipe passes `-Dfail-on-missing=ON` and a build without network stops naming the feature.
 
+## The console and the command line (two audits of 2026-12-22, what round 67.2 left)
+
+Each was seen on `ace2190d`. What round 67.2 repaired is not here.
+
+### I-327 A failed Run looks like a done one, and nothing says that a Run ended · P1 · open
+Every ended Run is offered the same buttons; a `lost?` one has no Run again. No toast, bell or terminal notice tells of an end. **Done when:** a failed Run leads with why and with taking it up; with any page in front, an end gives one notice.
+
+### I-328 The Runs page: tall, moving, and an old Run cannot be found · P1 · open
+A closed Run takes 5 rows; moving opens and closes them under the cursor; `/` finds nothing there and the longest list is 50 Runs or a month; `latest … month all done failed` is two choices in one row. **Done when:** a row a Run, the opened one beside or below, `/` over all of them, each filter named.
+
+### I-329 A long name hides every Run's state in a picker · P1 · open
+`Picker.draw` lines the notes up after the widest name, whatever its own width: at 80×24 one of 47 letters pushes every state off. **Done when:** a state is in view at every width, the name cut in its middle.
+
+### I-330 The light theme's contrast · P1 · decision
+`warning` on white is 2.65:1, where 4.5:1 is the least for text. The colours are the developer's. **Done when:** each tone that carries words passes in both themes, measured by a test.
+
+### I-331 Low and narrow windows · P2 · open
+At 60×20 no errand can be chosen, and the page does not say so; at 80×24 the advice of a Sites page without a site leaves its form two rows; `m` on Watch shows nothing under 30 rows; the rail and the wordmark never yield. **Done when:** each page's first act is reachable at 80×24, tested, and a smaller window says the size it needs.
+
+### I-332 The console's own ways: one letter, one meaning · P2 · decision
+`p` and `r` are plan and launch on Run, pause and resume on Watch; a command's output has a third of its page; Watch cannot go to another Run; a task's log is another program's screen; `ctrl+p` knows commands and no ended Run, errand or setting. A design of its own (the audit's direction: Runs and Studies in nine pages' stead). **Done when:** the developer has chosen, and a plan is written.
+
+### I-333 `heimdall --help` and `heimdall runs` in a terminal · P1 · open
+The help is 84 lines, up to 198 wide, and never says that `heimdall` alone opens the console. `heimdall runs` puts the live Run last and writes UTC machine times. **Done when:** one screen by what one wants to do; live Runs first, times as the console writes them.
+
+### I-334 The acts on a Run are letters of `runs` · P3 · decision
+`runs -s`, `-p`, `-r`, `-c` stop, pause, resume and cancel; `-s` twice kills. V622 removed the words on purpose. **Done when:** V622 is held or reopened.
+
+### I-335 What the console keeps of a long output · P3 · open
+A command's lines are kept twice and without a bound (`Child.lines`, `Said.lines`); a staff log that grows is read whole again, though no longer when it has not changed. **Done when:** measured on 100,000 lines, and bounded if it matters.
+
+### I-336 Small ones of the console · P3 · open
+Watch shows three totals for the same points; a configuration's description is cut beside empty rows; a task's log names neither the tool nor the time of a line; `formatting.bar`, `spinner`, `SPINNER` and `method` have no caller. **Done when:** each is gone.
+
 ## Ideas
 
 - **I-95** Per-group identity and skip: changing yd2rt's `select` reran a 16.1 s point instead of 0.2 s.

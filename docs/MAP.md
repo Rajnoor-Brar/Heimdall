@@ -39,17 +39,17 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## stable/start
 
-- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (6 KB) ⟵ live: live-commands
+- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (6 KB) ⟵ live: live-commands, live-console
 - [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a Run behaves on a terminal (3 KB)
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB)
 
 ## stable/guide
 
-- [app](stable/guide/app.md): the console that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui] (4 KB) ⟵ live: live-commands
+- [app](stable/guide/app.md): the console that heimdall opens: its pages, how a command is filled in and run, following a Run, the keys, [ui] (4 KB) ⟵ live: live-commands, live-console
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (11 KB)
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (3 KB)
-- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB) ⟵ live: live-commands
+- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, archiving an assignment and reinstating it, and pinning which stack a study was made with (4 KB) ⟵ live: live-commands, live-console
 - [metrics](stable/guide/metrics.md): the metrics a stat set's rows hold: their categories and polarities, those scored by default, opting in, thresholds, edges (2 KB)
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted; reading results from Python (9 KB) ⟵ live: live-commands
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (2 KB)
@@ -68,11 +68,11 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how a stat set's statistics.csv becomes each point's loss and rank: the chain, weights, coverage, gates, strata, marginals, baseline, the method record (12 KB)
 - [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers, the documents engine's report preset; recipes, sections, what it draws for itself, where it is built, its look (10 KB)
 - [scale](stable/guide/scale.md): making a study bigger: copies of a tool, several points at once and their cores, shards and combine, the points library, seeds, several event counts (9 KB)
-- [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-commands
+- [sites](stable/guide/sites.md): running from this machine on another: a site and its profiles, the twin work dir, site init|send|do, retrieve and the inbox, reading <site>:A/E/R in place, unify (4 KB) ⟵ live: live-commands, live-console
 - [slurm](stable/guide/slurm.md): a configuration on Slurm: run --with slurm, [slurm], the overseer's job and its foremen, sizes and the mix, time limits, a lost or waiting job, stopping, logs, the sync to a client (7 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (7 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (5 KB)
-- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (6 KB) ⟵ live: live-commands
+- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a Run, asking it to stop or pause, and a Run's record as a config (6 KB) ⟵ live: live-commands, live-console
 
 ## stable/tools
 
@@ -174,6 +174,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## live
 
 - [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags, the jobs (6 KB)
+- [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (4 KB)
 
 ## stable/examples
 

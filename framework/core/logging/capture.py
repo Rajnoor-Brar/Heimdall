@@ -5,7 +5,8 @@ other escapes, C1 and control characters; classified by the status protocol (its
 
 - progress and phases → the tool's state (`ToolProgress`, a worker's `ToolRow`), never a record;
 - a warning or an error → `tool.warning` (2) / `tool.error` (3), its first occurrence with the line, its repeats
-  counted and said once at the end with the count;
+  counted and said once at the end with the count; a status message of level notice (what a tool chose or mended in
+  its own code) → `tool.notice` (1), the same way;
 - a plain line → `tool.line` (0: kept at TRACES only);
 - every line, frames folded → the tail (`Ring`), written to `<tool>.<fence>.log` on a failure; at VERBOSE and above
   every line goes to the whole stream as it comes: `<tool>.<fence>.log` plain under THROUGHPUT, `.log.zst` under
@@ -36,6 +37,9 @@ LONGEST = 1 << 20                                      # a line past this is cut
 STATUS_MARK = '{"t": '                                 # where a status line begins: a cut one resynchronises at it
 SIGNALS = 50                    # distinct warnings (and errors) a try keeps for its provenance (today's V200)
 FACTS = 20                      # `fact` lines a try keeps (today's V203)
+#: A status `log` message's level → the level it is said at, and that level's criticality.
+SAID = {"notice": "notice", "warn": "warning", "warning": "warning", "error": "error"}
+CRIT = {"notice": 1, "warning": 2, "error": 3}
 ENVELOPE = ("k", "v", "t", "point", "tool", "run")     # a status message's own keys: no `summary` field
 
 
@@ -111,7 +115,7 @@ class Capture:
         self.ring = Ring(tail if tail is not None else given["tool_tail"])
         self.lines = {"out": Lines(), "err": Lines()}
         self._status = ""
-        self.seen: dict[str, dict[str, list]] = {"warning": {}, "error": {}}   # key → [count, first line]
+        self.seen: dict[str, dict[str, list]] = {"notice": {}, "warning": {}, "error": {}}   # key → [count, first line]
         self.record = Kept()                           # what its provenance keeps, as today's status.Reader
         self.flush_every = float(flush_every if flush_every is not None else given["flush_every"])
         self._whole = None                             # the whole stream's file, at VERBOSE and above
@@ -202,8 +206,8 @@ class Capture:
             self.progress.total = message.get("total", self.progress.total)
         elif kind == "phase":
             self.progress.phase = str(message.get("phase", ""))
-        elif kind == "log" and str(message.get("level")) in ("warn", "warning", "error"):
-            self._said("error" if message["level"] == "error" else "warning", str(message.get("msg", ""))[:300])
+        elif kind == "log" and str(message.get("level")) in SAID:
+            self._said(SAID[message["level"]], str(message.get("msg", ""))[:300])
         elif kind not in ("heartbeat",):
             self.progress.reported.setdefault(str(kind), []).append(
                 {k: v for k, v in message.items() if k not in ("k", "t", "v")})
@@ -213,12 +217,12 @@ class Capture:
             self.record.summary.update({k: v for k, v in message.items() if k not in ENVELOPE})
 
     def _said(self, level: str, text: str) -> None:
-        """A warning or an error: said at its first occurrence with its line; its repeats counted."""
-        self.record.keep("warn" if level == "warning" else "error", text)
+        """A notice, a warning or an error: said at its first occurrence with its line; its repeats counted."""
+        self.record.keep("warn" if level == "warning" else level, text)
         seen = self.seen[level].setdefault(said_key(text), [0, text])
         seen[0] += 1
         if seen[0] == 1:
-            self.stream.log(2 if level == "warning" else 3, f"tool.{level}", task=self.task, fence=self.fence,
+            self.stream.log(CRIT[level], f"tool.{level}", task=self.task, fence=self.fence,
                             tool=self.tool, count=1, line=text)
 
     # ── the plain log ────────────────────────────────────────────────────────────────────────────────────────
@@ -264,7 +268,7 @@ class Capture:
         for level, seen in self.seen.items():
             for count, text in seen.values():
                 if count > 1:
-                    self.stream.log(2 if level == "warning" else 3, f"tool.{level}", task=self.task, fence=self.fence,
+                    self.stream.log(CRIT[level], f"tool.{level}", task=self.task, fence=self.fence,
                                     tool=self.tool, count=count, line=text)
         self.flush()
         if self._whole is not None:
@@ -282,11 +286,12 @@ class Capture:
 @dataclass
 class Kept:
     """What a try's provenance keeps of a tool's own word, as today's `status.Reader` keeps it (V200, V203): its
-    warnings and errors with their counts and first lines, its `fact` lines, its `stat` table, its `summary` fields
-    merged, its last cross section, the status lines it could not read."""
+    notices, warnings and errors with their counts and first lines, its `fact` lines, its `stat` table, its `summary`
+    fields merged, its last cross section, the status lines it could not read."""
     count: int = 0                                     # the lines it printed (a counter's rewrites not counted)
-    kept: dict = field(default_factory=lambda: {"warn": {}, "error": {}})   # level → text → [count, first line]
-    more: dict = field(default_factory=lambda: {"warn": 0, "error": 0})
+    #: level → text → [count, first line]
+    kept: dict = field(default_factory=lambda: {"notice": {}, "warn": {}, "error": {}})
+    more: dict = field(default_factory=lambda: {"notice": 0, "warn": 0, "error": 0})
     facts: list = field(default_factory=list)
     stats: dict = field(default_factory=dict)
     summary: dict = field(default_factory=dict)

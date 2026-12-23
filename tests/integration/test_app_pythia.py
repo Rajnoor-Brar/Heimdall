@@ -56,6 +56,51 @@ def test_the_sidecar_says_what_was_written(scratch, card):
     assert events.count("\nE ") == side["written"]
 
 
+def parentless(path: Path) -> list[str]:
+    """The particle lines whose production vertex is the event's root ("P <id> 0 …"), the two beams aside, and the
+    vertex lines with no incoming particle ("V <id> <status> [] …"), which HepMC's reader cannot take."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    roots = [line for line in lines if line.startswith("P ") and line.split()[2] == "0" and line.split()[-1] != "4"]
+    return roots + [line for line in lines if line.startswith("V ") and line.split()[3] == "[]"]
+
+
+def test_vincias_shared_daughters_keep_a_parent(scratch, card):
+    """Vincia gives the middle daughter of a 2 → 3 branching both parents, and Pythia's converter then leaves another
+    daughter with none: "not enough implicit vertices" in Rivet, and now and then a file it stops reading. Each is
+    given a parent, every event is written, and the program says so."""
+    (scratch / "vincia.cmnd").write_text("PartonShowers:model = 2\n", encoding="utf-8")
+    result = run("events.hepmc", card, scratch / "vincia.cmnd", cwd=scratch)
+    assert result.returncode == 0, result.stderr
+    assert parentless(scratch / "events.hepmc") == []
+    side = json.loads((scratch / "events.hepmc.json").read_text(encoding="utf-8"))
+    assert 0 < side["repaired"] <= side["written"] and side["skipped"] == 0
+    assert side["written"] == side["accepted"]
+    assert f"notice: repaired {side['repaired']} of {side['written']} events" in result.stderr
+
+
+def test_a_shower_that_needs_no_repair_says_nothing(scratch, card):
+    result = run("events.hepmc", card, cwd=scratch)
+    assert result.returncode == 0, result.stderr
+    side = json.loads((scratch / "events.hepmc.json").read_text(encoding="utf-8"))
+    assert side["repaired"] == 0 and side["skipped"] == 0
+    assert parentless(scratch / "events.hepmc") == []
+    assert "repaired" not in result.stderr.replace('"repaired"', "") and "skipped" not in result.stderr.replace('"skipped"', "")
+
+
+def test_events_pythia_gave_up_on_are_said(scratch, card):
+    """L5: a failed event never reaches the output; how many is said, not only left to the sidecar. A resolved photon
+    from a lepton under Vincia fails every time."""
+    (scratch / "resolved.cmnd").write_text(
+        "PartonShowers:model = 2\nBeams:frameType = 2\nBeams:idA = -11\nBeams:idB = 2212\nBeams:eA = 27.5\n"
+        "Beams:eB = 920.\nPDF:beamA2gamma = on\nPhoton:ProcessType = 1\nPhaseSpace:pTHatMin = 13.\n"
+        "PartonLevel:MPI = off\n", encoding="utf-8")
+    result = run("events.hepmc", card, scratch / "resolved.cmnd", cwd=scratch)
+    side = json.loads((scratch / "events.hepmc.json").read_text(encoding="utf-8"))
+    lost = side["attempted"] - side["accepted"]
+    assert lost > 0
+    assert f"warn: Pythia gave up on {lost} of {side['attempted']} events" in result.stderr
+
+
 def test_seeds_must_be_one_per_thread(scratch, card):
     result = run("--threads", 2, "--seeds", "5", "e.hepmc", card, cwd=scratch)
     assert result.returncode == 1

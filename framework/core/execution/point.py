@@ -60,6 +60,7 @@ class ToolResult:
     message: str = ""
     warnings: dict = field(default_factory=dict)    # text → [count, its first line's number] (today's)
     errors: dict = field(default_factory=dict)
+    notices: dict = field(default_factory=dict)     # what the tool chose or mended in its own code (tool.notice)
     reported: dict = field(default_factory=dict)
     cache: str = ""
     oom: bool = False
@@ -272,6 +273,7 @@ def ended(results: dict[str, ToolResult], done: supervisor.Ended, captures: dict
         capture = captures.get(tag)
         if capture is not None:
             kept.warnings, kept.errors = capture.record.signals("warn"), capture.record.signals("error")
+            kept.notices = capture.record.signals("notice")
             kept.reported = capture.record.reported()
             kept.count = capture.progress.count
     if done.ok:
@@ -438,6 +440,7 @@ def wrap(plan: PointPlan, errand, configuration, started: str, results: dict[str
     record = provenance(plan, errand, configuration, started, now(),
                         {tag: {"exit": r.exit, "seconds": round(r.seconds, 3), "note": r.message,
                                **{k: v for k, v in (("warnings", r.warnings), ("errors", r.errors),
+                                                    ("notices", r.notices),
                                                     ("reported", r.reported)) if v}}
                          for tag, r in results.items()})
     write_atomic(provenance_file(plan), json.dumps(record, indent=1, default=str) + "\n")

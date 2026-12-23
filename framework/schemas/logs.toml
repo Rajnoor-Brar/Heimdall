@@ -50,6 +50,11 @@ crit = 1
 text = "{task} steps in for {failed}: its point's quorum needs it"
 args = ["failed"]
 
+[codes."tool.notice"]
+crit = 1
+text = "{tool} notes ({count}x): {line}"
+args = ["tool", "count", "line"]
+
 [codes."tool.no_count"]
 crit = 1
 text = "{tool} gives no count: shown as a spinner"

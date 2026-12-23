@@ -211,3 +211,15 @@ def test_the_record_a_provenance_keeps_is_todays(scratch):
     assert cap.record.signals("warn") == {"WARN step 1 slow": [2, 2], "late": [1, 6]}
     assert cap.record.reported() == {"status_lines_lost": 1, "facts": ["seed 42"], "stats": {"Beam": 1204},
                                      "summary": {"written": 10, "accepted": 9}, "xsec_pb": [3.5, 0.25]}
+
+
+def test_a_tools_notice_is_a_record_and_kept(scratch):
+    """A tool's `log` at level notice (a choice it made in its own code) is a `tool.notice` (1), said once with its
+    repeats counted, and kept for the provenance as its warnings are."""
+    cap, got = _capture(scratch)
+    cap.feed_status(b'{"t": 1, "k": "log", "level": "notice", "msg": "repaired 3 of 40 events"}\n' * 2)
+    cap.end(failed=False)
+    said = [(crit, f["count"], f["line"]) for crit, code, f in got.records if code == "tool.notice"]
+    assert said == [(1, 1, "repaired 3 of 40 events"), (1, 2, "repaired 3 of 40 events")]
+    assert cap.record.signals("notice") == {"repaired 3 of 40 events": [2, None]}
+    assert cap.record.signals("warn") == {} == cap.record.signals("error")

@@ -45,6 +45,7 @@ def provenance_of(folder: Path, roots: list[Path], configs: Path) -> dict:
     data = json.loads(text)
     times = {"started", "finished", "seconds", "since", "at", "host", "pid"}
     for tool in data.get("tools", []):
+        tool.get("result", {}).pop("notices", None)    # new (tool.notice): the frozen checkout drops a tool's notices
         if tool["tag"].startswith("rivet.") and tool["tag"][6:].isdigit():
             result = tool.get("result", {})
             result.pop("note", None)

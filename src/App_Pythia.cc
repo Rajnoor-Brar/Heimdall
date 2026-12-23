@@ -9,8 +9,8 @@
 // event (fan-out, V16). An OUTPUT written `A+B+C` is a **deal group**: each event goes to one of its
 // members, the first that is free, so K consumers each analyse a share of the events (a sharded
 // Rivet, V31). It then writes a sidecar, <first output>.json by default, holding what a consumer
-// needs to check it got everything: requested, attempted, accepted and written counts, the count
-// per output, and the combined cross-section.
+// needs to check it got everything: requested, attempted, accepted and written counts, the events
+// repaired and skipped, the count per output, and the combined cross-section.
 //
 // What it must get right, each learned by v1 (ledger):
 //   L1  PythiaParallel exposes σ per instance and no error for the run. The combination is the
@@ -32,6 +32,12 @@
 //   L6  run() is called in chunks that are a multiple of the thread count, so SIGINT takes effect
 //       within a chunk.
 //   L25 zstd for kept event files.
+//   L29 Vincia's shared daughters lose a parent in Pythia's converter, and now and then the file is one
+//       HepMC's reader stops in. Each event's record is repaired first (src/PythiaRecord.hh says why);
+//       one still unreadable is skipped: it is not written, not numbered, and its σ is not stamped.
+// What it does to events on its own account is said on the status channel, once, at the end: a `notice`
+// for what costs nothing (repaired events, the few Pythia gave up on), a `warn` for what the numbers may
+// feel (skipped events, more than 1 % given up on, a stop).
 // The σ combination (L1), the stamping (L2, L28), the seed check (L4) and the chunking (L6) are
 // src/PythiaRun.hh's, shared with the integrated programs (V63).
 // The output is opened only after init() succeeds, so a card that fails leaves no half-open FIFO.
@@ -48,6 +54,7 @@
 #define HEPMC3_ZSTD_SUPPORT 1
 
 #include "Kit.hh"
+#include "PythiaRecord.hh"
 #include "PythiaRun.hh"
 #include "Status.hh"
 
@@ -251,6 +258,7 @@ int main(int argc, char** argv) {
     std::exception_ptr failure;                                 // under failLock
     std::atomic<bool> failed{false};
     std::atomic<long> written{0}, writeFailures{0};
+    std::atomic<long> repaired{0}, skipped{0};                  // events (L29)
 
     // One event to one sink of a group: a copy output's only member, or the first free member of a
     // deal group (starting from a rotating index, so an even load deals round-robin).
@@ -277,11 +285,17 @@ int main(int argc, char** argv) {
         if (failed || stopRequested) return;
         try {  // L3: nothing may leave the callback
             Pythia8::Pythia8ToHepMC& converter = *converters.at(instance);
+            const bool mended = PythiaRecord::repair(instance->event) > 0;   // L29: before the converter sees it
             if (!converter.fillNextEvent(*instance)) {
                 ++writeFailures;
                 return;
             }
             const std::shared_ptr<HepMC3::GenEvent> event = converter.getEventPtr();   // a new one each event
+            if (!PythiaRecord::readable(*event)) {                           // L29: it would end its reader
+                ++skipped;
+                return;
+            }
+            if (mended) ++repaired;
             stamper.stamp(*instance, *event);
             for (auto& group : groups) deliver(*group, event);
             ++written;
@@ -338,6 +352,7 @@ int main(int argc, char** argv) {
         .raw("pythia_version", Kit::Json::number(PYTHIA_VERSION, 12))
         .add("requested", requested).add("attempted", attempted).add("accepted", accepted)
         .add("written", written.load()).add("write_failures", writeFailures.load())
+        .add("repaired", repaired.load()).add("skipped", skipped.load())
         .add("sigma_pb", xs.pb).add("sigma_err_pb", xs.errPb).add("sum_w", sumW)
         .add("threads", threads).numbers("seeds", seeds).add("random_seed", pythia.settings.mode("Random:seed"))
         .add("outputs", args.outputs).add("written_per_output", perOutput(sinks)).add("cards", args.cards)
@@ -346,7 +361,23 @@ int main(int argc, char** argv) {
 
     status.xsec(xs.pb, xs.errPb, true);
     status.progress(written, requested, rate(), true);
+    // What it did to the events on its own account (the header), for the point's record.
+    if (repaired)
+        status.log("notice", "repaired " + std::to_string(repaired.load()) + " of " + std::to_string(written.load()) +
+                                 " events: a daughter with two parents (Vincia's 2 to 3 branchings) is listed under one, "
+                                 "else HepMC loses another's parent");
+    if (skipped)
+        status.log("warn", "skipped " + std::to_string(skipped.load()) + " of " + std::to_string(accepted) +
+                               " events: a vertex with no incoming particle, which HepMC's reader stops at");
+    if (const long lost = attempted - accepted; lost > 0)       // L5
+        status.log(100 * lost > attempted ? "warn" : "notice",
+                   "Pythia gave up on " + std::to_string(lost) + " of " + std::to_string(attempted) +
+                       " events (its statistics table says why); they are not in the output");
+    if (stopped)
+        status.log("warn", "stopped by a signal after " + std::to_string(attempted) + " of " + std::to_string(requested) +
+                               " events: the output holds what was made");
     status.summary(Kit::Json::Object().add("written", written.load()).add("attempted", attempted).add("accepted", accepted)
+                       .add("repaired", repaired.load()).add("skipped", skipped.load())
                        .add("sidecar", args.sidecar).add("outputs", args.outputs).fields());
 
     if (failure) {

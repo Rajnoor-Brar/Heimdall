@@ -139,17 +139,12 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
     assert cli.cmd_stack(cli_parse.parse(["stack", "doctor", "--quick"])) == 0
     assert seen == {"quick": True, "record_it": False, "show_matrix": False}
 
-    class Exec(Exception):
-        pass
-
-    def execvp(name, argv):
-        raise Exec(argv)
-    monkeypatch.setattr(cli.os, "execvp", execvp)
+    made = []
+    monkeypatch.setattr(cli, "_make", lambda argv: made.append(argv) or 0)
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/make")
-    with pytest.raises(Exec) as done:
-        cli.cmd_build(cli_parse.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
-    argv = done.value.args[0]
-    assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "-n", "docs"]
+    assert cli.cmd_build(cli_parse.parse(["build", "--framework", "docs", "-j", "2"])) == 0
+    (argv,) = made
+    assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "docs"]
 
 
 def test_a_run_request_is_read_once_and_frozen():
@@ -195,18 +190,11 @@ def test_a_work_dir_build_says_what_it_makes_before_make_runs(scratch, monkeypat
     (work / "modules" / "P" / "Rivet" / "P_X.cc").write_text("// a plugin\n", encoding="utf-8")
     monkeypatch.setattr("core.primitives.paths.work_root", lambda: work)
 
-    class Exec(Exception):
-        pass
-
-    def execvp(name, argv):
-        raise Exec(argv)
-    monkeypatch.setattr(cli.os, "execvp", execvp)
-    with pytest.raises(Exec):
-        cli.cmd_build(cli_parse.parse(["build", "-j", "2"]))
+    monkeypatch.setattr(cli, "_make", lambda argv: 0)
+    cli.cmd_build(cli_parse.parse(["build", "-j", "2"]))
     assert capsys.readouterr().err == "build: 1 module program(s) and 1 Rivet plugin(s), make -j 2; what is up to date is not made again\n"
     assert not (work / "build" / "P").exists()                                        # nothing compiled to count
-    with pytest.raises(Exec):
-        cli.cmd_build(cli_parse.parse(["build", "--plan"]))
+    cli.cmd_build(cli_parse.parse(["build", "--plan"]))
     assert capsys.readouterr().err == ""                                               # --plan is make -n's own
 
 

@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from core.offices import doctor as doctormod
@@ -190,16 +191,54 @@ def cmd_build(args) -> int:
     make = ["make", "-C", str(where), "--no-print-directory"]
     if shutil.which("make") is None:
         raise HeimdallError("make is not on PATH", hint="install it (build-essential; on macOS, Xcode's command line tools)")
-    for step in (["clean"] if args.clean else []) + (["configure"] if args.configure else []):
-        if subprocess.run(make + [step]).returncode:
-            return 1
     goals = list(args.targets) or ["all"]
     goals += ["tests"] if args.tests and "tests" not in goals else []
     usable = paths.usable_cores()
     jobs = str(args.jobs or (min(usable, site.login_cores()) if site.role() == "login" else usable))
-    if not args.framework and not args.plan and goals == ["all"]:
+    first = [step for step, asked in (("clean", args.clean), ("configure", args.configure)) if asked]
+    if args.plan:
+        kept = Path(os.environ.get("HEIMDALL_FORGE", "")) / "make" if args.framework else where / "build"
+        return _plan_build(make, first, ["-j", jobs, *goals], kept)
+    for step in first:
+        if _make(make + [step]):
+            return 1
+    if not args.framework and goals == ["all"]:
         print(_build_line(make, jobs), file=sys.stderr, flush=True)
-    os.execvp("make", make + ["-j", jobs, *(["-n"] if args.plan else []), *goals])
+    return _make(make + ["-j", jobs, *goals])
+
+
+def _make(argv: list[str]) -> int:
+    """make as a child of this process, which has a job's end to write once make is done (`jobs.finish`). Ctrl-C reaches
+    make as well, and make tidies up what is half made: it is waited for."""
+    sys.stdout.flush()
+    process = subprocess.Popen(argv)
+    try:
+        return 1 if process.wait() else 0
+    except KeyboardInterrupt:
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            process.wait()
+        raise
+
+
+def _plan_build(make: list[str], first: list[str], goals: list[str], kept: Path) -> int:
+    """What make would do, and nothing written: a makefile probes the toolchain while it is read, `-n` or not, so it is
+    given a folder of its own for that, with the flags probed before (their time kept: every output is compared with it).
+    After `clean` everything would be made, which `-B` says of a build that is still there."""
+    with tempfile.TemporaryDirectory(prefix="heimdall-plan-") as scratch:
+        if "configure" not in first and (kept / "flags.mk").is_file():
+            shutil.copy2(kept / "flags.mk", scratch)
+        if (kept / "deps").is_dir():
+            os.symlink((kept / "deps").resolve(), Path(scratch) / "deps")
+        dry = [*make, f"MK={scratch}", "-n"]
+        for argv in (*([*dry, step] for step in first), [*dry, *(["-B"] if first else []), *goals]):
+            done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+            print(done.stdout.replace(scratch, str(kept)), end="", flush=True)
+            if done.returncode:
+                return 1
+    return 0
 
 
 def _build_line(make: list[str], jobs: str) -> str:

@@ -353,6 +353,53 @@ def test_a_spare_steps_in_for_a_shard_failed_for_good(scratch, spares):
     assert said["failed"] == "pc/shards/s1"
 
 
+async def until_ready(s, name: str):
+    """Turns until `name` is no longer blocked: the manifest is written in a thread first."""
+    for _ in range(200):
+        await s.turn()
+        if row(s.ov.conn, name)["state"] != "blocked":
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError(f"{name} is still blocked")
+
+
+def merged_then_plots(scratch, monkeypatch, **settings):
+    """A point of two needed shards and one spare, then the plots as the graph writes them: needing its merge. The
+    Run has its configs/, so the plots wait for its manifest."""
+    Slow(scratch, monkeypatch).go.set()
+    shards, pc = sharded("pc", 3, 2)
+    return staffed(scratch, [*shards, task("stats", stage="stats", needs=["pc/merge"], place="overseer")], [pc], **settings)
+
+
+@pytest.mark.parametrize("ends", ["cancelled", "requeued", "failed"])
+@pytest.mark.parametrize("spares", ["last", "on_failure"])
+def test_the_plots_start_when_a_spare_is_the_last_to_end(scratch, monkeypatch, ends, spares):
+    """The merge was done, then the spare it no longer needed ended: nothing looked again, and the Run waited for ever
+    (a real study's three Runs, 2026-12-23). One sent back, by its worker or for another try, is spared, not run."""
+    staff = merged_then_plots(scratch, monkeypatch, spares="last")
+
+    async def go(s):
+        held = [await s.say(f"w_01_00{i}", wire.Want()) for i in (1, 2, 3)]
+        late = held[2]
+        assert late.task == "pc/shards/s3"
+        s.ov.settings["spares"] = spares
+        await s.say("w_01_003", wire.Started(task=late.task, fence=late.fence))
+        await s.run_task("w_01_001", held[0])
+        await s.run_task("w_01_002", held[1])
+        assert isinstance(await s.hear("w_01_003"), wire.Cancel)
+        merge = await s.say("w_01_001", wire.Want())
+        assert merge.task == "pc/merge"
+        await s.run_task("w_01_001", merge)
+        assert row(s.ov.conn, "stats")["state"] == "blocked"              # the spare still runs
+        said = {"cancelled": wire.Cancelled(task=late.task, fence=late.fence),
+                "requeued": wire.Requeue(task=late.task, fence=late.fence, cause="worker"),
+                "failed": wire.Failed(task=late.task, fence=late.fence, outcome=FAILED)}[ends]
+        await s.say("w_01_003", said)
+        assert row(s.ov.conn, late.task)["state"] == ("cancelled" if ends == "cancelled" else "spared")
+        await until_ready(s, "stats")
+    ran(go, staff)
+
+
 def test_a_spare_already_started_counts_and_steps_in_when_it_is_sent_back(scratch):
     shards, pc = sharded("pc", 4, 2)
     staff = staffed(scratch, shards, [pc])
@@ -564,6 +611,16 @@ def test_sync_is_readied_after_a_failed_need_instead_of_failed_upstream(scratch)
         assert row(staff.ov.conn, "sync")["state"] == "ready"
     finally:
         staff.close()
+
+
+def test_sync_is_readied_when_the_last_point_fails(scratch):
+    """By messages alone: the failure was the last thing to end, and nothing looked after it."""
+    staff = staffed(scratch, [task("pa", max_tries=1), task("sync", stage="sync", needs=["pa"], place="stage")], [point("pa")])
+
+    async def go(s):
+        await fails(s, "w_01_001", await s.say("w_01_001", wire.Want()))
+        assert row(s.ov.conn, "pa")["state"] == "failed" and row(s.ov.conn, "sync")["state"] == "ready"
+    ran(go, staff)
 
 
 def test_the_working_copy_is_published_before_a_sync_is_handed_out(scratch):

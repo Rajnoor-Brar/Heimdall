@@ -39,4 +39,4 @@
 - **Acceptance:** both suites on `main`, in parts, light and capped; the report; then stage 4 by another session and the close. Design 31 closes with this round: its folder leaves `.plans/`, its decisions are in the stable pages (P3g), what it left open is in Issues. Round 68 is design 33 (Q8 a).
 - **Blocked by:** P4a, P4b.
 - **Log:**
-  2026-12-23, after 67.1: both suites on `main` pass (counts in `67.1_commands.md`), in parts, light and capped. Left: P2c (`param`), then the review by another session and the close. `forge/scratch/r67` holds the five built test forges for that review, and goes with it.
+  2026-12-23, after 67.1: both suites on `main` pass (counts in `67.1_commands.md`), in parts, light and capped. `param` is left as it is, on the developer's word (P2c). Left: the review by another session, then the close. `forge/scratch/r67` holds the five built test forges for that review, and goes with it.

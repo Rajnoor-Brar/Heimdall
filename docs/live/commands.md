@@ -34,5 +34,6 @@ affects: everyday, app, plots, housekeeping, outputs, sites, watching
 - **V755** Plain, a long action stays in the foreground: a script waits for it and has its exit code, and Ctrl-C ends it, as before.
 - **V756** `watch` is a dashboard by default, and the long actions open the console, as the developer asked (2026-12-23). A job that ends within 3 s opens nothing.
 - **V757** The library is one page, with a key an action, in place of six forms.
+- **V762** The letters stay beside the words (the developer, 2026-12-23): `runs -s`, `-p`, `-r` and `-c` are supported as `stop`, `pause`, `resume` and `cancel` are, and `-ss` is `stop --force`. V622, which had only the letters, no longer holds.
 
-**Stable pages need:** `architecture` and `run` (V487, V411), `housekeeping` (the library), `internals/views` (the dashboards, the jobs).
+**Stable pages need:** `watching` (V622), `architecture` and `run` (V487, V411), `housekeeping` (the library), `internals/views` (the dashboards, the jobs).

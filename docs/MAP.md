@@ -173,7 +173,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## live
 
-- [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags, the jobs (6 KB)
+- [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags, the jobs (7 KB)
 - [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (4 KB)
 - [live-pythia-record](live/pythia-record.md): App_Pythia mends Vincia's shared daughters before HepMC sees them, skips an event its reader cannot take, and says so; a tool's notice is recorded (2 KB)
 

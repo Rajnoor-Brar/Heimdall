@@ -355,9 +355,6 @@ At 60×20 no errand can be chosen, and the page does not say so; at 80×24 the a
 ### I-333 `heimdall --help` and `heimdall runs` in a terminal · P1 · open
 The help is 84 lines, up to 198 wide, and never says that `heimdall` alone opens the console. `heimdall runs` puts the live Run last and writes UTC machine times. **Done when:** one screen by what one wants to do; live Runs first, times as the console writes them.
 
-### I-334 The acts on a Run are letters of `runs` · P3 · decision
-`runs -s`, `-p`, `-r`, `-c` stop, pause, resume and cancel; `-s` twice kills. V622 removed the words on purpose. **Done when:** V622 is held or reopened.
-
 ### I-335 What the console keeps of a long output · P3 · open
 A command's lines are kept twice and without a bound (`Child.lines`, `Said.lines`); a staff log that grows is read whole again, though no longer when it has not changed. **Done when:** measured on 100,000 lines, and bounded if it matters.
 

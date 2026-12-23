@@ -560,6 +560,15 @@ def _cut(errand, configuration, point: Point) -> tuple[list[list[str]], list[lis
     return groups[:last + 1], groups[last + 1:]
 
 
+def shortened(unit: Unit, most: int) -> Unit:
+    """`unit` with each split's shards after the first `most` left out: what has no split (index 0) is whole."""
+    kept = [n for n, k in enumerate(unit.index) if k <= most]
+    if len(kept) == len(unit.index):
+        return unit
+    picked = {name: [getattr(unit, name)[n] for n in kept] for name in ("shards", "members", "events", "index")}
+    return replace(unit, **picked, quorum=0)
+
+
 def plan_unit(errand, configuration, unit: Unit, master: dict, pre=None, key=None):
     """A merged point's plan: its shards planned as points, then its merges and what runs once. `key`: the library key
     of a shard plan (library.key), when the configuration pools its points."""

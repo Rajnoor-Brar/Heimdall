@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from core.cli import parse as cli_parse
-from core.cli import drawing as cli_plot
+from core.cli import check as cli_check
 from core.primitives import fileio
 from core.tools import identity
 from core.tools import record
@@ -58,10 +58,10 @@ def test_why_without_a_record(scratch):
 
 def test_check_plans_every_configuration_and_fails_with_2(scratch, capsys):
     ok = cli_parse.parse(["check", "Demo/jets", "Demo/validation"])
-    assert cli_plot.cmd_check(ok) == 0
+    assert cli_check.cmd_check(ok) == 0
     bad = scratch / "bad.toml"
     bad.write_text(file_text(raw(errand__cfgs__one__sweeps=["pfd"])), encoding="utf-8")
-    assert cli_plot.cmd_check(cli_parse.parse(["check", str(bad)])) == 2
+    assert cli_check.cmd_check(cli_parse.parse(["check", str(bad)])) == 2
     out = capsys.readouterr().out
     assert "ok    Demo/jets: 13 configuration(s)" in out and "FAIL  " + str(bad) in out
 

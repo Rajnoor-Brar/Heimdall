@@ -202,10 +202,11 @@ def test_the_draw_package_imports_only_the_standard_library_and_runner_rank_zero
 
 
 def test_only_the_draw_pool_names_a_process_pool():
-    """One drawing pool per command; design 31 adds the foreman's worker processes."""
+    """One drawing pool per command; design 31 adds the foreman's worker processes, and round 67.1 (V753) those `heimdall
+    check` plans in, which draw nothing."""
     found = []
     for path in sorted(TREE.rglob("*.py")):
-        if path in {DRAW / "pool.py", RUNNER / "execution" / "foreman.py"}:
+        if path in {DRAW / "pool.py", RUNNER / "execution" / "foreman.py", RUNNER / "cli" / "check.py"}:
             continue
         text = path.read_text(encoding="utf-8")
         found += [f"{path.relative_to(REPO)}: {word}" for word in ("ProcessPoolExecutor", "multiprocessing") if word in text]

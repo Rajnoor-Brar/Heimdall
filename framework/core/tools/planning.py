@@ -45,16 +45,19 @@ class Planned:
     written: bool = False
 
 
-def build_plans(request, key: str | None, ask: bool = False, checks=None) -> Planned:
+def build_plans(request, key: str | None, ask: bool = False, checks=None, split: int | None = None) -> Planned:
     """A configuration's points, planned and identified, as today's `session_plan.build_plans` (but the automatic
     parallelism: the module's docstring). `checks`: the plot checks, `before(errand)` ahead of any planning (V54) and
-    `after(errand, configuration, plans)` once the points are planned (V66, V69, round 49); left out, none."""
+    `after(errand, configuration, plans)` once the points are planned (V66, V69, round 49); left out, none. `split`: of a split's shards, plan the first so
+    many (`heimdall check`: they differ in their seed and share of the events alone); left out, all."""
     errand, configuration = configmod.for_configuration(configmod.load(request.config, sets=request.overrides), key)
     if checks is not None:
         checks.before(errand)                      # a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
     merged = tools.units(errand, configuration, points) if tools.sharded(configuration) else None
+    if merged and split:
+        merged = [tools.shortened(unit, split) for unit in merged]
     chosen = {p.index for p in sweep.select_points(errand, configuration, [u.point for u in merged] if merged else points,
                                                    request.points)}
     into = request.into

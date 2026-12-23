@@ -34,7 +34,8 @@ from plots import statstable
 from core.cli import groups
 from core.cli import view
 from core.cli.parse import KEEPS, PASSED_ON, _described, config_flags, parse, parser
-from core.cli.drawing import cmd_check, cmd_draw, cmd_overlay, cmd_rank, cmd_report, kept_words
+from core.cli.check import cmd_check
+from core.cli.drawing import cmd_draw, cmd_overlay, cmd_rank, cmd_report, kept_words
 
 
 def _ask_keep(args) -> None:

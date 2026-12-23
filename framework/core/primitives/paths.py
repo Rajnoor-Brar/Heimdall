@@ -69,6 +69,7 @@ def is_heimdall(path: Path) -> bool:
     return all((path / tree().name / marker).exists() for marker in MARKERS)
 
 
+@functools.cache
 def tree() -> Path:
     """The tree this code is, framework/ (core/primitives/paths.py, two up)."""
     return Path(__file__).resolve().parents[2]

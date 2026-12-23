@@ -171,16 +171,17 @@ def test_check_says_when_the_summarys_engine_lacks_its_tex(scratch, monkeypatch)
     """`heimdall check` (round 43 P4.5): where the summary is a PDF too, its engine's missing TeX said (the summary
     its web page alone), never failed; nothing said when all is here, or when no PDF is made."""
     from documents import typeset
-    from core.cli import drawing as cli_plot
+    from core.cli import check as cli_check
+    from plots import plot_style
     from core.errand import config
     from test_errand_file import V3, written
     errand = config.load(written(scratch, V3 + '\n[stats.summary.layout]\nengine = "pdflatex"\n', "a.toml"))
-    monkeypatch.setattr(cli_plot, "_formats", lambda errand: ["pdf", "png"])
+    monkeypatch.setattr(plot_style, "stats_formats", lambda errand: ["pdf", "png"])
     monkeypatch.setattr(typeset, "missing", lambda engine: ["latexmk"] if engine == "pdflatex" else [])
-    said = cli_plot.tex_notes(errand)
+    said = cli_check.tex_notes(errand)
     assert len(said) == 1 and "latexmk with pdflatex, which lacks latexmk here: summary.html alone" in said[0]
     monkeypatch.setattr(typeset, "missing", lambda engine: [])
-    assert cli_plot.tex_notes(errand) == []
+    assert cli_check.tex_notes(errand) == []
     monkeypatch.setattr(typeset, "missing", lambda engine: ["latexmk"])
-    monkeypatch.setattr(cli_plot, "_formats", lambda errand: ["png"])
-    assert cli_plot.tex_notes(errand) == []
+    monkeypatch.setattr(plot_style, "stats_formats", lambda errand: ["png"])
+    assert cli_check.tex_notes(errand) == []

@@ -1,4 +1,4 @@
-"""The drawing commands (rank 5): `heimdall draw`, `report`, `rank`, `overlay` and `check`, and the plot
+"""The drawing commands (rank 5): `heimdall draw`, `report`, `rank` and `overlay`, and the plot
 documents they name. Round 65 P10d3: today's `cli_plot`, drawn in this process alone; its drawing as a job of its own
 (`--detach`, a terminal's) was an entry of the run registry, not built yet (INVENTORY.toml), and `diff` is `rec`'s."""
 
@@ -470,74 +470,6 @@ def _across_document(ae: str, plan: bool = False) -> Path | None:
     if written:
         print(f"plot: wrote {target}, from {ae}'s [plot.across]", file=sys.stderr)
     return target
-
-
-def cmd_check(args) -> int:
-    """`heimdall check [CONFIG…]` (V57): each config loaded, its [plot] validated and every configuration's
-    points planned (the C-rules, paths, consumers, connections, cards), nothing run or written. 0 when
-    all are well, 2 when any is not: for a pre-commit hook, or before a long sweep."""
-    from core.primitives.paths import configs_root
-    names = list(args.configs) or house.config_names()     # a file with [run] too: it fails, saying what rewrites it
-    importers = house.importers()                              # a shared file: checked through them
-    failed = 0
-    for name in names:
-        try:
-            sets = list(args.overrides)
-            errand = configmod.load(name, sets=sets)
-            heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
-            points = 0
-            for key in errand.configurations:
-                planned = planning.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
-                points += len(planned.every)
-            print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
-            for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand), *tex_notes(errand)]:   # said, never failed
-                print(f"      warning: {warning}")
-        except HeimdallError as error:
-            if importers.get(name) and not args.configs and not _has_configurations(name):
-                print(f"ok    {name}: shared, imported by {', '.join(importers[name])} (checked through them)")
-                continue
-            failed += 1
-            print(f"FAIL  {name}")
-            print("      " + error.render().replace("\n", "\n      "))
-    from reports import report_sources
-    for name in (report_sources.recipes() if not args.configs else ()) or ():   # V207: a report's recipe, its keys
-        try:
-            recipe = report_sources.load_recipe(configs_root() / name)
-            print(f"ok    {name}: a report, {len(recipe.get('section', []))} section(s)")
-        except HeimdallError as error:
-            failed += 1
-            print(f"FAIL  {name}")
-            print("      " + error.render().replace("\n", "\n      "))
-    return 2 if failed else 0
-
-
-def tex_notes(errand) -> list[str]:
-    """The summary's TeX (round 43 P4.5, V598): where the errand's summary is a PDF too ([stats] formats), what its
-    engine ([stats.summary.layout] engine) lacks here, said and never failed: the summary is its web page alone."""
-    from documents import build, typeset
-    if "pdf" not in _formats(errand):
-        return []
-    engine = build.build("summary", (errand.stats or {}).get("summary")).layout["engine"]
-    lacking = typeset.missing(engine)
-    if not lacking:
-        return []
-    return [f"its summary.pdf is typeset by latexmk with {engine}, which lacks {', '.join(lacking[:4])}"
-            f"{' …' if len(lacking) > 4 else ''} here: summary.html alone (heimdall stack doctor says what is missing)"]
-
-
-def _formats(errand) -> list[str]:
-    from plots.plot_style import stats_formats
-    return stats_formats(errand)
-
-
-def _has_configurations(name: str) -> bool:
-    """An errand file with configurations of its own is a study, checked on its own even when imported; one
-    without (a shared file of tools and quantities) is checked through the files that import it."""
-    try:
-        data = tomllib.loads(configmod.config_file(name).read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError, HeimdallError):
-        return True
-    return bool(data.get("cfgs") or (data.get("errand") or data.get("run") or {}).get("cfgs"))   # an old file: its refusal said
 
 
 def _record_config(folder: Path):

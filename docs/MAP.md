@@ -173,7 +173,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## live
 
-- [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags (3 KB)
+- [live-commands](live/commands.md): the commands' names and views: the groups gone, draw, show and library, the aliases, the view flags (4 KB)
 
 ## stable/examples
 

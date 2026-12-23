@@ -32,9 +32,11 @@
   - Not this round's, for the developer: the branches `context`, `copilot`, `look`, `names`, `report` and seven worktrees (`cf03-old`, `mpl-only/head-wt`, `round44/wt`, `round49/ed`, `round49/wt`, `round50/wt`, `round50/wt_p1`). Every one's commits are in `main`; `round44/wt` has 5 uncommitted changes and `round49/ed` 2. `heimdall-2-final`'s worktree is the way back's.
   - Later that day, on the developer's word: the seven worktrees removed (the two with uncommitted changes kept as patches in `~/Himinbjorg/forge/backups/worktrees-2026-12-23/`); the five branches stay.
   - A real study's plugins and modules rebuilt here and on `hpc` for Pythia 8.319 and Rivet 4.1.5; its eleven errand files that did not load, and a twelfth that failed in planning, corrected; the copies from before are in `backups/workdir-2026-12-23/`. The seven others that do not load alone are files others import.
+  - Round 67's scratch but the test forges, and the base's `*.bak-2026-12-22` here and on `hpc`: removed after a look.
 
 ### P4c · The round's end (S)
 
 - **Acceptance:** both suites on `main`, in parts, light and capped; the report; then stage 4 by another session and the close. Design 31 closes with this round: its folder leaves `.plans/`, its decisions are in the stable pages (P3g), what it left open is in Issues. Round 68 is design 33 (Q8 a).
 - **Blocked by:** P4a, P4b.
 - **Log:**
+  2026-12-23, after 67.1: both suites on `main` pass (counts in `67.1_commands.md`), in parts, light and capped. Left: P2c (`param`), then the review by another session and the close. `forge/scratch/r67` holds the five built test forges for that review, and goes with it.

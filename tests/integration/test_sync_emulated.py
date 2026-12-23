@@ -94,8 +94,8 @@ executable = "/bin/true"
     listed = json.loads(ask("runs", "--json", HEIMDALL_RECORDS=str(client / "sites/hpc/records")))
     assert [(e["run"], e["state"]) for e in listed if e["run"] == aer] == [(aer, "done")]
     assert "by=sync" in ask("log", f"hpc:{aer}")
-    for reader in ("show", "status"):
-        assert "[running]" not in ask(reader, f"hpc:{aer}")
+    for words in ((), ("--each",)):
+        assert "[running]" not in ask("show", f"hpc:{aer}", *words)
     ask("unify", "hpc", aer, "--as", "Demo/sync/09_single")
     assert not (client / "records/Demo/sync/09_single/run/keys").exists()
     assert json.loads(ask("runs", "--json"))[0]["state"] == "done"

@@ -454,7 +454,7 @@ an assignment packed into archives/<A>-<date>.tar.gz (records with its library, 
 |---|---|
 | `A` | the Assignment |
 | `--plan` | say what it would pack and clear; write nothing |
-| `--with-logs` | the records' logs/ too |
+| `--no-logs` | leave the Runs' logs/ out: cleared with the rest, they are lost |
 | `--keep` | pack, and clear nothing |
 | `--yes` | do it without asking for the word archive |
 

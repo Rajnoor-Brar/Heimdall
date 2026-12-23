@@ -81,7 +81,7 @@ class Plan:
 
 
 def _skip(rel: Path, name: str, with_logs: bool) -> bool:
-    """What stays home of a Run (`home.stays_home`: its keys, its live state, its logs unless --with-logs, but not its
+    """What stays home of a Run (`home.stays_home`: its keys, its live state, its logs under --no-logs, but not its
     account, logs/attempts.jsonl, which `runs` lists it by), and any `.partial` leftover. `rel` is `<E>/<R>/…`."""
     return (name == "records" and home.stays_home("/".join(rel.parts[2:]), logs=with_logs)) or rel.name.endswith(".partial")
 
@@ -98,7 +98,7 @@ def _walk(folder: Path):
             yield here / f
 
 
-def plan(work: Path, assignment: str, with_logs: bool = False, now: float | None = None) -> Plan:
+def plan(work: Path, assignment: str, with_logs: bool = True, now: float | None = None) -> Plan:
     """The archive of `assignment` in `work`: refused when it has no records."""
     where = roots(work)
     if not (where["records"] / assignment).is_dir():

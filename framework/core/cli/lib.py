@@ -43,7 +43,7 @@ def parser() -> argparse.ArgumentParser:
                                                  "then cleared but its configs and modules")
     packed.add_argument("assignment", metavar="A", help="the Assignment")
     packed.add_argument("--plan", action="store_true", help="say what it would pack and clear; write nothing")
-    packed.add_argument("--with-logs", action="store_true", help="the records' logs/ too")
+    packed.add_argument("--no-logs", action="store_true", help="leave the Runs' logs/ out: cleared with the rest, they are lost")
     packed.add_argument("--keep", action="store_true", help="pack, and clear nothing")
     packed.add_argument("--yes", action="store_true", help="do it without asking for the word archive")
     unpacked = commands.add_parser("reinstate", help="an archive unpacked into a work dir whose assignment holds nothing "
@@ -111,7 +111,7 @@ def _ask(word: str, text: str, yes: bool, line_reader=None) -> bool:
 
 
 def cmd_archive(args, line_reader=None) -> int:
-    """`heimdall u-lib archive A [--plan] [--with-logs] [--keep] [--yes]` (V488): the assignment's records, results and
+    """`heimdall u-lib archive A [--plan] [--no-logs] [--keep] [--yes]` (V488): the assignment's records, results and
     reports, and a copy of its configs and modules, packed into archives/<A>-<date>.tar.gz and read back; then, unless
     --keep, what it packed cleared but configs and modules, and A's .cache/. Refused while a job of the work dir goes."""
     from core.cli.rec import going_here
@@ -121,19 +121,19 @@ def cmd_archive(args, line_reader=None) -> int:
     if (going := going_here(work)):
         raise HeimdallError(f"a Run of this work dir is going ({going[0].aer})",
                             hint="archive it when it has ended (heimdall runs lists it)")
-    planned = archive.plan(work, args.assignment, with_logs=args.with_logs)
+    planned = archive.plan(work, args.assignment, with_logs=not args.no_logs)
     print(f"archive of {args.assignment}: {planned.path}")
     for name, folder in planned.taken.items():
         print(f"  {name:<8} {folder} ({paths.human_size(paths.disk_size(folder))})"
               + (" · a copy, kept" if name in archive.KEPT else ""))
     print(f"  {planned.files} files, {paths.human_size(planned.size)} before compression"
-          + (f"; {len(planned.skipped)} left out (records' logs/, .partial)" if planned.skipped else ""))
+          + (f"; {len(planned.skipped)} left out (the Runs' {'logs, ' if args.no_logs else ''}keys and live state, .partial)" if planned.skipped else ""))
     print("  then cleared: " + (", ".join(str(f) for f in planned.cleared) + (", what was left out with them" if planned.skipped else "")
                                if not args.keep else "nothing (--keep)"))
     if args.plan:
         return 0
     paths.check_free([planned.path.parent], f"the archive of {args.assignment}")
-    lost = f", and delete the {len(planned.skipped)} files left out" + ("" if args.with_logs else " (--with-logs packs the logs)")
+    lost = f", and delete the {len(planned.skipped)} files left out" + (", the Runs' logs among them" if args.no_logs else "")
     if not _ask("archive", f"pack {args.assignment}" + ("" if args.keep else " and clear what it packed"
                                                         + (lost if planned.skipped else "")), args.yes, line_reader):
         print("cancelled: nothing written")

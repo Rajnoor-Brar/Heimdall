@@ -91,7 +91,7 @@ def works(scratch, monkeypatch):
 
 
 def _archive(**given) -> int:
-    return lib.cmd_archive(Namespace(**{"assignment": "A", "plan": False, "with_logs": False, "keep": False,
+    return lib.cmd_archive(Namespace(**{"assignment": "A", "plan": False, "no_logs": False, "keep": False,
                                               "yes": True, **given}))
 
 
@@ -111,20 +111,22 @@ def test_an_archive_clears_what_it_packed_and_reinstates_whole_into_another_work
     assert (first / "configs/A/E.toml").is_file() and (first / "modules/A/x.cc").is_file()     # copied, never cleared
     manifest = archive.read_manifest(packed)
     assert manifest["assignment"] == "A" and manifest["taken"] == ["records", "results", "reports", "configs", "modules"]
-    assert not any("/logs/001/" in e["path"] or e["path"].endswith(".partial") for e in manifest["files"])
+    assert any("/logs/001/points/p1/gen.1.avro" in e["path"] for e in manifest["files"])      # its logs with it
+    assert not any("/run/keys/" in e["path"] or e["path"].endswith(".partial") for e in manifest["files"])
     assert any(e["path"] == "records/A/E/R/logs/attempts.jsonl" for e in manifest["files"])   # the Run's account stays
     assert _reinstate(packed, into=str(second)) == 0
-    wanted = {k: v for k, v in before.items() if "/logs/001/" not in k and "/keys/" not in k and not k.endswith(".partial")}
+    wanted = {k: v for k, v in before.items() if "/keys/" not in k and not k.endswith(".partial")}
     assert _files(second) == wanted
     assert (second / "records/A/E/R/points/p2/provenance.json").read_text(encoding="utf-8") == '{"p": 2}'   # links resolve
     assert (second / "results/A/E/p2/out.yoda").is_file()
 
 
-def test_with_logs_takes_the_working_folders_and_keep_clears_nothing(works):
+def test_no_logs_leaves_the_working_folders_out_and_keep_clears_nothing(works):
     first, _ = works
-    assert _archive(with_logs=True, keep=True) == 0
+    assert _archive(no_logs=True, keep=True) == 0
     (packed,) = (first / "archives").glob("A-*.tar.gz")
-    assert any("/logs/001/points/p1/gen.1.avro" in e["path"] for e in archive.read_manifest(packed)["files"])
+    assert not any("/logs/001/" in e["path"] for e in archive.read_manifest(packed)["files"])
+    assert any(e["path"] == "records/A/E/R/logs/attempts.jsonl" for e in archive.read_manifest(packed)["files"])
     assert not any("/run/keys/" in e["path"] for e in archive.read_manifest(packed)["files"])      # a Run's secrets, never
     assert any(e["path"] == "records/A/E/R/run/slurm.json" for e in archive.read_manifest(packed)["files"])
     assert (first / "records/A/E/R/logs/001/points/p1/gen.1.avro").is_file() and (first / ".cache/A").is_dir()
@@ -138,10 +140,10 @@ def test_plan_writes_nothing_and_off_a_terminal_it_asks_for_yes(works, capsys):
     with pytest.raises(HeimdallError, match="not done"):
         _archive(yes=False)
     asked = []
-    assert lib.cmd_archive(Namespace(assignment="A", plan=False, with_logs=False, keep=False, yes=False),
+    assert lib.cmd_archive(Namespace(assignment="A", plan=False, no_logs=True, keep=False, yes=False),
                            line_reader=lambda prompt: asked.append(prompt) or "no") == 0
     said = " ".join(asked) + capsys.readouterr().out
-    assert "files left out" in said and "--with-logs packs the logs" in said       # the logs go with the folder: said first
+    assert "files left out" in said and "the Runs' logs among them" in said         # they go with the folder: said first
     assert not (first / "archives").exists() and (first / "records/A").is_dir()
 
 

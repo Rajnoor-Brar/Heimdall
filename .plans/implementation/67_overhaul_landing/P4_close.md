@@ -30,6 +30,8 @@
   - `forge/scratch/v3` stays: it is the tests' own folder (`tests/conftest.py`), not a leftover.
   - The fast suite on `main` with `venv3` gone: 6,088 passed, one failed under load and passes alone (a quorum test, in Issues), the golden as recorded.
   - Not this round's, for the developer: the branches `context`, `copilot`, `look`, `names`, `report` and seven worktrees (`cf03-old`, `mpl-only/head-wt`, `round44/wt`, `round49/ed`, `round49/wt`, `round50/wt`, `round50/wt_p1`). Every one's commits are in `main`; `round44/wt` has 5 uncommitted changes and `round49/ed` 2. `heimdall-2-final`'s worktree is the way back's.
+  - Later that day, on the developer's word: the seven worktrees removed (the two with uncommitted changes kept as patches in `~/Himinbjorg/forge/backups/worktrees-2026-12-23/`); the five branches stay.
+  - A real study's plugins and modules rebuilt here and on `hpc` for Pythia 8.319 and Rivet 4.1.5; its eleven errand files that did not load, and a twelfth that failed in planning, corrected; the copies from before are in `backups/workdir-2026-12-23/`. The seven others that do not load alone are files others import.
 
 ### P4c · The round's end (S)
 

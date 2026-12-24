@@ -42,7 +42,9 @@ def tool_rows(tools: tuple[ToolView, ...], wide: bool, full: bool, margin: int, 
         name = t.tag if len(t.tag) <= names else t.tag[:names - 1] + "…"
         body = f"{fmt.esc(f'{name:<{names}}')}  [bold ${tone}]{fmt.esc(f'{word_of(t):<{states}}')}[/]"
         if t.count is None:
-            body += "  " + fmt.muted("nothing counted yet" if t.state == "running" else "")
+            room = max(20, width - margin - 3 - names - states - 4) if width else 60
+            said = t.line if len(t.line) <= room else t.line[:room - 1] + "…"
+            body += "  " + fmt.muted((said or "nothing counted yet") if t.state == "running" else "")
         else:
             body += "  " + fmt.muted(fmt.rate_fixed(t.rate, units))
             drawn = fmt.strip(t.count / t.total, size, tone) if t.total else ""

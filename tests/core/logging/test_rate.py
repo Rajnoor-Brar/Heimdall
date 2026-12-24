@@ -82,6 +82,12 @@ def test_no_fleet_rate_is_unknown():
     assert (eta.seconds, eta.basis) == (None, "unknown")
 
 
+def test_an_eta_that_waits_for_prepares_says_how_many():
+    none = summed([Rate(value=None)], what="foremen")
+    assert run_eta(1000, none, {}, foremen=1, prepares=3).method == "points ETA unknown: waits for 3 prepares; no fleet rate yet from 1 foremen"
+    assert "1 prepare;" in run_eta(1000, none, {}, foremen=1, prepares=1).method
+
+
 @pytest.mark.parametrize("seconds, text", [(41, "41s"), (125, "2m05s"), (11820, "3h17m")])
 def test_durations(seconds, text):
     assert duration(seconds) == text

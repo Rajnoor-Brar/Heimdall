@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from core.primitives import paths
-from core.watcher import record as recorded
+from core.watcher import find, record as recorded, view
 from shard_stub import CAT, CAT_TOML
 from support import HEIMDALL3
 
@@ -228,6 +228,14 @@ def test_a_stop_does_not_wait_for_a_prepare_another_run_makes_nor_starts_one(gen
                 break
             assert time.monotonic() < end and run.poll() is None, run.stdout.read()
             time.sleep(0.2)
+        while True:                                    # and say so, by the entry they wait for
+            seen = view.watch(found[0].parent.parent, find.Reader())
+            rows = [t for f in seen.foremen for w in f.workers for t in w.tools] if seen else []
+            if len(rows) == 3 and {t.phase for t in rows} == {"waiting"} and "3 prepares" in seen.eta.method:
+                break
+            assert time.monotonic() < end and run.poll() is None, (rows, seen and seen.eta)
+            time.sleep(0.2)
+        assert all(t.tag.endswith(":prepare") and "another Run" in t.line for t in rows)
         aer = found[0].parent.parent.relative_to(gens / "records").as_posix()
         subprocess.run([str(HEIMDALL3), "runs", "-s", aer], cwd=gens, env={**os.environ, "PY3": sys.executable},
                        check=True, capture_output=True)
@@ -276,3 +284,34 @@ def test_the_other_orders_finish_the_same_run(gens, kind):
 def test_an_order_that_is_none_is_refused(gens):
     done = go(gens, "-D", 'local.task_order="point_balance"')
     assert done.returncode != 0 and "point_balanced" in done.stdout + done.stderr
+
+
+def test_a_prepares_lines_are_read_by_its_tools_filters_and_shown(gens):
+    """A tool's own rules read its prepare too; `heimdall log` on the tool gives its prepare's lines with its own."""
+    (gens / "tools" / "gen" / "filters.toml").write_text("""[[rule]]
+match = '^step (?P<done>[0-9]+) of (?P<total>[0-9]+)'
+emit  = "progress"
+phase = "integrating"
+""", encoding="utf-8")
+    make = gens / "make.py"
+    text = make.read_text(encoding="utf-8")
+    make.write_text(text.replace('    say("prepare", x, "began")\n',
+                                 '    say("prepare", x, "began")\n    print("step 2 of 7", flush=True)\n    print("a line of the prepare", flush=True)\n'
+                                 '    time.sleep(3)\n', 1), encoding="utf-8")
+    run = subprocess.Popen([str(HEIMDALL3), "run", "P/s", "--wait", "--stages", "points", "--log-intensity", "5", "--runs", json.dumps(FAST)],
+                           cwd=gens, env={**os.environ, "PY3": sys.executable}, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    seen, end = set(), time.monotonic() + 60
+    while run.poll() is None and time.monotonic() < end:
+        for state in (gens / "records").glob("P/s/*/live/overseer.state"):
+            now = view.watch(state.parent.parent, find.Reader())
+            seen |= {(t.phase, t.count, t.total, t.line) for f in (now.foremen if now else ()) for w in f.workers
+                     for t in w.tools if t.tag.endswith(":prepare")}
+        time.sleep(0.2)
+    out = run.communicate(timeout=60)[0]
+    assert run.returncode == 0, out
+    assert ("integrating", 2, 7, "a line of the prepare") in seen, seen
+    record = next((gens / "records").glob("P/s/*/logs")).parent
+    points = [p.name for p in (record / "logs" / "001" / "points").iterdir()]
+    lines = [line for point in points for line in recorded.tool_lines(record, point, "make")]
+    assert any("a line of the prepare" in line for line in lines), lines[:5]

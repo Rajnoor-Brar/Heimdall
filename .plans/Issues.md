@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-347 An integration looks like a stall · P2 · open
-A prepare is captured without its tool's filters, a wait for the lock and the work itself say `prep` alike, the last line is dropped before any screen, and `heimdall log` on the tool leaves out its prepare's lines and names the wrong intensity. **Done when:** each is said apart, with the last line, and the ETA says how many prepares it waits for.
-
 ### I-348 Said wrong: an ETA of 00:00, a shared-cores error, the intensities · P3 · open
 `run_eta` gives 0 s once no point is left; `run.beside_live` is criticality 3, a warning by its own words; `docs/stable/internals/events.md` numbers `--log-intensity` the other way round. **Done when:** each is put right (the stable page on the developer's order of 2026-12-24).
 

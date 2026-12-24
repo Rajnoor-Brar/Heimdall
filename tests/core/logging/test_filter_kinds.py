@@ -63,6 +63,16 @@ def test_sherpas_integration_gives_its_cross_section_and_phase_and_its_result_is
     assert capture.record.reported()["xsec_pb"] == [55063.4, 150.425]
 
 
+def test_an_integrations_steps_are_read_whichever_way_their_error_is_given(scratch):
+    capture, _ = read(["Starting the calculation at 07:46:25. Lean back and enjoy ... .",
+                       "19808.1 pb +- ( 6575.51 pb <-> 3389.47 pb ) 22070 ( 37863 -> 58.7 % )",
+                       "full optimization:  ( 2s elapsed / 47s left ) [14:20:53]"], "sherpa", "sherpa:prepare", scratch)
+    assert capture.record.xsec == (19808.1, 6575.51) and len(capture.progress.reported["integration"]) == 1
+    assert capture.progress.phase == "integrating" and "47s left" in capture.progress.last_line
+    capture.feed(b"55063.4 pb +- ( 150.425 pb = 0.273185 % ) 487226 ( 1381641 -> 33.9 % )\n", final=True)
+    assert capture.record.xsec == (55063.4, 150.425)
+
+
 def test_sherpas_reasons_are_quoted_and_its_frequency_counts_kept(scratch):
     capture, got = read(["Error in initialising ISR (P+ -> e+) Ignoring process.", "No hard process found",
                          "Error messages from 'ShiftMassesDIS' exceeded frequency limit: 340/20",

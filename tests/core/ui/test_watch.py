@@ -27,7 +27,7 @@ from core.ui import settings
 from core.ui.app import HeimdallApp
 from core.ui.chrome import AskScreen
 from core.ui.screens.logs import TaskLogScreen
-from core.ui.run_lines import tool_rows
+from core.ui.run_lines import tool_rows, word_of
 from core.ui.screens.watch import ForemanCard
 from core.ui.widgets.rows import Rows
 from core.watcher.view import ToolView, point_view
@@ -346,3 +346,12 @@ def test_a_tasks_log_follows_and_says_what_it_leaves_out(scratch, monkeypatch):
         return title, screen.text()
     title, text = on(record, do)
     assert "the newest 3 of 4 lines" in title and "a line of now" in text
+
+
+def test_a_tool_that_counts_nothing_shows_its_last_line():
+    """An integration has no total: what it last said, cut to the row, in place of "nothing counted yet"."""
+    tool = ToolView(tag="sherpa:prepare", group=0, phase="integrating", state="running", count=None, total=None, rate=None,
+                    eta_s=None, spinner=True, line="full optimization:  ( 2s elapsed / 47s left ) [14:20:53] " + "x" * 200)
+    (row,) = [Content.from_markup(line).plain for line in tool_rows((tool,), True, False, 23, 100)]
+    assert "INTEGRATING" in row and "47s left" in row and "nothing counted" not in row and len(row) <= 100
+    assert word_of(tool) == "INTEGRATING"

@@ -27,12 +27,19 @@ match = '^Starting the calculation'
 emit  = "phase"
 phase = "integrating"
 
-# The integration (V203): each step's σ ± err, "55063.4 pb +- ( 150.425 pb = 0.27 % ) 487226 ( 1381641 -> 33.9 % )",
+# The integration (V203): each step's σ ± err, "55063.4 pb +- ( 150.425 pb = 0.27 % ) 487226 ( 1381641 -> 33.9 % )"
+# (or "19808.1 pb +- ( 6575.51 pb <-> 3389.47 pb ) …", the first error kept),
 # and each process's result, "2_2__j__j__j__j : 55063.4 pb +- ( 150.425 pb = 0.27 % )  exp. eff: 0.25 %", kept as
 # a fact with what it was set up from ("Hard process:", "Building processes").
 [[rule]]
-match = '^(?P<xsec>[-+.\deE]+) pb \+- \( (?P<xsec_err>[-+.\deE]+) pb = [-+.\deE]+ % \) \d+ \('
+match = '^(?P<xsec>[-+.\deE]+) pb \+- \( (?P<xsec_err>[-+.\deE]+) pb (?:= [-+.\deE]+ %|<-> [-+.\deE]+ pb) \) \d+ \('
 emit  = "integration"
+
+# the time so far and to go of a step: "full optimization:  ( 2s elapsed / 47s left ) [14:20:53]"
+[[rule]]
+match = '^(?:full optimization|integration time):\s+\( [^/]+ elapsed / [^)]+ left \)'
+emit  = "phase"
+phase = "integrating"
 
 [[rule]]
 match = '^\S+ : (?P<xsec>[-+.\deE]+) pb \+- \( (?P<xsec_err>[-+.\deE]+) pb = '

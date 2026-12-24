@@ -155,6 +155,7 @@ class ToolRow(msgspec.Struct, kw_only=True):
     rate: Rate | None = None
     eta_s: float | None = None
     last_line_age_s: float | None = None
+    line: str = ""                                  # the last it printed
 
 
 class WorkerRow(msgspec.Struct, kw_only=True):

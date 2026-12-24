@@ -1096,7 +1096,8 @@ class Overseer:
                                                           total=sum(r.events.total for r in point_rows
                                                                     if r.in_launch))),
             progress=run_progress(fractions, weights) if fractions else Fraction(value=0.0, method="no stage"),
-            rate=fleet, eta=run_eta(left, fleet, etas, foremen=len(foremen), later=later, now_ms=self.now()),
+            rate=fleet, eta=run_eta(left, fleet, etas, foremen=len(foremen), later=later, now_ms=self.now(),
+                                    prepares=sum(r[1] == "prepare" and r[4] not in OUT and r[4] != "done" for r in rows)),
             foremen=foremen, points=point_rows, alerts=list(self.alerts), asks=list(self.asked))
 
     # ── the handover at its job's time limit (round 67 P0a1) ──────────────────────────────────────────────────

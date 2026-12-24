@@ -77,11 +77,12 @@ def last_attempt(record: Path) -> int | None:
 
 
 def tool_lines(record: Path, point: str, tag: str | None = None, attempt: int | None = None) -> list[str]:
-    """A point's tools' lines in an attempt (the last by default), as `runs -l` prints them; `tag`: that tool's alone."""
+    """A point's tools' lines in an attempt (the last by default), as `runs -l` prints them; `tag`: that tool's alone,
+    its prepare's with them."""
     attempt = attempt or last_attempt(record)
     if attempt is None:
         return []
     found, _ = read.merge(read.point_logs(logsmod.attempt_folder(record, attempt), point))
     if tag is not None:
-        found = [r for r in found if (r.get("args") or {}).get("tool") == tag]
+        found = [r for r in found if (r.get("args") or {}).get("tool") in (tag, f"{tag}:prepare")]
     return [logsmod.render(line) for line in logsmod.lines(found)]

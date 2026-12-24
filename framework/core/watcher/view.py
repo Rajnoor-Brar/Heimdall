@@ -32,6 +32,7 @@ class ToolView:
     rate: Rate | None
     eta_s: float | None
     spinner: bool                                      # no total: a spinner, not a bar (06)
+    line: str = ""                                     # the last it printed
 
 
 @dataclass(frozen=True)
@@ -149,7 +150,7 @@ def filled(value: float | None) -> float | None:
 
 def tool_view(row: statemod.ToolRow) -> ToolView:
     return ToolView(tag=row.tag, group=row.group, phase=row.phase, state=row.state, count=row.count, total=row.total,
-                    rate=row.rate, eta_s=row.eta_s, spinner=row.total is None)
+                    rate=row.rate, eta_s=row.eta_s, spinner=row.total is None, line=row.line)
 
 
 def worker_view(row: statemod.WorkerRow, word: str) -> WorkerView:

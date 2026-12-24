@@ -98,6 +98,7 @@ class Running:
     current: supervisor.Group | None = None
     cancelled: str | None = None
     captures: dict = field(default_factory=dict)
+    waits: wire.ToolBeat | None = None             # what it waits for, shown as a tool's row: a prepare's lock
     started: float = field(default_factory=time.monotonic)
 
 
@@ -208,6 +209,8 @@ class Worker:
         held = self.running
         tools = []
         if held is not None:
+            if held.waits is not None:
+                tools.append(held.waits)
             for tag, capture in held.captures.items():
                 p = capture.progress
                 tools.append(wire.ToolBeat(tag=tag, phase=p.phase, count=p.count, total=p.total, line=p.last_line or "",
@@ -333,8 +336,7 @@ class Worker:
                             packaging=self.packaging, metadata={"run": self.run, "attempt": held.attempt})
             made[step.tag] = Capture(step.tag, held.fence, stream=stream, rules=list(step.filters), folder=folder,
                                      task=held.task, level=self.level, packaging=self.packaging)
-            if (folder_of := getattr(step, "folder", None)) is not None:      # its word until its own lines name a phase
-                made[step.tag].progress.phase = str(folder_of.get("tool", "doing") or "")
+            made[step.tag].progress.phase = _doing(step)
         return made
 
     async def _group(self, held: Running, tools: list, group: list, results: dict, plan) -> pointmod.Failure | None:
@@ -475,7 +477,11 @@ class Worker:
                 results[tag] = pointmod.ToolResult(tag, exit=0, message=f"cache hit {step.prepare_dir.name}",
                                                    cache=str(step.prepare_dir))
                 continue
-            async with prepare_lock(step.prepare_dir, held, leaving=lambda: self.draining) as had:
+            def waiting(entry=step.prepare_dir.name, tag=tag) -> None:
+                held.waits = wire.ToolBeat(tag=tag, phase="waiting", line=f"another Run or task makes {entry}")
+                self.beat(force=True)
+            async with prepare_lock(step.prepare_dir, held, leaving=lambda: self.draining, waiting=waiting) as had:
+                held.waits = None
                 if not had:
                     if held.cancelled is None:         # a stop: what only waits is as good as not begun
                         return pointmod.Failure("busy", message=f"stopped while it waited for {step.prepare_dir.name}")
@@ -488,8 +494,7 @@ class Worker:
                 source = plan
                 if only:
                     source, step = await asyncio.to_thread(pointmod.apart, plan, step)
-                failure = await self._group(held, [pointmod.prepare_job(source, step, tag)], [_Tagged(tag, step)],
-                                            results, plan)
+                failure = await self._group(held, [pointmod.prepare_job(source, step, tag)], [_Tagged(tag, step, step.filters, "preparing")], results, plan)
                 if failure is not None:
                     return failure
                 log = self.point_logs(held) / f"{tag}.{held.fence}.log"
@@ -517,20 +522,28 @@ class Worker:
         return await self._ended(held, results)
 
 
+def _doing(step) -> str:
+    """A tool's word until its own lines name a phase: a chain's step's from its tool folder, a `_Tagged`'s its own."""
+    return step.doing if isinstance(step, _Tagged) else str(step.folder.get("tool", "doing") or "")
+
+
 @dataclass
 class _Tagged:
-    """What `_captures` needs of a step that is not a chain's: its tag, no filters."""
+    """What `_captures` needs of a step that is not a chain's: its tag, a prepare's tool's filters, and its word until
+    its lines name a phase."""
     tag: str
     step: object = None
-    filters: tuple = ()
+    filters: list | tuple = ()
+    doing: str = ""
 
 
 @contextlib.asynccontextmanager
-async def prepare_lock(directory: Path, held: Running, poll: float = 0.5, leaving=lambda: False):
+async def prepare_lock(directory: Path, held: Running, poll: float = 0.5, leaving=lambda: False,
+                       waiting=lambda: None):
     """Today's `stopping.prepare_lock`: one try at a time in a prepare cache entry, by `flock` on `<entry>.lock`
     across processes (and so across this process's inline workers, each its own open file). A cancel ends the
     wait, and so does `leaving` (the worker told to drain), though the lock came free as it was told: False, the entry
-    untouched."""
+    untouched. `waiting` is called once, when another has it."""
     directory.parent.mkdir(parents=True, exist_ok=True)
     with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as handle:
         waited = False
@@ -542,6 +555,8 @@ async def prepare_lock(directory: Path, held: Running, poll: float = 0.5, leavin
                 if held.cancelled is not None or leaving():
                     yield False
                     return
+                if not waited:
+                    waiting()
                 waited = True
                 await asyncio.sleep(poll)
         try:

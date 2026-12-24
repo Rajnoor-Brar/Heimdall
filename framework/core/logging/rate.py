@@ -115,16 +115,17 @@ def task_eta(done: float, total: float | None, rate: Rate, *, now_ms: int | None
 
 
 def run_eta(left: float, fleet: Rate, running: dict[str, Eta], *, foremen: int, pending: int = 0,
-            later: tuple[str, ...] = (), now_ms: int | None = None) -> Eta:
+            later: tuple[str, ...] = (), now_ms: int | None = None, prepares: int = 0) -> Eta:
     """The run's tail-aware η (04): `max(left / R, max over running tasks' η)`. `left`: the points stage's work left
     (Σ e_j (1 − P_j)); `fleet`: R; `running`: each running task's η by name; `foremen`, `pending`: the foremen the
-    rate came from and those still pending (not counted); `later`: the stages not yet estimated."""
+    rate came from and those still pending (not counted); `later`: the stages not yet estimated; `prepares`: those not made yet, which points wait for."""
     after = f"; {', '.join(later)} after" if later else ""
     counted = f"from {foremen} foremen" + (f", {pending} pending" if pending else "")
+    waits = f"waits for {prepares} prepare{'s' * (prepares != 1)}; " if prepares else ""
     if left <= 0:
         drain = 0.0
     elif fleet.value is None or fleet.value <= 0:
-        return Eta(seconds=None, basis="unknown", method=f"points ETA unknown: no fleet rate yet {counted}{after}")
+        return Eta(seconds=None, basis="unknown", method=f"points ETA unknown: {waits}no fleet rate yet {counted}{after}")
     else:
         drain = left / fleet.value
     known = {name: eta.seconds for name, eta in running.items() if eta.seconds is not None}

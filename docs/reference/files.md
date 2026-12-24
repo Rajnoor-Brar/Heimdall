@@ -105,6 +105,7 @@ Generated from the code that reads them; change it there.
 | Key | Type | Default | Acceptable | Effect |
 |---|---|---|---|---|
 | `kill_grace` | number | `10.0` | — | s: a tool given SIGTERM and still alive is given SIGKILL after this (01 § The worker, 3) |
+| `first_line` | number | `1800.0` | — | s: a tool that has said nothing yet is given this long, or its stall_after if that is longer: |
 | `beat_min` | number | `0.5` | — | s: no beat sooner than this after the last, but a lifecycle change's (04, G22) |
 | `beat_max` | number | `5.0` | — | s: a beat at least this often, the liveness signal (04, G22) |
 | `spares` | string | `'last'` | — | a shard past its point's quorum: last (when no other task is ready) \| on_failure (only in a failed shard's place) |

@@ -11,10 +11,10 @@ started with `PR_SET_PDEATHSIG = SIGKILL` (`die_with_parent`, round 64 P0a): the
 started it, the worker's loop thread, ends, so a worker killed by SIGKILL (an OOM kill, a `kill -9`) leaves no tool.
 
 A group ends as today's loop ends it: the first real failure blamed (a SIGPIPE death is a consequence, never the
-cause, unless nothing else failed), a tool silent past its `stall_after` or running past its `timeout` failed with
-cause `stalled` or `timeout`, a tool the kernel's OOM killer took failed with cause `oom` (its cgroup's `oom_kill`
-count rose while it ran, else a SIGKILL that was not ours); then, `GRACE` after the failure, the rest are given
-SIGTERM, and SIGKILL `kill_grace` after that. It is asyncio and never polls: it waits on the pidfds and the pipes, with
+cause, unless nothing else failed), a tool silent past its `stall_after` (`first_line` until it first says anything)
+or running past its `timeout` failed with cause `stalled` or `timeout`, a tool the kernel's OOM killer took failed with
+cause `oom` (its cgroup's `oom_kill` count rose while it ran, else a SIGKILL that was not ours); then, `GRACE` after the
+failure, the rest are given SIGTERM, and SIGKILL `kill_grace` after that. It is asyncio and never polls: it waits on the pidfds and the pipes, with
 the next deadline (a stall, a timeout, a grace) as its only timer."""
 
 from __future__ import annotations
@@ -127,6 +127,7 @@ class _Running:
         self.tool, self.process, self.pidfd, self.capture = tool, process, pidfd, capture
         self.pipes = {out: "out", **({status: "status"} if status is not None else {})}
         self.started = self.active = time.monotonic()
+        self.spoke = False                         # whether it has said anything, on either pipe
         self.exited: float | None = None
         self.oom_before = oom_kills()
         self.end = ToolEnd(tool.tag)
@@ -140,12 +141,15 @@ class _Running:
 
 class Group:
     """One group of `tools`, run by `run()`. `captures`: each tool's Capture by tag (a tool without one has its output
-    read and dropped); `cores`: the task's, for the threads; `kill_grace`: `[runs] kill_grace`; `env`: what every tool
-    starts from (the worker's environment, plus `HEIMDALL_CONTEXT`)."""
+    read and dropped); `cores`: the task's, for the threads; `kill_grace`: `[runs] kill_grace`; `first_line`: `[runs]
+    first_line`, the silence a tool is allowed before it first speaks, when that is longer than its `stall_after`: it
+    loads its libraries then, which takes minutes on a busy shared disk; `env`: what every tool starts from (the worker's
+    environment, plus `HEIMDALL_CONTEXT`)."""
 
     def __init__(self, tools: list[Tool], *, captures: dict | None = None, cores: int = 1, kill_grace: float = 10.0,
-                 env: dict[str, str] | None = None, token: str | None = None):
+                 first_line: float = 0.0, env: dict[str, str] | None = None, token: str | None = None):
         self.tools, self.captures, self.cores, self.kill_grace = tools, captures or {}, cores, kill_grace
+        self.first_line = first_line
         self.base = dict(os.environ if env is None else env)
         self.token = token or uuid.uuid4().hex
         self.running: list[_Running] = []
@@ -259,7 +263,7 @@ class Group:
         if not data:
             self._close(entry, fd, loop)
             return
-        entry.active = time.monotonic()
+        entry.active, entry.spoke = time.monotonic(), True
         capture = entry.capture
         if capture is not None:
             if entry.pipes[fd] == "status":
@@ -296,13 +300,18 @@ class Group:
         bad = next((e for e in exits if e.end.exit != 0), None)
         return None if bad is None else (bad.tool.tag, "failed", "")
 
-    @staticmethod
-    def _overdue(alive: list[_Running], clock: float) -> tuple[str, str, str] | None:
+    def _silence(self, entry: _Running) -> tuple[float, str]:
+        """How long a tool may say nothing now (0: for ever), and the key that says so."""
+        own = entry.tool.stall_after
+        return (self.first_line, "[runs] first_line") if own and not entry.spoke and self.first_line > own \
+            else (own, "stall_after")
+
+    def _overdue(self, alive: list[_Running], clock: float) -> tuple[str, str, str] | None:
         for entry in alive:
-            tool = entry.tool
-            if tool.stall_after and clock - entry.active > tool.stall_after:
+            tool, (allowed, key) = entry.tool, self._silence(entry)
+            if allowed and clock - entry.active > allowed:
                 return tool.tag, "stalled", (f"{tool.tag} said nothing for {clock - entry.active:.0f} s "
-                                             f"(stall_after {tool.stall_after:g} s)")
+                                             f"({key} {allowed:g} s)")
             if tool.timeout and clock - entry.started > tool.timeout:
                 return tool.tag, "timeout", f"{tool.tag} ran past its timeout of {tool.timeout:g} s"
         return None
@@ -312,8 +321,8 @@ class Group:
         times = []
         if failure is None:
             for entry in alive:
-                if entry.tool.stall_after:
-                    times.append(entry.active + entry.tool.stall_after)
+                if allowed := self._silence(entry)[0]:
+                    times.append(entry.active + allowed)
                 if entry.tool.timeout:
                     times.append(entry.started + entry.tool.timeout)
         elif termed_at is None:

@@ -121,7 +121,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
 - [events](stable/internals/events.md): what a tool says and how it is read (the status pipe, filters.toml), and Heimdall's logs: records, codes, criticality, intensity, packaging, reading them (6 KB)
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
-- [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
+- [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB) ⟵ live: live-test-run-fixes
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (9 KB) ⟵ live: live-pythia-record
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (6 KB)
 - [live-runs](stable/internals/live-runs.md): a launch and its staff: initiator, overseer, foremen, workers; the wire between them; what happens when one of them dies; the end (6 KB) ⟵ live: live-test-run-fixes

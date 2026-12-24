@@ -1,7 +1,7 @@
 ---
 id: live-test-run-fixes
 summary: what the developer's test Runs of 2026-12-23 and 24 found, as it now is: a lost sbatch answer, jobs left, shared library shards, what a stop ends
-affects: slurm, slurm-staff, live-runs, scale
+affects: slurm, slurm-staff, live-runs, scale, failures
 ---
 
 # What the test Runs found
@@ -14,6 +14,7 @@ affects: slurm, slurm-staff, live-runs, scale
 - **A merge links the library shards it reads** before it starts, whichever Run made them.
 - **An attempt obeys only what is asked of it.** What was asked of one before it and never read, its overseer killed, goes into that attempt's logs as `asks.left/`.
 - **A stop does not wait for another Run's integration.** A task that only waits for a prepare's lock goes back in the queue and costs no try, even when the lock comes free as the stop arrives; the next launch hands it out.
+- **A tool has `[runs] first_line` (1800 s) until it first says anything**, or its `stall_after` when that is longer: Rivet says nothing until its plugins are loaded, which takes minutes on a busy shared disk. From its first line on, `stall_after` (300 s).
 
 **No longer holds:** a failed `sbatch` was taken as no job, and sent again after 1, 4 and 16 minutes whatever Slurm had. A shard that two points share was made by each in turn, over the entry the other's merge might be reading. A Run stopped with `-ss` and launched again stopped once more, on the old asks.
 
@@ -21,4 +22,4 @@ affects: slurm, slurm-staff, live-runs, scale
 - **V768** A foreman's job is known to Slurm by its comment, not by a name of its own: the names stay one a size, as a user reads them in `squeue`. Gave up: cancelling the second of two jobs once both are seen, which leaves the cap passed meanwhile.
 - **V769** What is shared is settled under the entry's lock, when its worker comes to it. Gave up: one task for a shard that several points need, which would change the graph and still not see another Run's.
 
-**Stable pages need:** `slurm-staff`: submission, the end. `slurm`: what `-ss` cancels. `scale`: a shard shared by points of one Run, and what a merge links. `live-runs`: what a stop ends, `asks.left/`.
+**Stable pages need:** `slurm-staff`: submission, the end. `slurm`: what `-ss` cancels. `scale`: a shard shared by points of one Run, and what a merge links. `live-runs`: what a stop ends, `asks.left/`. `failures` (both): `first_line`.

@@ -121,6 +121,18 @@ def test_a_stalled_tool(scratch):
     assert "stall_after 0.3 s" in ended.message
 
 
+def test_a_tool_has_longer_until_its_first_line_and_stall_after_from_then_on(scratch):
+    slow = "sleep 0.8; echo up; exec sleep 60"             # libraries loaded over a busy disk, then a hang
+    began = time.monotonic()
+    ended = _run(Group([_sh("slow", slow, scratch, stall_after=0.3)], kill_grace=1, first_line=10.0))
+    assert (ended.blamed, ended.cause) == ("slow", "stalled") and time.monotonic() - began >= 1.1
+    assert "stall_after 0.3 s" in ended.message
+    ended = _run(Group([_sh("mute", "exec sleep 60", scratch, stall_after=0.2)], kill_grace=1, first_line=0.6))
+    assert ended.cause == "stalled" and "first_line 0.6 s" in ended.message
+    ended = _run(Group([_sh("patient", "sleep 0.6; echo up", scratch, stall_after=5)], kill_grace=1, first_line=0.2))
+    assert ended.ok                                        # never less than its own stall_after
+
+
 def test_a_tool_past_its_timeout(scratch):
     talker = "while :; do echo tick; sleep 0.05; done"
     ended = _run(Group([_sh("talker", talker, scratch, timeout=0.4, stall_after=10)], kill_grace=1))

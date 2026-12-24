@@ -344,7 +344,8 @@ class Worker:
         if held.cancelled is not None:
             return pointmod.Failure("cancelled", message=held.cancelled)
         run = supervisor.Group(tools, captures=captures, cores=held.spec.cores,
-                               kill_grace=float(self.settings["kill_grace"]))
+                               kill_grace=float(self.settings["kill_grace"]),
+                               first_line=float(self.settings["first_line"]))
         held.current = run
         try:
             ended = await run.run()

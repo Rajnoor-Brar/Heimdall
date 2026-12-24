@@ -10,6 +10,7 @@ one; `sbatch`, `squeue`, `sacct`, `scancel` and `sinfo` are stubs first on `PATH
 
 from __future__ import annotations
 
+import asyncio
 import pytest
 
 from core.execution import slurm, wire, workdb
@@ -491,6 +492,26 @@ def test_a_foreman_let_go_from_its_node_is_not_made_up_for(scratch, monkeypatch)
             s.ov.tend()
             s.mono.t += 61
         assert states(s) == {"f01": "up", "f02": "draining"} and logged(scratch, "sbatch") == []
+    ran(go, staff)
+
+
+def test_a_squeue_asked_before_a_job_was_let_go_does_not_cancel_it_again(scratch, monkeypatch):
+    """Its answer, `PENDING`, is older than the scancel; the next one, a minute later, says whether that reached it."""
+    staff, said = planted(scratch, monkeypatch, *plain(3), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "submitted", 5)])
+    said.queue(j5002=("PENDING", "Priority"))
+    stub(scratch, monkeypatch, "squeue", f"sleep 0.5; cat {scratch}/squeue.out")
+
+    async def go(s):
+        running(s, "p0", "w_01_001")
+        s.ov.stopping = "stop"
+        await s.until(lambda: len(logged(scratch, "squeue")) == 1 and not s.ov.submitter.queueing)
+        await s.until(lambda: cancelled(scratch))
+        for _ in range(10):
+            s.ov.tend()
+            await asyncio.sleep(0.03)
+        assert cancelled(scratch) == ["--state=PENDING 5002"]
+        await polled(s, scratch)
+        await s.until(lambda: len(cancelled(scratch)) == 2)                     # still there: asked again
     ran(go, staff)
 
 

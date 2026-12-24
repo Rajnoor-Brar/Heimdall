@@ -93,6 +93,7 @@ class Job:
     reason: str = ""
     starts: str = "N/A"
     retiring: str = ""                                 # why it was asked to go before it started; until Slurm says so
+    retired_at: float = float("-inf")                  # monotonic: when it was last asked to go
     leaving: bool = False                              # to be cancelled once its sbatch has answered
     moving: bool = False                               # a pinned job: sinfo asked for another node
     adopted: bool = False                              # a predecessor's, until it is seen to have left
@@ -279,8 +280,9 @@ class Submitter:
         if job.state != "PENDING":
             return
         reason = job.reason.split(",")[0].strip()      # `ReqNodeNotAvail, UnavailableNodes:n1`
-        if job.retiring:                               # its scancel did not reach it
-            self._retire(ov, job, job.retiring)
+        if job.retiring:
+            if job.retired_at < self.queued_at:        # squeue was asked after its scancel, which did not reach it
+                self._retire(ov, job, job.retiring)
         elif job.node and reason in TAKEN:
             if not job.moving:
                 job.moving = True
@@ -298,7 +300,7 @@ class Submitter:
 
     def _retire(self, ov, job: Job, why: str) -> None:
         """A pending job let go; `slurm_said` ends its row once Slurm says it ended, and keeps one that started."""
-        job.retiring = why
+        job.retiring, job.retired_at = why, self.clock()
         self._let_go(job.node, job.size)
         self._thread(self._leave, job)
 

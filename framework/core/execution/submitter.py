@@ -216,7 +216,8 @@ class Submitter:
 
     def _withdraw(self, ov) -> None:
         """A stop: the foremen still in the queue let go, since the tasks that run may take hours to end, and one that
-        joined since told to leave, as those up were."""
+        joined since told to leave, as those up were. One Slurm says has started is left to join: a `scancel` of the
+        pending does not reach it, and it would be asked again each turn."""
         self._ask_queue(ov)
         for who, state in ov.conn.execute("SELECT staff, state FROM staff WHERE launch = ? AND kind IN "
                                           "('foreman','stage') AND staff != 'f00' AND state IN ('submitted','up')",
@@ -224,7 +225,7 @@ class Submitter:
             job = self.jobs.get(who)
             if state == "up":
                 ov.drain(who)
-            elif job is not None and job.job and not job.retiring:
+            elif job is not None and job.job and not job.retiring and job.state in ("", "PENDING"):
                 self._retire(ov, job, "the Run is stopping")
 
     def _joined(self, ov, job: Job) -> bool:

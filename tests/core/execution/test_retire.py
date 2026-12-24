@@ -536,3 +536,28 @@ def test_a_stop_withdraws_the_pending_and_drains_one_that_joins_late(scratch, mo
         assert sent.count(("f03", "Drain")) == 1 and states(s)["f01"] == "up"
         assert logged(scratch, "sbatch") == []
     ran(go, staff)
+
+
+def test_a_stop_asks_slurm_once_of_a_job_that_started_and_has_not_joined(scratch, monkeypatch):
+    """It loads its stack, for minutes on a busy disk: no `scancel` and `sacct` of it each turn. Queued again by Slurm,
+    it is let go."""
+    staff, said = planted(scratch, monkeypatch, *plain(3), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "submitted", 5)])
+    said.queue(j5002=("RUNNING", "None"))
+    said.ended("5002", "RUNNING")
+
+    async def go(s):
+        running(s, "p0", "w_01_001")
+        s.ov.stopping = "stop"
+        for _ in range(20):
+            s.ov.tend()
+            await asyncio.sleep(0.05)
+        assert len(cancelled(scratch)) <= 1 and len(logged(scratch, "sacct")) <= 1
+        assert states(s)["f02"] == "submitted"
+        before = len(cancelled(scratch))
+        said.queue(j5002=("PENDING", "BeginTime"))
+        await polled(s, scratch)
+        await s.until(lambda: len(cancelled(scratch)) == before + 1)
+        said.ended("5002")
+        s.mono.t += 61
+        await s.until(lambda: states(s)["f02"] == "gone")
+    ran(go, staff)

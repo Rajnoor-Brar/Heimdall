@@ -518,7 +518,8 @@ class Submitter:
         for job in stray:
             await asyncio.to_thread(scancel, job)
         if stray:
-            ov.log.log(2, "slurm.strays", observed_by="overseer", jobs=len(stray), ids=" ".join(stray)[:300])
+            ids = " ".join(stray)[:300]
+            ov.log.log(2, "slurm.strays", observed_by="overseer", ids=ids, jobs=len(stray))
 
     def _held(self, ov) -> list[tuple[str, int]]:
         """The nodes our foremen alive were sent to: one that ends has another sent there."""

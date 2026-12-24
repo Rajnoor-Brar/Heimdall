@@ -166,12 +166,18 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
             step.config_data = given["config_data"]
         step.placeholders = dict(given.get("placeholders", {}))
         step.texts = dict(given.get("texts", {}))
+        others = False
         for pattern in folder.get("identity", "files", []):
             for name, values in given.get("identity_values", {}).items():
                 for value in values:
                     path = Path(expand(pattern, {**placeholders(), "exe": str(step.exe), name: value}, folder.name))
                     if path.is_file():
                         step.identity_parts.setdefault("files_sha256", {})[portable(path)] = sha256_file(path)
+                        step.loads.append(path)
+                    else:
+                        others = True
+        if others:                                     # one of the tool's own: it must look where they are
+            step.loads = []
     step.flags = flags                                  # argv after [command] argv (V63)
 
 

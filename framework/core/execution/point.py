@@ -21,8 +21,10 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import stat
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -269,10 +271,43 @@ def _prelim_log(logs: Path, lines: list[str]) -> None:
 
 # ── compute ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+PLUGINS = "plugins"
+
+
+def loads(plan: PointPlan, step: Step) -> dict[str, str]:
+    """`[command] loads` (`{variable = suffix}`): the tool opens every file of that suffix in the variable's folder and in
+    its own install, however few it uses. When all it uses are files of ours (`step.loads`), the variable is given a
+    folder of the Run's, `run/plugins/<key>/`, with those and the folder's other files, as links, and `::`, which ends
+    the search there. Set as the tool starts: no identity has it, and the products are the same."""
+    out = {}
+    for variable, suffix in step.folder.get("command", "loads", {}).items() if step.loads else ():
+        source = Path(str(step.env.get(variable, "")))
+        if not source.is_dir() or any(path.parent != source for path in step.loads):
+            continue
+        wanted = sorted({path.name for path in step.loads}
+                        | {path.name for path in source.iterdir() if path.suffix != suffix})
+        key = hashlib.sha256("\n".join([str(source), *wanted]).encode("utf-8")).hexdigest()[:12]
+        folder = plan.folders.record / "run" / PLUGINS / key
+        if not folder.is_dir():
+            making = folder.with_name(f".{key}.{socket.gethostname()}.{os.getpid()}.{threading.get_ident()}")
+            making.mkdir(parents=True, exist_ok=True)
+            for name in wanted:
+                (making / name).symlink_to(source / name)
+            try:
+                making.rename(folder)
+            except OSError:                            # another worker's is there
+                shutil.rmtree(making, ignore_errors=True)
+                if not folder.is_dir():
+                    raise
+        out[variable] = f"{folder}::"
+    return out
+
+
 def tools_of(plan: PointPlan, group: list[Step]) -> list[supervisor.Tool]:
-    """A group's tools as the supervisor starts them: each in its folder, with its env and the point's context."""
+    """A group's tools as the supervisor starts them: each in its folder, with its env, the folder of what it loads, and
+    the point's context."""
     return [supervisor.Tool(step.tag, [str(a) for a in step.argv], step.cwd or plan.out,
-                            env={**{k: str(v) for k, v in step.env.items()},
+                            env={**{k: str(v) for k, v in step.env.items()}, **loads(plan, step),
                                  "HEIMDALL_CONTEXT": str(plan.out / CONTEXT_FILE)},
                             status=step.status, stall_after=step.stall_after, timeout=step.timeout)
             for step in group]

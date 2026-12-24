@@ -69,6 +69,7 @@ class Step:
     config_path: Path | None = None
     config_data: dict | None = None
     identity_parts: dict = field(default_factory=dict)
+    loads: list[Path] = field(default_factory=list)   # the plugins it uses; empty when one of them is not a file of ours
     flags: list[str] = field(default_factory=list)       # a mapping's flag = "-N" values, for argv
     card_lines_for_key: list[str] = field(default_factory=list)
     cwd: Path | None = None            # where it runs (default: the point's output directory)

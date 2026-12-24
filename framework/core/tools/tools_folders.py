@@ -21,7 +21,7 @@ FOLDER_SECTIONS = {
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
              "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "leading", "group",
              "directives"},
-    "command": {"argv", "env", "cwd", "display"},
+    "command": {"argv", "env", "cwd", "display", "loads"},
     "options": None,                                      # free: the schema of tool-specific keys
     "outputs": {"products", "event_count", "sidecar", "written", "deal", "combines"},
     "context": {"values", "products"},                    # what the point's context file gives of it (doc:connections)

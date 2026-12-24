@@ -25,6 +25,7 @@ affects: slurm, slurm-staff, live-runs, scale, failures
 - **The ETA is unknown once no point is left to run**, and names the stages after; it said 0 s.
 - **`run.beside_live` is a Warning** (2), an Error before: it is on the screen, and in the log from `--log-intensity 3` on.
 - **A launch that leaves out a shard already done is refused**, before anything is written: the point, its shards, and `--new-serial`.
+- **Rivet is given a folder with the plugins its point uses, and no more**, `run/plugins/<key>/` in the Run's records, links to the work dir's. It opens every library of its path and its own for whichever analysis: 30 before, 2 now, and on a local disk it starts in 0.05 s, 2.1 s before. A point that uses one of Rivet's own analyses starts as before. No identity has it, and `commands.sh` still names the work dir's folder: the products are the same.
 
 **No longer holds:** a failed `sbatch` was taken as no job, and sent again after 1, 4 and 16 minutes whatever Slurm had. A shard that two points share was made by each in turn, over the entry the other's merge might be reading. A Run stopped with `-ss` and launched again stopped once more, on the old asks. Statistics said 0/1, then 1/1. A plot set with no point of the Run left `plot.toml` without a word. Foremen kept their cores through statistics, plots and sync. A launch after a kill slept 60 s without a word, and the Run then read `lost?` until its overseer wrote. A prepare, the wait for its lock and a stall looked alike. A Run submitted again with fewer shards stopped on `CHECK constraint failed`.
 
@@ -32,4 +33,4 @@ affects: slurm, slurm-staff, live-runs, scale, failures
 - **V768** A foreman's job is known to Slurm by its comment, not by a name of its own: the names stay one a size, as a user reads them in `squeue`. Gave up: cancelling the second of two jobs once both are seen, which leaves the cap passed meanwhile.
 - **V769** What is shared is settled under the entry's lock, when its worker comes to it. Gave up: one task for a shard that several points need, which would change the graph and still not see another Run's.
 
-**Stable pages need:** `slurm-staff`: submission, the end. `slurm`: what `-ss` cancels. `scale`: a shard shared by points of one Run, and what a merge links. `live-runs`: what a stop ends, `asks.left/`. `failures` (both): `first_line`.
+**Stable pages need:** `slurm-staff`: submission, the end. `slurm`: what `-ss` cancels. `scale`: a shard shared by points of one Run, and what a merge links. `live-runs`: what a stop ends, `asks.left/`. `failures` (both): `first_line`. `tool-contract`: `[command] loads`.

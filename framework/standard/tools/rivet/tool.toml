@@ -16,6 +16,7 @@ bools = ["1", "0"]                  # how an analysis option writes true and fal
 [command]
 argv = ["{exe}", "-o", "{partial:output}", "{flags}", "{analyses}", "{input}"]
 env  = { RIVET_ANALYSIS_PATH = "{work}/build/Rivet" }
+loads = { RIVET_ANALYSIS_PATH = ".so" }     # it opens every library there and its own 27, for whichever analysis
 
 [options]
 analyses = { kind = "list", required = true, doc = "the analyses to run, with options: \"photo_eic:R=0.4\"" }

@@ -64,6 +64,42 @@ def main(argv: list[str]) -> int:
     return 1 if done.mismatched else 0
 
 
+class Bus:
+    """What a late stage's steps (plots.progress.Reporter) say to its worker: a step whose count is its pages or figures
+    the task's progress, any other's a phase (`stats 1/3 sets: by_pdf: landscape`). At most one a step every `every`
+    seconds, but a step's first and last."""
+
+    PAGES = ("draw", "report")
+
+    def __init__(self, every: float = 1.0):
+        self.every, self.counted = every, False
+        self._at: dict[str, float] = {}
+        self._totals: dict[str, tuple[int | None, str]] = {}
+
+    def say(self, text: str) -> None:
+        print(text, flush=True)
+
+    def emit(self, of: str, name: str, step: dict) -> None:
+        if step["state"] == "ended":
+            if name and step.get("line"):
+                self.say(step["line"])
+            return
+        total, unit = self._totals.get(name, (None, ""))
+        total, unit = self._totals[name] = step.get("total", total), step.get("unit", unit)
+        done, now = step.get("done", 0), time.monotonic()
+        if step["state"] == "counted" and done != total and now - self._at.get(name, -self.every) < self.every:
+            return
+        self._at[name] = now
+        extra = step.get("extra") or {}
+        note = extra.get("phase") or extra.get("note") or ""
+        if name in self.PAGES and total:
+            self.counted = True
+            status(k="phase", phase=f"{name}: {note}" if note else name)
+            status(k="progress", done=done, total=total)
+        elif total:
+            status(k="phase", phase=f"{name} {done}/{total} {unit}{'s' if total != 1 else ''}" + (f": {note}" if note else ""))
+
+
 def sync_end(run, attempt: int) -> dict:
     """The attempt's end line as a synced copy holds it: its points' verdict, as the overseer's own will say."""
     from core.execution import workdb
@@ -88,7 +124,8 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
     from plots import progress
     os.environ[late.RUN_VAR] = aer
     planned = planned_run(records_root() / aer)
-    say = progress.Reporter(lambda text: print(text, flush=True), of=aer)
+    bus = Bus()
+    say = progress.Reporter(bus=bus, of=aer)
     status(k="progress", done=0, total=1)
     found = late.run_document(planned.errand, planned.configuration, planned.combined or planned.every, say)
     if found is None:
@@ -114,6 +151,7 @@ def late_stage(stage: str, aer: str, *, document: bool = False) -> int:
         if across is not None:
             print(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall draw "
                   f"{late.config_name(planned.errand)}/across draws this Run with the others of {across.parent.name}")
-    status(k="progress", done=1, total=1)
+    if not bus.counted:                                # nothing was drawn: the count is the stage's own
+        status(k="progress", done=1, total=1)
     print(f"{stage}: {bad} failed" if bad else f"{stage} done")
     return 1 if bad else 0

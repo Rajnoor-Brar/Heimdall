@@ -22,10 +22,13 @@ from __future__ import annotations
 import atexit
 import concurrent.futures as futures
 import importlib
+import itertools
 import multiprocessing
 import os
+import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import traceback
 from concurrent.futures.process import BrokenProcessPool
@@ -34,6 +37,7 @@ from pathlib import Path
 
 from core.primitives import plugins
 
+from painter.draw import ticks
 from painter.draw.graph import Call, Graph, Job
 
 PRELOAD = ["matplotlib", "matplotlib.backends.backend_agg", "core.primitives.plugins"]
@@ -120,9 +124,10 @@ def _function(call: Call):
     return getattr(module, call.function)
 
 
-def _call(call: Call, writes: tuple, environ: dict | None, folder: str | None):
+def _call(call: Call, writes: tuple, environ: dict | None, folder: str | None, pages=None):
     """A `py` job's work, in a worker or here: ("ok", result) or ("failed", why, traceback). Under the parent's
-    environment and folder when given; the process's own are put back after, whatever the job set."""
+    environment and folder when given; the process's own are put back after, whatever the job set. `pages`: who hears
+    its pages (draw.ticks)."""
     kept_environ, kept_folder = dict(os.environ), os.getcwd()
     try:
         if environ is not None:
@@ -131,7 +136,8 @@ def _call(call: Call, writes: tuple, environ: dict | None, folder: str | None):
         if folder:
             os.chdir(folder)
         function = _function(call)
-        result = function(*call.args, writes=tuple(map(partial, writes))) if writes else function(*call.args)
+        with ticks.heard_by(pages):
+            result = function(*call.args, writes=tuple(map(partial, writes))) if writes else function(*call.args)
         return ("ok", result)
     except Exception as error:                     # a job's failure is that job's
         return ("failed", f"{type(error).__name__}: {error}", traceback.format_exc())
@@ -190,7 +196,8 @@ class _Commands:
 def run(graph: Graph, *, workers: int, say_done=None, should_stop=lambda: False, grace: float = 10.0,
         tasks_per_child: int = 100, stamps: dict | None = None) -> Outcome:
     """Every job of `graph` run (see the module's text); `say_done(job, state)` in this process as each settles,
-    state one of done, kept, failed, skipped, stopped. `stamps`: a group's draw.stamps.Stamps; a job of it whose stamp
+    state one of done, kept, failed, skipped, stopped; its `page(job, drawn)`, when it has one, as a job of several
+    pages draws them. `stamps`: a group's draw.stamps.Stamps; a job of it whose stamp
     is stored and whose files are there is kept, done without running (its `after` asked all the same), and one done
     is recorded there at once."""
     return _Pass(graph, workers, say_done, should_stop, grace, tasks_per_child, stamps or {}).run()
@@ -203,6 +210,9 @@ class _Pass:
         self.slots = max(1, min(len(graph) or 1, cores(), int(workers)))
         self.outcome = Outcome()
         self.running: dict = {}                     # future → job
+        self.said_page = getattr(say_done, "page", None)
+        self.pages: dict[str, tuple[Path, int]] = {}   # a running job's id → its pages' file (draw.ticks), what it held
+        self.folder: Path | None = None                # where those files are, this machine's own
         self.commands: _Commands | None = None
 
     # the settled jobs
@@ -213,6 +223,22 @@ class _Pass:
     def _say(self, job: Job, state: str) -> None:
         if self.say_done:
             self.say_done(job, state)
+
+    def _heard(self, job: Job) -> Path | None:
+        """The file a job of several pages counts them in, when someone asks."""
+        if self.said_page is None or job.pages < 2:
+            return None
+        if self.folder is None:
+            self.folder = Path(tempfile.mkdtemp(prefix="heimdall-pages-"))
+        self.pages[job.id] = (self.folder / str(len(self.pages)), 0)
+        return self.pages[job.id][0]
+
+    def _say_pages(self) -> None:
+        for job in list(self.running.values()):
+            path, before = self.pages.get(job.id, (None, 0))
+            if path is not None and path.exists() and (drawn := path.stat().st_size) > before:
+                self.pages[job.id] = (path, drawn)
+                self.said_page(job, drawn)
 
     def _finish(self, job: Job, result) -> None:
         """A job's result taken: its files renamed into place, its `after` asked for more jobs; or its failure, and
@@ -269,7 +295,8 @@ class _Pass:
             if self.commands is None:
                 self.commands = _Commands(self.slots)
             return self.commands.submit(job)
-        return _executor(self.slots, self.tasks).submit(_call, job.run, job.writes, dict(os.environ), os.getcwd())
+        return _executor(self.slots, self.tasks).submit(_call, job.run, job.writes, dict(os.environ), os.getcwd(),
+                                                        self._heard(job))
 
     def run(self) -> Outcome:
         self._stopping = False
@@ -286,6 +313,8 @@ class _Pass:
         finally:
             if self.commands is not None:
                 self.commands.end()
+            if self.folder is not None:
+                shutil.rmtree(self.folder, ignore_errors=True)
         self._groups()
         return self.outcome
 
@@ -304,9 +333,16 @@ class _Pass:
                 self.commands = self.commands or _Commands(1)
                 result = self.commands._run(job)
             else:
-                result = _call(job.run, job.writes, None, None)
+                result = _call(job.run, job.writes, None, None, self._counting(job))
             self._finish(job, result)
         self._stop()
+
+    def _counting(self, job: Job):
+        """A job of several pages in this process: each said at once."""
+        if self.said_page is None or job.pages < 2:
+            return None
+        drawn = itertools.count(1)
+        return lambda: self.said_page(job, next(drawn))
 
     def _parallel(self) -> None:
         while True:
@@ -324,6 +360,7 @@ class _Pass:
             if not self.running:
                 return
             finished, _ = futures.wait(list(self.running), timeout=_POLL, return_when=futures.FIRST_COMPLETED)
+            self._say_pages()
             broken = []
             for future in finished:
                 job = self.running.pop(future)

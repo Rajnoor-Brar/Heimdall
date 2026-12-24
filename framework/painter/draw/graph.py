@@ -43,6 +43,7 @@ class Job:
     look: dict | None = field(default=None, compare=False)   # the look it was given, its stamp's: kept beside it
     follows: tuple[str, ...] = ()         # ready once these settle, done or not (an order, not a need)
     prepare: Callable[[object], "Job"] | None = field(default=None, compare=False)
+    pages: int = 1                        # how many it draws, each said as it is done (draw.ticks)
 
     def __post_init__(self):
         if self.kind == "py" and not isinstance(self.run, Call):

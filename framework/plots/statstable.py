@@ -382,7 +382,7 @@ SET_JSON = "set.json"
 def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
                set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
                described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0, curves: dict | None = None,
-               views=None) -> Tables | None:
+               views=None, said=None) -> Tables | None:
     """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
     observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
     says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
@@ -392,7 +392,7 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     in the record. `seed`, the resampling's (robustness: its stamp's first 16 hex digits); `curves`, the points' bins
     ({observable: {point: [(lo, hi, y)]}}: ensemble); `views`, the set's (stats/views: None the defaults), chosen
     among what was computed and named in the record's Views stage. None when no row has numbers.
-    `write` false: computed alone (its numbers unchanged on disk)."""
+    `write` false: computed alone (its numbers unchanged on disk). `said`: told each analysis as it begins."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -413,7 +413,7 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
               for g, globs in ((described or {}).get("set") or {}).get("groups", {}).items()}
     results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed, groups,
                                                  curves or {}),
-                                 analyses)
+                                 analyses, said)
     results = registry.labelled(results, (described or {}).get("labels") or {})       # round 50: a point's label beside it
     chosen = views_chosen(results, left, values, views)
     ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left),
@@ -576,7 +576,7 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
                        Call("painter.figures.views", "draw_item",
                             (view.id, numbers, list(formats), given, labels, best_n, values, numeric)),
                        writes=tuple(drawer.files_of(view, pages, numbers, formats)), group=group,
-                       label="view", cost=float(max(rows, 1)), look=given,
+                       label="view", cost=float(max(rows, 1)), look=given, pages=len(pages),
                        stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
                                       what=what) if stamped else ""))
         shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}

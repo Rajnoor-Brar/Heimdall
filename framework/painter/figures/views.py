@@ -709,6 +709,7 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
     import matplotlib
     from matplotlib.backends.backend_pdf import PdfPages
 
+    from painter.draw import ticks
     from painter.figures.forms import RC, UNDATED, save
     target = dict(zip(paths, partials or paths))
     for path in target.values():
@@ -730,6 +731,7 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
                 book.savefig(o.figure, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"],
                              **sheet(o.figure, look))
             o.figure.clear()                                # its CSV kept, the figure let go
+            ticks.page()
             named.append((page, o))
             if pdf_of(view, item, out) == own:
                 sheets.append(page)

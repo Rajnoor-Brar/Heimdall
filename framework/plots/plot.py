@@ -561,7 +561,7 @@ def _pooled(passes: list, errand, say, should_stop=None, finish: bool = True):
     from painter.draw.graph import Graph
     settings = plot_figures.drawing_settings(errand.plot)
     jobs = [job for p in passes for job in p.jobs]
-    say.step("draw", len(jobs), "job")                       # one row for every kind drawn (W2)
+    say.step("draw", sum(job.pages for job in jobs), "page")     # one row for every kind drawn (W2)
     try:
         outcome = pool.run(Graph(jobs), workers=int(settings.get("workers", 4)), say_done=progress.Drawn(say, jobs),   # Q25
                            should_stop=should_stop or (lambda: False), grace=float(settings.get("stop_grace", 10)),

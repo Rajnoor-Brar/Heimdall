@@ -94,31 +94,41 @@ def kinds(done: dict, totals: dict, failed: int = 0) -> str:
 
 
 class Drawn:
-    """A pass's `say_done` (draw.pool): each job settled counts the `draw` step, its note by kind (`kinds`)."""
+    """A pass's `say_done` (draw.pool): each page drawn counts the `draw` step, a job of one page when it settles and
+    one of several as it draws them (`page`); its note counts the jobs settled, by kind (`kinds`)."""
 
     def __init__(self, say, jobs):
         self.count = getattr(say, "count", None)
         self.totals: dict[str, int] = {}
-        self.known = {job.id for job in jobs}
+        self.known = {job.id: job.pages for job in jobs}
+        self.part: dict[str, int] = {}                 # a running job's pages so far
         for job in jobs:
             self.totals[job.label or "job"] = self.totals.get(job.label or "job", 0) + 1
         self.done: dict[str, int] = {}
         self.settled, self.failed = 0, 0
 
+    def page(self, job, drawn: int) -> None:
+        self.part[job.id] = min(drawn, job.pages)
+        self._said()
+
+    def _said(self) -> None:
+        if self.count:
+            self.count("draw", self.settled + sum(self.part.values()), note=kinds(self.done, self.totals, self.failed))
+
     def __call__(self, job, state: str) -> None:
-        self.settled += 1
+        self.part.pop(job.id, None)
+        self.settled += job.pages
         kind = job.label or "job"
         if job.id not in self.known:                  # a job another's `after` added (a summary's pages): counted in
-            self.known.add(job.id)
+            self.known[job.id] = job.pages
             self.totals[kind] = self.totals.get(kind, 0) + 1
             if self.count:
-                self.count("draw", self.settled - 1, total=len(self.known))
+                self.count("draw", self.settled - job.pages + sum(self.part.values()), total=sum(self.known.values()))
         if state in ("done", "kept"):                 # kept: drawn before, its stamp unchanged (draw.stamps)
             self.done[kind] = self.done.get(kind, 0) + 1
         elif state in ("failed", "skipped"):
             self.failed += 1
-        if self.count:
-            self.count("draw", self.settled, note=kinds(self.done, self.totals, self.failed))
+        self._said()
 
 
 class Counted(Reporter):

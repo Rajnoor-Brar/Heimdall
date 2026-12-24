@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-343 Busy steps are killed as stalled · P1 · open
-`stall_after` counts from a tool's start: Rivet prints nothing until its plugins are loaded, minutes on a busy NFS home, and 118 of 429 shards were killed so. Statistics say 0/1 and 1/1 alone, though every drawn job is counted; `duet_slices` alone is one job of hundreds of pages. **Done when:** a tool has a longer allowance until its first line, and stats, plot and report say their counts, a page at a time.
-
 ### I-344 A plot set is dropped without a word · P1 · open
 `plotdoc.trim` drops a set naming a fixed quantity of a merged point, whose plan holds only what the merge reads, and leaves `draw = []`; `write_chosen` trims a document read from disk, whose values are tags, against indices, so `--keep style` drops every filtered set. `draw` then says no point is complete, and `--plan` lists curves that are not drawn. **Done when:** such a set draws, `draw` is never emptied, and each message says what is so.
 

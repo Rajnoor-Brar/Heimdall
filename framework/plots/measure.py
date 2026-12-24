@@ -97,7 +97,9 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                                      weights=one.weights, described=one.described, values=one.values,
                                      analyses=(one.described.get("set") or {}).get("analyses"),
                                      seed=statstable.seed_of(one.stamp), curves=one.curves,
-                                     views=statstable.views_given(errand, one.views))
+                                     views=statstable.views_given(errand, one.views),
+                                     said=lambda analysis, set_=one.name, before=done - 1: say.count(
+                                         "stats", before, phase=f"{set_}: {analysis}"))
         if made is None:                                        # a set with no rows: nothing measured for it
             say(f"stats: {one.name}: no point of it has a number")
             say.count("stats", done)

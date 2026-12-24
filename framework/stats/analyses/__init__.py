@@ -199,10 +199,15 @@ def chosen(settings, values: dict, narrowed=None) -> tuple[list[str], dict[str, 
     return out, left
 
 
-def run(inputs: Inputs, narrowed=None) -> tuple[dict, dict]:
-    """Each analysis chosen, run: ({id: Result}, {id: why it was left out})."""
+def run(inputs: Inputs, narrowed=None, said=None) -> tuple[dict, dict]:
+    """Each analysis chosen, run: ({id: Result}, {id: why it was left out}). `said`: told each id as it begins."""
     ids, left = chosen(inputs.settings, inputs.values, narrowed)
-    return {i: REGISTRY[i].run(inputs) for i in ids}, left
+    results = {}
+    for i in ids:
+        if said is not None:
+            said(i)
+        results[i] = REGISTRY[i].run(inputs)
+    return results, left
 
 
 #: A point's column and its label's beside it (round 50 P1.4): a table naming a point names its label too.

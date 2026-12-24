@@ -62,3 +62,38 @@ def test_the_sync_job_has_its_own_resources(tmp_path):
     assert "#SBATCH --cpus-per-task=4" in script
     assert "#SBATCH --time=00:12:00" in script
     assert "--stage sync" in script
+
+
+def test_a_stages_steps_reach_its_worker_as_its_progress(monkeypatch, tmp_path):
+    """What a drawing counts, through the status pipe: `done` of `total` for its pages, a phase for the rest."""
+    from core.cli import stage
+    from core.logging.capture import Capture
+    from plots import progress
+    ends, wrote = os.pipe()
+    monkeypatch.setenv("HEIMDALL_STATUS_FD", str(wrote))
+    bus = stage.Bus(every=0.0)
+    say = progress.Reporter(bus=bus, of="A/E/01_r")
+    seen = []
+
+    class Stream:
+        def log(self, *a, **k):
+            pass
+    capture = Capture("stats", 1, stream=Stream(), rules=[], folder=tmp_path, task="stats", level=2, packaging="normal")
+
+    def read():
+        capture.feed_status(os.read(ends, 65536))
+        seen.append((capture.progress.phase, capture.progress.count, capture.progress.total))
+    say.step("stats", 3, "set")
+    read()
+    say.count("stats", 0, phase="by_pdf: landscape")
+    read()
+    say.step("draw", 200, "page")
+    say.count("draw", 40, note="views 1/7")
+    read()
+    say.count("draw", 200, note="views 7/7")
+    say.end("draw")
+    read()
+    os.close(ends), os.close(wrote)
+    assert seen[0] == ("stats 0/3 sets", None, None) and seen[1] == ("stats 0/3 sets: by_pdf: landscape", None, None)
+    assert seen[2] == ("draw: views 1/7", 40, 200) and seen[3][1:] == (200, 200)
+    assert bus.counted

@@ -21,6 +21,16 @@ def content(text: str, *, writes) -> int:
     return os.getpid()
 
 
+def paged(pages: int, seconds: float, *, writes) -> int:
+    """A view of `pages` pages, each said as it is drawn."""
+    from painter.draw import ticks
+    for _ in range(pages):
+        time.sleep(seconds)
+        ticks.page()
+    Path(writes[0]).write_text("drawn", encoding="utf-8")
+    return os.getpid()
+
+
 def pid(seconds: float = 0.0) -> int:
     time.sleep(seconds)
     return os.getpid()

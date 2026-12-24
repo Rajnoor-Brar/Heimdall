@@ -45,7 +45,9 @@ class Bema:
 
     def add(self, t: float, x: float) -> None:
         """A sample: the count `x` at monotonic `t`. The first only sets the origin; a sample no later than the last
-        changes nothing."""
+        changes nothing. A count that went back is another's (a stage's next step): the rate starts again from it."""
+        if self.last is not None and x < self.last[1] and t > self.last[0]:
+            self.m, self.keep, self.samples, self.last = 0.0, 1.0, 0, None
         if self.last is None:
             self.last = (t, x)
             return

@@ -10587,7 +10587,7 @@ HEIMDALL_DOCS.pages.push({...{"rel": "stable/internals/events.md", "shelf": 8, "
 "| 4 Failure | something the launch cannot mend: no foreman can be submitted |",
 "| 5 Crash | a member of the staff died |",
 "",
-"- **Intensity** (`--log-intensity`) is the least criticality kept: `silence` 5, `emergencies` 4, `standard` 3, `debug` 2, `verbose` 1, `traces` 0. At `verbose` and above a tool's whole output is kept beside its records.",
+"- **Intensity** (`--log-intensity`, by name or number) says how much is kept: `silence` 0 (criticality 5 alone), `emergencies` 1 (4 and above), `standard` 2 (3 and above), `debug` 3 (2 and above), `verbose` 4 (1 and above), `traces` 5 (all). At `verbose` and above a tool's whole output is kept beside its records.",
 "- **Packaging** (`--log-packaging`) is how it is written: `throughput` with no compression, `normal` compressed as far as costs no time, `archive` packing each point's logs into one Parquet file once its last task has ended, checked row by row before the originals go.",
 "- **A failed tool's last lines** (`tool_tail`) are always written, as text, beside its records.",
 "- A warning or error is recorded once with its line, and its repeats counted. `fact`, `stat` and `reason` lines go into the try's outcome in `work.db`, and `provenance.json`.",

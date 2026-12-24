@@ -77,6 +77,14 @@ def test_a_straggler_locks_the_eta_to_the_tail():
     assert (drained.seconds, drained.basis) == (100.0, "fleet")
 
 
+def test_no_point_left_has_no_eta():
+    """What follows the points is not estimated: 0 s would be read as the Run's end."""
+    fleet = summed([Rate(value=100.0)], what="foremen")
+    eta = run_eta(0, fleet, {}, foremen=1, later=("stats", "plot"))
+    assert eta.seconds is None and eta.method == "no point left to run; stats, plot after"
+    assert run_eta(0, fleet, {"p/merge": Eta(seconds=9.0)}, foremen=1).seconds == 9.0
+
+
 def test_no_fleet_rate_is_unknown():
     eta = run_eta(1000, summed([Rate(value=None)], what="foremen"), {"p": Eta(seconds=5.0)}, foremen=1)
     assert (eta.seconds, eta.basis) == (None, "unknown")

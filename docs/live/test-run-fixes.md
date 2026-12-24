@@ -22,6 +22,8 @@ affects: slurm, slurm-staff, live-runs, scale, failures
 - **A launch asks before it waits.** Slurm and `live/overseer.lock` are asked first. It watches the last overseer's state for `lost_after` only when that one may still be at work: a process on another host, or a job no `squeue` here can speak of. It says so on stderr as it begins.
 - **A Run submitted and not begun is `pending` or `starting`** in `heimdall runs`, with its overseer's job, and counts as live: its records are not cleaned. One whose job or process ended before it wrote a state is `lost?`, and says so.
 - **A prepare says what it does.** Its tool's own filters read it, its last line stands where a count would, and a worker that waits for another's prepare shows `waiting` with the entry's name. The ETA says how many prepares the points wait for. `heimdall log <AER> <point> <tool>` gives the prepare's lines with the tool's.
+- **The ETA is unknown once no point is left to run**, and names the stages after; it said 0 s.
+- **`run.beside_live` is a Warning** (2), an Error before: it is on the screen, and in the log from `--log-intensity 3` on.
 
 **No longer holds:** a failed `sbatch` was taken as no job, and sent again after 1, 4 and 16 minutes whatever Slurm had. A shard that two points share was made by each in turn, over the entry the other's merge might be reading. A Run stopped with `-ss` and launched again stopped once more, on the old asks. Statistics said 0/1, then 1/1. A plot set with no point of the Run left `plot.toml` without a word. Foremen kept their cores through statistics, plots and sync. A launch after a kill slept 60 s without a word, and the Run then read `lost?` until its overseer wrote. A prepare, the wait for its lock and a stall looked alike.
 

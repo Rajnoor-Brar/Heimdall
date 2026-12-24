@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-348 Said wrong: an ETA of 00:00, a shared-cores error, the intensities · P3 · open
-`run_eta` gives 0 s once no point is left; `run.beside_live` is criticality 3, a warning by its own words; `docs/stable/internals/events.md` numbers `--log-intensity` the other way round. **Done when:** each is put right (the stable page on the developer's order of 2026-12-24).
-
 ### I-349 Many short shards load a shared disk · P2 · open
 One Rivet start makes about 14,400 path calls and opens 29 plugin libraries for one analysis; with that library alone, 1,900 and 2, at the same output. Shards start and are tried again all at once. Every worker plans the Run itself and reads `work.db` for each try. The pair views are drawn one after another, and a stopped one keeps no page. **Done when:** measured before and after, each its own commit. A Run's own plugin folder must leave every identity as it is: if it does not, it is the developer's to decide.
 

@@ -26,7 +26,7 @@ class Eta(msgspec.Struct, frozen=True, kw_only=True):
     seconds: float | None                           # None: unknown
     finish_ms: int | None = None
     method: str = ""
-    basis: str = "unknown"                          # fleet | tail | unknown
+    basis: str = "unknown"                          # fleet | tail | none (no point left) | unknown
 
 
 class Bema:
@@ -122,6 +122,8 @@ def run_eta(left: float, fleet: Rate, running: dict[str, Eta], *, foremen: int, 
     after = f"; {', '.join(later)} after" if later else ""
     counted = f"from {foremen} foremen" + (f", {pending} pending" if pending else "")
     waits = f"waits for {prepares} prepare{'s' * (prepares != 1)}; " if prepares else ""
+    if left <= 0 and not any(eta.seconds is not None for eta in running.values()):
+        return Eta(seconds=None, basis="none", method=f"no point left to run{after}")
     if left <= 0:
         drain = 0.0
     elif fleet.value is None or fleet.value <= 0:

@@ -39,20 +39,20 @@ def test_a_direct_run_live_here_is_named_and_no_other(scratch, monkeypatch, caps
     monkeypatch.setenv(paths.RECORDS_VAR, str(records))
     monkeypatch.chdir(scratch)
     paths.forget_work()
-    assert run.beside_live() == [{"code": "run.beside_live", "crit": 3, "args": {"aer": "A/E/here"}}]
+    assert run.beside_live() == [{"code": "run.beside_live", "crit": 2, "args": {"aer": "A/E/here"}}]
     assert "A/E/here runs on this machine too" in capsys.readouterr().err
 
 
 def test_a_launchs_notice_is_logged_at_its_own_criticality(scratch):
     conn = made(scratch / "rec", [task("pa")], [point("pa")])
-    workdb.set_meta(conn, notices=[{"code": "run.beside_live", "crit": 3, "args": {"aer": "A/E/R"}}])
+    workdb.set_meta(conn, notices=[{"code": "run.beside_live", "crit": 2, "args": {"aer": "A/E/R"}}])
     conn.close()
     ctx = zmq.asyncio.Context()
     ov = Overseer(scratch / "rec", 1, desk="inproc://bl", beats="inproc://bl2", context=ctx, workdir=scratch / "w",
-                  complete=lambda spec: None)
+                  complete=lambda spec: None, level=3)
     ov.start()
     ov.close()
     ctx.term()
     (stream,) = (scratch / "rec" / "logs" / "001" / "staff").glob("overseer.*.avro")
     warned = [r for r in read.records(stream) if r["code"] == "run.beside_live"]
-    assert [(r["crit"], "A/E/R" in str(r["args"])) for r in warned] == [(3, True)]
+    assert [(r["crit"], "A/E/R" in str(r["args"])) for r in warned] == [(2, True)]

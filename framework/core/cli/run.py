@@ -262,7 +262,7 @@ def beside_live() -> list[dict]:
                  and line.get("attempt") == entry.attempt]
         if begun and begun[-1].get("host") == socket.gethostname() and begun[-1].get("scheduler") == "direct":
             print(f"{entry.aer} runs on this machine too: its points and these share its cores", file=sys.stderr)
-            out.append({"code": "run.beside_live", "crit": 3, "args": {"aer": entry.aer}})
+            out.append({"code": "run.beside_live", "crit": 2, "args": {"aer": entry.aer}})
     return out
 
 

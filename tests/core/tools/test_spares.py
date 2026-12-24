@@ -255,7 +255,7 @@ def split(scratch, monkeypatch):
 
 
 FAST = {"beat_min": 0.1, "beat_max": 0.5, "state_every": 0.5, "publish_every": 1.0, "lost_after": 5.0,
-        "kill_grace": 2.0}
+        "kill_grace": 2.0, "start_every": 0}              # all five at once: the spares run as the quorum is made
 
 
 def go(work: Path, *more: str) -> subprocess.CompletedProcess:

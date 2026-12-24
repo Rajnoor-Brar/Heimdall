@@ -291,7 +291,8 @@ def transition(conn: apsw.Connection, task: int, to: str, fence: int, *, cause: 
         elif frm in ("running", "committing") and to in ("ready", "failed") and cause in OWN:
             tries = row["tries"] + 1
             last = to == "failed" or tries >= row["max_tries"]
-            sets.update(state="failed" if last else "ready", tries=tries, holder=None, lease_until=None)
+            sets.update(state="failed" if last else "ready", tries=tries, holder=None, lease_until=None,
+                        not_before=None if last else not_before)
         elif frm in ("blocked", "ready") and to == "spared":
             sets.update(state="spared", not_before=None)
         elif frm in ("leased", "running") and to == "cancelled":

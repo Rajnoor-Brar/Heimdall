@@ -116,6 +116,8 @@ Generated from the code that reads them; change it there.
 | `rate_alpha` | number | `0.1` | — | the rate's BEMA weight a regular beat (04 § Rate): α_t = 1 − (1 − α)^{Δt / beat_max} |
 | `rate_min_samples` | whole number | `3` | — | below this many samples, no rate is shown (04 § Rate) |
 | `workers` | string | `'process'` | — | a foreman's workers: "process" (by forkserver) or "inline" (coroutines of it) (01, Q4) |
+| `start_every` | number | `0.1` | — | s between two workers a foreman starts: each reads the Run from the shared disk as it starts |
+| `retry_spread` | number | `1.0` | — | s: tries failing together do not start again together: the k-th to fail within a minute waits |
 | `respawn` | whole number | `3` | — | a dead worker respawned in its slot at most this often, then the slot is closed (01) |
 | `orphan_after` | number | `1800.0` | — | s: a foreman unheard by any overseer this long quits its workers and exits 3 (01) |
 | `state_every` | number | `2.0` | — | s: .state files written this often when their seq moved (02, 04) |

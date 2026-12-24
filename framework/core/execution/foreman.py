@@ -178,6 +178,7 @@ class Foreman:
         self.secure = secure
         self.walltime_said = False
         self.leaving = ""                              # why it leaves, once it does
+        self.unstarted: Exception | None = None        # why a worker could not be started
         self.settings = {**runs_settings.runs(), **(settings or {})}
         self.kind = workers or self.settings["workers"]
         if self.kind not in ("process", "inline"):
@@ -295,13 +296,13 @@ class Foreman:
         self._bind()
         self.throttle = Throttle(self.settings["beat_min"], self.settings["beat_max"], self._beat_up)
         self.slots = [Slot(n, self.worker_id(n)) for n in range(1, max(int(self.count), 1) + 1)]
-        for slot in self.slots:
-            self._spawn(slot)
         self.state_file = statemod.StateFile(self.record / "live" / "foremen" / f"{self.who}.state")
         self._loops = {f.__name__: asyncio.ensure_future(f())
-                       for f in (self._from_up, self._from_workers, self._beats_in, self._watch, self._states)}
+                       for f in (self._start_all, self._from_up, self._from_workers, self._beats_in, self._watch, self._states)}
         try:
             await self._done.wait()
+            if self.unstarted is not None:
+                raise self.unstarted
         finally:
             for loop in self._loops.values():
                 loop.cancel()
@@ -351,6 +352,23 @@ class Foreman:
             self.log.close()
 
     # ── workers ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    async def _start_all(self) -> None:
+        """Its workers, one after another, `start_every` apart; none once it was told to end."""
+        for number, slot in enumerate(self.slots):
+            if number and not self.ending:
+                await asyncio.sleep(float(self.settings["start_every"]))
+            if self.ending:
+                slot.ended = slot.closed = True
+                continue
+            try:
+                self._spawn(slot)
+            except Exception as error:                 # no process to be had: `serve` ends with it
+                self.unstarted = error
+                self._done.set()
+                return
+        if self.ending:
+            self._check_end()
 
     def _spawn(self, slot: Slot) -> None:
         cores = max(self.cores // len(self.slots), 1)
@@ -461,6 +479,9 @@ class Foreman:
                 self._check_end()
                 continue
             if isinstance(body, wire.Want):
+                if self.ending:                        # it joined, or its task ended, after its foreman was told to end
+                    self._down(slot, wire.Drain(why="its foreman ends"))
+                    continue
                 slot.wanting = True
                 self._ask()
                 continue

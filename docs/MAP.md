@@ -19,7 +19,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [colormaps](reference/colormaps.md): every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source (2 KB)
 - [commands](reference/commands.md): every heimdall command and its arguments (25 KB)
 - [documents-keys](reference/documents.md): every key of a document preset, a section preset, a block, a recipe and [layout] (7 KB)
-- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (11 KB)
+- [files](reference/files.md): every table and key of a work dir's heimdall.toml and a machine's machine.toml: type, default, values, effect, which wins (12 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (16 KB)
 
 ## reference/settings

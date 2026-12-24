@@ -566,3 +566,85 @@ def test_a_foreman_that_closes_stops_its_throttle(scratch):
     foreman._close()
     foreman.throttle.changed()
     assert sent == []
+
+
+def test_a_foreman_starts_its_workers_one_after_another(scratch, monkeypatch):
+    """`start_every` apart, and none after it was told to end: it leaves without them."""
+    began: list[tuple[int, float]] = []
+
+    async def go(end_after: int | None) -> Foreman:
+        foreman = Foreman(scratch, cores=4, workers="inline", settings={**FAST, "start_every": 0.05}, slots=4)
+        foreman.settings.setdefault("start_every", 0.05)
+        foreman.slots = [Slot(n, f"w_01_00{n}") for n in range(1, 5)]
+        foreman._done = asyncio.Event()
+
+        def spawn(slot):
+            began.append((slot.number, time.monotonic()))
+            foreman.ending = foreman.ending or slot.number == end_after
+        monkeypatch.setattr(foreman, "_spawn", spawn)
+        await foreman._start_all()
+        return foreman
+    asyncio.run(go(None))
+    assert [n for n, _ in began] == [1, 2, 3, 4]
+    assert all(b - a >= 0.045 for (_, a), (_, b) in zip(began, began[1:]))
+    began.clear()
+    foreman = asyncio.run(go(2))
+    assert [n for n, _ in began] == [1, 2] and [s.ended for s in foreman.slots] == [False, False, True, True]
+
+
+def test_a_foreman_that_cannot_start_a_worker_ends_with_the_error(scratch, monkeypatch):
+    made(scratch, [sh("a", "exit 0")], []).close()
+
+    def spawn(self, slot):
+        raise BlockingIOError("no more processes")
+    monkeypatch.setattr(Foreman, "_spawn", spawn)
+
+    async def go():
+        overseer = Overseer(scratch, 1, **endpoints(scratch), workdir=scratch / "work", settings=FAST,
+                            complete=lambda spec: None)
+        overseer.start()
+        serving = asyncio.ensure_future(overseer.serve())
+        try:
+            await asyncio.wait_for(Foreman(scratch, cores=2, workers="inline", settings=FAST, rundir=scratch).serve(), 20)
+        finally:
+            overseer.stop()
+            await asyncio.wait_for(serving, 30)
+            overseer.close()
+    with pytest.raises(BlockingIOError, match="no more processes"):
+        asyncio.run(go())
+
+
+def test_a_worker_that_joins_as_its_foreman_ends_is_told_to_leave(scratch, monkeypatch):
+    """A `Quit` sent before the worker had its socket reaches nobody: its first `Want` is answered by a `Drain`."""
+    import zmq
+    import zmq.asyncio
+    made(scratch, [sh("a", "exit 0")], []).close()
+    monkeypatch.setattr(Foreman, "_spawn", lambda self, slot: None)
+
+    async def go():
+        overseer = Overseer(scratch, 1, **endpoints(scratch), workdir=scratch / "work", settings=FAST,
+                            complete=lambda spec: None)
+        overseer.start()
+        serving = asyncio.ensure_future(overseer.serve())
+        foreman = Foreman(scratch, cores=1, workers="process", settings=FAST, rundir=scratch, slots=1)
+        running = asyncio.ensure_future(foreman.serve())
+        late = zmq.asyncio.Context.instance().socket(zmq.DEALER)
+        try:
+            while not getattr(foreman, "_loops", None):
+                await asyncio.sleep(0.01)
+            foreman.quit()
+            (slot,) = foreman.slots
+            late.setsockopt(zmq.IDENTITY, slot.who.encode())
+            late.connect(foreman.desk_at)
+            says = wire.Sender(foreman.run, slot.who)
+            await late.send(says.wrap(wire.Want()))
+            assert isinstance(wire.decode(await asyncio.wait_for(late.recv(), 10)).body, wire.Drain)
+            await late.send(says.wrap(wire.Bye(reason="drained")))
+            assert await asyncio.wait_for(running, 10) == 0
+        finally:
+            running.cancel()
+            late.close(linger=0)
+            overseer.stop()
+            await asyncio.wait_for(serving, 30)
+            overseer.close()
+    asyncio.run(go())

@@ -289,7 +289,8 @@ def test_at_quorum_the_merge_is_ready_and_the_spares_spared(scratch):
 
 def test_a_shard_failed_for_good_fails_its_point_only_below_quorum(scratch):
     shards, pc = sharded("pc", 2, 1)
-    staff = staffed(scratch, [*shards, task("post", stage="post", needs=["pc/merge"])], [pc])
+    staff = staffed(scratch, [*shards, task("post", stage="post", needs=["pc/merge"])], [pc],
+                    retry_spread=0)                        # its clock stands still
 
     async def go(s):
         for name in ("pc/shards/s1", "pc/shards/s2"):
@@ -805,4 +806,24 @@ def test_a_task_cancelled_by_an_ask_fails_what_needs_it_and_the_run_ends(scratch
         assert s.ov.conn.execute("SELECT state FROM points").fetchone()[0] == "failed"
         assert s.ov.finished()
 
+    ran(go, staff)
+
+
+def test_tries_that_fail_together_do_not_start_together(scratch):
+    """The first to fail in a minute goes back at once; each after it waits a random time, longer the more there are."""
+    staff = staffed(scratch, [task(f"p{i}", max_tries=5) for i in range(6)], [point(f"p{i}") for i in range(6)],
+                    retry_spread=10.0)
+
+    async def go(s):
+        held = [(f"w_01_00{i}", await s.say(f"w_01_00{i}", wire.Want())) for i in range(1, 7)]
+        for who, assign in held:
+            await s.say(who, wire.Started(task=assign.task, fence=assign.fence))
+            await s.say(who, wire.Failed(task=assign.task, fence=assign.fence, outcome=FAILED))
+        waits = [at and at - s.clock.t for (at,) in s.ov.conn.execute("SELECT not_before FROM tasks ORDER BY task").fetchall()]
+        assert waits[0] is None and all(0 <= (w or 0) <= 10_000 * k for k, w in enumerate(waits)) and any(waits[1:])
+        s.clock.t += 61_000
+        again = await s.say("w_01_001", wire.Want())
+        await s.say("w_01_001", wire.Started(task=again.task, fence=again.fence))
+        await s.say("w_01_001", wire.Failed(task=again.task, fence=again.fence, outcome=FAILED))
+        assert row(s.ov.conn, again.task)["not_before"] is None                    # alone in its minute
     ran(go, staff)

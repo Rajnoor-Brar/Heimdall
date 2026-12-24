@@ -30,6 +30,7 @@ import fcntl
 import json
 import os
 import queue
+import random
 import shutil
 import socket
 import threading
@@ -118,6 +119,7 @@ class Overseer:
         self.complete = complete or self._complete
         self.now = clock                               # epoch ms: the overseer's clock (a test's own)
         self.places = places
+        self.fails: list[int] = []                 # when the tries of the last minute failed (`_spread`)
         self.drained: set[str] = set()             # the foremen told to leave by `drain`
         self.parked: list[Parked] = []
         self.idents: dict[str, bytes] = {}            # a worker's or foreman's address → its ROUTER identity
@@ -608,7 +610,9 @@ class Overseer:
         cause = body.outcome.cause if body.outcome.cause in workdb.OWN else "failed"
         self.conn.execute("UPDATE tasks SET outcome = ? WHERE task = ?", (encode(body.outcome), row["task"]))
         self._end_try(row["task"], body.fence, "failed", cause, body.outcome)
-        reached = workdb.transition(self.conn, row["task"], "ready", body.fence, cause=cause)
+        wait = self._spread()
+        reached = workdb.transition(self.conn, row["task"], "ready", body.fence, cause=cause,
+                                    not_before=self.now() + wait if wait else None)
         if reached == "failed":
             self.log.log(3, "task.failed", task=body.task, fence=body.fence, tool=body.outcome.blamed, cause=cause,
                          exit=_exit_of(body.outcome))
@@ -618,6 +622,13 @@ class Overseer:
                                                 (row["task"],)).fetchone()
             self.log.log(2, "task.retry", task=body.task, fence=body.fence, tries=tries, max_tries=max_tries, cause=cause)
         return wire.Ack()
+
+    def _spread(self) -> int:
+        """How long, in ms, the try that failed now waits before the next: tries that fail together, as on a disk that
+        does not answer, would else start together and fail again (`[runs] retry_spread`)."""
+        self.fails = [at for at in self.fails if self.now() - at < 60_000] + [self.now()]
+        most = min((len(self.fails) - 1) * float(self.settings["retry_spread"]), 60.0)
+        return round(random.uniform(0, most) * 1000)
 
     def _on_Cancelled(self, body: wire.Cancelled, sender: str, ident: bytes):
         row = self._live(body.task, body.fence)

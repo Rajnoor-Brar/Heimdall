@@ -145,6 +145,11 @@ crit = 1
 text = "{staff} ended while the Run had no overseer: {slurm}; {tasks} task(s) requeued"
 args = ["slurm", "tasks"]
 
+[codes."foreman.dismissed"]
+crit = 1
+text = "{staff} told to leave: {why}"
+args = ["why"]
+
 [codes."foreman.retired"]
 crit = 1
 text = "{staff} retired before it started: {why}"

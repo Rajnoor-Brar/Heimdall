@@ -118,6 +118,7 @@ class Overseer:
         self.complete = complete or self._complete
         self.now = clock                               # epoch ms: the overseer's clock (a test's own)
         self.places = places
+        self.drained: set[str] = set()             # the foremen told to leave by `drain`
         self.parked: list[Parked] = []
         self.idents: dict[str, bytes] = {}            # a worker's or foreman's address → its ROUTER identity
         self.known: set[bytes] = set()                # the connections that said Hello to this overseer
@@ -536,6 +537,16 @@ class Overseer:
                           (self.attempt, sender))
         self.parked = [p for p in self.parked if _foreman_of(p.sender) != sender]
         return None
+
+    def drain(self, who: str, *, leaving: bool = False) -> None:
+        """A foreman told, once, to leave when its tasks end. `leaving`: at once `draining`, as though it had said so:
+        it is given nothing more."""
+        if who in self.drained or (ident := self.idents.get(who)) is None:
+            return
+        self.drained.add(who)
+        if leaving:
+            self._on_Leaving(None, who, ident)
+        self.outbox.append((ident, wire.Drain(why="no work is left for it" if leaving else "stop asked"), who))
 
     def _on_Started(self, body: wire.Started, sender: str, ident: bytes):
         row = self._task(body.task)

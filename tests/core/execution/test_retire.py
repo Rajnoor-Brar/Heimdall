@@ -420,3 +420,98 @@ def test_a_job_whose_sbatch_is_under_way_at_the_runs_end_is_cancelled(scratch, m
         await s.ov.end(zmq.asyncio.Poller())
         assert cancelled(scratch) == ["7001"]
     ran(go, staff)
+
+
+# ── up, with nothing to do ──────────────────────────────────────────────────────────────────────────────────
+
+def heard(s) -> list[tuple[str, str]]:
+    """What the overseer sends its foremen from now on: (who, the message's name)."""
+    sent, real = [], s.ov.flush
+
+    def flush():
+        sent.extend((who, type(body).__name__) for _, body, who in s.ov.outbox)
+        return real()
+    s.ov.flush = flush
+    for who in states(s):
+        s.ov.idents[who] = who.encode()
+    return sent
+
+
+def running(s, name: str, holder: str) -> None:
+    s.ov.conn.execute("UPDATE tasks SET state = 'running', holder = ?, fence = 1, lease_until = ? WHERE name = ?",
+                      (holder, 10**15, name))
+
+
+def test_a_foreman_up_leaves_once_the_others_hold_the_work_left(scratch, monkeypatch):
+    """Two running tasks and a stage's of the overseer's own: the idle one of three leaves, then each as its task ends."""
+    tasks, points = plain(2)
+    tasks.append(task("stats", stage="stats", place="overseer", needs=["p0", "p1"]))
+    staff, _ = planted(scratch, monkeypatch, tasks, points, [(f"f0{i}", 4, f"500{i}", "up", 9) for i in (1, 2, 3)])
+
+    async def go(s):
+        sent = heard(s)
+        running(s, "p0", "w_01_001")
+        running(s, "p1", "w_03_001")
+        s.ov.tend()
+        assert states(s) == {"f01": "up", "f02": "draining", "f03": "up"} and sent == [("f02", "Drain")]
+        s.ov.tend()
+        assert len(sent) == 1                                                      # told once
+        s.ov.conn.execute("UPDATE tasks SET state = 'done', holder = NULL, lease_until = NULL WHERE name = 'p0'")
+        s.ov.tend()
+        assert states(s)["f01"] == "draining" and states(s)["f03"] == "up"
+        s.ov.conn.execute("UPDATE tasks SET state = 'done', holder = NULL, lease_until = NULL WHERE name = 'p1'")
+        s.ov.tend()
+        assert states(s)["f03"] == "draining" and [a["why"] for c, a in s.logs if c == "foreman.dismissed"]
+        assert logged(scratch, "sbatch") == [] and cancelled(scratch) == []        # none in their place, none killed
+    ran(go, staff)
+
+
+def test_a_foreman_up_stays_while_work_waits_for_it(scratch, monkeypatch):
+    """Four tasks left, a worker a job: three foremen, idle or not, are all wanted."""
+    staff, _ = planted(scratch, monkeypatch, *plain(4), [(f"f0{i}", 4, f"500{i}", "up", 9) for i in (1, 2, 3)],
+                       merged={"max_jobs": 3})
+
+    async def go(s):
+        sent = heard(s)
+        s.ov.tend()
+        assert set(states(s).values()) == {"up"} and sent == []
+    ran(go, staff)
+
+
+def test_a_foreman_let_go_from_its_node_is_not_made_up_for(scratch, monkeypatch):
+    stub(scratch, monkeypatch, "sinfo", 'echo "n9 0/8/0/8 idle"')
+    staff, _ = planted(scratch, monkeypatch, *plain(2), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "up", 9)],
+                       merged={"spread": True})
+
+    async def go(s):
+        heard(s)
+        running(s, "p0", "w_01_001")
+        s.ov.conn.execute("UPDATE tasks SET state = 'done' WHERE name = 'p1'")
+        for _ in range(6):
+            s.ov.tend()
+            s.mono.t += 61
+        assert states(s) == {"f01": "up", "f02": "draining"} and logged(scratch, "sbatch") == []
+    ran(go, staff)
+
+
+def test_a_stop_withdraws_the_pending_and_drains_one_that_joins_late(scratch, monkeypatch):
+    """A stop waits for the tasks that run, for hours at times: no job of ours waits in the queue meanwhile."""
+    staff, said = planted(scratch, monkeypatch, *plain(3), [("f01", 4, "5001", "up", 9), ("f02", 4, "5002", "submitted", 5),
+                                                              ("f03", 4, "5003", "submitted", 5)])
+    said.queue(j5002=("PENDING", "Priority"), j5003=("PENDING", "Priority"))
+
+    async def go(s):
+        running(s, "p0", "w_01_001")
+        s.ov.stopping = "stop"
+        await s.until(lambda: len(cancelled(scratch)) == 2)
+        assert sorted(cancelled(scratch)) == ["--state=PENDING 5002", "--state=PENDING 5003"]
+        said.ended("5002")
+        s.mono.t += 61
+        await s.until(lambda: states(s)["f02"] == "gone")
+        s.ov.conn.execute("UPDATE staff SET state = 'up' WHERE staff = 'f03'")     # it started before its scancel
+        sent = heard(s)
+        for _ in range(3):
+            s.ov.tend()
+        assert sent.count(("f03", "Drain")) == 1 and states(s)["f01"] == "up"
+        assert logged(scratch, "sbatch") == []
+    ran(go, staff)

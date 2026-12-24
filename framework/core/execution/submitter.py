@@ -199,7 +199,10 @@ class Submitter:
     def tend(self, ov) -> None:
         """One turn's submissions; `ov`: the overseer (its connection, log, numbering). Inside its transaction."""
         self._answers(ov)
-        if ov.stopping or ov.ended or ov.handover is not None:
+        if ov.ended or ov.handover is not None:
+            return
+        if ov.stopping:
+            self._withdraw(ov)
             return
         now = self.clock()
         self._ask_queue(ov)
@@ -209,6 +212,19 @@ class Submitter:
                 self._start(job)
         self._foremen(ov)
         self._stages(ov)
+
+    def _withdraw(self, ov) -> None:
+        """A stop: the foremen still in the queue let go, since the tasks that run may take hours to end, and one that
+        joined since told to leave, as those up were."""
+        self._ask_queue(ov)
+        for who, state in ov.conn.execute("SELECT staff, state FROM staff WHERE launch = ? AND kind IN "
+                                          "('foreman','stage') AND staff != 'f00' AND state IN ('submitted','up')",
+                                          (ov.attempt,)).fetchall():
+            job = self.jobs.get(who)
+            if state == "up":
+                ov.drain(who)
+            elif job is not None and job.job and not job.retiring:
+                self._retire(ov, job, "the Run is stopping")
 
     def _joined(self, ov, job: Job) -> bool:
         """Whether its foreman has joined, or its row has ended: no `sbatch` of it is needed. The job is its row's."""
@@ -283,10 +299,35 @@ class Submitter:
     def _retire(self, ov, job: Job, why: str) -> None:
         """A pending job let go; `slurm_said` ends its row once Slurm says it ended, and keeps one that started."""
         job.retiring = why
-        if self.placed is not None:
-            self.placed = [p for p in self.placed if p[0] != job.node]
-            self.fleet = max(self.fleet - job.size, 0)       # let go on purpose: not to be made up for
+        self._let_go(job.node, job.size)
         self._thread(self._leave, job)
+
+    def _let_go(self, node: str, size: int) -> None:
+        """With `spread`: a foreman let go on purpose is not to be made up for."""
+        if self.placed is not None:
+            self.placed = [p for p in self.placed if p[0] != node]
+            self.fleet = max(self.fleet - size, 0)
+
+    def _idle(self, ov, rows, work: int) -> None:
+        """A foreman up that holds no task, with none ready for it, leaves while the others up hold as many workers as
+        `mix` wants for the work left: its cores are another job's, not kept through the statistics and plots. If one
+        of the others is lost, its tasks are ready again and a foreman is submitted for them, as ever."""
+        if ov.conn.execute("SELECT 1 FROM tasks WHERE place = 'foremen' AND spare = 0 AND state = 'ready' LIMIT 1"
+                           ).fetchone():
+            return
+        busy = {f"f{holder.split('_')[1]}" for (holder,) in ov.conn.execute(
+            "SELECT holder FROM tasks WHERE state IN ('leased','running','committing','suspect')").fetchall()
+            if holder and holder.count("_") == 2}
+        wanted = self._holds(mix(self.merged, self.workers, work)[0])
+        up = {who: size or 0 for who, size, state in rows if state == "up" and who in ov.idents}
+        for who in sorted(up, key=lambda w: int(w[1:]), reverse=True):
+            if who in busy or self._holds(size for other, size in up.items() if other != who) < wanted:
+                continue
+            size, job = up.pop(who), self.jobs.get(who)
+            ov.log.log(1, "foreman.dismissed", observed_by=who,
+                       why="the other foremen hold the work left" if work else "no work is left for it")
+            self._let_go(job.node if job is not None else "", size)
+            ov.drain(who, leaving=True)
 
     def _waiting(self, rows) -> list[Job]:
         """The foremen Slurm last said are pending, not asked to go yet."""
@@ -334,6 +375,7 @@ class Submitter:
             if state != "submitted" and who in self.jobs:
                 self.jobs[who].retiring = ""
         self._not_needed(ov, alive_rows, left + held)
+        self._idle(ov, alive_rows, left + held)
         if not left and not held:
             return                                     # nothing once no work for foremen remains
         if any(state == "up" for _, _, state in alive_rows):

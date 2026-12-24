@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-345 Foremen kept, or left pending, with nothing to do · P2 · open
-Those up stay until the Run's end, through statistics, plots and sync; those pending stay after a `stop`, since `tend` returns at once when stopping. **Done when:** a foreman with no work left and none to come ends, and a stop withdraws the pending.
-
 ### I-346 A launch waits 60 s without a word, and then says "no state written yet" · P2 · open
 `check_live` sleeps `lost_after` whenever `live/endpoint` is there, which a killed Run leaves. A Run submitted and not begun reads `lost?` in `runs`. **Done when:** Slurm is asked first and the wait is said; `runs` says `pending` or `starting`, with the job.
 

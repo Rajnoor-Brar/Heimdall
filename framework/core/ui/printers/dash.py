@@ -175,13 +175,13 @@ def follow_run(record: Path, *, lost_after: float, every: float = EVERY, once: b
     if not once and not (run is not None and run.ended):
         with Live(console=out, auto_refresh=False, transient=True) as live:
             while run is None or not run.ended:
-                shown = [panel(Text("no state written yet", style="dim"), "/".join(record.parts[-3:]), width=width_of(out))] if run is None \
+                shown = [panel(Text(find.unstarted(record), style="dim"), "/".join(record.parts[-3:]), width=width_of(out))] if run is None \
                     else run_panels(run, record, width_of(out), out.height)
                 live.update(Group(*shown, Text("  ctrl-c leaves it at work", style="dim")), refresh=True)
                 sleep(every)
                 run = now()
     if run is None:
-        out.print("no state written yet", style="dim")
+        out.print(find.unstarted(record, wait=True), style="dim", markup=False)
         return None
     for made in run_panels(run, record, width_of(out)):
         out.print(made)

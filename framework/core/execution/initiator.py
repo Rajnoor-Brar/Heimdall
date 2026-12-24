@@ -72,12 +72,12 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
              packaging: str = "normal", slurm: dict | None = None, lost_after: float = 60.0,
              hook: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
              checks=None, notices: list[dict] | None = None, chain_pid: int | None = None,
-             needs: list[dict] | None = None) -> Run:
+             needs: list[dict] | None = None, say: Callable[[str], None] = lambda line: None) -> Run:
     """Steps 1–6 for `request` (core.tools.request.RunRequest) and its configuration `key`. `checks`: the plot checks
     (`planning.build_plans`'), handed in by `run`. `notices`: the launch's own, which the overseer logs at its start
     (`{code, args, crit}`; `run`'s `run.beside_live`). `slurm`: the merged
     `[slurm]` settings on a Slurm launch (None: direct). `lost_after`: how long the initiator watches a last overseer's
-    state for a sign of life. `hook(step)`: called after each step (a test stops the launch there). `needs`: the chain's
+    state for a sign of life, which `say` tells. `hook(step)`: called after each step (a test stops the launch there). `needs`: the chain's
     launches this one waits for, `{aer, attempt, rule}` (`chain.unmet`)."""
     hook = hook or (lambda step: None)
     # 1. configure
@@ -99,7 +99,8 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     folders = tools_point.run_folders(planned.errand, planned.configuration)
     run = folders.record
     aer = run.relative_to(records_root()).as_posix()
-    seen = check_live(run / LIVE, aer, _run_id(run / LIVE), lost_after=lost_after, sleep=sleep)
+    seen = check_live(run / LIVE, aer, _run_id(run / LIVE), lost_after=lost_after, sleep=sleep,
+                      say=say)
     hook("configure")
     # 2. the Run's inputs
     paths.check_free([records_root(), results_root()], "a run")      # V443: before anything is written
@@ -284,22 +285,18 @@ def _run_id(live: Path) -> str | None:
         reader.close()
 
 
-def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
-               sleep: Callable[[float], None], since: Seen | None = None) -> Seen:
-    """Design 01's three signs of a live launch (R1), any one refusing: an `overseer.state` whose `seq` moves while
-    the initiator watches it `lost_after` (when there is a `live/endpoint`); a job `heimdall-<uuid8>` in `squeue`
-    (on a Slurm site, failing closed); a held `live/overseer.lock`. Run before anything is written (step 1) and again
-    at step 4 with `since`, step 1's sight: an endpoint new since then, or a `seq` moved since then, refuses too."""
+def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float, sleep: Callable[[float], None],
+               since: Seen | None = None, say: Callable[[str], None] = lambda line: None) -> Seen:
+    """Design 01's three signs of a live launch (R1), any one refusing: a job `heimdall-<uuid8>` in `squeue` (on a
+    Slurm site, failing closed); a held `live/overseer.lock`; an `overseer.state` whose `seq` moves while the initiator
+    watches it `lost_after`, said by `say`, when a `live/endpoint` is there and its overseer is not known to be gone.
+    Run before anything is written (step 1) and again at step 4 with `since`, step 1's sight: an endpoint new since
+    then, or a `seq` moved since then, refuses too."""
     signs = []
     endpoint = (live / "endpoint").exists()
     seq = _seq(live / "overseer.state")
-    if endpoint:
-        sleep(lost_after)
-        if _seq(live / "overseer.state") != seq:
-            signs.append(f"its overseer's state moved within {lost_after:g} s")
-        elif since is not None and (not since.endpoint or since.seq != seq):
-            signs.append("an overseer began, or its state moved, since this launch's first check")
-    if run_id is not None and paths.host_which("squeue"):
+    asked = run_id is not None and bool(paths.host_which("squeue"))
+    if asked:
         name = f"heimdall-{run_id[:8]}"
         done = paths.host_run(["squeue", "-h", "--name", name, "-o", "%i"], timeout=60)
         if done.returncode != 0:
@@ -316,9 +313,27 @@ def check_live(live: Path, aer: str, run_id: str | None, *, lost_after: float,
             signs.append("live/overseer.lock is held")
         finally:
             os.close(fd)
+    if endpoint and not signs:
+        if since is None and not _overseer_gone(live, asked):
+            say(f"{aer}: its last overseer left no end, and may be at work: watching its state for {lost_after:g} s")
+            sleep(lost_after)
+        if _seq(live / "overseer.state") != seq:
+            signs.append(f"its overseer's state moved within {lost_after:g} s")
+        elif since is not None and (not since.endpoint or since.seq != seq):
+            signs.append("an overseer began, or its state moved, since this launch's first check")
     if signs:
         raise HeimdallError(LIVE_HINT.format(aer=aer), where=str(live), hint="; ".join(signs))
     return Seen(endpoint, seq)
+
+
+def _overseer_gone(live: Path, asked: bool) -> bool:
+    """Whether the last overseer is known to be gone, its lock being free: a job that Slurm, `asked`, does not list, or
+    a process that is not on this host. False when nothing here can tell."""
+    last = next((line.get("overseer") or {} for line in reversed(attempts(live.parent / LOGS / ATTEMPTS))
+                 if line.get("kind") == "submitted"), {})
+    if last.get("job"):
+        return asked
+    return bool(last.get("pid")) and last.get("host") == socket.gethostname() and not processes.started(int(last["pid"]))
 
 
 def _seq(path: Path) -> int | None:

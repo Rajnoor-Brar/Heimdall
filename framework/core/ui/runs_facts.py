@@ -16,7 +16,7 @@ from core.watcher import find, runs, view
 from core.watcher.runs import RunEntry
 
 #: The states of a Run that has not ended.
-GOING = ("live", "waiting", "queued")
+GOING = ("live", "waiting", "pending", "starting", "queued")
 #: An act: (its key, its word), by the group it is in.
 LOOK = ("look", [("show", "Record"), ("log", "Logs"), ("show --each", "Points")])
 RESULTS = ("results", [("draw", "Draw"), ("draw -s", "Stats"), ("rank", "Rank"), ("report", "Report")])
@@ -91,7 +91,7 @@ def of(entry: RunEntry, reader: find.Reader | None, *, lost_after: float = 60.0,
     if entry.state in GOING:
         margins = fmt.when(str(begin.get("at", entry.at))), fmt.spoken(run.elapsed_s) if run else ""
         line = counted(run) if run else fmt.muted(cause or "not started")
-        if state == "pending":
+        if state == "pending" and run is not None:
             line += " · " + fmt.esc(next(f.said for f in run.foremen))
         elif state == "paused":
             line += " · no task starts until it is resumed"
@@ -153,7 +153,7 @@ def acts_of(state: str, entry: RunEntry, asked: bool = False) -> list[tuple[str,
     """What can be done with a Run in `state`, by group. Kill comes once a stop was asked."""
     if entry.state in GOING:
         stop = [STOP] if not (asked or state == "stopping") else [KILL]
-        if state in ("waiting", "queued"):
+        if entry.state != "live":
             return [("do", [WATCH, *stop])]
         middle = [RESUME] if state == "paused" else [PAUSE] if state != "stopping" else []
         return [("look", [WATCH, LOOK[1][0]]), ("do", [*middle, *stop])]

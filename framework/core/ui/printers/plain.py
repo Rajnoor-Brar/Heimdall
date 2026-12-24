@@ -60,7 +60,7 @@ def follow(record: Path, *, console: Console | None = None, every: float = 1.0, 
     reader = find.Reader(clock)
     attempt = find.last_attempt(record) if attempt is None else attempt
     before: view.RunView | None = None
-    said_at = asked_at = None
+    said_at = asked_at = waiting = None
     while True:
         if gone is not None and (asked_at is None or clock() - asked_at >= gone_every):
             asked_at = clock()
@@ -90,7 +90,10 @@ def follow(record: Path, *, console: Console | None = None, every: float = 1.0, 
             if run.ended:
                 return (run.end or {}).get("verdict") or run.verdict
         elif once:
-            console.print(f"{record}: no state written yet", markup=False)
+            console.print(f"{record}: {find.unstarted(record, wait=True)}", markup=False)
+        elif (now := find.unstarted(record)) != waiting:
+            console.print(f"{record}: {now}", markup=False)
+            waiting = now
         if once:
             return None
         sleep(every)

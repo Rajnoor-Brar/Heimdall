@@ -221,7 +221,7 @@ class WatchPage(Vertical):
             return self.draw_head()
         self.now, self.missed = now, None
         if now is None:
-            self.query_one("#head", Text).update(f"[bold]{fmt.esc('/'.join(self.record.parts[-3:]))}[/]\n\n" + fmt.muted("no state written yet: its overseer is starting, or it never started"))
+            self.query_one("#head", Text).update(f"[bold]{fmt.esc('/'.join(self.record.parts[-3:]))}[/]\n\n" + fmt.muted(find.unstarted(self.record)))
             return
         if self.staff_log is None or (self.staff_log.record, self.staff_log.attempt, self.staff_log.min_crit) != (self.record, now.attempt, self.min_crit):
             self.staff_log = logs.StaffLog(self.record, now.attempt, self.min_crit)          # another attempt's lines are its own

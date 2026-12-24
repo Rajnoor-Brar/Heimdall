@@ -78,23 +78,22 @@ def awaited(record: Path) -> str | None:
     return state.successor if state.phase == "handed over" else None
 
 
-_ended: dict[str, tuple[float, str]] = {}               # a job: when Slurm was asked, and the state it ended in ("": not)
+_said: dict[str, tuple[float, str]] = {}                # a job: when Slurm was asked, and its state ("": no answer)
 _asking: set[str] = set()
 ASK_EVERY = 60.0
 
 
-def awaited_ended(job: str, *, wait: bool) -> str:
-    """The state the awaited overseer's job ended in, "" while Slurm does not say it has: it was cancelled, or failed
-    before it began. Slurm is asked once a minute at most, in a thread unless `wait`: a screen never waits for it."""
-    at, state = _ended.get(job, (float("-inf"), ""))
-    if state or time.monotonic() - at < ASK_EVERY or job in _asking:
+def job_said(job: str, *, wait: bool) -> str:
+    """Slurm's state of a job, "" before it answers. It is asked once a minute at most, and no more once the job ended,
+    in a thread unless `wait`: a screen never waits for it."""
+    from core.execution import slurm
+    at, state = _said.get(job, (float("-inf"), ""))
+    if state in slurm.ENDED or time.monotonic() - at < ASK_EVERY or job in _asking:
         return state
 
     def ask() -> None:
-        from core.execution import slurm
         try:
-            said = slurm.sacct(job)[0]
-            _ended[job] = time.monotonic(), said if said in slurm.ENDED else ""
+            _said[job] = time.monotonic(), slurm.sacct(job)[0]
         finally:
             _asking.discard(job)
     _asking.add(job)
@@ -102,11 +101,51 @@ def awaited_ended(job: str, *, wait: bool) -> str:
         ask()
     else:
         threading.Thread(target=ask, daemon=True, name=f"sacct-{job}").start()
-    return _ended.get(job, (0.0, ""))[1]
+    return _said.get(job, (0.0, ""))[1]
+
+
+def awaited_ended(job: str, *, wait: bool) -> str:
+    """The state the awaited overseer's job ended in, "" while Slurm does not say it has: it was cancelled, or failed
+    before it began."""
+    from core.execution import slurm
+    return said if (said := job_said(job, wait=wait)) in slurm.ENDED else ""
+
+
+def not_begun(record: Path, *, wait: bool) -> tuple[str, str] | None:
+    """The last attempt, submitted and with no state written by its overseer yet: `pending`, `starting`, or `lost?` once
+    its job or process has gone, each with what is known of it. None: it began, it ended, or it was not submitted."""
+    lines, attempt = attempts(record), last_attempt(record)
+    mine = [line for line in lines if line.get("attempt") == attempt]
+    sent = next((line.get("overseer") or {} for line in reversed(mine) if line.get("kind") == "submitted"), None)
+    if sent is None or any(line.get("kind") == "end" for line in mine):
+        return None
+    try:
+        if statemod.read(Path(record) / LIVE / OVERSEER, statemod.OverseerState).attempt == attempt:
+            return None
+    except OSError:
+        pass
+    except ValueError:                                 # another version's state: begun, whoever wrote it
+        return None
+    if job := str(sent.get("job") or ""):
+        if gone := awaited_ended(job, wait=wait):
+            return "lost?", f"its overseer, job {job}, ended {gone} before it wrote a state"
+        if (said := job_said(job, wait=wait)) in ("", "PENDING", "REQUEUED"):
+            return "pending", f"for its overseer: job {job}" + ("" if said else ", of which Slurm says nothing yet")
+        return "starting", f"its overseer, job {job}, is {said.lower()}"
+    pid, host = sent.get("pid"), sent.get("host")
+    if pid and host == socket.gethostname() and not processes.started(int(pid)):
+        return "lost?", f"its overseer, pid {pid}, ended before it wrote a state"
+    return "starting", f"its overseer, pid {pid} on {host}"
+
+
+def unstarted(record: Path, *, wait: bool = False) -> str:
+    """What a reader says of a Run that has no state to show."""
+    word = not_begun(record, wait=wait)
+    return "no state written yet" + (f": {' '.join(word) if word[0] == 'pending' else word[1]}" if word else "")
 
 
 def forget_ended() -> None:
-    _ended.clear()
+    _said.clear()
 
 
 @dataclass

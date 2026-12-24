@@ -24,14 +24,15 @@ class RunEntry:
     records: Path                                     # the records/ it is under
     attempt: int
     state: str                                        # its end's verdict, or 'live', 'waiting' (for its next overseer:
-                                                      # `find.awaited`), 'queued' or 'stopped' (a chain's Run before its
+                                                      # `find.awaited`), 'pending' or 'starting' (submitted, no
+                                                      # state written: `find.not_begun`), 'queued' or 'stopped' (a chain's Run before its
                                                       # turn: `find.queued`), or 'lost?' (begun, no staff)
     at: str                                           # its last line's time
     cause: str = ""                                   # why it stopped, when its end or its chain says
 
     @property
     def live(self) -> bool:
-        return self.state in ("live", "waiting")
+        return self.state in ("live", "waiting", "pending", "starting")
 
 
 def registry() -> Path:
@@ -70,6 +71,8 @@ def entry(record: Path, records: Path) -> RunEntry | None:
         gone = find.awaited_ended(job, wait=True)
         state, cause = ("lost?", f"its next overseer, job {job}, ended {gone}") if gone else (
             "waiting", f"for its overseer: job {job}")
+    if end is None and not cause and (word := find.not_begun(record, wait=True)):
+        state, cause = word
     if state == "lost?" and not cause and (waiting := find.queued(record)) is not None:
         state, cause = ("queued", "") if waiting else ("stopped", find.CHAIN_GONE)
     return RunEntry(aer=record.relative_to(records).as_posix(), record=record, records=records, attempt=attempt,

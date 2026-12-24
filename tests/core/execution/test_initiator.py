@@ -8,7 +8,9 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import socket
 import stat
+import subprocess
 from pathlib import Path
 
 import msgspec
@@ -126,6 +128,44 @@ def test_an_overseer_whose_state_moves_refuses_a_launch(work_built, no_squeue):
     assert (live / "work.db").read_bytes() == before
     again = _launch()                                          # a state that stays still is an overseer gone
     assert again.attempt == 2
+
+
+def _left_live(run: initiator.Run, overseer: dict) -> None:
+    """A Run whose overseer was killed: its endpoint and state still there, its `submitted` line naming it."""
+    (run.record / "live" / "endpoint").write_text('format = 1\nseq = 1\n', encoding="utf-8")
+    _state(run.record / "live", 7)
+    with open(run.record / "logs" / "attempts.jsonl", "a", encoding="utf-8") as file:
+        file.write(json.dumps({"format": 1, "kind": "submitted", "attempt": run.attempt, "at": "x",
+                               "overseer": overseer}) + "\n")
+
+
+def _waits(**kw) -> tuple[list, list]:
+    """What a launch slept and said."""
+    slept, said = [], []
+    _launch(sleep=slept.append, say=said.append, lost_after=60.0, **kw)
+    return slept, said
+
+
+def test_a_launch_waits_for_no_overseer_slurm_has_no_job_of(work_built, monkeypatch, scratch):
+    _squeue(monkeypatch, scratch, "exit 0")
+    _left_live(_launch("slurm"), {"job": "4812345", "host": "elsewhere"})
+    assert _waits(scheduler="slurm") == ([], [])
+
+
+def test_a_launch_waits_for_no_overseer_whose_process_is_gone_here(work_built, no_squeue):
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+    _left_live(_launch(), {"pid": gone.pid, "host": socket.gethostname()})
+    assert _waits() == ([], [])
+
+
+@pytest.mark.parametrize("overseer", [{"pid": 1, "host": "another"}, {"pid": os.getpid(), "host": socket.gethostname()},
+                                      {"job": "4812345", "host": "another"}])
+def test_a_launch_that_cannot_tell_says_that_it_waits(work_built, no_squeue, overseer):
+    """On another host, still a process here, or a job no `squeue` here can speak of."""
+    _left_live(_launch(), overseer)
+    slept, (line,) = _waits()
+    assert slept == [60.0] and "60 s" in line and "overseer" in line
 
 
 def test_a_job_slurm_lists_refuses_a_launch(work_built, monkeypatch, scratch):

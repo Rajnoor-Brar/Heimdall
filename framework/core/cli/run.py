@@ -160,7 +160,7 @@ def main(argv: list[str]) -> int:
     made = initiator.initiate(request, given.configuration, argv=["run", *argv], intensity=given.log_intensity,
                               packaging=given.log_packaging, scheduler=given.scheduler,
                               lost_after=float(merged["lost_after"]), checks=PlotChecks,
-                              notices=beside_live() if given.scheduler == "direct" else None)
+                              notices=beside_live() if given.scheduler == "direct" else None, say=_say)
     give_mark(request, made.record)
     process = initiator.start(made, runs=runs, workers=given.workers)
     initiator.follow(made, process, wait=False)
@@ -242,6 +242,11 @@ def scheduler_of(typed: str | None) -> str:
               "--with direct runs them on this node", file=sys.stderr)
         return "slurm"
     return "direct"
+
+
+def _say(line: str) -> None:
+    """What a launch says while it waits, on stderr: at once, a pipe or not."""
+    print(line, file=sys.stderr, flush=True)
 
 
 def beside_live() -> list[dict]:
@@ -392,7 +397,7 @@ def sweep(requests: list[RunRequest], options: dict) -> int:
         for request in requests:
             run = initiator.initiate(request, request.configuration, argv=["run", *request.argv], scheduler=scheduler,
                                      intensity=options["intensity"], packaging=options["packaging"], checks=PlotChecks,
-                                     lost_after=lost_after, notices=None if made else beside, chain_pid=os.getpid(),
+                                     lost_after=lost_after, notices=None if made else beside, chain_pid=os.getpid(), say=_say,
                                      needs=[{"aer": begun[name].aer, "attempt": begun[name].attempt, "rule": rule}
                                             for name, rule in needed[request.configuration].items() if name in begun])
             made.append(run)

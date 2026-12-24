@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-346 A launch waits 60 s without a word, and then says "no state written yet" · P2 · open
-`check_live` sleeps `lost_after` whenever `live/endpoint` is there, which a killed Run leaves. A Run submitted and not begun reads `lost?` in `runs`. **Done when:** Slurm is asked first and the wait is said; `runs` says `pending` or `starting`, with the job.
-
 ### I-347 An integration looks like a stall · P2 · open
 A prepare is captured without its tool's filters, a wait for the lock and the work itself say `prep` alike, the last line is dropped before any screen, and `heimdall log` on the tool leaves out its prepare's lines and names the wrong intensity. **Done when:** each is said apart, with the last line, and the ETA says how many prepares it waits for.
 

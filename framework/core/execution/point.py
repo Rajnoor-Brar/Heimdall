@@ -32,11 +32,11 @@ from core.logging.capture import clean
 from core.primitives import formats, hepfiles
 from core.primitives.errors import HeimdallError
 from core.primitives.fileio import write_atomic
-from core.primitives.paths import keeping, placeholders, portable
+from core.primitives.paths import keeping, placeholders, portable, records_root
 from core.tools import library, quorum
 from core.tools.identity import identity_parts
-from core.tools.record import (FORMAT, HOLDER_FILE, LOCK_FILE, PointLock, complete_marker, identity_record, marker_text, now,
-                               provenance, provenance_file)
+from core.tools.record import (FORMAT, HOLDER_FILE, LOCK_FILE, PointLock, complete_marker, identity_record,
+                               marker_text, now, provenance, provenance_file, stale)
 from core.tools.tools_argv import CONTEXT_FILE
 from core.tools.tools_cards import expand
 from core.tools.tools_check import check_cards
@@ -106,9 +106,28 @@ def lock(plan: PointPlan) -> PointLock | None:
 
 def enter(plan: PointPlan) -> None:
     """Under its lock: a library point's Run folders made links into its entry (today's `run_point`; idempotent, a
-    cluster job's too), so what its tools write goes into the entry."""
+    cluster job's too), so what its tools write goes into the entry. A merged point's shards' too: one this Run did not
+    run, another having made it, has no link yet, and the merge reads through them."""
     if plan.library:
         library.link(plan)
+    used = getattr(plan, "used", None)
+    for shard in plan.shards:
+        if shard.library and (not used or quorum.tag_of(shard) in used):
+            library.link(shard)
+
+
+def held_already(plan: PointPlan, rerun_since: float) -> bool:
+    """Under its lock: whether a library point was made since its launch planned it, by another point of the Run or by
+    another Run. It is then the point's as it is: made again, it would be written over while a merge may read it.
+    `rerun_since`: a `--rerun`'s launch (0: none asked); what is older than it is made again."""
+    return bool(plan.library) and not stale(plan, rerun_since or False)
+
+
+def taken(plan: PointPlan, errand) -> None:
+    """A library point taken as it is: this Run noted as one that uses it."""
+    known = library.entries(plan.folders.assignment).get(plan.library)
+    if known and str(plan.folders.record.relative_to(records_root())) not in known["runs"]:
+        library.note(plan, errand, "used")
 
 
 def checked(plan: PointPlan) -> Failure | None:

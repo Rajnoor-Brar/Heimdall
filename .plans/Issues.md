@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-340 A library shard is made again by every point that shares it, and a merge does not find one already there · P1 · open
-`worker._chain` takes the entry's lock and never looks again whether the entry is complete, so the second point makes it anew, over what a merge may be reading (the merge locks its own point alone). A point whose shards were all complete before the launch gets no links to them, which only `point.enter` makes, so its merge fails at every attempt. **Done when:** a complete entry is never rewritten, and a merge finds each of its shards whoever made it, with a test of each.
-
 ### I-341 A killed Run's asks are obeyed by its next attempt · P1 · open
 Files left in `live/asks` by a killed overseer have no launch in them, and nothing clears them. **Done when:** an attempt obeys only what was asked since it was launched.
 

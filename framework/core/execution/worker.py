@@ -75,6 +75,11 @@ def planned_run(record: Path):
         return _PLANNED[key]
 
 
+def rerun_since(record: Path) -> float:
+    """When the launch at work was asked to run again what is complete (`--rerun`); 0 when it was not."""
+    return float(runs_settings.run_options(record).get("rerun_since") or 0)
+
+
 # ── a task's state, as the worker holds it ─────────────────────────────────────────────────────────────────
 
 class Cancelled(Exception):
@@ -377,6 +382,10 @@ class Worker:
             return wire.Busy(task=held.task, fence=held.fence, key=key)
         try:
             await asyncio.to_thread(pointmod.enter, plan)
+            if plan.library and await asyncio.to_thread(pointmod.held_already, plan, rerun_since(self.record)):
+                await asyncio.to_thread(pointmod.taken, plan, planned.errand)
+                log.log(1, "task.shared", task=held.task, fence=held.fence, key=plan.library[:16])
+                return await self._ended(held, results)
             return await self._locked(held, plan, planned, results)
         finally:
             lock.release()
@@ -426,16 +435,12 @@ class Worker:
                                       elapsed_s=round(time.monotonic() - held.started, 3))
         return wire.Committed(task=held.task, fence=held.fence)
 
-    async def _entry(self, held: Running, plan, results: dict):
-        """A prepare that is a task of its own: its entry filled, for the units that wait for it. It takes no unit's lock
-        and writes in no unit's folder; the entry's flock keeps another Run out."""
-        failure = pointmod.checked(plan) or await self._prepares(held, plan, results, only=held.spec.prepare[0].dir)
-        if failure is not None:
-            return self._failed(held, results, failure)
+    async def _ended(self, held: Running, results: dict):
+        """A task with nothing more to write: its Commit, and Committed once the overseer takes it."""
         self._phase("commit")
         reply = await self.request(wire.Commit(task=held.task, fence=held.fence,
                                                outcome=self._outcome(held, "done", results)))
-        if not isinstance(reply, wire.CommitOk):       # another worker's now: the entry is filled all the same
+        if not isinstance(reply, wire.CommitOk):       # another worker's now, or orphaned
             if isinstance(reply, wire.CommitDenied):
                 self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence,
                                               why=reply.why)
@@ -443,6 +448,14 @@ class Worker:
         self.stream(held.attempt).log(0, "task.done", task=held.task, fence=held.fence,
                                       elapsed_s=round(time.monotonic() - held.started, 3))
         return wire.Committed(task=held.task, fence=held.fence)
+
+    async def _entry(self, held: Running, plan, results: dict):
+        """A prepare that is a task of its own: its entry filled, for the units that wait for it. It takes no unit's lock
+        and writes in no unit's folder; the entry's flock keeps another Run out."""
+        failure = pointmod.checked(plan) or await self._prepares(held, plan, results, only=held.spec.prepare[0].dir)
+        if failure is not None:
+            return self._failed(held, results, failure)
+        return await self._ended(held, results)        # denied, the entry is filled all the same
 
     async def _prepares(self, held: Running, plan, results: dict, only: str = "") -> pointmod.Failure | None:
         """Today's `run_prepares`: a stamped entry is a hit; else under its cross-run flock, filled and stamped. A unit
@@ -492,15 +505,7 @@ class Worker:
         failure = await self._group(held, [tool], [_Tagged(spec.stage)], results, None)
         if failure is not None:
             return self._failed(held, results, failure)
-        self._phase("commit")
-        reply = await self.request(wire.Commit(task=held.task, fence=held.fence,
-                                               outcome=self._outcome(held, "done", results)))
-        if not isinstance(reply, wire.CommitOk):
-            if isinstance(reply, wire.CommitDenied):
-                self.stream(held.attempt).log(1, "task.commit_denied", task=held.task, fence=held.fence,
-                                              why=reply.why)
-            return None
-        return wire.Committed(task=held.task, fence=held.fence)
+        return await self._ended(held, results)
 
 
 @dataclass

@@ -91,7 +91,8 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
         intensity = max(intensity, 4)                 # whole tool output, as --intensity verbose
     if "journal" in kept:
         intensity = max(intensity, 5)                 # all event records in the attempt's logstreams
-    options = {"keep": kept, "restat": request.restat, "redraw": request.redraw}
+    options = {"keep": kept, "restat": request.restat, "redraw": request.redraw,
+               "rerun_since": time.time() if request.rerun is True else request.rerun or 0}
     if scheduler == "slurm" and slurm is None:
         from core.execution import slurm as slurmmod
         slurm = slurmmod.settings(planned.configuration)
@@ -105,7 +106,9 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     if planned.configuration.serial_removal:           # an o: the points the config has not, out of its Run
         remove_points(folders, planned.configuration.serial_removal)
     write_configs(planned, run)
-    pooled = library.pool(planned.every, planned.errand, request.rerun or False)   # the library's points linked
+    # the library's points linked, and the shards it holds; a shard to be made is linked by its worker
+    held = [s for p in planned.every for s in p.shards if s.library and record.is_complete(s)]
+    pooled = library.pool([*planned.every, *held], planned.errand, request.rerun or False)
     hook("configs")
     # 3. the task graph
     overseer = overseer_cpus(slurm) if slurm is not None else None

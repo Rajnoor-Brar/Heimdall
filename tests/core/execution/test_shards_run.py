@@ -119,10 +119,14 @@ def work(scratch, monkeypatch):
     paths.reset()
 
 
-def run(work: Path, combine: str = '["r"]', *more: str, library: str = "false") -> subprocess.CompletedProcess:
-    (work / "configs" / "P" / "s.toml").write_text(ERRAND.format(combine=combine, script=work / "make.py", library=library),
-                                                   encoding="utf-8")
-    return subprocess.run([str(HEIMDALL), "run", "P/s", "--wait", "--stages", "points", *more], cwd=work,
+def run(work: Path, combine: str = '["r"]', *more: str, library: str = "false", name: str = "s",
+        alike: bool = False) -> subprocess.CompletedProcess:
+    """`alike`: a and b hold one value, so their shards are the same samples; `name`: another errand of them."""
+    text = ERRAND.format(combine=combine, script=work / "make.py", library=library).replace('name = "s"', f'name = "{name}"')
+    (work / "configs" / "P" / f"{name}.toml").write_text(text.replace(
+        '{ tag = "b", value = 2 }', '{ tag = "b", value = 1 }') if alike else text, encoding="utf-8")
+    return subprocess.run([str(HEIMDALL), "run", f"P/{name}", "--wait", "--stages", "points",
+                           "--runs", '{"busy_wait": 0.5}', *more], cwd=work,
                           capture_output=True, text=True, encoding="utf-8", timeout=300,
                           env={**{k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, "PY3": sys.executable})
 
@@ -218,3 +222,45 @@ def test_unit_a_shard_is_linked_to_its_library_entry_and_kept_by_prune(work):
     assert len(linked) == 6 and all(len(found) == 2 for found in linked.values())   # six entries, records' and results'
     assert library.prune("P") == ["nothing to prune: every library point is linked"]   # each shard's entry
     assert library.verify("P")[1] == 0
+
+
+def test_a_library_shard_two_points_share_is_made_once(work):
+    done = run(work, library="true", alike=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert made(work) == ["1"] * 3                                 # three samples, not six
+    for name in ("a", "b"):
+        assert (point_dir(work, "results", name) / "x.txt").read_text(encoding="utf-8") == "1\n" * 3
+        assert (point_dir(work, "records", name) / "shards" / "r1").is_symlink()
+
+
+def test_a_rerun_makes_a_shared_library_shard_again_once(work):
+    assert run(work, library="true", alike=True).returncode == 0
+    done = run(work, '["r"]', "--rerun", library="true", alike=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert made(work) == ["1"] * 6
+
+
+def test_a_point_whose_shards_are_all_in_the_library_links_and_merges_them(work):
+    from core.tools import library
+    assert run(work, library="true").returncode == 0
+    done = run(work, library="true", name="t")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert len(made(work)) == 6                                    # t made none
+    (merged,) = (work / "results").glob("P/t/*/points/a/x.txt")
+    assert merged.read_text(encoding="utf-8") == "1\n" * 3
+    assert all(len(found) == 4 for found in library.links("P").values())     # each entry linked by both Runs
+    assert all(len(entry["runs"]) == 2 for entry in library.entries("P").values())
+
+
+def test_a_merge_links_a_shard_another_run_put_in_the_library_since_the_launch(work):
+    """A spare this Run never ran is among the complete ones its merge takes."""
+    from core.execution import point as pointmod
+    from core.tools import planning
+    from core.tools.request import RunRequest
+    assert run(work, library="true").returncode == 0
+    planned = planning.build_plans(RunRequest(config="P/s", configuration="one"), "one")
+    merged = next(p for p in planned.every if p.point.name == "a")
+    shard = merged.folders.points / "a" / "shards" / "r2"
+    shard.unlink()
+    pointmod.enter(merged)
+    assert shard.is_symlink()

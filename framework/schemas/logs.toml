@@ -85,6 +85,11 @@ crit = 1
 text = "{task} cancelled on {staff}: {why}"
 args = ["why"]
 
+[codes."task.shared"]
+crit = 1
+text = "{task}: in the library already ({key}), made since the launch: taken as it is"
+args = ["key"]
+
 [codes."task.busy"]
 crit = 1
 text = "{task} back in the queue: {staff} was busy"

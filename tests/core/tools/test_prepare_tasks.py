@@ -201,6 +201,54 @@ def test_a_prepare_whose_process_group_is_killed_is_made_again(gens):
     assert tasks(gens)["a/merge"][0] == "done"
 
 
+def test_a_stop_does_not_wait_for_a_prepare_another_run_makes_nor_starts_one(gens):
+    """The three entries' locks held, as another Run integrating holds them: the stop ends at once, each prepare back in
+    the queue at no try; and the locks free, a relaunch makes each once."""
+    import fcntl
+
+    from core.tools import planning
+    from core.tools.request import RunRequest
+    planned = planning.build_plans(RunRequest(config="P/s", configuration="one"), "one")
+    entries = {str(step.prepare_dir) for p in planned.every for s in p.shards for step in s.rendered.values()}
+    assert len(entries) == 3
+    held = []
+    for entry in sorted(entries):
+        Path(entry).parent.mkdir(parents=True, exist_ok=True)
+        handle = open(f"{entry}.lock", "w", encoding="utf-8")
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        held.append(handle)
+    run = subprocess.Popen([str(HEIMDALL3), "run", "P/s", "--wait", "--stages", "points", "--runs", json.dumps(FAST)],
+                           cwd=gens, env={**os.environ, "PY3": sys.executable}, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    try:
+        end = time.monotonic() + 40
+        while True:                                    # all three workers wait
+            found = list((gens / "records").glob("P/s/*/live/overseer.state"))
+            if found and sum(state == "running" for state, _ in tasks(gens).values()) == 3:
+                break
+            assert time.monotonic() < end and run.poll() is None, run.stdout.read()
+            time.sleep(0.2)
+        aer = found[0].parent.parent.relative_to(gens / "records").as_posix()
+        subprocess.run([str(HEIMDALL3), "runs", "-s", aer], cwd=gens, env={**os.environ, "PY3": sys.executable},
+                       check=True, capture_output=True)
+        run.wait(timeout=30)
+    finally:
+        for handle in held:
+            handle.close()
+        if run.poll() is None:
+            run.kill()
+    assert not (gens / "said.log").exists()           # none was begun
+    assert {state for name, (state, _) in tasks(gens).items() if "/prepare/" in name} == {"ready"}
+    conn = recorded.db(found[0].parent.parent)
+    try:                                               # what waited cost no try
+        assert conn.execute("SELECT DISTINCT tries FROM tasks").fetchall() == [(0,)]
+        assert conn.execute("SELECT DISTINCT verdict FROM tries").fetchall() == [("busy",)]
+    finally:
+        conn.close()
+    done = go(gens)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
 def test_points_of_one_card_share_one_prepare(gens):
     """Points whose cards the entry's key tells not apart: one entry, named for the first of them, which every shard of
     all three needs."""

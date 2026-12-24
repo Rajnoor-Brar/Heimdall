@@ -475,9 +475,10 @@ def test_a_suspect_tasks_live_holder_may_commit(scratch):
     ran(go, staff)
 
 
-@pytest.mark.parametrize("message", ["failed", "cancelled", "requeue"])
+@pytest.mark.parametrize("message", ["failed", "cancelled", "requeue", "busy"])
 def test_a_suspect_tasks_live_holder_may_end_it(scratch, message):
-    """`Failed` costs its try and readies the task; `Cancelled` cancels it; `Requeue` readies it, costing no try."""
+    """`Failed` costs its try and readies the task; `Cancelled` cancels it; `Requeue` and `Busy` ready it, costing no
+    try."""
     staff = staffed(scratch, [task("pa", max_tries=3)], [point("pa")], lease=120.0)
 
     async def go(s):
@@ -488,11 +489,13 @@ def test_a_suspect_tasks_live_holder_may_end_it(scratch, message):
         assert row(s.ov.conn, "pa")["state"] == "suspect"
         body = {"failed": wire.Failed(task="pa", fence=assign.fence, outcome=FAILED),
                 "cancelled": wire.Cancelled(task="pa", fence=assign.fence),
-                "requeue": wire.Requeue(task="pa", fence=assign.fence)}[message]
+                "requeue": wire.Requeue(task="pa", fence=assign.fence),
+                "busy": wire.Busy(task="pa", fence=assign.fence, key="k")}[message]
         assert isinstance(await s.say("w_01_001", body), wire.Ack)
         now = row(s.ov.conn, "pa")
         assert (now["state"], now["tries"], now["requeues"]) == {
-            "failed": ("ready", 1, 0), "cancelled": ("cancelled", 0, 0), "requeue": ("ready", 0, 1)}[message]
+            "failed": ("ready", 1, 0), "cancelled": ("cancelled", 0, 0), "requeue": ("ready", 0, 1),
+            "busy": ("ready", 0, 0)}[message]
 
     ran(go, staff)
 

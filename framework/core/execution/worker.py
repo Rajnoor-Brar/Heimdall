@@ -304,6 +304,12 @@ class Worker:
                        message=failure.message if failure else "", seconds=round(time.monotonic() - held.started, 3),
                        tools=tools, counts={t: r.count for t, r in results.items() if r.count is not None})
 
+    def _handed_back(self, held: Running, plan) -> wire.Busy:
+        """A task that only waited, back in the queue: no try is counted, and the next launch hands it out."""
+        key = plan.library or plan.point.name
+        self.stream(held.attempt).log(1, "task.busy", task=held.task, fence=held.fence, key=key)
+        return wire.Busy(task=held.task, fence=held.fence, key=key)
+
     def _failed(self, held: Running, results: dict, failure: pointmod.Failure):
         """The end of a failed or cancelled try: its captures closed (a failed tool's tail written), its message."""
         for capture in held.captures.values():
@@ -402,7 +408,7 @@ class Worker:
             failure = await self._prepares(held, plan, results)
         if failure is not None:
             pointmod.cleanup(plan)
-            return self._failed(held, results, failure)
+            return self._handed_back(held, plan) if failure.cause == "busy" else self._failed(held, results, failure)
         # 3. compute
         self._phase("compute")
         held.groups = len(plan.groups)
@@ -454,7 +460,7 @@ class Worker:
         and writes in no unit's folder; the entry's flock keeps another Run out."""
         failure = pointmod.checked(plan) or await self._prepares(held, plan, results, only=held.spec.prepare[0].dir)
         if failure is not None:
-            return self._failed(held, results, failure)
+            return self._handed_back(held, plan) if failure.cause == "busy" else self._failed(held, results, failure)
         return await self._ended(held, results)        # denied, the entry is filled all the same
 
     async def _prepares(self, held: Running, plan, results: dict, only: str = "") -> pointmod.Failure | None:
@@ -468,9 +474,11 @@ class Worker:
                 results[tag] = pointmod.ToolResult(tag, exit=0, message=f"cache hit {step.prepare_dir.name}",
                                                    cache=str(step.prepare_dir))
                 continue
-            async with prepare_lock(step.prepare_dir, held) as had:
+            async with prepare_lock(step.prepare_dir, held, leaving=lambda: self.draining) as had:
                 if not had:
-                    return pointmod.Failure("cancelled", message=held.cancelled or "cancelled")
+                    if held.cancelled is None:         # a stop: what only waits is as good as not begun
+                        return pointmod.Failure("busy", message=f"stopped while it waited for {step.prepare_dir.name}")
+                    return pointmod.Failure("cancelled", message=held.cancelled)
                 if stamp.exists():
                     results[tag] = pointmod.ToolResult(tag, exit=0, message=f"cache hit {step.prepare_dir.name}",
                                                        cache=str(step.prepare_dir))
@@ -517,23 +525,26 @@ class _Tagged:
 
 
 @contextlib.asynccontextmanager
-async def prepare_lock(directory: Path, held: Running, poll: float = 0.5):
+async def prepare_lock(directory: Path, held: Running, poll: float = 0.5, leaving=lambda: False):
     """Today's `stopping.prepare_lock`: one try at a time in a prepare cache entry, by `flock` on `<entry>.lock`
     across processes (and so across this process's inline workers, each its own open file). A cancel ends the
-    wait: False, the entry untouched."""
+    wait, and so does `leaving` (the worker told to drain), though the lock came free as it was told: False, the entry
+    untouched."""
     directory.parent.mkdir(parents=True, exist_ok=True)
     with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as handle:
+        waited = False
         while True:
             try:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
-                if held.cancelled is not None:
+                if held.cancelled is not None or leaving():
                     yield False
                     return
+                waited = True
                 await asyncio.sleep(poll)
         try:
-            yield True
+            yield not (waited and leaving())
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
 

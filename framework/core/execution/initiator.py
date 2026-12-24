@@ -33,7 +33,7 @@ import msgspec
 
 from core.errand import schema
 from core.execution import settings as runs_settings
-from core.execution import sizing, workdb
+from core.execution import asks, sizing, workdb
 from core.logging import state as statemod
 from core.logging.progress import described
 from core.logging.rate import duration
@@ -212,9 +212,12 @@ def write_workdb(live: Path, built, *, aer: str, scheduler: str, argv: list[str]
     if db.is_file():
         reader = workdb.read_only(db)
         last = workdb.meta(reader)
+        before = reader.execute("SELECT max(launch) FROM launches").fetchone()[0]
         reader.close()
     run_id = last.get("run") or str(uuidlib.uuid4())
     check_live(live, aer, run_id if last else None, lost_after=0, sleep=lambda seconds: None, since=since)
+    if last and before is not None:                    # no overseer is live: what waits was asked of the last one
+        asks.left_over(live.parent, before)
     for stale in (new, new.with_name("work.db.new-wal"), new.with_name("work.db.new-shm"),
                   new.with_name("work.db.new-journal")):
         stale.unlink(missing_ok=True)

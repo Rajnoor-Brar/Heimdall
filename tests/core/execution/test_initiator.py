@@ -260,6 +260,19 @@ def test_a_launch_whose_overseer_dies_before_its_endpoint_is_closed_lost_by_the_
     assert _db(second).execute("SELECT launch, verdict FROM launches").fetchall() == [(1, "lost"), (2, None)]
 
 
+def test_what_was_asked_of_a_killed_attempt_is_not_the_next_ones(work_built, no_squeue):
+    """`runs -s`, then `runs -ss`, whose scancel took the overseer before it read either."""
+    from core.execution import asks
+    first = _launch()
+    asks.write(first.record, "stop")
+    asks.write(first.record, "kill")
+    second = _launch()
+    assert second.attempt == 2 and asks.waiting(second.record) == []
+    assert len(list((second.record / "logs" / "001" / "asks.left").glob("*.ask"))) == 2
+    asks.write(second.record, "stop")                  # its own, before its overseer began
+    assert [a.verb for a in asks.waiting(second.record)] == ["stop"]
+
+
 def test_a_new_launch_releases_what_the_last_ones_workers_held(work_built, no_squeue):
     first = _launch()
     conn = workdb.open_db(first.record / "live" / "work.db")

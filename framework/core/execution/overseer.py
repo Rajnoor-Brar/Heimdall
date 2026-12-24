@@ -544,7 +544,7 @@ class Overseer:
         return wire.Ack()
 
     def _on_Busy(self, body: wire.Busy, sender: str, ident: bytes):
-        row = self._task(body.task)
+        row = self._live(body.task, body.fence)
         if row is not None and row["fence"] == body.fence and row["state"] in ("leased", "running"):
             self._end_try(row["task"], body.fence, "busy", "busy")
             workdb.transition(self.conn, row["task"], "ready", body.fence, cause=workdb.BUSY,

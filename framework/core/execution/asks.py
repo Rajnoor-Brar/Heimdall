@@ -77,6 +77,18 @@ def waiting(record: Path) -> list[Ask]:
     return out
 
 
+def left_over(record: Path, attempt: int) -> int:
+    """What was asked of `attempt` and never read, its overseer gone (`runs -ss` ends it with the job), moved into its
+    logs as `asks.left/`: the next attempt obeys what is asked of it alone. How many."""
+    left = list(folder(record).glob("*.ask")) if folder(record).is_dir() else []
+    if left:
+        kept = Path(record) / "logs" / f"{attempt:03d}" / f"{FOLDER}.left"
+        kept.mkdir(parents=True, exist_ok=True)
+        for path in left:
+            os.replace(path, kept / path.name)
+    return len(left)
+
+
 def file_away(ask: Ask, where: str) -> Path:
     """An ask moved to `asks/done/` or `asks/refused/`."""
     target = ask.path.parent / where / ask.path.name

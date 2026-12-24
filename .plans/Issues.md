@@ -369,12 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-341 A killed Run's asks are obeyed by its next attempt · P1 · open
-Files left in `live/asks` by a killed overseer have no launch in them, and nothing clears them. **Done when:** an attempt obeys only what was asked since it was launched.
-
-### I-342 `stop` waits for another Run's integration, and may start one · P1 · open
-A worker waiting for a prepare's lock counts as running: `prepare_lock` gives up on `cancelled` alone. If the other Run lets go without a result, this one starts the integration after the stop. **Done when:** a draining worker that only waits hands its task back (`Busy`: no try counted).
-
 ### I-343 Busy steps are killed as stalled · P1 · open
 `stall_after` counts from a tool's start: Rivet prints nothing until its plugins are loaded, minutes on a busy NFS home, and 118 of 429 shards were killed so. Statistics say 0/1 and 1/1 alone, though every drawn job is counted; `duet_slices` alone is one job of hundreds of pages. **Done when:** a tool has a longer allowance until its first line, and stats, plot and report say their counts, a page at a time.
 

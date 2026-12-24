@@ -177,7 +177,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (5 KB)
 - [live-pythia-record](live/pythia-record.md): App_Pythia mends Vincia's shared daughters before HepMC sees them, skips an event its reader cannot take, and says so; a tool's notice is recorded (2 KB)
 - [live-task-graph](live/task-graph.md): what a task waits for, as a rule on each need; a prepare as its own task; task_order; needs between configurations; what a cancelled task fails; work.db's schema 3 (6 KB)
-- [live-test-run-fixes](live/test-run-fixes.md): what the developer's test Runs of 2026-12-23 and 24 found, as it now is; an sbatch whose answer was lost, the jobs a Run leaves, and the library shards that points share (2 KB)
+- [live-test-run-fixes](live/test-run-fixes.md): what the developer's test Runs of 2026-12-23 and 24 found, as it now is: a lost sbatch answer, jobs left, shared library shards, what a stop ends (3 KB)
 
 ## stable/examples
 

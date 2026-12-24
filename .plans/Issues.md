@@ -365,6 +365,46 @@ A command's lines are kept twice and without a bound (`Child.lines`, `Said.lines
 ### I-336 Small ones of the console · P3 · open
 Watch shows three totals for the same points; a configuration's description is cut beside empty rows; a task's log names neither the tool nor the time of a line; `formatting.bar`, `spinner`, `SPINNER` and `method` have no caller. **Done when:** each is gone.
 
+## From the developer's test Runs (2026-12-23 and 24, here and on a cluster)
+
+Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
+
+### I-339 An `sbatch` that fails may have queued its job, and it is submitted again · P1 · open
+Slurm answered 49 `sbatch` with "Unexpected message received" and had queued all 49; `Submitter` takes any failure as "not submitted" and sent each again a minute later. A `staff` row holds one job, so 49 jobs were in no row: the cap was passed twice over, and `end()`, which cancels its rows' jobs, left 46 behind. **Done when:** Slurm is asked for the job before another try and it is adopted when there; the end of a Run, and `runs -ss`, cancel every job of the Run by its name.
+
+### I-340 A library shard is made again by every point that shares it, and a merge does not find one already there · P1 · open
+`worker._chain` takes the entry's lock and never looks again whether the entry is complete, so the second point makes it anew, over what a merge may be reading (the merge locks its own point alone). A point whose shards were all complete before the launch gets no links to them, which only `point.enter` makes, so its merge fails at every attempt. **Done when:** a complete entry is never rewritten, and a merge finds each of its shards whoever made it, with a test of each.
+
+### I-341 A killed Run's asks are obeyed by its next attempt · P1 · open
+Files left in `live/asks` by a killed overseer have no launch in them, and nothing clears them. **Done when:** an attempt obeys only what was asked since it was launched.
+
+### I-342 `stop` waits for another Run's integration, and may start one · P1 · open
+A worker waiting for a prepare's lock counts as running: `prepare_lock` gives up on `cancelled` alone. If the other Run lets go without a result, this one starts the integration after the stop. **Done when:** a draining worker that only waits hands its task back (`Busy`: no try counted).
+
+### I-343 Busy steps are killed as stalled · P1 · open
+`stall_after` counts from a tool's start: Rivet prints nothing until its plugins are loaded, minutes on a busy NFS home, and 118 of 429 shards were killed so. Statistics say 0/1 and 1/1 alone, though every drawn job is counted; `duet_slices` alone is one job of hundreds of pages. **Done when:** a tool has a longer allowance until its first line, and stats, plot and report say their counts, a page at a time.
+
+### I-344 A plot set is dropped without a word · P1 · open
+`plotdoc.trim` drops a set naming a fixed quantity of a merged point, whose plan holds only what the merge reads, and leaves `draw = []`; `write_chosen` trims a document read from disk, whose values are tags, against indices, so `--keep style` drops every filtered set. `draw` then says no point is complete, and `--plan` lists curves that are not drawn. **Done when:** such a set draws, `draw` is never emptied, and each message says what is so.
+
+### I-345 Foremen kept, or left pending, with nothing to do · P2 · open
+Those up stay until the Run's end, through statistics, plots and sync; those pending stay after a `stop`, since `tend` returns at once when stopping. **Done when:** a foreman with no work left and none to come ends, and a stop withdraws the pending.
+
+### I-346 A launch waits 60 s without a word, and then says "no state written yet" · P2 · open
+`check_live` sleeps `lost_after` whenever `live/endpoint` is there, which a killed Run leaves. A Run submitted and not begun reads `lost?` in `runs`. **Done when:** Slurm is asked first and the wait is said; `runs` says `pending` or `starting`, with the job.
+
+### I-347 An integration looks like a stall · P2 · open
+A prepare is captured without its tool's filters, a wait for the lock and the work itself say `prep` alike, the last line is dropped before any screen, and `heimdall log` on the tool leaves out its prepare's lines and names the wrong intensity. **Done when:** each is said apart, with the last line, and the ETA says how many prepares it waits for.
+
+### I-348 Said wrong: an ETA of 00:00, a shared-cores error, the intensities · P3 · open
+`run_eta` gives 0 s once no point is left; `run.beside_live` is criticality 3, a warning by its own words; `docs/stable/internals/events.md` numbers `--log-intensity` the other way round. **Done when:** each is put right (the stable page on the developer's order of 2026-12-24).
+
+### I-349 Many short shards load a shared disk · P2 · open
+One Rivet start makes about 14,400 path calls and opens 29 plugin libraries for one analysis; with that library alone, 1,900 and 2, at the same output. Shards start and are tried again all at once. Every worker plans the Run itself and reads `work.db` for each try. The pair views are drawn one after another, and a stopped one keeps no page. **Done when:** measured before and after, each its own commit. A Run's own plugin folder must leave every identity as it is: if it does not, it is the developer's to decide.
+
+### I-350 A Run submitted again with fewer shards stops on a raw database error · P2 · open
+`CHECK constraint failed: shards_done BETWEEN 0 AND shards`, from a point with more shards done than are now asked. **Done when:** it is refused in plain words, naming `--new-serial`, before anything is written.
+
 ## Ideas
 
 - **I-95** Per-group identity and skip: changing yd2rt's `select` reran a 16.1 s point instead of 0.2 s.

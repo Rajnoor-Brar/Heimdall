@@ -101,6 +101,7 @@ def initiate(request, key: str | None, *, argv: list[str], scheduler: str = "dir
     aer = run.relative_to(records_root()).as_posix()
     seen = check_live(run / LIVE, aer, _run_id(run / LIVE), lost_after=lost_after, sleep=sleep,
                       say=say)
+    refuse_fewer(run / LIVE, planned, request.rerun or False)
     hook("configure")
     # 2. the Run's inputs
     paths.check_free([records_root(), results_root()], "a run")      # V443: before anything is written
@@ -265,6 +266,35 @@ def release(conn, now: int) -> list[str]:
         workdb.transition(conn, task, "ready", fence, cause="lost")
         names.append(name)
     return names
+
+
+def refuse_fewer(live: Path, planned, rerun) -> None:
+    """A launch that leaves out a shard its point has done: a merge would count it for one it has not,
+    and the count of shards done could pass its shards. A point that is complete, and so is not made again, may."""
+    if not (live / "work.db").is_file():
+        return
+    reader = workdb.read_only(live / "work.db")
+    try:
+        done: dict[str, list[str]] = {}
+        for point, name in reader.execute("SELECT point, name FROM tasks WHERE stage = 'points' AND state = 'done' "
+                                          "AND point IS NOT NULL ORDER BY task").fetchall():
+            done.setdefault(point, []).append(name)
+        had = dict(reader.execute("SELECT point, shards FROM points").fetchall())
+    finally:
+        reader.close()
+    for plan in planned.every:
+        name = plan.point.name
+        names, had_done = graphmod.shard_names(plan), done.get(name, ())
+        left = [n for n in had_done if n not in names]
+        if left and (len(had_done) > len(names) or record.stale(plan, rerun)):
+            tags = [n.rsplit("/", 1)[-1] for n in left]
+            whole = left == [name]
+            raise HeimdallError(
+                f"{name} was made whole, and this launch makes it of {len(names)} shards" if whole else
+                f"{name} has {len(had_done)} of its {had.get(name, '?')} shards done, {len(left)} of which this launch "
+                f"leaves out: {', '.join(tags[:4])}{' …' if len(tags) > 4 else ''}", where=str(live.parent),
+                hint="--new-serial makes a Run of its own of it; this one goes on with "
+                                              + ("the point whole" if whole else f"{had.get(name, '?')} shards or more"))
 
 
 @dataclass(frozen=True)

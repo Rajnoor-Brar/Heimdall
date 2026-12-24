@@ -5,6 +5,7 @@ to `work.db` and keeps its history."""
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import json
 import os
@@ -327,3 +328,48 @@ def test_a_new_launch_releases_what_the_last_ones_workers_held(work_built, no_sq
     db = _db(second)
     assert db.execute("SELECT holder FROM tasks WHERE task = ?", (task,)).fetchone() == (None,)
     assert db.execute("SELECT verdict, cause FROM tries WHERE task = ?", (task,)).fetchall() == [("requeued", "lost")]
+
+
+def test_fewer_shards_than_a_point_has_done_are_refused_before_anything_is_written(work_built, no_squeue):
+    """Its shards done would be more than its shards. Three of five done: two of them launch no more, and four do."""
+    def again(*tags):
+        paths.forget_work()
+        points = "cfgs.default.points={pdf = \"all\", replica = [%s]}" % ", ".join(f'"{t}"' for t in tags)
+        return initiator.initiate(RunRequest(config=SHARDED[0], configuration=SHARDED[1], overrides=(points,)), SHARDED[1],
+                                  argv=["run"], sleep=lambda seconds: None)
+    first = _launch()
+    db = first.record / "live" / "work.db"
+    conn = workdb.open_db(db)
+    conn.execute("UPDATE tasks SET state = 'done' WHERE name LIKE 'MSTW08lo/shards/%' AND shard IN ('s1', 's2', 's3')")
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.close()
+    before = db.read_bytes(), sorted((p, p.stat().st_mtime_ns) for p in (first.record / "configs").rglob("*"))
+    with pytest.raises(HeimdallError, match="MSTW08lo has 3 of its 5 shards done, 1 of which") as refused:
+        again("s1", "s2")
+    assert "--new-serial" in refused.value.hint and "s3" in refused.value.message
+    assert (db.read_bytes(), sorted((p, p.stat().st_mtime_ns) for p in (first.record / "configs").rglob("*"))) == before
+    assert again("s1", "s2", "s3", "s4").attempt == 2
+
+
+def test_a_complete_points_shard_may_be_left_out(work_built, no_squeue, monkeypatch):
+    """Nothing of it is made again: s5 done in s1's place, and a launch of four that holds no s5."""
+    from types import SimpleNamespace
+
+    first = _launch()
+    conn = workdb.open_db(first.record / "live" / "work.db")
+    conn.execute("UPDATE tasks SET state = 'done' WHERE name LIKE 'MSTW08lo/shards/%' AND shard != 's1'")
+    conn.close()
+    plan = SimpleNamespace(point=SimpleNamespace(name="MSTW08lo"),
+                           shards=[SimpleNamespace(shard=SimpleNamespace(tag=f"s{i}")) for i in range(1, 5)])
+    monkeypatch.setattr(initiator.graphmod, "_tag", lambda shard: shard.shard.tag)
+    for stale in (False, True):
+        monkeypatch.setattr(initiator.record, "stale", lambda *_, stale=stale: stale)
+        with pytest.raises(HeimdallError) if stale else contextlib.nullcontext():
+            initiator.refuse_fewer(first.record / "live", SimpleNamespace(every=[plan]), False)
+    conn = workdb.open_db(first.record / "live" / "work.db")            # and one made whole before it was split
+    conn.execute("DELETE FROM deps")
+    conn.execute("DELETE FROM tasks WHERE point = 'MSTW08lo' AND shard IS NOT 's2'")
+    conn.execute("UPDATE tasks SET name = 'MSTW08lo', shard = NULL WHERE point = 'MSTW08lo'")
+    conn.close()
+    with pytest.raises(HeimdallError, match="MSTW08lo was made whole, and this launch makes it of 4 shards"):
+        initiator.refuse_fewer(first.record / "live", SimpleNamespace(every=[plan]), False)

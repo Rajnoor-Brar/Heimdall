@@ -372,9 +372,6 @@ Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on 
 ### I-349 Many short shards load a shared disk · P2 · open
 One Rivet start makes about 14,400 path calls and opens 29 plugin libraries for one analysis; with that library alone, 1,900 and 2, at the same output. Shards start and are tried again all at once. Every worker plans the Run itself and reads `work.db` for each try. The pair views are drawn one after another, and a stopped one keeps no page. **Done when:** measured before and after, each its own commit. A Run's own plugin folder must leave every identity as it is: if it does not, it is the developer's to decide.
 
-### I-350 A Run submitted again with fewer shards stops on a raw database error · P2 · open
-`CHECK constraint failed: shards_done BETWEEN 0 AND shards`, from a point with more shards done than are now asked. **Done when:** it is refused in plain words, naming `--new-serial`, before anything is written.
-
 ## Ideas
 
 - **I-95** Per-group identity and skip: changing yd2rt's `select` reran a 16.1 s point instead of 0.2 s.

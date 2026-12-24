@@ -199,6 +199,11 @@ def _to_prepare(plan) -> list:
     return [s for s in plan.rendered.values() if s.prepare_needed and s.prepare_dir is not None]
 
 
+def shard_names(plan) -> set[str]:
+    """The names of the tasks that make a point: its shards', or its own when it has none."""
+    return {f"{plan.point.name}/shards/{_tag(s)}" for s in plan.shards} or {plan.point.name}
+
+
 def _tag(shard) -> str:
     return shard.point.name.rsplit("/", 1)[1]
 

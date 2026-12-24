@@ -98,4 +98,21 @@ def test_the_errands_mark_what_run_runs(out):
 @pytest.mark.parametrize("width", WIDTHS)
 def test_no_run_is_said_too(width):
     lines = drawn(width, *dash.runs_panels(runs_facts.Found([], [], 2), [], min(width, dash.WIDEST)))
-    assert "nothing is running" in lines[1] and "2 Heimdall 2 Runs not listed" in lines[-1] and max(map(len, lines)) <= width
+    assert "no Run has ended" in lines[1] and "2 Heimdall 2 Runs not listed" in lines[2] and "nothing is running" in lines[-2]
+    assert max(map(len, lines)) <= width
+
+
+def test_the_runs_scroll_as_a_terminal_does(monkeypatch, tmp_path):
+    """The newest is the last line: past, then current, each oldest first (V767)."""
+    from core.watcher.runs import RunEntry
+    entries = [RunEntry(aer=f"Demo/jets/{name}", record=tmp_path / name, records=tmp_path, attempt=1, state=state, at=at, cause="")
+               for name, state, at in (("04_new", "live", "2026-12-24T12:00:00+00:00"), ("03_done", "done", "2026-12-24T11:00:00+00:00"),
+                                       ("02_live", "live", "2026-12-24T10:00:00+00:00"), ("01_old", "failed", "2026-12-24T09:00:00+00:00"),
+                                       ("00_older", "done", "2026-12-24T08:00:00+00:00"))]
+    monkeypatch.setattr(runs_facts.runs, "scan", lambda: entries)
+    monkeypatch.setattr(runs_facts.runs, "records_folders", lambda: [])
+    found = runs_facts.look(None, limit=2)
+    assert [f.entry.record.name for f in found.facts] == ["01_old", "03_done", "02_live", "04_new"]
+    said = "\n".join(drawn(110, *dash.runs_panels(found, [], 110)))
+    at = [said.index(word) for word in ("Past", "01_old", "03_done", "Current", "02_live", "04_new")]
+    assert at == sorted(at) and "00_older" not in said and found.entries == entries

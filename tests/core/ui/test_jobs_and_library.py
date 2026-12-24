@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 
 import pytest
 
@@ -37,12 +38,28 @@ def test_the_jobs_are_listed_and_the_chosen_ones_output_is_read(records, folder)
         page = app.base("#p-jobs")
         rows = page.query_one(".list", Rows)
         first = page.chosen, list(page.said), rows.text()
-        await pilot.press("down")
+        await pilot.press("up")
         await rest(app, pilot)
         return first, (page.chosen, list(page.said))
     first, second = on(do, page="jobs")
     assert first[:2] == ("draw-2", ["said by 2"]) and "RUNNING" in first[2] and "DONE" in first[2] and "heimdall draw Demo/e1" in first[2]
     assert second == ("draw-1", ["said by 1"])
+    assert first[2].index("draw-1") < first[2].index("draw-2")            # the newest last (V767)
+
+
+@pytest.mark.parametrize("size", [(150, 46), (80, 24)])
+def test_the_newest_of_many_jobs_is_in_view(records, folder, size):  # noqa: F811
+    for n in range(3, 25):
+        shutil.copytree(folder / "draw-1", folder / f"draw-{n}")
+        made = folder / f"draw-{n}" / "job.json"
+        made.write_text(json.dumps({**json.loads(made.read_text(encoding="utf-8")), "begun": float(n)}), encoding="utf-8")
+
+    async def do(app, pilot):
+        page = app.base("#p-jobs")
+        box, rows, card = page.query_one("#job-list VerticalScroll"), page.query_one(".list", Rows), page.query_one("#job-list")
+        return page.chosen, rows.items[-1], box.is_vertical_scroll_end, box.max_scroll_y, box.region.bottom <= card.region.bottom - 1
+    chosen, last, at_end, more, whole = on(do, page="jobs", size=size)
+    assert chosen == last == "draw-24" and at_end and more > 0 and whole
 
 
 def test_a_job_is_stopped_only_once_asked_and_answered(records, folder, monkeypatch):  # noqa: F811

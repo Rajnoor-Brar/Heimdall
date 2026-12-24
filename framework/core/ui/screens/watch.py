@@ -163,6 +163,7 @@ class WatchPage(Vertical):
         self.now: RunView | None = None
         self.min_crit = logs.WARNING
         self.staff_log: logs.StaffLog | None = None          # the attempt's, at that criticality
+        self.log_drawn: logs.StaffLog | None = None          # the one the log shows: another opens at its end
         self.missed: float | None = None               # since when nothing could be read of a Run that had been (time.time)
         self.current = "foremen"
         self.methods = False
@@ -311,10 +312,14 @@ class WatchPage(Vertical):
         return said + (f"  [$error]{fmt.esc(p.cause)}[/]" if p.cause else "")
 
     async def draw_log(self) -> None:
+        """The staff's log, as a terminal scrolls: opened at its end, which it follows until one scrolls up."""
+        if self.log_drawn is not self.staff_log:
+            self.log_drawn = self.staff_log
+            self.query_one("#v-log").anchor()
         tones = {n: "error" if n >= catalogue.CRITICALITY.index("error") else "warning" if n == logs.WARNING else "foreground"
                  for n in range(len(catalogue.CRITICALITY))}
         room, lines = max(self.query_one("#log", Rows).content_size.width - fmt.MARGIN - 3, 30), []
-        for line in reversed(self.staff_log.lines if self.staff_log else []):          # each whole, over as many rows as it takes
+        for line in self.staff_log.lines if self.staff_log else []:          # the newest last (V767); each whole, over as many rows as it takes
             for n, part in enumerate(textwrap.wrap(line.text, room, break_on_hyphens=False) or [""]):
                 lines.append(fmt.row(f"{fmt.clock(line.ts_us / 1000)} · {line.staff or '—'}" if n == 0 else "", f"[${tones[line.crit]}]{fmt.esc(part)}[/]"))
         lines += [fmt.row("not read", fmt.muted(said)) for said in (self.staff_log.unread if self.staff_log else [])]

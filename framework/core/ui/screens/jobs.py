@@ -1,5 +1,5 @@
 """The Jobs page (round 67.1; V754): the work dir's long actions, at work and ended (`core.offices.jobs`), and the chosen
-one's steps and output as they come. It reads their files: leaving it, or the app, ends no job."""
+one's steps and output as they come; the newest job is the last, as a terminal scrolls (V767). It reads their files: leaving it, or the app, ends no job."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import time
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
+from textual.containers import Vertical, VerticalScroll
 from textual.widgets import Log
 
 from core.offices import jobs
@@ -39,7 +39,8 @@ class JobsPage(Vertical):
     def compose(self) -> ComposeResult:
         with Vertical(classes="card", id="job-list"):
             yield Text("Jobs", classes="title")
-            yield Rows(classes="list")
+            with VerticalScroll(can_focus=False):
+                yield Rows(classes="list")
         with Vertical(classes="card output", id="job"):
             yield Text(classes="title head")
             yield Rows(classes="steps")
@@ -47,13 +48,14 @@ class JobsPage(Vertical):
             yield Chips(classes="answers")
 
     def on_mount(self) -> None:
+        self.query_one("#job-list VerticalScroll").anchor()           # a job that comes is in view, until one scrolls up
         self.tick()
 
     def tick(self) -> None:
         """The files again."""
-        self.found = jobs.every() if paths.find_work() is not None else []
+        self.found = jobs.every()[::-1] if paths.find_work() is not None else []
         if self.job is None and self.found:
-            self.chosen, self.steps = self.found[0].name, None
+            self.chosen, self.steps = self.found[-1].name, None
         states = {job.name: job.state for job in self.found}
         width = max((len(job.name) for job in self.found), default=0)
         self.query_one(".list", Rows).show(
@@ -82,6 +84,7 @@ class JobsPage(Vertical):
             self.said = []
             log.clear()
             self.query_one(".list", Rows).cursor = job.name
+            self.call_after_refresh(self.query_one(".list", Rows).reveal, job.name)
         state = job.state                              # asked before the files are read: what an ended one wrote is all there
         if not self.over:
             new = self.tail.look(last=state != "running")
@@ -143,6 +146,8 @@ class JobsPage(Vertical):
     def enter(self) -> None:
         self.tick()
         self.home()
+        if self.chosen:
+            self.call_after_refresh(self.query_one(".list", Rows).reveal, self.chosen)
 
     def home(self) -> None:
         self.query_one(".list", Rows).focus(scroll_visible=False)

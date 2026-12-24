@@ -51,11 +51,11 @@ def test_the_about_is_nowhere_cut(records, width):  # noqa: F811
 
 
 @pytest.mark.parametrize("width", [80, 150, 240])
-def test_current_stands_over_past(records, width):  # noqa: F811
+def test_past_stands_over_current(records, width):  # noqa: F811
     async def do(app, pilot):
         return app.base("#current").region, app.base("#past").region
     current, past = on(do, page="runs", size=(width, 50))
-    assert (current.x, current.width) == (past.x, past.width) and current.bottom <= past.y
+    assert (current.x, current.width) == (past.x, past.width) and past.bottom <= current.y
 
 
 @pytest.mark.parametrize("size", [(110, 30), (130, 46), (240, 55)])

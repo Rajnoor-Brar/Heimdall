@@ -1,5 +1,6 @@
-"""The Runs page (round 68; design 34 · 01 § Runs): two cards, Current and Past. A Run is two lines; the selected one
-opens in place to its attempts, its stages and what can be done with it."""
+"""The Runs page (round 68; design 34 · 01 § Runs): two cards, Past and under it Current, the newest Run last in each,
+as a terminal scrolls (V767). A Run is two lines; the selected one opens in place to its attempts, its stages and what
+can be done with it."""
 
 from __future__ import annotations
 
@@ -97,15 +98,15 @@ class RunsPage(VerticalScroll, can_focus=False):
         self.chosen: Path | None = None
 
     def compose(self) -> ComposeResult:
+        yield Text(id="old")
         with Vertical(classes="sides"):
-            for key, title in (("current", "Current"), ("past", "Past")):
+            for key, title in (("past", "Past"), ("current", "Current")):
                 with Vertical(id=key, classes="card runs"):
                     with Horizontal(classes="titleRow"):
                         yield Text(title, classes="title")
                         if key == "past":
                             yield Chips(self.filters(), id="filters", classes="filters")
                     yield Vertical(classes="entries")
-        yield Text(id="old")
 
     def filters(self) -> list[tuple[str, list[Chip]]]:
         return [("", [Chip(k, f"latest {k}" if k == next(iter(LIMITS)) else k, on=k == self.limit, tone="quiet") for k in LIMITS]
@@ -114,6 +115,7 @@ class RunsPage(VerticalScroll, can_focus=False):
     @on(Chips.Pressed, "#filters")
     def _filter(self, event: Chips.Pressed) -> None:
         event.stop()
+        self.release_anchor()                          # the filters stay in view under the hand
         if event.key.startswith("state:"):
             self.state = event.key.partition(":")[2]
         else:
@@ -130,13 +132,14 @@ class RunsPage(VerticalScroll, can_focus=False):
         self.found = found
         current, past = [f for f in found.facts if f.going], [f for f in found.facts if not f.going]
         if self.chosen not in [f.entry.record for f in found.facts]:
-            self.chosen = found.facts[0].entry.record if found.facts else None
+            self.chosen = found.facts[-1].entry.record if found.facts else None
         held = self.has_focus_within                   # an entry taken away would hand the focus, and so the choice, to its neighbour
         if held and any(e.facts.entry.record not in [f.entry.record for f in there] for e, there in
                         [(e, current if e.query_ancestor("#current, #past").id == "current" else past) for e in self.query(Entry)]):
             self.screen.set_focus(None)
-        await self.fill("current", "Current", current, "nothing is running")
         await self.fill("past", "Past", past, "no Run has ended here yet" if self.state == "all" else f"no {self.state} Run")
+        await self.fill("current", "Current", current, "nothing is running")
+        self.query_one("#old", Text).display = bool(found.old)
         self.query_one("#old", Text).update(fmt.muted(f"  {found.old} Heimdall 2 Run{'s' if found.old > 1 else ''} not listed: `heimdall runs` says how to bring them over") if found.old else "")
         for entry in self.query(Entry):
             if entry.facts.entry.record == self.chosen:
@@ -197,8 +200,13 @@ class RunsPage(VerticalScroll, can_focus=False):
         return True
 
     def enter(self) -> None:
-        """The page comes to the front: the focus on its chosen Run."""
+        """The page comes to the front: the focus on its chosen Run, in view; the page's end when that is the last."""
         self.home()
+        them = list(self.query(Entry))
+        if them and them[-1].facts.entry.record == self.chosen:
+            self.anchor()                              # and stays there, whatever comes, until one scrolls up
+        elif entry := next((e for e in them if e.facts.entry.record == self.chosen), None):
+            self.call_after_refresh(entry.scroll_visible, animate=False)
 
     def home(self) -> None:
         for entry in self.query(Entry):

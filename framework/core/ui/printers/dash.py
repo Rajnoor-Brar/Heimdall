@@ -96,7 +96,7 @@ def printed(title: str, text: str, out: Console | None = None) -> None:
 # ── Runs ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def runs_panels(found: runs_facts.Found, going: list[jobs.Job], width: int) -> list[Panel]:
-    """The Runs page: what goes on, then what has ended, each Run two lines."""
+    """The Runs page, as a terminal scrolls (V767): what has ended, then what goes on, the newest last; each Run two lines."""
     def rows(facts: list[runs_facts.Facts]) -> list[str]:
         made = []
         for n, f in enumerate(facts):
@@ -106,13 +106,13 @@ def runs_panels(found: runs_facts.Found, going: list[jobs.Job], width: int) -> l
                              + f"[bold]{fmt.esc(f.entry.aer)}[/]"), fmt.row(f.margins[1], f.line)]
         return made
     current = rows([f for f in found.facts if f.going])
-    for job in going:
+    for job in reversed(going):                        # `jobs.live` has the newest first
         current += [""] * bool(current) + [fmt.row(fmt.spoken(job.took), f"{fmt.state('running')}  [bold]{job.name}[/]"),
                                            fmt.row("job", fmt.muted(job.line))]
     past = rows([f for f in found.facts if not f.going])
     old = f"{found.old} Heimdall 2 Run{'s' if found.old > 1 else ''} not listed: heimdall -p runs says how to bring them over" if found.old else ""
-    return [panel(lines(current or [fmt.muted("nothing is running")]), "Current", width=width),
-            panel(lines(past or [fmt.muted("no Run has ended here yet")]), "Past", old, width)]
+    return [panel(lines(past or [fmt.muted("no Run has ended here yet")]), "Past", old, width),
+            panel(lines(current or [fmt.muted("nothing is running")]), "Current", width=width)]
 
 
 def runs(limit: int | None, days: int | None) -> None:

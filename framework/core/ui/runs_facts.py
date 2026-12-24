@@ -190,7 +190,8 @@ class Found:
 
 def look(reader: find.Reader, *, limit: int | None = 10, days: int | None = None, state: str = "", asked: set[Path] = frozenset(),
          detailed: bool = True) -> Found:
-    """The Runs found, the newest first: every one not ended, and the past ones the filters keep."""
+    """The Runs found, as a terminal scrolls (V767): the past ones the filters keep, then every one not ended, each the
+    newest last. `entries` stay as `scan` gives them, the newest first."""
     import time
 
     from core.primitives import fileio
@@ -203,7 +204,7 @@ def look(reader: find.Reader, *, limit: int | None = 10, days: int | None = None
     if days is not None:
         past = [e for e in past if _epoch(e.at, fileio) >= time.time() - days * 86400]
     past = past[:limit] if limit is not None else past
-    shown = [e for e in entries if e.state in GOING] + past
+    shown = past[::-1] + [e for e in entries if e.state in GOING][::-1]
     facts = []
     for entry in shown:
         work = entry.records.parent.resolve()

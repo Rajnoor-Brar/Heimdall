@@ -312,11 +312,21 @@ def test_a_long_log_line_is_read_whole_and_reached_by_key(scratch):
         await page.draw_log()
         await pilot.pause()
         rows, box = page.query_one("#log", Rows), page.query_one("#v-log")
-        await pilot.press("pagedown")
+        opened = box.scroll_offset.y, box.max_scroll_y
+        page.staff_log.lines.append(logsmod.Line(40_000_000, 2, "x", "overseer", None, "the newest"))
+        await page.draw_log()
+        await pilot.pause()
+        followed, last = box.is_vertical_scroll_end, "the newest" in rows.text().splitlines()[-1]
+        await pilot.press("pageup")
         await pilot.pause(.5)
-        return rows.text().count("END"), box.scroll_offset.y
-    ends, moved = on(copy("direct", scratch), do, size=(80, 24))
-    assert ends == 40 and moved > 0
+        up = box.scroll_offset.y
+        page.staff_log.lines.append(logsmod.Line(41_000_000, 2, "x", "overseer", None, "newer still"))
+        await page.draw_log()
+        await pilot.pause()
+        return rows.text().count("END"), opened, followed, last, up, box.scroll_offset.y, box.max_scroll_y
+    ends, (at, most), followed, last, up, left, end = on(copy("direct", scratch), do, size=(80, 24))
+    assert ends == 40 and at == most > 0               # it opens at its newest line, the last one (V767)
+    assert followed and last and up < end and left == up          # follows from there; scrolled up, it stays
 
 
 def test_a_tasks_log_follows_and_says_what_it_leaves_out(scratch, monkeypatch):

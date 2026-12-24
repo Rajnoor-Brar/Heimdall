@@ -104,6 +104,25 @@ def test_the_runs_are_current_and_past_and_the_chosen_one_is_open(records):
     assert here == {"Demo/jets/02_pdf": "current", "Demo/jets/01_single": "past", "Demo/seed_sweep/01_default": "past"}
 
 
+def test_the_runs_page_opens_at_its_newest_run_and_a_filter_stays_in_view(records):
+    """Past over Current, the newest last, as a terminal scrolls (V767)."""
+    for n in range(10, 22):
+        shutil.copytree(FIXTURES / "finished", records / f"Demo/jets/{n}_more")
+        attempts(records / f"Demo/jets/{n}_more", verdict="done", points={"complete": 3, "failed": 0})
+
+    async def do(app, pilot):
+        page = app.base("#p-runs")
+        them = [e.facts.entry for e in page.query(Entry)]
+        past = [e.at for e in them if not e.live]
+        opened = page.scroll_offset.y, page.max_scroll_y, them[-1].aer, app.selected.aer, past == sorted(past)
+        page.scroll_home(animate=False)
+        app.look()
+        await rest(app, pilot)
+        return opened, page.scroll_offset.y
+    (at, most, last, chosen, ordered), kept = on(do, page="runs", size=(110, 30))
+    assert at == most > 0 and last == chosen == "Demo/jets/02_pdf" and ordered and kept == 0
+
+
 def test_a_run_that_ends_stays_the_chosen_one(records):
     """Its entry goes from one card to the other: the focus, and with it the choice, once went to a neighbour."""
     async def do(app, pilot):

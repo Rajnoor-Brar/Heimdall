@@ -16,16 +16,18 @@ affects: app, everyday, watching, housekeeping, sites
 - **The Run page marks what the line runs:** with no configuration named, those of `sweep_runs`, a family, or the errand's one; with one named, that alone (`Errand.runs`). `enter` on the one on the line takes it off again. A Run named, `<A>/<E>/<R>`, is taken up. Errand files written, made or taken away are read again within two seconds.
 - **Flags stay** on the line when another errand is chosen, `--overwrite` too.
 - **Watch** says `not read since …` once a Run's state has been gone for 5 s. A Run that has ended is not stopped, paused, resumed or cancelled. Every live Run is offered, then the newest, to 30. The staff's log keeps a place in each file (`watcher.logs.StaffLog`), so a line written late is shown; its lines are wrapped whole, and its arrows move it. A task's log follows its files, and says when it shows only the newest 2,000 lines.
+- **The newest is at the bottom,** as a terminal scrolls: `heimdall runs`' dashboard and the Runs page have Past, then Current, each its newest Run last; the Jobs page's list and Watch's log end with their newest line. A page opens at its end and stays there as more comes, until one scrolls up (Textual's `anchor`); scrolled back to the end, it follows again. Lists to pick from, plain `heimdall runs` and `--json` keep the newest first.
 - **`y` copies the command line, `Y` what the command said.**
 - **An option is given by its whole name** (`core.cli.strict.Parser`), in every command: `--ye` is refused.
 - **`build --plan` writes nothing,** with `--clean` or `--configure` too: make's own files go to a folder of `/tmp`. `build` waits for make as its child, so a job of it has an end.
 
-**No longer holds:** `q`, `d` and Ctrl-C each leaving at once; a question in the key bar's place, with `enter` for yes; `r` launching unasked.
+**No longer holds:** Current over Past, and the newest Run, job or log line on top; `q`, `d` and Ctrl-C each leaving at once; a question in the key bar's place, with `enter` for yes; `r` launching unasked.
 
 **Decisions:**
 - **V758** What asks, and where its popup starts, are the developer's (2026-12-23): particular acts have a popup, and one key press never ends or deletes.
 - **V759** `esc` is the key that closes, the console last (the developer, 2026-12-23).
 - **V760** Flags carry from errand to errand, `--overwrite` too: the user puts them out (the developer, 2026-12-23). The launch's popup names the ones that change what happens to a Run that is there.
 - **V761** A Run's name is unique only within its work dir, so a typed one is looked up each time and never inherits the dir of the one before.
+- **V767** What is in order of time has its latest at the bottom, in every dashboard (the developer, 2026-12-24): a terminal scrolls that way. What a script reads keeps its order.
 
 **Stable pages need:** `app` (Keys everywhere, the Run page, `Do it`), `watching` (the logs), `housekeeping` (what asks).

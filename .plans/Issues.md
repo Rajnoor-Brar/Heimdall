@@ -369,9 +369,6 @@ Watch shows three totals for the same points; a configuration's description is c
 
 Each traced to its cause in the code or the Runs' records, 2026-12-24. Fixed on `task-graph` in this order, on the developer's order of that day; an issue leaves with its fix.
 
-### I-344 A plot set is dropped without a word · P1 · open
-`plotdoc.trim` drops a set naming a fixed quantity of a merged point, whose plan holds only what the merge reads, and leaves `draw = []`; `write_chosen` trims a document read from disk, whose values are tags, against indices, so `--keep style` drops every filtered set. `draw` then says no point is complete, and `--plan` lists curves that are not drawn. **Done when:** such a set draws, `draw` is never emptied, and each message says what is so.
-
 ### I-345 Foremen kept, or left pending, with nothing to do · P2 · open
 Those up stay until the Run's end, through statistics, plots and sync; those pending stay after a `stop`, since `tend` returns at once when stopping. **Done when:** a foreman with no work left and none to come ends, and a stop withdraws the pending.
 

@@ -92,3 +92,69 @@ def test_a_document_s_sets_check_with_a_fixed_quantity_it_keeps_no_table_for(scr
     assert doc["axes"]["fixed"]["beam"] and "beam" not in doc["quantities"]
     drawn, configuration, _ = plotdoc.load(target)
     plot_checks.check_figures(drawn, configuration)
+
+
+BEAM = {"values": [2212, 11], "tags": ["p", "e"], "fixed": "p", "key": {"pythia": "Beams:idA"}}
+
+
+def merged(scratch, **changes):
+    """A Run's document for merged points of two shards, `beam` fixed: the shards take it, the merge does not read it."""
+    from core.errand.quantities import load_master
+    from core.tools.planning import _planned_points
+    data = raw(quantities__ptref=EIGHT, quantities__beam=BEAM, errand__name="trim_merged", errand__event_count=4,
+               errand__cfgs__one__shards=2, errand__cfgs__one__sweeps={"ptref": TAGS[:2]},
+               plot={"sets": [{"name": "protons", "where": {"beam": "p"}, "curves": {"ptref": "all"}},
+                              {"name": "electrons", "where": {"beam": "e"}, "curves": {"ptref": "all"}}],
+                     "draw": ["protons"], **changes})
+    errand = parse(data, scratch)
+    conf = errand.pick(None)
+    points = sweep.points(errand, conf)
+    _, plans = _planned_points(errand, conf, load_master(errand.assignment, errand.master_toml), points,
+                               tools.units(errand, conf, points))
+    assert plans[0].shards and "beam" not in plans[0].values
+    plotdoc.path_of(plans[0].folders.results).unlink(missing_ok=True)
+    target, notes = plotdoc.write(errand, conf, plans)
+    return target, tomllib.loads(target.read_text(encoding="utf-8")), notes
+
+
+def test_a_set_naming_a_fixed_quantity_of_a_merged_point_is_kept(scratch):
+    target, doc, notes = merged(scratch)
+    assert set(doc["plot"]["sets"]) == {"totality", "protons"} and doc["plot"]["draw"] == ["protons"] and notes == []
+    assert {m["values"]["beam"] for m in doc["members"].values()} == {"p"}
+    assert [r["tag"] for r in doc["quantities"]["beam"]["points"]] == ["p", "e"]
+    plotdoc.load(target)                                                            # read back as it is
+
+
+def test_a_draw_whose_every_set_selects_nothing_is_kept_and_said(scratch):
+    _, doc, notes = merged(scratch, draw=["electrons"])
+    assert doc["plot"]["draw"] == ["electrons"] and "electrons" in doc["plot"]["sets"]
+    assert notes == ["plot: draw's electrons select(s) none of this Run's points: nothing is drawn"]
+
+
+def test_a_style_kept_on_a_written_document_keeps_the_sets_its_points_match(scratch):
+    """A document read back names its members' values by tag, where a plan's are indices."""
+    target, doc, _ = written(scratch, "trim_style", TAGS[:4], fresh=True)
+    assert all(isinstance(m["values"]["ptref"], str) for m in doc["members"].values())
+    left = plotdoc.write_chosen(target, {"looks": {"ptref": dict(LOOKS)}, "draw": ["early", "late"], "sets": {
+        "early": {"curves": {"ptref": "pt2*"}}, "late": {"curves": {"ptref": ["pt38", "pt40"]}}}}, {})
+    plot = tomllib.loads(target.read_text(encoding="utf-8"))["plot"]
+    assert list(plot["looks"]["ptref"]) == TAGS[:4]
+    assert set(plot["sets"]) == {"early"} and plot["draw"] == ["early"] and left == ["late"]
+
+
+def test_nothing_to_draw_says_why_and_the_plan_lists_no_page_that_is_not_drawn(scratch, monkeypatch):
+    from plots import plot
+    target, _, _ = merged(scratch, draw=["electrons"])
+    drawn, configuration, members = plotdoc.load(target)
+    said = []
+    plot.listed(drawn, configuration, members, said.append)
+    assert said[-1] == "plot: no complete point has a YODA product to draw"          # none has run
+    monkeypatch.setattr(plot, "drawable", lambda plans: (list(plans), []))
+    monkeypatch.setattr(plot, "pages", lambda *a, **k: [])
+    plot.listed(drawn, configuration, members, said.append)
+    assert said[-1] == "plot: nothing to draw: electrons select(s) none of the 2 complete point(s)"
+    drawn.plot["draw"] = []
+    plot.listed(drawn, configuration, members, said.append)
+    assert said[-1] == "plot: nothing to draw: [plot].draw names no set"
+    lines = plot.plan_lines(drawn, configuration, members)
+    assert "nothing to draw: [plot].draw names no set" in lines and not any(line.startswith("no sets:") for line in lines)

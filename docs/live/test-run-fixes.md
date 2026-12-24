@@ -16,8 +16,9 @@ affects: slurm, slurm-staff, live-runs, scale, failures
 - **A stop does not wait for another Run's integration.** A task that only waits for a prepare's lock goes back in the queue and costs no try, even when the lock comes free as the stop arrives; the next launch hands it out.
 - **A tool has `[runs] first_line` (1800 s) until it first says anything**, or its `stall_after` when that is longer: Rivet says nothing until its plugins are loaded, which takes minutes on a busy shared disk. From its first line on, `stall_after` (300 s).
 - **Statistics, plots and reports say how far they are**, by the page: a drawing job of many pages counts each as it is drawn, in the bar, the rate and the ETA. While they measure, the phase is said by name.
+- **A plot set none of whose points this Run has is said, by name**, when the plot document is written and when it is drawn; it stays in `plot.toml`. `heimdall rec --keep style` puts back a set by its points' tags, a merged point's static values among them.
 
-**No longer holds:** a failed `sbatch` was taken as no job, and sent again after 1, 4 and 16 minutes whatever Slurm had. A shard that two points share was made by each in turn, over the entry the other's merge might be reading. A Run stopped with `-ss` and launched again stopped once more, on the old asks. Statistics said 0/1, then 1/1.
+**No longer holds:** a failed `sbatch` was taken as no job, and sent again after 1, 4 and 16 minutes whatever Slurm had. A shard that two points share was made by each in turn, over the entry the other's merge might be reading. A Run stopped with `-ss` and launched again stopped once more, on the old asks. Statistics said 0/1, then 1/1. A plot set with no point of the Run left `plot.toml` without a word.
 
 **Decisions:**
 - **V768** A foreman's job is known to Slurm by its comment, not by a name of its own: the names stay one a size, as a user reads them in `squeue`. Gave up: cancelling the second of two jobs once both are seen, which leaves the cap passed meanwhile.

@@ -483,9 +483,14 @@ def trim(plot: dict, quantities: dict, members: dict) -> tuple[dict, list[str]]:
     """A document's [plot] with only what its members use (only_import_used, doc:plots): each [plot.looks.<q>] the tags
     they use (a quantity the document has not, gone; a derived axis's, kept), the sets whose filters select one of
     them (one naming a quantity the document has not, gone; totality kept), and a curves filter's value looks of
-    used tags. (the trimmed [plot], the sets left out). [quantities] is not trimmed: sets resolve against it."""
+    used tags. A `draw` that would be left with no set is kept as written, its sets with it: an empty one draws nothing
+    and says nothing. (the trimmed [plot], the sets that select no member). [quantities] is not trimmed: sets resolve
+    against it. `members`: a plan's, by index, or a written document's, by tag."""
     from core.errand.sweep_sets import TOTALITY
     read = {name: _quantity_of(name, table) for name, table in quantities.items()}
+    places = {name: {tag: i for i, tag in enumerate(quantity.tags)} for name, quantity in read.items()}
+    members = {name: {**entry, **{key: _placed(entry[key], places) for key in ("choice", "values") if key in entry}}
+               for name, entry in members.items()}
     used = _used(quantities, members)
     derived_axes = set(plot.get("derived") or {})
     out = dict(plot)
@@ -522,7 +527,10 @@ def trim(plot: dict, quantities: dict, members: dict) -> tuple[dict, list[str]]:
                 continue
             out["sets"][name] = _curve_looks(spec, read, used)
     if dropped and isinstance(out.get("draw"), list):
-        out["draw"] = [name for name in out["draw"] if name not in dropped]
+        if left := [name for name in out["draw"] if name not in dropped]:
+            out["draw"] = left
+        else:
+            out["sets"].update({name: plot["sets"][name] for name in out["draw"]})
     return out, dropped
 
 
@@ -571,6 +579,12 @@ def known(errand, configuration, members: list) -> dict:
     static = static_values(errand, configuration) if hasattr(configuration, "chain") else {}   # a Configuration, not a drawing's
     from core.primitives.paths import heimdall_root
     from core.tools.record import git_state
+    entries = {m.point.name: _member(m) for m in members}
+    for member in members:                     # a merged point's plan keeps what its merge reads: a set may name the rest
+        if getattr(member, "shards", None) and not isinstance(member, Member):
+            entry = entries[member.point.name]
+            entry["values"] = {**{q: i for q, i in static.items() if q in errand.quantities}, **entry["values"]}
+            names |= {q for q in static if q in errand.quantities}
     revision = git_state(heimdall_root()).get("revision", "")
     results = members[0].folders.results if members else None
     mark = run_mark(members[0].folders.record) if members else None            # V223: the record's, the truth
@@ -592,7 +606,7 @@ def known(errand, configuration, members: list) -> dict:
                  **({"stacked": _stacked(configuration)} if _stacked(configuration) else {}),
                  "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(configuration.fixed)},
         "quantities": {q: _quantity(errand.quantities[q]) for q in errand.quantities if q in names},
-        "members": {m.point.name: _member(m) for m in members},
+        "members": entries,
     }
 
 
@@ -618,7 +632,9 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
         draw = list(plot.get("draw") or [])
         plot, dropped = trim(plot, made["quantities"], made["members"])
         drawn = [name for name in dropped if name in draw]
-        if drawn:
+        if drawn and len(drawn) == len(draw):
+            notes.append(f"plot: draw's {', '.join(drawn)} select(s) none of this Run's points: nothing is drawn")
+        elif drawn:
             notes.append(f"plot: {', '.join(drawn)} in draw select(s) none of this Run's points: left out")
     ranking = ranking_chosen(errand)
     if target.is_file():
@@ -651,15 +667,16 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
     return target, notes
 
 
-def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = None, ranking: dict | None = None) -> None:
+def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = None, ranking: dict | None = None) -> list[str]:
     """A document's [plot] and [stats] replaced (--keep style), its [ranking] when `ranking` is given, and a Name level's
-    [from] when `wanted` (V224); what the run knows left as it is."""
+    [from] when `wanted` (V224); what the run knows left as it is. The sets left out, which select none of its points."""
     import tomllib
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     if wanted is not None:
         data["from"] = dict(wanted)
+    dropped: list[str] = []
     if "members" in data and plot.get(TRIM_KEY, True) is not False:
-        plot = trim(plot, data.get("quantities", {}), data["members"])[0]
+        plot, dropped = trim(plot, data.get("quantities", {}), data["members"])
     data["plot"] = plot
     data.pop("stats", None)
     if stats:
@@ -669,6 +686,7 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
         if ranking:
             data["ranking"] = dict(ranking)
     fileio.write_atomic(target, (ACROSS_HEADER if "members" not in data and "from" in data else HEADER) + dumps(data))
+    return dropped
 
 
 def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> None:
@@ -1253,6 +1271,7 @@ def restyled(target: Path, name: str) -> Restyled:
     return new
 
 
-def keep_style(target: Path, given: Restyled) -> None:
-    """`--keep style`: a document's [plot], [stats] and [ranking] written as `given` (restyled) has them."""
-    write_chosen(target, given.plot, given.stats, given.wanted, ranking=given.ranking)
+def keep_style(target: Path, given: Restyled) -> list[str]:
+    """`--keep style`: a document's [plot], [stats] and [ranking] written as `given` (restyled) has them; the sets left
+    out (write_chosen)."""
+    return write_chosen(target, given.plot, given.stats, given.wanted, ranking=given.ranking)

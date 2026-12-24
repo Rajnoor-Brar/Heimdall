@@ -153,7 +153,8 @@ def keep_styles(args) -> int:
         else:
             print(f"{'would keep' if args.plan else 'kept   '} {shown}: {', '.join(new.changed)}")
             if not args.plan:
-                plotdoc.keep_style(target, new)
+                if gone := plotdoc.keep_style(target, new):
+                    print(f"        left out, selecting none of its points: {', '.join(gone)}")
     if left:
         print(f"{left} left: nothing drawn")
     return left

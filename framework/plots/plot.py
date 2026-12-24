@@ -230,11 +230,23 @@ def listed(errand, configuration, plans, say, group: str = "plot") -> Stage:
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
     if not todo:
-        say("plot: no complete point has a YODA product to draw")
+        complete = drawable(plans)[0]
+        say(f"plot: {nothing_drawn(errand, configuration, len(complete))}" if complete else
+            "plot: no complete point has a YODA product to draw")
         return Stage()
     return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say, group)],
                  lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"])
                  + sum(view_figure(errand, figure, todo, say) for figure in by_class(errand)["view"]))
+
+
+def nothing_drawn(errand, configuration, complete: int) -> str:
+    """Why `complete` points give no page: `draw` names no set, or those it names select none of them."""
+    settings = errand.plot or {}
+    raw_draw, across = effective_draw(errand, configuration, settings)
+    drawing = drawn_names(raw_draw, across=across)
+    if drawing is not None and not drawing:
+        return "nothing to draw: [plot].draw names no set"
+    return f"nothing to draw: {', '.join(drawing or ['the sets'])} select(s) none of the {complete} complete point(s)"
 
 
 def view_figure(errand, figure: Figure, todo: list[Page], say) -> int:
@@ -340,11 +352,12 @@ def plan_lines(errand, configuration, plans) -> list[str]:
     classes = by_class(errand)
     tables = [("[plot]", settings)] + [(f.where.split(": ", 1)[1], f.table) for f in figures(errand)
                                        if f in classes["defined"] or f in classes["overlay"]]
-    shown = False
+    shown = given = False
     for at, table in tables:
         wanted = table.get("sets")
         if not wanted or wanted == DEFAULT:
             continue
+        given = True
         raw_draw, across = effective_draw(errand, configuration, table) if table is settings else (None, True)
         drawing = drawn_names(raw_draw, across=across)
         for spec in set_entries(wanted, f"{errand.path}: {at}.sets"):
@@ -385,7 +398,9 @@ def plan_lines(errand, configuration, plans) -> list[str]:
                 lines[-1] += f": {len(c.members)} curve(s): {'; '.join(labels)}"
             lines += [f"  note: {note}" for note in notes]
     lines += _plan_outputs(errand, configuration, complete)
-    if not shown:
+    if given and not shown:
+        lines.append(nothing_drawn(errand, configuration, len(complete)))
+    elif not shown:
         page_groups, curve_groups = axes_of(configuration)
         by: dict[str, list] = {}
         for m in complete:

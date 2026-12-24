@@ -518,7 +518,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
         shutil.rmtree(numbers / BARS)
         say(f"stats: {set_named(numbers)}: {BARS}/ removed: a set's spread over its strata is the strata view, "
             f"views/strata/ (round 50)")
-    listed, shown = view_jobs(made, formats, look, group, bool(stamp))
+    listed, shown = view_jobs(made, formats, look, group, bool(stamp), work=work)
     module = module or summary()
     drawing, finished = module.jobs([r for _, rows in made.drawn for r in rows], summary_folder(numbers) / "summary", formats,
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say,
@@ -537,12 +537,14 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     return listed + drawing, finish
 
 
-def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True) -> tuple[list, list]:
+def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped: bool = True, *,
+              work: Path | None = None) -> tuple[list, list]:
     """A set's views as drawing jobs (round 44 P5.1), a job a view (round 52: its pages a PNG each, one PDF, one CSV),
     drawn by plot/figures/views.draw_item into statistics/<set>/views/<view>/ from the set's tables. A job is given its view's
     slice of `look` (views.look_of) and stamped (`stamped`) by it, its colour maps' stops, the drawing code, its view's
     entry, the quantities' labels and its items' tables: a look key draws again only the views that read it, and a new
-    point only the views whose tables moved. Its numbers' stamp is not in it. (the jobs, each figure as the summary
+    point only the views whose tables moved. Its numbers' stamp is not in it. A view of hundreds of pages is a job a pair,
+    their parts in `work` (views.parts_of), and its own job then joins them. (the jobs, each figure as the summary
     shows it: views.shown's, with its job's id and stamp)"""
     from painter.draw.graph import Call, Job
     from painter.draw.stamps import stamp_of
@@ -572,11 +574,27 @@ def view_jobs(made: Tables, formats: list[str], look: dict, group: str, stamped:
                 "items": [{"item": n, "adding": held[n].adding, "composing": held[n].composing,
                            "tables": stamp_of(tables=held[n].tables)} for n in names]}
         job_id = f"{group}:view:{view.id}:{view.id}"
-        out.append(Job(job_id, "py",
-                       Call("painter.figures.views", "draw_item",
-                            (view.id, numbers, list(formats), given, labels, best_n, values, numeric)),
-                       writes=tuple(drawer.files_of(view, pages, numbers, formats)), group=group,
-                       label="view", cost=float(max(rows, 1)), look=given, pages=len(pages),
+        writes, run = drawer.files_of(view, pages, numbers, formats), Call(
+            "painter.figures.views", "draw_item", (view.id, numbers, list(formats), given, labels, best_n, values, numeric))
+        parts, pairs = [], drawer.parts_of(view, pages, formats, work)
+        for pair in pairs:
+            mine = [n for n in names if n.partition("/")[0] == pair]
+            files = drawer.pair_files(view, pages, pair, numbers, formats, work)
+            parts.append((files[-2] if files[-2].suffix == ".pdf" else None, files[-1]))
+            out.append(Job(f"{group}:view:{view.id}:{pair}", "py",
+                           Call("painter.figures.views", "draw_pair",
+                                (view.id, numbers, pair, list(formats), given, labels, best_n, values, numeric, work)),
+                           writes=tuple(files), group=group, label="pair", look=given,
+                           cost=float(max(sum(len(t) for n in mine for t in held[n].tables.values()), 1)),
+                           pages=sum(item.name in mine for item, _ in pages),
+                           stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
+                                          what={**what, "items": [i for i in what["items"] if i["item"] in mine]})
+                           if stamped else ""))
+        if pairs:
+            writes, run = [p for p in writes if p.suffix in (".pdf", ".csv")], Call("painter.figures.views", "join_pairs", (parts,))
+        out.append(Job(job_id, "py", run, needs=tuple(f"{group}:view:{view.id}:{pair}" for pair in pairs),
+                       writes=tuple(writes), group=group,
+                       label="view", cost=float(max(rows, 1)), look=given, pages=1 if pairs else len(pages),
                        stamp=stamp_of(code=code_hash(DRAWING_CODE), look=given, stops=stops, formats=formats,
                                       what=what) if stamped else ""))
         shown += [{**entry, "job": job_id, "stamp": out[-1].stamp}

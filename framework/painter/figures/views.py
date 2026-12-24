@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import re
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +41,7 @@ class Context:
     look: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
     numeric: dict = field(default_factory=dict)
+    only: str = ""                                  # of a view drawn a job a pair, this pair's items alone
 
 
 def read(folder: Path, name: str) -> list[dict] | None:
@@ -446,6 +448,8 @@ def _front_of_two(points: list[tuple]) -> set:
 
 def _duet_slices(c: Context):
     for q, r in pairs(c):
+        if c.only and c.only != f"{q}-{r}":
+            continue
         rows = read(c.folder, f"duets/{q}-{r}.observables") or []
         for o in dict.fromkeys(x["observable"] for x in rows):
             mine = [{**x, "panel": _panel(x, c) or o} for x in rows if x["observable"] == o]
@@ -563,24 +567,31 @@ def _csv_parts(o, page: str | None) -> tuple[list, list, list]:
     return columns, rows, header
 
 
+def _sheets_line(sheets: list[str] | None) -> str:
+    import json
+    return f"# pages: {json.dumps(sheets, ensure_ascii=False)}\n" if sheets else ""
+
+
 def pages_csv(named: list[tuple[str, object]], sheets: list[str] | None = None) -> str:
     """A view's pages' figures as its one CSV (round 52, the developer's): one figure as csv_of; several, a `page` column
     first naming each row's page, every page's header lines (each page's notes after its name). `sheets`: the pages the
     view's one PDF holds, in order, its header's first line (`# pages: ["<page>", …]`, the report's, round 52) when
     they are not the view's own name alone."""
-    import json
-
-    from painter.figures.forms import csv_text
-    said = f"# pages: {json.dumps(sheets, ensure_ascii=False)}\n" if sheets else ""
+    said = _sheets_line(sheets)
     if len(named) == 1:
         return said + csv_of(named[0][1])
+    return said + _pages_text([(page, *_csv_parts(o, page)) for page, o in named])
+
+
+def _pages_text(parts: list[tuple]) -> str:
+    """The CSV of pages, each its (name, columns, rows, header)."""
+    from painter.figures.forms import csv_text
     columns, rows, header = [], [], []
-    for page, o in named:
-        c, r, h = _csv_parts(o, page)
+    for page, c, r, h in parts:
         columns += [x for x in c if x not in columns]
         rows += r
         header += [line if line.startswith("colour range") else f"{page}: {line}" for line in h]
-    return said + csv_text(columns, rows, list(dict.fromkeys(header)))
+    return csv_text(columns, rows, list(dict.fromkeys(header)))
 
 
 def formats_of(formats: list[str]) -> list[str]:
@@ -700,11 +711,13 @@ def sheet(fig, look: dict) -> dict:
     return {"bbox_inches": Bbox([[left, h + margin - height], [left + width, h + margin]])}
 
 
-def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[Path] | None = None) -> list[Path]:
+def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[Path] | None = None,
+          keep: Path | None = None) -> list[Path]:
     """A view's figures, `drawn` an iterable of (item, Out) drawn as it is read, at `paths` (files_of's order), each
     written as its partial when given: an image a page and every page in its PDF as each is drawn (and then let go),
-    the one CSV last."""
+    the one CSV last. `keep`: a pair's pages (draw_pair), what the CSV has of them pickled there in its place."""
     import contextlib
+    import pickle
 
     import matplotlib
     from matplotlib.backends.backend_pdf import PdfPages
@@ -716,12 +729,13 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     images: dict = {}                                   # a page's stem (an item's name may hold a folder) → its images
     for p in paths:
-        if p.suffix not in (".pdf", ".csv"):
+        if p.suffix not in (".pdf", ".csv", ROWS):
             images.setdefault(p.parent / p.stem, []).append(p)
     named, sheets, own = [], [], folder_of(view, out) / f"{view.id.replace(':', '-')}.pdf"
     with contextlib.ExitStack() as stack:
         stack.enter_context(matplotlib.rc_context(RC))
-        books = {p: stack.enter_context(PdfPages(target[p], metadata=UNDATED["pdf"])) for p in paths if p.suffix == ".pdf"}
+        books = {own if keep else p: stack.enter_context(PdfPages(target[p], metadata=UNDATED["pdf"]))
+                 for p in paths if p.suffix == ".pdf"}
         for item, o in drawn:
             page = page_name(view, item.name, o.name)
             for path in images.get(stem_of(view, item.name, o.name, out), ()):
@@ -735,6 +749,9 @@ def _save(view, drawn, paths: list[Path], out: Path, look: dict, partials: list[
             named.append((page, o))
             if pdf_of(view, item, out) == own:
                 sheets.append(page)
+    if keep is not None:
+        Path(target[keep]).write_bytes(pickle.dumps([(page, *_csv_parts(o, page)) for page, o in named]))
+        return paths
     csv = next(p for p in paths if p.suffix == ".csv")
     Path(target[csv]).write_text(pages_csv(named, None if sheets == [own.stem] else sheets), encoding="utf-8")
     return paths
@@ -780,6 +797,70 @@ def view_named(name: str):
     """A view by its id, or a declared one by its "metric:<metric>:<quantity>"."""
     from stats import views
     return views._metric(name, "views") if name.startswith(f"{views.DECLARED}:") else views.catalogue()[name]
+
+
+#: The views whose pages are a job a pair: hundreds of pages, a pair's its items `<pair>/<item>`.
+PAIRED = ("duet_slices",)
+#: What a pair's job keeps for the view's CSV.
+ROWS = ".rows"
+
+
+def parts_of(view, pages: list[tuple], formats: list[str], work: Path | None) -> list[str]:
+    """The pairs of a view whose pages are drawn a job a pair, in order; [] when one job draws it: another view, one
+    pair, no working folder `work` for the parts, or no `pdfunite` to join their PDFs."""
+    if view.id not in PAIRED or work is None or ("pdf" in formats_of(formats) and not shutil.which("pdfunite")):
+        return []
+    found = list(dict.fromkeys(item.name.partition("/")[0] for item, _ in pages))
+    return found if len(found) > 1 else []
+
+
+def pair_files(view, pages: list[tuple], pair: str, out: Path, formats: list[str], work: Path) -> list[Path]:
+    """A pair's job's files: its pages' images beside the view's, then its PDF and its rows in `work`."""
+    mine = [p for p in files_of(view, [(i, f) for i, f in pages if i.name.partition("/")[0] == pair], out, formats)
+            if p.suffix not in (".pdf", ".csv")]
+    here = Path(work) / "parts" / view.id
+    return [*mine, *([here / f"{pair}.pdf"] if "pdf" in formats_of(formats) else []), here / f"{pair}{ROWS}"]
+
+
+def draw_pair(name: str, folder: Path, pair: str, formats: list[str], look: dict, labels: dict, best_n: int,
+              values: dict, numeric: dict, work: Path, *, writes) -> list[Path]:
+    """A pair's pages of a view as one drawing job (parts_of), its files pair_files'."""
+    from painter.figures.forms.compose import compose
+    view = view_named(name)
+    c = Context(Path(folder), best_n, labels, look, values, numeric, only=pair)
+    paths = pair_files(view, listing(view, c), pair, Path(folder), formats, work)
+    drawn = ((item, o) for item in items(view, c)
+             for o in clips_said(view, compose(spec_of(view, item), item.tables, drawn_look(look))))
+    return _save(view, drawn, paths, Path(folder), look, list(writes), keep=paths[-1])
+
+
+def join_pairs(parts: list[tuple], *, writes) -> list[Path]:
+    """A view's one PDF and one CSV, `writes`, of its pairs' `parts`, each its (PDF or None, rows), in order."""
+    import pickle
+    pages = [page for _, rows in parts for page in pickle.loads(Path(rows).read_bytes())]
+    books = [str(book) for book, _ in parts if book is not None]
+    if books:
+        _join_pdfs(books, Path(writes[0]))
+    Path(writes[-1]).write_text(_sheets_line([page for page, *_ in pages] if books else None) + _pages_text(pages),
+                                encoding="utf-8")
+    return list(writes)
+
+
+def _join_pdfs(books: list[str], target: Path) -> None:
+    """PDFs as one, in order, by poppler's pdfunite, whose trailer's /ID is the time's: made their content's, so the same
+    numbers give the same bytes."""
+    import hashlib
+    import subprocess
+
+    from core.primitives.errors import HeimdallError
+    done = subprocess.run(["pdfunite", *books, str(target)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode:
+        raise HeimdallError(f"pdfunite could not join {len(books)} PDFs: {(done.stderr or done.stdout).strip()[-300:]}")
+    data = target.read_bytes()
+    at = data.rindex(b"trailer")
+    name = hashlib.md5(b"".join(Path(b).read_bytes() for b in books), usedforsecurity=False).hexdigest().encode()
+    end = re.sub(rb"/ID \[.*\](?=\s*/Root)", b"/ID [<" + name + b"><" + name + b">]", data[at:], count=1, flags=re.S)
+    target.write_bytes(data[:at] + end)
 
 
 def draw_item(name: str, folder: Path, formats: list[str], look: dict, labels: dict, best_n: int,

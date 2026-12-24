@@ -20,7 +20,7 @@ def test_late_flags_and_keep_are_written_to_the_launch_database():
         options = json.loads(workdb.meta(conn)["run_options"])
     finally:
         conn.close()
-    assert options == {"keep": ["cache", "work"], "restat": True, "redraw": True}
+    assert options == {"keep": ["cache", "work"], "restat": True, "redraw": True, "rerun_since": 0}    # no --rerun
 
 
 @pytest.mark.usefixtures("trees", "work_built")

@@ -17,7 +17,7 @@ import os
 import pytest
 
 from graphs import sharded, task, point
-from slurm_support import Staffed, calls, ran, slurm_run, stub_sbatch
+from slurm_support import Staffed, calls, logged, plain, ran, slurm_run, stub, stub_sbatch, stub_squeue
 
 
 def test_foremen_are_submitted_once_pre_is_done_by_the_mix(scratch, monkeypatch):
@@ -36,7 +36,7 @@ def test_foremen_are_submitted_once_pre_is_done_by_the_mix(scratch, monkeypatch)
         assert [(r[0], r[1], r[2], r[3], r[5]) for r in s.rows()] == [("f01", "foreman", 4, "submitted", 2),
                                                                          ("f02", "foreman", 4, "submitted", 2)]
         assert sorted(r[4] for r in s.rows()) == ["1000", "1001"]
-        made = sorted(calls(scratch))
+        made = sorted(map(plain, calls(scratch)))
         assert made == sorted(f"--parsable {scratch / 'run' / 'foreman.4.sbatch'} --who {w}" for w in ("f01", "f02"))
         s.ov.tend()
         assert len(calls(scratch)) == 2                                # max_jobs = 2: no third
@@ -81,7 +81,7 @@ def test_a_run_level_task_that_does_not_fit_f00_gets_its_stage_foreman(scratch, 
     async def go(s):
         await s.until(lambda: s.rows() and s.rows()[0][4])
         assert [(r[0], r[1], r[2], r[3]) for r in s.rows()] == [("f01", "stage", 8, "submitted")]
-        assert calls(scratch) == [f"--parsable {scratch / 'run' / 'stage.post.sbatch'} --who f01"]
+        assert [plain(c) for c in calls(scratch)] == [f"--parsable {scratch / 'run' / 'stage.post.sbatch'} --who f01"]
         s.ov.tend()
         assert len(calls(scratch)) == 1                                # one a stage
     ran(go, staff)
@@ -91,6 +91,7 @@ def test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size(sc
     scratch = scratch / ("long-record-" + "x" * 100)
     scratch.mkdir()
     stub_sbatch(scratch, monkeypatch)
+    stub_squeue(scratch, monkeypatch)
     (scratch / "sbatch.fail").write_text("9\n", encoding="utf-8")
     slurm_run(scratch, [task("pa")], [point("pa")], merged={"max_jobs": 1}, workers={4: 2})
     staff = Staffed(scratch)
@@ -115,6 +116,83 @@ def test_a_failed_sbatch_is_tried_again_at_1_4_16_minutes_then_fails_its_size(sc
         assert len(sub.jobs) == 1                                      # no new foreman of a size given up
     ran(go, staff)
     (scratch / "sbatch.fail").unlink()
+
+
+def test_an_sbatch_whose_answer_was_lost_is_not_sent_again(scratch, monkeypatch):
+    """Slurm took the jobs and answered with an error (a real cluster, 2026-12-24: 49 of 49): each is found by its
+    comment and taken, not submitted a second time."""
+    stub_sbatch(scratch, monkeypatch)
+    stub_squeue(scratch, monkeypatch)
+    (scratch / "sbatch.lose").write_text("3\n", encoding="utf-8")
+    slurm_run(scratch, [task(f"p{i}") for i in range(6)], [point(f"p{i}") for i in range(6)], merged={"max_jobs": 3},
+              workers={4: 2})
+    staff = Staffed(scratch)
+
+    async def go(s):
+        await s.until(lambda: len(s.rows()) == 3 and all(r[4] for r in s.rows()))
+        s.mono.t += 61
+        await s.until(lambda: not s.ov.submitter.busy())
+        sent = {c.split("--who ")[1]: str(1000 + n) for n, c in enumerate(calls(scratch))}
+        assert len(calls(scratch)) == 3 and {r[0]: r[4] for r in s.rows()} == sent
+    ran(go, staff)
+
+
+def test_no_sbatch_is_sent_again_while_slurm_cannot_say_whether_it_has_the_job(scratch, monkeypatch):
+    stub_sbatch(scratch, monkeypatch)
+    stub_squeue(scratch, monkeypatch)
+    (scratch / "sbatch.lose").write_text("1\n", encoding="utf-8")
+    (scratch / "squeue.fail").touch()
+    slurm_run(scratch, [task("pa")], [point("pa")], merged={"max_jobs": 1}, workers={4: 2})
+    staff = Staffed(scratch)
+
+    async def go(s):
+        jobs = s.ov.submitter.jobs
+        await s.until(lambda: jobs and not jobs["f01"].busy and jobs["f01"].tries == 1)
+        s.mono.t += 61
+        await s.until(lambda: not jobs["f01"].busy and jobs["f01"].tries == 2)
+        assert len(calls(scratch)) == 1                                # asked, unanswered: it waits
+        (scratch / "squeue.fail").unlink()
+        s.mono.t += 241
+        await s.until(lambda: s.rows()[0][4] == "1000")
+        assert len(calls(scratch)) == 1
+    ran(go, staff)
+
+
+def test_a_foreman_that_joined_before_its_sbatch_answered_is_kept(scratch, monkeypatch):
+    """Its job started and said Hello, and sbatch then failed: not tried again, nor its row failed."""
+    stub_sbatch(scratch, monkeypatch)
+    (scratch / "squeue.fail").touch()
+    stub_squeue(scratch, monkeypatch)
+    (scratch / "sbatch.lose").write_text("1\n", encoding="utf-8")
+    slurm_run(scratch, [task("pa")], [point("pa")], merged={"max_jobs": 1}, workers={4: 2})
+    staff = Staffed(scratch)
+
+    async def go(s):
+        jobs = s.ov.submitter.jobs
+        await s.until(lambda: jobs and not jobs["f01"].busy and jobs["f01"].tries == 1)
+        s.ov.conn.execute("UPDATE staff SET state = 'up', job = '1000', last_heard = ? WHERE staff = 'f01'", (s.clock.t,))
+        s.mono.t += 61
+        s.ov.tend()
+        assert not jobs["f01"].busy and jobs["f01"].job == "1000" and len(calls(scratch)) == 1
+        assert s.rows()[0][3] == "up"
+    ran(go, staff)
+
+
+def test_the_runs_end_cancels_a_job_of_its_names_that_no_row_holds(scratch, monkeypatch):
+    stub_sbatch(scratch, monkeypatch)
+    stub(scratch, monkeypatch, "squeue", "case \"$*\" in *--name*) printf '77|(null)\\n78|x\\n' ;; esac")
+    stub(scratch, monkeypatch, "scancel", "exit 0")
+    slurm_run(scratch, [task("pa")], [point("pa")], merged={"max_jobs": 1}, workers={4: 2})
+    staff = Staffed(scratch)
+
+    async def go(s):
+        s.ov.conn.execute("UPDATE tasks SET state = 'done'")
+        s.ov.conn.execute("INSERT INTO staff(staff, launch, kind, size, state, job) VALUES ('f01', 1, 'foreman', 4, 'gone', '78')")
+        await s.ov.submitter.strays(s.ov)
+        assert logged(scratch, "scancel") == ["77"]                    # 78 has left: it ends by itself
+        name = f"heimdall-{s.ov.run[:8]}-f4"
+        assert any(f"--name {name}" in c for c in logged(scratch, "squeue"))
+    ran(go, staff)
 
 
 # ── the initiator's step 7 ──────────────────────────────────────────────────────────────────────────────────
@@ -143,6 +221,16 @@ def _launch(monkeypatch, scratch):
 def _lines(run) -> list[dict]:
     return [json.loads(line) for line in
             (run.record / "logs" / "attempts.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.usefixtures("trees")
+def test_step_7_takes_the_overseer_job_slurm_has_though_its_sbatch_failed(work_built, monkeypatch, scratch):
+    stub_sbatch(scratch, monkeypatch)
+    (scratch / "sbatch.lose").write_text("1\n", encoding="utf-8")
+    run = _launch(monkeypatch, scratch)
+    (scratch / "bin" / "squeue").write_text("#!/bin/sh\necho 1000\n", encoding="utf-8")
+    assert initiator.start(run) == "1000" and len(calls(scratch)) == 1
+    assert [line["kind"] for line in _lines(run)] == ["begin", "submitted"]
 
 
 @pytest.mark.usefixtures("trees")

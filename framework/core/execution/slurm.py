@@ -490,6 +490,23 @@ def overseers(run: str, *, pending: bool = False) -> list[str]:
     return done.stdout.split() if done.returncode == 0 else []
 
 
+def staffed(run: str, record: Path) -> dict[str, str] | None:
+    """The foreman and stage jobs of this Run that Slurm has, by the names its scripts give them: each one's comment,
+    what its `sbatch` called it by (`Submitter`). None when Slurm does not answer: nothing is known then."""
+    folder, base = Path(record) / RUN, f"heimdall-{run[:8]}"
+    names = [f"{base}-{'f' if path.name.startswith('foreman.') else ''}{path.name.split('.')[1]}"
+             for path in sorted([*folder.glob("foreman.*.sbatch"), *folder.glob("stage.*.sbatch")])]
+    if not names:
+        return {}
+    try:
+        done = _run(["squeue", "-h", "--name", ",".join(names), "-o", "%i|%k"])
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    return {job: comment for job, _, comment in (line.strip().partition("|") for line in done.stdout.splitlines()) if job}
+
+
 def scancel(job: str, *, pending: bool = False) -> None:
     """`pending`: only while it has not started, so a job Slurm starts at that moment goes on."""
     try:

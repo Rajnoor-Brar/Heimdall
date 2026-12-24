@@ -470,7 +470,7 @@ def start(made: Run, *, runs: dict | None = None, workers: str | None = None,
 
 def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None) -> str:
     """Step 7, Slurm (P7a): the launch's scripts written into `run/`, the overseer's submitted, and `{"kind":
-    "submitted", "overseer": {"job": …}}` appended. A failed `sbatch` closes the attempt `failed` and is refused with
+    "submitted", "overseer": {"job": …}}` appended. A failed `sbatch` whose job Slurm does not have closes the attempt `failed` and is refused with
     Slurm's own words (a Failure `slurm.submit`)."""
     from core.execution import slurm as slurmmod
     scripts = slurmmod.write_scripts(made.record, made.aer, made.uuid, made.attempt, made.slurm or {}, made.workers,
@@ -478,7 +478,12 @@ def submit(made: Run, *, runs: dict | None = None, dependency: str | None = None
     try:
         after = (f"--dependency=singleton,afterany:{dependency}",) if dependency else ()
         off, why = slurmmod.apart(made.slurm or {})
-        job = slurmmod.sbatch(scripts.overseer, options=(*after, *off))
+        try:
+            job = slurmmod.sbatch(scripts.overseer, options=(*after, *off))
+        except HeimdallError:                          # it may have queued the job all the same
+            if not (there := slurmmod.overseers(made.uuid)):
+                raise
+            job = there[-1]
     except HeimdallError as error:
         fileio.append_line(made.record / LOGS / ATTEMPTS, {
             "format": 1, "kind": "end", "attempt": made.attempt, "at": fileio.iso(), "verdict": "failed",

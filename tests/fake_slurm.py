@@ -7,7 +7,7 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
   not yet ended), then runs `bash <script> args…` with `SLURM_JOB_ID`, `SLURM_CPUS_PER_TASK`, `SLURM_JOB_NAME` and
   `SLURM_JOB_END_TIME` set, sends `SIGUSR1` at `end − N`, and records the exit (`TIMEOUT` past `--time`, or that many
   seconds sooner that `FAKE_SLURM_SOONER` says, for a job shorter than planning takes).
-- `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`).
+- `squeue -h [-j ID] [--name NAME] [-o FMT]`: the jobs not ended (`%i`, `%T`, `%j`, `%r`, `%N`, `%k`; `--name` a comma-separated list).
 - `sacct -n -P [-X] -j ID -o State,ExitCode,Reason`: a job's state; a job whose group is gone without its record
   is `NODE_FAIL` (a `kill -9` of the group).
 - `scancel ID`: SIGTERM to the batch script alone, as Slurm sends it (a foreman's script is the foreman, by `exec`: its
@@ -24,6 +24,7 @@ the real commands' argv and output formats, over a state folder (`$FAKE_SLURM`).
 - `<state>/largest` holding n: a job of more CPUs is refused, as where the site checks its limits at the submission.
 - `cut_off(state, job)`: its node no longer answers Slurm. `scancel` then records the job `CANCELLED` and reaches none of
   its processes, which go on (a lost node, back on the network later).
+- `<state>/lose` holding n: the next n `sbatch`es queue their job and answer with an error, as a busy controller does.
 - `<state>/fail` holding n: the next n `sbatch`es fail, as a site's limit would (a test writes it).
 
 Every job's session is ended by `stop_all()` (a test's teardown), and `kill_group()` ends a job's whole session."""
@@ -199,6 +200,11 @@ def sbatch(argv: list[str]) -> int:
     _write(job, {"job": job, "script": str(script), "args": args, "name": found.get("job-name", script.name),
                  "directives": found, "submitted": time.time(), "env": dict(os.environ)})
     _start(job)
+    lose = _state() / "lose"
+    if lose.exists() and int(lose.read_text() or 0) > 0:
+        lose.write_text(str(int(lose.read_text()) - 1))
+        print("sbatch: error: Batch job submission failed: Unexpected message received", file=sys.stderr)
+        return 1
     print(job if parsable else f"Submitted batch job {job}")
     return 0
 
@@ -305,11 +311,12 @@ def squeue(argv: list[str]) -> int:
     for job in _jobs():
         data = _read(job)
         state, reason = state_of(job)
-        if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") != name) or (
+        if state not in ("RUNNING", "PENDING") or (wanted and job not in wanted) or (name and data.get("name") not in name.split(",")) or (
                 only and state != only):
             continue
         waits = ",".join(f"{d}(unfulfilled)" for d in data["directives"].get("dependency", "").split(",") if d)
         line = fmt.replace("%i", job).replace("%T", state).replace("%j", data.get("name", "")).replace(
+            "%k", data["directives"].get("comment", "(null)")).replace(
             "%r", reason or "None").replace("%R", reason or "localhost").replace("%N", "localhost").replace("%S", "N/A").replace("%E", waits).replace(
             "%M", f"{int(time.time() - data.get('started', time.time()))}")
         print(line)

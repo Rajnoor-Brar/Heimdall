@@ -261,7 +261,7 @@ class Overseer:
                               (self.now(), self.attempt))
             self.conn.execute("UPDATE staff SET last_heard = ? WHERE launch = ? AND kind IN ('foreman','stage') "
                               "AND state IN ('up','draining')", (self.now(), self.attempt))
-        self.submitter = submitter.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)))
+        self.submitter = submitter.Submitter(self.record, merged, slurm.workers_at(workdb.meta(self.conn)), run=self.run)
         self.submitter.adopt(self.conn.execute(
             "SELECT staff, kind, size, job FROM staff WHERE launch = ? AND kind IN ('foreman','stage') AND staff != 'f00' "
             "AND state IN ('submitted','up','draining')", (self.attempt,)).fetchall())
@@ -1269,6 +1269,8 @@ class Overseer:
             await poller.poll(timeout=100)
             self.turn()
             self.flush()
+        if self.submitter is not None:
+            await self.submitter.strays(self)
         while not self._planned():                    # the points' manifest, begun as the last of them ended
             await self._round(poller, PLANNING_MS)
         self._plan(final=True)

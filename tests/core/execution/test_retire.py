@@ -147,7 +147,7 @@ def test_with_spread_each_foreman_is_submitted_to_an_idle_node_of_its_own(scratc
 
     async def go(s):
         await s.until(lambda: len(logged(scratch, "sbatch")) == 2)
-        assert sorted(line.split()[1:3] for line in logged(scratch, "sbatch")) == [
+        assert sorted(line.split()[2:4] for line in logged(scratch, "sbatch")) == [
             ["--nodelist=n1", str(scratch / "run" / "foreman.8.sbatch")],
             ["--nodelist=n2", str(scratch / "run" / "foreman.4.sbatch")]]
     ran(go, Staffed(scratch))

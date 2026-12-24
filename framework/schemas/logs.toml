@@ -115,6 +115,11 @@ crit = 1
 text = "{what} submitted as job {job}"
 args = ["job", "what"]
 
+[codes."slurm.strays"]
+crit = 2
+text = "{jobs} job(s) of this Run were in no row at its end, or had not left: cancelled ({ids})"
+args = ["jobs", "ids"]
+
 [codes."slurm.retry"]
 crit = 2
 text = "sbatch of {job} failed (try {tries}); tried again in {after_s} s: {stderr}"

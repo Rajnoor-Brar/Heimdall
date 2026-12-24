@@ -5,6 +5,7 @@ turn."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 import queue
@@ -16,13 +17,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.execution import workdb
-from core.execution.slurm import (ENDED, RUN, max_jobs, mix, retire_after, sacct, sbatch, scancel, spread, squeue)
+from core.execution.slurm import (ENDED, RUN, max_jobs, mix, retire_after, sacct, sbatch, scancel, spread, squeue,
+                                  staffed)
 from core.primitives.errors import HeimdallError
 
 #: A failed `sbatch` is tried again after these many seconds, then a Failure of that size (01 § Failure modes).
 RETRIES = (60.0, 240.0, 960.0)
 #: Slurm asked about a job at most this often (01 § Leases: `sacct` at most once a minute a job).
 ASK_EVERY = 60.0
+#: At most this many `sbatch` at once: 49 together were each answered with an error on a real cluster, and each queued.
+AT_ONCE = 8
 #: `squeue`'s reasons that waiting does not clear (Slurm's job_reason_codes): the job can never start as it was asked.
 CANNOT_START = {
     "BadConstraints": "its requirements can never be satisfied",
@@ -77,6 +81,7 @@ class Job:
     kind: str                                          # 'foreman' or 'stage'
     size: int
     stage: str = ""
+    tag: str = ""                                      # its `sbatch --comment`: what Slurm is asked for it by
     node: str = ""                                     # [slurm] spread: the node it is sent to
     job: str = ""
     tries: int = 0
@@ -97,7 +102,9 @@ class Submitter:
     """The overseer's submissions on Slurm (01): foremen once `pre` is done, `n = min(max_jobs, ⌈ready work ÷ a job's
     workers⌉)` by the mix; a stage foreman a stage whose run-level task does not fit `f00`; nothing once no work for
     foremen remains. A failed `sbatch` is tried again at 1, 4 and 16 minutes (`RETRIES`), then a Failure
-    `slurm.submit` of that size; at once when Slurm's words say it never can (`REFUSED`). A lost foreman is replaced at most `[slurm] replace` times a size, then a Failure
+    `slurm.submit` of that size; at once when Slurm's words say it never can (`REFUSED`). One that failed may have queued
+    its job all the same: Slurm is asked for it by its comment, then and before each next try, and a job found
+    is taken; nothing is sent again while Slurm cannot say. A lost foreman is replaced at most `[slurm] replace` times a size, then a Failure
     `slurm.replace`. Once every size is given up and no foreman is alive or submitted, the foremen's work still
     waiting fails (cause `slurm`, at no try) with a Failure `slurm.no_foremen`, so the run ends `failed`; a relaunch
     takes it again (round 64 P0b). Slurm's commands run in a thread; `tend` reads their answers, in the overseer's
@@ -109,8 +116,9 @@ class Submitter:
     pinned to a node taken meanwhile and another is idle; and after `[slurm] retire_after` while another foreman is up,
     its size then not submitted until none is. Its row is `gone` only once Slurm says the job ended."""
 
-    def __init__(self, record: Path, merged: dict, workers: dict[int, int], *, clock=time.monotonic):
-        self.record, self.merged = Path(record), merged
+    def __init__(self, record: Path, merged: dict, workers: dict[int, int], *, run: str = "", clock=time.monotonic):
+        self.record, self.merged, self.run = Path(record), merged, run
+        self.gate = threading.BoundedSemaphore(AT_ONCE)
         self.workers = {int(k): int(v) for k, v in workers.items()}
         self.scripts = {size: record / RUN / f"foreman.{size}.sbatch" for size in self.workers}
         self.stage_scripts = {p.name.split(".")[1]: p for p in (record / RUN).glob("stage.*.sbatch")}
@@ -135,11 +143,26 @@ class Submitter:
     # the thread's side
     def _submit(self, job: Job) -> None:
         path = self.stage_scripts[job.stage] if job.kind == "stage" else self.scripts[job.size]
-        try:
-            options = (f"--nodelist={job.node}",) if job.node else ()
-            self.answers.put(("submitted", job.who, sbatch(path, "--who", job.who, options=options), ""))
-        except HeimdallError as error:
-            self.answers.put(("refused", job.who, "", error.message))
+        with self.gate:
+            if job.tries > 1:                          # the try before may have queued it
+                there = self._there(job)
+                if there or there is None:
+                    self.answers.put(("submitted", job.who, there, "") if there else
+                                     ("refused", job.who, "", "squeue did not say whether Slurm has its job already"))
+                    return
+            try:
+                options = (f"--comment={job.tag}", *((f"--nodelist={job.node}",) if job.node else ()))
+                self.answers.put(("submitted", job.who, sbatch(path, "--who", job.who, options=options), ""))
+            except HeimdallError as error:
+                if not _never(error.message) and (there := self._there(job)):
+                    self.answers.put(("submitted", job.who, there, ""))
+                else:
+                    self.answers.put(("refused", job.who, "", error.message))
+
+    def _there(self, job: Job) -> str | None:
+        """The job Slurm has by `job`'s comment; "" none, None when it does not answer."""
+        found = staffed(self.run, self.record)
+        return None if found is None else next((i for i, comment in found.items() if comment == job.tag), "")
 
     def _ask(self, job: Job) -> None:
         state, reason = sacct(job.job)
@@ -181,10 +204,18 @@ class Submitter:
         now = self.clock()
         self._ask_queue(ov)
         for job in self.jobs.values():                 # a failed sbatch, tried again when its wait has passed
-            if not job.job and not job.busy and job.tries and job.next_at <= now and job.size not in self.given_up:
+            if (not job.job and not job.busy and job.tries and job.next_at <= now and job.size not in self.given_up
+                    and not self._joined(ov, job)):
                 self._start(job)
         self._foremen(ov)
         self._stages(ov)
+
+    def _joined(self, ov, job: Job) -> bool:
+        """Whether its foreman has joined, or its row has ended: no `sbatch` of it is needed. The job is its row's."""
+        state, number = ov.conn.execute("SELECT state, job FROM staff WHERE launch = ? AND staff = ?",
+                                        (ov.attempt, job.who)).fetchone()
+        job.job = job.job or number or ""
+        return state != "submitted" or bool(job.job)
 
     def _start(self, job: Job) -> None:
         job.busy, job.tries = True, job.tries + 1
@@ -193,7 +224,7 @@ class Submitter:
     def _new(self, ov, kind: str, size: int, stage: str = "", node: str = "") -> None:
         widths = json.loads(workdb.meta(ov.conn).get("id_widths", "{}"))
         who = ov._number(widths)
-        job = Job(who=who, kind=kind, size=size, stage=stage, node=node)
+        job = Job(who=who, kind=kind, size=size, stage=stage, node=node, tag=f"heimdall.{self.run[:8]}.{ov.attempt}.{who}")
         self.jobs[who] = job
         ov.conn.execute("""INSERT INTO staff(staff, launch, kind, size, state, submitted, slots)
                            VALUES (?, ?, ?, ?, 'submitted', ?, ?)""",
@@ -423,7 +454,9 @@ class Submitter:
                 ov.log.log(1, "slurm.submitted", observed_by=who, job=value, what=label)
             elif kind == "refused":
                 job.busy = False
-                if job.tries > len(RETRIES) or any(words in said for words in (*REFUSED, *CANNOT_START)):
+                if self._joined(ov, job):
+                    continue
+                if job.tries > len(RETRIES) or _never(said):
                     if job.kind == "foreman":
                         self.given_up.add(job.size)
                         self.why[job.size] = f"sbatch failed: {said[-120:]}"
@@ -475,6 +508,18 @@ class Submitter:
                 self.cancel(job.who)
         return any(j.leaving and j.busy for j in self.jobs.values()) or any(t.is_alive() for t in self.cancels)
 
+    async def strays(self, ov) -> None:
+        """At the Run's end, once its foremen have left: every job of the Run's names whose row has not ended, or that
+        no row holds, cancelled. A foreman that left ends by itself."""
+        left = {job for (job,) in ov.conn.execute("SELECT job FROM staff WHERE launch = ? AND state IN ('gone','lost') "
+                                                  "AND job IS NOT NULL", (ov.attempt,)).fetchall()}
+        found = await asyncio.to_thread(staffed, self.run, self.record)
+        stray = [job for job in found or () if job not in left]
+        for job in stray:
+            await asyncio.to_thread(scancel, job)
+        if stray:
+            ov.log.log(2, "slurm.strays", observed_by="overseer", jobs=len(stray), ids=" ".join(stray)[:300])
+
     def _held(self, ov) -> list[tuple[str, int]]:
         """The nodes our foremen alive were sent to: one that ends has another sent there."""
         return [(job.node, job.size) for job in self.jobs.values()
@@ -503,6 +548,11 @@ class Submitter:
     def adopt_closed(self, sizes) -> None:
         """The sizes a predecessor retired by the timeout: closed until no foreman is up."""
         self.closed.update(int(s) for s in sizes)
+
+
+def _never(said: str) -> bool:
+    """Whether `sbatch`'s words say that the job can never start."""
+    return any(words in said for words in (*REFUSED, *CANNOT_START))
 
 
 def _label(job: Job) -> str:

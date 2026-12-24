@@ -114,7 +114,7 @@ def jobs_of(record) -> list[str]:
 
 
 def unrecorded(record) -> list[str]:
-    """The Run's overseer jobs Slurm has by their name: a successor whose `sbatch` never answered is in no file."""
+    """The Run's jobs Slurm has by their names, its overseers' first: one whose `sbatch` never answered is in no file."""
     from core.execution import slurm
     path = record / "live" / "work.db"
     if not path.is_file():
@@ -125,7 +125,9 @@ def unrecorded(record) -> list[str]:
         slurmed = conn.execute("SELECT 1 FROM launches WHERE scheduler = 'slurm'").fetchone()
     finally:
         conn.close()
-    return slurm.overseers(meta["run"]) if slurmed and meta.get("run") else []
+    if not slurmed or not meta.get("run"):
+        return []
+    return [*slurm.overseers(meta["run"]), *(slurm.staffed(meta["run"], record) or ())]
 
 
 def scancel(jobs: list[str]) -> list[str]:

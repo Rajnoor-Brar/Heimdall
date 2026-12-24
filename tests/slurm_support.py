@@ -38,7 +38,8 @@ def logged(scratch: Path, name: str) -> list[str]:
 def stub_sbatch(scratch: Path, monkeypatch) -> Path:
     """`sbatch` first on PATH: its argv a line of `<scratch>/sbatch.log`, its job id 1000 + the lines before; it fails
     while `<scratch>/sbatch.fail` holds a count above 0, counting it down, and refuses for good, in Slurm's words, each
-    script `<scratch>/sbatch.refuse` names on a line `<script>|<words>`."""
+    script `<scratch>/sbatch.refuse` names on a line `<script>|<words>`. While `<scratch>/sbatch.lose` holds a count
+    above 0 it queues the job and answers with an error, as a controller too busy to answer does."""
     bin_ = scratch / "bin"
     bin_.mkdir(exist_ok=True)
     log, fail = scratch / "sbatch.log", scratch / "sbatch.fail"
@@ -55,11 +56,29 @@ while IFS='|' read -r script words; do
 done < <(cat {scratch / 'sbatch.refuse'} 2>/dev/null)
 n=$(cat {log} 2>/dev/null | wc -l)
 echo "$*" >> {log}
+if [ -s {scratch / 'sbatch.lose'} ] && [ "$(cat {scratch / 'sbatch.lose'})" -gt 0 ]; then
+  echo $(( $(cat {scratch / 'sbatch.lose'}) - 1 )) > {scratch / 'sbatch.lose'}
+  echo "sbatch: error: Batch job submission failed: Unexpected message received" >&2
+  exit 1
+fi
 echo $(( 1000 + n ))
 """, encoding="utf-8")
     (bin_ / "sbatch").chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_}{os.pathsep}{os.environ['PATH']}")
     return log
+
+
+def stub_squeue(scratch: Path, monkeypatch) -> None:
+    """`squeue` first on PATH, over `stub_sbatch`'s log: asked by `--name`, every job submitted as `<id>|<comment>`;
+    asked by `-j`, none. It fails while `<scratch>/squeue.fail` is there."""
+    stub(scratch, monkeypatch, "squeue", f"""[ -e {scratch / 'squeue.fail'} ] && {{ echo 'slurm_load_jobs error' >&2; exit 1; }}
+case "$*" in *--name*) awk '{{ c = "(null)"; for (i = 1; i <= NF; i++) if ($i ~ /^--comment=/) c = substr($i, 11); print 999 + NR "|" c }}' {scratch / 'sbatch.log'} 2>/dev/null ;; esac
+exit 0""")
+
+
+def plain(call: str) -> str:
+    """An sbatch call without its `--comment`, which names the job for Slurm to be asked by."""
+    return " ".join(word for word in call.split(" ") if not word.startswith("--comment="))
 
 
 def calls(scratch: Path) -> list[str]:

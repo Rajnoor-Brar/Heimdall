@@ -115,6 +115,22 @@ def test_the_demo_on_emulated_slurm_to_todays_products(slurm, scratch, tmp_path_
     rundir_gone(record)
 
 
+def test_a_run_whose_every_sbatch_answer_is_lost_submits_each_job_once(slurm, scratch):
+    """Slurm queues each job and answers with an error."""
+    env, state = slurm
+    (state / "lose").write_text("99", encoding="utf-8")
+    done = heimdall3(env, "--wait")
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    jobs = kinds(state)
+    whos = [" ".join(j["args"]) for j in jobs["foreman"]]
+    assert len(jobs["overseer"]) == 1 and whos and len(whos) == len(set(whos)), whos
+    all_ended(state)
+    conn = workdb.read_only(the_record(scratch, CONFIG) / "live" / "work.db")
+    held = {r[0] for r in conn.execute("SELECT job FROM staff WHERE job IS NOT NULL")}
+    conn.close()
+    assert {j["job"] for j in jobs["foreman"]} <= held
+
+
 def test_a_foreman_job_killed_mid_run_is_replaced_and_the_run_ends_done(slurm, scratch):
     env, state = slurm
     first = heimdall3(env, "-D", "errand.events=5000", "--wait", wait=False)

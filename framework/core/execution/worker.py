@@ -56,13 +56,14 @@ _PLANNING = threading.Lock()
 _PLANNED: dict[tuple[str, str], object] = {}
 
 
-def planned_run(record: Path):
+def planned_run(record: Path, options: dict | None = None):
     """The Run at `record` planned as its launch planned it: its snapshot's config, configuration and sets, with
-    configs/ at the Run's own (V158) and `into` it. Kept per `configs/` digest: one planning a launch a process."""
+    configs/ at the Run's own (V158) and `into` it. Kept per `configs/` digest: one planning a launch a process.
+    `options`: the launch's `run_options`, when its overseer gave them; else they are read from `live/work.db`."""
     from core.execution.initiator import configs_digest
     folder = record / "configs"
     with _PLANNING:
-        paths.ask_keep(runs_settings.run_options(record).get("keep", []))
+        paths.ask_keep((runs_settings.run_options(record) if options is None else options).get("keep", []))
         key = (str(record), configs_digest(folder))
         if key not in _PLANNED:
             snap = record_snapshot.read_snapshot(record)
@@ -73,11 +74,6 @@ def planned_run(record: Path):
                 _PLANNED.clear()
                 _PLANNED[key] = planning.build_plans(request, snap["configuration"])
         return _PLANNED[key]
-
-
-def rerun_since(record: Path) -> float:
-    """When the launch at work was asked to run again what is complete (`--rerun`); 0 when it was not."""
-    return float(runs_settings.run_options(record).get("rerun_since") or 0)
 
 
 # ── a task's state, as the worker holds it ─────────────────────────────────────────────────────────────────
@@ -121,6 +117,7 @@ class Worker:
         self._replies: asyncio.Queue = asyncio.Queue()
         self._beat_at = 0.0
         self._log: Stream | None = None
+        self._plan: tuple[int, object] | None = None   # its attempt, whose configs/ do not change, and the Run planned
         self.foreman_pid = foreman_pid                 # a process worker's foreman: gone, the worker quits
         self.orphaned = False
 
@@ -367,12 +364,23 @@ class Worker:
             held.captures = {}
         return failure
 
+    def _planned(self, attempt: int):
+        """The Run planned, once an attempt: a shared disk is read once, however many tries follow."""
+        if self._plan is None or self._plan[0] != attempt:
+            self._plan = attempt, planned_run(self.record, self.settings.get("run_options"))
+        return self._plan[1]
+
+    def _rerun_since(self) -> float:
+        """When the launch at work was asked to run again what is complete (`--rerun`); 0 when it was not."""
+        options = self.settings.get("run_options")
+        return float((runs_settings.run_options(self.record) if options is None else options).get("rerun_since") or 0)
+
     async def _chain(self, held: Running):
         spec, results = held.spec, {}
         log = self.stream(held.attempt)
         # 2. prep
         try:
-            planned = await asyncio.to_thread(planned_run, self.record)
+            planned = await asyncio.to_thread(self._planned, held.attempt)
         except HeimdallError as error:
             return self._failed(held, results, pointmod.Failure("plan", message=error.render()))
         plan = pointmod.unit_of(planned, spec)
@@ -391,7 +399,7 @@ class Worker:
             return wire.Busy(task=held.task, fence=held.fence, key=key)
         try:
             await asyncio.to_thread(pointmod.enter, plan)
-            if plan.library and await asyncio.to_thread(pointmod.held_already, plan, rerun_since(self.record)):
+            if plan.library and await asyncio.to_thread(pointmod.held_already, plan, self._rerun_since()):
                 await asyncio.to_thread(pointmod.taken, plan, planned.errand)
                 log.log(1, "task.shared", task=held.task, fence=held.fence, key=plan.library[:16])
                 return await self._ended(held, results)

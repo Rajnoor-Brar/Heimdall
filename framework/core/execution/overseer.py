@@ -508,7 +508,8 @@ class Overseer:
             self.conn.execute("UPDATE staff SET job = ? WHERE launch = ? AND staff = ?", (body.job, self.attempt, who))
         self.log.log(0, "staff.joined", observed_by=who, host=body.host, slots=body.slots)
         settings = {**self.settings, "id_widths": widths, "level": self.level, "packaging": self.packaging,
-                    "attempt": self.attempt}
+                    "attempt": self.attempt,       # and what each worker would read from work.db on the shared disk
+                    "run_options": json.loads(workdb.meta(self.conn).get("run_options", "{}"))}
         workers = json.loads(workdb.meta(self.conn).get("workers", "null"))
         if who == "f00" and isinstance(workers, int):  # a direct run's f00: [local] workers (P0d)
             settings["slots"] = workers

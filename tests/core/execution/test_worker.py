@@ -179,3 +179,19 @@ def test_a_worker_whose_foreman_is_gone_quits_without_waiting(scratch):
 
     code, heard, orphaned = asyncio.run(go())
     assert code == 0 and orphaned and kinds(heard) == ["Want"]
+
+
+def test_a_worker_plans_the_run_once_and_reads_no_work_db_for_it(scratch, monkeypatch):
+    """What its overseer gave it is not read again from the shared disk: neither by a try, nor by the next task."""
+    run = launch()
+    read = []
+    monkeypatch.setattr(workermod.runs_settings, "run_options", lambda record: read.append("work.db") or {})
+    real = workermod.planning.build_plans
+    monkeypatch.setattr(workermod.planning, "build_plans", lambda *a, **kw: read.append("plan") or real(*a, **kw))
+    workermod._PLANNED.clear()
+    worker = workermod.Worker("w_01_001", desk="", beats="", run=run.uuid, record=run.record,
+                              settings={"run_options": {"keep": [], "rerun_since": 12.5}})
+    first = worker._planned(1)
+    assert worker._planned(1) is first and worker._rerun_since() == 12.5 and read == ["plan"]
+    alone = workermod.Worker("w_01_002", desk="", beats="", run=run.uuid, record=run.record)      # none given: read
+    assert alone._rerun_since() == 0 and read == ["plan", "work.db"]

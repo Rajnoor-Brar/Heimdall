@@ -4,10 +4,10 @@ Built in this order, each verified before the next. Two implementation rounds: 0
 
 | Phase | Builds | Verified when | Blocked by | Size |
 |---|---|---|---|---|
-| 0 · defects | I-351 `check` runs the plot checks; I-338, a wrong type; I-352 and I-354, cards; I-353, a log's path | each issue's own test | I-354's answer | M |
+| 0 · defects | I-351 `check` runs the plot checks; I-338, a wrong type; I-353, a log's path. Cards (I-352, I-354) are [round 70](../../implementation/70_cards/00_Plan.md)'s | each issue's own test | – | S |
 | A · the ground | the binding in `heimdall.toml` and its one line of loading; the error's `key`, `writers`, `check_tables`, `schema.walk`'s `found`, `did_you_mean`'s `Near`; `overlay.read_text`; `positions.py`, `places.py`; `heimdall check --json`, and `path:line:col` in its text | the probe: no crash, 90 % on the key itself; I-191 closed; the fast suite as before | 0 | L |
 | B · the service | `core/editor/`: the loop, readings, findings, help in an errand | [01](01_Service.md) § Tests, but cards and lists | A | L |
-| C · cards | the catalogue, card findings, hover, Pythia's keys in `to`; both TextMate grammars; `editor/build.py`: the packer (a `.vsix` is a zip) and `--install` | no warning on a fixture card; each ED-08 form scoped as listed | B; Pythia built here | M |
+| C · cards | the catalogue, card findings, hover, Pythia's keys in `to`; both TextMate grammars; `editor/build.py`: the packer (a `.vsix` is a zip) and `--install` | no warning on a fixture card; each ED-08 form scoped as listed | B; round 70; Pythia built here | M |
 | D · VS Code | the client, sidebar, hand-off, status | [02](02_VSCode.md) § Checked by. ⏸ **You use it on your own errands** | B | M |
 | E · the look | icons, step 1 then step 2; `build.py`'s generators equal to today's output, then the palette; `SOURCES.toml` | contrast and coverage tests. ⏸ **Before and after shown to you before they replace today's** | the packer | M |
 | F · Zed | the theme, the icons, the tasks | [03](03_Zed.md) § Checked by | E | S |

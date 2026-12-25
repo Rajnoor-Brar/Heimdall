@@ -69,4 +69,5 @@ Design 31 (in git at the parent of its close, 2026-12-23), approved 2026-12-19, 
 | 67 the landing, with 67.1 the commands and 67.2 the console repaired | I-307 to I-310; the merge (L6); your errand files brought over, old Runs left (Q6); `hpc` and `param` pulled and installed; L8 the crystallise; every open issue against the new tree; L9 the clean-up | the clean-up | L4, L5, L6, L8, L9 answered (a) | closed 2026-12-23 ([Notes](../Notes.md)), on `main` |
 | 68 the app, from the prototype | design 34 | none: built through on the developer's word | U1–U6 (a) | closed 2026-12-23 ([Notes](../Notes.md)); what the developer finds in use goes to Issues |
 | 69 the launches' registry and queue | [design 33](../design_plans/33_registry/00_Plan.md) | two launches never share a CPU by accident; a queue of launches | none: its R1–R7 answered (a) | proposed (round 67's Q8); not written |
+| 70 [cards](70_cards/00_Plan.md): what goes where, and cards as points | I-352, I-354, I-355, I-356 | P4's hand-over | none: C1–C5 | written 2026-12-25; waits for the developer's order |
 

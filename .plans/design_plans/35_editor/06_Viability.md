@@ -61,7 +61,7 @@ I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left 
 
 | Phase | Builds |
 |---|---|
-| 0 | I-351, I-338, I-352, I-353, I-354 |
+| 0 | I-351, I-338, I-353 (I-352 and I-354 are round 70's) |
 | A | the binding; I-191; the key's place, `writers`, `check_tables`; positions; `check --json` |
 | B | the service, for errands |
 | C | cards, and Pythia's keys in errands. Needs Pythia built on this PC |
@@ -69,13 +69,13 @@ I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left 
 | E | the look; may go first |
 | F | Zed, as answered |
 
-## The gate (answered 2026-12-25, but for 5)
+## The gate (answered 2026-12-25)
 
 1. **The sidebar:** small. Errands, the latest Runs with their pages, log and folder, Plan, Run…, the console.
 2. **Icons:** Heimdall's own set first, enough by itself; an outside pack then fills in the everyday types ([04](04_Look.md) § Icons).
 3. **Zed:** the theme, the icons and tasks now. Downloads are approved; rough work goes in `~/Scratch/`.
 4. **`/* … */` in a card:** refused, naming the line (I-352).
-5. **`include` in a card (open, I-354).** (a) **Recommended.** Pythia's own files allowed and read first; a file of the user's refused, naming Heimdall's list of cards. (b) Every `include` refused. (c) Every one honoured, its file read into the card and hashed.
+5. **`include` in a card** (I-354): with the other questions of cards, in [round 70](../../implementation/70_cards/00_Plan.md): Pythia's own files allowed and read early, a file of the user's refused.
 6. **The window** is on another machine, over SSH; this PC holds the server side.
 
 **Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is (a). Even Better TOML stays the TOML plugin, being the one installed.

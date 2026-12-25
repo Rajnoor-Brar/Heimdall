@@ -1,6 +1,6 @@
 # Design 35: the editor plugins
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered but for `include` in cards. The approval is open. Nothing is built.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered. Cards went to [round 70](../../implementation/70_cards/00_Plan.md). The approval is open. Nothing is built.**
 
 ## Intent
 
@@ -91,4 +91,4 @@ E1–E4 are above. Mine, while writing, each yours to overturn:
 
 ## Progress
 
-Written 2026-12-23. Checked and reworked 2026-12-25. Next: I-354's answer and the developer's approval; then an implementation round, on the developer's order.
+Written 2026-12-23. Checked and reworked 2026-12-25. Next: the developer's approval; then an implementation round, on the developer's order.

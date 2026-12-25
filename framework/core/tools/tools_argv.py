@@ -45,7 +45,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
     rules = folder.spec.get("card", {})
     entries: list[cards.Entry] = []             # the point's settings, for the final config (cards.merge)
 
-    def claim(key: str, value: Any, origin: str, fmt: str = "") -> None:
+    def claim(key: str, value: Any, origin: str, fmt: str = "", gravity: int | None = None) -> None:
         normal = "".join(key.split()).lower()
         if normal in owners and owners[normal] != origin:
             raise HeimdallError(f"'{key}' is set by both {owners[normal]} and {origin}", where=f"[tools.{step.tag}]",
@@ -55,13 +55,13 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
         overrides.append(qmod.Override(key, value, origin))
         line = line_format.replace("{key}", key).replace("{value}", native(value, bools, fmt))
         lines.append(line)
-        entries.append(cards.setting(key, native(value, bools, fmt), origin, rules))
+        entries.append(cards.setting(key, native(value, bools, fmt), origin, rules, gravity))
 
     def apply(mapping, value: Any, origin: str) -> None:
         if mapping.check:
             value = qmod.check_provider(mapping.check, value, origin)     # the tool's spelling (V152)
         if mapping.form == "key":
-            claim(mapping.key, value, origin, mapping.format)
+            claim(mapping.key, value, origin, mapping.format, mapping.gravity)
         elif mapping.form == "keys":
             if not isinstance(value, list):                              # one value, every key (V152)
                 value = [value] * len(mapping.key)
@@ -69,7 +69,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
                 raise HeimdallError(f"{origin}: expected {len(mapping.key)} values for {', '.join(mapping.key)}",
                                where=f"[tools.{step.tag}]")
             for key, item in zip(mapping.key, value):
-                claim(key, item, origin, mapping.format)
+                claim(key, item, origin, mapping.format, mapping.gravity)
         elif mapping.form == "flag":
             flags.extend([mapping.key, native(value, bools, mapping.format)])
         elif mapping.form == "option":
@@ -132,7 +132,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
                     if name in read:
                         raise HeimdallError(f"the directive '{name}' is given twice", where=f"{read[name][1]} and {found[1]}")
                     read[name] = found
-            ordered = sorted(overrides, key=lambda o: _normal(o.key))   # the quantities' order is not in the card
+            ordered = [o for _, o in sorted(zip(entries, overrides), key=lambda pair: cards.stands(pair[0], rules))]
             text = folder.plugin.card(bases, ordered,
                                       {"point": plan.point.name, "tag": step.tag, "output_name": output_name,
                                        "output": str(step.outputs[0].path) if step.outputs else "",

@@ -2337,6 +2337,13 @@
        "object"
       ]
      },
+     "gravity": {
+      "description": "where its lines stand in a card, among those that may move: an integer, or one per tool, `{ madgraph = 2, pythia = 0 }`; lower comes earlier, equal ones by name. Left out: the tool's own for that setting (its `tool.toml`'s `[card.gravity]`), else 0",
+      "type": [
+       "integer",
+       "object"
+      ]
+     },
      "format": {
       "description": "how the value is written: a Python format, \"{}*GeV\"\n\na Python format for the value: `\"{}*GeV\"`",
       "type": "string"

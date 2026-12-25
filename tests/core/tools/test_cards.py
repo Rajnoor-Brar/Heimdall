@@ -240,3 +240,12 @@ def test_a_free_value_has_one_spelling():
         ["6.0", "6.0", "15", "1000.0", "on", "off", "LHAPDF6:CT18", "1.67,20.13"]
     a = final([base("PhaseSpace:pTHatMin = 6.\nHardQCD:all = true\n")], rules)
     assert a == final([base("PhaseSpace:pTHatMin = 6.0\nHardQCD:all = on\n")], rules) == ["HardQCD:all = on", "PhaseSpace:pTHatMin = 6.0"]
+
+
+def test_an_entrys_own_gravity_stands_over_the_folders_and_a_particles_lines_are_stable_by_it():
+    """A quantity's gravity, a 0 too, over [card.gravity]; a particle's commands keep their written order but for it."""
+    entries = (cards.setting("Tune:pp", "14", "q", PYTHIA, gravity=0), cards.setting("Beams:eCM", "1", "q", PYTHIA),
+               cards.setting("23:onMode", "off", "q", PYTHIA), cards.setting("23:mayDecay", "on", "q", PYTHIA),
+               cards.setting("23:m0", "91", "q", PYTHIA, gravity=-1))
+    lines = cards.write(cards.merge([cards.Source(entries, sort=True)], PYTHIA), PYTHIA)
+    assert [line.split(" = ")[0] for line in lines] == ["Beams:eCM", "Tune:pp", "23:m0", "23:onMode", "23:mayDecay"]

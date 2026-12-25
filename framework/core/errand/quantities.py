@@ -17,7 +17,7 @@ from __future__ import annotations
 import copy
 import functools
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -94,6 +94,7 @@ class Mapping:
     format: str = ""
     analysis: str = ""   # for form = option
     check: str = ""      # a provider check on the value (C10), e.g. "lhapdf"
+    gravity: int | None = None   # where its card lines stand, the quantity's own; None: what the tool says of each
 
 
 def _read(path: Path) -> dict:
@@ -175,8 +176,26 @@ def static_values(errand, configuration) -> dict[str, int]:
 
 
 def mappings(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> list[Mapping]:
-    """Every way quantity `name` reaches the tools `tags` of this configuration. `configured`: the tags whose
-    folder writes a config file ([tool] config_file: custom, module), where a target lands as a config key."""
+    """Every way quantity `name` reaches the tools `tags` of this configuration, each with the quantity's gravity for
+    that tool: its table's name over its folder's. `configured`: the tags whose folder writes a config file
+    ([tool] config_file: custom, module), where a target lands as a config key."""
+    found, given = _reached(errand, master, name, tags, configured), errand.quantities[name].gravity
+    if given is None:
+        return found
+    return [replace(m, gravity=given.get(m.tag, given.get(errand.tools[m.tag].uses)) if isinstance(given, dict) else given)
+            for m in found]
+
+
+def check_gravity(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> None:
+    """A gravity orders a card's lines, so its quantity (one field of it, a compound one's) writes one in some tool table."""
+    quantity = errand.quantities[name]
+    if quantity.gravity is not None and not any(m.form in ("key", "keys") for field in quantity.fields or [name]
+                                                for m in mappings(errand, master, field, tags, configured)):
+        raise HeimdallError("gravity orders a card's lines, and this quantity writes none",
+                            where=f"{errand.path}: [quantities.{name}].gravity", hint="leave it out")
+
+
+def _reached(errand, master: dict, name: str, tags: list[str], configured: set) -> list[Mapping]:
     quantity = errand.quantities[name]
     out: list[Mapping] = []
     if quantity.target:

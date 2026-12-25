@@ -63,6 +63,10 @@ path = ["tree", "errand", "cfgs.*.local"]
 step = "round 63 P0d"
 
 # A key the overhaul changes: its path and today's value, which the test puts back.
+[[added]]
+path = "quantity.gravity"
+step = "round 70 P2.1"
+
 [[changed]]
 path = ["sections", "order"]
 was  = ["file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "slurm", "heimdall"]

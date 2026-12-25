@@ -302,3 +302,61 @@ def test_a_bad_bundle_is_refused_naming_it(bundles, match, scratch):
     fails(_pdf_bundles(bundles), scratch, match)
 
 
+
+
+# ── gravity: where a quantity's lines stand in a card ─────────────────────────────────────────
+
+def _cut(**keys) -> dict:
+    return {"values": [1, 2], "tags": ["a", "b"], "key": {"pythia": "Cut:x"}, **keys}
+
+
+def _gravity_of(errand, name: str, tag: str):
+    from core.errand import quantities
+    master = quantities.load_master(errand.assignment, errand.master_toml)
+    return [m.gravity for m in quantities.mappings(errand, master, name, [tag])]
+
+
+@pytest.mark.parametrize(("gravity", "is_"), [
+    (None, None), (0, 0), (-3, -3), ({"pythia": 2}, 2), ({"herwig": 2}, None), ({"shower": 5, "pythia": 2}, 5)])
+def test_a_quantitys_gravity_reaches_each_tool_the_tables_name_over_its_folders(gravity, is_, scratch):
+    """One number for every tool, or a table by a tool table's name or its folder's; what it leaves out is the tool's."""
+    given = {} if gravity is None else {"gravity": gravity}
+    tools = {"shower": {"tool": "pythia", "baseconfig": "ep.cmnd", "output_file": "events.hepmc"}, "rivet": raw()["tools"]["rivet"]}
+    errand = parse(raw(tools=tools, quantities__cut=_cut(**given), errand__cfgs__one__tools=[["shower", "rivet"]]), scratch)
+    assert _gravity_of(errand, "cut", "shower") == [is_]
+
+
+@pytest.mark.parametrize(("gravity", "match"), [
+    (True, "gravity"), (1.5, "gravity"), ("1", "gravity"), ({"pythia": 1.5}, "gravity of pythia is 1.5, not an integer"),
+    ({"pythia": True}, "gravity of pythia is true, not an integer"), ({"pythai": 1}, "gravity names 'pythai', which is no tool")])
+def test_a_gravity_that_is_no_integer_or_names_no_tool_is_refused(gravity, match, scratch):
+    error = fails(raw(quantities__cut=_cut(gravity=gravity)), scratch, match)
+    assert "quantities.cut" in error.where
+    if gravity == {"pythai": 1}:
+        assert "did you mean 'pythia'" in error.hint
+
+
+def test_a_compound_quantity_hands_its_gravity_to_every_field(scratch):
+    cut = {"fields": {"lo": {"pythia": "Cut:lo"}, "hi": {"pythia": "Cut:hi"}}, "gravity": -1,
+           "points": [{"tag": "a", "lo": 1, "hi": 2}]}
+    errand = parse(raw(quantities__cut=cut), scratch)
+    assert [q.gravity for name, q in errand.quantities.items() if name != "pdf"] == [-1, -1]
+
+
+@pytest.mark.parametrize("cut", [
+    {"values": [1, 2], "target": "pythia/seed"}, {"values": [1, 2], "target": "rivet/photo_eic", "key": "R"}])
+def test_a_gravity_on_a_quantity_that_writes_no_card_line_is_refused(cut, scratch):
+    with pytest.raises(HeimdallError, match="gravity orders a card's lines, and this quantity writes none") as caught:
+        plan(raw(quantities__cut={**cut, "tags": ["a", "b"], "gravity": 1}, errand__cfgs__one__sweeps=["cut"]), scratch)
+    assert "quantities.cut" in caught.value.where
+
+
+def test_a_compound_quantitys_gravity_needs_one_field_that_writes_a_card_line(scratch):
+    """A field that only an exec tool's config takes is no card line; beside one that is, the gravity stands."""
+    def cut(second):
+        return {"fields": {"x": "cut_x", "y": second}, "gravity": 1, "points": [{"tag": "a", "x": 1, "y": 2}]}
+    probe = {"tool": "exec", "executable": "/bin/ls", "consumes": ["cut_x", "cut_y"]}
+    cfg = {"errand__cfgs__one__sweeps": ["cut"], "errand__cfgs__one__tools": [["pythia", "rivet"], ["probe"]], "tools__probe": probe}
+    plan(raw(quantities__cut=cut({"pythia": "Cut:y"}), **cfg), scratch)
+    with pytest.raises(HeimdallError, match="this quantity writes none"):
+        plan(raw(quantities__cut=cut("cut_y"), **cfg), scratch)

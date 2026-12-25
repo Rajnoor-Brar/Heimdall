@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import schema
 from core.primitives.errors import HeimdallError, did_you_mean, say_once
-from core.primitives.paths import config_file, configs_root
+from core.primitives.paths import config_file, configs_root, tool_chains
 from .quantities import check_shapes
 from core.primitives.values import one, read_bundles
 from .sweep import Listed
@@ -261,6 +261,8 @@ def parse(raw: dict, path: Path, writers: dict | None = None) -> Errand:
     prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
     quantities, static, compound = _quantities(raw, errand, cfgs, where)
     tools, keep = _tools(raw, extras, where)
+    for name, quantity in quantities.items():
+        _check_gravity(quantity, tools, f"{where}: [quantities.{name}].gravity")
     cluster = raw.get("slurm", {})
     _cluster_rules(cluster, f"{where}: [slurm]")
     shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound, families)
@@ -331,7 +333,11 @@ def _quantities(raw: dict, errand: dict, cfgs: dict, where: str) -> tuple[dict[s
         fixed.update(given)
     if compound:
         _compounds([errand, *cfgs.values()], compound)
-    return {name: _quantity(name, table, f"{where}: [quantities.{name}]") for name, table in read.items()}, fixed, compound
+    quantities = {name: _quantity(name, table, f"{where}: [quantities.{name}]") for name, table in read.items()}
+    for fields in compound.values():
+        for name in fields:
+            quantities[name].fields = fields
+    return quantities, fixed, compound
 
 
 def _quantity(name: str, table: dict, at: str) -> Quantity:
@@ -351,13 +357,24 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
                                 styles=[{k: v for k, v in s.items() if v != DEFAULT} for s in table.get("styles", [])],
                                 shape=table.get("shape", ""),
                                 target=_as_list(table.get("target")), format=table.get("format", ""),
-                                description=table.get("description", ""), label=table.get("label", ""),
+                                gravity=table.get("gravity"), description=table.get("description", ""), label=table.get("label", ""),
                                 silent=silent)
     quantity.bundles = read_bundles(quantity, table.get("bundles", {}), at)
     check_shapes(quantity, at)                                          # V58: the vocabulary's shape
     no_tlatex(quantity.labels, f"{at}.labels")
     no_tlatex(quantity.label, f"{at}.label")
     return quantity
+
+
+def _check_gravity(quantity: Quantity, tools: dict, at: str) -> None:
+    """A gravity per tool: each an integer, and each name a tool table's or a tool folder's, as `to`'s are."""
+    for name, gravity in quantity.gravity.items() if isinstance(quantity.gravity, dict) else ():
+        known = [*tools, *(tool.uses for tool in tools.values()), *tool_chains()]
+        if name not in known:
+            raise HeimdallError(f"gravity names '{name}', which is no tool", where=at, hint=did_you_mean(name, known))
+        if type(gravity) is not int:
+            shown = str(gravity).lower() if isinstance(gravity, bool) else repr(gravity)
+            raise HeimdallError(f"the gravity of {name} is {shown}, not an integer", where=at, hint="lower comes earlier: { pythia = -1 }")
 
 
 def _tools(raw: dict, extras: dict, where: str) -> tuple[dict[str, Tool], dict]:

@@ -27,7 +27,7 @@ from core.errand.config import check_read_for
 from core.errand.config_chain import chain_prelim, fragment_tags, resolve_chain
 from core.errand.config_model import Tool, seed_parts, shard_sizes
 from core.primitives.errors import HeimdallError, did_you_mean
-from core.primitives.paths import heimdall_root, identity_texts, placeholders, resolve
+from core.primitives.paths import heimdall_root, identity_texts, placeholders, resolve, tool_chains
 from .tools_packages import Folder
 from .tools_folders import folder_of
 from core.errand.sweep import Point, tag_of
@@ -224,8 +224,11 @@ def _retarget(quantities: dict, tag: str, copies: list[str]) -> dict:
         key = quantity.key
         if isinstance(key, dict) and tag in key:
             key = {**key, **{copy: key[tag] for copy in copies}}
-        if target != list(quantity.target) or key is not quantity.key:
-            out[name] = replace(quantity, target=target, key=key)
+        gravity = quantity.gravity
+        if isinstance(gravity, dict) and tag in gravity:
+            gravity = {**gravity, **{copy: gravity[tag] for copy in copies}}
+        if target != list(quantity.target) or key is not quantity.key or gravity is not quantity.gravity:
+            out[name] = replace(quantity, target=target, key=key, gravity=gravity)
     return out
 
 
@@ -270,6 +273,11 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     consumers = qmod.consumer_table(errand, master, [n for n in values if n not in selectors and n not in builtin],
                                     rendered_tags, alternatives, configured, frozenset(point.choice), point.name,
                                     together)
+    for name in consumers:
+        if errand.quantities[name].gravity is not None:
+            known = [t for t, tool in errand.tools.items() if tool.uses in tool_chains()]
+            qmod.check_gravity(errand, master, name, known,
+                               {t for t in known if folder_of(errand.tools[t]).get("tool", "config_file")})
     consumers.update({name: [] for name in selectors if name in values})   # it chooses the tool itself
     consumers.update({name: [] for name in builtin})                        # it is the point's events or threads
 

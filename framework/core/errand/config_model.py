@@ -164,7 +164,7 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
             qname, q = (name if n == 0 else f"{name}_{field_name}"), {"key": binding}
         else:
             raise HeimdallError(f"field {field_name} is bound by a vocabulary word or {{ tool = \"key\" }}", where=f"{where}.fields")
-        q.update({k: v for k, v in common.items() if k in ("description", "bundles") or (k == "label" and n == 0)})
+        q.update({k: v for k, v in common.items() if k in ("description", "bundles", "gravity") or (k == "label" and n == 0)})
         q.update({"values": [row[field_name] for row in rows], "tags": tags})
         if n == 0:
             q["labels"] = labels
@@ -263,9 +263,11 @@ class Quantity:
     key: str | dict | None = None
     target: list[str] = field(default_factory=list)
     format: str = ""
+    gravity: int | dict | None = None                  # where its lines stand in a card, or {tool: that}; None: the tool's
     description: str = ""
     label: str = ""                                    # what a reader sees for it (V539): values.quantity_label
     silent: bool = False                               # a compound quantity's later field: not in point names (v3)
+    fields: list[str] = field(default_factory=list)    # a compound quantity's field: every one's name, lead first
     derived_from: str | None = None                    # a derived axis's source (doc:plots-sets): plot-time only
     bundles: dict = field(default_factory=dict)        # [quantities.<q>.bundles]: a name → its value indices, resolved
 

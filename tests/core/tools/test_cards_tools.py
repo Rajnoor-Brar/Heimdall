@@ -3,6 +3,7 @@ An expected card is tests/fixtures/expected_cards/<name>, read in review; it cha
 from __future__ import annotations
 
 import random
+import shutil
 from pathlib import Path
 
 import pytest
@@ -172,3 +173,72 @@ def test_delphes_final_config_is_its_base_without_comments_then_its_seed():
     rules = step.folder.spec["card"]
     base = [line.strip() for _, line in cards.cleaned(step.card_base[0].read_text(encoding="utf-8"), rules)]
     assert combined(p, "delphes").splitlines() == base + [f"set RandomSeed {p.seed}"]
+
+
+# ── a quantity's gravity ──────────────────────────────────────────────────────────────────────
+
+def _three(tool: str, prefix: str = "", gravities=(-1, 0, 2)) -> dict:
+    """Three quantities whose names' order is against their gravities': z, m, a."""
+    return {name: {"values": [1], "tags": ["t"], "key": {tool: f"{prefix}{name}"}, "gravity": gravity}
+            for name, gravity in zip(("zz", "mm", "aa"), gravities)}
+
+
+def _sets(quantities: dict) -> list[str]:
+    return [f'quantities.{name}={{to={{{next(iter(q["key"]))}="{next(iter(q["key"].values()))}"}}, gravity={q["gravity"]}, '
+            f'fixed="t", points=[{{tag="t", value=1}}]}}' for name, q in quantities.items()]
+
+
+def test_a_quantitys_gravity_orders_a_pythia_card_and_stays_after_a_tune(scratch):
+    base = scratch / "tuned.cmnd"
+    base.write_text("Main:numberOfEvents = 1\nTune:pp = 14\nBeams:eCM = 200.\n", encoding="utf-8")
+    three = _three("pythia", "Q:")
+    _, _, p = plan(raw(tools__pythia__baseconfig=str(base), quantities=three, static={name: "t" for name in three}), scratch)
+    keys = [line.split(" = ")[0] for line in combined(p, "pythia").splitlines()]
+    assert keys[:3] == ["Tune:pp", "Q:zz", "Beams:eCM"]
+    assert keys.index("Q:zz") < keys.index("Q:mm") < keys.index("Q:aa") == len(keys) - 1
+
+
+def test_equal_gravities_are_ordered_by_name_and_a_zero_is_over_the_tools(scratch):
+    three = _three("pythia", "Q:", (1, 1, 1))
+    tune = {"values": [14], "tags": ["t"], "key": {"pythia": "Tune:pp"}, "gravity": 0}
+    _, _, p = plan(raw(quantities={**three, "tune": tune}, static=dict.fromkeys([*three, "tune"], "t")), scratch)
+    keys = [line.split(" = ")[0] for line in combined(p, "pythia").splitlines()]
+    assert keys[-3:] == ["Q:aa", "Q:mm", "Q:zz"]
+    assert keys[0] != "Tune:pp" and keys[:-3] == sorted(keys[:-3], key=str.lower)
+
+
+def test_a_quantitys_gravity_orders_a_herwig_points_lines_after_the_base():
+    before, = plans("Demo/herwig", "single")
+    p, = plans("Demo/herwig", "single", sets=_sets(_three("herwig", "/Herwig/Q:")))
+    old, new = combined(before, "herwig").splitlines(), combined(p, "herwig").splitlines()
+    added = [line for line in new if "/Herwig/Q:" in line]
+    assert [line.split("Q:")[1].split()[0] for line in added] == ["zz", "mm", "aa"]
+    assert [line for line in new if line not in added] == old            # the base, the footer and the seed as they were
+
+
+@pytest.mark.skipif(not shutil.which("mg5_aMC"), reason="gjallarhorn: mg5_aMC")
+def test_a_quantitys_gravity_orders_a_madgraph_card():
+    p, = plans("Demo/madgraph", sets=_sets(_three("madgraph")))
+    keys = [line.split()[1] for line in combined(p, "madgraph").splitlines() if line.split()[1:2] and line.split()[1] in ("zz", "mm", "aa")]
+    assert keys == ["zz", "mm", "aa"]
+
+
+@pytest.mark.skipif(not shutil.which("mg5_aMC"), reason="gjallarhorn: mg5_aMC")
+def test_a_table_of_gravities_moves_one_tools_card_alone():
+    def cards_with(gravity: str):
+        many = [f'quantities.{q}={{to={{madgraph="{q}", shower="Q:{q}"}}, gravity={g}, fixed="t", points=[{{tag="t", value=1}}]}}'
+                for q, g in (("aa", gravity), ("zz", "0"))]
+        p, = plans("Demo/madgraph", sets=many)
+        return [[line for line in combined(p, tag).splitlines() if "seed" not in line] for tag in ("madgraph", "shower")]
+    (mg, py), (mg2, py2) = cards_with("0"), cards_with("{ madgraph = 2, pythia = 0 }")
+    assert py2 == py and mg2 != mg
+    assert mg2.index("set aa 1") > mg2.index("set zz 1") and mg.index("set aa 1") < mg.index("set zz 1")
+
+
+def test_a_gravity_that_moves_no_line_keeps_the_identity(scratch):
+    from core.tools import identity
+    q = {"values": [1], "tags": ["t"], "key": {"pythia": "ZZ:last"}}
+    _, _, p = plan(raw(quantities={"cut": q}, static={"cut": "t"}), scratch)
+    _, _, same = plan(raw(quantities={"cut": {**q, "gravity": 3}}, static={"cut": "t"}), scratch)
+    _, _, moved = plan(raw(quantities={"cut": {**q, "gravity": -3}}, static={"cut": "t"}), scratch)
+    assert identity.identity(same) == identity.identity(p) != identity.identity(moved)

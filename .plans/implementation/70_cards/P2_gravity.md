@@ -8,7 +8,7 @@
 - **Refused:** a gravity on a quantity that writes no card line in any tool table of the errand (only a flag, an option, a config key or a seed): `gravity orders a card's lines, and this quantity writes none`.
 - **Files:** `core/errand/{config,config_model,quantities}.py`, the schema. **Not** `Override`: it stays three fields.
 - **Check:** `python -m pytest -q tests/core/errand/test_config.py tests/core/errand/test_schema_walk.py tests/core/errand/test_key_spelling.py`
-- **Log:**
+- **Log:** 2026-12-25, done, in one commit with P2.2. `Quantity.fields` names a compound's fields, so that its refusal asks all of them; it is asked as a point is planned, where the tools' own mappings are known. The new key is listed in `added_keys.toml`.
 
 ### P2.2 The order · S
 A quantity's gravity goes in its `Entry`, over the tool's. Built-ins and `settings` have the tool's; the footer and the seed keep their place.
@@ -21,7 +21,7 @@ A quantity's gravity goes in its `Entry`, over the tool's. Built-ins and `settin
 
 - **Acceptance:** -1, 0 and 2 come in that order in a Pythia, a Herwig and a MadGraph card, against their names' order; equal ones by name; `{ mg = 2, pythia = 0 }` moves one card alone; one of -1 stays after `Tune:pp`; a point that moves nothing keeps its identity.
 - **Seam:** `cards.write`; `planned(…)` for the render card. **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/core/tools/test_process_generators.py tests/core/tools/test_generators.py tests/golden`, and P0's compare: no card, no identity differs.
-- **Blocked by:** P2.1, P1.1. **Log:**
+- **Blocked by:** P2.1, P1.1. **Log:** 2026-12-25, done. Of the 20 new tests, seven are of the order; all failed on the old code. Of the named files 358 passed, 2 failed (R1); compare: equal, 46 configurations, 197 points; golden: anything else 0.
 
 ### P2.3 A key that is not read is refused · XS
 As the folder is read, beside `_check_inert` (`tools_folders.py:159`): `group` or `reads` in a card that is not `append` and `free`, `refused` in one that is not `append`, and `[card.gravity]` in one of style `none`.

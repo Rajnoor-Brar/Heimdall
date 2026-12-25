@@ -10,8 +10,9 @@ the final config is written in the folder's `[card] order`:
 - `sequential`: a script, whose commands run in order. Each source's lines are kept as written, except
   a source marked `sort`, whose lines (the point's own `set` lines, one per key) are sorted, as above.
 
-A line's gravity is an integer: 0, or what the folder's `[card.gravity]` says of its key wherever it is
-written (Pythia's tunes reset other settings when read, so they rise above them); lower comes earlier.
+A line's gravity is an integer, lower coming earlier: its quantity's, when that gives one; else what the
+folder's `[card.gravity]` says of its key wherever it is written (Pythia's tunes reset other settings when
+read, so they rise above them); else 0. A group's lines keep their written order but for it.
 
 It knows no tool: what differs between tools is the `[card]` table it is handed.
 """
@@ -33,7 +34,7 @@ class Entry:
     value: str
     origin: str                                  # `ep.cmnd:12`, `[tools.pythia].settings`, `built-in events`, …
     line: str                                    # as the tool reads it
-    gravity: int = 0                             # where it stands among the others: lower comes earlier (merge gives it)
+    gravity: int | None = None                   # where it stands among the others, its quantity's own; merge fills it in
 
     @property
     def normal(self) -> str:
@@ -143,12 +144,12 @@ def given(lines: list[str], rules: dict, origin: str) -> Source:
     return Source(tuple(Entry(*(read(line) or ("", "")), origin, line.strip()) for line in lines if line.strip()))
 
 
-def setting(key: str, value: str, origin: str, rules: dict) -> Entry:
+def setting(key: str, value: str, origin: str, rules: dict, gravity: int | None = None) -> Entry:
     """An entry the runner writes (a quantity, a setting, a built-in), in the folder's `[card] line`; one the folder
-    refuses is refused."""
+    refuses is refused. `gravity`: its quantity's own."""
     line = _line(key, value, rules)
     refuse_line(line, rules, origin)
-    return Entry(key, value, origin, line)
+    return Entry(key, value, origin, line, gravity)
 
 
 def _line(key: str, value: str, rules: dict) -> str:
@@ -161,11 +162,16 @@ def _repeatable(entry: Entry, rules: dict) -> bool:
 
 
 def _weighed(source: Source, rules: dict) -> Source:
-    """A source's entries with the gravity the folder gives their keys (`[card.gravity]`)."""
+    """A source's entries, each with its gravity: its own, else the folder's of its key (`[card.gravity]`), else 0."""
     known = {normal(key): value for key, value in rules.get("gravity", {}).items()}
-    if not known:
-        return source
-    return replace(source, entries=tuple(replace(e, gravity=known[e.normal]) if e.normal in known else e for e in source.entries))
+    return replace(source, entries=tuple(replace(e, gravity=known.get(e.normal, 0)) if e.gravity is None else e
+                                         for e in source.entries))
+
+
+def stands(entry: Entry, rules: dict) -> tuple[int, str]:
+    """Where a point's entry stands in a card that its folder renders: by gravity, then by key."""
+    entry, = _weighed(Source((entry,)), rules).entries
+    return entry.gravity, entry.normal
 
 
 def _check_reads(entry: Entry, reads: dict, tag: str) -> None:
@@ -254,7 +260,7 @@ def final(merged: Merged, rules: dict) -> list[Entry]:
             free.append(entry)
     free.sort(key=_place)
     return [replace(e, value=(value := canonical(e.value, rules)), line=_line(e.key, value, rules))
-            for e in free + [e for name in sorted(groups) for e in groups[name]]]
+            for e in free + [e for name in sorted(groups) for e in sorted(groups[name], key=lambda e: e.gravity)]]
 
 
 _YES, _NO = {"on", "true", "yes"}, {"off", "false", "no"}

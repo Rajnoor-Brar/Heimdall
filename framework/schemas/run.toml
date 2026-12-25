@@ -597,6 +597,10 @@ notes = """\
 type = "str|table"
 doc  = "where the value goes: `{ pythia = \"PDF:pSet\" }` a native key per tool table or tool; `{ \"rivet/photo_eic\" = \"R\" }` an analysis option; `{ \"pythia/seed\" = true }` a replica. An entry with a `/` or `true` makes the entries the only consumers"
 
+[quantity.gravity]
+type = "int|table"
+doc  = "where its lines stand in a card, among those that may move: an integer, or one per tool, `{ madgraph = 2, pythia = 0 }`; lower comes earlier, equal ones by name. Left out: the tool's own for that setting (its `tool.toml`'s `[card.gravity]`), else 0"
+
 [quantity.format]
 type = "str"
 doc  = "how the value is written: a Python format, \"{}*GeV\""

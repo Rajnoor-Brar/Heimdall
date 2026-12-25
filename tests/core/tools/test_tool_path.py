@@ -191,3 +191,16 @@ def test_a_folders_leading_and_a_gravity_that_is_no_integer_are_refused(roots):
         with pytest.raises(HeimdallError, match="PDF:pSet.*integer"):
             tools_folders.folders()
 
+
+
+@pytest.mark.parametrize("text, said", [
+    ('refused = [{ pattern = "(", why = "w", hint = "h" }]', "not a regular expression"),
+    ('refused = [{ pattern = "x", why = "w" }]', "pattern, why and hint"),
+    ('refused = ["x"]', "pattern, why and hint"),
+    ('reads = { include = "tunes/" }', "list"),
+])
+def test_a_folders_refused_lines_and_read_files_are_checked_with_it(roots, text, said):
+    folder(roots[0], "pythia", f'extends = "pythia"\n[card]\n{text}\n')
+    with pytest.raises(HeimdallError, match=said) as caught:
+        tools_folders.folders()
+    assert "tools/pythia" in caught.value.where

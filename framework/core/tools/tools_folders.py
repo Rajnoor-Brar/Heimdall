@@ -20,7 +20,7 @@ FOLDER_SECTIONS = {
              "config_always", "template", "packages", "core_weight", "doing"},
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
              "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "gravity", "group",
-             "directives"},
+             "directives", "refused", "reads"},
     "command": {"argv", "env", "cwd", "display", "loads"},
     "options": None,                                      # free: the schema of tool-specific keys
     "outputs": {"products", "event_count", "sidecar", "written", "deal", "combines"},
@@ -154,6 +154,7 @@ def folders() -> dict[str, Folder]:
                 raise HeimdallError(f"[card].style must be one of {', '.join(CARD_STYLES)}", where=str(chain[0][1]))
             _check_inert(spec.get("card", {}), style, str(chain[0][1]))
             _check_gravity(spec.get("card", {}), f"{chain[0][1]}/tool.toml [card.gravity]")
+            _check_lines(spec.get("card", {}), f"{chain[0][1]}/tool.toml [card]")
             found[name] = Folder(name, chain[0][1], spec, chain[0][0], tuple(chain))
         _check_handlers(found)
         _FOLDERS = (chains, found)
@@ -184,6 +185,24 @@ def _check_gravity(card: dict, where: str) -> None:
         if not isinstance(value, int) or isinstance(value, bool):
             raise HeimdallError(f"the gravity of {key} is {value!r}, not an integer", where=where,
                                 hint="0 is where a setting stands when it has none: lower comes earlier, higher later")
+
+
+def _check_lines(card: dict, where: str) -> None:
+    """`[card] refused`, the lines a card may not have, and `reads`, the settings that read a file (doc:tool-contract)."""
+    refused = card.get("refused", [])
+    if not isinstance(refused, list) or not all(isinstance(r, dict) and set(r) == {"pattern", "why", "hint"}
+                                                and all(isinstance(v, str) for v in r.values()) for r in refused):
+        raise HeimdallError("[card] refused is a list of tables, each with pattern, why and hint", where=where)
+    for rule in refused:
+        try:
+            re.compile(rule["pattern"])
+        except re.error as error:
+            raise HeimdallError(f"[card] refused: '{rule['pattern']}' is not a regular expression: {error}", where=where) from None
+    reads = card.get("reads", {})
+    if not isinstance(reads, dict) or not all(isinstance(own, list) and own and all(isinstance(o, str) for o in own)
+                                              for own in reads.values()):
+        raise HeimdallError("[card] reads is a table: a setting = the list of places its tool's own files are in", where=where,
+                            hint='reads = { include = ["tunes/", "setups/"] }')
 
 
 #: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.

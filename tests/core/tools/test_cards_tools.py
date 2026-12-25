@@ -121,6 +121,36 @@ def test_a_quantity_over_tunes_stands_before_the_settings(scratch):
         assert combined(p, "pythia").splitlines()[0] == f"{key} = {FIRST[key]}"
 
 
+@pytest.mark.parametrize("line, why", [
+    ("/* switched off", "block"), ("*/", "block"), ("Main:subrun = 1", "after Main:subrun"),
+    ("HeavyIon:SigFitDefPar = {1.0,2.0", "over the next lines"), ("include = common.cmnd", "reads")])
+def test_a_pythia_line_that_would_change_others_unsaid_is_refused_at_plan(scratch, line, why):
+    """Each run against Pythia 8.319: what followed the line was dropped, or ran at another value, without a word."""
+    base = scratch / "b.cmnd"
+    base.write_text(f"Beams:eCM = 200.\n{line}\n", encoding="utf-8")
+    with pytest.raises(HeimdallError, match=why) as caught:
+        plan(raw(tools__pythia__baseconfig=str(base)), scratch)
+    assert caught.value.where == "b.cmnd:2" and caught.value.hint
+
+
+def test_a_pythia_subrun_is_refused_from_a_setting_and_a_quantity(scratch):
+    with pytest.raises(HeimdallError, match="Main:subrun") as caught:
+        plan(raw(tools__pythia__settings={"Main:subrun": 1}), scratch)
+    assert caught.value.where == "[tools.pythia].settings"
+    with pytest.raises(HeimdallError, match="Main:subrun") as caught:
+        plan(raw(errand__cfgs__one__sweeps=["sub"], quantities__sub={"values": [1], "tags": ["a"], "key": {"pythia": "Main:subrun"}}), scratch)
+    assert caught.value.where == "[quantities.sub] = a"
+
+
+def test_what_only_looks_like_a_refused_pythia_line_is_read(scratch):
+    base = scratch / "b.cmnd"
+    base.write_text("! /* text\n! a set {\n# another {\nHeavyIon:SigFitDefPar = {1.0,2.0}   ! or {\nPDF:pSet = LHAPDF6:a/*b\n"
+                    "include = setups/AngantyrCascade.cmnd\n", encoding="utf-8")
+    _, _, p = plan(raw(tools__pythia__baseconfig=str(base)), scratch)
+    lines = combined(p, "pythia").splitlines()
+    assert lines[0] == "include = setups/AngantyrCascade.cmnd" and "HeavyIon:SigFitDefPar = {1.0,2.0}" in lines
+
+
 def test_the_sidecar_says_what_a_point_value_overrode(scratch):
     import json
     base = scratch / "b.cmnd"

@@ -64,6 +64,42 @@ def test_a_directive_given_twice_is_refused():
         cards.directives("# heimdall: a = 1\n# heimdall: a = 2\n", rules, "x.sin")
 
 
+REFUSED = {**PYTHIA, "refused": [{"pattern": r"^\s*(/\*|\*/)", "why": "a block", "hint": "put ! before each line of it"},
+                                 {"pattern": r"(?i)^\s*Main:subrun\b", "why": "a subrun", "hint": "a card a run"}]}
+
+
+@pytest.mark.parametrize("line", ["/*", "/* text", "*/", "  */ text", "main:subrun = 1"])
+def test_a_line_the_folder_refuses_is_refused_with_its_place(line):
+    """[card] refused (doc:tool-contract), read before the comments go: Pythia's drop takes /* for one."""
+    with pytest.raises(HeimdallError, match="a block|a subrun") as caught:
+        base(f"Beams:eCM = 200.\n{line}\n", REFUSED)
+    assert caught.value.where == "base.cmnd:2" and caught.value.hint
+
+
+def test_a_line_the_folder_refuses_is_refused_from_a_setting_too():
+    with pytest.raises(HeimdallError, match="a subrun") as caught:
+        point(("Main:subrun", "1"), rules=REFUSED)
+    assert caught.value.where == "[tools.pythia].settings"
+    assert len(base("! /* text\nWord:x = a/*b\n", REFUSED).entries) == 1
+
+
+READS = {**PYTHIA, "reads": {"include": ["tunes/", "setups/"]}}
+
+
+@pytest.mark.parametrize("value", ["common.cmnd", "./x.cmnd", "/abs/x.cmnd"])
+def test_a_file_heimdall_cannot_see_is_refused_wherever_it_is_named(value):
+    for source in (base(f"Beams:eCM = 200.\nInclude = {value}\n", READS), point(("include", value), rules=READS)):
+        with pytest.raises(HeimdallError, match="(?i)include.*reads") as caught:
+            cards.merge([source], READS, "shower")
+        assert caught.value.where in ("base.cmnd:2", "[tools.pythia].settings")
+        assert "[tools.shower]" in caught.value.hint and "card = [" in caught.value.hint
+
+
+def test_a_tools_own_file_is_read_and_a_later_card_replaces_it():
+    first, later = (base(f"include = {v}\n", READS, n) for v, n in (("tunes/A.cmnd", "a.cmnd"), ("setups/B.cmnd", "b.cmnd")))
+    assert final([first, later], READS) == ["include = setups/B.cmnd"]
+
+
 # ── merge ──────────────────────────────────────────────────────────────────────────────────────
 
 def test_a_setting_twice_in_one_card_is_refused_naming_both_lines():

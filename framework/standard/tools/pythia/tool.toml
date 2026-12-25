@@ -29,6 +29,15 @@ owned      = ["Main:numberOfEvents", "Parallelism:numThreads", "Random:setSeed",
 # Init:plugins loads code and Init:reuse* holds MPI fits (checked against the settings index, xmldoc/)
 inert      = ["Init:show*", "Next:*", "Print:*", "Stat:*"]
 bools   = ["on", "off"]
+# Lines that would change what Pythia makes of the others, unsaid (each run against 8.319)
+refused = [
+  { pattern = '^\s*(/\*|\*/)', why = "a /* … */ block is not read the same way by Pythia and Heimdall", hint = "put ! before each line of it" },
+  { pattern = '(?i)^\s*Main:subrun\b', why = "Pythia skips every line after Main:subrun, and Heimdall sorts lines after it", hint = "a card a run: a quantity whose values are cards, to = { \"pythia/card\" = true }" },
+  { pattern = '^\s*[A-Za-z0-9][^!]*\{[^}]*$', why = "a value in { } goes on over the next lines, and Heimdall sorts lines", hint = "put the whole { … } on one line" },
+]
+# A setting that reads a file, and where Pythia's own are: they come with the Pythia App_Pythia is built with, whose
+# binary is in the identity
+reads   = { include = ["tunes/", "setups/"] }
 # Seeds from the point's identity (doc:identity). Random:seed is always written, so a serial Pythia in an
 # integrated program is seeded too; PythiaParallel reads Parallelism:seeds (L4).
 seed          = ["Random:setSeed = on", "Random:seed = {seed}"]

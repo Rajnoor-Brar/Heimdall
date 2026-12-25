@@ -46,7 +46,7 @@ refused = [
 - **A value over several lines, run on 2026-12-25:** `HeavyIon:SigFitDefPar = {1.0,2.0`, then `}` on its own line, then `MultipartonInteractions:pT0Ref = 2.4`. Pythia alone ran at 2.4. Heimdall drops the `}` line, so the open brace swallows the next setting: 2.28, without a word.
 - **Acceptance:** a `{` not closed on its line is refused, `{1.0,2.0}` and `! {` are not; `Main:subrun = 1` is refused from a card, `settings` and a quantity; `/*`, `/* text`, `*/` and `*/ text` are each refused with their line; `! /* text` and a value holding `/*` are not.
 - **Seam:** `cards.parse`; once through `--plan` on a scratch errand. **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/core/tools/test_tool_packages.py`
-- **Log:**
+- **Log:** 2026-12-25, done, in one commit with P1.3 (both are what `cards.py` refuses of a line). The pattern for a `{` begins at a letter or a digit, so a comment such as `# a set {` is read (Notes N2).
 
 ### P1.3 A file Heimdall cannot see is refused · S
 A new key of `[card]`: `reads = { include = ["tunes/", "setups/"] }`: a setting that reads another file, and the places its own files are in.
@@ -55,4 +55,4 @@ A new key of `[card]`: `reads = { include = ["tunes/", "setups/"] }`: a setting 
 - **Why Pythia's own may pass:** they come with the Pythia that App_Pythia is built with, and its binary is in the identity.
 - **Acceptance:** `include = common.cmnd`, `./x.cmnd` and `/abs/x.cmnd` refused; `include = tunes/ATLAS-A14-NNPDF23LO.cmnd` and `setups/AngantyrCascade.cmnd` pass and stand early; a later card's `include` replaces an earlier one's, as any setting.
 - **Seam, check:** as P1.2.
-- **Log:**
+- **Log:** 2026-12-25, done with P1.2. `cards.merge` takes the table's name for the hint. No fixture card is refused.

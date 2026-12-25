@@ -98,6 +98,14 @@ def cleaned(text: str, rules: dict):
         depth = max(0, depth + line.count("{") - line.count("}"))
 
 
+def refuse_line(line: str, rules: dict, where: str) -> None:
+    """A line the folder refuses (`[card] refused`, doc:tool-contract): one that would change what the tool makes of the
+    others without a word. A base card's are asked as written, its comments not yet gone."""
+    for rule in rules.get("refused", ()):
+        if re.search(rule["pattern"], line):
+            raise HeimdallError(f"'{line.strip()}': {rule['why']}", where=where, hint=rule["hint"])
+
+
 def directives(text: str, rules: dict, origin: str) -> dict[str, tuple[str, str]]:
     """What a card's comments tell the runner (`[card] directives`, a regex with a name and a value
     group: Whizard's `# heimdall: beam_structure = …`): name → (value, origin). Read before the
@@ -119,6 +127,8 @@ def directives(text: str, rules: dict, origin: str) -> dict[str, tuple[str, str]
 def parse(text: str, rules: dict, origin: str) -> Source:
     """A base card's entries, comments and blank lines gone; `origin` names the file (`ep.cmnd`)."""
     read = grammar(rules)
+    for number, line in enumerate(text.splitlines(), start=1):
+        refuse_line(line, rules, f"{origin}:{number}")
     entries = []
     for number, line in cleaned(text, rules):
         parsed = read(line)
@@ -134,9 +144,15 @@ def given(lines: list[str], rules: dict, origin: str) -> Source:
 
 
 def setting(key: str, value: str, origin: str, rules: dict) -> Entry:
-    """An entry the runner writes (a quantity, a setting, a built-in), in the folder's `[card] line`."""
-    line = rules.get("line", "{key} = {value}").replace("{key}", key).replace("{value}", value)
+    """An entry the runner writes (a quantity, a setting, a built-in), in the folder's `[card] line`; one the folder
+    refuses is refused."""
+    line = _line(key, value, rules)
+    refuse_line(line, rules, origin)
     return Entry(key, value, origin, line)
+
+
+def _line(key: str, value: str, rules: dict) -> str:
+    return rules.get("line", "{key} = {value}").replace("{key}", key).replace("{value}", value)
 
 
 def _repeatable(entry: Entry, rules: dict) -> bool:
@@ -152,6 +168,16 @@ def _weighed(source: Source, rules: dict) -> Source:
     return replace(source, entries=tuple(replace(e, gravity=known[e.normal]) if e.normal in known else e for e in source.entries))
 
 
+def _check_reads(entry: Entry, reads: dict, tag: str) -> None:
+    """A setting that reads another file (`[card] reads`: its key → where the tool's own files are) names one of the
+    tool's own: the identity holds the name alone, so a change in a file of the user's would rerun nothing."""
+    own = reads.get(entry.normal)
+    if own is not None and not entry.value.startswith(tuple(own)):
+        raise HeimdallError(f"'{entry.line}' reads a file whose changes Heimdall would not see", where=entry.origin,
+                            hint=f'card = ["common.cmnd", "mine.cmnd"] in [tools.{tag or "<name>"}] joins your own files in '
+                                 f"that order, the later winning; {entry.key} is for the tool's own ({', '.join(own)})")
+
+
 def _place(entry: Entry) -> tuple:
     """What entries that commute are sorted by."""
     return entry.gravity, entry.normal, entry.value
@@ -164,13 +190,16 @@ def _order(rules: dict) -> str:
     return order
 
 
-def merge(sources: list[Source], rules: dict) -> Merged:
+def merge(sources: list[Source], rules: dict, tag: str = "") -> Merged:
     """The sources as one card, the last source given winning (doc:tool-contract). A `free` card holds
     each setting once: one set twice in one source is refused, naming both lines, and across sources
     the later one's value replaces the earlier one's, which is kept in `overrode`. A repeatable command
     is kept every time. A `sequential` card is a script: nothing replaces anything, since a later `set`
-    is read later; a source marked `sort` is sorted."""
+    is read later; a source marked `sort` is sorted. `tag`: the tool's table, for what a refusal says."""
     order = _order(rules)
+    reads = {normal(key): own for key, own in rules.get("reads", {}).items()}
+    for entry in (e for source in sources for e in source.entries) if reads else ():
+        _check_reads(entry, reads, tag)
     sources = [_weighed(source, rules) for source in sources]
     if order == "sequential":
         return Merged([entry for source in sources
@@ -224,7 +253,7 @@ def final(merged: Merged, rules: dict) -> list[Entry]:
         else:
             free.append(entry)
     free.sort(key=_place)
-    return [setting(e.key, canonical(e.value, rules), e.origin, rules)
+    return [replace(e, value=(value := canonical(e.value, rules)), line=_line(e.key, value, rules))
             for e in free + [e for name in sorted(groups) for e in groups[name]]]
 
 

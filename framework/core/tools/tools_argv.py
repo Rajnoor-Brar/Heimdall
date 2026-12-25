@@ -124,7 +124,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
             step.card_point = plan.out / "cards" / f"{step.tag}.point.{ext}"
             step.card_sources = [*(cards.parse(text, rules, b.name) for b, text in zip(step.card_base, bases)),
                                  cards.Source(tuple(entries), sort=True), cards.given(footer, rules, "the runner (the footer)")]
-            step.identity_parts["card"] = cards.identity_lines(cards.merge(step.card_sources, rules), rules)   # refuses a key twice; inert left out
+            step.identity_parts["card"] = cards.identity_lines(cards.merge(step.card_sources, rules, step.tag), rules)   # refuses a key twice; inert left out
         else:                                   # render.py writes the whole card: base and values merged
             read = {}                                    # what the bases' comments tell the runner ([card] directives)
             for b, text in zip(step.card_base, bases):

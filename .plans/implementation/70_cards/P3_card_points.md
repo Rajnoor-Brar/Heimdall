@@ -24,7 +24,7 @@ In `tools_argv.py`, `step.card_base` is the table's cards, then the point's, sev
 
 - **Acceptance:** an errand of another assignment that imports the quantity plans the same identities as the file it came from.
 - **Check:** `python -m pytest -q tests/core/errand/test_errand_file.py tests/core/errand/test_layers.py`
-- **Blocked by:** P3.2. **Log:**
+- **Blocked by:** P3.2. **Log:** 2026-12-25, done; its test failed before.
 
 ### P3.4 The records · S
 | File | Holds |

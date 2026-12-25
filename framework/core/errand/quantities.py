@@ -175,10 +175,11 @@ def static_values(errand, configuration) -> dict[str, int]:
     return out
 
 
-def card_target(target: str) -> str:
-    """The tool a target gives cards to (`"pythia/card"`), else "" (one with a key is an analysis called card)."""
-    tag, _, rest = target.partition("/")
-    return tag if rest == "card" else ""
+def card_tool(quantity) -> str:
+    """The tool a quantity gives cards to (`to = { "pythia/card" = true }`), else "": with a key in place of true, it is
+    an option of an analysis called card."""
+    keyed = quantity.key if isinstance(quantity.key, dict) else {}
+    return next((tag for tag, _, rest in (t.partition("/") for t in quantity.target) if rest == "card" and tag not in keyed), "")
 
 
 def mappings(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> list[Mapping]:
@@ -216,7 +217,7 @@ def _reached(errand, master: dict, name: str, tags: list[str], configured: set) 
             key = quantity.key.get(tag, quantity.key.get(tool.uses)) if isinstance(quantity.key, dict) else quantity.key
             if rest == "seed":
                 out.append(Mapping(tag, "seed"))
-            elif card_target(target) and not key:
+            elif rest == "card" and not key:
                 out.append(Mapping(tag, "card"))
             elif rest:
                 if not key:

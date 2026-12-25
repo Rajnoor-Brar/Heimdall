@@ -269,8 +269,8 @@ def _assignment_of(path: Path, raw: dict, fallback: str) -> str:
 
 def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
     """An imported file of another folder, its bare path keys made absolute against its own folder (cards,
-    filters, its master: beside it) and assignment (V94), so its tools find their cards wherever it is imported. The keys are those the schema marks `path`; a value
-    that is ./…, /… or path:<command> is left as it is. Paths are resolved alike either way, so no
+    filters, its master: beside it) and assignment (V94), so its tools find their cards wherever it is imported. The keys
+    are those the schema marks `path`, and the values of a quantity that gives a tool its cards; a value that is ./…, /… or path:<command> is left as it is. Paths are resolved alike either way, so no
     identity moves."""
     def fixed(value, root: str):
         if isinstance(value, list):
@@ -287,10 +287,20 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
     if isinstance(raw.get("tools"), dict):
         out["tools"] = {tag: {k: fixed(v, tool[k]) if k in tool else v for k, v in table.items()}
                         if isinstance(table, dict) else table for tag, table in raw["tools"].items()}
+    if isinstance(raw.get("quantities"), dict):
+        out["quantities"] = {name: {**q, "points": [{**row, "value": fixed(row["value"], tool["card"])}
+                                                    if isinstance(row, dict) and "value" in row else row for row in q["points"]]}
+                             if _gives_cards(q) else q for name, q in raw["quantities"].items()}
     for section, table in (("plot", "plot"), ("file", "file")):
         if isinstance(raw.get(section), dict):
             out[section] = {k: fixed(v, marked(table)[k]) if k in marked(table) else v for k, v in raw[section].items()}
     return out
+
+
+def _gives_cards(q) -> bool:
+    """A quantity as written whose values are cards: `to = { "<tool>/card" = true }`."""
+    return isinstance(q, dict) and isinstance(q.get("points"), list) and isinstance(q.get("to"), dict) \
+        and any(name.endswith("/card") and value is True for name, value in q["to"].items())
 
 
 def _wrote(writers: dict | None, table: dict, path, prefix: tuple = ()) -> None:

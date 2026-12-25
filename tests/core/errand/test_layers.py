@@ -480,3 +480,25 @@ def test_show_config_names_only_the_files_own_keys(scratch):
     shown = {line.split()[0] for line in text.splitlines()[1:] if line.startswith("  ") and " = " in line}
     assert {"events", "chain", "points", "folder", "seed"} & shown and not {"event_count", "tools", "sweeps", "label", "seed_type"} & shown
     assert "errand.cfgs" not in text and "[static]" not in text
+
+
+def test_an_imported_quantitys_cards_stay_beside_the_file_that_names_them(scratch, monkeypatch):
+    """A card given by a quantity (`to = { "pythia/card" = true }`), bare: found where the imported file is, so the
+    importer's points are the same points. A name that says where it is (./, /, path:) is left."""
+    from helpers import plans_of
+    root = scratch / "configs"
+    for name in ("Other", "Demo"):
+        (root / name).mkdir(parents=True)
+    monkeypatch.setenv("HEIMDALL_CONFIGS", str(root))
+    for card, line in (("base", "Beams:eCM = 200."), ("soft", "SoftQCD:all = on"), ("hard", "HardQCD:all = on"), ("more", "PhaseSpace:pTHatMin = 9.")):
+        (root / "Other" / f"{card}.cmnd").write_text(line + "\n", encoding="utf-8")
+    setup = {"values": ["soft.cmnd", ["hard.cmnd", "more.cmnd"]], "tags": ["soft", "hard"], "target": "pythia/card"}
+    theirs = used(raw(errand__name="other", errand__assignment="Other", errand__cfgs__one__sweeps=["setup"],
+                      tools__pythia__baseconfig="base.cmnd", quantities={"setup": setup}))
+    (root / "Other" / "other.toml").write_text(file_text(theirs), encoding="utf-8")
+    (root / "Demo" / "mine.toml").write_text(file_text(
+        {"config": {"import": "Other/other"}, "errand": {"name": "mine", "assignment": "Demo"}}), encoding="utf-8")
+    errand, _, _, mine = plans_of("Demo/mine")
+    other = str(root / "Other")
+    assert errand.quantities["setup"].values == [f"{other}/soft.cmnd", [f"{other}/hard.cmnd", f"{other}/more.cmnd"]]
+    assert [p.identity for p in mine] == [p.identity for p in plans_of("Other/other")[3]]

@@ -18,7 +18,7 @@ from pathlib import Path
 from . import schema
 from core.primitives.errors import HeimdallError, did_you_mean, say_once
 from core.primitives.paths import config_file, configs_root, tool_chains
-from .quantities import card_target, check_shapes
+from .quantities import card_tool, check_shapes
 from core.primitives.values import one, read_bundles
 from .sweep import Listed
 from .sweep_sets import check_curve_style
@@ -369,7 +369,7 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
 
 def _check_cards(quantity: Quantity, at: str) -> None:
     """A quantity that gives a tool its cards (`to = { "<tool>/card" = true }`): each value a name, or names."""
-    tool = next((t for t in map(card_target, quantity.target) if t and not (isinstance(quantity.key, dict) and t in quantity.key)), "")
+    tool = card_tool(quantity)
     if not tool:
         return
     if quantity.format:

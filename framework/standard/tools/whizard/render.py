@@ -59,7 +59,8 @@ def literal(value) -> str:
 
 def card(bases: list[str], overrides: list, context: dict) -> str:
     if len(bases) != 1:
-        raise HeimdallError("a Whizard tool takes one base card", where=f"[tools.{context.get('tag')}].card")
+        raise HeimdallError("a Whizard tool takes one base card", where=f"[tools.{context.get('tag')}].card",
+                            hint='when a quantity gives each point its card (to = { "whizard/card" = true }), its table has none')
     base = bases[0]
     owned = sorted({m.group(1).lower() for line in base.splitlines() if not line.lstrip().startswith("#")
                     and (m := ASSIGNMENT.match(line)) and m.group(1).lower() in context["owned"]})

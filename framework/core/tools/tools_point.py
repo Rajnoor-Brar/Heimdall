@@ -60,7 +60,8 @@ class Step:
     count_check: tuple[Path, Path, str, str | None] | None = None     # (product partial, sidecar, reader, output key)
     stall_after: float = 300.0
     timeout: float = 0.0
-    card_base: list[Path] = field(default_factory=list)
+    card_base: list[Path] = field(default_factory=list)                # the table's cards, then the point's own
+    card_shared: int = 0               # how many of them are the table's: every point's
     card_lines: list[str] = field(default_factory=list)                # the point card, before seeds
     card_sources: list = field(default_factory=list)   # style append: the bases', the point's and the footer's cards.Source
     card_final: tuple = ()                             # style append, once finalised: (the final entries, what each overrode)

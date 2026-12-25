@@ -360,3 +360,43 @@ def test_a_compound_quantitys_gravity_needs_one_field_that_writes_a_card_line(sc
     plan(raw(quantities__cut=cut({"pythia": "Cut:y"}), **cfg), scratch)
     with pytest.raises(HeimdallError, match="this quantity writes none"):
         plan(raw(quantities__cut=cut("cut_y"), **cfg), scratch)
+
+
+# ── a card as a point: to = { "<tool>/card" = true } ──────────────────────────────────────────
+
+def _setup(values=("soft.cmnd", ["hard.cmnd", "extra.cmnd"]), **keys) -> dict:
+    return {"values": list(values), "tags": ["soft", "hard"][:len(values)], "target": "pythia/card", **keys}
+
+
+def test_a_quantity_may_give_a_tool_its_cards(scratch):
+    from core.errand import quantities
+    errand = parse(raw(quantities__setup=_setup(gravity=2)), scratch)
+    master = quantities.load_master(errand.assignment, errand.master_toml)
+    found, = quantities.mappings(errand, master, "setup", ["pythia", "rivet"])
+    assert (found.tag, found.form, found.gravity) == ("pythia", "card", 2)
+
+
+@pytest.mark.parametrize("value", [3, [], ["a.cmnd", 1], "", [""], True])
+def test_a_card_quantitys_value_is_a_name_or_names_and_its_refusal_names_the_row(value, scratch):
+    error = fails(raw(quantities__setup=_setup(["soft.cmnd", value])), scratch, "point 2 \\(hard\\) gives pythia no card")
+    assert "a card's name, or a list of names" in error.hint
+
+
+def test_a_card_quantity_has_no_format_and_no_key_beside_it(scratch):
+    fails(raw(quantities__setup=_setup(format="{}.cmnd")), scratch, "format writes a value, and a card is read as it is")
+    with pytest.raises(HeimdallError, match="gives pythia a card and a key"):
+        config.parse({**_file(raw()), "quantities": {"setup": {
+            "to": {"pythia/card": True, "pythia": "A:b"}, "points": [{"tag": "a", "value": "a.cmnd"}]}}}, scratch / "t.toml")
+
+
+def _file(data: dict) -> dict:
+    from helpers import as_file
+    return as_file(data)
+
+
+def test_a_string_beside_card_is_still_an_analysis_option(scratch):
+    from core.errand import quantities
+    cut = {"values": [1, 2], "tags": ["a", "b"], "target": "rivet/card", "key": "R"}
+    errand = parse(raw(quantities__cut=cut), scratch)
+    found, = quantities.mappings(errand, quantities.load_master(errand.assignment, errand.master_toml), "cut", ["rivet"])
+    assert (found.form, found.analysis, found.key) == ("option", "card", "R")

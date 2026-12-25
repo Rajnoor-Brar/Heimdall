@@ -7,7 +7,7 @@
 - **Refused:** on a tool with no card (`style = "none"`), saying so; with `format`, which writes no line here. `"rivet/card" = "R"`, a string, stays an analysis option.
 - **The schema's doc** of `quantity.to`, and `_to`'s own error, name the form. That of `quantity.to` and of `[tools.x].card` both say that cards are applied in the order written (C6).
 - **Check:** `python -m pytest -q tests/core/errand/test_config.py tests/core/tools/test_point_plan.py`
-- **Blocked by:** P2.1. **Log:**
+- **Blocked by:** P2.1. **Log:** 2026-12-25, done with P3.2. The values, `format` and a key beside the card are refused as the file is read; a tool with no card when a point is planned.
 
 ### P3.2 The reading · S
 In `tools_argv.py`, `step.card_base` is the table's cards, then the point's, several quantities' by (gravity, name). Each is found as `[tools.x].card` finds one; one not there is refused, `where = [quantities.setup] = soft`. `Step.card_shared` is how many are the table's.
@@ -17,7 +17,7 @@ In `tools_argv.py`, `step.card_base` is the table's cards, then the point's, sev
 - **Order (C6):** two cards that set one key, given both ways round: the later one's value stands. One test.
 - **Acceptance:** two rows are two points of one Run with two identities; an edit of one card moves that point's identity alone; a point's card equal to the table's own gives the identity a plain `card = […]` gives.
 - **Seam:** `planned(…)` on a scratch errand, for Pythia, Herwig and Sherpa. **Check:** `python -m pytest -q tests/core/tools/test_point_plan.py tests/core/tools/test_generators.py tests/core/tools/test_prepare_tasks.py tests/golden`
-- **Blocked by:** P3.1, P2.2. **Log:**
+- **Blocked by:** P3.1, P2.2. **Log:** 2026-12-25, done; 18 tests of both steps failed before. Of the named files 342 passed, 4 failed (R1, R2); compare: equal. Pythia's, Herwig's and Sherpa's cards are asked as planned, with placeholder generators (Notes N1): no tool has read one here.
 
 ### P3.3 Through an import · XS
 `config_imports._rebased` makes the rows' card names absolute as it does `[tools.x].card`, for a quantity whose `to` has a `/card` entry; `./…`, `/…` and `path:…` stay.

@@ -18,7 +18,7 @@ from pathlib import Path
 from . import schema
 from core.primitives.errors import HeimdallError, did_you_mean, say_once
 from core.primitives.paths import config_file, configs_root, tool_chains
-from .quantities import check_shapes
+from .quantities import card_target, check_shapes
 from core.primitives.values import one, read_bundles
 from .sweep import Listed
 from .sweep_sets import check_curve_style
@@ -361,9 +361,25 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
                                 silent=silent)
     quantity.bundles = read_bundles(quantity, table.get("bundles", {}), at)
     check_shapes(quantity, at)                                          # V58: the vocabulary's shape
+    _check_cards(quantity, at)
     no_tlatex(quantity.labels, f"{at}.labels")
     no_tlatex(quantity.label, f"{at}.label")
     return quantity
+
+
+def _check_cards(quantity: Quantity, at: str) -> None:
+    """A quantity that gives a tool its cards (`to = { "<tool>/card" = true }`): each value a name, or names."""
+    tool = next((t for t in map(card_target, quantity.target) if t and not (isinstance(quantity.key, dict) and t in quantity.key)), "")
+    if not tool:
+        return
+    if quantity.format:
+        raise HeimdallError("format writes a value, and a card is read as it is", where=f"{at}.format", hint="leave it out")
+    for n, value in enumerate(quantity.values, start=1):
+        names = value if isinstance(value, list) else [value]
+        if not names or not all(isinstance(name, str) and name for name in names):
+            tag = f" ({quantity.tags[n - 1]})" if quantity.tags else ""
+            raise HeimdallError(f"point {n}{tag} gives {tool} no card: {value!r}", where=f"{at}.points",
+                                hint='a value is a card\'s name, or a list of names: value = "soft.cmnd"')
 
 
 def _check_gravity(quantity: Quantity, tools: dict, at: str) -> None:

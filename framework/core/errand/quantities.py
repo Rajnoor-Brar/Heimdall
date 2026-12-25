@@ -5,7 +5,7 @@ through a mapping:
   * from the master TOML, by tool type: [quantities.<tool>.compatible_quantities].<q>;
   * or from the quantity's own `key` table ({<tag or tool> = key});
   * or explicitly through `target` = "<tag>", "<tag>/<analysis>" (a Rivet analysis option) or
-    "<tag>/seed" (a replica: it only changes the seed).
+    "<tag>/seed" (a replica: it only changes the seed) or "<tag>/card" (a point's own cards, after the table's).
 
 A quantity that is active (swept, or given a static value) and reaches no tool is an error (rule
 C7), because a value that changes a directory name and nothing else is the silent failure v1 kept
@@ -89,7 +89,7 @@ class Override(NamedTuple):
 class Mapping:
     """How one quantity reaches one tool."""
     tag: str
-    form: str            # key | keys | flag | config | option | seed
+    form: str            # key | keys | flag | config | option | seed | card
     key: Any = None      # the native key(s), flag, config key or option name
     format: str = ""
     analysis: str = ""   # for form = option
@@ -175,6 +175,12 @@ def static_values(errand, configuration) -> dict[str, int]:
     return out
 
 
+def card_target(target: str) -> str:
+    """The tool a target gives cards to (`"pythia/card"`), else "" (one with a key is an analysis called card)."""
+    tag, _, rest = target.partition("/")
+    return tag if rest == "card" else ""
+
+
 def mappings(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> list[Mapping]:
     """Every way quantity `name` reaches the tools `tags` of this configuration, each with the quantity's gravity for
     that tool: its table's name over its folder's. `configured`: the tags whose folder writes a config file
@@ -189,7 +195,7 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
 def check_gravity(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> None:
     """A gravity orders a card's lines, so its quantity (one field of it, a compound one's) writes one in some tool table."""
     quantity = errand.quantities[name]
-    if quantity.gravity is not None and not any(m.form in ("key", "keys") for field in quantity.fields or [name]
+    if quantity.gravity is not None and not any(m.form in ("key", "keys", "card") for field in quantity.fields or [name]
                                                 for m in mappings(errand, master, field, tags, configured)):
         raise HeimdallError("gravity orders a card's lines, and this quantity writes none",
                             where=f"{errand.path}: [quantities.{name}].gravity", hint="leave it out")
@@ -210,6 +216,8 @@ def _reached(errand, master: dict, name: str, tags: list[str], configured: set) 
             key = quantity.key.get(tag, quantity.key.get(tool.uses)) if isinstance(quantity.key, dict) else quantity.key
             if rest == "seed":
                 out.append(Mapping(tag, "seed"))
+            elif card_target(target) and not key:
+                out.append(Mapping(tag, "card"))
             elif rest:
                 if not key:
                     raise HeimdallError(f"target '{target}' is an analysis option: give its name in key",

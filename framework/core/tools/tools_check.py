@@ -167,7 +167,7 @@ def describe(plan: PointPlan, errand) -> list[str]:
     lines = [f"point {plan.point.index} {plan.point.name}   identity {plan.identity[:12]}   seed {plan.seed}{drawn}"]
     for name, index in plan.values.items():
         quantity = errand.quantities[name]
-        where = ", ".join(dict.fromkeys(f"{_unsharded(m.tag, plan)}:{m.key if m.form != 'seed' else 'seed'}"
+        where = ", ".join(dict.fromkeys(f"{_unsharded(m.tag, plan)}:{m.form if m.form in ('seed', 'card') else m.key}"
                                         for m in plan.consumers.get(name, [])))
         lines.append(f"  {name:12s} = {tag_of(quantity, index):14s} → {where}")
     for g, group in enumerate(plan.groups, start=1):

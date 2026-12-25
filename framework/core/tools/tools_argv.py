@@ -44,6 +44,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
     line_format = folder.get("card", "line", "{key} = {value}")
     rules = folder.spec.get("card", {})
     entries: list[cards.Entry] = []             # the point's settings, for the final config (cards.merge)
+    own_cards: list[tuple] = []                 # the point's own cards: (gravity, quantity, its names, who gives them)
 
     def claim(key: str, value: Any, origin: str, fmt: str = "", gravity: int | None = None) -> None:
         normal = "".join(key.split()).lower()
@@ -98,18 +99,25 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
         if order and qmod.vocabulary().get(name, {}).get("per_beam") and isinstance(value, list) and len(value) == 2:
             value = [value[i] for i in order]
         for mapping in found:
-            if mapping.tag == step.tag:
+            if mapping.tag == step.tag and mapping.form == "card":
+                if style == "none":
+                    raise HeimdallError(f"{folder.name} has no card", where=origin, hint="its values are flags or options")
+                own_cards.append((mapping.gravity or 0, name, value if isinstance(value, list) else [value], origin))
+            elif mapping.tag == step.tag:
                 apply(mapping, value, origin)
 
     step.identity_parts.update({"flags": flags, "options": options, "config_values": config_values})
     if style in ("append", "render"):
         ext = folder.get("card", "ext", "txt")
         comment = folder.get("card", "comment", "#")
-        step.card_base = [resolve(b, "card", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{step.tag}].card")
-                          for b in tool.card]
-        for base in step.card_base:
+        named = [(card, f"[tools.{step.tag}].card") for card in tool.card]     # the table's, then the point's own
+        named += [(card, origin) for _, _, names, origin in sorted(own_cards) for card in names]
+        step.card_shared = len(tool.card)
+        for card, where in named:
+            base = resolve(card, "card", assignment=errand.assignment, folder=errand.folder, where=where)
             if not base.is_file():
-                raise HeimdallError("base config not found", where=f"[tools.{step.tag}].card: {base}")
+                raise HeimdallError("base config not found", where=f"{where}: {base}")
+            step.card_base.append(base)
         output_name = (step.outputs[0].path.name if step.outputs          # an export-only step: its table's
                        else Path(tool.output[0]).name if tool.output else "")
         where_footer = f"{folder.name}/tool.toml [card].footer"

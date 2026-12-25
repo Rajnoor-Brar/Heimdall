@@ -159,3 +159,13 @@ was = "beside each page, <page>.working.<fmt>: the page with what the engine did
 path = ["slurm", "login_cores", "doc"]
 step = "round 67.1 P1"
 was = "on a login node, the cores a command takes when it would take them all (utils build's make -j)"
+
+[[changed]]
+path = ["quantity", "to", "doc"]
+step = "round 70 P3.1"
+was = "where the value goes: `{ pythia = \"PDF:pSet\" }` a native key per tool table or tool; `{ \"rivet/photo_eic\" = \"R\" }` an analysis option; `{ \"pythia/seed\" = true }` a replica. An entry with a `/` or `true` makes the entries the only consumers"
+
+[[changed]]
+path = ["tool", "card", "doc"]
+step = "round 70 P3.1"
+was = "native base card(s), read in order (beside the file naming them, `configs/<folder>/`). Tools with a card only."

@@ -264,3 +264,108 @@ def test_a_marker_in_a_rendered_card_is_refused(scratch):
     with pytest.raises(HeimdallError, match="madgraph's folder writes this card") as caught:
         plans("Demo/madgraph", sets=[f'tools.madgraph.card="{marked}"'])
     assert caught.value.where == "marked.mg5:1"
+
+
+# ── a card as a point: to = { "<tool>/card" = true } ──────────────────────────────────────────
+
+def _card(scratch, name: str, text: str) -> str:
+    (scratch / name).write_text(text, encoding="utf-8")
+    return str(scratch / name)
+
+
+def _setups(scratch, **quantity) -> dict:
+    """Two rows, each its own cards, over the table's one."""
+    base = _card(scratch, "common.cmnd", "Main:numberOfEvents = 1\nBeams:eCM = 200.\nPhaseSpace:pTHatMin = 5.\n")
+    soft = _card(scratch, "soft.cmnd", "SoftQCD:all = on\n")
+    hard = [_card(scratch, "hard.cmnd", "HardQCD:all = on\nPhaseSpace:pTHatMin = 20.\n"), _card(scratch, "more.cmnd", "PhaseSpace:pTHatMin = 30.\n")]
+    return raw(tools__pythia__baseconfig=base, errand__cfgs__one__sweeps=["setup"],
+               quantities={"setup": {"values": [soft, hard], "tags": ["soft", "hard"], "target": "pythia/card", **quantity}})
+
+
+def _identities(data, scratch) -> list[str]:
+    from core.tools import identity
+    return [identity.identity(plan(data, scratch, point=i)[2]) for i in range(2)]
+
+
+def test_each_point_reads_the_tables_cards_then_its_own_the_later_winning(scratch):
+    data = _setups(scratch)
+    soft, hard = (plan(data, scratch, point=i)[2] for i in range(2))
+    assert "SoftQCD:all = on" in combined(soft, "pythia") and "PhaseSpace:pTHatMin = 5.0" in combined(soft, "pythia")
+    assert "HardQCD:all = on" in combined(hard, "pythia") and "PhaseSpace:pTHatMin = 30.0" in combined(hard, "pythia")
+    step = hard.rendered["pythia"]
+    assert [p.name for p in step.card_base] == ["common.cmnd", "hard.cmnd", "more.cmnd"] and step.card_shared == 1
+
+
+def test_an_edit_of_one_points_card_moves_its_identity_alone(scratch):
+    data = _setups(scratch)
+    soft, hard = _identities(data, scratch)
+    assert soft != hard
+    (scratch / "soft.cmnd").write_text("SoftQCD:all = on\nPartonLevel:MPI = off\n", encoding="utf-8")
+    again, same = _identities(data, scratch)
+    assert again != soft and same == hard
+
+
+def test_a_points_card_is_the_identity_that_the_same_card_in_the_table_gives(scratch):
+    from core.tools import identity
+    data = _setups(scratch)
+    given = identity.identity(plan(data, scratch, point=1)[2])
+    cards_ = [data["tools"]["pythia"]["baseconfig"], *data["quantities"]["setup"]["values"][1]]
+    _, _, p = plan(raw(tools__pythia__baseconfig=cards_, quantities=None), scratch)
+    assert identity.identity(p) == given
+
+
+def test_two_cards_that_set_one_key_are_read_in_the_order_written(scratch):
+    data = _setups(scratch)
+    hard, more = data["quantities"]["setup"]["values"][1]
+    for order, value in (([hard, more], "30.0"), ([more, hard], "20.0")):
+        data["quantities"]["setup"]["values"][1] = order
+        assert f"PhaseSpace:pTHatMin = {value}" in combined(plan(data, scratch, point=1)[2], "pythia")
+
+
+def test_two_quantities_cards_are_read_by_gravity_then_name(scratch):
+    a, b = _card(scratch, "a.cmnd", "PhaseSpace:pTHatMin = 1.\n"), _card(scratch, "b.cmnd", "PhaseSpace:pTHatMin = 2.\n")
+    def got(**gravity):
+        q = {n: {"values": [v], "tags": ["t"], "target": "pythia/card", **({"gravity": gravity[n]} if n in gravity else {})}
+             for n, v in (("qa", a), ("qb", b))}
+        _, _, p = plan(raw(quantities=q, static={"qa": "t", "qb": "t"}), scratch)
+        return [line for line in combined(p, "pythia").splitlines() if "pTHatMin" in line]
+    assert got() == ["PhaseSpace:pTHatMin = 2.0"] and got(qa=1) == ["PhaseSpace:pTHatMin = 1.0"]
+
+
+def test_a_points_card_that_is_not_there_is_refused_naming_its_row(scratch):
+    data = _setups(scratch)
+    (scratch / "soft.cmnd").unlink()
+    with pytest.raises(HeimdallError, match="base config not found") as caught:
+        plan(data, scratch)
+    assert "[quantities.setup] = soft" in caught.value.where and "soft.cmnd" in caught.value.where
+
+
+def test_a_card_for_a_tool_that_has_none_is_refused(scratch):
+    data = _setups(scratch, target="rivet/card")
+    with pytest.raises(HeimdallError, match="rivet has no card") as caught:
+        plan(data, scratch)
+    assert "[quantities.setup] = soft" in caught.value.where
+
+
+def test_a_herwig_point_reads_its_own_card_after_the_tables(scratch):
+    extra = _card(scratch, "own.in", "set /Herwig/Q:x 1\n")
+    p, = plans("Demo/herwig", "single", sets=[f'quantities.setup={{to={{"herwig/card"=true}}, fixed="t", points=[{{tag="t", value="{extra}"}}]}}'])
+    lines = combined(p, "herwig").splitlines()
+    assert lines.index("insert SubProcess:MatrixElements[0] MEDISNC") + 1 == lines.index("set /Herwig/Q:x 1") < next(
+        i for i, line in enumerate(lines) if "BeamEMaxA" in line)
+
+
+@pytest.mark.skipif(not shutil.which("Sherpa"), reason="gjallarhorn: Sherpa")
+def test_a_sherpa_points_card_is_laid_over_the_tables(scratch):
+    extra = _card(scratch, "own.yaml", "MI_HANDLER: None\nMY_KEY: 3\n")
+    p, = plans("Demo/sherpa", "single", sets=[f'quantities.setup={{to={{"sherpa/card"=true}}, fixed="t", points=[{{tag="t", value="{extra}"}}]}}'])
+    assert "MY_KEY: 3" in combined(p, "sherpa")
+
+
+@pytest.mark.skipif(not shutil.which("whizard"), reason="gjallarhorn: whizard")
+def test_a_whizard_table_with_a_card_leaves_none_for_a_point_and_says_so(scratch):
+    extra = _card(scratch, "own.sin", "model = SM\n")
+    setup = f'quantities.setup={{to={{"whizard/card"=true}}, fixed="t", points=[{{tag="t", value="{extra}"}}]}}'
+    with pytest.raises(HeimdallError, match="one base card") as caught:
+        plans("Demo/whizard", "single", sets=[setup])
+    assert "its table has none" in caught.value.hint

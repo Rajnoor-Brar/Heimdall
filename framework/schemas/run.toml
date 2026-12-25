@@ -595,7 +595,7 @@ notes = """\
 
 [quantity.to]
 type = "str|table"
-doc  = "where the value goes: `{ pythia = \"PDF:pSet\" }` a native key per tool table or tool; `{ \"rivet/photo_eic\" = \"R\" }` an analysis option; `{ \"pythia/seed\" = true }` a replica. An entry with a `/` or `true` makes the entries the only consumers"
+doc  = "where the value goes: `{ pythia = \"PDF:pSet\" }` a native key per tool table or tool; `{ \"rivet/photo_eic\" = \"R\" }` an analysis option; `{ \"pythia/seed\" = true }` a replica; `{ \"pythia/card\" = true }` a card, or a list of cards, read in the order written after the table's own, the later winning. An entry with a `/` or `true` makes the entries the only consumers"
 
 [quantity.gravity]
 type = "int|table"
@@ -691,7 +691,7 @@ doc  = "the tool folder, when it is not the table's name: a second table of one 
 [tool.card]
 type = "str|list"
 path = "card"
-doc  = "native base card(s), read in order (beside the file naming them, `configs/<folder>/`). Tools with a card only."
+doc  = "native base card(s), read in the order written, the later winning (beside the file naming them, `configs/<folder>/`). Tools with a card only."
 
 [tool.input]
 type = "str|list"

@@ -72,12 +72,17 @@ def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]
 
 def _to(to, where: str) -> dict:
     """to = { <target> = "<key>" or true }: the quantity's target and key. An entry is a tool table ("pythia"), an
-    analysis option ("rivet/photo_eic") or a seed ("pythia/seed"); its value is the native key, or true for
-    none. When any entry names a target (a "/", or true), the entries are the target list; else only keys,
+    analysis option ("rivet/photo_eic"), a seed ("pythia/seed") or a card ("pythia/card"); its value is the native
+    key, or true for none. When any entry names a target (a "/", or true), the entries are the target list; else only keys,
     for the tools that consume the quantity anyway."""
     if not isinstance(to, dict) or not to or not all(isinstance(v, (str, bool)) and v is not False for v in to.values()):
-        raise HeimdallError('to is a table: { pythia = "PDF:pSet" }, { "rivet/photo_eic" = "R" }, { "pythia/seed" = true }',
-                       where=where)
+        raise HeimdallError('to is a table: { pythia = "PDF:pSet" }, { "rivet/photo_eic" = "R" }, { "pythia/seed" = true }, '
+                       '{ "pythia/card" = true }', where=where)
+    for name, value in to.items():
+        tool, _, rest = name.partition("/")
+        if rest == "card" and value is True and isinstance(to.get(tool), str):
+            raise HeimdallError(f"it gives {tool} a card and a key: its value is a card's name or the key's value, not both",
+                                where=where, hint="a quantity of its own for the key")
     keys = {name.split("/")[0]: value for name, value in to.items() if isinstance(value, str)}
     out: dict = {}
     if any("/" in name or value is True for name, value in to.items()):

@@ -1,7 +1,7 @@
 ---
 id: live-cards
 summary: cards: where each line of a card stands and why
-affects: errand-file, tool-contract, tools-herwig, tools-pythia, tools-whizard, failures
+affects: errand-file, sweeps, tool-contract, tools-herwig, tools-pythia, tools-whizard, failures
 issue: I-356
 ---
 
@@ -18,6 +18,7 @@ issue: I-356
 - **Lines a tool's folder refuses:** `[card] refused`, a list of `{ pattern, why, hint }`, asked of a base card's lines as written, of `settings` and of quantities. The refusal names the card and the line. Pythia's: a line beginning `/*` or `*/`, `Main:subrun`, and a `{` not closed on its line. Each changed what Pythia made of the lines after it, without a word.
 - **Settings that read a file:** `[card] reads`, a setting = the places its tool's own files are in. A value that begins with none of them is refused wherever it is written, naming `card = [ … ]`, which joins the user's own files and sees them change. Pythia's: `include`, for `tunes/…` and `setups/…`.
 - **A key of `[card]` that would not be read is refused** with the folder: `reads` or `group` in a card that is not `append` and `free`, `refused` in one that is not `append`, `[card.gravity]` in a folder with no card.
+- **A card as a point:** `to = { "pythia/card" = true }`, each value a card's name or a list of names. A point reads its table's cards, then its own, in the order written; several quantities' cards by gravity, then name. A later card wins in Pythia, is laid over in Sherpa, comes after in a script. Whizard takes one card, so there the table has none. Each point's identity holds its own card's lines: an edit of one moves that point alone. Refused: a value that is no name (naming the row), `format`, a key for the same tool beside it, a tool with no card.
 - **The marker.** A comment `# heimdall: settings` in a script's base card is where the point's lines go, in place of after the bases; the footer and the seed still come last. Refused, naming the line: two in one tool's cards; one inside `{ … }`; one in a card that is sorted (Pythia) or that a folder renders; and a line below it that sets a key the point sets too, since the later value wins.
 - **Whizard's base card** may not set a name that a quantity or a setting of the point sets too: Whizard runs the base last, so its value would win. The refusal names the line and both.
 
@@ -35,9 +36,10 @@ issue: I-356
 - **V775** Pythia's own files may be included, since they come with the Pythia whose binary the identity hashes; a user's may not, since the identity would hold its name alone.
 - **V776** An errand's gravity stands over the tool's, a 0 too: the tool's is what Heimdall knows, and a study may know better. Built-ins and `[tools.x].settings` take the tool's alone.
 - **V777** The point's lines go after a script's bases unless a marker says where: a script's own order is its author's, and only they know which of its commands must see the point's values.
+- **V778** A card is a quantity's value, given by the target that a seed has (`"<tool>/seed"`), so sweeps, sums, `fixed` and `--points` take it as any other. Gave up: a key of its own in `[tools.x]`, which none of them would know.
 
 ## Stable pages need
 
-- `errand-file`: `[quantities.<q>].gravity`.
+- `errand-file`: `[quantities.<q>].gravity`; `to = { "<tool>/card" = true }`. `sweeps`: a scan over cards.
 - `tools-herwig`: the marker.
 - `tool-contract`: `[card.gravity]` in place of `leading`; `refused` and `reads`. `failures`: their refusals. `tools-whizard`: what its base card may not set. `tools-pythia`: the card's order, and reading the list again with a new Pythia.

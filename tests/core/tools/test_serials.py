@@ -205,3 +205,36 @@ def test_a_baseline_keeps_the_names_stored_runs_hold(scratch):
     part = serials.baseline_parts(errand, errand.pick(None))["tools"]["pythia"]
     assert set(part) == {"tool", "exe_sha256", "base_cards", "table"} and part["tool"] == "pythia"
     assert {"output_file", "input", "settings", "extra"} <= set(part["table"]) and not {"uses", "output", "card"} & set(part["table"])
+
+
+SETUP = V3.replace("[cfgs.single]", """[quantities.setup]
+to     = { "pythia/card" = true }
+points = [{ tag = "soft", value = "soft.cmnd" }, { tag = "hard", value = "hard.cmnd" }]
+
+[cfgs.setup]
+points = "setup"
+
+[cfgs.fixed]
+points = "pdf"
+fixed  = { setup = "soft" }
+
+[cfgs.single]""")
+
+
+def _with_cards(folder: Path, soft: str = "SoftQCD:all = on\n", name: str = "soft.cmnd"):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(soft, encoding="utf-8")
+    (folder / "hard.cmnd").write_text("HardQCD:all = on\n", encoding="utf-8")
+    return config.load(written(folder, SETUP.replace("soft.cmnd", name)))
+
+
+def test_a_varied_card_is_not_in_the_baseline_and_a_fixed_ones_text_is(scratch):
+    """A varied card is a point's own value: its edit reruns that point in its Run. A fixed one is every point's."""
+    def of(errand, key):
+        return serials.baseline(errand, errand.pick(key))
+    first, edited = _with_cards(scratch / "a"), _with_cards(scratch / "b", "SoftQCD:all = on\nPartonLevel:MPI = off\n")
+    assert of(edited, "setup") == of(first, "setup") and of(edited, "fixed") != of(first, "fixed")
+    assert "fixed_cards" not in serials.baseline_parts(first, first.pick("setup"))
+    assert serials.baseline_parts(first, first.pick("fixed"))["fixed_cards"] == {"setup": ["SoftQCD:all = on\n"]}
+    renamed = _with_cards(scratch / "c", name="quiet.cmnd")
+    assert of(renamed, "fixed") == of(first, "fixed")                       # its text, not its name, as a table's card

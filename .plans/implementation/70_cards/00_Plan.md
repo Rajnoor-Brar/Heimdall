@@ -111,4 +111,4 @@ P2 uses P1.1's order. P3 uses P2's gravity to order two quantities' cards.
 ## Progress
 
 - 2026-12-25: written; ordered the same day.
-- 2026-12-25: P0 done; P1 done; P2 done.
+- 2026-12-25: P0 done; P1 done; P2 done; P3 done.

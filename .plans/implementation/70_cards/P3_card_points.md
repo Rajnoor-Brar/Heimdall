@@ -42,4 +42,4 @@ A **varied** card is a point's own value: not in the baseline, so its edit rerun
 
 - **Acceptance:** an edit of a varied card keeps the Run's number, of a fixed one takes a new number; P0's compare shows every fixture baseline as before.
 - **Check:** `python -m pytest -q tests/core/tools/test_serials.py tests/core/tools/test_serials_run.py`, and P0's compare
-- **Blocked by:** P3.2. **Log:**
+- **Blocked by:** P3.2. **Log:** 2026-12-25, done; its test failed before; every fixture baseline as before (compare: equal). A fixed card's name leaves `fixed` (Notes N5).

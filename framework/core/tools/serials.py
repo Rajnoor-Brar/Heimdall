@@ -2,7 +2,7 @@
 runs of one configuration whose swept values alone differ are one Run.
 
 * **The parts** (`baseline_parts`): each tool the chain can name (its tool, its executable's sha256, its base cards' text,
-  its table as written), the fixed quantities' values, events, threads, the seed rule, the chain as written, `prelim`,
+  its table as written), the fixed quantities' values (a fixed card's text, `fixed_cards`), events, threads, the seed rule, the chain as written, `prelim`,
   `pre`, `post`, and the swept quantities' names. Not a swept value, nor what one writes; not `[plot]`, `[stats]`,
   `[report]`, a title, a tag, a description, the file's path or the work dir's.
 * **The fingerprint** (`baseline`): the sha256 of the parts, as JSON with sorted keys.
@@ -63,11 +63,15 @@ def _tool_part(errand, tag: str) -> dict:
         exe_sha = sha256_file(exe) if exe.is_file() else None
     except Exception:                        # not built yet: planning a point says so; a baseline has no binary
         exe_sha = None
-    cards = [resolve_path(b, "card", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].card")
-             for b in tool.card]
     table = {STORED.get(k, k): v for k, v in dataclasses.asdict(tool).items() if k not in RUNTIME and k != "card"}
     return {"tool": tool.uses, "exe_sha256": exe_sha,
-            "base_cards": [c.read_text(encoding="utf-8") if c.is_file() else None for c in cards], "table": table}
+            "base_cards": _texts(errand, tool.card, f"[tools.{tag}].card"), "table": table}
+
+
+def _texts(errand, cards: list, where: str) -> list[str | None]:
+    """The cards' texts: a card is what it says, not its name."""
+    paths = [resolve_path(card, "card", assignment=errand.assignment, folder=errand.folder, where=where) for card in cards]
+    return [path.read_text(encoding="utf-8") if path.is_file() else None for path in paths]
 
 
 def _swept(configuration) -> list[str]:
@@ -79,8 +83,11 @@ def baseline_parts(errand, configuration) -> dict:
     swept = _swept(configuration)
     fixed = {name: errand.quantities[name].values[index]
              for name, index in qmod.static_values(errand, configuration).items() if name not in swept}
+    given = {name: _texts(errand, value if isinstance(value, list) else [value], f"[quantities.{name}]")
+             for name, value in fixed.items() if qmod.card_tool(errand.quantities[name])}
     return {"tools": {tag: _tool_part(errand, tag) for tag in _tags(errand, configuration)},
-            "fixed": fixed, "events": configuration.events, "threads": configuration.threads,
+            "fixed": {name: value for name, value in fixed.items() if name not in given},
+            **({"fixed_cards": given} if given else {}), "events": configuration.events, "threads": configuration.threads,
             **dict(zip(("seed_type", "manual_seed"), seed_parts(configuration.seed))),
             "chain": configuration.chain, "prelim": configuration.prelim, "pre": configuration.pre,
             "post": configuration.post, "swept": swept}
@@ -245,7 +252,7 @@ def differing(parts: dict, other: dict) -> list[str]:
     for key in dict.fromkeys([*parts, *other]):
         if key != "tools":
             if parts.get(key) != other.get(key):
-                out.append(key)
+                out.append("fixed card" if key == "fixed_cards" else key)
             continue
         mine, theirs = parts.get("tools") or {}, other.get("tools") or {}
         for tag in dict.fromkeys([*mine, *theirs]):

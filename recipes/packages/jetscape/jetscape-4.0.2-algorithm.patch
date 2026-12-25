@@ -1,0 +1,12 @@
+TRENTo's hdf5_utils.cxx calls std::find without <algorithm>, which nothing it includes brings in with GCC 15
+and Boost 1.93.
+--- external_packages/trento/src/hdf5_utils.cxx
++++ external_packages/trento/src/hdf5_utils.cxx
+@@ -5,6 +5,7 @@
+ 
+ #include "hdf5_utils.h"
+ 
++#include <algorithm>
+ #include <stdexcept>
+ 
+ #include <boost/filesystem.hpp>

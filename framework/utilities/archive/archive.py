@@ -82,8 +82,11 @@ class Plan:
 
 def _skip(rel: Path, name: str, with_logs: bool) -> bool:
     """What stays home of a Run (`home.stays_home`: its keys, its live state, its logs under --no-logs, but not its
-    account, logs/attempts.jsonl, which `runs` lists it by), and any `.partial` leftover. `rel` is `<E>/<R>/…`."""
-    return (name == "records" and home.stays_home("/".join(rel.parts[2:]), logs=with_logs)) or rel.name.endswith(".partial")
+    account, logs/attempts.jsonl, which `runs` lists it by), its `run/plugins/` (`point.loads`: links into this work
+    dir's build, made again as a point starts), and any `.partial` leftover. `rel` is `<E>/<R>/…`."""
+    if name == "records" and (rel.parts[2:4] == ("run", "plugins") or home.stays_home("/".join(rel.parts[2:]), logs=with_logs)):
+        return True
+    return rel.name.endswith(".partial")
 
 
 def _walk(folder: Path):

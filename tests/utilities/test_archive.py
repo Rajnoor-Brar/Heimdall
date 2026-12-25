@@ -121,6 +121,22 @@ def test_an_archive_clears_what_it_packed_and_reinstates_whole_into_another_work
     assert (second / "results/A/E/p2/out.yoda").is_file()
 
 
+def test_the_links_to_the_work_dirs_plugins_stay_out_and_the_archive_is_reinstated(works):
+    """`run/plugins/<key>/` is links into this work dir's build/Rivet: a point makes it again as it starts, and
+    `reinstate` refuses a link that leaves the archive."""
+    here, there = works
+    plugins = here / "records/A/E/R/run/plugins/51e3f9333d1e"
+    plugins.mkdir(parents=True)
+    (here / "build/Rivet").mkdir(parents=True)
+    (here / "build/Rivet/RivetX.so").write_bytes(b"so")
+    os.symlink(here / "build/Rivet/RivetX.so", plugins / "RivetX.so")
+    p = archive.plan(here, "A")
+    manifest = archive.pack(p)
+    assert not [e["path"] for e in manifest["files"] if "/plugins" in e["path"]] and archive.check(p.path, manifest) == []
+    archive.unpack(p.path, there, manifest, archive.members(p.path, manifest))
+    assert (there / "records/A/E/R/run/slurm.json").is_file() and not (there / "records/A/E/R/run/plugins").exists()
+
+
 def test_no_logs_leaves_the_working_folders_out_and_keep_clears_nothing(works):
     first, _ = works
     assert _archive(no_logs=True, keep=True) == 0

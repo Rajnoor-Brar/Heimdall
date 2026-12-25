@@ -390,7 +390,7 @@ def _check_gravity(quantity: Quantity, tools: dict, at: str) -> None:
             raise HeimdallError(f"gravity names '{name}', which is no tool", where=at, hint=did_you_mean(name, known))
         if type(gravity) is not int:
             shown = str(gravity).lower() if isinstance(gravity, bool) else repr(gravity)
-            raise HeimdallError(f"the gravity of {name} is {shown}, not an integer", where=at, hint="lower comes earlier: { pythia = -1 }")
+            raise HeimdallError(f"the gravity of {name} is {shown}, not an integer", where=at, hint=f"lower comes earlier: {{ {name} = -1 }}")
 
 
 def _tools(raw: dict, extras: dict, where: str) -> tuple[dict[str, Tool], dict]:

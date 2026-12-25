@@ -95,17 +95,17 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## stable/setup
 
 - [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (3 KB)
-- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipe-fixes-2026-12-25
+- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipe-fixes-2026-12-25, live-recipes-2026-12-25
 - [build-fixes-mac](stable/setup/build-fixes-mac.md): why the recipes build as they do on a Mac: each problem the arm64 build on the conda base hit, and what is done (6 KB)
-- [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipe-fixes-2026-12-25
+- [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (7 KB) ⟵ live: live-recipe-fixes-2026-12-25, live-recipes-2026-12-25
 - [cluster](stable/setup/cluster.md): Heimdall on a Slurm cluster without sudo: an image or a user-space build, a machine's role, the bootstrap, where a site's lines go, the probe, filesystems, what has been proven (8 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall build, bifrost, recognised work dirs, every environment variable (6 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (4 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, its shim on a site, the binds and the relay, a checkout over it, what it can and cannot do (6 KB)
 - [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)
 - [recipe-format](stable/setup/recipe-format.md): a recipe's keys, its releases and when blocks, the placeholders; where recipes live and how a machine adds its own (9 KB)
-- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipe-fixes-2026-12-25
-- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (5 KB)
+- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (9 KB) ⟵ live: live-recipe-fixes-2026-12-25, live-recipes-2026-12-25
+- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (5 KB) ⟵ live: live-recipes-2026-12-25
 - [updates](stable/setup/updates.md): keeping a cluster site current: Heimdall's code and Himinbjorg's stack (newer tools, new tools), on a native site and on an image site (6 KB)
 - [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB)
 
@@ -178,6 +178,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-console](live/console.md): the console's popups, keys, dots and work dirs, how the Run page marks a sweep, what build --plan writes, and options by their whole names (5 KB)
 - [live-pythia-record](live/pythia-record.md): App_Pythia mends Vincia's shared daughters before HepMC sees them, skips an event its reader cannot take, and says so; a tool's notice is recorded (2 KB)
 - [live-recipe-fixes-2026-12-25](live/recipe-fixes-2026-12-25.md): LHAPDF's second data path, {cmake_prefix} joined by a colon, JETSCAPE's patch, and MadGraph 7 with everything its prompt would install (2 KB)
+- [live-recipes-2026-12-25](live/recipes-2026-12-25.md): the releases listed on 2026-12-25, none built yet; Recola 2 with its model file, Sherpa 3.0.6 always with MPI, Professor from GitLab (2 KB)
 - [live-task-graph](live/task-graph.md): what a task waits for, as a rule on each need; a prepare as its own task; task_order; needs between configurations; what a cancelled task fails; work.db's schema 3 (6 KB)
 - [live-test-run-fixes](live/test-run-fixes.md): what the developer's test Runs of 2026-12-23 and 24 found, as it now is: a lost sbatch answer, jobs left, shared library shards, what a stop ends (7 KB)
 

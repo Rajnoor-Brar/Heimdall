@@ -17,6 +17,7 @@ pre   = ['''sed -i 's/test x-\([LR]\) = "$p"/test x-\1 = "x$p"/' configure''']
 
 [releases."2.3.0"]
 sha256 = "ac35979ae89c29608ca92c156a49ff68aace7a5a12a0c92f0a01a833d2d34572"
+url    = ["https://mirror.spack.io/_source-cache/archive/ac/ac35979ae89c29608ca92c156a49ff68aace7a5a12a0c92f0a01a833d2d34572.tar.bz2"]   # after HepForge, which may answer with a web page: Spack's copy
 
 [[when]]
 os    = "mac"

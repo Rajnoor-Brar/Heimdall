@@ -21,6 +21,7 @@ order = [
   "blackhat",
   "openloops",
   "collier",
+  "recola-model",
   "recola",
   "openmpi",
   "sherpa",

@@ -23,6 +23,16 @@ optional.openmpi   = ["-DSHERPA_ENABLE_MPI=ON", "-DMPI_HOME={dir_openmpi}"]   # 
 [releases."3.0.5"]
 sha256 = "6c3804d48e1955ee82f713b3d3ffd16b013a9912752f488aab0ba6c1b1634288"
 
+# Always with MPI: `needs` brings OpenMPI into the run, and optional.openmpi above then gives -DSHERPA_ENABLE_MPI=ON.
+# Its Recola interface takes Recola 1 or 2 by the version Recola's CMake config says, which Sherpa's own search does
+# not find in lib/cmake (it would compile Recola 1's calls against Recola 2, silently): recola_DIR names it.
+[releases."3.0.6"]
+status = "new"
+why    = "not yet built on the lab PC; fixes that move some NLO, MC@NLO and lepton-container results; EWSud weights renamed"
+sha256 = "e91b858c80595b1700254044ff9a42be032c6492c35695984abd5ad1bd787e7a"
+needs  = ["openmpi"]
+optional.recola = ["-DSHERPA_ENABLE_RECOLA=ON", "-DRECOLA_DIR={dir_recola}", "-Drecola_DIR={dir_recola}/lib/cmake"]
+
 [[verify]]
 name    = "version"
 command = "Sherpa --version"

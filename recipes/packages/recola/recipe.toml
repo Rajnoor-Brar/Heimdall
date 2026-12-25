@@ -1,6 +1,6 @@
 # recipes/packages/recola/recipe.toml — the recola recipe (doc:recipe-format; doc:build-fixes says why).
 
-default = "1.5.1"   # Recola 1 (the SM): the calls Sherpa's interface makes
+default = "1.5.1"   # Recola 1 (the SM): the calls Sherpa's interface makes; from Sherpa 3.0.6, Recola 2's too
 url     = "https://gitlab.com/recola/recola1/-/archive/{release}/recola1-{release}.tar.gz"
 kind    = "cmake"
 needs   = ["collier"]
@@ -11,6 +11,16 @@ args    = ["-Dcollier_path={dir_collier}/lib/cmake", "-Dwith_smtests=OFF", "-DCM
 
 [releases."1.5.1"]
 sha256 = "4aaa5940c8894ce4432e47f5b93627ff1a0132bde7c9be8311928c32597ac3c1"
+
+# Recola 2, in Recola 1's place: one library name, one header, so one of the two at a time. It is built on a model
+# file (recola-model). Only for Sherpa >= 3.0.6: 3.0.5's interface makes Recola 1's calls. Its CMake says 2.2.5.
+[releases."2.3.0"]
+status = "new"
+why    = "not yet built on the lab PC; needs Sherpa 3.0.6 or later"
+url    = "https://gitlab.com/recola/recola2/-/archive/{release}/recola2-{release}.tar.gz"
+sha256 = "e979c38edad4cab68338751e860ee238292ec0a4e14e67861175612542c6fdcd"
+needs  = ["recola-model"]
+args   = ["-Dmodelfile_path={dir_recola_model}/lib/cmake", "-Dwith_python3=OFF"]   # no pyrecola: nothing here uses it
 
 [[verify]]
 name  = "library and header"

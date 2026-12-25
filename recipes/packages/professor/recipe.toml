@@ -10,3 +10,21 @@ post    = ["{venv}/bin/pip install cython iminuit", "{venv}/bin/pip install {ins
 
 [releases."2.5.2"]
 status = "new"
+
+# From its GitLab tag: HepForge answers a build's download with a bot check, a web page. Built by its configure and
+# make since its setup.py left the top folder; PWD because its Makefile hands $(PWD) to that setup.py, and a build
+# has none. make install puts professor2 in {install}'s site-packages, which is on PYTHONPATH.
+[releases."2.5.9"]
+status  = "new"
+why     = "not yet built on the lab PC; no sha256 yet (build_stack.py --sha256 prints it once fetched)"
+url     = "https://gitlab.com/hepcedar/professor/-/archive/professor-{release}/professor-professor-{release}.tar.gz"
+kind    = "autotools"
+replace = ["post"]
+pre     = ["{venv}/bin/pip install cython iminuit setuptools wheel tabulate"]
+args    = ["--with-eigen={base}"]
+post    = []
+env     = { PYTHON = "{venv}/bin/python", CYTHON = "{venv}/bin/cython", PWD = "{src}" }
+
+[[releases."2.5.9".verify]]
+name   = "python: import professor2"
+python = "import professor2"

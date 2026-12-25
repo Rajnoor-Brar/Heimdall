@@ -7,6 +7,7 @@ probe   = "{install}/lib/libcollier.{dylib}"
 
 [releases."1.2.10"]
 sha256 = "460624ea709211506b642343a7f6be41d3883ccb52598b14950f8e07c0262713"
+url    = ["https://mirror.spack.io/_source-cache/archive/46/460624ea709211506b642343a7f6be41d3883ccb52598b14950f8e07c0262713.tar.gz"]   # after HepForge, which may answer with a web page: Spack's copy
 
 [[verify]]
 name  = "library and module"

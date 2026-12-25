@@ -1,7 +1,11 @@
 # recipes/packages/lhapdf/recipe.toml — the lhapdf recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "6.5.6"
-url     = "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz"
+# HepForge last: it may answer a build with a bot check, a web page
+url     = [
+  "https://lcgpackages.web.cern.ch/tarFiles/sources/MCGeneratorsTarFiles/LHAPDF-{release}.tar.gz",
+  "https://lhapdf.hepforge.org/downloads/?f=LHAPDF-{release}.tar.gz",
+]
 kind    = "autotools"
 args    = [
 "--datadir={install}/data",

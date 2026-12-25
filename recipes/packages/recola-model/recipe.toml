@@ -1,0 +1,23 @@
+# recipes/packages/recola-model/recipe.toml — the recola-model recipe (doc:recipe-format; doc:build-fixes says why).
+
+default = "2.2.3"   # the Standard Model file Recola 2 is built on (it asks for 2.2.3 or later); Recola 1 needs none
+# HepForge last: it may answer a build with a bot check, a web page
+url     = [
+  "https://lcgpackages.web.cern.ch/tarFiles/sources/MCGeneratorsTarFiles/recola_SM_{release}.tar.gz",
+  "https://recola.hepforge.org/downloads/?f=SM_{release}.tar.gz",
+]
+kind    = "cmake"
+needs   = ["collier"]
+probe   = "{install}/lib/libmodelfile.{dylib}"
+# As recola's; and its CMakeLists asks for CMake 2.8.7, which CMake 4 refuses without the policy floor (as hepmc2's).
+args    = ["-Dcollier_path={dir_collier}/lib/cmake", "-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON",
+           "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"]
+
+[releases."2.2.3"]
+status = "new"
+why    = "not yet built on the lab PC; a scratch build there passed, and Recola 2.3.0's on it"
+sha256 = "9ebdc4fd8ca48789de0b6bbb2ab7e4845c92d19dfe0c3f67866cbf114d6242a5"   # Spack's, of HepForge's archive
+
+[[verify]]
+name  = "library and CMake config"
+files = ["{install}/lib/libmodelfile.{dylib}", "{install}/lib/cmake/modelfileConfig.cmake"]

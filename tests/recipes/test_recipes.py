@@ -142,7 +142,7 @@ def test_a_layer_wins_over_its_release_table(bs, tmp_path):
 
 
 def test_a_recipes_own_when_blocks_lie_under_the_layers_at_their_release(bs, tmp_path):
-    """root's os = "mac" blocks: the headers patch on every release, then <cstdlib>'s as each release needs it (the
+    """root's os = "mac" blocks: the headers patch before 6.42.02, then <cstdlib>'s as each release needs it (the
     release a layer takes); the command line's extra comes after the block's."""
     mac = ["--platform", "mac", "--arch", "arm64", f"machine={tmp_path}"]
     _, _, packages = bs.options([*mac, "root.extra+=-Dcocoa=OFF"])
@@ -150,8 +150,12 @@ def test_a_recipes_own_when_blocks_lie_under_the_layers_at_their_release(bs, tmp
     assert packages["root"]["extra"][-1] == "-Dcocoa=OFF" and "-Dcocoa=ON" in packages["root"]["extra"]
     _, s, packages = bs.options([*mac, "root.release=6.42.00"])
     assert packages["root"]["patches"] == ["root-mac-llvm-headers.patch", "root-6.42.00-mac-cstdlib.patch"]
-    assert "when os=mac release=>=6.42" in s["_said"]["root"]["when"]
-    assert s["_said"]["root"]["adds"][0].startswith("root-mac-llvm-headers.patch -Dcocoa=ON")   # the installer's summary
+    assert "when os=mac release=>=6.42,<6.42.02" in s["_said"]["root"]["when"]
+    assert s["_said"]["root"]["adds"][0] == "root-mac-llvm-headers.patch"                      # the installer's summary
+    assert s["_said"]["root"]["adds"][1].startswith("-Dcocoa=ON")
+    _, _, packages = bs.options([*mac, "root.release=6.42.02", "fastjet.release=3.6.0"])       # no patch made for them
+    assert "patches" not in packages["root"] and "-Dcocoa=ON" in packages["root"]["extra"]
+    assert bs.recipes.patch_paths("fastjet", packages["fastjet"]) == []
     _, _, packages = bs.options([f"machine={tmp_path}", "--arch", "x86_64"])
     assert "patches" not in packages["root"] and "-Dcocoa=ON" not in packages["root"].get("extra", [])
 

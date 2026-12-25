@@ -1,7 +1,12 @@
 # recipes/packages/fjcontrib/recipe.toml — the fjcontrib recipe (doc:recipe-format; doc:build-fixes says why).
 
 default = "1.104"
-url     = "https://fastjet.hepforge.org/contrib/downloads/fjcontrib-{release}.tar.gz"
+# HepForge last: it may answer a build with a bot check, a web page
+url     = [
+  "https://fastjet.fr/contrib/downloads/fjcontrib-{release}.tar.gz",
+  "https://lcgpackages.web.cern.ch/tarFiles/sources/fjcontrib-{release}.tar.gz",
+  "https://fastjet.hepforge.org/contrib/downloads/fjcontrib-{release}.tar.gz",
+]
 kind    = "autotools"
 conda   = "fastjet-contrib"
 group   = "core"

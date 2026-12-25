@@ -325,11 +325,11 @@ def test_a_release_is_picked_by_prefix_and_an_unlisted_one_names_the_nearest(ins
     script = Script("n", str(scratch), "", "t", "root", "n", "root=6.99", "root=6.42", "0", "0", "ON", "s")
     install.main([f"machine={scratch / 'Himinbjorg'}"], ask=script, run=ran.append)
     out = capsys.readouterr().out
-    assert "root 6.99 is not a listed release (listed: 6.40.04, 6.42.00); the nearest is 6.42.00" in out
-    assert "the newest listed release it matches, 6.42.00" in out and "root 6.42.00 is new" in out
+    assert "root 6.99 is not a listed release (listed: 6.40.04, 6.42.00, 6.42.02); the nearest is 6.42.02" in out
+    assert "the newest listed release it matches, 6.42.02" in out and "root 6.42.02 is new" in out
     assert not ran                                                   # s: saved only
     data = install.bs.read(scratch / "Himinbjorg" / "machine.toml")
-    assert data["packages"]["root"]["release"] == "6.42.00"
+    assert data["packages"]["root"]["release"] == "6.42.02"
 
 
 def test_a_rerun_asks_nothing_and_yes_builds(install, scratch, capsys):

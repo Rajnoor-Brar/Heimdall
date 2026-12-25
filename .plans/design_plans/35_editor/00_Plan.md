@@ -1,6 +1,6 @@
 # Design 35: the editor plugins
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23; its first gate, E1–E4, answered the same day; its second, E5–E6, and the approval are open. Nothing is built.** Checked again 2026-12-25: [06 Viability](06_Viability.md) says what of these files no longer stands, and its gate takes the place of the second.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered but for `include` in cards. The approval is open. Nothing is built.**
 
 ## Intent
 
@@ -27,12 +27,12 @@ Measured on a scratch copy of the fixture work dir, with the base's Python 3.12.
 
 - **The audit holds** on `check` and planning (ED-10), on errors (ED-11) and on `runs --json` (ED-12); each was read again.
 - **The audit missed that both editors are here:** VS Code 1.141.0, used daily, and Zed 1.31.0, whose logs stop on 2026-12-10. The installed `cmnd-syntax` is ED-01's stale one. The colour theme chosen in VS Code is `HEP Contrast Light`, from before the rename.
-- **Loading is safe to run while typing.** `config.load` on the eleven fixture errands took 5–25 ms (56 ms for the first), wrote nothing and started no process (`strace`). Loading can still execute a work dir tool's `provider.py` ([quantities.py:345](../../../framework/core/errand/quantities.py#L345)); planning is what runs the card checker.
-- **Errors can be placed as they are.** Some 60 keys of each of the eleven errands were misspelt, then given a wrong type: 1,342 loads in 7 s. Of 941 refusals, 846 (90 %) named the file and the key itself, 33 its table, 55 the place the mistake breaks, 4 the file alone and 3 no file. So the 566 `raise HeimdallError` of `core/errand`, `core/tools`, `core/primitives` and `plots` stay as they are.
-- **A defect: a wrong type can crash the loader.** 102 of those loads ended in a `TypeError` or `AttributeError`; `[errand] configuration = ["a"]` is one ([config_imports.py:523](../../../framework/core/errand/config_imports.py#L523)). It is I-338, and phase A's first step.
+- **Loading is safe to run while typing.** `config.load` on the eleven fixture errands took 5–25 ms (56 ms for the first), wrote nothing and started no process (`strace`). It does not run a work dir tool's `provider.py` either (read again 2026-12-25); planning is what runs the card checker.
+- **Errors can be placed as they are.** Some 60 keys of each of the eleven errands were misspelt, then given a wrong type: 1,342 loads in 7 s. Of 941 refusals, 846 (90 %) named the file and the key itself, 33 its table, 55 the place the mistake breaks, 4 the file alone and 3 no file. Read again 2026-12-25: the key was named only in the message, and keys inside arrays were not probed. So some nine raises change, not the 566.
+- **A defect: a wrong type can crash the loader.** 102 of those loads ended in a `TypeError` or `AttributeError`; `[errand] configuration = ["a"]` is one ([config_imports.py:523](../../../framework/core/errand/config_imports.py#L523)). It is I-338, in phase 0.
 - **The console has the facts an editor needs:** [errand_facts.py](../../../framework/core/ui/errand_facts.py) reads an errand without planning, and `runs_facts.acts_of` says what may be done with a Run by its state. The audit does not mention them.
 - **One process can serve several work dirs.** A parent that holds only the imports (184 ms, Textual not among them) forked a child a reading, and each child set its own `HEIMDALL_WORK`: two copies of one errand with different `events` were each read rightly, in 27 ms at the median and 35 ms at most.
-- **`heimdall` needs no loaded environment** ([bin/heimdall](../../../framework/bin/heimdall)), so an editor need not source `gjallarhorn.sh`.
+- **`heimdall` needs no loaded environment to read,** but it must be told its Himinbjorg when that is not `~/Himinbjorg` ([bin/heimdall](../../../framework/bin/heimdall)): the binding of [01](01_Service.md) § Which Heimdall answers.
 - **Pythia's settings are on disk:** 1,835 in the installed `xmldoc/`, with type, default, range and text, read in 10 ms. All 89 settings of the five fixture cards are among them.
 - **Nothing needed is missing from the base but client code:** it has no `pygls`, `tomlkit` or `tree-sitter`; the service is small enough for the standard library.
 
@@ -40,11 +40,12 @@ Measured on a scratch copy of the fixture work dir, with the base's Python 3.12.
 
 ```
  VS Code                              Zed
- heimdall (extension.js)              heimdall (Rust, thin)
- heimdall-theme · heimdall-icons      heimdall-theme · heimdall-icons
-        │  LSP + 6 requests                  │  LSP
-        └───────────────┬────────────────────┘
-                heimdall __lsp            one process a window
+ heimdall (extension.js)              tasks
+ heimdall-languages                   heimdall-theme · heimdall-icons
+ heimdall-theme · heimdall-icons
+        │  LSP + 6 requests
+        └───────────────┐
+                heimdall __lsp            one process a Heimdall checkout
                 core/editor/              a new layer: core.cli > core.editor > core.ui
                         │ a fork a reading
         config.load · schema · explain · cards · errand_facts · watcher
@@ -58,24 +59,16 @@ Measured on a scratch copy of the fixture work dir, with the base's Python 3.12.
 | [04 Languages and look](04_Look.md) | grammars, theme, icons, licences |
 | [05 Phases and ledger](05_Phases.md) | the build order, each phase's check, every audit item homed |
 
-## The second gate (open)
+## The second gate
 
-- **E5 · Downloads.** Invariants ask for each by name.
-  - (a) **Recommended.** Both sets. For VS Code: `vscode-languageclient` 12.0.0 with its dependencies, and `@esbuild/linux-x64` 0.28.2, from `registry.npmjs.org`: about 14 MB unpacked, 11.4 of them esbuild, pinned by hash, kept in `forge/downloads/`. For Zed, at phase F: Rust's `wasm32-wasip2` target through `rustup`, and the `wasi-sdk` archive Zed fetches from GitHub to compile a grammar. Their sizes are not looked up; I would name them before phase F.
-  - (b) VS Code's alone; Zed keeps the theme and icons, which need no download.
-  - (c) None: the VS Code client is written by hand, some 400 lines to keep in step with the protocol.
-- **E6 · What a click does in the terminal.**
-  - (a) **Recommended.** A command that only reads (`check`, `show`, `log`, `watch`) and `run --plan` run at once. One that acts (`run`, `stop`, `pause`, `draw`, `report`) is typed and waits for your Enter, so the exact line is seen before anything starts.
-  - (b) Every command runs at once.
-  - (c) Every command waits for Enter.
+It is [06](06_Viability.md)'s, answered 2026-12-25. E5: `vscode-languageclient` 12.0.0 and the nine packages it needs, 3.2 MB from `registry.npmjs.org`, each pinned by version and hash; no esbuild. E6: what only reads runs at once; what acts is typed and waits for Enter.
 
 ## Assumptions (correct any)
 
 - Linux, and Linux over VS Code's Remote-SSH. A Mac is untried; Windows is not aimed at.
 - The sidebar lists the open work dir's Runs, not those of other registered work dirs.
 - The generators become Python (`editor/build.py`), so nothing needs `node`; the palette becomes the `palette.toml` its manifest already claims. Their output is held equal to today's before any colour changes.
-- The `.vsix` files leave git: they are built into `forge/editor/`, and `editor/build.py --install` installs them.
-- Your VS Code settings are yours: you choose `Heimdall Contrast Light` in place of the old theme, and remove `local.hep-contrast`.
+- The `.vsix` files leave git: they are built into `forge/editor/`, and `editor/build.py --install` installs what belongs on this machine and names what belongs on the window's.
 
 ## Decision log
 
@@ -93,9 +86,9 @@ E1–E4 are above. Mine, while writing, each yours to overturn:
 
 ## Not yet specified
 
-- **Zed's handling of code lenses, inlay hints and a second server on TOML** (fog; phase F's first step tries each on 1.31).
+- **Whether Zed runs the template's `.vscode/tasks.json` as it is** (phase F's first step).
 - **Whether the staff's live numbers reach the sidebar fast enough** from `watcher.find.Reader` over Remote-SSH (phase D measures it).
 
 ## Progress
 
-Written 2026-12-23. Viability checked 2026-12-25. Next: the gate of [06](06_Viability.md), then 01 to 05 rewritten to it and the developer's approval; then an implementation round, on the developer's order.
+Written 2026-12-23. Checked and reworked 2026-12-25. Next: I-354's answer and the developer's approval; then an implementation round, on the developer's order.

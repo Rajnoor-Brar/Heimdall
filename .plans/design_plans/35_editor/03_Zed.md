@@ -1,35 +1,23 @@
 # 03 · Zed
 
-Zed gets the same errors, completion, hover and definitions, from the same service. It gets no sidebar: its extensions cannot draw one (audit, ZD-07).
-
-| VS Code has | Zed's way |
-|---|---|
-| diagnostics, completion, hover, definition, symbols, quick fixes | the service, as it is |
-| the line over a configuration | a runnable beside `[cfgs.x]`: Plan; Run… |
-| the Errands tree | the outline and the project's symbols |
-| the Runs tree, the status bar | the console: a task `Heimdall: console` opens `heimdall --console` in a terminal |
-| typed, not run (E6) | a task always runs, so no task starts a Run: Run… opens the console |
-
-## Packages
-
-Zed takes a theme, an icon theme and languages as separate extensions.
+**Now: the theme, the icons and two tasks.** The language plugin waits until Zed is in use (the gate of [06](06_Viability.md), 2026-12-25).
 
 | Package | Holds | Needs |
 |---|---|---|
-| `editor/zed/heimdall` | languages `Pythia Card` and `YODA`; the service on `TOML` and `Pythia Card`; tasks; about 60 lines of Rust that name the command | the `wasm32-wasip2` target, the `wasi-sdk` (E5) |
 | `editor/zed/heimdall-theme` | the theme, from `palette.toml` | nothing |
-| `editor/zed/heimdall-icons` | the icons, from `icons.toml` | nothing |
+| `editor/zed/heimdall-icons` | the icons, from `icons.toml`; Zed's own for the rest | nothing |
+| tasks in the work dir template | `Heimdall: check`, `Heimdall: console` | the folder trusted in Zed |
 
-- **Finding `heimdall`:** `lsp.heimdall.binary.path` in Zed's settings, else the worktree's `which("heimdall")`. Nothing is downloaded.
-- **Beside Taplo or Tombi:** ours is a second server on `TOML`. told by `initialize` that the client is Zed, ours leaves syntax errors to the other, unless the setting `lsp.heimdall.settings.toml_syntax` is `true`.
-- **Quiet elsewhere:** in a folder that is no work dir the service answers nothing, and forks nothing.
-- **Tree-sitter grammars** for `.cmnd` and YODA live in `editor/zed/grammars/`, named in the manifest by this repository, a commit and a `path`. Both are written for the same corpus as the TextMate ones ([04](04_Look.md)).
+- The tasks are written as `.vscode/tasks.json`, which Zed 1.33 reads too, so one file may serve both editors. **To try first.** Their line comes from the function of [01](01_Service.md) § Which Heimdall answers.
+- `heimdall setup` makes the file once and then leaves it to the user: its `refresh` replaces a whole file.
+- `heimdall check` says each error as `path:line:col: message`, which Zed's terminal opens on Ctrl+click.
+- **Checked by:** both packages installed as dev extensions in the installed Zed with a scratch `--user-data-dir`; a light and a dark theme; both tasks.
 
-## Remote
+## Known, for the day the language plugin is taken up
 
-Zed runs servers and tasks beside the remote files, so the remote machine's Heimdall answers. Checked over SSH before the phase closes.
-
-## Checked by
-
-- The grammars: the corpus parsed with no `ERROR` node, and the scopes of each line compared with the TextMate grammar's.
-- The packages: installed as dev extensions in Zed 1.31 with a scratch `--user-data-dir`; by hand, the phase's list: a misspelt key, a card warning, a definition into an import, a task, a light and a dark theme.
+- **Downloads,** compressed: a Rust toolchain with `wasm32-wasip2`, 153 MB; for a grammar, the `wasi-sdk` archive, 192 MB more.
+- **No button beside `[cfgs.x]`:** an extension's runnables work only in a language it owns, and a code lens cannot start a task.
+- **TOML itself is an extension** there, and its own server is off unless asked for. So ours says the syntax errors, unless told not to.
+- **Trust:** Zed starts no language server in a folder until it is trusted.
+- **A grammar** is fetched from git by commit: a `file://` address while it is made. One for `.cmnd`, none for YODA.
+- **No sidebar:** its extensions cannot draw one (audit, ZD-07).

@@ -1,6 +1,6 @@
 # 06 · Viability check
 
-2026-12-25, at `853692ee`. Four readers, each on one side of the plan, and a skeptic after each; the four defects were then confirmed once more by hand. The parts 01 to 05 are **not yet changed**: they follow the answers below.
+2026-12-25, at `853692ee`. Four readers, each on one side of the plan, and a skeptic after each; the four defects were then confirmed once more by hand. The parts 01 to 05 were rewritten the same day to the answers below.
 
 **Verdict: viable, and it should be smaller.** The service holds: a forked reading takes 21 ms, writes nothing and runs no program. What fails is around it: which Heimdall answers, which mistakes loading sees, and where an error lands. The Runs half of the sidebar, the icon copy and most of Zed cost more than they give.
 
@@ -42,7 +42,7 @@
 
 ## Leave out
 
-- **The icon copy** (question 2): 1,258 drawings and a 17,122-line file, of which 13 definitions are ours.
+- **Most of the icon copy:** 1,258 drawings and a 17,122-line file, of which 13 definitions are ours.
 - **esbuild.** The client is ten packages of plain JavaScript, 3.2 MB. Loading them unbundled is not yet tried.
 - **Terminal colours in the contrast rule:** both editors correct those themselves.
 - **YODA's second grammar for Zed; a language for `.plot` and `.info` outside a work dir.**
@@ -55,29 +55,31 @@
 
 ## Defects found on the way
 
-I-351 to I-353 in [Issues](../../Issues.md), and I-191 narrowed to what is left of it (a wrong reference in an import). I-351 comes before the service: until it is fixed, an editor that shows plot mistakes disagrees with `heimdall check`.
+I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left of it (a wrong reference in an import). I-351 comes before the service: until it is fixed, an editor that shows plot mistakes disagrees with `heimdall check`.
 
 ## The order
 
 | Phase | Builds |
 |---|---|
-| 0 | I-351, I-338, I-191, I-353; I-352 as answered |
-| A | the binding; the key's place, `writers`, `check_tables`; positions; `check --json` |
+| 0 | I-351, I-338, I-352, I-353, I-354 |
+| A | the binding; I-191; the key's place, `writers`, `check_tables`; positions; `check --json` |
 | B | the service, for errands |
 | C | cards, and Pythia's keys in errands. Needs Pythia built on this PC |
 | D | VS Code. ⏸ used by the developer |
 | E | the look; may go first |
 | F | Zed, as answered |
 
-## The gate (open)
+## The gate (answered 2026-12-25, but for 5)
 
-1. **The sidebar.** (a) **Recommended.** Errands, each opening at its line or its error; the latest Runs, each opening its pages, log and folder; Plan, Run… and "open the console here". (b) As E2 has it, with every act of a Run. The console has those acts already.
-2. **Icons.** (a) **Recommended.** Icons for our own file types, folder icons by settings for Material Icon Theme, a small theme for Zed. (b) Our whole copy, repaired, as E4 has it. (a) needs Material installed for folders.
-3. **Zed.** (a) **Recommended.** Theme, icons and tasks now; the language plugin once Zed is in use. (b) All of phase F: about 345 MB of downloads, compressed.
-4. **`/* … */` in a card** (I-352). (a) **Recommended.** Refuse it, naming the line. (b) Honour it, as Pythia does.
+1. **The sidebar:** small. Errands, the latest Runs with their pages, log and folder, Plan, Run…, the console.
+2. **Icons:** Heimdall's own set first, enough by itself; an outside pack then fills in the everyday types ([04](04_Look.md) § Icons).
+3. **Zed:** the theme, the icons and tasks now. Downloads are approved; rough work goes in `~/Scratch/`.
+4. **`/* … */` in a card:** refused, naming the line (I-352).
+5. **`include` in a card (open, I-354).** (a) **Recommended.** Pythia's own files allowed and read first; a file of the user's refused, naming Heimdall's list of cards. (b) Every `include` refused. (c) Every one honoured, its file read into the card and hashed.
+6. **The window** is on another machine, over SSH; this PC holds the server side.
 
-**Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is (a): what reads runs at once, what acts waits for Enter. Even Better TOML stays the TOML plugin, being the one installed.
+**Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is (a). Even Better TOML stays the TOML plugin, being the one installed.
 
 ## Not checked
 
-No editor was started and nothing was drawn. No real study was read; the 31 mistakes are invented, so they show which layer sees what, not how often. Pythia is not built here, so its catalogue was not read.
+No editor was started and nothing was drawn. No real study was read; the 31 mistakes are invented, so they show which layer sees what, not how often. Pythia was not built here when the readers ran. Its library was by the evening, and `include` and `/* … */` were run against it (`~/Scratch/editor/include/`); the card service was not.

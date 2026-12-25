@@ -1,8 +1,8 @@
 # 02 · VS Code
 
-Three packages, each useful alone: `heimdall` (languages, service, sidebar), `heimdall-theme`, `heimdall-icons`. Floor: VS Code 1.91, which `vscode-languageclient` 12 asks for; tested on 1.141.
+Four packages, each useful alone: `heimdall` (service, sidebar), `heimdall-languages`, `heimdall-theme`, `heimdall-icons`. Floor: VS Code 1.91, which `vscode-languageclient` 12 asks for; tested on the installed version, recorded at the check.
 
-`heimdall` is plain JavaScript with `// @ts-check`, bundled by esbuild into one file. It holds no rule of Heimdall's: it draws what the service answers.
+`heimdall` is plain JavaScript with `// @ts-check`, shipped with the client's ten packages as they are, no bundler. That they load so is the phase's first check. It holds no rule of Heimdall's: it draws what the service answers.
 
 | File | One job |
 |---|---|
@@ -13,10 +13,10 @@ Three packages, each useful alone: `heimdall` (languages, service, sidebar), `he
 
 ## Starting
 
-- **Wakes** on a `.cmnd` file, or a workspace holding a `heimdall.toml` in its first three levels. A TOML file elsewhere does not wake it.
-- **One client a window.** It starts at the first document of a work dir, or when the sidebar is opened. With several work dirs open, each heads its own errands and Runs in the trees.
-- **`heimdall` is found** in this order: the setting `heimdall.command`, `$HEIMDALL/framework/bin/heimdall`, `PATH`.
-- **Over Remote-SSH** the extension runs beside the files (`extensionKind: ["workspace"]`), so it uses that machine's Heimdall.
+- **Wakes** on a `.cmnd` file, or a workspace holding a `heimdall.toml` in its first three levels. A TOML file elsewhere does not wake it, and a card outside a work dir gets the card's help alone.
+- **One client a Heimdall checkout,** in practice one a window. It starts at the first document of a work dir, or when the sidebar is opened. With several work dirs open, each heads its own errands and Runs in the trees.
+- **Which Heimdall** is the work dir's table ([01](01_Service.md) § Which Heimdall answers); for a card outside one, the user's own settings.
+- **Over Remote-SSH, the developer's daily way,** `heimdall` runs beside the files (`extensionKind: ["workspace"]`) and uses that machine's Heimdall. Themes, icons and grammars belong to the window's machine: `editor/build.py --install` installs `heimdall` here, and says which files to install there and how. The grammars are therefore a package of their own, `heimdall-languages`.
 
 ## The sidebar
 
@@ -31,7 +31,8 @@ HEIMDALL · fixture                    [refresh]
   ● Demo/jets/03_energy_pdf      live · 9 of 16
   ✓ Decay/decay/01_single        done · 14:02
   ✕ Demo/herwig/01_lo            failed · 2 points
-      ▸ Points   ▸ Pages   Log   Folder
+      Pages   Log   Folder
+  Open the console here
 ```
 
 ### Component: an errand row
@@ -42,26 +43,28 @@ HEIMDALL · fixture                    [refresh]
 | does not load | `✕`, the message; the hint in the tooltip | opens the file at the error |
 | unsaved | as the buffer is, with `unsaved` | opens the file |
 
-A configuration row opens the file at `[cfgs.x]`. Its buttons are Plan and Run…; its menu adds Check, Copy command, Copy name.
+A configuration row opens the file at `[cfgs.x]`. Its buttons are Plan and Run….
 
 ### Component: a Run row
 
-| State | Icon and tone | Buttons |
+| State | Icon and tone | Text |
 |---|---|---|
-| live, waiting | `sync`, blue, with `done of all` | Watch, Log |
-| queued | `clock`, plain | Watch |
-| done | `pass`, green | Pages, Log |
-| failed, stopped | `error`, red; `debug-stop`, plain; the cause beside it | Log, Run again… |
-| lost? | `question`, yellow | Log, Run again… |
+| live | `sync`, blue | `live · 9 of 16` |
+| submitted, queued | `clock`, plain | `submitted · Slurm not asked` |
+| done | `pass`, green | `done · 14:02` |
+| failed, stopped | `error`, red; `debug-stop`, plain | the cause |
+| lost? | `question`, yellow | `lost?` |
 
-The menu holds the rest of the service's `acts`: Pause…, Stop…, Draw…, Report…, Mark…. An act that waits for Enter ends in `…`. Icons and tones are the editor's own (`ThemeIcon`, `charts.*`), so any theme works. Opened, a Run lists its points with failed ones first, its drawn pages (opened by VS Code) and its log.
+Opened, a row gives its pages, its log (as `heimdall log` words it, I-353) and its folder. Stopping, pausing, drawing and marking are the console's: "Open the console here" starts it in a terminal. Icons and tones are the editor's own (`ThemeIcon`, `charts.*`), so any theme works; `charts.*` never colours text.
 
 ### Every state of the view
 
 | When | It says | And offers |
 |---|---|---|
 | no work dir open | This folder is not a Heimdall work dir. | Open a folder · `heimdall setup` in a terminal |
-| `heimdall` not found | Heimdall was not found on this machine. | Choose its path |
+| no table for this machine | This study does not say which Heimdall to use on `lab`. | Choose |
+| its path is not there | No Heimdall at `<path>`. | open `heimdall.toml` |
+| no TOML plugin | TOML has no colours here: Even Better TOML gives them. | Show it |
 | the base has no Python | the launcher's own message | – |
 | untrusted window | Trust this window to read errands and Runs. Colours work without it. | Manage trust |
 | another contract | The plugin and Heimdall differ: update the plugin / Heimdall. | the command, copied |
@@ -74,16 +77,15 @@ The service is started again after a crash, three times in three minutes, then w
 ### Accessibility
 
 - Every row's state is in its text and its label (`Demo/jets/03_energy_pdf, live, 9 of 16`), never in its colour or icon alone.
-- VS Code's tree gives the keys: arrows, Enter opens, the menu key acts. Every button is also a command in the palette, under `Heimdall:`.
+- VS Code's tree gives the keys: arrows, Enter opens. Every button is also a command in the palette, under `Heimdall:`.
 - A refresh keeps the selection, the focus and what is open: rows have stable ids (the errand's name, the Run's path).
 
 ## Handing off
 
-One terminal a work dir, named `Heimdall: <its name>`, its folder the work dir's.
+A command that reads uses one terminal a work dir, `Heimdall: <its name>`. One that acts opens a terminal of its own: VS Code cannot tell that a typed line is waiting.
 
-- The line comes from `heimdall/command`. Which run at once and which wait is E6.
+- The line comes from `heimdall/command`. Plan and the console run at once; Run… is typed and waits for Enter (E6).
 - **An unsaved errand:** `jets.toml has unsaved changes. The command reads the saved file.` Save and go on · Use the saved file · Cancel.
-- A terminal at work is not typed into: another is opened.
 - Closing VS Code ends no Run: a Run is its overseer's.
 
 ## Status
@@ -96,12 +98,12 @@ One terminal a work dir, named `Heimdall: <its name>`, its folder the work dir's
 
 | Key | Default | Says |
 |---|---|---|
-| `heimdall.command` | empty | the path to `heimdall`, when it is not found |
+| `heimdall.heimdall`, `heimdall.himinbjorg` | empty | the checkout and the Himinbjorg for a card outside any work dir |
 | `heimdall.codeLens` | `true` | the line over each configuration |
 | `heimdall.notifyRunEnd` | `true` | a notice when a live Run ends |
 | `heimdall.trace.server` | `off` | the protocol's log |
 
-`heimdall.command` is machine-scoped: a workspace cannot name a program to run.
+Both paths are machine-scoped. A work dir's table does name a program, so nothing starts before the window is trusted.
 
 ## Beside other plugins
 
@@ -112,4 +114,4 @@ One terminal a work dir, named `Heimdall: <its name>`, its folder the work dir's
 
 - `@vscode/test-electron` is not used: it downloads an editor. The installed VS Code is started on the fixture with `--extensionDevelopmentPath` and scratch `--user-data-dir` and `--extensions-dir`, running a test module of the extension's own.
 - It needs a display. It asserts a diagnostic's line, a completion, a tree row, the typed line, an untrusted window with no child process, and two work dirs with one `A/E/R`.
-- By hand, on the phase's list: over Remote-SSH, a light, a dark and a high-contrast theme, a screen reader over both trees.
+- By hand, on the phase's list: over Remote-SSH from the developer's own window, a light, a dark and a high-contrast theme, a screen reader over both trees.

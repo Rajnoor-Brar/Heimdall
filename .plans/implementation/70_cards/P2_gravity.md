@@ -1,7 +1,7 @@
 # P2 · Gravity
 
 ### P2.1 The key · S
-`[quantity.gravity]` in `framework/schemas/run.toml`, `type = "int|table"`, `default = 0`, its doc one line. `Quantity.gravity`, `Mapping.gravity`; `quantities.mappings` fills the second for each tool.
+`[quantity.gravity]` in `framework/schemas/run.toml`, `type = "int|table"`, its doc one line. Left out, a line takes its tool's own gravity for that setting (P1.1), else 0; given, the quantity's stands, a 0 too. `Quantity.gravity`, `Mapping.gravity`; `quantities.mappings` fills the second for each tool.
 
 - **A table's keys** are a tool table's name or its folder's, as `to`'s are; the table's name wins. A name that is neither is refused with `did_you_mean`. A bool or a float is refused.
 - **A compound quantity** hands its gravity to every field (`config_model._read_quantity`).
@@ -11,20 +11,20 @@
 - **Log:**
 
 ### P2.2 The order · S
-`cards.Entry` gets `gravity: int = 0`, last. Built-ins, `settings`, the footer and the seed are 0.
+A quantity's gravity goes in its `Entry`, over the tool's. Built-ins and `settings` have the tool's; the footer and the seed keep their place.
 
 | Card | Order |
 |---|---|
-| `free` | `leading`, as listed; then every setting by (gravity, name); then each particle's lines, as written, stable by gravity |
+| `free` | every setting by (gravity, name); then each particle's lines, as written, stable by gravity |
 | `sequential` | the base as written; the point's lines by (gravity, name); the footer; the seed |
 | `render` | the overrides handed to `render.py` by (gravity, name) |
 
-- **Acceptance:** -1, 0 and 2 come in that order in a Pythia, a Herwig and a MadGraph card, against their names' order; equal ones by name; `{ mg = 2, pythia = 0 }` moves one card alone; a negative one stays after `Tune:pp`; a point that moves nothing keeps its identity.
+- **Acceptance:** -1, 0 and 2 come in that order in a Pythia, a Herwig and a MadGraph card, against their names' order; equal ones by name; `{ mg = 2, pythia = 0 }` moves one card alone; one of -1 stays after `Tune:pp`; a point that moves nothing keeps its identity.
 - **Seam:** `cards.write`; `planned(…)` for the render card. **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/core/tools/test_process_generators.py tests/core/tools/test_generators.py tests/golden`, and P0's compare: no card, no identity differs.
-- **Blocked by:** P2.1. **Log:**
+- **Blocked by:** P2.1, P1.1. **Log:**
 
-### P2.3 A `leading` that is not read is refused · XS
-As the folder is read, beside `_check_inert` (`tools_folders.py:159`): `leading`, `group` or `reads` in a card that is not `append` and `free`, and `refused` in one that is not `append`, are refused.
+### P2.3 A key that is not read is refused · XS
+As the folder is read, beside `_check_inert` (`tools_folders.py:159`): `group` or `reads` in a card that is not `append` and `free`, `refused` in one that is not `append`, and `[card.gravity]` in one of style `none`.
 
 - **Check:** `python -m pytest -q tests/core/tools/test_tool_packages.py tests/core/tools/test_plugin_folder.py`
 - **Blocked by:** P1. **Log:**

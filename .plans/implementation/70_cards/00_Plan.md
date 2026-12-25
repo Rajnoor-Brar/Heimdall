@@ -34,6 +34,7 @@ And four silent mistakes end: a tune or an `include` that overrides the point's 
 | C4 | `include`: Pythia's own `tunes/…` and `setups/…` allowed and read early; a file of the user's refused, naming `card = [ … ]` (I-354) | recommended, not objected to |
 | C5 | a comment `heimdall: settings` in a script's base card says where the point's lines go | recommended, not objected to |
 | C6 | cards are applied in the order written, in a quantity's value and in `[tools.x].card` alike; whether that changes the final card is the identity's to say | the developer |
+| C7 | a setting that is not varied: the tool's folder lists those Heimdall knows, each with its gravity, and a work dir may add its own | the developer's idea; that it replaces `leading` recommended |
 
 **Assumptions that stand unless corrected:**
 - A quantity's card is read after the table's own cards; the point's other quantities win over both.
@@ -57,12 +58,12 @@ And four silent mistakes end: a tune or an `include` that overrides the point's 
 | Phase | What | Verified when | Blocked by | Size |
 |---|---|---|---|---|
 | [P0](P0_ground.md) | the state before: every fixture's identities and baselines | the record is written | the stack build on this PC done | XS |
-| [P1](P1_pythia.md) | Pythia's card: what leads, what is refused | its tests; the golden identities unchanged | P0 | S |
-| [P2](P2_gravity.md) | `gravity`, the marker, Whizard's base | its tests; every fixture card byte for byte | P0 | M |
+| [P1](P1_pythia.md) | a tool's own gravities; what Pythia's card refuses | its tests; the golden identities unchanged | P0 | M |
+| [P2](P2_gravity.md) | `gravity`, the marker, Whizard's base | its tests; every fixture card byte for byte | P1 | M |
 | [P3](P3_card_points.md) | a card as a point | its tests; every fixture baseline as before | P2 | M |
 | [P4](P4_close.md) | live doc, generated pages, the suites, hand-over | the fast, then the slow suite | P1–P3 | S |
 
-P1 and P2 may change places. P3 uses P2's gravity to order two quantities' cards.
+P2 uses P1.1's order. P3 uses P2's gravity to order two quantities' cards.
 
 ## How a step is done
 
@@ -75,7 +76,10 @@ P1 and P2 may change places. P3 uses P2's gravity to order two quantities' cards
 ## Decision log
 
 - **Gravity is not in the identity by itself.** It changes the order of a card's lines, and the card is hashed. So a gravity that moves nothing reruns nothing.
-- **Pythia's `leading` comes before any gravity,** a negative one too: a tune read after a quantity would replace its value.
+- **One rule in place of two (C7).** `leading` was a gravity without a number. Tunes are at -100, far above what a quantity would be given by hand, so one at -1 still follows them.
+- **Whose gravity stands:** the quantity's, when it gives one; else the tool's for that setting; else 0.
+- **A setting used once may be a quantity with one point,** `fixed` to it, with a gravity: no new key. For one that matters in every errand, the work dir's `tools/<tool>/tool.toml`.
+- **In a script an unvaried setting needs none of this:** its base card is kept in the order written.
 - **In Pythia's card gravity counts against the base card's settings too,** which are 0, since that card is sorted whole. In a script it orders the point's lines among themselves; the base stays as written.
 - **A compound quantity's gravity is all its fields'.** I-356 said a field may have its own; a field is bound by `{ tool = "key" }` alone, and no case asks for more.
 - **The marker is for `sequential` cards** (Herwig, Delphes, and folders like them). Pythia's card has no places, Sherpa's is a tree, and MadGraph's base is another file than its point card. Whizard's lines must come first (P2.4).
@@ -95,10 +99,10 @@ P1 and P2 may change places. P3 uses P2's gravity to order two quantities' cards
 |---|---|
 | I-352 `/* … */` refused | P1.2 |
 | I-354 `include`; `Vincia:Tune` | P1.1, P1.3 |
-| I-354 `Init:plugins`, may need to lead | Postponed: a setting read before its plugin is refused by Pythia, so it is loud; no case |
+| I-354 `Init:plugins`, may need to lead | Postponed: not tried. A line in `[card.gravity]` once a case shows it |
 | I-355 cards as points; the baseline (V322); `[writes.<tag>]` (V325); a `render.py` that takes one base card | P3.1–P3.5 |
-| I-356 `gravity`; a `sequential` folder's `leading`; the marker | P2.1–P2.3, P2.5 |
-| I-356 `[tools.x].settings`, a place of its own | Closed: gravity 0; a setting that needs a place is written as a quantity with one point |
+| I-356 `gravity`; the tool's own list; the marker | P2.1–P2.3, P1.1, P2.5 |
+| I-356 `[tools.x].settings`, a place of its own | P1.1: the tool's table serves them |
 | I-356 a particle's lines | P2.2 |
 | found here: Whizard's base beats a quantity | P2.4 |
 | a compound quantity with a card for a field | Postponed: a second card says the same |

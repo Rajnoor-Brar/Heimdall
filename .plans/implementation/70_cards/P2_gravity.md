@@ -35,7 +35,7 @@ As the folder is read, beside `_check_inert` (`tools_folders.py:159`): `group` o
 - **Names** are compared as `owned`'s are, `?` and `$` kept.
 - **Acceptance:** the case found while planning is refused; the fixture's `ep.sin` is not.
 - **Check:** `python -m pytest -q tests/core/tools/test_process_generators.py tests/golden`
-- **Log:**
+- **Log:** 2026-12-25, done; its test failed before. The fixture's `ep.sin` renders as before (golden: anything else 0).
 
 ### P2.5 The marker · S
 A line of a `sequential` base card that is a comment saying `heimdall: settings` is where the point's lines go, in place of the end.

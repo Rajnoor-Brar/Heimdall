@@ -3,7 +3,8 @@
 SINDARIN is a script: an assignment takes effect when it runs, and the base card's `integrate` and
 `simulate` read what is set at that moment. So the point's settings come FIRST, sorted, and the base
 LAST, the opposite of Pythia's "later wins", and a base that assigns what the plan owns (seed,
-n_events, beams, …) is refused, because it would run after the plan's value and replace it. The card
+n_events, beams, …), or what a quantity or a setting of the point sets too, is refused, because it would
+run after the point's value and replace it. The card
 written is the final config: the base inlined as written, without its comments, in place of an
 `include`, so the card holds the whole input.
 
@@ -66,6 +67,12 @@ def card(bases: list[str], overrides: list, context: dict) -> str:
         raise HeimdallError(f"the base card sets {', '.join(owned)}, which the plan owns",
                        where=f"[tools.{context.get('tag')}].card",
                        hint="SINDARIN runs the base after the point card, so it would replace the plan's value")
+    given = {key.lower(): origin for key, _, origin in overrides}
+    for number, line in enumerate(base.splitlines(), start=1):
+        if (m := ASSIGNMENT.match(line)) and m.group(1).lower() in given:
+            raise HeimdallError(f"the base card sets {m.group(1)}, which {given[m.group(1).lower()]} sets too",
+                                where=f"{context['base_names'][0]}:{number}",
+                                hint="take it out of the base card: Whizard runs the base last, so its value would win")
     lines = []
     structure = context.get("directives", {}).get("beam_structure")
     for key, value, origin in overrides:               # the runner's Override (L26)

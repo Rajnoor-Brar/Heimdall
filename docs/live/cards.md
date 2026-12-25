@@ -1,7 +1,7 @@
 ---
 id: live-cards
 summary: cards: where each line of a card stands and why
-affects: errand-file, tool-contract, tools-pythia, failures
+affects: errand-file, tool-contract, tools-pythia, tools-whizard, failures
 issue: I-356
 ---
 
@@ -18,9 +18,11 @@ issue: I-356
 - **Lines a tool's folder refuses:** `[card] refused`, a list of `{ pattern, why, hint }`, asked of a base card's lines as written, of `settings` and of quantities. The refusal names the card and the line. Pythia's: a line beginning `/*` or `*/`, `Main:subrun`, and a `{` not closed on its line. Each changed what Pythia made of the lines after it, without a word.
 - **Settings that read a file:** `[card] reads`, a setting = the places its tool's own files are in. A value that begins with none of them is refused wherever it is written, naming `card = [ … ]`, which joins the user's own files and sees them change. Pythia's: `include`, for `tunes/…` and `setups/…`.
 - **A key of `[card]` that would not be read is refused** with the folder: `reads` or `group` in a card that is not `append` and `free`, `refused` in one that is not `append`, `[card.gravity]` in a folder with no card.
+- **Whizard's base card** may not set a name that a quantity or a setting of the point sets too: Whizard runs the base last, so its value would win. The refusal names the line and both.
 
 ## No longer holds
 
+- A Whizard base card that set a quantity's name: its value replaced the point's without a word.
 - `[card] leading`: refused, naming `[card.gravity]`.
 - `Tune:ee` written before `Tune:pp`: Pythia then lost the `ee` tune, since `Tune:pp` sets one too. `Vincia:Tune` and `include` sorted by name: they reset what stood above them.
 
@@ -35,4 +37,4 @@ issue: I-356
 ## Stable pages need
 
 - `errand-file`: `[quantities.<q>].gravity`.
-- `tool-contract`: `[card.gravity]` in place of `leading`; `refused` and `reads`. `failures`: their refusals. `tools-pythia`: the card's order, and reading the list again with a new Pythia.
+- `tool-contract`: `[card.gravity]` in place of `leading`; `refused` and `reads`. `failures`: their refusals. `tools-whizard`: what its base card may not set. `tools-pythia`: the card's order, and reading the list again with a new Pythia.

@@ -51,6 +51,17 @@ def test_whizard_refuses_a_base_that_sets_what_the_plan_owns():
         plugin.card([WHIZARD_BASE + "n_events = 5\n"], [], render_context("whizard", tag="whizard", base_paths=["/b"]))
 
 
+def test_whizard_refuses_a_base_that_sets_what_a_quantity_sets_too():
+    """Whizard runs the base last, so its value would replace the point's without a word."""
+    plugin = tools_folders.folders()["whizard"].plugin
+    base = WHIZARD_BASE + "# mW = 1\n?alphas_is_fixed = false\nmW = 80.4\n"
+    context = render_context("whizard", tag="whizard", base_paths=["/c/ep.sin"], base_names=["ep.sin"])
+    with pytest.raises(HeimdallError, match=r"the base card sets mW, which \[quantities.mw\] = hi sets too") as caught:
+        plugin.card([base], [Override("MW", 81.0, "[quantities.mw] = hi")], context)
+    assert caught.value.where == "ep.sin:7" and "take it out of the base card" in caught.value.hint
+    assert "alphas_is_fixed = 1" in plugin.card([base], [Override("alphas_is_fixed", 1, "q")], context)      # `?` is another name
+
+
 # ── MadGraph (L14) ────────────────────────────────────────────────────────────────────────────
 
 PROC = "import model sm\ngenerate p e- > e- j\n"

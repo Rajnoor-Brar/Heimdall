@@ -168,3 +168,26 @@ def test_inert_is_refused_under_the_render_style_and_on_an_owned_key(roots):
     with pytest.raises(HeimdallError, match="Random:seed.*both owned and inert"):
         tools_folders.folders()
 
+
+def test_a_work_dirs_gravity_is_laid_over_heimdalls_and_moves_a_line_no_quantity_names(roots):
+    """[card.gravity] (doc:tool-contract): a work dir's tools/pythia/ adds a setting to Heimdall's list."""
+    from core.tools import cards
+    work, _ = roots
+    folder(work, "pythia", 'extends = "pythia"\n[card.gravity]\n"PDF:pSet" = -1\n')
+    rules = tools_folders.folders()["pythia"].spec["card"]
+    base = cards.parse("Beams:eCM = 200.\nPDF:pSet = 13\nTune:pp = 14\n", rules, "b.cmnd")
+    assert cards.write(cards.merge([base], rules), rules) == ["Tune:pp = 14", "PDF:pSet = 13", "Beams:eCM = 200.0"]
+
+
+def test_a_folders_leading_and_a_gravity_that_is_no_integer_are_refused(roots):
+    work, _ = roots
+    folder(work, "pythia", 'extends = "pythia"\n[card]\nleading = ["Tune:pp"]\n')
+    with pytest.raises(HeimdallError, match="leading is now .card.gravity.") as caught:
+        tools_folders.folders()
+    assert "tools/pythia/tool.toml" in caught.value.where
+    for bad in ("1.5", "true", '"first"'):
+        (work / "tools" / "pythia" / "tool.toml").write_text(f'extends = "pythia"\n[card.gravity]\n"PDF:pSet" = {bad}\n', encoding="utf-8")
+        paths.reset()
+        with pytest.raises(HeimdallError, match="PDF:pSet.*integer"):
+            tools_folders.folders()
+

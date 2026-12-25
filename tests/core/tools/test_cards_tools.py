@@ -96,6 +96,31 @@ def test_a_tune_leads_and_a_particles_commands_keep_their_order(scratch):
     assert lines.index("3122:onMode = off") + 1 == lines.index("3122:onIfMatch = 2212 -211")
 
 
+FIRST = {"Init:plugins": "{libx.so::X}", "Tune:pp": "14", "Tune:ee": "1", "Vincia:Tune": "0",
+         "include": "tunes/ATLAS-A14-NNPDF23LO.cmnd"}
+
+
+def test_what_changes_other_settings_when_read_stands_before_them_in_its_order(scratch):
+    """Pythia's [card.gravity] (doc:tool-contract), each run against Pythia 8.319: a tune or an include read after a
+    setting resets it, Tune:pp sets an ee tune too, and a plugin's settings are unknown before Init:plugins."""
+    base = scratch / "all.cmnd"
+    base.write_text("Beams:eCM = 200.\nMultipartonInteractions:pT0Ref = 2.4\n"
+                    + "".join(f"{k} = {v}\n" for k, v in reversed(FIRST.items())), encoding="utf-8")
+    _, _, p = plan(raw(tools__pythia__baseconfig=str(base)), scratch)
+    lines = combined(p, "pythia").splitlines()
+    assert lines[:5] == [f"{k} = {v}" for k, v in FIRST.items()]
+
+
+def test_a_quantity_over_tunes_stands_before_the_settings(scratch):
+    base = scratch / "b.cmnd"
+    base.write_text("Beams:eCM = 200.\n", encoding="utf-8")
+    for key in FIRST:
+        data = raw(tools__pythia__baseconfig=str(base), errand__cfgs__one__sweeps=["tune"],
+                   quantities__tune={"values": [FIRST[key]], "tags": ["a"], "key": {"pythia": key}})
+        _, _, p = plan(data, scratch)
+        assert combined(p, "pythia").splitlines()[0] == f"{key} = {FIRST[key]}"
+
+
 def test_the_sidecar_says_what_a_point_value_overrode(scratch):
     import json
     base = scratch / "b.cmnd"

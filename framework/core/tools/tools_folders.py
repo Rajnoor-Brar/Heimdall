@@ -19,7 +19,7 @@ FOLDER_SECTIONS = {
     "tool": {"category", "executable", "streamable", "status", "consumes_events", "produces_events", "config_file",
              "config_always", "template", "packages", "core_weight", "doing"},
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
-             "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "leading", "group",
+             "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "gravity", "group",
              "directives"},
     "command": {"argv", "env", "cwd", "display", "loads"},
     "options": None,                                      # free: the schema of tool-specific keys
@@ -54,6 +54,9 @@ def _spec(path: Path) -> dict:
     if "shard" in spec and "copies" not in spec and "merge" in spec["shard"] and "handler" not in spec["shard"]:
         raise HeimdallError("a tool folder's [shard] merge is now [copies]; the old name is no longer read", where=where,
                             hint="rename the table [shard] to [copies]: forge/rewrites/old_names.py does")
+    if "leading" in spec.get("card", {}):
+        raise HeimdallError("a tool folder's [card] leading is now [card.gravity]; the old name is no longer read", where=where,
+                            hint='give each key an integer, the lowest first: [card.gravity], then "Tune:pp" = -100')
     for section, table in spec.items():
         if section == "extends":
             continue
@@ -150,6 +153,7 @@ def folders() -> dict[str, Folder]:
             if style not in CARD_STYLES:
                 raise HeimdallError(f"[card].style must be one of {', '.join(CARD_STYLES)}", where=str(chain[0][1]))
             _check_inert(spec.get("card", {}), style, str(chain[0][1]))
+            _check_gravity(spec.get("card", {}), f"{chain[0][1]}/tool.toml [card.gravity]")
             found[name] = Folder(name, chain[0][1], spec, chain[0][0], tuple(chain))
         _check_handlers(found)
         _FOLDERS = (chains, found)
@@ -169,6 +173,17 @@ def _check_inert(card: dict, style: str, where: str) -> None:
     if both := [k for k in card.get("owned", []) if any(fnmatch.fnmatchcase(norm(k), norm(p)) for p in patterns)]:
         raise HeimdallError(f"[card] {', '.join(both)} {'is' if len(both) == 1 else 'are'} both owned and inert: the "
                             "runner sets an owned key", where=where, hint="narrow inert's patterns")
+
+
+def _check_gravity(card: dict, where: str) -> None:
+    """`[card.gravity]` (doc:tool-contract): an integer a setting."""
+    given = card.get("gravity", {})
+    if not isinstance(given, dict):
+        raise HeimdallError("[card.gravity] is a table: a setting = an integer", where=where, hint='"Tune:pp" = -100')
+    for key, value in given.items():
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise HeimdallError(f"the gravity of {key} is {value!r}, not an integer", where=where,
+                                hint="0 is where a setting stands when it has none: lower comes earlier, higher later")
 
 
 #: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.

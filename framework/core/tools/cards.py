@@ -5,11 +5,13 @@ A card is parsed by its folder's grammar (`[card] line`, `comment`, `drop`, `tra
 Sources merge by priority, the last given winning (a base, a later base, the point, the runner), and
 the final config is written in the folder's `[card] order`:
 
-- `free`: the settings commute. The `leading` keys come first (they reset others when read: Pythia's
-  tunes), then every other setting sorted by key, then each `group` (a particle's commands) in written
-  order. A setting twice in one source is refused.
+- `free`: the settings commute, but for a few. Every setting is sorted by gravity, then by key; then each
+  `group` (a particle's commands) in written order. A setting twice in one source is refused.
 - `sequential`: a script, whose commands run in order. Each source's lines are kept as written, except
-  a source marked `sort`, whose lines (the point's own `set` lines, one per key) are sorted.
+  a source marked `sort`, whose lines (the point's own `set` lines, one per key) are sorted, as above.
+
+A line's gravity is an integer: 0, or what the folder's `[card.gravity]` says of its key wherever it is
+written (Pythia's tunes reset other settings when read, so they rise above them); lower comes earlier.
 
 It knows no tool: what differs between tools is the `[card]` table it is handed.
 """
@@ -17,7 +19,7 @@ from __future__ import annotations
 
 import fnmatch
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from core.primitives.errors import HeimdallError
 
@@ -31,6 +33,7 @@ class Entry:
     value: str
     origin: str                                  # `ep.cmnd:12`, `[tools.pythia].settings`, `built-in events`, …
     line: str                                    # as the tool reads it
+    gravity: int = 0                             # where it stands among the others: lower comes earlier (merge gives it)
 
     @property
     def normal(self) -> str:
@@ -141,6 +144,19 @@ def _repeatable(entry: Entry, rules: dict) -> bool:
     return entry.normal.rpartition(":")[2] in {r.lower() for r in rules.get("repeatable", [])}
 
 
+def _weighed(source: Source, rules: dict) -> Source:
+    """A source's entries with the gravity the folder gives their keys (`[card.gravity]`)."""
+    known = {normal(key): value for key, value in rules.get("gravity", {}).items()}
+    if not known:
+        return source
+    return replace(source, entries=tuple(replace(e, gravity=known[e.normal]) if e.normal in known else e for e in source.entries))
+
+
+def _place(entry: Entry) -> tuple:
+    """What entries that commute are sorted by."""
+    return entry.gravity, entry.normal, entry.value
+
+
 def _order(rules: dict) -> str:
     order = rules.get("order", "sequential")
     if order not in ORDERS:
@@ -154,9 +170,11 @@ def merge(sources: list[Source], rules: dict) -> Merged:
     the later one's value replaces the earlier one's, which is kept in `overrode`. A repeatable command
     is kept every time. A `sequential` card is a script: nothing replaces anything, since a later `set`
     is read later; a source marked `sort` is sorted."""
-    if _order(rules) == "sequential":
+    order = _order(rules)
+    sources = [_weighed(source, rules) for source in sources]
+    if order == "sequential":
         return Merged([entry for source in sources
-                       for entry in (sorted(source.entries, key=lambda e: (e.normal, e.value)) if source.sort else source.entries)])
+                       for entry in (sorted(source.entries, key=_place) if source.sort else source.entries)])
     winners: dict[str, Entry] = {}
     overrode: dict[str, list[Entry]] = {}
     kept: list[Entry] = []
@@ -198,20 +216,16 @@ def final(merged: Merged, rules: dict) -> list[Entry]:
     sequential card's are its lines as merge ordered them."""
     if _order(rules) == "sequential":
         return list(merged.entries)
-    leading = [normal(k) for k in rules.get("leading", [])]
-    first, free, groups = [], [], {}
+    free, groups = [], {}
     for entry in merged.entries:
         group = _group_of(entry, rules)
-        if entry.normal in leading:
-            first.append(entry)
-        elif group is not None:
+        if group is not None:
             groups.setdefault(group, []).append(entry)
         else:
             free.append(entry)
-    first.sort(key=lambda e: leading.index(e.normal))
-    free.sort(key=lambda e: (e.normal, e.value))
+    free.sort(key=_place)
     return [setting(e.key, canonical(e.value, rules), e.origin, rules)
-            for e in first + free + [e for name in sorted(groups) for e in groups[name]]]
+            for e in free + [e for name in sorted(groups) for e in groups[name]]]
 
 
 _YES, _NO = {"on", "true", "yes"}, {"off", "false", "no"}

@@ -8,7 +8,7 @@ from core.tools import cards
 from core.primitives.errors import HeimdallError
 
 PYTHIA = {"order": "free", "comment": "!", "drop": r"^\s*[^A-Za-z0-9\s]", "trailing": r"\s+!.*$",
-          "leading": ["Tune:ee", "Tune:pp"], "group": r"^(-?\d+):",
+          "gravity": {"Tune:pp": -100, "Tune:ee": -95}, "group": r"^(-?\d+):",
           "repeatable": ["onIfAny", "onIfMatch", "all", "new"]}
 SET = {"order": "sequential", "comment": "#", "line": "set {key} {value}"}
 
@@ -139,6 +139,19 @@ def test_reordering_a_particles_commands_is_another_config():
 def test_an_unknown_order_is_refused():
     with pytest.raises(HeimdallError, match="order"):
         cards.merge([], {"order": "sorted"})
+
+
+def test_a_folders_gravity_places_a_setting_wherever_it_is_written():
+    """[card.gravity]: a base card's line, a setting's or a quantity's; what the table does not name is 0, by name."""
+    rules = {**PYTHIA, "gravity": {"Tune:pp": -100, "z:LATE": 5, "Early:x": -1}}
+    assert final([base("Z:late = 1\nBeams:eCM = 200.\nTune:pp = 14\n", rules), point(("Early:x", "2"), rules=rules)], rules) == [
+        "Tune:pp = 14", "Early:x = 2", "Beams:eCM = 200.0", "Z:late = 1"]
+
+
+def test_a_folders_gravity_orders_a_scripts_point_lines_and_leaves_its_base():
+    rules = {**SET, "gravity": {"Z": -1, "B": -9}}
+    assert final([cards.parse("set C 1\nset B 1\n", rules, "b.in"), point(("A", "3"), ("Z", "1"), rules=rules)], rules) == [
+        "set C 1", "set B 1", "set Z 1", "set A 3"]
 
 
 # ── sidecar ────────────────────────────────────────────────────────────────────────────────────

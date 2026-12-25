@@ -14,12 +14,11 @@ comment = "!"
 drop    = '^\s*[^A-Za-z0-9\s]'   # Pythia reads a line only when it starts with a letter or digit
 trailing = '\s+!.*$'
 # The final config (doc:tool-contract): settings commute, so each is written once, sorted, and a key twice
-# in one card is refused. A tune resets its parameters when read, so tunes lead. A particle's commands
+# in one card is refused; [card.gravity] below holds those that do not commute. A particle's commands
 # act in order (onMode = off, then onIfMatch), so each particle's stay together as written. These
 # particle-data commands add up instead of replacing (three 23:onIfMatch lines all apply): every one is
 # kept.
 order      = "free"
-leading    = ["Tune:ee", "Tune:pp"]
 group      = '^(\d+):'
 repeatable = ["onIfAny", "onIfAll", "onIfMatch", "offIfAny", "offIfAll", "offIfMatch", "addChannel",
               "oneChannel", "all", "new", "rescaleBR"]
@@ -38,6 +37,16 @@ seed_range    = [1, 900_000_000]  # Pythia's Random:seed and Parallelism:seeds (
 # A shower of an LHE file from an earlier group (MadGraph): the base card sets Beams:frameType = 4.
 # Without an input the line is left out, so a generation card is unchanged.
 footer        = ["Beams:LHEF = {input}"]
+
+# What changes other settings when it is read, in the order it must be: before every setting named by hand
+# (gravity 0), wherever it is written. From Pythia 8.319's Tunes.xml, SettingsScheme.xml and Settings.cc, each
+# run; Print:quiet acts when read too, on what is shown alone. Read the list again with another Pythia.
+[card.gravity]
+"Init:plugins" = -110               # registers a plugin's own settings
+"Tune:pp"      = -100               # sets an ee tune too, so before Tune:ee
+"Tune:ee"      = -95
+"Vincia:Tune"  = -90
+"include"      = -80                # after a tune: a file adds to it
 
 [command]
 # App_Pythia reads the final config (cards/pythia.cmnd), never a base card: no base path is in the identity

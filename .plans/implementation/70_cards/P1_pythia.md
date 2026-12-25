@@ -28,7 +28,7 @@ A table of `tool.toml` says where the settings Heimdall knows stand, wherever th
 - **`cards.Entry` gets `gravity`,** last, 0: given by the folder's table in `cards.merge`, so every source is served in one place. `cards.final` sorts a free card by (gravity, name); particles as P2.2 says.
 - **Acceptance:** the four rows above, as final cards; each of the five stands before `Beams:eCM`, from a base card and from a quantity (`to = { pythia = "include" }`, a scan over tunes); a work dir's entry moves a base card's line that no quantity names; every fixture card byte for byte.
 - **Seam:** `cards.write` with the folder's own rules. **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/core/tools/test_tool_packages.py tests/core/tools/test_plugin_folder.py tests/golden`
-- **Log:**
+- **Log:** 2026-12-25, done. Its seven tests failed on the old code. Every fixture card and identity as before (`golden_diff.py`: anything else 0). The work dir's own list is tested in `test_tool_path.py`, where such folders are.
 
 ### P1.2 Lines that would drop others are refused · S
 A new key of `[card]`, a list. A base card's lines are read before the comments go; a line of `settings` or a quantity is read too:

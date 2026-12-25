@@ -112,3 +112,4 @@ P2 uses P1.1's order. P3 uses P2's gravity to order two quantities' cards.
 
 - 2026-12-25: written; ordered the same day.
 - 2026-12-25: P0 done; P1 done; P2 done; P3 done.
+- 2026-12-25: reviewed. Four defects and one gap in Whizard's base check, each proven, fixed in `d08b124f`, `7410f02e`, `629fca0c`, `baf7dd18`, `cb7bf8fa`. P4.2 and P4.3 done by the review; the close is left.

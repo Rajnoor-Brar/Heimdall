@@ -22,7 +22,7 @@ to      = { mg = "ptj", pythia = "PhaseSpace:pTHatMin" }
 gravity = 2                          # or { mg = 2, pythia = 0 }
 ```
 
-And these silent mistakes end: a tune or an `include` that overrides the point's own settings, a `Tune:ee` lost to `Tune:pp`, settings dropped after `Main:subrun`, a `/* … */` block read otherwise than its writer meant, a Whizard base card that replaces a quantity's value, and an order in a script that nobody could change.
+And these silent mistakes end: a tune or an `include` that overrides the point's own settings, a `Tune:ee` lost to `Tune:pp`, settings dropped after `Main:subrun`, a `/* … */` block read otherwise than its writer meant, a setting swallowed by a `{` left open, a Whizard base card that replaces a quantity's value, and an order in a script that nobody could change.
 
 ## The gate (2026-12-25)
 
@@ -35,6 +35,7 @@ And these silent mistakes end: a tune or an `include` that overrides the point's
 | C5 | a comment `heimdall: settings` in a script's base card says where the point's lines go | recommended, not objected to |
 | C6 | cards are applied in the order written, in a quantity's value and in `[tools.x].card` alike; whether that changes the final card is the identity's to say | the developer |
 | C7 | a setting that is not varied: the tool's folder lists those Heimdall knows, each with its gravity, and a work dir may add its own. Pythia's list is made from its documentation, each entry run | the developer; that it replaces `leading` recommended |
+| C8 | **open:** the other files a card can name. Herwig's `read`, Delphes' `source`, Pythia's `SLHA:file`: the identity holds the name, not the content (seen in `cards.identity_lines`), so an edited file reuses old points | recommended: refuse the user's own in `read` and `source`, as C4; put the content of `SLHA:file`'s in the identity |
 
 **Assumptions that stand unless corrected:**
 - A quantity's card is read after the table's own cards; the point's other quantities win over both.

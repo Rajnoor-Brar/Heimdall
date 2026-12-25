@@ -37,12 +37,14 @@ A new key of `[card]`, a list. A base card's lines are read before the comments 
 refused = [
   { pattern = '^\s*(/\*|\*/)', why = "a /* … */ block is not read the same way by Pythia and Heimdall", hint = "put ! before each line of it" },
   { pattern = '(?i)^\s*Main:subrun\b', why = "Pythia skips every line after Main:subrun, and Heimdall sorts lines after it", hint = "a card a run: make them a quantity's cards" },
+  { pattern = '^[^!]*\{[^}]*$', why = "a value in { } goes on over the next lines, and Heimdall sorts lines", hint = "put the whole { … } on one line" },
 ]
 ```
 
 - **Refusal:** `why`, `where = <card>:<line>`, `hint`. `tools_folders.FOLDER_SECTIONS` gets the key; a pattern that is no regex is refused with the folder.
 - **`Main:subrun`, run on 2026-12-25:** `Main:subrun = 1` before `MultipartonInteractions:pT0Ref = 2.4` ran at the default 2.28, without a word.
-- **Acceptance:** `Main:subrun = 1` is refused from a card, `settings` and a quantity; `/*`, `/* text`, `*/` and `*/ text` are each refused with their line; `! /* text` and a value holding `/*` are not.
+- **A value over several lines, run on 2026-12-25:** `HeavyIon:SigFitDefPar = {1.0,2.0`, then `}` on its own line, then `MultipartonInteractions:pT0Ref = 2.4`. Pythia alone ran at 2.4. Heimdall drops the `}` line, so the open brace swallows the next setting: 2.28, without a word.
+- **Acceptance:** a `{` not closed on its line is refused, `{1.0,2.0}` and `! {` are not; `Main:subrun = 1` is refused from a card, `settings` and a quantity; `/*`, `/* text`, `*/` and `*/ text` are each refused with their line; `! /* text` and a value holding `/*` are not.
 - **Seam:** `cards.parse`; once through `--plan` on a scratch errand. **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/core/tools/test_tool_packages.py`
 - **Log:**
 

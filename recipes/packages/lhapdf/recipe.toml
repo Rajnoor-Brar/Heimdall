@@ -7,6 +7,9 @@ args    = [
 "--datadir={install}/data",
 "--with-pdfsets-path={install}/pdfs"
 ]
+# 6.5.6's `lhapdf-config --datadir` says share/LHAPDF whatever --datadir was, and SuperChic and Whizard look there
+# (Whizard then turns LHAPDF off, silently): a link from there to the data folder.
+post    = ["ln -sfn ../data/LHAPDF {install}/share/LHAPDF"]
 # the sets' folder, and the shell told it (doc:build-fixes, LHAPDF)
 exports = { LHAPDF_DATA_PATH = "{install}/data/LHAPDF" }
 conda   = "lhapdf"

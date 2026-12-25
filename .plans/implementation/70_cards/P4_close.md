@@ -13,6 +13,6 @@ One small Demo errand in scratch, a few hundred events, two cards as two points,
 - **Log:**
 
 ### P4.3 The suites and the hand-over · S
-Fast, then slow, each alone ([work](../../../docs/rules/work.md) § The suites). Their counts in Progress. The report says what reruns: points whose card has `Vincia:Tune` or an allowed `include`, and which cards are now refused.
+Fast, then slow, each alone ([work](../../../docs/rules/work.md) § The suites). Their counts in Progress. The report says what reruns: points whose card has `Vincia:Tune`, an allowed `include`, `Init:plugins`, or both `Tune:ee` and `Tune:pp`, and which cards are now refused.
 
 - **Log:**

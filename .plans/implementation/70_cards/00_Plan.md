@@ -22,7 +22,7 @@ to      = { mg = "ptj", pythia = "PhaseSpace:pTHatMin" }
 gravity = 2                          # or { mg = 2, pythia = 0 }
 ```
 
-And four silent mistakes end: a tune or an `include` that overrides the point's own settings, a `/* … */` block read otherwise than its writer meant, a Whizard base card that replaces a quantity's value, and an order in a script that nobody could change.
+And these silent mistakes end: a tune or an `include` that overrides the point's own settings, a `Tune:ee` lost to `Tune:pp`, settings dropped after `Main:subrun`, a `/* … */` block read otherwise than its writer meant, a Whizard base card that replaces a quantity's value, and an order in a script that nobody could change.
 
 ## The gate (2026-12-25)
 
@@ -34,11 +34,11 @@ And four silent mistakes end: a tune or an `include` that overrides the point's 
 | C4 | `include`: Pythia's own `tunes/…` and `setups/…` allowed and read early; a file of the user's refused, naming `card = [ … ]` (I-354) | recommended, not objected to |
 | C5 | a comment `heimdall: settings` in a script's base card says where the point's lines go | recommended, not objected to |
 | C6 | cards are applied in the order written, in a quantity's value and in `[tools.x].card` alike; whether that changes the final card is the identity's to say | the developer |
-| C7 | a setting that is not varied: the tool's folder lists those Heimdall knows, each with its gravity, and a work dir may add its own | the developer's idea; that it replaces `leading` recommended |
+| C7 | a setting that is not varied: the tool's folder lists those Heimdall knows, each with its gravity, and a work dir may add its own. Pythia's list is made from its documentation, each entry run | the developer; that it replaces `leading` recommended |
 
 **Assumptions that stand unless corrected:**
 - A quantity's card is read after the table's own cards; the point's other quantities win over both.
-- Points whose card has `Vincia:Tune` or an allowed `include` get a new identity and rerun. No other point does.
+- Points whose card has `Vincia:Tune`, an allowed `include`, `Init:plugins`, or both `Tune:ee` and `Tune:pp` get a new identity and rerun. No other point does. A card with `Main:subrun` is refused.
 - Nothing is rebuilt, nothing is downloaded, no work dir is written, nothing is pushed.
 
 ## Found while planning (at `a80f5805`)
@@ -99,7 +99,7 @@ P2 uses P1.1's order. P3 uses P2's gravity to order two quantities' cards.
 |---|---|
 | I-352 `/* … */` refused | P1.2 |
 | I-354 `include`; `Vincia:Tune` | P1.1, P1.3 |
-| I-354 `Init:plugins`, may need to lead | Postponed: not tried. A line in `[card.gravity]` once a case shows it |
+| I-354 `Init:plugins`, `Tune:ee` with `Tune:pp`; `Main:subrun` | P1.1; P1.2 |
 | I-355 cards as points; the baseline (V322); `[writes.<tag>]` (V325); a `render.py` that takes one base card | P3.1–P3.5 |
 | I-356 `gravity`; the tool's own list; the marker | P2.1–P2.3, P1.1, P2.5 |
 | I-356 `[tools.x].settings`, a place of its own | P1.1: the tool's table serves them |

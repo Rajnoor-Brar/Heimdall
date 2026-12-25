@@ -163,3 +163,14 @@ def test_a_point_is_compared_by_what_its_run_was_given_a_failed_one_too():
     assert data["only"] == {"first": [], "second": []}                 # a stage is no point
     lines = data["points"]["p1"]
     assert 'values.pdf.value: "NNPDF23" → "CT14"' in lines and any(l.startswith("writes.pythia.card") for l in lines)
+
+
+def test_two_points_own_cards_are_compared():
+    """A point's own cards (`to = { "pythia/card" = true }`) are in its point.toml, by name and sha256."""
+    for run, sha in (("01_a", "aa"), ("02_b", "bb")):
+        point = make_run(run) / "configs" / "soft"
+        point.mkdir(parents=True, exist_ok=True)
+        (point / "point.toml").write_text(tomli_w.dumps({"values": {}, "given": {}, "writes": {"pythia": {
+            "card": [], "cards": [{"name": "soft.cmnd", "sha256": sha}]}}}), encoding="utf-8")
+    line, = diff("01_a", "02_b")["points"]["soft"]
+    assert "pythia" in line and "cards" in line and "aa" in line and "bb" in line

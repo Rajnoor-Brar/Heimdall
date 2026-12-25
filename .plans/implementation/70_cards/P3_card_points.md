@@ -35,7 +35,7 @@ In `tools_argv.py`, `step.card_base` is the table's cards, then the point's, sev
 
 - **Acceptance:** `heimdall run --plan --card pythia` names each line's card; `heimdall diff` of two such points shows the cards. A Run with no card quantity writes what it wrote.
 - **Files:** `core/tools/{record_snapshot,record}.py`. **Check:** `python -m pytest -q tests/core/tools/test_snapshot.py tests/core/tools/test_snapshot_run.py tests/core/tools/test_provenance.py`
-- **Blocked by:** P3.2. **Log:**
+- **Blocked by:** P3.2. **Log:** 2026-12-25, done; three of its tests failed before. `--plan --card` named each line's card already. `heimdall diff` needed no code: it compares `point.toml` whole.
 
 ### P3.5 The Run's number · XS
 A **varied** card is a point's own value: not in the baseline, so its edit reruns the point inside its Run. A **fixed** one is every point's, as the table's cards are: `baseline_parts` gets `fixed_cards = { setup = [<text>] }`, present only when there is one.

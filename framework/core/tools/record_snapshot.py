@@ -127,7 +127,7 @@ def _toml(data: dict) -> str:
 def write_given(errand, configuration, plans: list, into: Path, old: Path, stages: list = ()) -> None:
     """What a Run was given, its own files in records/<A>/<E>/<R>/configs/ (auto-serial), written before any point runs:
     `baseline.toml` (`serials.baseline_parts` and its sha256), each tool's processed base card `<tag>.base.<ext>`
-    (its base cards merged, before any point's values), and a folder a point by its name (`stages`: (folder, plan) of
+    (its table's cards merged, before any point's own cards or values; none, no file), and a folder a point by its name (`stages`: (folder, plan) of
     the pre, post and combined stages alike): `point.toml` (its values, identity, library key, seed, what its values
     wrote and the rest it was given) and each tool's final card and config as the tool reads them. A point whose
     identity is its folder's in `old` keeps that folder as it was. Every file by `write_atomic`."""
@@ -141,14 +141,14 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
     based: set[str] = set()
     for plan in [*with_shards(plans), *(p for _, p in stages)]:
         for step in plan.rendered.values():
-            if step.tag in based or step.card_combined is None or not step.card_base:
+            if step.tag in based or step.card_combined is None or not step.card_shared:
                 continue
             based.add(step.tag)
             rules = step.folder.spec.get("card", {})
             if step.card_sources:                         # style append: the bases merged, no point's lines
-                text = "\n".join(cards.write(cards.merge(step.card_sources[:len(step.card_base)], rules), rules)) + "\n"
+                text = "\n".join(cards.write(cards.merge(step.card_sources[:step.card_shared], rules), rules)) + "\n"
             else:                                         # render.py writes the whole card: the bases as they are
-                text = "".join(b.read_text(encoding="utf-8") for b in step.card_base)
+                text = "".join(b.read_text(encoding="utf-8") for b in step.card_base[:step.card_shared])
             write_atomic(into / f"{step.tag}.base{step.card_combined.suffix}", text)
     for name, plan in [*((p.point.name, p) for p in plans), *stages]:
         folder = into / name
@@ -213,6 +213,8 @@ def _point_given(errand, plan: PointPlan) -> dict:
         entries = point_card.entries if point_card is not None else ()
         writes[tag] = {"card": [e.line for e in entries if e.origin.startswith(swept)],   # what its values wrote
                        **{k: parts.pop(k) for k in ("options", "flags", "config_values") if k in parts}}
+        if own := step.card_base[step.card_shared:]:                    # the point's own cards, after its table's
+            writes[tag]["cards"] = [{"name": c.name, "sha256": hashlib.sha256(c.read_bytes()).hexdigest()} for c in own]
         parts.pop("card", None)
         runner = [e.line for e in entries if not e.origin.startswith(swept)]   # events, threads, fixed values
         given[tag] = {**parts, **({"runner_lines": runner} if runner else {})}

@@ -680,9 +680,13 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
                                       if index is not None else {})}
     if fixed:
         out["fixed"] = fixed
-    tools, cards = {}, {}
+    tools, cards, read = {}, {}, set()
     for plan in plans:
         for tag, step in plan.rendered.items():
+            for base in step.card_base:                # every point's: a quantity may give each its own
+                if base not in read and base.is_file():
+                    cards[portable(base) if base.name in cards else base.name] = hashlib.sha256(base.read_bytes()).hexdigest()
+                read.add(base)
             if tag in tools:
                 continue
             entry = {"tool": step.tool.uses, "folder": str(getattr(step.folder, "name", "")), "exe": portable(step.exe)}
@@ -693,9 +697,6 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
             if analyses := (step.tool.extra or {}).get("analyses"):
                 entry["analyses"] = analyses
             tools[tag] = entry
-            for base in step.card_base:
-                if base.is_file() and base.name not in cards:
-                    cards[base.name] = hashlib.sha256(base.read_bytes()).hexdigest()
     out["tools"] = tools
     if cards:
         out["base_cards"] = cards

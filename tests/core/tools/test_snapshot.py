@@ -115,3 +115,59 @@ def test_a_sharded_runs_snapshot_holds_its_cards_and_its_base_card(trees):
     folder = p.every[0].folders.config
     assert "Demo/ep.cmnd" in snapshot_part(folder)
     assert "PDF:pSet" in (folder / "pythia.base.cmnd").read_text(encoding="utf-8")
+
+
+def _scan(folder, table: str = 'card   = "ep.cmnd"') -> str:
+    """An errand over two cards, in a folder of its own; `table`: the tool table's own card line."""
+    from helpers import V3, written
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "sub").mkdir(exist_ok=True)
+    for name, line in (("soft.cmnd", "SoftQCD:all = on"), ("hard.cmnd", "HardQCD:all = on"), ("sub/hard.cmnd", "PhaseSpace:pTHatMin = 9.")):
+        (folder / name).write_text(line + "\n", encoding="utf-8")
+    setup = ('[quantities.setup]\nto = { "pythia/card" = true }\npoints = [{ tag = "soft", value = "soft.cmnd" }, '
+             '{ tag = "hard", value = ["hard.cmnd", "sub/hard.cmnd"] }]\n\n[cfgs.setup]\npoints = "setup"\n\n[cfgs.single]')
+    return written(folder, V3.replace("[cfgs.single]", setup).replace('card   = "ep.cmnd"', table), "scan.toml")
+
+
+def test_a_run_over_cards_records_each_points_own_and_a_base_card_of_the_tables_alone(trees):
+    import hashlib
+    import tomllib
+    p = planned(_scan(trees / "w"), "setup")
+    record_snapshot.write_snapshot(p.errand, p.configuration, p.every)
+    folder = p.every[0].folders.config
+    base = (folder / "pythia.base.cmnd").read_text(encoding="utf-8")
+    assert "Beams:" in base and "SoftQCD" not in base and "pTHatMin = 9.0" not in base
+    given = {q.point.name: tomllib.loads((folder / q.point.name / "point.toml").read_text(encoding="utf-8")) for q in p.every}
+    sha = lambda name: hashlib.sha256((trees / "w" / name).read_bytes()).hexdigest()
+    assert given["soft"]["writes"]["pythia"]["cards"] == [{"name": "soft.cmnd", "sha256": sha("soft.cmnd")}]
+    assert given["hard"]["writes"]["pythia"]["cards"] == [{"name": "hard.cmnd", "sha256": sha("hard.cmnd")},
+                                                          {"name": "hard.cmnd", "sha256": sha("sub/hard.cmnd")}]
+    assert {"soft.cmnd", "hard.cmnd"} <= {f.name for f in folder.rglob("*.cmnd")}          # the snapshot holds them
+
+
+def test_a_table_with_no_card_of_its_own_has_no_base_card_file(trees):
+    p = planned(_scan(trees / "w", "status = \"none\""), "setup")
+    record_snapshot.write_snapshot(p.errand, p.configuration, p.every)
+    assert not (p.every[0].folders.config / "pythia.base.cmnd").exists()
+
+
+def test_a_run_without_a_card_quantity_writes_no_cards_key(trees):
+    from helpers import V3, written
+    p = planned(written(trees, V3, "plain.toml"), "pdf")
+    record_snapshot.write_snapshot(p.errand, p.configuration, p.every)
+    assert "cards = [" not in (p.every[0].folders.config / p.every[0].point.name / "point.toml").read_text(encoding="utf-8")
+
+
+def test_a_runs_base_cards_are_every_points_a_second_of_one_name_under_its_path(trees):
+    from core.tools import record
+    p = planned(_scan(trees / "w"), "setup")
+    named = record.constants(p.every, p.errand, p.configuration, machine=False)["base_cards"]
+    assert {"ep.cmnd", "soft.cmnd", "hard.cmnd"} <= set(named) and len(named) == 4
+    assert [n for n in named if n.endswith("sub/hard.cmnd")]
+
+
+def test_the_card_view_names_the_card_of_each_line(trees):
+    from core.tools import tools_check
+    p = planned(_scan(trees / "w"), "setup")
+    view = "\n".join(tools_check.card_view(p.plans[0], "pythia"))
+    assert "soft.cmnd:1" in view and "ep.cmnd:" in view

@@ -270,8 +270,9 @@ def _assignment_of(path: Path, raw: dict, fallback: str) -> str:
 def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
     """An imported file of another folder, its bare path keys made absolute against its own folder (cards,
     filters, its master: beside it) and assignment (V94), so its tools find their cards wherever it is imported. The keys
-    are those the schema marks `path`, and the values of a quantity that gives a tool its cards; a value that is ./…, /… or path:<command> is left as it is. Paths are resolved alike either way, so no
-    identity moves."""
+    are those the schema marks `path`, and the values of a quantity that gives a tool its cards, with each `fixed` that
+    names one by its value; a value that is ./…, /… or path:<command> is left as it is. Paths are resolved alike either
+    way, so no identity moves."""
     def fixed(value, root: str):
         if isinstance(value, list):
             return [fixed(v, root) for v in value]
@@ -288,13 +289,35 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
         out["tools"] = {tag: {k: fixed(v, tool[k]) if k in tool else v for k, v in table.items()}
                         if isinstance(table, dict) else table for tag, table in raw["tools"].items()}
     if isinstance(raw.get("quantities"), dict):
-        out["quantities"] = {name: {**q, "points": [{**row, "value": fixed(row["value"], tool["card"])}
-                                                    if isinstance(row, dict) and "value" in row else row for row in q["points"]]}
-                             if _gives_cards(q) else q for name, q in raw["quantities"].items()}
+        cards = {name: q for name, q in raw["quantities"].items() if _gives_cards(q)}
+
+        def chosen(table: dict) -> dict:
+            """A table quantity = its fixed point: one given by its value, not its tag, follows the value."""
+            return {name: fixed(spec, tool["card"]) if name in cards and _by_value(cards[name], spec) else spec
+                    for name, spec in table.items()}
+
+        def follows(table):
+            return {**table, "fixed": chosen(table["fixed"])} if isinstance(table, dict) and isinstance(table.get("fixed"), dict) else table
+
+        out["quantities"] = dict(raw["quantities"])
+        for name, q in cards.items():
+            rows = [{**row, "value": fixed(row["value"], tool["card"])} if isinstance(row, dict) and "value" in row else row
+                    for row in q["points"]]
+            out["quantities"][name] = {**q, "points": rows, **({"fixed": chosen({name: q["fixed"]})[name]} if "fixed" in q else {})}
+        if "errand" in raw:
+            out["errand"] = follows(raw["errand"])
+        if isinstance(raw.get("cfgs"), dict):
+            out["cfgs"] = {name: follows(table) for name, table in raw["cfgs"].items()}
     for section, table in (("plot", "plot"), ("file", "file")):
         if isinstance(raw.get(section), dict):
             out[section] = {k: fixed(v, marked(table)[k]) if k in marked(table) else v for k, v in raw[section].items()}
     return out
+
+
+def _by_value(q: dict, spec) -> bool:
+    """Whether a fixed point of `q` is given by a row's value, not by a tag, which is read first (values.one)."""
+    rows = [row for row in q["points"] if isinstance(row, dict)]
+    return spec in [row.get("value") for row in rows] and spec not in [row.get("tag") for row in rows]
 
 
 def _gives_cards(q) -> bool:

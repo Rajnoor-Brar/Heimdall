@@ -502,3 +502,28 @@ def test_an_imported_quantitys_cards_stay_beside_the_file_that_names_them(scratc
     other = str(root / "Other")
     assert errand.quantities["setup"].values == [f"{other}/soft.cmnd", [f"{other}/hard.cmnd", f"{other}/more.cmnd"]]
     assert [p.identity for p in mine] == [p.identity for p in plans_of("Other/other")[3]]
+
+
+@pytest.mark.parametrize("where", ["quantity", "cfg"])
+@pytest.mark.parametrize("spec", ['"soft.cmnd"', '"soft"', '"#1"'])
+def test_an_imported_card_quantitys_fixed_point_is_the_one_it_was(where, spec, scratch, monkeypatch):
+    """`fixed` may name a card by its value: it follows the value that the import makes absolute."""
+    from helpers import plans_of
+    root = scratch / "configs"
+    for name in ("Other", "Demo"):
+        (root / name).mkdir(parents=True)
+    monkeypatch.setenv("HEIMDALL_CONFIGS", str(root))
+    for card, line in (("base", "Beams:eCM = 200."), ("soft", "SoftQCD:all = on"), ("hard", "HardQCD:all = on")):
+        (root / "Other" / f"{card}.cmnd").write_text(line + "\n", encoding="utf-8")
+    fixed = {"quantity": (f"fixed = {spec}\n", ""), "cfg": ("", f"fixed = {{ setup = {spec} }}\n")}[where]
+    (root / "Other" / "other.toml").write_text('[errand]\nname = "other"\nassignment = "Other"\nconfiguration = "one"\n'
+        'events = 10\nthreads = 1\n\n[tools.pythia]\ncard = "base.cmnd"\noutput = "events.hepmc"\n\n[tools.rivet]\n'
+        'input = "pythia"\nanalyses = ["photo_eic"]\noutput = "jets.yoda"\n\n[quantities.setup]\n'
+        'to = { "pythia/card" = true }\n' + fixed[0] +
+        'points = [{ tag = "soft", value = "soft.cmnd" }, { tag = "hard", value = "hard.cmnd" }]\n\n'
+        '[cfgs.one]\nchain = [["pythia", "rivet"]]\n' + fixed[1], encoding="utf-8")
+    (root / "Demo" / "mine.toml").write_text(file_text(
+        {"config": {"import": "Other/other"}, "errand": {"name": "mine", "assignment": "Demo"}}), encoding="utf-8")
+    mine, theirs = (plans_of(name)[3][0] for name in ("Demo/mine", "Other/other"))
+    assert [c.name for c in mine.rendered["pythia"].card_base] == ["base.cmnd", "soft.cmnd"]
+    assert mine.identity == theirs.identity

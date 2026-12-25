@@ -33,7 +33,7 @@ And four silent mistakes end: a tune or an `include` that overrides the point's 
 | C3 | a quantity's value may be a card, or a list of cards (I-355) | the developer's idea; the spelling `"pythia/card" = true` recommended, not objected to |
 | C4 | `include`: Pythia's own `tunes/…` and `setups/…` allowed and read early; a file of the user's refused, naming `card = [ … ]` (I-354) | recommended, not objected to |
 | C5 | a comment `heimdall: settings` in a script's base card says where the point's lines go | recommended, not objected to |
-| C6 | a list of cards is read in the order written: `[A, B]` is not `[B, A]`, in a quantity's value and in `[tools.x].card` alike | the developer |
+| C6 | cards are applied in the order written, in a quantity's value and in `[tools.x].card` alike; whether that changes the final card is the identity's to say | the developer |
 
 **Assumptions that stand unless corrected:**
 - A quantity's card is read after the table's own cards; the point's other quantities win over both.
@@ -79,7 +79,6 @@ P1 and P2 may change places. P3 uses P2's gravity to order two quantities' cards
 - **In Pythia's card gravity counts against the base card's settings too,** which are 0, since that card is sorted whole. In a script it orders the point's lines among themselves; the base stays as written.
 - **A compound quantity's gravity is all its fields'.** I-356 said a field may have its own; a field is bound by `{ tool = "key" }` alone, and no case asks for more.
 - **The marker is for `sequential` cards** (Herwig, Delphes, and folders like them). Pythia's card has no places, Sherpa's is a tree, and MadGraph's base is another file than its point card. Whizard's lines must come first (P2.4).
-- **A list of cards is never sorted, and nothing is dropped from it (C6).** Where two cards set the same thing, the later wins, so the order is physics. In Pythia's card two that share no setting give one final card either way, so one identity: the order made no difference there. In a script the order always shows.
 - **Two quantities may each give one tool a card:** read by gravity, then by name.
 - **The tool lists `first` and `last`** were weighed and dropped for C2.
 

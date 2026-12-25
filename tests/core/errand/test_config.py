@@ -7,7 +7,7 @@ import pytest
 from core.errand import config, config_check
 from core.primitives.errors import HeimdallError
 
-from helpers import parse, plan, raw, file_text
+from helpers import parse, plan, plans, raw, file_text
 
 
 def fails(data, scratch, match):
@@ -349,6 +349,23 @@ def test_a_gravity_on_a_quantity_that_writes_no_card_line_is_refused(cut, scratc
     with pytest.raises(HeimdallError, match="gravity orders a card's lines, and this quantity writes none") as caught:
         plan(raw(quantities__cut={**cut, "tags": ["a", "b"], "gravity": 1}, errand__cfgs__one__sweeps=["cut"]), scratch)
     assert "quantities.cut" in caught.value.where
+
+
+@pytest.mark.parametrize("name", ["events", "threads"])
+def test_a_gravity_on_what_the_runner_writes_is_refused(name, scratch):
+    """Its line is a built-in's, which has the tool's gravity alone: one given would be dropped without a word."""
+    q = {"values": [1, 2], "tags": ["a", "b"]}
+    changes = {f"quantities__{name}": q, "errand__cfgs__one__sweeps": [name]}
+    plan(raw(**changes), scratch)
+    with pytest.raises(HeimdallError, match=f"gravity does not move {name}") as caught:
+        plan(raw(**{**changes, f"quantities__{name}": {**q, "gravity": 5}}), scratch)
+    assert f"quantities.{name}" in caught.value.where
+
+
+def test_a_gravity_on_the_quantity_that_chooses_the_tool_is_refused():
+    with pytest.raises(HeimdallError, match="this quantity writes none") as caught:
+        plans("Generators/generators", sets=["quantities.generator.gravity=3"])
+    assert "quantities.generator" in caught.value.where
 
 
 def test_a_compound_quantitys_gravity_needs_one_field_that_writes_a_card_line(scratch):

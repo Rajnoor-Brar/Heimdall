@@ -273,11 +273,11 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     consumers = qmod.consumer_table(errand, master, [n for n in values if n not in selectors and n not in builtin],
                                     rendered_tags, alternatives, configured, frozenset(point.choice), point.name,
                                     together)
-    for name in consumers:
+    for name in [*consumers, *(n for n in (*selectors, *builtin) if n in values)]:
         if errand.quantities[name].gravity is not None:
             known = [t for t, tool in errand.tools.items() if tool.uses in tool_chains()]
             qmod.check_gravity(errand, master, name, known,
-                               {t for t in known if folder_of(errand.tools[t]).get("tool", "config_file")})
+                               {t for t in known if folder_of(errand.tools[t]).get("tool", "config_file")}, {*selectors, *builtin})
     consumers.update({name: [] for name in selectors if name in values})   # it chooses the tool itself
     consumers.update({name: [] for name in builtin})                        # it is the point's events or threads
 

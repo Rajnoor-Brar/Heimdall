@@ -193,13 +193,19 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
             for m in found]
 
 
-def check_gravity(errand, master: dict, name: str, tags: list[str], configured: set = frozenset()) -> None:
-    """A gravity orders a card's lines, so its quantity (one field of it, a compound one's) writes one in some tool table."""
+def check_gravity(errand, master: dict, name: str, tags: list[str], configured: set = frozenset(),
+                  apart: set = frozenset()) -> None:
+    """A gravity orders a card's lines, so its quantity (one field of it, a compound one's) writes one in some tool table.
+    `apart`: the quantities whose value the runner takes for itself, the tool chosen, the events and the threads."""
     quantity = errand.quantities[name]
-    if quantity.gravity is not None and not any(m.form in ("key", "keys", "card") for field in quantity.fields or [name]
-                                                for m in mappings(errand, master, field, tags, configured)):
-        raise HeimdallError("gravity orders a card's lines, and this quantity writes none",
-                            where=f"{errand.path}: [quantities.{name}].gravity", hint="leave it out")
+    if quantity.gravity is None or any(m.form in ("key", "keys", "card") for field in quantity.fields or [name] if field not in apart
+                                       for m in mappings(errand, master, field, tags, configured)):
+        return
+    where = f"{errand.path}: [quantities.{name}].gravity"
+    if name in BUILTIN:
+        raise HeimdallError(f"a quantity's gravity does not move {name}: the runner writes its line", where=where,
+                            hint="leave it out; [card.gravity] in the work dir's tools/<tool>/tool.toml places a setting by its name")
+    raise HeimdallError("gravity orders a card's lines, and this quantity writes none", where=where, hint="leave it out")
 
 
 def _reached(errand, master: dict, name: str, tags: list[str], configured: set) -> list[Mapping]:

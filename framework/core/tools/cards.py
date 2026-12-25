@@ -8,7 +8,8 @@ the final config is written in the folder's `[card] order`:
 - `free`: the settings commute, but for a few. Every setting is sorted by gravity, then by key; then each
   `group` (a particle's commands) in written order. A setting twice in one source is refused.
 - `sequential`: a script, whose commands run in order. Each source's lines are kept as written, except
-  a source marked `sort`, whose lines (the point's own `set` lines, one per key) are sorted, as above.
+  a source marked `sort`, whose lines (the point's own `set` lines, one per key) are sorted, as above, and go
+  where a base has the comment `heimdall: settings` (the marker), else after the bases.
 
 A line's gravity is an integer, lower coming earlier: its quantity's, when that gives one; else what the
 folder's `[card.gravity]` says of its key wherever it is written (Pythia's tunes reset other settings when
@@ -25,6 +26,8 @@ from dataclasses import dataclass, field, replace
 from core.primitives.errors import HeimdallError
 
 ORDERS = ("free", "sequential")
+#: The comment of a script's base card that says where the point's own lines go, its comment character before it.
+MARKER = re.compile(r"^\W*heimdall:\s*settings\s*$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -43,9 +46,12 @@ class Entry:
 
 @dataclass(frozen=True)
 class Source:
-    """A card's entries from one place. `sort`: its lines commute, so a sequential card sorts them."""
+    """A card's entries from one place. `sort`: its lines commute, so a sequential card sorts them. `at`: how many of
+    its entries come before its marker, where the sorted ones go; `marker` is the marker's own place."""
     entries: tuple[Entry, ...]
     sort: bool = False
+    at: int | None = None
+    marker: str = ""
 
 
 @dataclass
@@ -99,6 +105,25 @@ def cleaned(text: str, rules: dict):
         depth = max(0, depth + line.count("{") - line.count("}"))
 
 
+def markers(text: str, rules: dict, origin: str) -> list[tuple[int, str]]:
+    """A card's markers: each one's line and place. One inside { … } is refused: the point's lines would be read there."""
+    drop = re.compile(rules.get("drop", r"^\s*" + re.escape(rules.get("comment", "#"))))
+    depth, found = 0, []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if MARKER.match(line) and drop.match(line):
+            if depth:
+                raise HeimdallError(f"'{line.strip()}' is inside {{ … }}", where=f"{origin}:{number}",
+                                    hint="put it on a line of its own, outside the braces")
+            found.append((number, f"{origin}:{number}"))
+        depth = max(0, depth + line.count("{") - line.count("}"))
+    return found
+
+
+def _two_markers(places) -> HeimdallError:
+    return HeimdallError("two 'heimdall: settings' lines in one tool's cards", where=" and ".join(places),
+                         hint="keep one: the point's lines go to one place")
+
+
 def refuse_line(line: str, rules: dict, where: str) -> None:
     """A line the folder refuses (`[card] refused`, doc:tool-contract): one that would change what the tool makes of the
     others without a word. A base card's are asked as written, its comments not yet gone."""
@@ -135,7 +160,16 @@ def parse(text: str, rules: dict, origin: str) -> Source:
         parsed = read(line)
         key, value = parsed if parsed else ("", "")
         entries.append(Entry(key, value, f"{origin}:{number}", line.strip()))
-    return Source(tuple(entries))
+    marked = markers(text, rules, origin)
+    if len(marked) > 1:
+        raise _two_markers([place for _, place in marked])
+    if not marked:
+        return Source(tuple(entries))
+    (number, place), = marked
+    if _order(rules) != "sequential":
+        raise HeimdallError("a 'heimdall: settings' line says where the point's lines go in a script, and this card's lines "
+                            "are sorted", where=place, hint="take it out; gravity in [quantities.<q>] moves a quantity's lines")
+    return Source(tuple(entries), at=sum(int(e.origin.rpartition(":")[2]) < number for e in entries), marker=place)
 
 
 def given(lines: list[str], rules: dict, origin: str) -> Source:
@@ -196,20 +230,49 @@ def _order(rules: dict) -> str:
     return order
 
 
+def _script(sources: list[Source]) -> list[Entry]:
+    """A sequential card's entries: each source's as written, the sorted ones at the marker, else where they are given."""
+    marked = [source for source in sources if source.at is not None]
+    if len(marked) > 1:
+        raise _two_markers([source.marker for source in marked])
+    if not marked:
+        return [entry for source in sources
+                for entry in (sorted(source.entries, key=_place) if source.sort else source.entries)]
+    moved = [entry for source in sources if source.sort for entry in sorted(source.entries, key=_place)]
+    base, = marked
+    out: list[Entry] = []
+    for source in sources:
+        if source is base:
+            out += [*source.entries[:base.at], *moved, *source.entries[base.at:]]
+        elif not source.sort:
+            out += source.entries
+    _check_after(out[out.index(moved[-1]) + 1:] if moved else [], moved)
+    return out
+
+
+def _check_after(after: list[Entry], moved: list[Entry]) -> None:
+    """A line below the marker that sets a key the point sets too is read last, so its value would win unsaid."""
+    given = {entry.normal: entry.origin for entry in moved}
+    for entry in after:
+        if entry.key and entry.normal in given:
+            raise HeimdallError(f"the base card sets {entry.key} after the marker, which {given[entry.normal]} sets too",
+                                where=entry.origin, hint="take it out, or put it above the marker: the later value wins")
+
+
 def merge(sources: list[Source], rules: dict, tag: str = "") -> Merged:
     """The sources as one card, the last source given winning (doc:tool-contract). A `free` card holds
     each setting once: one set twice in one source is refused, naming both lines, and across sources
     the later one's value replaces the earlier one's, which is kept in `overrode`. A repeatable command
     is kept every time. A `sequential` card is a script: nothing replaces anything, since a later `set`
-    is read later; a source marked `sort` is sorted. `tag`: the tool's table, for what a refusal says."""
+    is read later; a source marked `sort` is sorted, and goes where a base's marker is, if one has it. `tag`: the
+    tool's table, for what a refusal says."""
     order = _order(rules)
     reads = {normal(key): own for key, own in rules.get("reads", {}).items()}
     for entry in (e for source in sources for e in source.entries) if reads else ():
         _check_reads(entry, reads, tag)
     sources = [_weighed(source, rules) for source in sources]
     if order == "sequential":
-        return Merged([entry for source in sources
-                       for entry in (sorted(source.entries, key=_place) if source.sort else source.entries)])
+        return Merged(_script(sources))
     winners: dict[str, Entry] = {}
     overrode: dict[str, list[Entry]] = {}
     kept: list[Entry] = []

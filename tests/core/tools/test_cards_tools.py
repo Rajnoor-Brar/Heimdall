@@ -242,3 +242,25 @@ def test_a_gravity_that_moves_no_line_keeps_the_identity(scratch):
     _, _, same = plan(raw(quantities={"cut": {**q, "gravity": 3}}, static={"cut": "t"}), scratch)
     _, _, moved = plan(raw(quantities={"cut": {**q, "gravity": -3}}, static={"cut": "t"}), scratch)
     assert identity.identity(same) == identity.identity(p) != identity.identity(moved)
+
+
+def test_a_marker_puts_a_herwig_points_lines_before_the_bases_insert_and_leaves_the_footer_last(scratch):
+    before, = plans("Demo/herwig", "single")
+    base = before.rendered["herwig"].card_base[0]
+    marked = scratch / "marked.in"
+    marked.write_text(base.read_text(encoding="utf-8").replace("insert SubProcess", "# heimdall: settings\ninsert SubProcess", 1), encoding="utf-8")
+    p, = plans("Demo/herwig", "single", sets=[f'tools.herwig.card="{marked}"'])
+    old, new = combined(before, "herwig").splitlines(), combined(p, "herwig").splitlines()
+    insert = "insert SubProcess:MatrixElements[0] MEDISNC"
+    assert new.index(insert) > new.index(next(line for line in new if "BeamEMaxA" in line)) and old.index(insert) < new.index(insert)
+    assert new[-5:] == old[-5:] and sorted(new) == sorted(old)
+
+
+@pytest.mark.skipif(not shutil.which("mg5_aMC"), reason="gjallarhorn: mg5_aMC")
+def test_a_marker_in_a_rendered_card_is_refused(scratch):
+    base = plans("Demo/madgraph")[0].rendered["madgraph"].card_base[0]
+    marked = scratch / "marked.mg5"
+    marked.write_text("# heimdall: settings\n" + base.read_text(encoding="utf-8"), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="madgraph's folder writes this card") as caught:
+        plans("Demo/madgraph", sets=[f'tools.madgraph.card="{marked}"'])
+    assert caught.value.where == "marked.mg5:1"

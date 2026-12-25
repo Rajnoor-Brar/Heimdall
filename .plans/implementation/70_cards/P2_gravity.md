@@ -44,4 +44,4 @@ A line of a `sequential` base card that is a comment saying `heimdall: settings`
 - **Refused, each naming its line:** two markers in one tool's cards; one inside `{ … }`; one in a card that is not `sequential`.
 - **Acceptance:** a Herwig base with the marker before `insert …` has the point's lines there and the footer still last; a card without one is byte for byte as before.
 - **Check:** `python -m pytest -q tests/core/tools/test_cards.py tests/core/tools/test_cards_tools.py tests/golden`
-- **Blocked by:** P2.2. **Log:**
+- **Blocked by:** P2.2. **Log:** 2026-12-25, done; eight tests failed before. A line below the marker that sets what the point sets is refused too (Notes N4). A `render` card's marker is refused where its bases' directives are read, since the runner does not parse one.

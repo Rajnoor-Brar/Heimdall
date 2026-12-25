@@ -249,3 +249,54 @@ def test_an_entrys_own_gravity_stands_over_the_folders_and_a_particles_lines_are
                cards.setting("23:m0", "91", "q", PYTHIA, gravity=-1))
     lines = cards.write(cards.merge([cards.Source(entries, sort=True)], PYTHIA), PYTHIA)
     assert [line.split(" = ")[0] for line in lines] == ["Beams:eCM", "Tune:pp", "23:m0", "23:onMode", "23:mayDecay"]
+
+
+# ── the marker: where a script's point lines go ───────────────────────────────────────────────
+
+MARKED = "cd /A\nset X 1\n# heimdall: settings\ninsert Y 2\n"
+
+
+def _script(*bases: str, keys=("Q", "B")):
+    point = cards.Source(tuple(cards.setting(k, "9", f"[quantities.{k}]", SET) for k in keys), sort=True)
+    footer = cards.given(["saverun p"], SET, "the footer")
+    return cards.write(cards.merge([*(cards.parse(b, SET, f"b{i}.in") for i, b in enumerate(bases, start=1)), point, footer], SET), SET)
+
+
+def test_a_marker_in_a_scripts_base_is_where_the_points_lines_go():
+    assert _script(MARKED) == ["cd /A", "set X 1", "set B 9", "set Q 9", "insert Y 2", "saverun p"]
+    assert _script(MARKED, "insert Z 3") == ["cd /A", "set X 1", "set B 9", "set Q 9", "insert Y 2", "insert Z 3", "saverun p"]
+    assert _script("insert Z 3", MARKED)[:4] == ["insert Z 3", "cd /A", "set X 1", "set B 9"]
+    assert _script(MARKED.replace("# heimdall: settings", "##  Heimdall:settings ")) == _script(MARKED)
+
+
+def test_a_card_without_a_marker_has_the_points_lines_after_its_base():
+    other = MARKED.replace("# heimdall: settings", "# heimdall: settings go here")
+    assert _script(other) == ["cd /A", "set X 1", "insert Y 2", "set B 9", "set Q 9", "saverun p"]
+
+
+@pytest.mark.parametrize(("bases", "where"), [
+    ((MARKED + "# heimdall: settings\n",), "b1.in:3 and b1.in:5"), ((MARKED, MARKED), "b1.in:3 and b2.in:3")])
+def test_two_markers_are_refused_naming_both(bases, where):
+    with pytest.raises(HeimdallError, match="two 'heimdall: settings' lines") as caught:
+        _script(*bases)
+    assert caught.value.where == where
+
+
+def test_a_marker_inside_braces_is_refused():
+    with pytest.raises(HeimdallError, match=r"inside \{") as caught:
+        _script("module M {\n  # heimdall: settings\n  set X 1\n}\n")
+    assert caught.value.where == "b1.in:2"
+
+
+def test_a_marker_in_a_card_that_is_sorted_is_refused():
+    with pytest.raises(HeimdallError, match="this card's lines are sorted") as caught:
+        cards.parse("Beams:eCM = 1\n! heimdall: settings\n", PYTHIA, "ep.cmnd")
+    assert caught.value.where == "ep.cmnd:2" and "gravity" in caught.value.hint
+
+
+def test_a_line_after_the_marker_may_not_set_what_the_point_sets_too():
+    """It is read after the point's, so its value would win without a word."""
+    with pytest.raises(HeimdallError, match=r"sets Q after the marker, which \[quantities.Q\] sets too") as caught:
+        _script(MARKED + "set Q 1\n")
+    assert caught.value.where == "b1.in:5"
+    assert _script("set Q 1\n" + MARKED)[0] == "set Q 1"                    # above it, the point's wins, as ever

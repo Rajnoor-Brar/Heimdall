@@ -128,6 +128,9 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
         else:                                   # render.py writes the whole card: base and values merged
             read = {}                                    # what the bases' comments tell the runner ([card] directives)
             for b, text in zip(step.card_base, bases):
+                for _, place in cards.markers(text, rules, b.name):
+                    raise HeimdallError(f"a 'heimdall: settings' line says where the point's lines go in a script, and "
+                                        f"{folder.name}'s folder writes this card itself", where=place, hint="take it out")
                 for name, found in cards.directives(text, rules, b.name).items():
                     if name in read:
                         raise HeimdallError(f"the directive '{name}' is given twice", where=f"{read[name][1]} and {found[1]}")

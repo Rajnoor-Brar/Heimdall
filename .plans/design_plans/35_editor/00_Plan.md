@@ -1,6 +1,6 @@
 # Design 35: the editor plugins
 
-Stage 2 of [work](../../../docs/rules/work.md). Sources: the [editor audit](../../audits/editor/00_Index.md) (I-81) and, of this plan, the [design audit](../../audits/35_1_editor_design/00_Index.md), each finding homed in [05](05_Phases.md). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered. What the runner does with cards was built in round 70: [cards](../../../docs/live/cards.md). The approval is open. Nothing is built.**
+Stage 2 of [work](../../../docs/rules/work.md). Sources: the [editor audit](../../audits/editor/00_Index.md) (I-81) and, of this plan, the [design audit](../../audits/35_1_editor_design/00_Index.md), each finding homed in [05](05_Phases.md). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered. What the runner does with cards was built in round 70: [cards](../../../docs/live/cards.md). Approved by the developer on 2026-12-25. Phases 0 to D are [round 71](../../implementation/71_editor/00_Plan.md), written, not ordered. Nothing is built.**
 
 ## Intent
 
@@ -91,4 +91,4 @@ E1–E4 are above. Mine, while writing, each yours to overturn:
 
 ## Progress
 
-Written 2026-12-23. Checked and reworked 2026-12-25; its cards brought up to round 70's code, and the design audit's findings taken in, the same day. Next: the developer's approval; then an implementation round, on the developer's order.
+Written 2026-12-23. Checked and reworked 2026-12-25; its cards brought up to round 70's code, and the design audit's findings taken in, the same day. Approved the same day, and [round 71](../../implementation/71_editor/00_Plan.md) written for phases 0 to D. Next: the developer's order to build it, once round 70 is reviewed.

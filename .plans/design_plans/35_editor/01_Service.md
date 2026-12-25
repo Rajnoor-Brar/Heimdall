@@ -10,7 +10,7 @@
 | `positions.py` | key path → ranges of key and value, inside arrays too, in a half-written file too. It drives `tomllib`'s own parser line by line; a test holds its keys equal to `tomllib.loads`'s |
 | `places.py` | a `HeimdallError` → a file, a key path, a range |
 | `toml_help.py` | completion, hover, definition, symbols, lenses for TOML |
-| `card_help.py`, `pythia_settings.py` | the same for `.cmnd`; the `xmldoc/` reader |
+| `card_help.py`, `catalogue.py` | the same for `.cmnd`; the settings of the tool whose card it is, read by that tool's folder (`standard/tools/pythia/catalogue.py` reads `xmldoc/`), since the core names no tool |
 | `errands.py`, `run_list.py` | the sidebar's requests |
 
 Its numbers (pause, time limits, sizes) are keys of `framework/schemas/editor.toml`, never constants.

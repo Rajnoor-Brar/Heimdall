@@ -70,4 +70,5 @@ Design 31 (in git at the parent of its close, 2026-12-23), approved 2026-12-19, 
 | 68 the app, from the prototype | design 34 | none: built through on the developer's word | U1–U6 (a) | closed 2026-12-23 ([Notes](../Notes.md)); what the developer finds in use goes to Issues |
 | 69 the launches' registry and queue | [design 33](../design_plans/33_registry/00_Plan.md) | two launches never share a CPU by accident; a queue of launches | none: its R1–R7 answered (a) | proposed (round 67's Q8); not written |
 | 70 [cards](70_cards/00_Plan.md): what goes where, and cards as points | I-352, I-354, I-355, I-356 | P4's hand-over | none: C1–C5 | running since 2026-12-25 |
+| 71 [the editor](71_editor/00_Plan.md): the ground, the service, cards, VS Code | [design 35](../design_plans/35_editor/00_Plan.md)'s phases 0 to D: I-351, I-338, I-353, I-357, I-191 | ⏸ the developer uses it | none: E1–E6 answered | written 2026-12-25; not ordered; after round 70's review |
 

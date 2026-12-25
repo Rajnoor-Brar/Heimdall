@@ -92,9 +92,9 @@ An error in an imported file is published on that file, and on the importing err
 | Asked | Answer | From |
 |---|---|---|
 | completion of a key | the keys of the table the cursor is in, one line of doc each; those already there left out | `schema.known_keys`, the tool's folder options |
-| completion of a value | choices, `true`/`false`; configurations (in `extends`, `needs`), quantities and tags; tool tags in `chain`; Pythia's settings in `to = { pythia = "…" }` and Rivet's options; files in `import`, `card`, `datasets`; analyses | the schema, the last good `Reading`, the catalogue |
+| completion of a value | choices, `true`/`false`; configurations (in `extends`, `needs`), quantities and tags; tool tags in `chain`; Pythia's settings in `to = { pythia = "…" }` and Rivet's options; files in `import`, `card`, `datasets`, and in the values of a quantity with `to = { "<tool>/card" = true }`; analyses | the schema, the last good `Reading`, the catalogue |
 | hover | type, default, accepted values, effect; then the value in force and which file set it | `explain`, `writers` |
-| go to definition | an import's file; a configuration in `needs`; a tag's `[tools.x]`; a quantity, in the file that wrote it; a card | `writers`, `included` |
+| go to definition | an import's file; a configuration in `needs`; a tag's `[tools.x]`; a quantity, in the file that wrote it; a card, a quantity's too | `writers`, `included` |
 | symbols | tables, with a configuration's description | `positions` |
 | lens over `[cfgs.x]` | `16 points · Plan · Run…` | `errand_facts.read` |
 
@@ -106,7 +106,9 @@ A `.cmnd` is read by `core.tools.cards` with the rules of `pythia/tool.toml`, so
 
 - **The catalogue** is read once from the Pythia of the toolkit in use, `share/Pythia8/xmldoc/`. Names compare without case. Hover gives type, default, range, options and Pythia's text, and names the version. A number at the start of a line, or as the value of `Beams:idA` and its like, hovers as its particle (`ParticleData.xml`).
 - **Warnings:** a setting the catalogue lacks, with a near name; a value of the wrong kind; a value outside `min`–`max` or not an option.
-- **In a work dir, what the runner adds.** Error: a setting twice in one card, a `/* … */` block (I-352), an `include` the runner refuses (I-354), a line with no `=`. Information: a setting the runner owns (`owned`): `the runner sets this; the value here is not used`.
+- **In a work dir, what the runner refuses** is an error on its line: a setting twice in one card, a line with no `=`, and what the tool's folder names in `refused` and `reads` ([cards](../../../docs/live/cards.md)): today a `/* … */` block, `Main:subrun`, a `{` left open, a user's own `include`. The editor keeps no list: a pattern added to the folder shows here too. The message and the hint are the folder's.
+- **All of a card's mistakes at once.** `cards.parse` and `merge` stop at the first (read 2026-12-25). They take the optional `found` list that `schema.walk` takes.
+- **Information,** in a work dir: a setting the runner owns (`owned`): `the runner sets this; the value here is not used`. Hover on one in `[card.gravity]` adds where it goes: `read before the other settings (gravity -100)`.
 - **Outside a work dir** a card has the catalogue's help and warnings, from the default Himinbjorg of the user's own settings.
 - **The same catalogue** checks and completes the keys of `to = { pythia = … }`.
 - **No catalogue:** one information line, `settings not checked: no Pythia found at …`.

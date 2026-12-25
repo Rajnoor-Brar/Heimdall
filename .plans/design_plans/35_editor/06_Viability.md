@@ -75,7 +75,7 @@ I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left 
 2. **Icons:** Heimdall's own set first, enough by itself; an outside pack then fills in the everyday types ([04](04_Look.md) § Icons).
 3. **Zed:** the theme, the icons and tasks now. Downloads are approved; rough work goes in `~/Scratch/`.
 4. **`/* … */` in a card:** refused, naming the line (I-352).
-5. **`include` in a card** (I-354): with the other questions of cards, in [round 70](../../implementation/70_cards/00_Plan.md): Pythia's own files allowed and read early, a file of the user's refused.
+5. **`include` in a card** (I-354): with the other questions of cards, in round 70, built the same day ([cards](../../../docs/live/cards.md)): Pythia's own files allowed and read early, a file of the user's refused.
 6. **The window** is on another machine, over SSH; this PC holds the server side.
 
 **Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is (a). Even Better TOML stays the TOML plugin, being the one installed.

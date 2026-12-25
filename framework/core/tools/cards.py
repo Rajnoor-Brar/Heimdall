@@ -251,12 +251,22 @@ def _script(sources: list[Source]) -> list[Entry]:
 
 
 def _check_after(after: list[Entry], moved: list[Entry]) -> None:
-    """A line below the marker that sets a key the point sets too is read last, so its value would win unsaid."""
-    given = {entry.normal: entry.origin for entry in moved}
+    """A line below the marker that sets a key the point sets too is read last, so its value would win unsaid. A name
+    written from a folder a script went into (`cd /A/B`, then `C:x`) may be the point's `/A/B/C:x`, so it is taken for it."""
     for entry in after:
-        if entry.key and entry.normal in given:
-            raise HeimdallError(f"the base card sets {entry.key} after the marker, which {given[entry.normal]} sets too",
-                                where=entry.origin, hint="take it out, or put it above the marker: the later value wins")
+        for own in moved if entry.key else ():
+            if entry.normal == own.normal:
+                raise HeimdallError(f"the base card sets {entry.key} after the marker, which {own.origin} sets too",
+                                    where=entry.origin, hint="take it out, or put it above the marker: the later value wins")
+            if _ends(entry.normal, own.normal) or _ends(own.normal, entry.normal):
+                raise HeimdallError(f"the base card sets {entry.key} after the marker, and {own.origin} sets {own.key}: they may "
+                                    "be one", where=entry.origin, hint="take it out, or put it above the marker: the later value "
+                                    "wins; if they are two, write both from the root (/…)")
+
+
+def _ends(path: str, name: str) -> bool:
+    """Whether `name`, a key not written from the root, is the end of `path`."""
+    return not name.startswith("/") and path.endswith("/" + name)
 
 
 def merge(sources: list[Source], rules: dict, tag: str = "") -> Merged:

@@ -300,3 +300,17 @@ def test_a_line_after_the_marker_may_not_set_what_the_point_sets_too():
         _script(MARKED + "set Q 1\n")
     assert caught.value.where == "b1.in:5"
     assert _script("set Q 1\n" + MARKED)[0] == "set Q 1"                    # above it, the point's wins, as ever
+
+
+@pytest.mark.parametrize(("line", "key"), [
+    ("cd /A/B\nset C:x 1\n", "/A/B/C:x"), ("cd /A\nset B/C:x 1\n", "/A/B/C:x"), ("set /A/B/C:x 1\n", "C:x")])
+def test_a_line_after_the_marker_may_not_set_it_by_a_name_from_its_folder_either(line, key):
+    """Herwig puts the folder `cd` went into before a name with no / first (run: the base's value was the one it kept)."""
+    with pytest.raises(HeimdallError, match="after the marker, and .* sets .*: they may be one") as caught:
+        _script(MARKED + line, keys=(key,))
+    assert caught.value.where.startswith("b1.in:") and "from the root" in caught.value.hint
+
+
+@pytest.mark.parametrize(("line", "key"), [("set /A/D/C:x 1", "/A/B/C:x"), ("set OtherC:x 1", "/A/B/C:x"), ("set C:y 1", "/A/B/C:x")])
+def test_another_name_after_the_marker_is_read(line, key):
+    assert line in _script(MARKED + line + "\n", keys=(key,))

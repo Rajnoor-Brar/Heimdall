@@ -5,7 +5,7 @@
 
 - **Values:** a name, or a list of names, not empty; anything else is refused naming the row.
 - **Refused:** on a tool with no card (`style = "none"`), saying so; with `format`, which writes no line here. `"rivet/card" = "R"`, a string, stays an analysis option.
-- **The schema's doc** of `quantity.to`, and `_to`'s own error, name the form.
+- **The schema's doc** of `quantity.to`, and `_to`'s own error, name the form. That of `quantity.to` and of `[tools.x].card` both say: `read in the order written, a later card winning: ["a", "b"] is not ["b", "a"]` (C6).
 - **Check:** `python -m pytest -q tests/core/errand/test_config.py tests/core/tools/test_point_plan.py`
 - **Blocked by:** P2.1. **Log:**
 
@@ -14,6 +14,7 @@ In `tools_argv.py`, `step.card_base` is the table's cards, then the point's, sev
 
 - **It follows without more code:** a later card wins in Pythia, lies over in Sherpa, comes after in a script; the prepare's key (MadGraph's reads the base cards); the snapshot's files.
 - **Whizard** takes one base card, so its table then has none; its refusal says that.
+- **Order (C6):** with `A` and `B` both setting `PhaseSpace:pTHatMin`, `[A, B]` ends at B's value and `[B, A]` at A's: two identities. The same in Sherpa's tree; in Herwig's script B's lines follow A's. Two Pythia cards that share no setting give one identity either way. All four are tests, for a quantity's value and for `[tools.x].card`.
 - **Acceptance:** two rows are two points of one Run with two identities; an edit of one card moves that point's identity alone; a point's card equal to the table's own gives the identity a plain `card = […]` gives.
 - **Seam:** `planned(…)` on a scratch errand, for Pythia, Herwig and Sherpa. **Check:** `python -m pytest -q tests/core/tools/test_point_plan.py tests/core/tools/test_generators.py tests/core/tools/test_prepare_tasks.py tests/golden`
 - **Blocked by:** P3.1, P2.2. **Log:**

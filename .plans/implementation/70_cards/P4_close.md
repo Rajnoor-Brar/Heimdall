@@ -1,7 +1,7 @@
 # P4 · The close
 
 ### P4.1 The docs · S
-`docs/live/cards.md`, grown with each step: **Now holds**, **No longer holds**, **Decisions** (the next free V ids), **Stable pages need** (`tool-contract`: the new `[card]` keys, the marker; `sweeps`: a card as a point, gravity; `errand-file`: joining cards; `chains`: setups of one tool, now shorter; `failures`: the new refusals).
+`docs/live/cards.md`, grown with each step: **Now holds**, **No longer holds**, **Decisions** (the next free V ids), **Stable pages need** (`tool-contract`: the new `[card]` keys, the marker; `sweeps`: a card as a point, gravity; `errand-file`: joining cards, and that their order counts (C6); `chains`: setups of one tool, now shorter; `failures`: the new refusals).
 
 - Then `heimdall build --framework docs` for the generated pages. `docs/MAP.md` and `docs/html/pages.js` hold another session's changes today: if they still do, commit neither, and say so in the hand-over.
 - **Check:** `python -m pytest -q tests/test_docs.py`

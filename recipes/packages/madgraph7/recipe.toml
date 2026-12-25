@@ -3,18 +3,30 @@
 default = "1.0.0"   # MadGraph 7: another program than madgraph5's MadGraph5_aMC@NLO, beside it (bin/madgraph, Python >= 3.12)
 url     = "https://github.com/MadGraphTeam/MadGraph7/releases/download/v{release}/MG7_v{release}.tar.gz"
 kind    = "unpack"                                    # a Python tree, pointed at the stack; no group: built by name only
-needs   = ["lhapdf", "pythia8"]
-# Its options, by madgraph5's helper, which writes input/mg5_configuration.txt: here a link to the file MadGraph 7
-# reads (the helper's bytes are in madgraph5's digest, so it is not changed for this). Then madspace, its phase-space
-# library, which a first launch would fetch: the wheel PyPI has of the same release (55 MB). Its loop libraries and
-# pyamplicol are left to its prompt (`install …`).
+needs   = ["lhapdf", "pythia8", "qcdloop"]
+base    = ["rust >=1.96"]                             # NinjaRS and TIRust (the OS's rustup may hold no toolchain)
+env     = { CARGO_HOME = "{forge}/cargo" }            # crates go to the forge, not ~/.cargo
+# 1. Its options, by madgraph5's helper, which writes input/mg5_configuration.txt: here a link to the file MadGraph 7
+#    reads (the helper's bytes are in madgraph5's digest, so it is not changed for this). contur_path is where Contur's
+#    conturenv.sh is.
+# 2. The loop libraries as madgraph5 has them, from the tarballs it ships: Ninja, OneLOop, COLLIER, CutTools, IREGI;
+#    QCDLoop linked.
+# 3. What its prompt would fetch: RunningCoupling and MadSTR (recipes/madgraph7.py, sha256 checked); NinjaRS and TIRust,
+#    compiled by its own installers from the commits its Cargo.lock files name; madspace and pyamplicol, wheels of the
+#    same release; MadtRex, compiled against madspace, so after it.
 post = [
   "ln -sf mg7_configuration.txt {install}/input/mg5_configuration.txt",
   """{venv}/bin/python {repo}/recipes/madgraph.py configure {install} automatic_html_opening=False
   lhapdf_py3={bin_lhapdf}/lhapdf-config fastjet={bin_fastjet}/fastjet-config pythia8_path={dir_pythia8}
   hepmc_path={dir_hepmc2} hepmc3_path={dir_hepmc3} delphes_path={bin_delphes} rivet_path={dir_rivet}
-  yoda_path={dir_yoda} madanalysis5_path={dir_madanalysis5}""",
+  yoda_path={dir_yoda} madanalysis5_path={dir_madanalysis5} contur_path={venv}/bin""",
+  "{venv}/bin/python {repo}/recipes/madgraph.py loop-tools {install} {dir_qcdloop}",
+  "{venv}/bin/python {repo}/recipes/madgraph7.py extras {install} {stash}",
+  "{venv}/bin/python {repo}/recipes/madgraph7.py prompt {install} 'install ninjars -j {root_cores}'",
+  "{venv}/bin/python {repo}/recipes/madgraph7.py prompt {install} 'install tirust -j {root_cores}'",
   "{venv}/bin/python {install}/madspace/install.py --bin",
+  "{venv}/bin/python {install}/pyamplicol/install.py --bin",
+  "{venv}/bin/python {install}/madtrex/install.py --yes -j {root_cores}",
 ]
 
 [releases."1.0.0"]
@@ -29,3 +41,24 @@ expect = 'imported'
 name   = "madspace, its phase-space library"
 python = "import sys; sys.path.insert(0, '{install}/madspace/install'); import madspace; print('imported')"
 expect = 'imported'
+
+[[verify]]
+name   = "pyamplicol"
+python = "import sys; sys.path.insert(0, '{install}/pyamplicol/install'); import pyamplicol; print('imported')"
+expect = 'imported'
+
+[[verify]]
+name   = "MadtRex"
+python = "import sys; sys.path[:0] = ['{install}/madtrex/install', '{install}/madspace/install']; import madtrex; print('imported')"
+expect = 'imported'
+
+[[verify]]
+name  = "its loop libraries: Ninja, OneLOop, COLLIER, CutTools, IREGI, QCDLoop, NinjaRS, TIRust"
+files = ["{install}/HEPTools/lib/libninja.a", "{install}/HEPTools/lib/libavh_olo.a", "{install}/HEPTools/lib/libcollier.a",
+         "{install}/vendor/CutTools/includects/libcts.a", "{install}/vendor/IREGI/src/libiregi.a",
+         "{install}/QCDLoop/lib/libqcdloop1.*", "{install}/HEPTools/ninjars/lib/libninjars.a",
+         "{install}/HEPTools/tirust/lib/libtirust*.a"]
+
+[[verify]]
+name  = "RunningCoupling and MadSTR"
+files = ["{install}/Template/Running/makefile", "{install}/PLUGIN/MadSTR/__init__.py"]

@@ -254,6 +254,7 @@ done
 _heimdall_prepend PYTHONPATH "$HEIMDALL_INSTALL/root/lib"
 _heimdall_prepend PYTHONPATH "$HEIMDALL_INSTALL/pythia8/lib"
 # MadGraph's loop libraries (Ninja, COLLIER, shared): its MadLoop programs link them without a run path
+_heimdall_prepend LD_LIBRARY_PATH "$HEIMDALL_INSTALL/madgraph7/HEPTools/lib"
 _heimdall_prepend LD_LIBRARY_PATH "$HEIMDALL_INSTALL/madgraph/HEPTools/lib"
 unset pkg _heimdall_pyver _HEIMDALL_PACKAGES
 # Heimdall's own TeX Live (recipes/texlive.py, round 43 P6), the newest year's, before the system's: latexmk and

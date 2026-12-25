@@ -22,7 +22,7 @@ issue: I-356
 - **What a Run records of its cards:** `configs/<tag>.base.<ext>` holds the table's own cards alone (none, no file); a point's own are in its `point.toml`, `[writes.<tag>] cards`, by name and sha256, which `heimdall diff` compares; `base_cards` is every point's, a second file of one name under its path.
 - **The Run's number:** a varied card is a point's own value, so its edit reruns that point in its Run. A fixed one's text is in the baseline (`fixed_cards`), so its edit takes a new number, and its name is not.
 - **The marker.** A comment `# heimdall: settings` in a script's base card is where the point's lines go, in place of after the bases; the footer and the seed still come last. Refused, naming the line: two in one tool's cards; one inside `{ … }`; one in a card that is sorted (Pythia) or that a folder renders; and a line below it that sets a key the point sets too, since the later value wins. A name with no `/` first may be the end of the point's (`cd /Herwig/Generators`, then `set EventGenerator:X`), and is refused as that.
-- **Whizard's base card** may not set a name that a quantity or a setting of the point sets too: Whizard runs the base last, so its value would win. The refusal names the line and both.
+- **Whizard's base card** may not set a name that a quantity or a setting of the point sets too: Whizard runs the base last, so its value would win. Several on a line, and one in an `if` or a `scan`, are seen too. The refusal names the line and both.
 - **Several cards in one table:** `card = ["common.cmnd", "mine.cmnd"]` joins them in the order written, the later winning. The order may change the final card, and then the identity; when it does not, nothing reruns.
 
 ## No longer holds

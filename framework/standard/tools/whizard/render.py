@@ -28,6 +28,16 @@ from runner.errors import HeimdallError
 
 GENERATION = ("n_events", "$sample", "sample_format")
 ASSIGNMENT = re.compile(r"^\s*([?$]?[A-Za-z_][A-Za-z0-9_]*)\s*=")
+ANYWHERE = re.compile(r"([?$]?\b[A-Za-z_][A-Za-z0-9_]*)\s*=(?![=>])")       # not `==`, nor a chain's `=>`
+
+
+def assigned(base: str):
+    """(line number, name) of each assignment of a card, wherever it stands: SINDARIN takes several on one line, and in
+    an `if` or a `scan`. Not one in a string or a comment."""
+    for number, line in enumerate(base.splitlines(), start=1):
+        code = re.split(r"[#!]", re.sub(r'"[^"]*"', '""', line), maxsplit=1)[0]
+        for match in ANYWHERE.finditer(code):
+            yield number, match.group(1)
 
 
 def names(model: str = "SM") -> dict[int, str]:
@@ -62,16 +72,15 @@ def card(bases: list[str], overrides: list, context: dict) -> str:
         raise HeimdallError("a Whizard tool takes one base card", where=f"[tools.{context.get('tag')}].card",
                             hint='when a quantity gives each point its card (to = { "whizard/card" = true }), its table has none')
     base = bases[0]
-    owned = sorted({m.group(1).lower() for line in base.splitlines() if not line.lstrip().startswith("#")
-                    and (m := ASSIGNMENT.match(line)) and m.group(1).lower() in context["owned"]})
+    owned = sorted({name.lower() for _, name in assigned(base)} & set(context["owned"]))
     if owned:
         raise HeimdallError(f"the base card sets {', '.join(owned)}, which the plan owns",
                        where=f"[tools.{context.get('tag')}].card",
                        hint="SINDARIN runs the base after the point card, so it would replace the plan's value")
     given = {key.lower(): origin for key, _, origin in overrides}
-    for number, line in enumerate(base.splitlines(), start=1):
-        if (m := ASSIGNMENT.match(line)) and m.group(1).lower() in given:
-            raise HeimdallError(f"the base card sets {m.group(1)}, which {given[m.group(1).lower()]} sets too",
+    for number, name in assigned(base):
+        if name.lower() in given:
+            raise HeimdallError(f"the base card sets {name}, which {given[name.lower()]} sets too",
                                 where=f"{context['base_names'][0]}:{number}",
                                 hint="take it out of the base card: Whizard runs the base last, so its value would win")
     lines = []

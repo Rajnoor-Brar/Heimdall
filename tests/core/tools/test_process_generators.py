@@ -62,6 +62,29 @@ def test_whizard_refuses_a_base_that_sets_what_a_quantity_sets_too():
     assert "alphas_is_fixed = 1" in plugin.card([base], [Override("alphas_is_fixed", 1, "q")], context)      # `?` is another name
 
 
+@pytest.mark.parametrize("line", ["mZ = 91.2  mW = 80.4", "if true then mW = 80.4 endif", "scan mW = (80.4) { show(mW) }"])
+def test_whizard_refuses_what_a_quantity_sets_wherever_the_base_sets_it(line):
+    """SINDARIN takes several commands on a line (each run against Whizard 3.2.0: it read 80.4, not the point's 81)."""
+    plugin = tools_folders.folders()["whizard"].plugin
+    context = render_context("whizard", tag="whizard", base_paths=["/c/ep.sin"], base_names=["ep.sin"])
+    with pytest.raises(HeimdallError, match="the base card sets mW, which") as caught:
+        plugin.card([WHIZARD_BASE + line + "\n"], [Override("mW", 81.0, "[quantities.mw] = hi")], context)
+    assert caught.value.where == "ep.sin:5"
+
+
+def test_whizard_refuses_what_the_plan_owns_second_on_a_line_too():
+    context = render_context("whizard", tag="whizard", base_paths=["/c/ep.sin"], base_names=["ep.sin"])
+    with pytest.raises(HeimdallError, match="sets n_events, which the plan owns"):
+        tools_folders.folders()["whizard"].plugin.card([WHIZARD_BASE + "mZ = 91.2 n_events = 5\n"], [], context)
+
+
+@pytest.mark.parametrize("line", ['$title = "mW = 80.4"', "mZ = 91.2  # mW = 80.4", "mZ = 91.2  ! mW = 80.4", "if mW == 80.4 then mZ = 91.2 endif"])
+def test_what_only_looks_like_an_assignment_in_a_whizard_base_is_read(line):
+    plugin = tools_folders.folders()["whizard"].plugin
+    context = render_context("whizard", tag="whizard", base_paths=["/c/ep.sin"], base_names=["ep.sin"])
+    assert "mW = 81.0" in plugin.card([WHIZARD_BASE + line + "\n"], [Override("mW", 81.0, "[quantities.mw] = hi")], context)
+
+
 # ── MadGraph (L14) ────────────────────────────────────────────────────────────────────────────
 
 PROC = "import model sm\ngenerate p e- > e- j\n"

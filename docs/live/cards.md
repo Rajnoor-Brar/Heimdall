@@ -1,7 +1,7 @@
 ---
 id: live-cards
 summary: cards: where each line of a card stands and why
-affects: errand-file, sweeps, tool-contract, tools-herwig, tools-pythia, tools-whizard, failures
+affects: errand-file, sweeps, chains, tool-contract, tools-herwig, tools-pythia, tools-whizard, failures
 issue: I-356
 ---
 
@@ -23,9 +23,11 @@ issue: I-356
 - **The Run's number:** a varied card is a point's own value, so its edit reruns that point in its Run. A fixed one's text is in the baseline (`fixed_cards`), so its edit takes a new number, and its name is not.
 - **The marker.** A comment `# heimdall: settings` in a script's base card is where the point's lines go, in place of after the bases; the footer and the seed still come last. Refused, naming the line: two in one tool's cards; one inside `{ … }`; one in a card that is sorted (Pythia) or that a folder renders; and a line below it that sets a key the point sets too, since the later value wins.
 - **Whizard's base card** may not set a name that a quantity or a setting of the point sets too: Whizard runs the base last, so its value would win. The refusal names the line and both.
+- **Several cards in one table:** `card = ["common.cmnd", "mine.cmnd"]` joins them in the order written, the later winning. The order may change the final card, and then the identity; when it does not, nothing reruns.
 
 ## No longer holds
 
+- That a scan over cards needs a tool table per card and a quantity that chooses the table: one table and a quantity over its cards do it. The longer way still works, and is for setups that differ in more than a card.
 - A Whizard base card that set a quantity's name: its value replaced the point's without a word.
 - `[card] leading`: refused, naming `[card.gravity]`.
 - `Tune:ee` written before `Tune:pp`: Pythia then lost the `ee` tune, since `Tune:pp` sets one too. `Vincia:Tune` and `include` sorted by name: they reset what stood above them.
@@ -42,6 +44,6 @@ issue: I-356
 
 ## Stable pages need
 
-- `errand-file`: `[quantities.<q>].gravity`; `to = { "<tool>/card" = true }`. `sweeps`: a scan over cards.
+- `errand-file`: `[quantities.<q>].gravity`; `to = { "<tool>/card" = true }`. `sweeps`: a scan over cards. `chains`: setups of one tool, now shorter.
 - `tools-herwig`: the marker.
-- `tool-contract`: `[card.gravity]` in place of `leading`; `refused` and `reads`. `failures`: their refusals. `tools-whizard`: what its base card may not set. `tools-pythia`: the card's order, and reading the list again with a new Pythia.
+- `tool-contract`: `[card.gravity]` in place of `leading`; `refused` and `reads`; the marker; a `render.py` is handed its settings in gravity order, to keep if its format is read top to bottom. `failures`: the new refusals. `tools-whizard`: what its base card may not set. `tools-pythia`: the card's order, and reading the list again with a new Pythia.

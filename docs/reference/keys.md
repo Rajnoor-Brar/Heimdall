@@ -84,6 +84,7 @@ cfgs.<name>.seed | string or integer | "identity"
 cfgs.<name>.local | table | -
 quantities.<q>.shape | string or list | -
 quantities.<q>.to | string or table | -
+quantities.<q>.gravity | integer or table | -
 quantities.<q>.format | string | -
 quantities.<q>.description | string | -
 quantities.<q>.label | string | -

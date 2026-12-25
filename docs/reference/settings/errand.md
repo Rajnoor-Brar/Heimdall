@@ -621,7 +621,7 @@ This configuration's [local] keys, over the errand file's (a direct run)
 
 # `[quantities.<q>]`
 
-[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`label`](#label) · [`bundles`](#bundles) · [`points`](#points-2) · [`fixed`](#fixed-1) · [`fields`](#fields)
+[`shape`](#shape) · [`to`](#to) · [`gravity`](#gravity) · [`format`](#format) · [`description`](#description-2) · [`label`](#label) · [`bundles`](#bundles) · [`points`](#points-2) · [`fixed`](#fixed-1) · [`fields`](#fields)
 
 ## `shape`
 
@@ -637,7 +637,15 @@ The values' shape, in the vocabulary's grammar: `"pdg"`, `"float|int"`, `["float
 |---|---|---|
 | string or table | — | — |
 
-Where the value goes: `{ pythia = "PDF:pSet" }` a native key per tool table or tool; `{ "rivet/photo_eic" = "R" }` an analysis option; `{ "pythia/seed" = true }` a replica. An entry with a `/` or `true` makes the entries the only consumers.
+Where the value goes: `{ pythia = "PDF:pSet" }` a native key per tool table or tool; `{ "rivet/photo_eic" = "R" }` an analysis option; `{ "pythia/seed" = true }` a replica; `{ "pythia/card" = true }` a card, or a list of cards, read in the order written after the table's own, the later winning. An entry with a `/` or `true` makes the entries the only consumers.
+
+## `gravity`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer or table | — | — |
+
+Where its lines stand in a card, among those that may move: an integer, or one per tool, `{ madgraph = 2, pythia = 0 }`; lower comes earlier, equal ones by name. Left out: the tool's own for that setting (its `tool.toml`'s `[card.gravity]`), else 0.
 
 ## `format`
 

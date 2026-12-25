@@ -1,6 +1,6 @@
 # Round 70 · Cards: what goes where, and cards as points
 
-Stage 3 of [work](../../../docs/rules/work.md). Source: I-352, I-354, I-355, I-356, from design 35's viability check and the developer's words of 2026-12-25. Ordered as a plan of its own the same day. **Written 2026-12-25; not started: it waits for the developer's order to build.** It needs nothing of the editor's plan, and may go before it.
+Stage 3 of [work](../../../docs/rules/work.md). Source: I-352, I-354, I-355, I-356, from design 35's viability check and the developer's words of 2026-12-25. Ordered as a plan of its own the same day. **Written 2026-12-25; ordered by the developer the same day.** It needs nothing of the editor's plan, and may go before it.
 
 A card is what a tool reads: Pythia's `.cmnd`, Herwig's `.in`, a script or a tree. Heimdall puts one together from the base cards, the point's quantities and its own lines.
 
@@ -110,4 +110,5 @@ P2 uses P1.1's order. P3 uses P2's gravity to order two quantities' cards.
 
 ## Progress
 
-- 2026-12-25: written. Next: the developer's order, then P0.
+- 2026-12-25: written; ordered the same day.
+- 2026-12-25: P0 done.

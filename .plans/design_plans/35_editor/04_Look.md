@@ -18,11 +18,13 @@ Written from the runner's rules ([pythia/tool.toml](../../../framework/standard/
 | any other value | `string.unquoted.cmnd` | string |
 | ` ! …` after any value | `comment.line.trailing.cmnd` | comment |
 
+The `/*` row comes before the comment row, which would take it too.
+
 `language-configuration.json` ships this time: `!` toggles a comment. The grammar also colours a C++ raw string tagged `R"cmnd(`, and a fenced `cmnd` block in Markdown; no other string is touched.
 
 ## YODA grammar (`.yoda`)
 
-`BEGIN`/`END` lines: the keyword, the type (`HISTO1D`), the version, the path as a string. Header keys, `---`, `#` column lines, numbers and `nan`. Each block folds, and is a symbol in the outline by its path. `.yoda.gz` and `.yoda.h5` get an icon alone.
+`BEGIN`/`END` lines: the keyword, the type (`HISTO1D`), the version, the path as a string. Header keys, `---`, `#` column lines, numbers and `nan`. Each block folds, by `folding.markers` in the language package, which needs no code. The outline does need code: it is the `heimdall` extension's ([02](02_VSCode.md) § Starting). `.yoda.gz` and `.yoda.h5` get an icon alone.
 
 `.plot` and `.info` belong to other programs too, so they get no language. `.in`, `.sin` and `.mg5` get no language: `.in` belongs to too many programs.
 
@@ -34,7 +36,7 @@ Written from the runner's rules ([pythia/tool.toml](../../../framework/standard/
 
 `editor/theme/palette.toml` is the one source; `editor/build.py` writes the VS Code and the Zed themes. First it reproduces today's two JSON files exactly; then the colours change. The build stops on a colour nothing reads: there are eight.
 
-**The rule:** a colour that carries text has at least 4.5:1 on the editor's ground *and* on the current line's; decoration (guides, borders) is exempt. A test measures every pair.
+**The rule:** a colour that carries text, brackets included (`editorBracketHighlight.*`), has at least 4.5:1 on the editor's ground *and* on the current line's; decoration (guides, borders) is exempt. A test measures every pair. The sidebar's ground lies between the two, so it needs no test.
 
 | Role | Light now | becomes | Dark now | becomes |
 |---|---|---|---|---|
@@ -44,9 +46,11 @@ Written from the runner's rules ([pythia/tool.toml](../../../framework/standard/
 | preprocessor | `#D75C1E` 3.48 | `#B84F1A` 4.54 | passes | – |
 | strings | `#E60026` 4.31 | `#DE0025` 4.58 | passes | – |
 | types | `#D71868` 4.48 | `#D51867` 4.55 | passes | – |
-| errors and invalid text | passes | – | `#E53935` 3.28 | the least lighter that passes |
+| errors and invalid text, an unexpected bracket | passes | – | `#E53935` 3.28 | `#EC6B68` 4.54 |
+| commas, colons, semicolons | passes | – | `#888888` 3.91 | `#939393` 4.52 |
+| the fourth bracket | `#E59F2E` 2.03 | `#976513` 4.52 | passes | – |
 
-The ratios are the lower of the two grounds. Each replacement keeps the hue and moves the lightness alone, by the least that passes, but for operators: amber darkened is brown, which sits on the preprocessor's orange, so they turn near-ink. It is the largest change, and yours to see first (⏸ below). Git's and the faint roles follow the same rule at the build. The terminal's do not: both editors correct those themselves.
+The ratios are the lower of the two grounds. Each replacement keeps the hue and moves the lightness alone, by the least that passes, but for operators: amber darkened is brown, which sits on the preprocessor's orange, so they turn near-ink. It is the largest change, and yours to see first (⏸ in [05](05_Phases.md), phase E). Punctuation and invalid text get palette entries of their own: today they share theirs with status-bar grounds, which keep their colour, since white on a lighter one would read worse. Git's and the faint roles follow the same rule at the build. The terminal's do not: both editors correct those themselves.
 
 **An errand's own look:** headers `[tools.x]` take the `types` colour and keys stay blue. Today both are blue, since the theme names scopes the TOML grammar does not have.
 

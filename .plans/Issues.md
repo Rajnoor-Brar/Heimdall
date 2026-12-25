@@ -109,6 +109,9 @@ Asked by the developer 2026-12-25, after I-354. A quantity's lines are sorted by
 ### I-353 `heimdall log` misreads the path of a log file · P2 · open
 Found 2026-12-25, same check. `heimdall log records/<A>/<E>/<R>/logs/001/points/<point>/pythia.1.avro` ends in `no point 001`: `tools/targets.py:35` takes the launch's number for the point. **Done when:** a point's log, a shard's, and one of `staff/` or `stages/` open by their path.
 
+### I-357 The console never says `unheard` when it lists two Runs · P2 · open
+Found 2026-12-25, reviewing design 35. `view.watch` ends with `reader.forget(<this Run's files>)`, which drops every other Run's from the shared `find.Reader` (`framework/core/watcher/{view,find}.py`), and `runs_facts.look` reads all Runs through one. Probed with a clock of its own: after 95 s of silence one Run alone counts 95 s, beside a second one 0 s. So a killed overseer's Run looks alive for good. **Done when:** `watch` forgets only its own Run's old files, and a test holds two Runs, one silent. Design 35's phase 0.
+
 ### I-338 A wrong type in an errand can crash the loader · P2 · open
 Found 2026-12-23 while planning design 35: with some 60 keys of each fixture errand given a list of lists, 102 loads ended in a `TypeError` or `AttributeError` in place of a refusal. `[errand] configuration = ["a"]` is one (`config_imports.py:523`, `_own_of`: unhashable list); a table given as a list (`cfgs = [["x"]]`) is another. **Done when:** every such value is refused with its key's place, held by a test that gives each key of the fixture errands a wrong type. Design 35's phase A, or before it.
 
@@ -342,7 +345,7 @@ Eight root variables, `os.environ` mutated for a record's configs. **Done when:*
 ### I-81 `editor/`'s roadmap · P3 · idea
 Stays here (decided); check the icon bank's Vecteezy licence before any public repository. Left: `.cmnd` PDG subscope, C++ string injection, snippets; theme's ROOT tokens; new packages `pythia-hover`, `hep-snippets`, `hep-tasks`, `hep-statusbar`, `yoda-syntax`.
 Source: [editor options audit](audits/editor/00_Index.md), 2026-12-23: workdir-first VS Code/Zed capabilities, package findings, domain coverage, diagnostics and AI options. **Done when:** its selected findings have passed their closing checks; unselected ideas are explicitly deferred or dropped.
-Plan: [design 35](design_plans/35_editor/00_Plan.md), written 2026-12-23, its second gate open; it homes every item of the audit.
+Plan: [design 35](design_plans/35_editor/00_Plan.md), written 2026-12-23, its second gate answered 2026-12-25, its approval open; it homes every item of the audit, and of the [design audit](audits/35_1_editor_design/00_Index.md) of the plan itself.
 
 ### I-82 The Mac on the conda base · P2 · held
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.

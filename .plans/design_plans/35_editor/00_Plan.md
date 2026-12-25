@@ -1,6 +1,6 @@
 # Design 35: the editor plugins
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered. What the runner does with cards was built in round 70: [cards](../../../docs/live/cards.md). The approval is open. Nothing is built.**
+Stage 2 of [work](../../../docs/rules/work.md). Sources: the [editor audit](../../audits/editor/00_Index.md) (I-81) and, of this plan, the [design audit](../../audits/35_1_editor_design/00_Index.md), each finding homed in [05](05_Phases.md). **Status: written 2026-12-23, reworked 2026-12-25 after a [viability check](06_Viability.md), whose gate is answered. What the runner does with cards was built in round 70: [cards](../../../docs/live/cards.md). The approval is open. Nothing is built.**
 
 ## Intent
 
@@ -61,7 +61,7 @@ Measured on a scratch copy of the fixture work dir, with the base's Python 3.12.
 
 ## The second gate
 
-It is [06](06_Viability.md)'s, answered 2026-12-25. E5: `vscode-languageclient` 12.0.0 and the nine packages it needs, 3.2 MB from `registry.npmjs.org`, each pinned by version and hash; no esbuild. E6: what only reads runs at once; what acts is typed and waits for Enter.
+It is [06](06_Viability.md)'s, answered 2026-12-25. E5: `vscode-languageclient` 12.0.0 and the nine packages it needs, 3.2 MB from `registry.npmjs.org`, each pinned by version and hash; no esbuild. E6: what only reads runs at once; what acts is typed and waits for Enter. Plan counts as reading: it may have Pythia's checker read a card, and starts no Run (the developer, 2026-12-25).
 
 ## Assumptions (correct any)
 
@@ -91,4 +91,4 @@ E1–E4 are above. Mine, while writing, each yours to overturn:
 
 ## Progress
 
-Written 2026-12-23. Checked and reworked 2026-12-25; its cards brought up to round 70's code the same day. Next: the developer's approval; then an implementation round, on the developer's order.
+Written 2026-12-23. Checked and reworked 2026-12-25; its cards brought up to round 70's code, and the design audit's findings taken in, the same day. Next: the developer's approval; then an implementation round, on the developer's order.

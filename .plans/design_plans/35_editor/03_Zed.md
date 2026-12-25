@@ -8,8 +8,8 @@
 | `editor/zed/heimdall-icons` | the icons, from `icons.toml`; Zed's own for the rest | nothing |
 | tasks in the work dir template | `Heimdall: check`, `Heimdall: console` | the folder trusted in Zed |
 
-- The tasks are written as `.vscode/tasks.json`, which Zed 1.33 reads too, so one file may serve both editors. **To try first.** Their line comes from the function of [01](01_Service.md) § Which Heimdall answers.
-- `heimdall setup` makes the file once and then leaves it to the user: its `refresh` replaces a whole file.
+- The tasks are written as `.vscode/tasks.json`, which Zed 1.33 reads too, so one file may serve both editors. **To try first.** They call `heimdall` by its name: the file is tracked in git, and a path in it would be one machine's. Zed's shell must find it; where it does not, the terminal says so. When it is not the one in the work dir's table, `heimdall` says that itself ([01](01_Service.md) § Which Heimdall answers).
+- `heimdall setup` makes the file once and then leaves it to the user. `refresh` would offer to replace it whole, so `setup.refresh` skips it, as it does `heimdall.toml`; its test compares an edited file's bytes before and after.
 - `heimdall check` says each error as `path:line:col: message`, which Zed's terminal opens on Ctrl+click.
 - **Checked by:** both packages installed as dev extensions in the installed Zed with a scratch `--user-data-dir`; a light and a dark theme; both tasks.
 

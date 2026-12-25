@@ -61,12 +61,12 @@ I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left 
 
 | Phase | Builds |
 |---|---|
-| 0 | I-351, I-338, I-353 (I-352 and I-354 are round 70's) |
+| 0 | I-351, I-338, I-353, I-357 (I-352 and I-354 are round 70's) |
 | A | the binding; I-191; the key's place, `writers`, `check_tables`; positions; `check --json` |
 | B | the service, for errands |
 | C | cards, and Pythia's keys in errands. Needs Pythia built on this PC |
 | D | VS Code. ⏸ used by the developer |
-| E | the look; may go first |
+| E | the look, after C's packer |
 | F | Zed, as answered |
 
 ## The gate (answered 2026-12-25)
@@ -78,7 +78,7 @@ I-351 to I-354 in [Issues](../../Issues.md), and I-191 narrowed to what is left 
 5. **`include` in a card** (I-354): with the other questions of cards, in round 70, built the same day ([cards](../../../docs/live/cards.md)): Pythia's own files allowed and read early, a file of the user's refused.
 6. **The window** is on another machine, over SSH; this PC holds the server side.
 
-**Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is (a). Even Better TOML stays the TOML plugin, being the one installed.
+**Taken unless corrected:** E5 is the ten packages, 3.2 MB, from `registry.npmjs.org`. E6 is as [00](00_Plan.md) § The second gate says it. Even Better TOML stays the TOML plugin, being the one installed.
 
 ## Not checked
 

@@ -124,7 +124,8 @@ def test_a_quantity_over_tunes_stands_before_the_settings(scratch):
 
 @pytest.mark.parametrize("line, why", [
     ("/* switched off", "block"), ("*/", "block"), ("Main:subrun = 1", "after Main:subrun"),
-    ("HeavyIon:SigFitDefPar = {1.0,2.0", "over the next lines"), ("include = common.cmnd", "reads")])
+    ("HeavyIon:SigFitDefPar = {1.0,2.0", "over the next lines"), ("include = common.cmnd", "reads"),
+    ("Tune::pp = 14", "reads :: in a setting's name as :"), ("main::subrun = 1", "reads ::")])
 def test_a_pythia_line_that_would_change_others_unsaid_is_refused_at_plan(scratch, line, why):
     """Each run against Pythia 8.319: what followed the line was dropped, or ran at another value, without a word."""
     base = scratch / "b.cmnd"
@@ -146,10 +147,11 @@ def test_a_pythia_subrun_is_refused_from_a_setting_and_a_quantity(scratch):
 def test_what_only_looks_like_a_refused_pythia_line_is_read(scratch):
     base = scratch / "b.cmnd"
     base.write_text("! /* text\n! a set {\n# another {\nHeavyIon:SigFitDefPar = {1.0,2.0}   ! or {\nPDF:pSet = LHAPDF6:a/*b\n"
+                    "Init:plugins = {libx.so::X}\n! Tune::pp = 14\n"
                     "include = setups/AngantyrCascade.cmnd\n", encoding="utf-8")
     _, _, p = plan(raw(tools__pythia__baseconfig=str(base)), scratch)
     lines = combined(p, "pythia").splitlines()
-    assert lines[0] == "include = setups/AngantyrCascade.cmnd" and "HeavyIon:SigFitDefPar = {1.0,2.0}" in lines
+    assert lines[:2] == ["Init:plugins = {libx.so::X}", "include = setups/AngantyrCascade.cmnd"] and "HeavyIon:SigFitDefPar = {1.0,2.0}" in lines
 
 
 def test_the_sidecar_says_what_a_point_value_overrode(scratch):

@@ -31,6 +31,7 @@ inert      = ["Init:show*", "Next:*", "Print:*", "Stat:*"]
 bools   = ["on", "off"]
 # Lines that would change what Pythia makes of the others, unsaid (each run against 8.319)
 refused = [
+  { pattern = '^\s*[A-Za-z][^\s=]*::', why = "Pythia reads :: in a setting's name as :, and Heimdall would take it for another setting", hint = "write one colon: Tune:pp" },
   { pattern = '^\s*(/\*|\*/)', why = "a /* … */ block is not read the same way by Pythia and Heimdall", hint = "put ! before each line of it" },
   { pattern = '(?i)^\s*Main:subrun\b', why = "Pythia skips every line after Main:subrun, and Heimdall sorts lines after it", hint = "a card a run: a quantity whose values are cards, to = { \"pythia/card\" = true }" },
   { pattern = '^\s*[A-Za-z0-9][^!]*\{[^}]*$', why = "a value in { } goes on over the next lines, and Heimdall sorts lines", hint = "put the whole { … } on one line" },

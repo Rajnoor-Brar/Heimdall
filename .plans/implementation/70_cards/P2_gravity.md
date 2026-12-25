@@ -27,7 +27,7 @@ A quantity's gravity goes in its `Entry`, over the tool's. Built-ins and `settin
 As the folder is read, beside `_check_inert` (`tools_folders.py:159`): `group` or `reads` in a card that is not `append` and `free`, `refused` in one that is not `append`, and `[card.gravity]` in one of style `none`.
 
 - **Check:** `python -m pytest -q tests/core/tools/test_tool_packages.py tests/core/tools/test_plugin_folder.py`
-- **Blocked by:** P1. **Log:**
+- **Blocked by:** P1. **Log:** 2026-12-25, done: `tools_folders._check_read`. Its five tests are in `test_tool_path.py`, where a work dir's folders are; they failed before.
 
 ### P2.4 Whizard's base may not replace a quantity · S
 `standard/tools/whizard/render.py` refuses a base card that assigns a name the point sets too, as it does for `owned`: `the base card sets mW, which [quantities.mw] = hi sets too`, `where` its line, hint `take it out of the base card: Whizard runs the base last, so its value would win`.

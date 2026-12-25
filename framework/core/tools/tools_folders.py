@@ -155,6 +155,7 @@ def folders() -> dict[str, Folder]:
             _check_inert(spec.get("card", {}), style, str(chain[0][1]))
             _check_gravity(spec.get("card", {}), f"{chain[0][1]}/tool.toml [card.gravity]")
             _check_lines(spec.get("card", {}), f"{chain[0][1]}/tool.toml [card]")
+            _check_read(spec.get("card", {}), style, f"{chain[0][1]}/tool.toml [card]")
             found[name] = Folder(name, chain[0][1], spec, chain[0][0], tuple(chain))
         _check_handlers(found)
         _FOLDERS = (chains, found)
@@ -203,6 +204,20 @@ def _check_lines(card: dict, where: str) -> None:
                                               for own in reads.values()):
         raise HeimdallError("[card] reads is a table: a setting = the list of places its tool's own files are in", where=where,
                             hint='reads = { include = ["tunes/", "setups/"] }')
+
+
+def _check_read(card: dict, style: str, where: str) -> None:
+    """A key of `[card]` that this style or order never reads (doc:tool-contract): it would look obeyed."""
+    order = card.get("order", "sequential")
+    for key in ("refused", "reads", "group"):
+        if key in card and style != "append":
+            raise HeimdallError(f"[card] {key} is the append style's, and this folder's style is {style}: the runner parses "
+                                "no other card", where=where, hint=f"leave {key} out")
+        if key in card and key != "refused" and order != "free":
+            raise HeimdallError(f"[card] {key} is a free card's, and this folder's order is {order}", where=where,
+                                hint=f"leave {key} out: a script's lines keep their order")
+    if "gravity" in card and style == "none":
+        raise HeimdallError("[card.gravity] orders a card's lines, and this folder has no card", where=where, hint="leave it out")
 
 
 #: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.

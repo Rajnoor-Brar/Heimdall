@@ -204,3 +204,18 @@ def test_a_folders_refused_lines_and_read_files_are_checked_with_it(roots, text,
     with pytest.raises(HeimdallError, match=said) as caught:
         tools_folders.folders()
     assert "tools/pythia" in caught.value.where
+
+
+@pytest.mark.parametrize("tool, card, said", [
+    ("sherpa", 'refused = [{ pattern = "x", why = "w", hint = "h" }]', "refused is the append style's"),
+    ("sherpa", 'reads = { include = ["a/"] }', "reads is the append style's"),
+    ("herwig", 'reads = { read = ["a/"] }', "reads is a free card's"),
+    ("herwig", "group = '^(x):'", "group is a free card's"),
+    ("rivet", 'gravity = { x = 1 }', "gravity. orders a card's lines"),
+])
+def test_a_card_key_that_would_not_be_read_is_refused(roots, tool, card, said):
+    work, _ = roots
+    folder(work, tool, f'extends = "{tool}"\n[card]\n{card}\n')
+    with pytest.raises(HeimdallError, match=said) as caught:
+        tools_folders.folders()
+    assert f"tools/{tool}/tool.toml" in caught.value.where

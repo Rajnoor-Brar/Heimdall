@@ -17,6 +17,7 @@ issue: I-356
 - **Pythia's list:** `Init:plugins`, `Tune:pp`, `Tune:ee`, `Vincia:Tune`, `include`, in that order, before every other setting. Each changes other settings when it is read. When Pythia's release changes, the list is read again against its `Settings.cc`.
 - **Lines a tool's folder refuses:** `[card] refused`, a list of `{ pattern, why, hint }`, asked of a base card's lines as written, of `settings` and of quantities. The refusal names the card and the line. Pythia's: a line beginning `/*` or `*/`, `Main:subrun`, and a `{` not closed on its line. Each changed what Pythia made of the lines after it, without a word.
 - **Settings that read a file:** `[card] reads`, a setting = the places its tool's own files are in. A value that begins with none of them is refused wherever it is written, naming `card = [ … ]`, which joins the user's own files and sees them change. Pythia's: `include`, for `tunes/…` and `setups/…`.
+- **A key of `[card]` that would not be read is refused** with the folder: `reads` or `group` in a card that is not `append` and `free`, `refused` in one that is not `append`, `[card.gravity]` in a folder with no card.
 
 ## No longer holds
 

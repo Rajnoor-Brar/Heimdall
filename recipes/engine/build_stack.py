@@ -1946,7 +1946,8 @@ def main(argv: list[str]) -> None:
             if file and file.is_file() and not archive_problem(file, full=False):
                 print(f'[{name}]   # {file.name}\nsha256 = "{sha256_of(file)}"\n')
         return
-    c["cmake_prefix"] = ";".join(dict.fromkeys(f"{c['inst']}/{p.get('install', n)}" for n, p in packages.items()
+    # ":" as the recipes give it in the environment, where CMake splits it as PATH (";" is for -DCMAKE_PREFIX_PATH)
+    c["cmake_prefix"] = ":".join(dict.fromkeys(f"{c['inst']}/{p.get('install', n)}" for n, p in packages.items()
                                                if p["kind"] not in ("none", "external")))
     if not script:
         preflight(s, c, order)

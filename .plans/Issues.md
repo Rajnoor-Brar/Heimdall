@@ -51,6 +51,7 @@ Read against Heimdall 2; the launch now decides its stages in `planning.stages_o
 ### I-191 A refusal names the wrong file: an import's nested keys, a `-D` key · P2 · open
 `config_imports._form` (`:25-35`) checks an imported file's top-level tables only; the walk runs once on the merged tables (`config.py:197`), so `[cfgs.x.typo]`, `[plot.bogus]`, `[quantities.q.bogus]`, `[stats.bogus]` or an unknown key in an imported file are refused naming the importer, against V421; the loader's `origins` know the file. Alike, `-D errand.tag=x` is refused as `where: <file>: [errand]`. No fixture file imports another. **Done when:** each names the file, or the command line, that wrote it, with a fixture that imports.
 Still so to read: `config_imports` knows the origins, and the walk runs on the merged tables.
+Read again 2026-12-25 (design 35's [viability check](design_plans/35_editor/06_Viability.md)): the `-D` half and an import's misspelt keys are placed rightly now. Left: a wrong reference in an import (`points`, `chain`, `needs`, `plot_points`) or a wrong plot title names the importing file, which has no such table. **Done when:** each names the file that wrote the key, held by a fixture errand that imports another.
 
 ### I-200 The reviews' dead and duplicated code · P3 · open
 - **Dead:** `swept` (`config.py:388` reads a key the schema refuses, so `Configuration.swept`, `config.py:446-448`, `config_model.py:359, 368` and `--show-config`'s `swept: True` are dead); `plot_style.without_look`; `complete.CD_DIRS`; `config_check.CLUSTER_JOB_KEYS`; read by tests only: `knowledge.PAGE_CAP`, `ROW_CAP`, `CONTEXT_CAP`, `plotdoc.KNOWN`, `report_sources.HEADLINE`.
@@ -88,6 +89,15 @@ Since round 58 a recipe's release says `proven`, `new` or `broken`; a toolkit do
 `workdirs.toml`, `.stamps/` carry no version. **Done when:** a `format` key, a reader kept per change, and a backup beside itself before a rewrite.
 
 ## Session and CLI
+
+### I-351 `heimdall check` runs no plot check · P1 · open
+Found 2026-12-25 by design 35's [viability check](design_plans/35_editor/06_Viability.md). `cli/check.py:121` calls `build_plans` without `checks=PlotChecks`, which `run` and `show` pass, so it says `ok` and exits 0 for eight mistakes `run --plan` refuses: `draw` naming no set, a band that is no curve axis, a label citing an unknown quantity, a data map without a file and others. A regression of round 65 (`1bdfed1b`): before it, `build_plans` ran them itself. Its docstring and `docs/stable/guide/validation.md` say it runs them. **Done when:** it does, with a test a check. A file that passes today may then fail.
+
+### I-352 A Pythia card's `/* … */` block is still sent to Pythia · P1 · decision
+Found 2026-12-25, same check. Pythia's manual (8.319) says a block from a line beginning `/*` to one beginning `*/` is a comment. Heimdall drops those two lines and keeps what is between, so `/*`, `PartonLevel:MPI = off`, `*/` puts `PartonLevel:MPI = off` in the final card. No fixture card has such a block; no study's cards were searched. Beside it: `include = file` enters the identity as its line alone, so the file can change and the point is not rerun. **Yours:** refuse both, naming the line (recommended: no identity changes), or honour them. **Done when:** neither passes silently, held by tests.
+
+### I-353 `heimdall log` misreads the path of a log file · P2 · open
+Found 2026-12-25, same check. `heimdall log records/<A>/<E>/<R>/logs/001/points/<point>/pythia.1.avro` ends in `no point 001`: `tools/targets.py:35` takes the launch's number for the point. **Done when:** a point's log, a shard's, and one of `staff/` or `stages/` open by their path.
 
 ### I-338 A wrong type in an errand can crash the loader · P2 · open
 Found 2026-12-23 while planning design 35: with some 60 keys of each fixture errand given a list of lists, 102 loads ended in a `TypeError` or `AttributeError` in place of a refusal. `[errand] configuration = ["a"]` is one (`config_imports.py:523`, `_own_of`: unhashable list); a table given as a list (`cfgs = [["x"]]`) is another. **Done when:** every such value is refused with its key's place, held by a test that gives each key of the fixture errands a wrong type. Design 35's phase A, or before it.

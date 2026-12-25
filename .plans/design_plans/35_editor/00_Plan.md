@@ -1,6 +1,6 @@
 # Design 35: the editor plugins
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23; its first gate, E1–E4, answered the same day; its second, E5–E6, and the approval are open. Nothing is built.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the [editor audit](../../audits/editor/00_Index.md) (I-81). **Status: written 2026-12-23; its first gate, E1–E4, answered the same day; its second, E5–E6, and the approval are open. Nothing is built.** Checked again 2026-12-25: [06 Viability](06_Viability.md) says what of these files no longer stands, and its gate takes the place of the second.
 
 ## Intent
 
@@ -98,4 +98,4 @@ E1–E4 are above. Mine, while writing, each yours to overturn:
 
 ## Progress
 
-Written 2026-12-23. Next: the second gate and the developer's approval; then an implementation round, on the developer's order.
+Written 2026-12-23. Viability checked 2026-12-25. Next: the gate of [06](06_Viability.md), then 01 to 05 rewritten to it and the developer's approval; then an implementation round, on the developer's order.
